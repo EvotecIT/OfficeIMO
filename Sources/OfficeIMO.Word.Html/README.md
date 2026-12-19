@@ -18,6 +18,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Word.Html;
+using OfficeIMO;
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse("<h1>Hello</h1><p>Body</p>");
 using WordDocument document = source.ToWord(new HtmlWordExportOptions());
@@ -104,17 +105,20 @@ To save an editable report from an HTML file:
 
 ```csharp
 using OfficeIMO.Html;
+using OfficeIMO.Word.Html;
 var report = HtmlConversionDocument.Load("service-review.html");
 using var document = report.ToWord();
 document.Save("service-review.docx");
 ```
 
-See the [multi-format report example](../OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) for a complete report input.
+See the [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) for a complete report input.
 
 Set `OnReport` on the options when conversion evidence matters:
 
 ```csharp
 using OfficeIMO.Html;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 OfficeIMO.OfficeConversionReport report = null!;
 options.OnReport = r => report = r;
@@ -183,6 +187,8 @@ Imported tables use a default column grid that fits the section text area or con
 
 ```csharp
 using OfficeIMO.Html;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
 var safeOptions = HtmlWordExportOptions.UntrustedDefaults;
 safeOptions.Limits.MaxHtmlNodes = 5000;
 
@@ -216,9 +222,9 @@ budget can be rejected before their bodies are read.
 
 ## Deeper docs
 
-- [Word/HTML support matrix](../../Docs/officeimo.word-html-support-matrix.md)
-- [Repository roadmap](../../Docs/ROADMAP.md)
-- [OfficeIMO.Word](../OfficeIMO.Word/README.md)
+- [Word/HTML support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-html-support-matrix.md)
+- [Repository roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md)
+- [OfficeIMO.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word/README.md)
 
 ## Targets and license
 
@@ -231,7 +237,7 @@ budget can be rejected before their bodies are read.
 - **External:** none of its own; HTML DOM and CSS parsing come through `OfficeIMO.Html` (AngleSharp and AngleSharp.Css).
 - **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Html`, and `OfficeIMO.Core`. The bidirectional mapping, resource policy, and diagnostics are first-party.
 
-See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 
 ## Editable tables and images
 

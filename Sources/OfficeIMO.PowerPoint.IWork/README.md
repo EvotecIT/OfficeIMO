@@ -8,6 +8,7 @@ dotnet add package OfficeIMO.PowerPoint.IWork
 
 ```csharp
 using OfficeIMO.IWork;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.IWork;
 
 IWorkDocument source = IWorkDocument.Load("source.key");

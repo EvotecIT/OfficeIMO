@@ -18,8 +18,8 @@ namespace OfficeIMO.Excel {
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
-                ExcelStyleColor? font = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
-                ExcelStyleColor? fill = fillColor.HasValue ? ExcelStyleColor.From(fillColor.Value, _excelDocument.ColorTheme) : null;
+                ExcelStyleColor? font = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.EffectiveCreationTheme) : null;
+                ExcelStyleColor? fill = fillColor.HasValue ? ExcelStyleColor.From(fillColor.Value, _excelDocument.EffectiveCreationTheme) : null;
                 string range;
                 if (backing.Is(WorksheetMarkup, "cfRule")) {
                     uint? differential = _excelDocument.EditConditionalDifferentialFormat(backing.UInt32Attribute("dxfId"),

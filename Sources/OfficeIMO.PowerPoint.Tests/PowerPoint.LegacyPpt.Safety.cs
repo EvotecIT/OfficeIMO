@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(combinedPersistTreeCount > maximumSingleTree);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 LegacyPptDocument.Load(bytes, new LegacyPptImportOptions {
                     MaxRecordCount = maximumSingleTree
                 }));
@@ -102,15 +102,15 @@ namespace OfficeIMO.Tests {
                 edit.PersistObjectOffsets.Count);
             Assert.True(persistIdCount > 16);
 
-            InvalidDataException plain = Assert.Throws<InvalidDataException>(
+            OfficeIMO.OfficeLimitExceededException plain = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
                 () => LegacyPptPackage.Read(bytes,
                     new LegacyPptImportOptions { MaxRecordCount = 16 }));
 
             Assert.Contains("record count", plain.Message,
                 StringComparison.OrdinalIgnoreCase);
 
-            InvalidDataException encryptedException = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(
+            OfficeIMO.OfficeLimitExceededException encryptedException = Assert.Throws<
+                OfficeIMO.OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                 encrypted, new LegacyPptImportOptions {
                     Password = Password,
                     MaxRecordCount = 16
@@ -161,12 +161,12 @@ namespace OfficeIMO.Tests {
                     MaxInputBytes = limit
                 };
 
-                InvalidDataException pathException = Assert.Throws<
-                    InvalidDataException>(() => LegacyPptDocument.Load(
+                OfficeIMO.OfficeLimitExceededException pathException = Assert.Throws<
+                    OfficeIMO.OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                     path, options));
                 using var stream = new ReadGuardStream(bytes.Length);
-                InvalidDataException streamException = Assert.Throws<
-                    InvalidDataException>(() => LegacyPptDocument.Load(
+                OfficeIMO.OfficeLimitExceededException streamException = Assert.Throws<
+                    OfficeIMO.OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                     stream, options));
 
                 Assert.Contains("exceeds", pathException.Message,
@@ -196,15 +196,15 @@ namespace OfficeIMO.Tests {
             using var encryptedAsyncStream = new MemoryStream(bytes,
                 writable: false);
 
-            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(loadStream, loadOptions)).LimitName);
-            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncrypted(encryptedStream,
                     "password", loadOptions)).LimitName);
-            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadAsync(loadAsyncStream,
                     loadOptions))).LimitName);
-            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncryptedAsync(
                     encryptedAsyncStream, "password", loadOptions))).LimitName);
 
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
             Buffer.BlockCopy(bytes, 0, paddedBytes, 0, bytes.Length);
             using var nonSeekable = new CountingNonSeekableReadStream(
                 paddedBytes);
-            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(nonSeekable, loadOptions)).LimitName);
             Assert.Equal(paddedBytes.Length, nonSeekable.BytesRead);
         }
@@ -240,8 +240,8 @@ namespace OfficeIMO.Tests {
                     .ThrowsAsync<OfficeLimitExceededException>(() =>
                         PowerPointDocument.LoadAsync(path, options));
 
-                Assert.Equal("MaxInputBytes", syncException.LimitName);
-                Assert.Equal("MaxInputBytes", asyncException.LimitName);
+                Assert.Equal("MaxLegacyInputBytes", syncException.LimitName);
+                Assert.Equal("MaxLegacyInputBytes", asyncException.LimitName);
 
                 Assert.Contains("maximum size", syncException.Message,
                     StringComparison.OrdinalIgnoreCase);
@@ -264,13 +264,13 @@ namespace OfficeIMO.Tests {
             };
             using var input = new CountingNonSeekableReadStream(padded);
 
-            OfficePackageSecurityException exception = Assert.Throws<
-                OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(
                     input, options));
 
-            Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                exception.Rule);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                exception.LimitName);
             Assert.Contains("4096", exception.Message,
                 StringComparison.Ordinal);
             Assert.Equal(4097, input.BytesRead);
@@ -286,13 +286,13 @@ namespace OfficeIMO.Tests {
             };
             using var input = new CountingSeekableReadStream(binary);
 
-            OfficePackageSecurityException exception = Assert.Throws<
-                OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(
                     input, options));
 
-            Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                exception.Rule);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                exception.LimitName);
             Assert.Contains((binary.Length - 1L).ToString(),
                 exception.Message, StringComparison.Ordinal);
             Assert.Equal(0, input.BytesRead);
@@ -348,43 +348,43 @@ namespace OfficeIMO.Tests {
 
             using var syncInput = new MemoryStream(packageBytes,
                 writable: false);
-            OfficePackageSecurityException syncException = Assert.Throws<
-                OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException syncException = Assert.Throws<
+                OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(syncInput, options));
-            Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                syncException.Rule);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                syncException.LimitName);
 
             using var asyncInput = new MemoryStream(packageBytes,
                 writable: false);
-            OfficePackageSecurityException asyncException = await Assert
-                .ThrowsAsync<OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException asyncException = await Assert
+                .ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadAsync(asyncInput, options));
-            Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                asyncException.Rule);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                asyncException.LimitName);
 
             using var nonSeekable = new CountingNonSeekableReadStream(
                 packageBytes);
-            OfficePackageSecurityException nonSeekableException = Assert
-                .Throws<OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException nonSeekableException = Assert
+                .Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(nonSeekable, options));
-            Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                nonSeekableException.Rule);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                nonSeekableException.LimitName);
             Assert.Equal(maxBytes + 1, nonSeekable.BytesRead);
 
             string path = Path.Combine(Path.GetTempPath(),
                 Guid.NewGuid() + ".pptx");
             try {
                 File.WriteAllBytes(path, packageBytes);
-                OfficePackageSecurityException pathException = Assert.Throws<
-                    OfficePackageSecurityException>(() =>
+                OfficeLimitExceededException pathException = Assert.Throws<
+                    OfficeLimitExceededException>(() =>
                     PowerPointDocument.Load(path, options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    pathException.Rule);
-                OfficePackageSecurityException asyncPathException = await
-                    Assert.ThrowsAsync<OfficePackageSecurityException>(() =>
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    pathException.LimitName);
+                OfficeLimitExceededException asyncPathException = await
+                    Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                         PowerPointDocument.LoadAsync(path, options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    asyncPathException.Rule);
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    asyncPathException.LimitName);
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }
@@ -407,30 +407,30 @@ namespace OfficeIMO.Tests {
 
             using (var syncInput = new MemoryStream(encrypted,
                        writable: false)) {
-                OfficePackageSecurityException exception = Assert.Throws<
-                    OfficePackageSecurityException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<
+                    OfficeLimitExceededException>(() =>
                     PowerPointDocument.LoadEncrypted(syncInput,
                         password, options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    exception.Rule);
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    exception.LimitName);
             }
             using (var asyncInput = new MemoryStream(encrypted,
                        writable: false)) {
-                OfficePackageSecurityException exception = await Assert
-                    .ThrowsAsync<OfficePackageSecurityException>(() =>
+                OfficeLimitExceededException exception = await Assert
+                    .ThrowsAsync<OfficeLimitExceededException>(() =>
                         PowerPointDocument.LoadEncryptedAsync(asyncInput,
                             password, options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    exception.Rule);
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    exception.LimitName);
             }
             using (var nonSeekable = new CountingNonSeekableReadStream(
                        encrypted)) {
-                OfficePackageSecurityException exception = Assert.Throws<
-                    OfficePackageSecurityException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<
+                    OfficeLimitExceededException>(() =>
                     PowerPointDocument.LoadEncrypted(nonSeekable,
                         password, options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    exception.Rule);
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    exception.LimitName);
                 Assert.Equal(encrypted.Length, nonSeekable.BytesRead);
             }
 
@@ -438,18 +438,18 @@ namespace OfficeIMO.Tests {
                 Guid.NewGuid() + ".pptx");
             try {
                 File.WriteAllBytes(path, encrypted);
-                OfficePackageSecurityException pathException = Assert.Throws<
-                    OfficePackageSecurityException>(() =>
+                OfficeLimitExceededException pathException = Assert.Throws<
+                    OfficeLimitExceededException>(() =>
                     PowerPointDocument.LoadEncrypted(path, password,
                         options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    pathException.Rule);
-                OfficePackageSecurityException asyncPathException = await
-                    Assert.ThrowsAsync<OfficePackageSecurityException>(() =>
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    pathException.LimitName);
+                OfficeLimitExceededException asyncPathException = await
+                    Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                         PowerPointDocument.LoadEncryptedAsync(path,
                             password, options));
-                Assert.Equal(OfficePackageSecurityRule.PackageSize,
-                    asyncPathException.Rule);
+                Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+                    asyncPathException.LimitName);
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }

@@ -32,7 +32,8 @@ Deletes the Scratch worksheet and saves the workbook when the block completes.
 ```powershell
 $book = Open-OfficeExcel -Path .\Reports\Tickets.xlsx
 $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }
-Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel
+Save-OfficeExcel -Document $book
+Close-OfficeExcel -Document $book
 ```
 
 Removes every sheet whose name starts with 2025- from a workbook kept open.

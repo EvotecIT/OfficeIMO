@@ -136,7 +136,7 @@ internal sealed class PdfAssetResourceInventory {
                     limits.MaxDecodedStreamBytes, Token) && bytes.Length != 0) {
                 _decodedBytes += bytes.LongLength;
                 if (_decodedBytes > limits.MaxTotalDecodedStreamBytes) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.TotalDecodedStreamBytes, limits.MaxTotalDecodedStreamBytes, _decodedBytes);
+                    throw PdfReadLimit.Exceeded(nameof(limits.MaxTotalDecodedStreamBytes), limits.MaxTotalDecodedStreamBytes, _decodedBytes);
                 }
                 string hash = PdfArtifactInfo.ComputeSha256Hex(bytes, Token);
                 file = new ProfileFile(_output!.WriteDistinct("profiles", "icc", bytes, hash), bytes.Length, hash);

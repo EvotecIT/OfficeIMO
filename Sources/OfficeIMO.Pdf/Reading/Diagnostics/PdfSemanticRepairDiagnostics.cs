@@ -167,11 +167,11 @@ internal static class PdfSemanticRepairDiagnostics {
 
     private static void EnsureNameTreeBudget(PdfReadLimits limits, int depth, int traversedNodes) {
         if (depth > limits.MaxNameTreeDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeDepth, limits.MaxNameTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxNameTreeDepth), limits.MaxNameTreeDepth, depth);
         }
 
         if (traversedNodes > limits.MaxNameTreeNodes) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeNodes, limits.MaxNameTreeNodes, traversedNodes);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxNameTreeNodes), limits.MaxNameTreeNodes, traversedNodes);
         }
     }
 

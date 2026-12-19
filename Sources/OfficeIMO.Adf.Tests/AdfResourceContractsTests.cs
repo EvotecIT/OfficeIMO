@@ -23,14 +23,14 @@ public sealed class AdfResourceContractsTests {
 
         var normal = MarkdownDocument.Create();
         normal.AddParagraph("text");
-        Assert.Throws<InvalidDataException>(() => normal.ToAdf(new MarkdownAdfExportOptions { Limits = { MaxNodes = 1 } }));
-        Assert.Throws<InvalidDataException>(() => normal.ToAdf(new MarkdownAdfExportOptions { Limits = { MaxDepth = 1 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => normal.ToAdf(new MarkdownAdfExportOptions { Limits = { MaxNodes = 1 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => normal.ToAdf(new MarkdownAdfExportOptions { Limits = { MaxDepth = 1 } }));
     }
 
     [Fact]
     public void JsonInputBudgetUsesUtf8Bytes() {
         const string json = "{\"version\":1,\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"🙂\"}]}]}";
-        Assert.Throws<InvalidDataException>(() => AdfDocument.Parse(json, new AdfLoadOptions { MaxInputBytes = json.Length }));
+        Assert.Throws<OfficeLimitExceededException>(() => AdfDocument.Parse(json, new AdfLoadOptions { MaxInputBytes = json.Length }));
         Assert.Single(AdfDocument.Parse(json, new AdfLoadOptions { MaxInputBytes = System.Text.Encoding.UTF8.GetByteCount(json) }).Content);
     }
 
@@ -49,7 +49,7 @@ public sealed class AdfResourceContractsTests {
         var paragraph = new AdfNode("paragraph");
         var document = AdfDocuments.Of(new[] { paragraph, paragraph });
         Assert.Contains("paragraph", document.ToJson(new AdfSaveOptions { Limits = { MaxNodes = 2 } }));
-        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxNodes = 1 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxNodes = 1 } }));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class AdfResourceContractsTests {
         outer.AddContent(AdfNode.TextNode("abcd"));
         var document = AdfDocuments.Of(new[] { outer });
         Assert.Contains(document.Validate(new AdfProcessingOptions { MaxDepth = 1 }).Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
-        Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
     }
 
     [Fact]
@@ -67,15 +67,15 @@ public sealed class AdfResourceContractsTests {
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxOutputBytes = 20 } })).LimitName);
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { MaxOutputBytes = 20 })).LimitName);
         Assert.Equal("ADF_OUTPUT_LIMIT_EXCEEDED", Assert.Single(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxOutputBytes = 20 }).Issues).Code);
-        Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
     }
 
     [Fact]
     public void SemanticFallbackAndUnknownJsonTextShareTheTextBudget() {
         var node = new AdfNode("mention").SetAttribute("text", "long label");
         var document = AdfDocuments.Of(new[] { new AdfNode("paragraph", new[] { node }) });
-        Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
-        Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxTextCharacters = 3 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxTextCharacters = 3 } }));
     }
 
     [Fact]

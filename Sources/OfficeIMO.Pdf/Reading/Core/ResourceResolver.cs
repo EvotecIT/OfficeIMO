@@ -256,7 +256,7 @@ internal static partial class ResourceResolver {
     private static void CollectImageXObjectsFromResources(PdfDictionary resources, Dictionary<int, PdfIndirectObject> objects, int pageNumber, Action<PdfExtractedImage> emit, HashSet<(PdfStream Stream, PdfDictionary Resources)> visitedFormContexts, HashSet<(PdfDictionary? Resources, string Variant)> addedImageKeys, Dictionary<(string Name, int Object, int DirectIdentity, PdfDictionary? Resources), List<PdfImagePlacement>>? placedImagesByKey, Dictionary<string, List<PdfImagePlacement>>? placedImagesByResourceNameWithoutIdentity, bool colorizeImageMasks, PdfReadLimits limits, PdfOutputIntentColorTransform? outputIntentColorTransform, Func<int, long, bool>? colorFunctionEvaluationBudget, PdfColorFunctionResolutionContext? functionResolutionContext, int depth, ref int traversedObjects,
         PdfIndexedSoftMaskPngMemo? indexedSoftMaskMemo, PdfDeferredImagePayloads? deferredPayloads, CancellationToken cancellationToken) {
         if (depth > limits.MaxContentNestingDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, limits.MaxContentNestingDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxContentNestingDepth), limits.MaxContentNestingDepth, depth);
         }
 
         if (!resources.Items.TryGetValue("XObject", out var xoObj)) return;
@@ -269,7 +269,7 @@ internal static partial class ResourceResolver {
             cancellationToken.ThrowIfCancellationRequested();
             traversedObjects++;
             if (traversedObjects > limits.MaxContentOperands) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentOperands, limits.MaxContentOperands, traversedObjects);
+                throw PdfReadLimit.Exceeded(nameof(limits.MaxContentOperands), limits.MaxContentOperands, traversedObjects);
             }
 
             int objectNumber = 0;
@@ -1594,7 +1594,7 @@ internal static partial class ResourceResolver {
                     break;
                 }
                 if (++_steps > _maximumReferenceSteps) {
-                    throw new InvalidDataException("PDF array reference resolution exceeded the managed work limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxImageReferenceSteps", _maximumReferenceSteps, message: "PDF array reference resolution exceeded the managed work limit.");
                 }
                 if ((_steps & 255) == 0) _cancellationToken.ThrowIfCancellationRequested();
                 path.Add(key);

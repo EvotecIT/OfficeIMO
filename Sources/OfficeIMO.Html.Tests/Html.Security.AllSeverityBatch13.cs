@@ -65,7 +65,7 @@ public sealed class HtmlAllSeverityBatch13SecurityTests {
 
         string html = document.ToHtml();
         Assert.Equal(3, CountOccurrences(html, "<table"));
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.ToHtml(new WordHtmlExportOptions { MaxTableNestingDepth = 2 }));
     }
 

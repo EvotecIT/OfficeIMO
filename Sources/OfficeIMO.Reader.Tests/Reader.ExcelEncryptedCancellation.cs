@@ -38,11 +38,11 @@ public sealed class ReaderExcelEncryptedCancellationTests {
     public void EncryptedLoadKeepsConfiguredPackageSizeFailureTerminal() {
         (byte[] bytes, string password) = EncryptedFixture("xlsx");
         using var input = new MemoryStream(bytes, writable: false);
-        OfficePackageSecurityException error = Assert.Throws<OfficePackageSecurityException>(() => {
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
             using ExcelDocument document = ExcelReaderAdapter.Load(input, "encrypted.xlsx",
                 new ReaderOptions { OpenPassword = password, MaxInputBytes = bytes.Length - 1 });
         });
-        Assert.Equal(OfficePackageSecurityRule.PackageSize, error.Rule);
+        Assert.Equal(nameof(ReaderOptions.MaxInputBytes), error.LimitName);
         Assert.True(input.CanRead);
     }
 

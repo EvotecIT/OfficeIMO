@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
                     new PowerPointLoadOptions { MaxInputBytes = package.Length - 1 }, CancellationToken.None)).LimitName);
             }
             using (var stream = new MemoryStream(package, writable: false)) {
-                Assert.Throws<OfficePackageSecurityException>(() => PowerPointSlideReader.Open(stream,
+                Assert.Throws<OfficeLimitExceededException>(() => PowerPointSlideReader.Open(stream,
                     new PowerPointLoadOptions { PackageSecurity = new OfficePackageSecurityOptions { MaxPartUncompressedBytes = 64 } },
                     CancellationToken.None));
             }

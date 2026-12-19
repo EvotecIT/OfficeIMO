@@ -205,7 +205,7 @@ public class PowerPointPdfTableImportTests {
             }
         };
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options));
 
         Assert.Contains("page count 2", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -704,7 +704,7 @@ public class PowerPointPdfTableImportTests {
         options.MaxRowsPerSlide = 1;
         options.MaxOutputBytes = oneBackgroundBytes * 2;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             source.ConvertToPowerPointWithEvidence(options));
 
         Assert.Contains("aggregate output byte limit", exception.Message, StringComparison.Ordinal);

@@ -22,7 +22,7 @@ public sealed class EpubResourceRenameContracts {
             new EpubPublicationLoadOptions { MaxEntryBytes = 8_192 });
         byte[] before = loaded.Write().Bytes;
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             loaded.RenameResource("one", "EPUB/renamed.xhtml"));
 
         Assert.Contains("Rewritten XML references", error.Message);
@@ -155,7 +155,7 @@ public sealed class EpubResourceRenameContracts {
         using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
         long maximum = archive.Entries.Max(entry => entry.Length);
         var book = EpubPublication.Load(new MemoryStream(bytes), new EpubPublicationLoadOptions { MaxEntryBytes = maximum });
-        Assert.Throws<InvalidDataException>(() => book.RenameResource("one", "EPUB/" + new string('a', 240) + "/" + new string('b', 240) + "/one.xhtml"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.RenameResource("one", "EPUB/" + new string('a', 240) + "/" + new string('b', 240) + "/one.xhtml"));
         Assert.Equal(bytes, book.Write().Bytes);
     }
 

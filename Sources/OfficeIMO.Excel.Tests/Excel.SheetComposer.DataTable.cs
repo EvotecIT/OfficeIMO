@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests
                                 "Endpoint",
                                 "Missing"
                             };
-                        }, style: ExcelTableStyle.TableStyleMedium2, visuals: options => options.ShowRowStripes = false).Range!;
+                        }, style: ExcelTableStyle.TableStyleMedium2, visuals: options => options.BandedRows = false).Range!;
                         Assert.Equal("A2:D4", range);
                         (reportBuilder2).Finish(autoFitColumns: false);
                     }
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests
         {
             DataTable members = CreateMembersTable();
             using ExcelDocument document = ExcelDocument.Create();
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(members, title: "Members", configure: options => options.MaxCells = 1, freezeHeaderRow: false)))(document.AddSheet("Members", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(members, title: "Members", configure: options => options.MaxCells = 1, freezeHeaderRow: false)))(document.AddSheet("Members", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires 12 cells", exception.Message, StringComparison.Ordinal);
             Assert.Contains("MaxCells = 12", exception.Message, StringComparison.Ordinal);
             Assert.False(document["Members"].TryGetCellText(1, 1, out _));
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests
         {
             DataTable members = CreateMembersTable();
             using ExcelDocument document = ExcelDocument.Create();
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(members, title: "Members", configure: options => options.MaxRows = 1, freezeHeaderRow: false)))(document.AddSheet("Members", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(members, title: "Members", configure: options => options.MaxRows = 1, freezeHeaderRow: false)))(document.AddSheet("Members", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires 2 data rows", exception.Message, StringComparison.Ordinal);
             Assert.Contains("MaxRows = 2", exception.Message, StringComparison.Ordinal);
             Assert.False(document["Members"].TryGetCellText(1, 1, out _));
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests
         public void SheetComposer_ObjectTableExplainsHardExcelRowBoundary()
         {
             using ExcelDocument document = ExcelDocument.Create();
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(new CountOnlyRows(ExcelA1.MaxRows), configure: options => options.MaxRows = int.MaxValue, freezeHeaderRow: false)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(new CountOnlyRows(ExcelA1.MaxRows), configure: options => options.MaxRows = int.MaxValue, freezeHeaderRow: false)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("room for at most 1048575 data rows", exception.Message, StringComparison.Ordinal);
             Assert.Contains("split the data across multiple worksheets", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("cannot be overridden", exception.Message, StringComparison.Ordinal);
@@ -496,7 +496,7 @@ namespace OfficeIMO.Tests
 
             table.Rows.Add(table.NewRow());
             using ExcelDocument document = ExcelDocument.Create();
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(table, configure: options => options.MaxColumns = 10, freezeHeaderRow: false)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            System.IO.InvalidDataException exception = Assert.Throws<System.IO.InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(table, configure: options => options.MaxColumns = 10, freezeHeaderRow: false)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires at least 16385 columns", exception.Message, StringComparison.Ordinal);
             Assert.Contains("Select fewer columns or split the data across multiple worksheets", exception.Message, StringComparison.Ordinal);
             Assert.Contains("cannot be overridden", exception.Message, StringComparison.Ordinal);

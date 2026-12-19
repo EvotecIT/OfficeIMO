@@ -87,7 +87,7 @@ public sealed class NativeInkMathWriterTests {
         page.AddDirectContent(ink);
         section.AddPage(page);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             section.ToBytes(new OneNoteSaveOptions {
                 MaxInkPathValues = 3,
                 ValidateRoundTrip = false
@@ -820,5 +820,29 @@ public sealed class NativeInkMathWriterTests {
         OneNoteWriteProperty property = Assert.Single(owner.Properties, item =>
             (item.RawId & 0x7FFFFFFFU) == propertyId);
         return Assert.Single(space.Objects, item => item.Id.Equals(Assert.Single(property.References)));
+    }
+
+    [Fact]
+    public void ThemeRolesAreStoredAsTheDefaultThemeColors() {
+        var section = OneNoteSection.Create().Name("Roles");
+        var page = new OneNotePage { Title = "Roles" };
+        var ink = new OneNoteInk();
+        var stroke = new OfficeInkStroke { Color = OfficeColor.Accent1 };
+        stroke.AddPoint(0.1, 0.2).AddPoint(0.4, 0.8);
+        ink.Ink.Add(stroke);
+        page.AddDirectContent(ink);
+        var table = new OneNoteTable();
+        table.ColumnWidthsHalfInches.Add(3);
+        var row = new OneNoteTableRow();
+        row.AddCell(new OneNoteTableCell { ShadingColor = OfficeColor.Success });
+        table.AddRow(row);
+        page.AddDirectContent(table);
+        section.AddPage(page);
+
+        // Saving verifies the written colors against the model.
+        OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
+
+        OneNoteInk written = loaded.Pages[0].Outlines.SelectMany(outline => outline.Children).OfType<OneNoteInk>().Single();
+        Assert.Equal(OfficeTheme.Default.Palette.Accent1.ToRgbHex(), Assert.Single(written.Strokes).Color.ToRgbHex());
     }
 }

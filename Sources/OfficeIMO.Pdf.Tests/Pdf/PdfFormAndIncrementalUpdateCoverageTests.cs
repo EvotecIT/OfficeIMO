@@ -990,7 +990,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
             Title = "Lead reviewer",
             Name = "Note-2",
             Flags = 4,
-            Color = new[] { 0D, 0.5D, 1D },
+            Color = OfficeColor.FromNormalizedRgb(0D, 0.5D, 1D),
             RemoveActions = true
         });
 

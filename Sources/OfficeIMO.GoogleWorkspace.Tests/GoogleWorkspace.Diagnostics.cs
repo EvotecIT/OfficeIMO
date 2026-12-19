@@ -556,7 +556,7 @@ namespace OfficeIMO.Tests {
                     MaxRetryCount = 0
                 });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 transport.SendBytesAsync(
                     "token",
                     HttpMethod.Get,

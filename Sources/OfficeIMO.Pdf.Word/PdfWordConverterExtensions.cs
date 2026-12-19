@@ -46,8 +46,7 @@ namespace OfficeIMO.Pdf.Word {
 
         private static void EnsureWithinPageLimit(int pageCount, PdfWordExportOptions options) {
             if (pageCount > options.MaxPages) {
-                throw new InvalidOperationException(
-                    $"PDF import page count {pageCount} exceeded the configured limit of {options.MaxPages}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxPages", options.MaxPages, message: $"PDF import page count {pageCount} exceeded the configured limit of {options.MaxPages}.");
             }
         }
     }

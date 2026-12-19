@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Mailbox exports and conversions write what they can and report each loss by default. With `LossPolicy` set to `Fail` they throw `OfficeConversionException` with the report, and exceeding `MaxOutputBytes` throws `OfficeLimitExceededException`.",
+  "breaking": [
+    "email/email-store-export-options-base"
+  ]
+}

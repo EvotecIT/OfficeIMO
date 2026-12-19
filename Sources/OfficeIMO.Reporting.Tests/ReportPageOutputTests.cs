@@ -54,7 +54,7 @@ public sealed class ReportPageOutputTests {
         Assert.Equal(expectedPages, control.Run().PageCount);
 
         var repeat = PrepareWithHeaderToolTip(new string('t', 1_000));
-        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => repeat.Run()).Code);
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => repeat.Run()).Code);
 
         static PreparedReport PrepareWithHeaderToolTip(string? toolTip) {
             var header = new ReportTextItem(new ReportRectangle(0, 0, 90, 12), [new Literal("Header")], 9) { ToolTip = toolTip };

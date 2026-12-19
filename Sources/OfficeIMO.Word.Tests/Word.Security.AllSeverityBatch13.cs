@@ -134,7 +134,7 @@ public sealed class WordAllSeverityBatch13SecurityTests {
         Assert.Throws<InvalidDataException>(() => WordDocumentTraversal.BuildListMarkers(document));
         Assert.Throws<InvalidDataException>(() =>
             document.ToMarkdown(new WordMarkdownExportOptions { MaxListNestingDepth = 8 }));
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.ExtractMarkdownChunks(
                 new WordMarkdownExportOptions { MaxListNestingDepth = 8 }).ToList());
     }

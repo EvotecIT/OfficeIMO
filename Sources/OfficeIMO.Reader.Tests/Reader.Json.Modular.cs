@@ -56,7 +56,7 @@ public sealed class ReaderJsonModularTests {
             "}";
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(json));
 
-        var ex = Assert.Throws<IOException>(() => JsonReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => JsonReaderAdapter.Read(
             stream,
             sourceName: "agent.json",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },

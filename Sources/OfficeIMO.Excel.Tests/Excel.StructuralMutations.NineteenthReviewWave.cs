@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, shared.Length);
             shared[1].Bytes[0] = 0;
             Assert.Equal(TinyGif[0], shared[2].Bytes[0]);
-            Assert.Throws<InvalidOperationException>(() => sheet.GetInCellImages(aggregateBudget - 1L));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.GetInCellImages(aggregateBudget - 1L));
         }
 
         [Fact]

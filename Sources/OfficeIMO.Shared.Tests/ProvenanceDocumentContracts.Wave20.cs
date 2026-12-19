@@ -17,9 +17,9 @@ public sealed partial class ProvenanceDocumentContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxExpandedContainerBytes = aggregateLimit;
 
-        InvalidDataException inspectionException = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException inspectionException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlProvenance.Inspect(html, inspectionOptions));
-        InvalidDataException removalException = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException removalException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlProvenance.Remove(html, removalOptions));
 
         Assert.Contains("expanded-container", inspectionException.Message, StringComparison.OrdinalIgnoreCase);

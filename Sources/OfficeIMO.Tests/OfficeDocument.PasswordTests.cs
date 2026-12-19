@@ -82,7 +82,7 @@ public sealed class OfficeDocumentPasswordTests {
             case "xlsx" or "xls": ExcelDocument.Load(input, new ExcelLoadOptions { Password = password }).Dispose(); break;
             case "pptx" or "ppt": PowerPointDocument.Load(input, new PowerPointLoadOptions { Password = password }).Dispose(); break;
             case "odt": OdtDocument.Load(input, new OdfLoadOptions { Password = password }).Dispose(); break;
-            case "pdf": PdfDocument.Load(input, new PdfLoadOptions { Password = password }).ExtractText(); break;
+            case "pdf": PdfDocument.Load(input, new PdfLoadOptions { Password = password }).Dispose(); break;
             case "7z":
                 using (ArchiveReader archive = ArchiveReader.Open(input, new ArchiveReaderOptions { Password = password })) archive.ReadFiles();
                 break;

@@ -38,7 +38,7 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 - **Project — 24 commands:** create and schedule tasks, resources and assignments; exchange mapped tables; save native MPP or Project XML and export reports. See [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/).
 - **Access — 11 commands:** inspect native MDB/ACCDB schemas and rows, and create inert table databases from PowerShell objects.
 - **EPUB — 9 commands:** build publications from chapters, resources and metadata, then inspect and save the package.
-- **OneNote and iWork — 7 commands:** read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynote packages.
+- **OneNote and iWork — 6 commands:** read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynote packages.
 - **Google Docs and Sheets — 5 commands:** sign in with a service account and export Word documents to Google Docs and workbooks to Google Sheets.
 - **Confluence Cloud — 8 commands:** plan, create, update, and remove pages; preserve managed sections; and list, upload, or download attachments.
 - **Markdown, Visio, Reader, OCR, HTML, and open formats:** typed Markdown, VSDX diagrams and stencils, normalized extraction, local image OCR, HTML conversion settings, RTF, ODT/ODS/ODP, email, AsciiDoc, and LaTeX workflows.

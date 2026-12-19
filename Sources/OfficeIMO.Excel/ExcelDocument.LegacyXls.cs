@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
         private static LegacyXlsLoadResult CreateLegacyXlsLoadResult(LegacyXlsWorkbook workbook, string? sourcePath) {
             try {
                 return new LegacyXlsLoadResult(ProjectLoadedLegacyXlsWorkbook(workbook, sourcePath), workbook);
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 return new LegacyXlsLoadResult(document: null, workbook, exception);
             }
         }

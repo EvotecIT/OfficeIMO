@@ -23,8 +23,7 @@ namespace OfficeIMO.Word.Html {
             while (pending.Count > 0) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (++visited > maxElements) {
-                    throw new InvalidDataException(
-                        $"The Word table-cell content exceeds the {maxElements}-element HTML conversion limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.HtmlWord, "MaxDocumentElements", maxElements, message: $"The Word table-cell content exceeds the {maxElements}-element HTML conversion limit.");
                 }
                 OfficeXmlNode child = pending.Pop();
                 // A w:p or w:tbl held untyped, inside unknown markup, has no model object; its children are read like a wrapper's.

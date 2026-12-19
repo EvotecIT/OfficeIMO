@@ -13,16 +13,16 @@ internal static partial class OfficeBatchExecutor {
 
     private static string Hash(string text) => OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(Encoding.UTF8.GetBytes(text)));
 
-    private static async Task<string> HashFileAsync(string path, string root, long limit, CancellationToken token) {
+    private static async Task<string> HashFileAsync(string path, string root, string limitName, long limit, CancellationToken token) {
         using FileStream source = OpenWithinRoot(path, root, 81920);
-        if (source.Length > limit) throw new InvalidDataException("Batch file exceeds its configured byte limit.");
+        if (source.Length > limit) throw new OfficeLimitExceededException("batch", limitName, limit, message: "Batch file exceeds its configured byte limit.");
         using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
         long total = 0;
         int read;
         while ((read = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) != 0) {
             total = checked(total + read);
-            if (total > limit) throw new InvalidDataException("Batch file exceeds its configured byte limit.");
+            if (total > limit) throw new OfficeLimitExceededException("batch", limitName, limit, message: "Batch file exceeds its configured byte limit.");
             hasher.AppendData(buffer, 0, read);
         }
         return OfficeRuntimeCompatibility.ToHexString(hasher.GetHashAndReset());

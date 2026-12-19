@@ -11,9 +11,9 @@ internal static class CslJsonCodec {
         var items = new List<BibliographyItem>();
         singleObjectRoot = false;
         var limits = new BibliographyLimitGuard(options);
-        var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics, items);
+        var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics);
         try {
-            using JsonDocument json = ParseDocument(source, options, items, cancellationToken);
+            using JsonDocument json = ParseDocument(source, options, cancellationToken);
             if (json.RootElement.ValueKind == JsonValueKind.Array) {
                 foreach (JsonElement element in json.RootElement.EnumerateArray()) ParseItem(element, items, limits, diagnosticGuard, cancellationToken);
             } else if (json.RootElement.ValueKind == JsonValueKind.Object) {
@@ -93,57 +93,57 @@ internal static class CslJsonCodec {
     private static void ParseItem(JsonElement element, IList<BibliographyItem> items, BibliographyLimitGuard limits, BibliographyDiagnosticGuard diagnostics, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (element.ValueKind != JsonValueKind.Object) { diagnostics.Add(new BibliographyDiagnostic("BIBCSL003", OfficeDiagnosticSeverity.Warning, "Ignored a non-object CSL JSON array value.")); return; }
-        limits.AddItem(items, 0);
+        limits.AddItem(0);
         var item = new BibliographyItem();
         items.Add(item);
-        CountValues(element, items, limits, cancellationToken);
+        CountValues(element, limits, cancellationToken);
         var seenProperties = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonProperty property in element.EnumerateObject()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!seenProperties.Add(property.Name)) {
-                string duplicateRaw = GetBoundedRawValue(property.Value, items, limits);
+                string duplicateRaw = GetBoundedRawValue(property.Value, limits);
                 item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, duplicateRaw), duplicateRaw));
                 continue;
             }
             switch (property.Name) {
                 case "id":
                     if (property.Value.ValueKind == JsonValueKind.Number) {
-                        string idRaw = GetBoundedRawValue(property.Value, items, limits);
+                        string idRaw = GetBoundedRawValue(property.Value, limits);
                         item.Key = property.Value.TryGetDecimal(out decimal number) ? number.ToString("G29", CultureInfo.InvariantCulture) : idRaw;
                         item.CslNumericKey = item.Key;
                         item.CslNumericKeyRaw = idRaw;
-                    } else BindScalar(item, property, assigned => item.Key = assigned, items, limits);
+                    } else BindScalar(item, property, assigned => item.Key = assigned, limits);
                     break;
-                case "type": if (TryReadScalar(item, property, items, limits, out string type)) { item.NativeType = type; item.Type = CodecMappings.ParseCslType(type); } break;
-                case "title": BindScalar(item, property, assigned => item.Title = assigned, items, limits); break;
-                case "container-title": BindScalar(item, property, assigned => item.ContainerTitle = assigned, items, limits); break;
-                case "collection-title": BindScalar(item, property, assigned => item.CollectionTitle = assigned, items, limits); break;
-                case "publisher": BindScalar(item, property, assigned => item.Publisher = assigned, items, limits); break;
-                case "publisher-place": BindScalar(item, property, assigned => item.PublisherPlace = assigned, items, limits); break;
-                case "edition": BindScalar(item, property, assigned => item.Edition = assigned, items, limits); break;
-                case "volume": BindScalar(item, property, assigned => item.Volume = assigned, items, limits); break;
-                case "issue": BindScalar(item, property, assigned => item.Issue = assigned, items, limits); break;
-                case "page": BindScalar(item, property, assigned => item.Pages = assigned, items, limits); break;
-                case "abstract": BindScalar(item, property, assigned => item.Abstract = assigned, items, limits); break;
-                case "language": BindScalar(item, property, assigned => item.Language = assigned, items, limits); break;
-                case "URL": BindScalar(item, property, assigned => item.Url = assigned, items, limits); break;
-                case "DOI": BindIdentifier(item, property, "DOI", items, limits); break;
-                case "ISBN": BindIdentifier(item, property, "ISBN", items, limits); break;
-                case "ISSN": BindIdentifier(item, property, "ISSN", items, limits); break;
-                case "PMID": BindIdentifier(item, property, "PMID", items, limits); break;
-                case "PMCID": BindIdentifier(item, property, "PMCID", items, limits); break;
-                case "keyword": if (TryReadScalar(item, property, items, limits, out string keyword)) item.KeywordList.Add(keyword); break;
-                case "note": if (TryReadScalar(item, property, items, limits, out string note)) item.NoteList.Add(note); break;
+                case "type": if (TryReadScalar(item, property, limits, out string type)) { item.NativeType = type; item.Type = CodecMappings.ParseCslType(type); } break;
+                case "title": BindScalar(item, property, assigned => item.Title = assigned, limits); break;
+                case "container-title": BindScalar(item, property, assigned => item.ContainerTitle = assigned, limits); break;
+                case "collection-title": BindScalar(item, property, assigned => item.CollectionTitle = assigned, limits); break;
+                case "publisher": BindScalar(item, property, assigned => item.Publisher = assigned, limits); break;
+                case "publisher-place": BindScalar(item, property, assigned => item.PublisherPlace = assigned, limits); break;
+                case "edition": BindScalar(item, property, assigned => item.Edition = assigned, limits); break;
+                case "volume": BindScalar(item, property, assigned => item.Volume = assigned, limits); break;
+                case "issue": BindScalar(item, property, assigned => item.Issue = assigned, limits); break;
+                case "page": BindScalar(item, property, assigned => item.Pages = assigned, limits); break;
+                case "abstract": BindScalar(item, property, assigned => item.Abstract = assigned, limits); break;
+                case "language": BindScalar(item, property, assigned => item.Language = assigned, limits); break;
+                case "URL": BindScalar(item, property, assigned => item.Url = assigned, limits); break;
+                case "DOI": BindIdentifier(item, property, "DOI", limits); break;
+                case "ISBN": BindIdentifier(item, property, "ISBN", limits); break;
+                case "ISSN": BindIdentifier(item, property, "ISSN", limits); break;
+                case "PMID": BindIdentifier(item, property, "PMID", limits); break;
+                case "PMCID": BindIdentifier(item, property, "PMCID", limits); break;
+                case "keyword": if (TryReadScalar(item, property, limits, out string keyword)) item.KeywordList.Add(keyword); break;
+                case "note": if (TryReadScalar(item, property, limits, out string note)) item.NoteList.Add(note); break;
                 default:
                     if (CslVocabulary.TryContributor(property.Name, out BibliographyContributorRole contributorRole)) {
-                        PreserveWrongShapedNames(item, property, contributorRole, items, limits, cancellationToken);
+                        PreserveWrongShapedNames(item, property, contributorRole, limits, cancellationToken);
                         break;
                     }
                     if (CslVocabulary.TryDate(property.Name, out BibliographyDateRole dateRole)) {
-                        ParseDate(item, property, dateRole, diagnostics, items, limits, cancellationToken);
+                        ParseDate(item, property, dateRole, diagnostics, limits, cancellationToken);
                         break;
                     }
-                    string raw = GetBoundedRawValue(property.Value, items, limits);
+                    string raw = GetBoundedRawValue(property.Value, limits);
                     item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw));
                     break;
             }
@@ -151,22 +151,22 @@ internal static class CslJsonCodec {
         if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBCSL004", OfficeDiagnosticSeverity.Warning, "CSL JSON item has no id."));
     }
 
-    private static void CountValues(JsonElement element, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static void CountValues(JsonElement element, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         switch (element.ValueKind) {
             case JsonValueKind.Object:
                 foreach (JsonProperty property in element.EnumerateObject()) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    limits.AddValue(items, property.Name, 0);
-                    if (property.Value.ValueKind == JsonValueKind.Object || property.Value.ValueKind == JsonValueKind.Array) CountValues(property.Value, items, limits, cancellationToken);
-                    else limits.CheckValueLength(items, GetScalarValueLength(property.Value), 0);
+                    limits.AddValue(property.Name, 0);
+                    if (property.Value.ValueKind == JsonValueKind.Object || property.Value.ValueKind == JsonValueKind.Array) CountValues(property.Value, limits, cancellationToken);
+                    else limits.CheckValueLength(GetScalarValueLength(property.Value), 0);
                 }
                 break;
             case JsonValueKind.Array:
                 foreach (JsonElement value in element.EnumerateArray()) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    limits.AddValue(items, null, 0);
-                    if (value.ValueKind == JsonValueKind.Object || value.ValueKind == JsonValueKind.Array) CountValues(value, items, limits, cancellationToken);
-                    else limits.CheckValueLength(items, GetScalarValueLength(value), 0);
+                    limits.AddValue(null, 0);
+                    if (value.ValueKind == JsonValueKind.Object || value.ValueKind == JsonValueKind.Array) CountValues(value, limits, cancellationToken);
+                    else limits.CheckValueLength(GetScalarValueLength(value), 0);
                 }
                 break;
         }
@@ -185,31 +185,31 @@ internal static class CslJsonCodec {
 
     private static string ScalarOrRaw(JsonElement value, string raw) => value.ValueKind == JsonValueKind.Object || value.ValueKind == JsonValueKind.Array ? raw : Scalar(value);
 
-    private static void BindScalar(BibliographyItem item, JsonProperty property, Action<string> assign, IList<BibliographyItem> items, BibliographyLimitGuard limits) {
-        if (TryReadScalar(item, property, items, limits, out string scalar)) assign(scalar);
+    private static void BindScalar(BibliographyItem item, JsonProperty property, Action<string> assign, BibliographyLimitGuard limits) {
+        if (TryReadScalar(item, property, limits, out string scalar)) assign(scalar);
     }
 
-    private static void BindIdentifier(BibliographyItem item, JsonProperty property, string scheme, IList<BibliographyItem> items, BibliographyLimitGuard limits) {
-        if (!TryReadScalar(item, property, items, limits, out string scalar)) return;
+    private static void BindIdentifier(BibliographyItem item, JsonProperty property, string scheme, BibliographyLimitGuard limits) {
+        if (!TryReadScalar(item, property, limits, out string scalar)) return;
         if (!string.IsNullOrWhiteSpace(scalar)) CodecMappings.AddIdentifier(item, scheme, scalar);
         else item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, scalar, property.Value.GetRawText()));
     }
 
-    private static bool TryReadScalar(BibliographyItem item, JsonProperty property, IList<BibliographyItem> items, BibliographyLimitGuard limits, out string scalar) {
+    private static bool TryReadScalar(BibliographyItem item, JsonProperty property, BibliographyLimitGuard limits, out string scalar) {
         if (property.Value.ValueKind == JsonValueKind.String) { scalar = property.Value.GetString() ?? string.Empty; return true; }
-        string raw = GetBoundedRawValue(property.Value, items, limits);
+        string raw = GetBoundedRawValue(property.Value, limits);
         item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw));
         scalar = string.Empty;
         return false;
     }
 
-    private static void PreserveWrongShapedNames(BibliographyItem item, JsonProperty property, BibliographyContributorRole role, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
-        if (ParseNames(item, property.Value, role, items, limits, cancellationToken)) return;
-        string raw = GetBoundedRawValue(property.Value, items, limits);
+    private static void PreserveWrongShapedNames(BibliographyItem item, JsonProperty property, BibliographyContributorRole role, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+        if (ParseNames(item, property.Value, role, limits, cancellationToken)) return;
+        string raw = GetBoundedRawValue(property.Value, limits);
         item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw));
     }
 
-    internal static bool ParseNames(BibliographyItem item, JsonElement value, BibliographyContributorRole role, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    internal static bool ParseNames(BibliographyItem item, JsonElement value, BibliographyContributorRole role, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (value.ValueKind != JsonValueKind.Array) return false;
         if (value.GetArrayLength() == 0) return false;
@@ -227,11 +227,11 @@ internal static class CslJsonCodec {
                 foreach (JsonProperty property in element.EnumerateObject()) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string scalar = Scalar(property.Value);
-                    if (!seenProperties.Add(property.Name)) { string raw = GetBoundedRawValue(property.Value, items, limits); name.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw)); continue; }
+                    if (!seenProperties.Add(property.Name)) { string raw = GetBoundedRawValue(property.Value, limits); name.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw)); continue; }
                     switch (property.Name) {
                         case "given": name.Given = scalar; break; case "family": name.Family = scalar; break; case "literal": name.Literal = scalar; break;
                         case "suffix": name.Suffix = scalar; break; case "dropping-particle": name.DroppingParticle = scalar; break; case "non-dropping-particle": name.NonDroppingParticle = scalar; break;
-                        default: string raw = GetBoundedRawValue(property.Value, items, limits); name.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw)); break;
+                        default: string raw = GetBoundedRawValue(property.Value, limits); name.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw)); break;
                     }
                 }
                 item.ContributorList.Add(new BibliographyContributor(role, name));
@@ -256,10 +256,10 @@ internal static class CslJsonCodec {
         }
     }
 
-    private static void ParseDate(BibliographyItem item, JsonProperty sourceProperty, BibliographyDateRole role, BibliographyDiagnosticGuard diagnostics, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static void ParseDate(BibliographyItem item, JsonProperty sourceProperty, BibliographyDateRole role, BibliographyDiagnosticGuard diagnostics, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         JsonElement value = sourceProperty.Value;
         if (value.ValueKind != JsonValueKind.Object) {
-            string raw = GetBoundedRawValue(value, items, limits);
+            string raw = GetBoundedRawValue(value, limits);
             item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, sourceProperty.Name, ScalarOrRaw(value, raw), raw));
             return;
         }
@@ -268,20 +268,20 @@ internal static class CslJsonCodec {
         foreach (JsonProperty property in value.EnumerateObject()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!seenProperties.Add(property.Name)) {
-                string duplicateRaw = GetBoundedRawValue(property.Value, items, limits);
+                string duplicateRaw = GetBoundedRawValue(property.Value, limits);
                 date.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, duplicateRaw), duplicateRaw));
                 continue;
             }
             if (string.Equals(property.Name, "literal", StringComparison.Ordinal)) {
-                if (property.Value.ValueKind != JsonValueKind.String) { string literalRaw = GetBoundedRawValue(property.Value, items, limits); date.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, literalRaw), literalRaw)); }
+                if (property.Value.ValueKind != JsonValueKind.String) { string literalRaw = GetBoundedRawValue(property.Value, limits); date.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, literalRaw), literalRaw)); }
                 else date.Literal = property.Value.GetString();
-            } else if (string.Equals(property.Name, "date-parts", StringComparison.Ordinal)) ParseDateParts(item, date, property.Value, role, diagnostics, items, limits, cancellationToken);
-            else { string raw = GetBoundedRawValue(property.Value, items, limits); date.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw)); }
+            } else if (string.Equals(property.Name, "date-parts", StringComparison.Ordinal)) ParseDateParts(item, date, property.Value, role, diagnostics, limits, cancellationToken);
+            else { string raw = GetBoundedRawValue(property.Value, limits); date.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.CslJson, property.Name, ScalarOrRaw(property.Value, raw), raw)); }
         }
         item.DateList.Add(date);
     }
 
-    private static void ParseDateParts(BibliographyItem item, BibliographyDate date, JsonElement parts, BibliographyDateRole role, BibliographyDiagnosticGuard diagnostics, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static void ParseDateParts(BibliographyItem item, BibliographyDate date, JsonElement parts, BibliographyDateRole role, BibliographyDiagnosticGuard diagnostics, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         List<JsonElement> ranges = TakeBoundedElements(parts, 2, cancellationToken, out bool tooManyRanges);
         int? year = null; int? month = null; int? day = null;
         int? endYear = null; int? endMonth = null; int? endDay = null;
@@ -292,7 +292,7 @@ internal static class CslJsonCodec {
             date.EndYear = endYear; date.EndMonth = endMonth; date.EndDay = endDay;
             return;
         }
-        string raw = GetBoundedRawValue(parts, items, limits);
+        string raw = GetBoundedRawValue(parts, limits);
         date.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "date-parts", raw, raw));
         diagnostics.Add(new BibliographyDiagnostic("BIBCSL005", OfficeDiagnosticSeverity.Warning, "CSL JSON date-parts could not be represented by the typed date model and were retained as native JSON.", itemKey: item.Key, field: role.ToString()));
     }
@@ -550,7 +550,7 @@ internal static class CslJsonCodec {
 
     private static bool IsTypedDateProperty(string name) => CslVocabulary.TryDate(name, out _);
 
-    private static JsonDocument ParseDocument(string source, BibliographyLoadOptions options, IList<BibliographyItem> partialItems, CancellationToken cancellationToken) {
+    private static JsonDocument ParseDocument(string source, BibliographyLoadOptions options, CancellationToken cancellationToken) {
         const int ChunkCharacters = 4096;
         using var stream = new MemoryStream(Math.Min(source.Length, 1024 * 1024));
         var encoder = new UTF8Encoding(false, true).GetEncoder();
@@ -576,12 +576,12 @@ internal static class CslJsonCodec {
         }
         cancellationToken.ThrowIfCancellationRequested();
         if (!stream.TryGetBuffer(out ArraySegment<byte> buffer) || buffer.Array == null) throw new InvalidOperationException("The CSL JSON input buffer is unavailable.");
-        ValidateBeforeMaterialization(buffer.Array, buffer.Offset, checked((int)stream.Length), options, partialItems, cancellationToken);
+        ValidateBeforeMaterialization(buffer.Array, buffer.Offset, checked((int)stream.Length), options, cancellationToken);
         stream.Position = 0;
         return JsonDocument.ParseAsync(stream, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = options.MaxNestingDepth }, cancellationToken).GetAwaiter().GetResult();
     }
 
-    private static void ValidateBeforeMaterialization(byte[] sourceBytes, int sourceOffset, int sourceLength, BibliographyLoadOptions options, IList<BibliographyItem> partialItems, CancellationToken cancellationToken) {
+    private static void ValidateBeforeMaterialization(byte[] sourceBytes, int sourceOffset, int sourceLength, BibliographyLoadOptions options, CancellationToken cancellationToken) {
         int utf16BaseOffset = 0;
         if (sourceLength >= 3 && sourceBytes[sourceOffset] == 0xEF && sourceBytes[sourceOffset + 1] == 0xBB && sourceBytes[sourceOffset + 2] == 0xBF) {
             sourceOffset += 3;
@@ -608,20 +608,20 @@ internal static class CslJsonCodec {
             JsonTokenType token = reader.TokenType;
             bool parentIsArray = arrayContainers.Count > 0 && arrayContainers[arrayContainers.Count - 1];
             if (token == JsonTokenType.PropertyName) {
-                limits.CheckValueLength(partialItems, GetJsonStringUtf16Length(ref reader, cancellationToken), tokenUtf16Offset);
-                limits.AddValue(partialItems, null, tokenUtf16Offset);
+                limits.CheckValueLength(GetJsonStringUtf16Length(ref reader, cancellationToken), tokenUtf16Offset);
+                limits.AddValue(null, tokenUtf16Offset);
                 continue;
             }
             if (token == JsonTokenType.StartObject || token == JsonTokenType.StartArray || token == JsonTokenType.String || token == JsonTokenType.Number || token == JsonTokenType.True || token == JsonTokenType.False || token == JsonTokenType.Null) {
                 bool rootArrayItemObject = rootIsArray && arrayContainers.Count == 1 && token == JsonTokenType.StartObject;
-                if (parentIsArray && !rootArrayItemObject) limits.AddValue(partialItems, null, tokenUtf16Offset);
+                if (parentIsArray && !rootArrayItemObject) limits.AddValue(null, tokenUtf16Offset);
                 if (token == JsonTokenType.StartObject && (arrayContainers.Count == 0 || rootIsArray && arrayContainers.Count == 1))
-                    limits.AddItem(partialItems, tokenUtf16Offset);
+                    limits.AddItem(tokenUtf16Offset);
             }
             if (token == JsonTokenType.String)
-                limits.CheckValueLength(partialItems, GetJsonStringUtf16Length(ref reader, cancellationToken), tokenUtf16Offset);
+                limits.CheckValueLength(GetJsonStringUtf16Length(ref reader, cancellationToken), tokenUtf16Offset);
             else if (token == JsonTokenType.Number || token == JsonTokenType.True || token == JsonTokenType.False || token == JsonTokenType.Null)
-                limits.CheckValueLength(partialItems, checked((int)(reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length)), tokenUtf16Offset);
+                limits.CheckValueLength(checked((int)(reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length)), tokenUtf16Offset);
             if (token == JsonTokenType.StartArray || token == JsonTokenType.StartObject) {
                 bool rootContainer = arrayContainers.Count == 0;
                 bool itemContainer = token == JsonTokenType.StartObject && (rootContainer || rootIsArray && arrayContainers.Count == 1);
@@ -638,7 +638,7 @@ internal static class CslJsonCodec {
                 if (boundedContainers[containerIndex]) {
                     int end = checked((int)reader.BytesConsumed);
                     AdvanceJsonUtf16Offset(source, end, ref measuredByteOffset, ref measuredUtf16Offset, cancellationToken);
-                    limits.CheckValueLength(partialItems, measuredUtf16Offset - containerUtf16Starts[containerIndex], containerOffsets[containerIndex]);
+                    limits.CheckValueLength(measuredUtf16Offset - containerUtf16Starts[containerIndex], containerOffsets[containerIndex]);
                 }
                 arrayContainers.RemoveAt(containerIndex);
                 containerOffsets.RemoveAt(containerIndex);
@@ -761,10 +761,10 @@ internal static class CslJsonCodec {
         }
     }
 
-    private static string GetBoundedRawValue(JsonElement value, IList<BibliographyItem> items, BibliographyLimitGuard limits) {
-        if (value.ValueKind == JsonValueKind.String) limits.CheckValueLength(items, value.GetString() ?? string.Empty, 0);
+    private static string GetBoundedRawValue(JsonElement value, BibliographyLimitGuard limits) {
+        if (value.ValueKind == JsonValueKind.String) limits.CheckValueLength(value.GetString() ?? string.Empty, 0);
         string raw = value.GetRawText();
-        if (value.ValueKind != JsonValueKind.String) limits.CheckValueLength(items, raw, 0);
+        if (value.ValueKind != JsonValueKind.String) limits.CheckValueLength(raw, 0);
         return raw;
     }
 

@@ -34,7 +34,7 @@ public sealed class BibliographyResourceBoundRegressionTests {
         BibliographyDocument source = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var processor = new CslProcessor(source, style, new CslRenderOptions { MaxIntermediateCharacters = 20, MaxRenderingOperations = 100 });
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => processor.RenderBibliography());
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.RenderBibliography());
         Assert.Contains("MaxIntermediateCharacters", error.Message);
     }
 }

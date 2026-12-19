@@ -11,22 +11,22 @@ Adds a bulleted or numbered list built from PdfListItem children.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfList [-Content] <scriptblock> [-Numbered] [-StartNumber <Int32>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficePdfList [-Content] <scriptblock> [-Numbered] [-Start <Int32>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficePdfList [-Content] <scriptblock> -Document <PdfDocument> [-Numbered] [-StartNumber <Int32>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficePdfList [-Content] <scriptblock> -Document <PdfDocument> [-Numbered] [-Start <Int32>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Items
 ```powershell
-Add-OfficePdfList [-Items] <string[]> [-Numbered] [-StartNumber <Int32>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficePdfList [-Items] <string[]> [-Numbered] [-Start <Int32>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ### DocumentItems
 ```powershell
-Add-OfficePdfList [-Items] <string[]> -Document <PdfDocument> [-Numbered] [-StartNumber <Int32>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficePdfList [-Items] <string[]> -Document <PdfDocument> [-Numbered] [-Start <Int32>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -154,7 +154,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -StartNumber
+### -Start
 First number of a numbered list; 1 by default.
 
 ```yaml

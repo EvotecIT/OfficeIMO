@@ -59,7 +59,10 @@ public sealed class OfficeSheetSelector {
                 if (matches) return item;
             }
         }
-        throw new ArgumentException("The selected sheet does not belong to this document.");
+        if (Sheet != null) throw new ArgumentException("The selected sheet does not belong to this document.");
+        throw new ArgumentException(Position.HasValue
+            ? $"Sheet {Position.Value} was not found. The document has {sheets.Count}."
+            : $"Sheet '{Name}' was not found.");
     }
 
     /// <summary>

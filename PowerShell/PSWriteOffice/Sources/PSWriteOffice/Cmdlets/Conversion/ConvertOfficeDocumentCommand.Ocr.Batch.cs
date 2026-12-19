@@ -29,7 +29,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         };
         var paths = ReaderCommandUtilities.Reader.EnumerateDocumentPaths(_inputs, folder, CancelToken)
             .Take(maximum + 1).Distinct(StringComparer.Ordinal).ToArray();
-        if (paths.Length > maximum) throw new PSArgumentException("The input selection exceeds MaxFiles.");
+        if (paths.Length > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxFiles), maximum, message: "The input selection exceeds MaxFiles.");
         var items = new List<(string Input, string Output)>();
         var claims = new OfficeOutputNameClaims(AutoRename);
         foreach (string input in paths) {

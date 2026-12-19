@@ -29,10 +29,10 @@ public sealed class PdfAnnotationCreateOptions : IPdfOperationCancellation {
     public string? Name { get; set; }
     /// <summary>Annotation flags. The default enables printing.</summary>
     public int Flags { get; set; } = 4;
-    /// <summary>Optional RGB color.</summary>
-    public IReadOnlyList<double>? Color { get; set; }
-    /// <summary>Optional gray, RGB, or CMYK interior color.</summary>
-    public IReadOnlyList<double>? InteriorColor { get; set; }
+    /// <summary>Optional annotation color. It must be opaque; use <see cref="Opacity"/> for transparency.</summary>
+    public OfficeColor? Color { get; set; }
+    /// <summary>Optional interior (fill) color. It must be opaque; use <see cref="Opacity"/> for transparency.</summary>
+    public OfficeColor? InteriorColor { get; set; }
     /// <summary>Optional annotation opacity from 0 through 1.</summary>
     public double? Opacity { get; set; }
     /// <summary>Optional border width.</summary>

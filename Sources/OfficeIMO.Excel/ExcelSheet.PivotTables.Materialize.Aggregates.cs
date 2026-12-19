@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
                             if (leaf && leafGroups >= 100_000 / measureColumns.Length)
                                 throw new InvalidOperationException("The pivot exceeds 100,000 observed leaf aggregate states across its measures.");
                             if (groups.Count >= limit / measureColumns.Length)
-                                throw new InvalidOperationException("The pivot aggregate states exceed the materialization budget.");
+                                throw PivotMaterializationLimit(limit, "The pivot aggregate states exceed the materialization budget.");
                             group = Enumerable.Range(0, measureColumns.Length).Select(_ => new ExcelPivotAggregateAccumulator()).ToArray();
                             groups.Add((rowNode.Id, columnNode.Id), group);
                             if (leaf) leafGroups++;

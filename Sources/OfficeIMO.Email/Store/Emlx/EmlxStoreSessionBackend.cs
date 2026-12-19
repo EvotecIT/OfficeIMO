@@ -25,8 +25,8 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
         EmailStoreFolder folder = index.Store.Folders.Single();
         EmailStoreItem item = folder.Items.Single();
         _summary = EmailStoreItemSummary.FromItem(item);
-        _reference = new EmailStoreItemReference(item.Id, folder.Id, false, false, _summary);
-        Folders = new[] { new EmailStoreFolderInfo(folder.Id, null, folder.Name, 1, 0) };
+        _reference = new EmailStoreItemReference(item.Id.Value, folder.Id.Value, false, false, _summary);
+        Folders = new[] { new EmailStoreFolderInfo(folder.Id.Value, null, folder.Name, 1, 0) };
         AddDiagnostics(index.Diagnostics);
         ValidateSource(cancellationToken);
     }
@@ -40,7 +40,7 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.FolderId != null && options.FolderId != _reference.FolderId) {
+        if (options.FolderId is { } requested && requested.Value != _reference.FolderId.Value) {
             throw new KeyNotFoundException("The requested folder does not belong to this EMLX session.");
         }
         if (options.IncludeRegularItems) yield return _reference;

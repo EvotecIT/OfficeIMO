@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                 writer.Write("</Types>");
             }
 
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 new OfficePackageSignatureArchive(packageStream.ToArray(), maxParts: 10, maxPartBytes: 1024));
         }
 
@@ -97,9 +97,9 @@ namespace OfficeIMO.Tests {
             var options = new OfficePackageSignatureValidationOptions();
             options.Inspection.MaxPackageBytes = new FileInfo(filePath).Length - 1;
 
-            Assert.Throws<InvalidDataException>(() => WordDocument.ValidateSignatures(filePath, SecurityProvider, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordDocument.ValidateSignatures(filePath, SecurityProvider, options));
             using FileStream stream = File.OpenRead(filePath);
-            Assert.Throws<InvalidDataException>(() => WordDocument.ValidateSignatures(stream, SecurityProvider, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordDocument.ValidateSignatures(stream, SecurityProvider, options));
         }
 
         [Fact]

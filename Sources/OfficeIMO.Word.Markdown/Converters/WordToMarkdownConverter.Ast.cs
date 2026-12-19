@@ -295,8 +295,9 @@ namespace OfficeIMO.Word.Markdown {
             if (maximumDepth <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(WordMarkdownExportOptions.MaxListNestingDepth), "MaxListNestingDepth must be greater than zero.");
             }
-            if (level < 0 || level >= maximumDepth) {
-                throw new InvalidDataException($"The Word list level exceeds the {maximumDepth}-level Markdown nesting limit.");
+            if (level < 0) throw new InvalidDataException("The Word list level is negative.");
+            if (level >= maximumDepth) {
+                throw new OfficeLimitExceededException("markdown", nameof(WordMarkdownExportOptions.MaxListNestingDepth), maximumDepth, message: $"The Word list level exceeds the {maximumDepth}-level Markdown nesting limit.");
             }
             return level;
         }

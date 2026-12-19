@@ -177,8 +177,8 @@ public partial class ExcelDocument {
                 var sheet = new DirectDataSetSheetModel(_sheets.Count + 1, sheetName, tableName, "", table,
                     sheetOptions.TableStyle, sheetOptions.IncludeHeaderRow, sheetOptions.IncludeAutoFilter, sheetOptions.CreateTable,
                     false, false, null, sheetOptions.CellValueNumberFormats,
-                    showFirstColumn: sheetOptions.ShowFirstColumn, showLastColumn: sheetOptions.ShowLastColumn,
-                    showRowStripes: sheetOptions.ShowRowStripes, showColumnStripes: sheetOptions.ShowColumnStripes,
+                    firstColumn: sheetOptions.FirstColumn, lastColumn: sheetOptions.LastColumn,
+                    bandedRows: sheetOptions.BandedRows, bandedColumns: sheetOptions.BandedColumns,
                     includeCellReferences: sheetOptions.IncludeCellReferences) { StreamingLayout = layout };
                 var model = DirectDataSetWorkbookModel.CreateStreaming(new[] { sheet }, sheetOptions, styles);
                 if (_archive == null && _format != ExcelFileFormat.Xls) {

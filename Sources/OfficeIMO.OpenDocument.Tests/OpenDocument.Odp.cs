@@ -24,6 +24,21 @@ public class OpenDocumentOdpTests {
     }
 
     [Fact]
+    public void SlideBackgroundsWriteThemeRolesAndTranslucentColorsAsOdfColors() {
+        OdpDocument document = OdpDocument.Create();
+        OdpSlide slide = document.AddSlide("One");
+        slide.BackgroundColor = OfficeColor.Accent1;
+        document.AddSlide("Two").BackgroundColor = OfficeColor.FromRgba(17, 34, 51, 128);
+        document.MasterPages.First().BackgroundColor = OfficeColor.Success;
+
+        OdpDocument reloaded = OdpDocument.Load(new MemoryStream(document.ToBytes()));
+
+        Assert.Equal(OfficeTheme.Default.Palette.Accent1, reloaded.Slides[0].BackgroundColor);
+        Assert.Equal(OfficeColor.FromRgb(17, 34, 51), reloaded.Slides[1].BackgroundColor);
+        Assert.Equal(OfficeTheme.Default.Palette.Success, reloaded.MasterPages.First().BackgroundColor);
+    }
+
+    [Fact]
     public void WritesAndReopensSlidesShapesTextImagesTablesAndNotes() {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         OdpDocument presentation = OdpDocument.Create();

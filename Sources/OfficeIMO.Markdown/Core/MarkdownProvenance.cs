@@ -161,7 +161,7 @@ public static class MarkdownProvenance {
         try {
             int byteCount = StrictUtf8.GetByteCount(text);
             if (byteCount > maximumBytes) {
-                throw new InvalidDataException("The Markdown document exceeds the configured asset limit after decoding.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: "The Markdown document exceeds the configured asset limit after decoding.");
             }
             return StrictUtf8.GetBytes(text);
         } catch (EncoderFallbackException exception) {

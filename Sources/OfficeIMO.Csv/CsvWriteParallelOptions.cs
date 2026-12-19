@@ -65,6 +65,6 @@ public sealed class CsvWriteParallelOptions
         return Math.Min(requestedBatchSize, MaxBufferedCellsPerBatch / fieldCount);
     }
 
-    internal InvalidOperationException CreateFieldCountLimitException(int fieldCount) =>
-        new($"Data reader exposes {fieldCount} fields, exceeding the configured per-batch cell budget of {MaxBufferedCellsPerBatch}.");
+    internal OfficeLimitExceededException CreateFieldCountLimitException(int fieldCount) =>
+        new("csv", nameof(MaxBufferedCellsPerBatch), MaxBufferedCellsPerBatch, fieldCount, $"Data reader exposes {fieldCount} fields, exceeding the configured per-batch cell budget of {MaxBufferedCellsPerBatch}.");
 }

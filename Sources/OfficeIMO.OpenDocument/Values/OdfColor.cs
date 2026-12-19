@@ -36,8 +36,11 @@ internal readonly struct OdfColor : IEquatable<OdfColor> {
         return true;
     }
 
-    /// <summary>Writes a shared color as an ODF color. Alpha is not stored; theme colors must be resolved first.</summary>
-    public static implicit operator OdfColor(OfficeColor color) => new OdfColor(color.R, color.G, color.B);
+    /// <summary>Writes a shared color as an ODF color. Alpha is not stored. ODF has no color theme, so a theme role becomes its color in <see cref="OfficeTheme.Default"/>.</summary>
+    public static implicit operator OdfColor(OfficeColor color) {
+        color = color.Resolve(OfficeTheme.Default);
+        return new OdfColor(color.R, color.G, color.B);
+    }
 
     /// <summary>Reads an ODF color as an opaque shared color.</summary>
     public static implicit operator OfficeColor(OdfColor color) {

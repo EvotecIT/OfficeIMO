@@ -564,7 +564,7 @@ public sealed class PdfReviewComparerTests {
 
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => page.Proof.CompareReview(page, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
+        Assert.Equal("IgnoredRegionWork", failure.LimitName);
     }
 
     [Fact]

@@ -15,7 +15,7 @@ public sealed class LibPffPstWriterInteropTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { DisplayName = "OfficeIMO libpff Interop" })) {
-                string folder = writer.AddFolder("OfficeIMO Synthetic");
+                EmailStoreFolderId folder = writer.AddFolder("OfficeIMO Synthetic");
                 var document = EmailDocument.Create()
                     .Subject("OfficeIMO synthetic libpff item")
                     .MessageClass("IPM.Note")

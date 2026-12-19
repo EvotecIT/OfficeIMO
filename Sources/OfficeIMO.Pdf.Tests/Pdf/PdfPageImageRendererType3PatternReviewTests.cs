@@ -417,7 +417,7 @@ public partial class PdfPageImageRendererTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].GetRenderCapabilityDiagnostics());
 
-        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exception.LimitName);
     }
 
     [Fact]
@@ -972,9 +972,9 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException drawingException = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), diagnosticException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), diagnosticException.LimitName);
         Assert.Equal(2, diagnosticException.Actual);
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), drawingException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), drawingException.LimitName);
         Assert.Equal(2, drawingException.Actual);
     }
 

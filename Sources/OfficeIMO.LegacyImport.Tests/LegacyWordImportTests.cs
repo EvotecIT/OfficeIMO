@@ -60,11 +60,11 @@ public sealed class LegacyWordImportTests {
         Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(LegacyFixtureFactory.WordPerfect(), new WordProcessorImportOptions {
             SourceName = "archive.wpd", RequireStructured = true
         }));
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(new byte[9], new WordProcessorImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(new byte[9], new WordProcessorImportOptions {
             FormatHint = WordProcessorFormat.WordStar, MaxInputBytes = 8
         }));
 
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(LegacyFixtureFactory.WordStar(), new WordProcessorImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(LegacyFixtureFactory.WordStar(), new WordProcessorImportOptions {
             SourceName = "archive.ws4",
             Limits = new LegacyImportLimits { MaxTextCharacters = 8 }
         }));
@@ -72,7 +72,7 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void StructuredWordStarParagraphsEnforceTheRecordLimit() {
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(
             Encoding.ASCII.GetBytes("One\r\nTwo\r\n\x1A"),
             new WordProcessorImportOptions {
                 FormatHint = WordProcessorFormat.WordStar,
@@ -310,7 +310,7 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void AmiProStyleMetadataAndInlineReferencesShareTheTextBudget() {
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.AmiPro(),
             new WordProcessorImportOptions {
                 SourceName = "archive.sam",
@@ -318,7 +318,7 @@ public sealed class LegacyWordImportTests {
             }));
 
         byte[] inlineReference = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\n@S@X\n");
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(
             inlineReference,
             new WordProcessorImportOptions {
                 SourceName = "archive.sam",
@@ -540,7 +540,7 @@ public sealed class LegacyWordImportTests {
             source,
             new WordProcessorImportOptions { SourceName = "archive.lwp" }));
         Assert.Equal("legacy-import", error.Owner);
-        Assert.Equal("MaxDirectoryEntries", error.LimitName);
+        Assert.Equal(nameof(LegacyImportLimits.MaxCompoundStreams), error.LimitName);
         Assert.Equal(512L, error.Limit);
 
         WordProcessorDetection detected = WordProcessorImporter.Detect(
@@ -601,7 +601,7 @@ public sealed class LegacyWordImportTests {
         var alternating = new List<byte>();
         for (int index = 0; index < 20; index++) { alternating.Add((byte)'A'); alternating.Add(0x02); }
         alternating.AddRange(new byte[] { 0x0D, 0x0A, 0x1A });
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(alternating.ToArray(), new WordProcessorImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(alternating.ToArray(), new WordProcessorImportOptions {
             FormatHint = WordProcessorFormat.WordStar,
             Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
@@ -646,7 +646,7 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void WordStarStyleSequenceTextCannotExceedTheSharedCharacterBudget() {
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.WordStarWithStyle(new string('S', 32)),
             new WordProcessorImportOptions {
                 FormatHint = WordProcessorFormat.WordStar,
@@ -743,7 +743,7 @@ public sealed class LegacyWordImportTests {
 
     [Fact]
     public void SalvageWordParsingEnforcesTheRecordLimit() {
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(
             LegacyFixtureFactory.WordPerfect(),
             new WordProcessorImportOptions {
                 FormatHint = WordProcessorFormat.WordPerfect,
@@ -767,7 +767,7 @@ public sealed class LegacyWordImportTests {
     [Fact]
     public void AmiProRecordLimitIsCheckedBeforeLineMaterialization() {
         byte[] source = Encoding.ASCII.GetBytes("[ver]\n4\n[edoc]\nOne\nTwo\nThree\n");
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(source, new WordProcessorImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(source, new WordProcessorImportOptions {
             SourceName = "archive.sam",
             Limits = new LegacyImportLimits { MaxRecords = 4 }
         }));
@@ -777,14 +777,14 @@ public sealed class LegacyWordImportTests {
     public void AmiProFormattedRunsAndUnknownTagKindsRespectItemLimit() {
         var source = new StringBuilder("[ver]\n4\n[edoc]\n");
         for (int index = 0; index < 20; index++) source.Append("A<+!>B<-!>");
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new WordProcessorImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new WordProcessorImportOptions {
             SourceName = "archive.sam",
             Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
 
         source.Clear().Append("[ver]\n4\n[edoc]\nText");
         for (int index = 0; index < 20; index++) source.Append('<').Append("unknown").Append(index).Append('>');
-        Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new WordProcessorImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordProcessorImporter.Import(Encoding.ASCII.GetBytes(source.ToString()), new WordProcessorImportOptions {
             SourceName = "archive.sam",
             Limits = new LegacyImportLimits { MaxItems = 8 }
         }));
@@ -926,7 +926,7 @@ public sealed class LegacyWordImportTests {
             .Build();
         using var stream = new NonSeekableStream(source);
 
-        IOException exception = Assert.Throws<IOException>(() => reader.ReadDocument(stream, "archive.doc"));
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "archive.doc"));
         Assert.Contains("MaxInputBytes", exception.Message, StringComparison.Ordinal);
         Assert.Equal(97, stream.RequestedCounts[0]);
         Assert.All(stream.RequestedCounts.Skip(1), count => Assert.InRange(count, 1, 32));
@@ -943,7 +943,7 @@ public sealed class LegacyWordImportTests {
             .Build();
         using var stream = new NonSeekableStream(source);
 
-        IOException exception = await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(stream, "archive.doc"));
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(stream, "archive.doc"));
         Assert.Contains("MaxInputBytes", exception.Message, StringComparison.Ordinal);
         Assert.Equal(97, stream.RequestedCounts[0]);
         Assert.All(stream.RequestedCounts.Skip(1), count => Assert.InRange(count, 1, 32));
@@ -977,7 +977,7 @@ public sealed class LegacyWordImportTests {
             .Build();
 
         using var stream = new MemoryStream(source);
-        Assert.Throws<IOException>(() => reader.ReadDocument(stream, "archive.wpd",
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "archive.wpd",
             new ReaderOptions { MaxInputBytes = source.Length + 100L }));
     }
 
@@ -991,7 +991,7 @@ public sealed class LegacyWordImportTests {
             .Build();
         using var stream = new NonSeekableStream(source);
 
-        Assert.Throws<IOException>(() => reader.ReadDocument(stream, "archive.wpd",
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "archive.wpd",
             new ReaderOptions { MaxInputBytes = source.Length + 100L }));
         Assert.True(stream.BytesRead < source.Length);
     }

@@ -635,7 +635,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (type == ExcelCellValueType.Date && rawText != null) {
-                if (ExcelIsoDateText.TryParse(rawText, _opt.Culture, DateTimeStyles.AssumeLocal, out var dt)) {
+                if (ExcelIsoDateText.TryParse(rawText, _opt.Culture, out var dt)) {
                     value = dt;
                 } else {
                     value = rawText;
@@ -758,7 +758,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (type == ExcelCellValueType.Date && rawText != null) {
-                if (ExcelIsoDateText.TryParse(rawText, _opt.Culture, System.Globalization.DateTimeStyles.AssumeLocal, out var dt))
+                if (ExcelIsoDateText.TryParse(rawText, _opt.Culture, out var dt))
                     return dt;
                 return rawText;
             }

@@ -514,7 +514,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Timestamp stored by Excel for the threaded comment, when present.
         /// </summary>
-        public DateTime? Date { get; internal set; }
+        public DateTimeOffset? Created { get; internal set; }
 
         /// <summary>
         /// Whether the threaded comment is marked done or resolved.

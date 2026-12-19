@@ -34,7 +34,7 @@ public sealed class EpubMergeBothSelectorContracts {
         var limited = EpubPublication.Load(new MemoryStream(bytes), new EpubPublicationLoadOptions { MaxEntries = zip.Entries.Count });
         byte[] before = limited.Write().Bytes;
         // One private copy fits after removing the second chapter; two copies do not.
-        Assert.Throws<InvalidDataException>(() => limited.MergeChapters("one", "two", "boundary", Options()));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.MergeChapters("one", "two", "boundary", Options()));
         Assert.Equal(before, limited.Write().Bytes);
 
         book.MergeChapters("one", "two", "boundary", Options());

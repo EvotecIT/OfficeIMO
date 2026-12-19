@@ -79,7 +79,7 @@ public sealed class PdfVisualComparisonOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalPixels);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalOutputBytes);
         if (IgnoredRegions.Count > 4096) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, 4096, IgnoredRegions.Count);
+            throw PdfReadLimit.Exceeded("IgnoredRegionCount", 4096, IgnoredRegions.Count);
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class PdfVisualComparisonOptions {
         const long maximumWork = 200_000_000L;
         long work = checked((long)regionCount * renderedPixels);
         if (work > maximumWork) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximumWork, work);
+            throw PdfReadLimit.Exceeded("IgnoredRegionWork", maximumWork, work);
         }
     }
 }

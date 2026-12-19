@@ -73,12 +73,12 @@ namespace OfficeIMO.Tests {
                     : Task.FromResult(CreateJsonResponse(nativeJson))));
             var session = GoogleTestSession(new FakeGoogleWorkspaceCredentialSource(), new GoogleWorkspaceSessionOptions { HttpClient = httpClient });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 session.ImportGoogleSheetAsync("sheet-large", new GoogleSheetsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxInputBytes = 32,
                 }));
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 session.ImportGoogleSheetAsync("sheet-large", new GoogleSheetsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxCells = 1,
@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             var session = GoogleTestSession(new FakeGoogleWorkspaceCredentialSource(),
                 new GoogleWorkspaceSessionOptions { HttpClient = httpClient });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 session.ImportGoogleSheetAsync("sheet-metadata", new GoogleSheetsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxCells = 2,
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             var session = GoogleTestSession(new FakeGoogleWorkspaceCredentialSource(),
                 new GoogleWorkspaceSessionOptions { HttpClient = httpClient });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 session.ImportGoogleSheetAsync("sheet-groups", new GoogleSheetsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxDimensionGroupMembers = 100,

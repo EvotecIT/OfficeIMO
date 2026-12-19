@@ -10,6 +10,7 @@ internal static class OfficeXmlSignatureBinding {
         XElement signature,
         XName payloadName,
         int maxReferences,
+        string limitName,
         bool requirePayload = true) {
         if (signature.Name != Ds + "Signature") {
             throw new InvalidDataException("The XML signature does not have a ds:Signature root element.");
@@ -26,7 +27,7 @@ internal static class OfficeXmlSignatureBinding {
             throw new InvalidDataException("The XML signature does not authenticate any SignedInfo references.");
         }
         if (signedInfoReferences.Length > maxReferences) {
-            throw new InvalidDataException("The XML signature exceeds the configured authenticated-reference limit.");
+            throw new OfficeLimitExceededException("security", limitName, maxReferences, message: "The XML signature exceeds the configured authenticated-reference limit.");
         }
 
         Dictionary<string, XElement?> elementsById = BuildUniqueElementIdIndex(signature);
@@ -48,7 +49,7 @@ internal static class OfficeXmlSignatureBinding {
                 if (!authenticatedPayloads.Add(payload)) continue;
                 authenticatedReferenceCount = checked(authenticatedReferenceCount + payload.Elements(Ds + "Reference").Count());
                 if (authenticatedReferenceCount > maxReferences) {
-                    throw new InvalidDataException("The XML signature exceeds the configured authenticated-reference limit.");
+                    throw new OfficeLimitExceededException("security", limitName, maxReferences, message: "The XML signature exceeds the configured authenticated-reference limit.");
                 }
             }
         }

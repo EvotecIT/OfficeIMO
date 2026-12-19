@@ -9,7 +9,6 @@ namespace OfficeIMO.PowerPoint {
         private const string ClassicCommentContentType = "application/vnd.openxmlformats-officedocument.presentationml.comments+xml";
         private const string ClassicAuthorContentType = "application/vnd.openxmlformats-officedocument.presentationml.commentAuthors+xml";
         private HashSet<OfficeXmlTree>? _validatedClassicCommentParts;
-        private Dictionary<OfficeXmlNode, DateTime>? _nonUtcClassicCommentDates;
         private Dictionary<OfficeXmlNode, string>? _classicCommentTextWithCarriageReturns;
         private Dictionary<OfficeXmlTree, (int Version, IReadOnlyList<OfficeOpcRelationship> Links, bool XmlValidated)>? _classicCommentMutationLinks;
 
@@ -35,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private PowerPointClassicComment? TryAddPackageClassicComment(OfficeOpcEditablePackage package, PowerPointSlide slide,
-            PowerPointCommentAuthor author, string text, long x, long y, DateTime? created) {
+            PowerPointCommentAuthor author, string text, long x, long y, DateTimeOffset? created) {
             string main;
             string slideName = slide.PackagePartName!;
             string? authorsPart;
@@ -120,7 +119,7 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeXmlNode comment = CreateClassicCommentElement(comments, "cm");
             comment.SetUInt32Attribute("authorId", authorId);
-            SetClassicCommentCreated(comment, created ?? DateTime.UtcNow);
+            SetClassicCommentCreated(comment, created ?? DateTimeOffset.UtcNow);
             comment.SetUInt32Attribute("idx", indexes.Next);
             OfficeXmlNode position = CreateClassicCommentElement(comment, "pos");
             position.SetInt64Attribute("x", x);
@@ -136,21 +135,14 @@ namespace OfficeIMO.PowerPoint {
             return new PowerPointClassicComment(this, slide, commentPart!, comment);
         }
 
-        internal DateTime? ReadClassicCommentCreated(OfficeXmlNode comment) {
-            if (_nonUtcClassicCommentDates?.TryGetValue(comment, out DateTime assigned) == true) return assigned;
+        internal DateTimeOffset? ReadClassicCommentCreated(OfficeXmlNode comment) {
             string? text = comment.Attribute("dt");
             if (text == string.Empty) throw new InvalidOperationException("The classic comment's creation timestamp has no value.");
-            return text == null ? null : XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.Utc);
+            return OfficeIMO.Core.Internal.OfficeTimestamp.Parse(text);
         }
 
-        internal void SetClassicCommentCreated(OfficeXmlNode comment, DateTime value) {
-            comment.SetAttribute("dt", XmlConvert.ToString(value, XmlDateTimeSerializationMode.Utc));
-            if (value.Kind != DateTimeKind.Utc) {
-                (_nonUtcClassicCommentDates ??= new Dictionary<OfficeXmlNode, DateTime>())[comment] = value;
-            } else {
-                _nonUtcClassicCommentDates?.Remove(comment);
-            }
-        }
+        internal void SetClassicCommentCreated(OfficeXmlNode comment, DateTimeOffset value) =>
+            comment.SetAttribute("dt", OfficeIMO.Core.Internal.OfficeTimestamp.Format(value));
 
         internal void SetClassicCommentText(OfficeXmlNode comment, OfficeXmlNode element, string text) {
             if (text.IndexOf('\r') < 0) {

@@ -35,7 +35,11 @@ surface and pagination. `PageSet` selects surfaces and `DocumentState` records
 whether the source is a static file or an edited snapshot:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
+using OfficeIMO.Pdf;
 
 var options = new HtmlPdfExportOptions {
     ViewportWidth = 816,
@@ -118,8 +122,10 @@ Load a ZIP website through `OfficeIMO.Html.HtmlSiteBundle` and convert it with t
 same options used for an HTML document:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
+using OfficeIMO.Pdf;
 
 using Stream source = File.OpenRead("saved-site.zip");
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync(source);
@@ -138,33 +144,27 @@ selection, input limits, integrity checks and archive resource identities.
 
 ## Review every rendered page
 
-The capability gallery saves the input HTML, PDF, and image previews from one resolved
-layout. Each artifact has a SHA-256 hash and its own diagnostics. Image evidence records
-source page numbers, pixel dimensions, and format validation; PDF evidence runs the
-configured readback checks against the exact serialized bytes.
+Save the finished PDF as page images to compare every page with the source design:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
+using OfficeIMO.Pdf;
 
-var gallery = new HtmlRenderCapabilityGalleryOptions(new HtmlCapabilityGalleryScenario(
-    "quarterly-update", "Quarterly update", "Reports", "Paged report export")) {
-    PreviewAllPages = true
-};
-gallery.PreviewFormats.Add(OfficeImageExportFormat.Webp);
-gallery.PdfProofOptions.RequiredTextMarkers.Add("Quarterly update");
-HtmlCapabilityGalleryManifest manifest = source.SaveRenderCapabilityGallery("review", gallery);
+HtmlConversionDocument source = HtmlConversionDocument.Load("quarterly-update.html");
+using PdfDocument pdf = source.ToPdf();
+pdf.Save("quarterly-update.pdf");
+OfficeConversionReport images = pdf.SaveAsImages("review", new PdfImageExportOptions {
+    Format = OfficeImageExportFormat.Png,
+    Scale = 2
+});
 ```
 
-PNG and SVG are included by default; JPEG, TIFF, and WebP can also be selected.
-The shared output-count, total-raster-pixel, and total-encoded-byte budgets apply
-across all selected page/format previews. The rendering deadline includes preview
-production; the optional cancellation token also stops it.
-`PreviewAllPages = false` retains the selected-page preview filenames and uses
-`PreviewPageIndex`. Free-text `Expectations` are declarations, not test results.
-Executed checks appear under each artifact's `Evidence.Checks`; a passed readback or
-format check does not establish visual equivalence to a browser or source application.
+The images come from the saved layout, so they show the same pagination as the PDF. Rendering
+findings are in the returned report. They do not establish visual equivalence to a browser or
+source application.
 
 ## Data-driven reports and long tables
 
@@ -189,6 +189,8 @@ Rectangular, fully opaque table backgrounds with automatic height continue throu
 For large output, prefer `SaveAsPdf(Stream, options)` over `ToPdf().ToBytes()`, and select forward-only PDF object serialization when the destination need not be seekable:
 
 ```csharp
+using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
 
 var options = new HtmlPdfExportOptions {
@@ -291,6 +293,7 @@ media, viewport, caller CSS and resolved stylesheets it used. Each finding is an
 failures, so `OfficeLossPolicy.Fail` refuses the PDF:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 
@@ -409,6 +412,7 @@ For complete OpenType GSUB/GPOS shaping, add the optional `OfficeIMO.Drawing.Har
 
 ```csharp
 using OfficeIMO.Drawing.HarfBuzz;
+using OfficeIMO.Html.Pdf;
 
 var options = new HtmlPdfExportOptions {
     TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance,
@@ -461,6 +465,7 @@ Naming is consistent across the direct output APIs:
 `HtmlPdfExportOptions` derives from `HtmlRenderOptions`, so one configured instance can drive PDF and all five direct image outputs.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
@@ -559,6 +564,7 @@ The command uses the same renderer and capability catalog as the .NET API. Host 
 Direct rendering is the normal HTML-to-PDF path. If the desired target is an editable Word document or a Markdown AST, request that target explicitly and then use its PDF converter:
 
 ```csharp
+using OfficeIMO.Html;
 using OfficeIMO.Markdown.Html;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Word.Html;

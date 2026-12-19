@@ -10,7 +10,7 @@ internal static partial class PdfTextEditor {
 
     internal static bool HasRegexRedactionMatch(byte[] pdf, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
-        FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageNumbers = new[] { pageNumber } },
+        FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
             readOptions, budget, unit => budget.Matches(expression, unit.Text)
                 .Where(static match => match.Length > 0).Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)),
             includeUnsafeSpans: true, cancellationToken: cancellationToken).Count > 0;
@@ -19,13 +19,13 @@ internal static partial class PdfTextEditor {
     internal static bool HasHiddenLayerRedactionMatch(byte[] pdf, string literal, bool matchCase, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         HasOptionalContent(pdf, readOptions, cancellationToken) &&
-        FindHits(pdf, literal, new PdfTextSearchOptions { MatchCase = matchCase, IncludeTextRenderingMode3 = true, PageNumbers = new[] { pageNumber } },
+        FindHits(pdf, literal, new PdfTextSearchOptions { MatchCase = matchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
             readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken).Count > 0;
 
     internal static bool HasHiddenLayerRegexRedactionMatch(byte[] pdf, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         HasOptionalContent(pdf, readOptions, cancellationToken) &&
-        FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageNumbers = new[] { pageNumber } },
+        FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
             readOptions, budget, unit => budget.Matches(expression, unit.Text)
                 .Where(static match => match.Length > 0).Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)),
             includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken).Count > 0;
@@ -45,7 +45,7 @@ internal static partial class PdfTextEditor {
         var candidates = new List<PdfRedactionBlockCandidate>();
         if (!HasOptionalContent(pdf, readOptions, search.CancellationToken)) return candidates;
         var options = new PdfTextSearchOptions {
-            MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageNumbers = search.PageNumbers.ToArray()
+            MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = search.PageSelector
         };
         foreach (string literal in search.LiteralText) {
             AddLines(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
@@ -252,7 +252,7 @@ internal static partial class PdfTextEditor {
         var diagnosticKeys = new HashSet<(int Page, string Code, string Message)>();
         var options = new PdfTextSearchOptions {
             MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true,
-            PageNumbers = search.PageNumbers.ToArray()
+            PageSelector = search.PageSelector
         };
         bool searchHiddenLayers = HasOptionalContent(pdf, readOptions, search.CancellationToken);
         for (int index = 0; index < search.LiteralText.Count; index++) {
@@ -360,7 +360,7 @@ internal static partial class PdfTextEditor {
                         previousSpan = span;
                         continue;
                     }
-                    if (drafts.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                    if (drafts.Count >= search.MaxCandidates) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", search.MaxCandidates, message: "Redaction search exceeded the configured candidate limit.");
                     var draft = new MatchedGlyphDraft(hit.PageNumber, left, bottom, right, top, label, hiddenOnly);
                     draft.Glyphs.AddRange(coveredGlyphs);
                     drafts.Add(draft);

@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             return DefineNamedStyle(name, hidden, source.Clone());
         }
 
-        internal ExcelNamedStyleInfo DefineNamedStyle(string name, ExcelStyleDefinition definition, bool hidden, OfficeTheme? theme) {
+        internal ExcelNamedStyleInfo DefineNamedStyle(string name, ExcelStyleDefinition definition, bool hidden, OfficeTheme theme) {
             EnsureStylePrimitives();
             OfficeXmlNode format = CloneStyleForEdit(StyleChildren(StyleCollection(Root, "cellXfs"), "xf").First());
             OfficeXmlNode fonts = StyleCollection(Root, "fonts");
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
         /// sharing fill and border entries that already exist. Fonts and number formats stay with the caller, because
         /// named styles and the tabular writer derive them differently.
         /// </summary>
-        internal void ApplyDefinitionFormatting(OfficeXmlNode format, ExcelStyleDefinition definition, OfficeTheme? theme) {
+        internal void ApplyDefinitionFormatting(OfficeXmlNode format, ExcelStyleDefinition definition, OfficeTheme theme) {
             if (definition.HasFill) {
                 OfficeXmlNode fill;
                 ExcelStyleColor? background = definition.BackgroundColor is { } color ? ExcelStyleColor.From(color, theme) : null;
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void SetDefinitionBorder(OfficeXmlNode border, string side, ExcelBorderLine? line, OfficeTheme? theme) {
+        private static void SetDefinitionBorder(OfficeXmlNode border, string side, ExcelBorderLine? line, OfficeTheme theme) {
             if (line is not { } value) return;
             SetBorderSide(border, side, value.Style.ToOpenXmlToken(),
                 value.Color is { } color ? ExcelStyleColor.From(color, theme) : null);

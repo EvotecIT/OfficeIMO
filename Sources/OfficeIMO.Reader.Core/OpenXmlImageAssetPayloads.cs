@@ -16,7 +16,7 @@ internal static class OpenXmlImageAssetPayloads {
         if (opt.MaxOpenXmlImageTotalAssetBytes.HasValue) {
             long nextTotal = checked(totalPayloadBytes + payload.LongLength);
             if (nextTotal > opt.MaxOpenXmlImageTotalAssetBytes.Value) {
-                throw new IOException($"OpenXML image asset extraction exceeds MaxOpenXmlImageTotalAssetBytes ({nextTotal.ToString(CultureInfo.InvariantCulture)} > {opt.MaxOpenXmlImageTotalAssetBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
+                throw ReaderLimit.Document("MaxOpenXmlImageTotalAssetBytes", opt.MaxOpenXmlImageTotalAssetBytes, $"OpenXML image asset extraction exceeds MaxOpenXmlImageTotalAssetBytes ({nextTotal.ToString(CultureInfo.InvariantCulture)} > {opt.MaxOpenXmlImageTotalAssetBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
             }
 
             totalPayloadBytes = nextTotal;
@@ -45,7 +45,7 @@ internal static class OpenXmlImageAssetPayloads {
         if (maxBytes.HasValue && imageStream.CanSeek) {
             long remaining = imageStream.Length - imageStream.Position;
             if (remaining > maxBytes.Value) {
-                throw new IOException($"OpenXML image asset exceeds MaxOpenXmlImageAssetBytes ({remaining.ToString(CultureInfo.InvariantCulture)} > {maxBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
+                throw ReaderLimit.Document("MaxOpenXmlImageAssetBytes", maxBytes.Value, $"OpenXML image asset exceeds MaxOpenXmlImageAssetBytes ({remaining.ToString(CultureInfo.InvariantCulture)} > {maxBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
             }
         }
 
@@ -60,7 +60,7 @@ internal static class OpenXmlImageAssetPayloads {
 
             total += read;
             if (maxBytes.HasValue && total > maxBytes.Value) {
-                throw new IOException($"OpenXML image asset exceeds MaxOpenXmlImageAssetBytes ({total.ToString(CultureInfo.InvariantCulture)} > {maxBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
+                throw ReaderLimit.Document("MaxOpenXmlImageAssetBytes", maxBytes.Value, $"OpenXML image asset exceeds MaxOpenXmlImageAssetBytes ({total.ToString(CultureInfo.InvariantCulture)} > {maxBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
             }
 
             memory.Write(buffer, 0, read);
@@ -71,13 +71,13 @@ internal static class OpenXmlImageAssetPayloads {
 
     internal static void EnsureOpenXmlImageAssetCount(ReaderOptions opt, int nextCount) {
         if (opt.MaxOpenXmlImageAssets.HasValue && nextCount > opt.MaxOpenXmlImageAssets.Value) {
-            throw new IOException($"OpenXML image asset extraction exceeds MaxOpenXmlImageAssets ({nextCount.ToString(CultureInfo.InvariantCulture)} > {opt.MaxOpenXmlImageAssets.Value.ToString(CultureInfo.InvariantCulture)}).");
+            throw ReaderLimit.Document("MaxOpenXmlImageAssets", opt.MaxOpenXmlImageAssets, $"OpenXML image asset extraction exceeds MaxOpenXmlImageAssets ({nextCount.ToString(CultureInfo.InvariantCulture)} > {opt.MaxOpenXmlImageAssets.Value.ToString(CultureInfo.InvariantCulture)}).");
         }
     }
 
     internal static void EnsureOpenXmlImagePlacementCount(ReaderOptions opt, int count, string relationshipId) {
         if (opt.MaxOpenXmlImagePlacementsPerRelationship.HasValue && count > opt.MaxOpenXmlImagePlacementsPerRelationship.Value) {
-            throw new IOException($"OpenXML image relationship '{relationshipId}' exceeds MaxOpenXmlImagePlacementsPerRelationship ({count.ToString(CultureInfo.InvariantCulture)} > {opt.MaxOpenXmlImagePlacementsPerRelationship.Value.ToString(CultureInfo.InvariantCulture)}).");
+            throw ReaderLimit.Document("MaxOpenXmlImagePlacementsPerRelationship", opt.MaxOpenXmlImagePlacementsPerRelationship, $"OpenXML image relationship '{relationshipId}' exceeds MaxOpenXmlImagePlacementsPerRelationship ({count.ToString(CultureInfo.InvariantCulture)} > {opt.MaxOpenXmlImagePlacementsPerRelationship.Value.ToString(CultureInfo.InvariantCulture)}).");
         }
     }
 

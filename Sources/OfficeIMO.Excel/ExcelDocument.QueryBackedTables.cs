@@ -394,24 +394,24 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken) {
             string[] columns = ValidateQueryColumns(result.ColumnNames);
             if (columns.Length > policy.MaxColumns) {
-                throw new InvalidOperationException($"Query result exceeds MaxColumns ({policy.MaxColumns}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxColumns", policy.MaxColumns, message: $"Query result exceeds MaxColumns ({policy.MaxColumns}).");
             }
             long characters = columns.Sum(column => (long)column.Length);
             if (characters > policy.MaxCharacters) {
-                throw new InvalidOperationException($"Query result exceeds MaxCharacters ({policy.MaxCharacters}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCharacters", policy.MaxCharacters, message: $"Query result exceeds MaxCharacters ({policy.MaxCharacters}).");
             }
             var rows = new List<object?[]>();
             foreach (IReadOnlyList<object?> row in result.Rows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (rows.Count >= policy.MaxRows) {
-                    throw new InvalidOperationException($"Query result exceeds MaxRows ({policy.MaxRows}).");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", policy.MaxRows, message: $"Query result exceeds MaxRows ({policy.MaxRows}).");
                 }
                 if (row == null || row.Count != columns.Length) {
                     throw new InvalidDataException("Every query result row must match the declared column count.");
                 }
                 long nextCellCount = checked((long)(rows.Count + 1) * columns.Length);
                 if (nextCellCount > policy.MaxCells) {
-                    throw new InvalidOperationException($"Query result exceeds MaxCells ({policy.MaxCells}).");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", policy.MaxCells, message: $"Query result exceeds MaxCells ({policy.MaxCells}).");
                 }
                 var values = new object?[columns.Length];
                 for (int index = 0; index < columns.Length; index++) {
@@ -422,7 +422,7 @@ namespace OfficeIMO.Excel {
                         }
                         characters = checked(characters + text.Length);
                         if (characters > policy.MaxCharacters) {
-                            throw new InvalidOperationException($"Query result exceeds MaxCharacters ({policy.MaxCharacters}).");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCharacters", policy.MaxCharacters, message: $"Query result exceeds MaxCharacters ({policy.MaxCharacters}).");
                         }
                     }
                     values[index] = value;

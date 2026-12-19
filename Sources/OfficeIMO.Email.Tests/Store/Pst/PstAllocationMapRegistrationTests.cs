@@ -97,7 +97,7 @@ public sealed class PstAllocationMapRegistrationTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = int.MaxValue })) {
-                string folder = writer.AddFolder("Original");
+                EmailStoreFolderId folder = writer.AddFolder("Original");
                 for (int index = 0; index < 40; index++) writer.AddItem(folder, CreateMessage(index));
                 writer.Checkpoint(expectedState);
             }
@@ -145,17 +145,17 @@ public sealed class PstAllocationMapRegistrationTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
-                folder = writer.AddFolder("Free Map");
+                folder = writer.AddFolder("Free Map").Value;
                 var message = EmailDocument.Create().Subject(subject).MessageClass("IPM.Note");
                 message.AddAttachment(new EmailAttachment {
                     FileName = "crossing.bin", Content = payload, Length = payload.Length
                 });
-                writer.AddItem(folder, message);
+                writer.AddItem(new EmailStoreFolderId(folder), message);
                 writer.Checkpoint();
             }
 
             using (EmailStorePstWriter writer = EmailStorePstWriter.Resume(checkpoint)) {
-                writer.AddItem(folder, EmailDocument.Create().Subject("After checkpoint"));
+                writer.AddItem(new EmailStoreFolderId(folder), EmailDocument.Create().Subject("After checkpoint"));
                 writer.Complete();
             }
 

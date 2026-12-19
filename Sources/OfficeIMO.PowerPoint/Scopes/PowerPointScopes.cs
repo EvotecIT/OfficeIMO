@@ -14,7 +14,7 @@ public sealed partial class PowerPointDocument {
     /// <code>
     /// using PowerPointDocument deck = PowerPointDocument.Create("Regions.pptx", p => p
     ///     .Slide(s => s.Title("Weekly service status").Subtitle("Three regions").Notes(n => n.Text("Lead with West.")))
-    ///     .Slide(s => s.Title("Open items").Bullets("North leads", "West is recovering")));
+    ///     .Slide(s => s.Title("Open items").List("North leads", "West is recovering")));
     /// deck.Save();
     /// </code>
     /// </example>

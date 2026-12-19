@@ -21,11 +21,11 @@ public sealed class BibliographyReviewWave21RegressionTests {
             MaxInputCharacters = route.StartsWith("parse", StringComparison.Ordinal) || route == "path-small" ? 8 : 32
         };
         if (route == "parse-explicit") {
-            Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(text, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
+            Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Parse(text, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
             return;
         }
         if (route == "parse-detected") {
-            Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(text, options));
+            Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Parse(text, options));
             return;
         }
         string? path = route.StartsWith("path", StringComparison.Ordinal) ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".unknown") : null;
@@ -33,15 +33,15 @@ public sealed class BibliographyReviewWave21RegressionTests {
         if (path != null) File.WriteAllBytes(path, source);
         try {
             if (asynchronous) {
-                if (path != null) await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
+                if (path != null) await Assert.ThrowsAsync<OfficeLimitExceededException>(() => BibliographyDocument.LoadAsync(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
                 else {
                     using var stream = new MemoryStream(source);
-                    await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
+                    await Assert.ThrowsAsync<OfficeLimitExceededException>(() => BibliographyDocument.LoadAsync(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
                 }
-            } else if (path != null) Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
+            } else if (path != null) Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Load(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
             else {
                 using var stream = new MemoryStream(source);
-                Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
+                Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
             }
         } finally {
             if (path != null) File.Delete(path);
@@ -58,7 +58,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
 
         Assert.Equal("aa", field.Value);
         Assert.Equal("\"\\u0061\\u0061\"", field.RawValue);
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        Assert.False(read.HasErrors);
     }
 
     [Theory]
@@ -102,14 +102,12 @@ public sealed class BibliographyReviewWave21RegressionTests {
         string source = "TY  - JOUR\nTI  - " + value + "\n      " + value + "\nER  -";
         var options = new BibliographyLoadOptions { MaxValueLength = value.Length + 1 };
 #if !BIBLIOGRAPHY_PERFORMANCE_EVIDENCE || NET472
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris)));
 #else
         long before = GC.GetAllocatedBytesForCurrentThread();
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris)));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 #endif
-
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
 #if BIBLIOGRAPHY_PERFORMANCE_EVIDENCE && !NET472
         Assert.True(allocated < 5 * 1024 * 1024, $"Oversized tagged continuation allocated {allocated:N0} bytes before rejection.");
 #endif

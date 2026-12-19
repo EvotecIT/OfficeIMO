@@ -40,7 +40,7 @@ namespace OfficeIMO.Pdf.Word {
                 if ((_comparisons & 255L) == 0L) _options.CancellationToken.ThrowIfCancellationRequested();
                 _comparisons++;
                 if (_comparisons > _options.MaxImageTextOverlapComparisons)
-                    throw new IOException("PDF image/text overlap analysis exceeded the configured work limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxImageTextOverlapComparisons", _options.MaxImageTextOverlapComparisons, message: "PDF image/text overlap analysis exceeded the configured work limit.");
             }
         }
 

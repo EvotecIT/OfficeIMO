@@ -163,7 +163,7 @@ namespace OfficeIMO.Excel.Pdf {
             try {
                 ExcelRangeVisualInfo snapshot = ExcelRangeVisualSnapshotBuilder.Build(sheet, range, options);
                 state = ExcelConditionalVisualEvaluator.Evaluate(sheet, snapshot.Cells, range, DateTime.Today, new List<OfficeDiagnostic>());
-            } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException) {
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or ArgumentException or NotSupportedException) {
                 return;
             }
 

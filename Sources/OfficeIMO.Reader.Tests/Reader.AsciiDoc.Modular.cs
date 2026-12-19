@@ -65,7 +65,7 @@ public sealed class ReaderAsciiDocModularTests {
     public void NonSeekableStream_EnforcesReaderInputLimit() {
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes("= Too much content for this limit\n"));
 
-        IOException exception = Assert.Throws<IOException>(() => AsciiDocReaderAdapter.Read(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => AsciiDocReaderAdapter.Read(
             stream,
             "limited.adoc",
             new ReaderOptions { MaxInputBytes = 8 }).ToArray());
@@ -127,14 +127,14 @@ public sealed class ReaderAsciiDocModularTests {
     public void ReaderForwardsTheConfiguredCompoundDepthLimit() {
         AsciiDocDocument document = AsciiDocDocument.Parse("====\nParagraph\n====\n");
         var options = new ReaderAsciiDocOptions(); options.MarkdownOptions.MaxBlockNestingDepth = 1;
-        Assert.Throws<InvalidDataException>(() => AsciiDocReaderAdapter.Read(document, "depth.adoc", asciiDocOptions: options).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => AsciiDocReaderAdapter.Read(document, "depth.adoc", asciiDocOptions: options).ToArray());
     }
 
     [Fact]
     public void StreamReaderHonorsTheNativeCharacterLimitAndRestoresCallerPosition() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Text longer than eight characters."), writable: false);
         var options = new ReaderAsciiDocOptions(); options.LoadOptions.MaxInputCharacters = 8;
-        Assert.Throws<InvalidDataException>(() => AsciiDocReaderAdapter.Read(stream, "limit.adoc", asciiDocOptions: options).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => AsciiDocReaderAdapter.Read(stream, "limit.adoc", asciiDocOptions: options).ToArray());
         Assert.True(stream.CanRead);
         Assert.Equal(0, stream.Position);
     }

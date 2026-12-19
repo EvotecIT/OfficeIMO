@@ -10,6 +10,8 @@ public sealed partial class RtfDocument {
     private RtfSyntaxTree? _syntaxTree;
     private IReadOnlyList<RtfDiagnostic> _readDiagnostics = Array.Empty<RtfDiagnostic>();
     private byte[]? _originalBytes;
+    // The options the document was read with; null for a document created in memory.
+    private RtfLoadOptions? _loadOptions;
 
     /// <summary>Loss-preserving syntax tree of the source, or null for a document created in memory.</summary>
     public RtfSyntaxTree? SyntaxTree => _syntaxTree;

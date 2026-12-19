@@ -151,7 +151,7 @@ public sealed class PdfContinuousRunningStoryTests {
         document.PageBreak();
         Line(document, "SECOND");
 
-        Assert.Throws<System.IO.InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes());
     }
 
     private static PdfDocument Create() {

@@ -504,8 +504,7 @@ namespace OfficeIMO.Excel {
             conditionalFormatting += externalConditionalFormattingImpacts.Count;
             sparklines += externalSparklineImpacts.Count;
             if (cells > effective.MaxAffectedCells) {
-                throw new InvalidOperationException(
-                    $"Row mutation affects {cells} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxAffectedCells", effective.MaxAffectedCells, message: $"Row mutation affects {cells} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
             }
             AddImpact(
                 impacts,
@@ -1017,8 +1016,7 @@ namespace OfficeIMO.Excel {
 
             internal void CheckAdditionalElements(int count) {
                 if (count > _maximum - Scanned) {
-                    throw new InvalidOperationException(
-                        $"Excel mutation impact analysis exceeded its limit of {_maximum} inspected elements. " +
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxScannedElements", _maximum, message: $"Excel mutation impact analysis exceeded its limit of {_maximum} inspected elements. " +
                         "Increase ExcelMutationPlanOptions.MaxScannedElements explicitly for this workbook.");
                 }
 
@@ -1035,7 +1033,7 @@ namespace OfficeIMO.Excel {
 
             internal void ConsumeXmlBytes(int count) {
                 if (count > _remainingXmlBytes) {
-                    throw new InvalidOperationException(
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelMutationPlanOptions.MaxScannedCharacters), MaxCharacters, message:
                         $"Excel mutation impact analysis exceeded its limit of {MaxCharacters} decompressed XML bytes. " +
                         "Increase ExcelMutationPlanOptions.MaxScannedCharacters explicitly for this workbook.");
                 }

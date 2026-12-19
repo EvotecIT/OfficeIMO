@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO.Project;
 using PSWriteOffice.Services;
+using OfficeIMO;
 
 namespace PSWriteOffice.Cmdlets.Project;
 
@@ -38,7 +39,8 @@ public sealed class ConvertToOfficeProjectTableCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (var row in InputObject) {
-            if (_rows.Count >= MaxRows) throw new PSArgumentException("Input exceeds MaxRows.");
+            if (_rows.Count >= MaxRows)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(MaxRows), MaxRows, message: "Input exceeds MaxRows.");
             _rows.Add(row);
         }
     }

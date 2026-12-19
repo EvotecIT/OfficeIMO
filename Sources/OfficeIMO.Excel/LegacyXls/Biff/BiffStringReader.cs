@@ -175,8 +175,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             _ = reader.ReadUInt32Raw();
             uint uniqueCount = reader.ReadUInt32Raw();
             if (uniqueCount > maxItems) {
-                throw new InvalidDataException(
-                    $"XLS shared-string count {uniqueCount} exceeds the configured limit of {maxItems}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringItems", maxItems, message: $"XLS shared-string count {uniqueCount} exceeds the configured limit of {maxItems}.");
             }
             strings.Capacity = checked((int)uniqueCount);
             long totalCharacters = 0;
@@ -194,13 +193,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     break;
                 }
                 if (characterCount > maxItemCharacters) {
-                    throw new InvalidDataException(
-                        $"Shared string index {index} declares {characterCount} characters, exceeding the configured limit of {maxItemCharacters}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringItemCharacters", maxItemCharacters, message: $"Shared string index {index} declares {characterCount} characters, exceeding the configured limit of {maxItemCharacters}.");
                 }
                 totalCharacters = checked(totalCharacters + characterCount);
                 if (totalCharacters > maxCharacters) {
-                    throw new InvalidDataException(
-                        $"XLS shared strings contain more than the configured {maxCharacters} characters.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSharedStringCharacters", maxCharacters, message: $"XLS shared strings contain more than the configured {maxCharacters} characters.");
                 }
                 try {
                     strings.Add(ReadSegmentedUnicodeTextBody(reader, characterCount));

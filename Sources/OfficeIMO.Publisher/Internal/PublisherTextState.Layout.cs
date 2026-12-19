@@ -21,7 +21,7 @@ internal sealed partial class PublisherTextState {
             throw new ArgumentOutOfRangeException(nameof(frameId), "The publication has no such text frame.");
         string? limitation = FrameLayoutEditLimitation(frameId, HasResolvedFrameRange(frame));
         if (limitation != null) throw new NotSupportedException(limitation);
-        if (columns > options.Limits.MaxItems) throw new InvalidDataException("Publisher text column count exceeds the configured item limit.");
+        if (columns > options.Limits.MaxItems) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", options.Limits.MaxItems, message: "Publisher text column count exceeds the configured item limit.");
         PublisherFrameState replacement = frame.WithLayout(columns, spacing, padding, alignment);
         // Existing collapsed native insets remain readable and can be corrected.
         // Validate the requested area, never use the old area as an edit gate.

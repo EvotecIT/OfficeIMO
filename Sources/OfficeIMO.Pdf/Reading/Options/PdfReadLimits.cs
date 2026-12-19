@@ -86,7 +86,7 @@ public sealed partial class PdfReadLimits {
     /// <summary>Maximum cross-reference revisions discovered in one input. Default: 10,000.</summary>
     public int MaxRevisions { get; set; } = 10_000;
 
-    /// <summary>Maximum page-tree dictionaries traversed. Default: 100,000.</summary>
+    /// <summary>Maximum page-tree branch nodes (<c>/Pages</c> dictionaries) traversed. Pages themselves count toward <see cref="MaxPages"/>. Default: 100,000.</summary>
     public int MaxPageTreeNodes { get; set; } = 100_000;
 
     /// <summary>Maximum nested page-tree depth. Default: 1,024.</summary>

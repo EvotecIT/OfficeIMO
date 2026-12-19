@@ -22,7 +22,7 @@ Describe 'Word and PowerPoint chart image export' {
             $document.Save()
         } finally { $document.Dispose() }
 
-        $result = Export-OfficeDocumentImage -Path $path -Chart 'Revenue chart' -OutputDirectory (Join-Path $TestDrive 'word')
+        $result = Export-OfficeDocumentImage -PassThru -Path $path -Chart 'Revenue chart' -OutputDirectory (Join-Path $TestDrive 'word')
 
         $result.Name | Should -Be 'Revenue chart'
         Test-Path -LiteralPath $result.OutputPath | Should -BeTrue
@@ -41,7 +41,7 @@ Describe 'Word and PowerPoint chart image export' {
             $document.Save()
         } finally { $document.Dispose() }
 
-        $results = @(Export-OfficeDocumentImage -Path $path -Chart $name -OutputDirectory (Join-Path $TestDrive 'long'))
+        $results = @(Export-OfficeDocumentImage -PassThru -Path $path -Chart $name -OutputDirectory (Join-Path $TestDrive 'long'))
 
         $results.Count | Should -Be 2
         @($results.OutputPath | Select-Object -Unique).Count | Should -Be 2

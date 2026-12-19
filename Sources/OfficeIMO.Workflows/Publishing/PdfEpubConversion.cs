@@ -20,7 +20,7 @@ internal static partial class PdfEpubConversion {
         HashSet<int>? ocrPages = ResolveOcrPages(options.OcrPages, pageCount);
         int[] selected = selection?.Resolve(pageCount).ToArray() ?? Enumerable.Range(1, pageCount).ToArray();
         if (selected.Length > options.MaxPages)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, options.MaxPages, selected.Length);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxPages), options.MaxPages, selected.Length);
         if (selected.Length == 0) throw new InvalidDataException("PDF-to-EPUB requires at least one selected page.");
 
         string sourceName = conversion.SourceName!;

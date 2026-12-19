@@ -537,7 +537,7 @@ public sealed partial class RasterContentSafetyTests {
             confidence: 0.9D));
         var options = new OfficeRasterContentSafetyOptions { MaxPixelAnalysisWork = 20 };
 
-        await Assert.ThrowsAsync<InvalidDataException>(
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(
             () => OfficeRasterContentSafety.InspectAsync(image, engine, options));
     }
 
@@ -560,7 +560,7 @@ public sealed partial class RasterContentSafetyTests {
             Inspection = new OfficeContentSafetyOptions { MaxCharacters = 64 }
         };
 
-        await Assert.ThrowsAsync<InvalidDataException>(
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(
             () => OfficeRasterContentSafety.InspectAsync(image, engine, options));
     }
 
@@ -687,7 +687,7 @@ public sealed partial class RasterContentSafetyTests {
         OfficeContentSafetyFinding finding = Assert.Single(
             (await OfficeRasterContentSafety.InspectAsync(image, engine, options)).Findings);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeRasterContentSafety.RedactSelectedContentAsync(
                 image,
                 engine,

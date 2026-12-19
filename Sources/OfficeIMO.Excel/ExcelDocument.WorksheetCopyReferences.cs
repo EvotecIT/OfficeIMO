@@ -408,14 +408,12 @@ namespace OfficeIMO.Excel {
 
             internal void Consume(int characters) {
                 if (_copiedNames >= _maximumNames) {
-                    throw new InvalidOperationException(
-                        $"Worksheet copy exceeds the configured defined-name limit of {_maximumNames}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDefinedNames", _maximumNames, message: $"Worksheet copy exceeds the configured defined-name limit of {_maximumNames}.");
                 }
 
                 long totalCharacters = _copiedCharacters + characters;
                 if (totalCharacters > _maximumCharacters) {
-                    throw new InvalidOperationException(
-                        $"Worksheet copy exceeds the configured defined-name character limit of {_maximumCharacters}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDefinedNameCharacters", _maximumCharacters, message: $"Worksheet copy exceeds the configured defined-name character limit of {_maximumCharacters}.");
                 }
 
                 _copiedNames++;

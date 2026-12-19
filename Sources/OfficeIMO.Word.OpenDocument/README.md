@@ -6,6 +6,7 @@
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 using OfficeIMO.OpenDocument;
+using OfficeIMO;
 
 using WordDocument word = WordDocument.Load("input.docx");
 OfficeConversionReport report = null!;

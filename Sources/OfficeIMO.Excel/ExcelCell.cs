@@ -51,8 +51,11 @@ namespace OfficeIMO.Excel {
         public string GetFormattedText(IFormatProvider? provider = null) => Sheet.GetCellFormattedText(Row, Column, provider);
 
         /// <summary>
-        /// Gets the cell value converted to the requested type.
+        /// Gets the cell value converted to the requested type, or the type's default for a blank cell. Dates, times and
+        /// durations follow the workbook's date system, and enums and GUIDs are read from their text.
         /// </summary>
+        /// <exception cref="InvalidCastException">The value has no conversion to the requested type.</exception>
+        /// <exception cref="FormatException">The text is not a valid value of the requested type.</exception>
         public T? GetValue<T>() => Sheet.GetCellValue<T>(Row, Column);
 
         /// <summary>
@@ -929,27 +932,27 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets whether the first column is emphasised.</summary>
-        public bool ShowFirstColumn {
-            get => Info.ShowFirstColumn;
-            set => Sheet.SetTableStyle(NameOrRange, null, showFirstColumn: value);
+        public bool FirstColumn {
+            get => Info.FirstColumn;
+            set => Sheet.SetTableStyle(NameOrRange, null, firstColumn: value);
         }
 
         /// <summary>Gets or sets whether the last column is emphasised.</summary>
-        public bool ShowLastColumn {
-            get => Info.ShowLastColumn;
-            set => Sheet.SetTableStyle(NameOrRange, null, showLastColumn: value);
+        public bool LastColumn {
+            get => Info.LastColumn;
+            set => Sheet.SetTableStyle(NameOrRange, null, lastColumn: value);
         }
 
         /// <summary>Gets or sets whether rows are banded.</summary>
-        public bool ShowRowStripes {
-            get => Info.ShowRowStripes;
-            set => Sheet.SetTableStyle(NameOrRange, null, showRowStripes: value);
+        public bool BandedRows {
+            get => Info.BandedRows;
+            set => Sheet.SetTableStyle(NameOrRange, null, bandedRows: value);
         }
 
         /// <summary>Gets or sets whether columns are banded.</summary>
-        public bool ShowColumnStripes {
-            get => Info.ShowColumnStripes;
-            set => Sheet.SetTableStyle(NameOrRange, null, showColumnStripes: value);
+        public bool BandedColumns {
+            get => Info.BandedColumns;
+            set => Sheet.SetTableStyle(NameOrRange, null, bandedColumns: value);
         }
 
         /// <summary>Gets whether the table has a header row.</summary>

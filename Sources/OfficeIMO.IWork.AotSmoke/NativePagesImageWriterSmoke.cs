@@ -26,7 +26,7 @@ internal static class NativePagesImageWriterSmoke {
         try {
             document.Save(unchanged, new() { MaxImages = 2 });
             throw new InvalidOperationException("The Pages image budget was not enforced.");
-        } catch (InvalidDataException) { }
+        } catch (OfficeLimitExceededException) { }
         Require(unchanged.CanWrite && unchanged.ToArray().SequenceEqual(new byte[] { 9 }),
             "Pages image-budget rejection changed or closed the caller stream.");
         var only = IWorkPagesDocument.Create(); only.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), new IWorkImageOptions { AltText = "Image only" });

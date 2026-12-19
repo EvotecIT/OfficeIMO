@@ -18,7 +18,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             throw new ArgumentException("Semantic page count must match the selected page count.", nameof(pages));
         }
         if (pages.Count == 0) return pages;
-        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken);
+        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken, nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits));
 
         List<PdfUnderstandingSemanticElement>[] elements = pages
             .Select(static page => page.Elements.ToList())
@@ -180,7 +180,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         for (int pageIndex = 0; pageIndex < elements.Length; pageIndex++) {
             int actual = elements[pageIndex].Count;
             if (actual > maximum) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, actual);
+                throw PdfReadLimit.Exceeded(nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage), maximum, actual);
             }
         }
     }

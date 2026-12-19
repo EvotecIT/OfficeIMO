@@ -44,13 +44,13 @@ public static partial class WebArticleEpubCapture {
         foreach (WebArticleSource source in ordered) {
             token.ThrowIfCancellationRequested();
             long limit = Math.Min(remainingPages, Math.Min(MaximumPageBytes, options.Web.MaxResponseBytes));
-            if (limit <= 0) throw new InvalidDataException("The capture reached its total HTML byte limit.");
+            if (limit <= 0) throw new OfficeLimitExceededException("workflow", "MaxResponseBytes", null, message: "The capture reached its total HTML byte limit.");
             HtmlConversionDocument document;
             Uri responseUrl = source.Url;
             var htmlOptions = CreateHtmlOptions();
             if (source.Html != null) {
                 int bytes = Encoding.UTF8.GetByteCount(source.Html);
-                if (bytes > limit) throw new InvalidDataException("Supplied article HTML exceeds the effective web input byte limit.");
+                if (bytes > limit) throw new OfficeLimitExceededException("workflow", "MaxResponseBytes", limit, message: "Supplied article HTML exceeds the effective web input byte limit.");
                 remainingPages -= bytes;
                 htmlOptions.BaseUri = responseUrl;
                 document = HtmlConversionDocument.Parse(source.Html, htmlOptions, token);

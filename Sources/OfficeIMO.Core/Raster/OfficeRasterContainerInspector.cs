@@ -18,8 +18,16 @@ internal static class OfficeRasterContainerInspector {
         OfficeRasterDecodeOptions? options,
         out OfficeRasterContainerInfo? container,
         CancellationToken cancellationToken = default) =>
+        TryInspect(encodedBytes, options.WithCancellation(cancellationToken), out container, out _);
+
+    /// <summary>Inspects a container and tells whether it was rejected for having more pixels than the caller allows.</summary>
+    internal static bool TryInspect(
+        byte[]? encodedBytes,
+        OfficeRasterDecodeOptions? options,
+        out OfficeRasterContainerInfo? container,
+        out bool exceedsPixelLimit) =>
         TryInspectCore(
-            encodedBytes, options.WithCancellation(cancellationToken), enforceAllTiffPagePixelLimits: true, out container, out _, out _, out _);
+            encodedBytes, options, enforceAllTiffPagePixelLimits: true, out container, out _, out _, out _, out exceedsPixelLimit);
 
     internal static bool TryInspectForDecode(
         byte[]? encodedBytes,
@@ -28,9 +36,19 @@ internal static class OfficeRasterContainerInspector {
         out OfficeImageFormat detectedFormat,
         out OfficeRasterImage? inspectedImage,
         out OfficePngContainerValidation pngValidation) =>
+        TryInspectForDecode(encodedBytes, options, out container, out detectedFormat, out inspectedImage, out pngValidation, out _);
+
+    internal static bool TryInspectForDecode(
+        byte[]? encodedBytes,
+        OfficeRasterDecodeOptions options,
+        out OfficeRasterContainerInfo? container,
+        out OfficeImageFormat detectedFormat,
+        out OfficeRasterImage? inspectedImage,
+        out OfficePngContainerValidation pngValidation,
+        out bool exceedsPixelLimit) =>
         TryInspectCore(
             encodedBytes, options, enforceAllTiffPagePixelLimits: false,
-            out container, out detectedFormat, out inspectedImage, out pngValidation);
+            out container, out detectedFormat, out inspectedImage, out pngValidation, out exceedsPixelLimit);
 
     private static bool TryInspectCore(
         byte[]? encodedBytes,
@@ -39,8 +57,10 @@ internal static class OfficeRasterContainerInspector {
         out OfficeRasterContainerInfo? container,
         out OfficeImageFormat detectedFormat,
         out OfficeRasterImage? inspectedImage,
-        out OfficePngContainerValidation pngValidation) {
+        out OfficePngContainerValidation pngValidation,
+        out bool exceedsPixelLimit) {
         container = null;
+        exceedsPixelLimit = false;
         detectedFormat = OfficeImageFormat.Unknown;
         inspectedImage = null;
         pngValidation = default;
@@ -55,6 +75,7 @@ internal static class OfficeRasterContainerInspector {
         detectedFormat = imageInfo.Format;
         if (imageInfo.Format != OfficeImageFormat.Tiff &&
             !OfficeRasterImageDecoder.IsWithinPixelLimit(imageInfo.Width, imageInfo.Height, effective.MaxDecodedPixels)) {
+            exceedsPixelLimit = imageInfo.Width > 0 && imageInfo.Height > 0;
             return false;
         }
 
@@ -66,11 +87,12 @@ internal static class OfficeRasterContainerInspector {
                     encodedBytes, imageInfo, effective, pngValidation.FrameCount,
                     validateDecodedPayloads: enforceAllTiffPagePixelLimits, out container);
             case OfficeImageFormat.Tiff:
-                return OfficeTiffCodec.TryInspectPages(
-                    encodedBytes, effective, enforceAllTiffPagePixelLimits, out container);
+                if (OfficeTiffCodec.TryInspectPages(encodedBytes, effective, enforceAllTiffPagePixelLimits, out container)) return true;
+                exceedsPixelLimit = enforceAllTiffPagePixelLimits && TiffPagesExceedPixelLimit(encodedBytes, effective);
+                return false;
             case OfficeImageFormat.Webp:
                 return TryInspectWebp(encodedBytes, imageInfo, effective,
-                    validateDecodedPayload: enforceAllTiffPagePixelLimits, out container, out inspectedImage);
+                    validateDecodedPayload: enforceAllTiffPagePixelLimits, out container, out inspectedImage, out exceedsPixelLimit);
             case OfficeImageFormat.Jpeg:
                 return TryInspectJpeg(
                     encodedBytes, imageInfo, effective,
@@ -431,14 +453,27 @@ internal static class OfficeRasterContainerInspector {
         return controlLength >= 2 && controlLength <= length - 10;
     }
 
+    // Page sizes come from the headers, so counting them reads no pixel data.
+    private static bool TiffPagesExceedPixelLimit(byte[] bytes, OfficeRasterDecodeOptions options) {
+        if (!OfficeTiffCodec.TryInspectPages(bytes, options, enforceAllPagePixelLimits: false, out OfficeRasterContainerInfo? pages) || pages == null) return false;
+        long remaining = options.MaxDecodedPixels;
+        foreach (OfficeRasterFrameInfo page in pages.Frames) {
+            remaining -= (long)page.Width * page.Height;
+            if (remaining < 0L) return true;
+        }
+        return false;
+    }
+
     private static bool TryInspectWebp(
         byte[] bytes,
         OfficeImageInfo imageInfo,
         OfficeRasterDecodeOptions options,
         bool validateDecodedPayload,
         out OfficeRasterContainerInfo? container,
-        out OfficeRasterImage? inspectedImage) {
+        out OfficeRasterImage? inspectedImage,
+        out bool exceedsPixelLimit) {
         container = null;
+        exceedsPixelLimit = false;
         inspectedImage = null;
         var frames = new List<OfficeRasterFrameInfo>();
         int loopCount = 1;
@@ -474,6 +509,10 @@ internal static class OfficeRasterContainerInspector {
                 if ((flags & 0xFC) != 0 || width < 1 || height < 1 ||
                     x > imageInfo.Width - width || y > imageInfo.Height - height) return false;
                 long framePixels = checked((long)width * height);
+                if (framePixels > options.MaxDecodedPixels - validatedFramePixels) {
+                    exceedsPixelLimit = true;
+                    return false;
+                }
                 if (framePixels > System.Math.Min(options.MaxDecodedPixels, options.MaximumInspectionWorkPixels) - validatedFramePixels ||
                     !TryValidateWebpAnimationFramePayload(
                         bytes, data + 16, length - 16, width, height,

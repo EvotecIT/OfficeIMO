@@ -18,7 +18,7 @@ internal sealed class MimeWriterState : IDisposable {
 
     internal void Enter(EmailDocument document, int depth) {
         if (depth > Options.MaxNestedMessageDepth) {
-            throw new InvalidOperationException("The embedded-message write depth exceeds the configured maximum.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxNestedMessageDepth", Options.MaxNestedMessageDepth, message: "The embedded-message write depth exceeds the configured maximum.");
         }
         if (!_activeDocuments.Add(document)) throw new InvalidOperationException("The embedded-message graph contains a cycle.");
     }

@@ -13,6 +13,7 @@ dotnet add package OfficeIMO.Pdf.ChartForgeX
 ## Add a visual to a PDF
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.ChartForgeX;
 

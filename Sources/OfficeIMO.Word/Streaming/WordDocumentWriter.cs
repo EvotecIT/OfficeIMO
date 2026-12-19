@@ -133,7 +133,7 @@ public sealed partial class WordDocumentWriter : IDisposable {
 
     private void ReserveResource() {
         if (_styles.Count + _lists.Count + _images.Count + _stories.Count >= _maximumResources)
-            throw new InvalidOperationException("The Word writer resource limit was reached.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxResources", _maximumResources, message: "The Word writer resource limit was reached.");
     }
 
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);

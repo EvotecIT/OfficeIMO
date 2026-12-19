@@ -20,18 +20,18 @@ internal static class EmailStoreReaderProjection {
 
         foreach (global::OfficeIMO.Email.Store.EmailStoreFolder folder in readResult.Store.Folders) {
             cancellationToken.ThrowIfCancellationRequested();
-            string folderPath = folderPaths.TryGetValue(folder.Id, out string? value)
+            string folderPath = folderPaths.TryGetValue(folder.Id.Value, out string? value)
                 ? value
                 : EscapePathSegment(folder.Name);
             foreach (EmailStoreItem item in folder.Items) {
                 cancellationToken.ThrowIfCancellationRequested();
                 documents.Add(item.Document);
-                logicalPaths.Add(BuildItemPath(sourceName, folderPath, item.Id, item.IsAssociated, item.IsOrphaned));
+                logicalPaths.Add(BuildItemPath(sourceName, folderPath, item.Id.Value, item.IsAssociated, item.IsOrphaned));
             }
             foreach (EmailStoreItem item in folder.AssociatedItems) {
                 cancellationToken.ThrowIfCancellationRequested();
                 documents.Add(item.Document);
-                logicalPaths.Add(BuildItemPath(sourceName, folderPath, item.Id, item.IsAssociated, item.IsOrphaned));
+                logicalPaths.Add(BuildItemPath(sourceName, folderPath, item.Id.Value, item.IsAssociated, item.IsOrphaned));
                 associatedItemCount++;
             }
         }
@@ -62,7 +62,7 @@ internal static class EmailStoreReaderProjection {
         var itemDiagnostics = new List<EmailDiagnostic>();
         IReadOnlyDictionary<string, string> folderPaths = BuildFolderPaths(
             session.Folders.Select(folder => new FolderPathNode(
-                folder.Id, folder.ParentId, folder.Name)).ToArray(),
+                folder.Id.Value, folder.ParentId?.Value, folder.Name)).ToArray(),
             itemDiagnostics,
             cancellationToken);
         EmailStoreReaderOptions storeOptions = GetStoreOptions(adapterOptions);
@@ -93,11 +93,11 @@ internal static class EmailStoreReaderProjection {
             try {
                 EmailStoreItem item = session.ReadItem(reference,
                     GetItemReadOptions(adapterOptions), cancellationToken);
-                string folderPath = folderPaths.TryGetValue(reference.FolderId, out string? value)
+                string folderPath = folderPaths.TryGetValue(reference.FolderId.Value, out string? value)
                     ? value
                     : "_unknown-folder";
                 documents.Add(item.Document);
-                logicalPaths.Add(BuildItemPath(sourceName, folderPath, reference.Id, reference.IsAssociated, reference.IsOrphaned));
+                logicalPaths.Add(BuildItemPath(sourceName, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned));
                 if (reference.IsAssociated) associatedItemCount++;
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
@@ -111,7 +111,7 @@ internal static class EmailStoreReaderProjection {
                     exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                         ? OfficeDiagnosticSeverity.Warning
                         : OfficeDiagnosticSeverity.Error,
-                    string.Concat("item/", reference.Id)));
+                    string.Concat("item/", reference.Id.Value)));
             }
         }
         if (query != null && attempted >= query.MaxResults) selectionLimitReached = true;
@@ -179,7 +179,7 @@ internal static class EmailStoreReaderProjection {
         List<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken) =>
         BuildFolderPaths(folders.Select(folder => new FolderPathNode(
-            folder.Id, folder.ParentId, folder.Name)).ToArray(), diagnostics, cancellationToken);
+            folder.Id.Value, folder.ParentId?.Value, folder.Name)).ToArray(), diagnostics, cancellationToken);
 
     internal static IReadOnlyDictionary<string, string> BuildFolderPaths(
         IReadOnlyList<FolderPathNode> folders,

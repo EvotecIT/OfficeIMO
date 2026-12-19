@@ -42,7 +42,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 OfficeDocumentReadResult document = reader.ReadDocument("invoices.pdf");
 
 foreach (OfficeDocumentDiagnostic diagnostic in document.Diagnostics) {
-    Console.WriteLine($"{diagnostic.Location?.Page}: {diagnostic.Code} {diagnostic.Message}");
+    Console.WriteLine($"{diagnostic.Location?.PageNumber}: {diagnostic.Code} {diagnostic.Message}");
 }
 ```
 
@@ -122,7 +122,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 foreach (var chunk in reader.Enumerate("manual.pdf")) {
-    Console.WriteLine($"Page {chunk.Location.Page}: {chunk.Id}");
+    Console.WriteLine($"Page {chunk.Location.PageNumber}: {chunk.Id}");
     Console.WriteLine(chunk.Markdown ?? chunk.Text);
 }
 
@@ -264,7 +264,7 @@ var chunks = reader.EnumerateFolder("KnowledgeBase", new ReaderFolderOptions {
 
 ## What it emits
 
-- Page-aware chunks with `ReaderLocation.Page`.
+- Page-aware chunks with `ReaderLocation.PageNumber`.
 - Native fixed-page membership and geometry compatible with Reader Core location, search, and page-Markdown helpers.
 - Markdown text, logical tables, column profiles, table diagnostics, and confidence signals.
 - Conservative paragraph continuation metadata with page range, confidence, evidence, segment count, and rejoined soft-hyphen count.
@@ -296,4 +296,4 @@ var chunks = reader.EnumerateFolder("KnowledgeBase", new ReaderFolderOptions {
 - **External:** None beyond the dependencies of its OfficeIMO format packages.
 - **OfficeIMO:** `OfficeIMO.Reader.Core`, `OfficeIMO.Core`, and the first-party `OfficeIMO.Pdf` engine own normalized content, raster compatibility, PDF parsing/generation, assets, and diagnostics.
 
-See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.

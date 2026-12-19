@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Export-OfficePdfAttachment
 ## SYNOPSIS
-Writes the files embedded in a PDF to a folder and returns the files.
+Writes the files embedded in a PDF to a folder.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficePdfAttachment [-Path] <string[]> [-OutputDirectory] <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Name <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficePdfAttachment [-Path] <string[]> [-OutputDirectory] <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Name <string>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficePdfAttachment [-OutputDirectory] <string> -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Name <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficePdfAttachment [-OutputDirectory] <string> -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Name <string>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Export-OfficePdfAttachment [-OutputDirectory] <string> -Document <PdfDocument> [-Name <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficePdfAttachment [-OutputDirectory] <string> -Document <PdfDocument> [-Name <string>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -151,6 +151,22 @@ Possible values:
 
 Required: True
 Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return the written files.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

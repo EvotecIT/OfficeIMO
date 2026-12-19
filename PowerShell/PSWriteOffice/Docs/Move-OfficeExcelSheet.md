@@ -41,7 +41,8 @@ $book = Open-OfficeExcel -Path .\Reports\Tickets-2026.xlsx
 foreach ($month in 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October') {
     Move-OfficeExcelSheet -Document $book -Sheet $month -Position 1
 }
-Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel
+Save-OfficeExcel -Document $book
+Close-OfficeExcel -Document $book
 ```
 
 Moves the sheet for each month to the front in turn, so the most recent month ends up first.

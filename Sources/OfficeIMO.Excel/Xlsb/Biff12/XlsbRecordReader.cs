@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
             int size = ReadVariableLengthValue(stream, ref headerSize);
             if (size > maxRecordBytes) {
-                throw new InvalidDataException($"The BIFF12 record at offset {offset} declares {size} payload bytes, exceeding the configured limit of {maxRecordBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRecordBytes", maxRecordBytes, message: $"The BIFF12 record at offset {offset} declares {size} payload bytes, exceeding the configured limit of {maxRecordBytes} bytes.");
             }
 
             byte[] data = new byte[size];

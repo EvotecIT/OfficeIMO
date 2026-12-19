@@ -72,7 +72,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 StagedBundle, cancellationToken, state);
             MatchRequest(retained, sourceFingerprint, folders);
             if (state.InspectedItems > _options.MaxItems)
-                throw new InvalidDataException("A migration checkpoint exceeds the requested source item budget.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.EmailStore, "MaxItems", _options.MaxItems, message: "A migration checkpoint exceeds the requested source item budget.");
             retained.TrimUncommittedTail(state);
             if (state.HasLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
                 "The resumed checkpoint includes reported loss. Earlier item diagnostic codes are in its manifest.",
@@ -81,7 +81,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             Initialize(folders, sourceFingerprint, initialCatalogLoss, state, cancellationToken);
         }
 
-        session.SetPstMailboxMigrationFolders(folders.Skip(state.FolderIndex).Select(folder => folder.Info.Key), cancellationToken);
+        session.SetPstMailboxMigrationFolders(folders.Skip(state.FolderIndex).Select(folder => folder.Info.Id), cancellationToken);
         WriteMailboxes(session, folders, state, progress, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (state.HasLoss && _options.LossPolicy == OfficeLossPolicy.Fail ||
@@ -136,7 +136,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             if (!folder.IsRenamed) continue;
             hasRenames = true;
             Add(FolderRenamed, "A folder needs a distinct portable name. The manifest retains its original name and destination path.",
-                OfficeDiagnosticSeverity.Warning, "folder/" + folder.Info.Id);
+                OfficeDiagnosticSeverity.Warning, "folder/" + folder.Info.Id.Value);
         }
         if (hasRenames && _options.LossPolicy == OfficeLossPolicy.Fail) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED",
@@ -183,7 +183,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             Directory.Move(OfficeTemporaryDirectory.Create("bundle-", preparing), bundle);
             Directory.CreateDirectory(Path.Combine(bundle, ThunderbirdMigrationPaths.LocalFolders));
             var folderByPath = folders.ToDictionary(static folder => folder.RelativePath,
-                static folder => folder.Info.Id, StringComparer.Ordinal);
+                static folder => folder.Info.Id.Value, StringComparer.Ordinal);
             using (var journal = new ThunderbirdMigrationJournal(Path.Combine(bundle, ThunderbirdMigrationJournal.FileName),
                        false, ThunderbirdMigrationJournal.InitialHash)) {
                 journal.Append(ThunderbirdMigrationJournal.Version, sourceFingerprint, _requestFingerprint,
@@ -196,7 +196,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                         mailbox.Flush(flushToDisk: true);
                     int separator = folder.RelativePath.LastIndexOf('/');
                     string? parent = separator < 0 ? null : folderByPath[folder.RelativePath.Substring(0, separator - 4)];
-                    journal.Append("folder", ThunderbirdMigrationJournal.Encode(folder.Info.Id),
+                    journal.Append("folder", ThunderbirdMigrationJournal.Encode(folder.Info.Id.Value),
                         ThunderbirdMigrationJournal.Encode(parent), ThunderbirdMigrationJournal.Encode(folder.RelativePath),
                         folder.DeclaredItemCount is int declaredItemCount ? ThunderbirdMigrationJournal.Number(declaredItemCount) : "-",
                         ThunderbirdMigrationJournal.Encode(folder.Info.Name));

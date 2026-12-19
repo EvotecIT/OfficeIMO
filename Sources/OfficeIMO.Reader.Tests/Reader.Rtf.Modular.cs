@@ -191,7 +191,7 @@ public sealed class ReaderRtfModularTests {
         string rtf = CreateSampleRtf("Too much RTF content for this limit.");
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(rtf));
 
-        var ex = Assert.Throws<IOException>(() => RtfReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => RtfReaderAdapter.Read(
             stream,
             sourceName: "limited.rtf",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 }).Value.ToList());

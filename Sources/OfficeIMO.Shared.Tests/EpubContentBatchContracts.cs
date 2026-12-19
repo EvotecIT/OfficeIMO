@@ -60,7 +60,7 @@ public sealed class EpubContentBatchContracts {
             edits.Add(id, document);
         }
 
-        Assert.Throws<InvalidDataException>(() => book.SetContentXml(edits));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.SetContentXml(edits));
         Assert.Equal(before, book.Write().Bytes);
     }
 

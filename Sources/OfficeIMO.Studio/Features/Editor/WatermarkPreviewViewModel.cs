@@ -66,7 +66,7 @@ public sealed partial class WatermarkPreviewViewModel : ObservableObject, IDispo
         Width = OfficeDecimalConversion.FromDouble(options.Width.ToPoints());
         Height = OfficeDecimalConversion.FromDouble(options.Height.ToPoints());
         FontSize = OfficeDecimalConversion.FromDouble(options.FontSize.ToPoints());
-        Rotation = OfficeDecimalConversion.FromDouble(options.RotationDegrees);
+        Rotation = OfficeDecimalConversion.FromDouble(options.Rotation);
         Opacity = OfficeDecimalConversion.FromDouble(options.Opacity * 100);
         BehindContent = options.BehindContent;
         PageRange = options.TargetPages is null ? "" : string.Join(",", options.TargetPages.Resolve(PageCount));
@@ -156,7 +156,7 @@ public sealed partial class WatermarkPreviewViewModel : ObservableObject, IDispo
                 Text = Text, ImageBytes = UseImage ? _image : null,
                 X = X.HasValue ? global::OfficeIMO.OfficeLength.Points((double)X.Value) : null, Y = Y.HasValue ? global::OfficeIMO.OfficeLength.Points((double)Y.Value) : null,
                 Width = global::OfficeIMO.OfficeLength.Points((double)Width), Height = global::OfficeIMO.OfficeLength.Points((double)Height), FontSize = global::OfficeIMO.OfficeLength.Points((double)FontSize),
-                RotationDegrees = (double)Rotation, Opacity = (double)Opacity / 100D,
+                Rotation = (double)Rotation, Opacity = (double)Opacity / 100D,
                 Color = global::OfficeIMO.OfficeColor.FromRgb(color.R, color.G, color.B), BehindContent = BehindContent,
                 TargetPages = string.IsNullOrWhiteSpace(PageRange) ? null : OfficePageSelector.Parse(PageRange)
             };

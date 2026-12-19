@@ -95,8 +95,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 throw new InvalidDataException($"Google Drive declared an invalid negative file size of {total} bytes.");
             }
             if (total > Options.MaxDownloadBytes) {
-                throw new InvalidDataException(
-                    $"Google Drive declared {total} bytes, exceeding the configured download limit of {Options.MaxDownloadBytes} bytes.");
+                throw new OfficeLimitExceededException("google-workspace", "MaxDownloadBytes", Options.MaxDownloadBytes, message: $"Google Drive declared {total} bytes, exceeding the configured download limit of {Options.MaxDownloadBytes} bytes.");
             }
             string token = await AcquireTokenAsync(Options.ReadScopes, report,
                 "Google Drive durable file download", cancellationToken).ConfigureAwait(false);

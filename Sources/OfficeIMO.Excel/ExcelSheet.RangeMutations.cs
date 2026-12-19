@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                         ? row >= r1 && row <= r2 && column >= c1
                         : column >= c1 && column <= c2 && row >= r1;
                 });
-                if (count > effective.MaxAffectedCells) throw new InvalidOperationException($"Cell shift affects {count} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
+                if (count > effective.MaxAffectedCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxAffectedCells", effective.MaxAffectedCells, message: $"Cell shift affects {count} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
                 var impacts = new[] { new ExcelMutationImpact("cells", count, "Cells in the selected row or column band will be shifted.") };
                 ExcelStructuralMutationKind kind = inserting
                     ? direction == ExcelCellShiftDirection.Right ? ExcelStructuralMutationKind.InsertCellsRight : ExcelStructuralMutationKind.InsertCellsDown
@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
             }
             long area = (long)rows * columns;
             ExcelMutationPlanOptions effective = (options ?? new ExcelMutationPlanOptions()).CloneAndValidate();
-            if (area > effective.MaxAffectedCells) throw new InvalidOperationException($"Range transfer affects {area} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
+            if (area > effective.MaxAffectedCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxAffectedCells", effective.MaxAffectedCells, message: $"Range transfer affects {area} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 EnsureMutationPlanCanInspectWithoutMaterializing();
                 MutationPlanScanBudget budget = CreateMutationPlanScanBudget(effective);
@@ -541,8 +541,7 @@ namespace OfficeIMO.Excel {
                 byte[]? bytes = null;
                 if (!move) {
                     if (!image.TryReadBytes(remainingBytes, out byte[] capturedBytes)) {
-                        throw new InvalidOperationException(
-                            $"Range-transfer image snapshots exceed MaxSnapshotCharacters ({maximumBytes}).");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSnapshotCharacters", null, message: $"Range-transfer image snapshots exceed MaxSnapshotCharacters ({maximumBytes}).");
                     }
                     bytes = capturedBytes;
                     remainingBytes = checked(remainingBytes - capturedBytes.LongLength);

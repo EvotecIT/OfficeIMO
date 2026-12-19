@@ -6,7 +6,7 @@ namespace OfficeIMO.Word {
         internal static void CopyBounded(string sourcePath, string snapshotPath, long maximumBytes) {
             using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (source.Length > maximumBytes) {
-                throw new InvalidDataException(
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxPackageBytes", maximumBytes, message:
                     "The Word package length " + source.Length + " exceeds the configured limit of " + maximumBytes + " bytes.");
             }
 
@@ -17,7 +17,7 @@ namespace OfficeIMO.Word {
             while ((read = source.Read(buffer, 0, buffer.Length)) > 0) {
                 copied = checked(copied + read);
                 if (copied > maximumBytes) {
-                    throw new InvalidDataException(
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxPackageBytes", maximumBytes, message:
                         "The Word package exceeds the configured limit of " + maximumBytes + " bytes.");
                 }
                 destination.Write(buffer, 0, read);
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
         internal static string ComputeSha256(string filePath, long maximumBytes) {
             using FileStream stream = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             if (stream.Length > maximumBytes) {
-                throw new InvalidDataException("The Word package exceeds its configured byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxPackageBytes", maximumBytes, message: "The Word package exceeds its configured byte limit.");
             }
 
             using SHA256 hash = SHA256.Create();
@@ -38,7 +38,7 @@ namespace OfficeIMO.Word {
                 if (read == 0) break;
                 total = checked(total + read);
                 if (total > maximumBytes) {
-                    throw new InvalidDataException("The Word package exceeds its configured byte limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxPackageBytes", maximumBytes, message: "The Word package exceeds its configured byte limit.");
                 }
                 hash.TransformBlock(buffer, 0, read, null, 0);
             }

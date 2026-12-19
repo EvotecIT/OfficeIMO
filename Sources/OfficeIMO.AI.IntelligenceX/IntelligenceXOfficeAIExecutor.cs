@@ -115,19 +115,19 @@ public sealed class IntelligenceXOfficeAIExecutor : IOfficeAIExecutor, IDisposab
         try {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeRequested) != 0, this);
             if (request.Images.Count > 0 && !Profile.SupportsImages) throw new NotSupportedException("Profile does not support images.");
-            if (request.Images.Sum(image => image.Length) > Profile.MaxImageBytes) throw new ArgumentException("Image payload limit exceeded.", nameof(request));
+            if (request.Images.Sum(image => image.Length) > Profile.MaxImageBytes) throw new OfficeLimitExceededException("ai", nameof(Profile.MaxImageBytes), Profile.MaxImageBytes, message: "Image payload limit exceeded.");
             TreatmentRequest treatment = BuildTreatment(request, copyImages: true);
             if (MeasureRequestCharacters(request) > Profile.MaxRequestCharacters)
-                throw new ArgumentException("Serialized treatment exceeds the profile context budget.", nameof(request));
+                throw new OfficeLimitExceededException("ai", nameof(Profile.MaxRequestCharacters), Profile.MaxRequestCharacters, message: "Serialized treatment exceeds the profile context budget.");
             TreatmentResult result = await _provider.RunAsync(treatment, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            if (result.Text?.Length > request.MaxResponseCharacters) throw new InvalidDataException("Provider response exceeds the document output limit.");
+            if (result.Text?.Length > request.MaxResponseCharacters) throw new OfficeLimitExceededException("ai", "MaxResponseCharacters", request.MaxResponseCharacters, message: "Provider response exceeds the document output limit.");
             TurnInfo? turn = result.Raw as TurnInfo;
             return new OfficeAIExecutionResponse(result.Text ?? string.Empty, result.Id,
                 turn?.Usage?.InputTokens, turn?.Usage?.OutputTokens, string.Equals(result.Status, "completed", StringComparison.OrdinalIgnoreCase));
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             throw;
-        } catch (Exception exception) when (exception is not (OutOfMemoryException or InvalidDataException)) {
+        } catch (Exception exception) when (exception is not (OutOfMemoryException or InvalidDataException or OfficeLimitExceededException)) {
             throw new OfficeAIExecutionException(IntelligenceXOfficeAIErrors.Classify(exception));
         } finally { ReleaseOperation(); }
     }

@@ -27,7 +27,7 @@ public sealed class EpubChapterMergeMetadataContracts {
             new EpubPublicationLoadOptions { MaxMetadataBytes = packageBytes.Length + 100 });
         byte[] before = loaded.Write().Bytes;
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => loaded.MergeChapters(
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => loaded.MergeChapters(
             "one", "two", "boundary", new EpubChapterMergeOptions { RetargetPackageRefinements = true }));
 
         Assert.Contains("Merge package edits exceed", error.Message);

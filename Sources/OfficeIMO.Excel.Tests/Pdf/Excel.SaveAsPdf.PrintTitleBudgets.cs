@@ -14,7 +14,7 @@ public partial class Excel {
         sheet.Cell(1600, 1).Value("End");
         sheet.PageSetup.PrintArea = "A1:A1600";
         sheet.PageSetup.PrintTitles(firstRow: 3, lastRow: 1599, firstColumn: null, lastColumn: null);
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToPdf(new ExcelPdfExportOptions {
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(100), OfficeLength.Points(100)),
             Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(10))
         }).ToBytes());
@@ -28,7 +28,7 @@ public partial class Excel {
         sheet.Cell(1, 1600).Value("End");
         sheet.PageSetup.PrintArea = "A1:BIN1";
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 1599);
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToPdf(new ExcelPdfExportOptions {
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(100), OfficeLength.Points(100)),
             Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(10))
         }).ToBytes());
@@ -46,7 +46,7 @@ public partial class Excel {
             sheet.AddManualRowPageBreak(index);
             sheet.AddManualColumnPageBreak(index);
         }
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToPdf(new ExcelPdfExportOptions {
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         }).ToBytes());
         Assert.Contains("page projection", error.Message);
@@ -61,7 +61,7 @@ public partial class Excel {
         sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
         sheet.AddManualRowPageBreak(1);
         sheet.AddManualColumnPageBreak(1);
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToPdf(new ExcelPdfExportOptions {
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable,
             MaxMaterializedWorksheetCells = 5
         }).ToBytes());

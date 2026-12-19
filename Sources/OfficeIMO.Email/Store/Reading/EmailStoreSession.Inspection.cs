@@ -57,7 +57,7 @@ public sealed partial class EmailStoreSession {
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore) {
                 failed++;
                 validationDiagnostics.Add(EmailStoreDiagnostic.FromLimit(exception,
-                    "store-validation", string.Concat("item/", reference.Id),
+                    "store-validation", string.Concat("item/", reference.Id.Value),
                     EmailDiagnosticDisposition.Skipped, "EMAIL_STORE_VALIDATION_ITEM_LIMIT"));
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
@@ -68,7 +68,7 @@ public sealed partial class EmailStoreSession {
                     "EMAIL_STORE_VALIDATION_ITEM_FAILED",
                     exception.Message,
                     OfficeDiagnosticSeverity.Error,
-                    string.Concat("item/", reference.Id)));
+                    string.Concat("item/", reference.Id.Value)));
             }
         }
 

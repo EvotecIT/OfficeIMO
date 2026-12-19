@@ -275,7 +275,7 @@ namespace OfficeIMO.Tests {
             }
 
             Assert.Contains("Level 5", document.ToHtml(), StringComparison.Ordinal);
-            Assert.Throws<InvalidDataException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTableNestingDepth = 4 }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToHtml(new WordHtmlExportOptions { MaxTableNestingDepth = 4 }));
         }
     }
 }

@@ -119,7 +119,7 @@ internal static partial class EpubReader {
 
     private static bool TryParseNavigationXhtml(ZipArchiveEntry entry, long maxBytes, CancellationToken token,
         out XDocument? document) {
-        byte[] bytes = ReadEntryBytesExact(entry, maxBytes, token);
+        byte[] bytes = ReadEntryBytesExact(entry, maxBytes, nameof(EpubLoadOptions.MaxPackageMetadataBytes), token);
         if (TryParseXml(bytes, out document)) return true;
         try {
             string source = DecodeEntryText(bytes);

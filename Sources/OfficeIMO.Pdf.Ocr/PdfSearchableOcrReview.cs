@@ -79,7 +79,7 @@ public sealed class PdfSearchableOcrReview {
                 _options.ReadOptions.LayoutOptions.ReadingDirection, cancellationToken);
             long characters = Math.Max(0, words.Count - 1) + words.Sum(word => (long)(corrections is null ? word.Text.Length : corrections[word].Length));
             if (characters > _options.MaxOcrTextCharactersPerPage)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, _options.MaxOcrTextCharactersPerPage, characters);
+                throw PdfReadLimit.Exceeded(nameof(_options.MaxOcrTextCharactersPerPage), _options.MaxOcrTextCharactersPerPage, characters);
             string text = string.Join(" ", words.Select(word => corrections is null ? word.Text : corrections[word]));
             if (text.Length > 0) pages.Add(text);
         }
@@ -105,7 +105,7 @@ public sealed class PdfSearchableOcrReview {
             if (pair.Key == null || !_eligible.ContainsKey(pair.Key) || string.IsNullOrWhiteSpace(pair.Value))
                 throw new ArgumentException("Choose eligible words and nonempty replacement text.", nameof(selectedWords));
             if (pair.Value.Length > _options.MaxOcrTextCharactersPerPage)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, _options.MaxOcrTextCharactersPerPage, pair.Value.Length);
+                throw PdfReadLimit.Exceeded(nameof(_options.MaxOcrTextCharactersPerPage), _options.MaxOcrTextCharactersPerPage, pair.Value.Length);
             corrections.Add(pair.Key, pair.Value.Trim());
         }
         return corrections;
@@ -144,7 +144,7 @@ public sealed class PdfSearchableOcrReview {
                 string text = corrections != null ? corrections[word] : word.Text;
                 characters += text.Length;
                 if (characters > _options.MaxOcrTextCharactersPerPage)
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, _options.MaxOcrTextCharactersPerPage, characters);
+                    throw PdfReadLimit.Exceeded(nameof(_options.MaxOcrTextCharactersPerPage), _options.MaxOcrTextCharactersPerPage, characters);
                 bool changed = !string.Equals(text, word.Text, StringComparison.Ordinal);
                 if (changed) correctedCount++;
                 replacementWords.Add(word, changed ? new PdfRecognizedWord(text, word.X, word.Y, word.Width, word.Height,

@@ -113,7 +113,7 @@ The tool includes no OCR executable or model. Supply a trusted optional provider
 deployment with its managed dependencies. `OfficeIMO.Ocr.Tesseract` registers
 `tesseract-cli` and uses a separately installed Tesseract executable. Repeated
 `--ocr-option key=value` entries configure the provider; executable/model paths
-are chosen by the invoking host. See the [Tesseract provider options](../OfficeIMO.Ocr.Tesseract/README.md#optional-provider-catalog).
+are chosen by the invoking host. See the [Tesseract provider options](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr.Tesseract/README.md#optional-provider-catalog).
 
 These commands emit bounded JSON containing status, artifact paths/counts/bytes,
 and diagnostic codes. Document text, recognized words, passwords and provider
@@ -223,7 +223,7 @@ Batch publication is per item. Limits default to 256 inputs, 64 MiB of combined
 input and 64 MiB of returned artifacts. `--max-input-bytes` and
 `--max-output-bytes` change those combined budgets; each XML input remains limited
 to 16 MiB. For the pinned authority downloads and runtime requirements, see the
-[standards validator guide](../OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron).
+[standards validator guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron).
 
 ## File batches and printing
 
@@ -303,7 +303,7 @@ final report retains those item outcomes and includes `summary.failureSummary`.
 The command fails even when no individual conversion failed; JSON and NDJSON
 still include the terminal summary.
 
-See the [complete job examples](../OfficeIMO.Workflows/Examples/ConversionJobs/README.md)
+See the [complete job examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows/Examples/ConversionJobs/README.md)
 for expected results and checkpoint retry instructions.
 
 Retain a readable attempt independently of checkpoint state by choosing a new
@@ -520,7 +520,7 @@ writes the error on stderr only.
 - `officeimo invoice` inspects, validates, converts and renders CII/UBL invoices through the shared invoice workflows, individually or in bounded batches.
 
 - For Microsoft Project, run `officeimo convert Delivery.mpp Delivery.xml` to export Project XML or `officeimo convert Delivery.mpp Delivery.xlsx` for four tables of stored values and a sheet of transfer notes. For a Gantt report with stored dates run `officeimo convert Delivery.mpp Delivery.pdf` or use `.html`, `.docx` or `.pptx` as the output extension. MPT and MPX inputs support the same targets. MPX stores a symbol without a currency code. Supply the code for XML export with `officeimo convert Plan.mpx Plan.xml --project-currency EUR` or the MCP option `projectCurrencyCode`. Use `officeimo convert Delivery.xml Copy.mpp` to create an MPP14 file from representable Project XML. For an older generation, use `officeimo convert Delivery.xml Copy.mpp --project-format mpp12`. The MCP tool `officeimo_convert` accepts the same choice in `projectFormat`. Supported values are `mpp14` (default), `mpp12`, `mpp9` and `mpp8`. Native creation stops on any fidelity loss. Project 98 application readback remains unverified. Review export warnings before using XML for interchange.
-- `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](../../Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
+- `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
 - `officeimo read` is a shortcut for `officeimo reader read`; `--target markdown|json` chooses the document format.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
@@ -566,7 +566,7 @@ officeimo hidden-data remove .\proposal.docx --output .\shared.docx --force --ki
 officeimo hidden-data remove .\poster.docx --kinds default,provenance --keep-provenance c2pa
 ```
 
-Output uses the `officeimo.hidden-data.result.v1` schema from `OfficeHiddenDataReportSerializer`, with one finding per item, its outcome and its scope. Inputs are Office, Visio, OpenDocument, EPUB and image files. `--kinds` takes `default`, `all` or category names such as `provenance`, `hidden-content` and `image-metadata`. Removal never changes the input and refuses to invalidate a signature unless `--remove-invalidated-signatures` is given. The `officeimo_inspect_hidden_data` and `officeimo_remove_hidden_data` MCP tools take the same choices. The [hidden data matrix](../../Docs/officeimo.hidden-data-support-matrix.md) lists every category.
+Output uses the `officeimo.hidden-data.result.v1` schema from `OfficeHiddenDataReportSerializer`, with one finding per item, its outcome and its scope. Inputs are Office, Visio, OpenDocument, EPUB and image files. `--kinds` takes `default`, `all` or category names such as `provenance`, `hidden-content` and `image-metadata`. Removal never changes the input and refuses to invalidate a signature unless `--remove-invalidated-signatures` is given. The `officeimo_inspect_hidden_data` and `officeimo_remove_hidden_data` MCP tools take the same choices. The [hidden data matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.hidden-data-support-matrix.md) lists every category.
 
 ## Accessibility checks
 
@@ -730,7 +730,7 @@ For PDF-to-EPUB conversion with `officeimo_convert`, give the output path the `.
 reflowable text and fixed-layout images when the source contains both.
 With Tesseract configured at server startup, `ocr`, `ocrLanguage`, and `ocrPages`
 enable OCR for eligible source pages. The workflow report includes per-page
-layout and available OCR confidence. [PDF to EPUB](../../Docs/officeimo.workflows-guide.md#pdf-to-epub)
+layout and available OCR confidence. [PDF to EPUB](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#pdf-to-epub)
 
 Directory inspection, search, fetch and Markdown/JSON conversion bind their source IDs to the normalized package-content hash from the same bounded Reader capture as the returned content. Fetch reapplies the allowed-root policy and rejects stale IDs after member edits. Semantic export files must be outside the source bundle, including through directory aliases; permissions and package separation are checked again before publication. Native sandbox bookmarks and storage-provider permissions require separate host qualification.
 

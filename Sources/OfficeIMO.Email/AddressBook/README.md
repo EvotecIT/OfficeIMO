@@ -35,7 +35,7 @@ Opening a directory creates one list descriptor per readable Full Details compon
 using OfflineAddressBookSession session = OfflineAddressBookSession.Open("Offline Address Books");
 
 foreach (OfflineAddressBookEntryReference reference in session.EnumerateEntryReferences(
-    new OfflineAddressBookEnumerationOptions(maxEntries: 1_000))) {
+    new OfflineAddressBookEnumerationOptions { MaxEntries = 1_000 })) {
     OfflineAddressBookEntry entry = session.ReadEntry(reference);
     Console.WriteLine($"{entry.DisplayName}: {entry.SmtpAddress}");
 }
@@ -80,9 +80,10 @@ portable SMTP address:
 
 ```csharp
 OfflineAddressBookIdentityIndex identities = session.BuildIdentityIndex(
-    new OfflineAddressBookIdentityIndexOptions(
-        maxEntries: 1_000_000,
-        maxIdentitiesPerEntry: 64));
+    new OfflineAddressBookIdentityIndexOptions {
+        MaxEntries = 1_000_000,
+        MaxIdentitiesPerEntry = 64
+    });
 
 OfflineAddressBookIdentityResolution resolution =
     identities.Resolve("/o=Example/ou=Recipients/cn=ada", "EX");
@@ -102,9 +103,10 @@ Validation uses the OAB header's seeded IEEE CRC directly and can stop after the
 
 ```csharp
 OfflineAddressBookValidationReport validation = session.Validate(
-    new OfflineAddressBookValidationOptions(
-        mode: OfflineAddressBookValidationMode.FullDecode,
-        maxEntriesPerAddressList: 1_000_000));
+    new OfflineAddressBookValidationOptions {
+        Mode = OfflineAddressBookValidationMode.FullDecode,
+        MaxEntriesPerAddressList = 1_000_000
+    });
 
 Console.WriteLine($"Valid: {validation.IsValid}; records: {validation.RecordsScanned:N0}");
 ```
@@ -127,11 +129,12 @@ The v4 parser follows Microsoft's [MS-OXOAB specification](https://learn.microso
 The default profile permits one component up to 64 GiB while bounding discovered files, directory depth, metadata, schema size, record size, strings, binary values, multi-value counts, and declared entries. Narrow these values for untrusted inputs:
 
 ```csharp
-var options = new OfflineAddressBookReaderOptions(
-    maxInputBytes: 8L * 1024 * 1024 * 1024,
-    maxRecordBytes: 8 * 1024 * 1024,
-    maxValuesPerProperty: 20_000,
-    retainRawPropertyBytes: false);
+var options = new OfflineAddressBookReaderOptions {
+    MaxInputBytes = 8L * 1024 * 1024 * 1024,
+    MaxRecordBytes = 8 * 1024 * 1024,
+    MaxValuesPerProperty = 20_000,
+    RetainRawPropertyBytes = false
+};
 ```
 
 Memory tracks metadata and the active record, not total file size. Enumeration, search, and validation are synchronous streaming APIs with cancellation and aggregate progress.

@@ -174,9 +174,8 @@ public sealed class OfficeTextIndex {
             throw new ArgumentOutOfRangeException(nameof(options), "Search limits must be positive.");
         }
         if (query.ClauseCount > effective.MaxClauses) {
-            throw new ArgumentException(
-                "The query has " + query.ClauseCount + " clauses; the limit is " + effective.MaxClauses + ".",
-                nameof(query));
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficeTextIndexSearchOptions.MaxClauses), effective.MaxClauses, query.ClauseCount,
+                "The query has " + query.ClauseCount + " clauses; the limit is " + effective.MaxClauses + ".");
         }
 
         var evaluation = new Evaluation(this, effective);

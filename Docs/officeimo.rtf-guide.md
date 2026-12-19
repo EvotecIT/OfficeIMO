@@ -100,7 +100,7 @@ The core never fetches external resources. `RtfLoadOptions.CreateCompatibilityPr
 ## Defer picture and object bytes
 
 
-Set `RtfLoadOptions.DeferBinaryPayloads` to keep picture and object data as immutable source fragments during parsing. The parser still enforces source, group, token, binary declaration and semantic payload limits. Native `RtfImage.Data`, `RtfObject.Data` and semantic writing decode bytes when needed. The option defaults to `false` and does not enable `ReadEmbeddedObjects`, which remains `false` by default.
+Set `RtfLoadOptions.DeferBinaryPayloads` to keep picture and object data as immutable source fragments during parsing. The parser still enforces source, group, token, binary declaration and semantic payload limits. Native `RtfImage.ToBytes()`, `RtfObject.ToBytes()` and semantic writing decode bytes when needed. The option defaults to `false` and does not enable `ReadEmbeddedObjects`, which remains `false` by default.
 
 ```csharp
 using OfficeIMO;
@@ -130,9 +130,9 @@ Deferred reading rejects `fromhtml` sources containing `pict` or `objdata` befor
 ## Inspect and remove concealed content
 
 
-Use `RtfDocument.InspectContentSafety(...)` before sending an untrusted document to a model or automated reviewer. It reports native hidden runs (`\\v`), deleted revisions, tiny or near-zero-scaled text, resolved low-contrast text, non-primary destinations, and suspicious Unicode controls. These findings describe concealment risk; they do not prove that AI authored the document.
+Use `document.InspectContentSafety(...)` before sending an untrusted document to a model or automated reviewer. It reports native hidden runs (`\\v`), deleted revisions, tiny or near-zero-scaled text, resolved low-contrast text, non-primary destinations, and suspicious Unicode controls. These findings describe concealment risk; they do not prove that AI authored the document.
 
-Cleanup is explicit and selection-based. Pass finding identifiers from the inspected report to `RtfDocument.RemoveSelectedContent(...)`; OfficeIMO removes only matching semantic text runs or exact reviewed Unicode ranges, including ranges inside alternate HTML encapsulation, writes a normalized RTF artifact, and reinspects the result. Use the shared [content-safety support matrix](../Docs/officeimo.content-safety-support-matrix.md) for exact coverage and format-specific limits.
+Cleanup is explicit and selection-based. Pass finding identifiers from the inspected report to `document.RemoveSelectedContent(...)`; OfficeIMO removes only matching semantic text runs or exact reviewed Unicode ranges, including ranges inside alternate HTML encapsulation, writes a normalized RTF artifact, and reinspects the result. Use the shared [content-safety support matrix](../Docs/officeimo.content-safety-support-matrix.md) for exact coverage and format-specific limits.
 
 ## Require no conversion loss
 

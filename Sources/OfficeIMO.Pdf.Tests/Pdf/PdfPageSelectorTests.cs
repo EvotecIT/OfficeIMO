@@ -6,8 +6,8 @@ namespace OfficeIMO.Tests.Pdf;
 public class OfficePageSelectorTests {
     [Fact]
     public void BoundedResolutionRejectsRepeatsAndLargeRangesBeforeRetainingUnboundedPages() {
-        Assert.Throws<InvalidOperationException>(() => OfficePageSelector.Parse("all").Resolve(int.MaxValue, 2));
-        Assert.Throws<InvalidOperationException>(() => OfficePageSelector.Parse("last,last,last").Resolve(5, 2));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficePageSelector.Parse("all").Resolve(int.MaxValue, 2));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficePageSelector.Parse("last,last,last").Resolve(5, 2));
         Assert.Equal([5, 1], OfficePageSelector.Parse("last,1").Resolve(5, 2));
     }
     [Theory]

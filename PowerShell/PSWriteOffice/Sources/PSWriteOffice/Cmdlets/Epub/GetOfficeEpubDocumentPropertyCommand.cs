@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO.Epub;
 using PSWriteOffice.Foundation;
+using PSWriteOffice.Models;
 
 namespace PSWriteOffice.Cmdlets.Epub;
 
@@ -19,15 +20,11 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// }</code>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeEpubDocumentProperty")]
-[OutputType(typeof(PSObject))]
+[OutputType(typeof(OfficeEpubDocumentPropertyInfo))]
 public sealed class GetOfficeEpubDocumentPropertyCommand : OfficeDocumentCmdlet<EpubPublication> {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         EpubPublication publication = GetDocument();
-        var properties = new PSObject();
-        properties.Properties.Add(new PSNoteProperty("Title", publication.Title));
-        properties.Properties.Add(new PSNoteProperty("Author", publication.Creator));
-        properties.Properties.Add(new PSNoteProperty("Language", publication.Language));
-        WriteObject(properties);
+        WriteObject(new OfficeEpubDocumentPropertyInfo(publication.Title, publication.Creator, publication.Language));
     }
 }

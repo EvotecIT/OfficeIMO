@@ -25,7 +25,7 @@ internal sealed class TextSpreadsheetReader : IDisposable {
     internal string? ReadLine() {
         _token.ThrowIfCancellationRequested();
         if (_reader.Peek() < 0) return null;
-        if (++_lines > Limits.MaxRecords) throw new InvalidDataException("Text spreadsheet exceeds the configured record limit.");
+        if (++_lines > Limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", Limits.MaxRecords, message: "Text spreadsheet exceeds the configured record limit.");
         var line = new StringBuilder();
         int next;
         while ((next = _reader.Read()) >= 0) {
@@ -36,7 +36,7 @@ internal sealed class TextSpreadsheetReader : IDisposable {
                 break;
             }
             if (next == 0) throw new InvalidDataException("Text spreadsheet contains a NUL character.");
-            if (line.Length >= _lineLimit) throw new InvalidDataException("Text spreadsheet record exceeds the configured text limit.");
+            if (line.Length >= _lineLimit) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", Limits.MaxTextCharacters, message: "Text spreadsheet record exceeds the configured text limit.");
             line.Append((char)next);
         }
         return line.ToString();
@@ -54,7 +54,7 @@ internal sealed class TextSpreadsheetReader : IDisposable {
     internal void AddCell(LegacySpreadsheetModel model, LegacySpreadsheetSheet sheet, int row, int column, object? value) {
         _token.ThrowIfCancellationRequested();
         if (row < 1 || row > 1_048_576 || column < 1 || column > 16_384) throw new InvalidDataException("Text spreadsheet cell address is outside the Excel worksheet bounds.");
-        if (model.RecoveredCellCount >= Limits.MaxItems) throw new InvalidDataException("Text spreadsheet exceeds the configured cell limit.");
+        if (model.RecoveredCellCount >= Limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", Limits.MaxItems, message: "Text spreadsheet exceeds the configured cell limit.");
         if (value is string text) {
             if (text.Length > 32_767) throw new InvalidDataException("Text spreadsheet cell exceeds Excel's 32,767 character limit.");
             RetainText(text);
@@ -64,7 +64,7 @@ internal sealed class TextSpreadsheetReader : IDisposable {
     }
 
     internal void RetainText(string text) {
-        if (text.Length > Limits.MaxTextCharacters - _textCharacters) throw new InvalidDataException("Text spreadsheet exceeds the configured text limit.");
+        if (text.Length > Limits.MaxTextCharacters - _textCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", Limits.MaxTextCharacters, message: "Text spreadsheet exceeds the configured text limit.");
         _textCharacters += text.Length;
     }
 

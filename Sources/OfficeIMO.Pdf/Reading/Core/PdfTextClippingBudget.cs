@@ -6,15 +6,17 @@ internal sealed class PdfTextClippingBudget {
     private readonly long _maximumIntersectionWork;
     private int _pathCount;
     private long _intersectionWork;
-    private PdfReadLimitKind _intersectionLimitKind = PdfReadLimitKind.TextClippingIntersectionWork;
+    private readonly string _limitName;
 
     /// <summary>Creates a budget with the strict untrusted-input work limit, for callers without read limits.</summary>
-    internal PdfTextClippingBudget() : this(PdfPageClipPath.MaximumClippingIntersectionWork) { }
+    internal PdfTextClippingBudget() : this(PdfPageClipPath.MaximumClippingIntersectionWork, "ClippingIntersectionWork") { }
 
-    internal PdfTextClippingBudget(PdfReadLimits limits) : this(limits.MaxClippingIntersectionWorkPerPage) { }
+    internal PdfTextClippingBudget(PdfReadLimits limits)
+        : this(limits.MaxClippingIntersectionWorkPerPage, nameof(limits.MaxClippingIntersectionWorkPerPage)) { }
 
-    private PdfTextClippingBudget(long maximumIntersectionWork) {
+    private PdfTextClippingBudget(long maximumIntersectionWork, string limitName) {
         _maximumIntersectionWork = maximumIntersectionWork;
+        _limitName = limitName;
     }
 
     internal void ChargePath() {
@@ -22,12 +24,8 @@ internal sealed class PdfTextClippingBudget {
         _pathCount++;
     }
 
-    internal PdfPageClipPath ResolveActiveClip(PdfPageClipPath? activeClipPath, PdfPageClipPath clipPath) {
-        _intersectionLimitKind = activeClipPath.GetValueOrDefault().ContainsTextClipping || clipPath.ContainsTextClipping
-            ? PdfReadLimitKind.TextClippingIntersectionWork
-            : PdfReadLimitKind.ClippingIntersectionWork;
-        return PdfPageClipPath.ResolveActiveClip(activeClipPath, clipPath, this);
-    }
+    internal PdfPageClipPath ResolveActiveClip(PdfPageClipPath? activeClipPath, PdfPageClipPath clipPath) =>
+        PdfPageClipPath.ResolveActiveClip(activeClipPath, clipPath, this);
 
     internal void ChargeFlattenedPathWork(
         IReadOnlyList<OfficePathCommand> subjectCommands,
@@ -57,7 +55,7 @@ internal sealed class PdfTextClippingBudget {
         long nextWork = SaturatingAdd(_intersectionWork, Math.Max(0L, addedWork));
         if (nextWork > _maximumIntersectionWork) {
             throw PdfReadLimit.Exceeded(
-                _intersectionLimitKind,
+                _limitName,
                 _maximumIntersectionWork,
                 nextWork);
         }

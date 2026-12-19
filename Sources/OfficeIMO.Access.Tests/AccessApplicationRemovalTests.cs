@@ -143,7 +143,7 @@ namespace OfficeIMO.Access.Tests {
             var stale = schema.GetVbaProject();
             var retained = stale.GetModule("Report_Inventory").Source;
             Assert.Throws<NotSupportedException>(() => schema.Forms.Remove("Inventory"));
-            Assert.Throws<InvalidDataException>(() => schema.Forms.Remove("Inventory", true, new OfficeVbaEditOptions { MaxProjectBytes = 1 }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => schema.Forms.Remove("Inventory", true, new OfficeVbaEditOptions { MaxProjectBytes = 1 }));
             using (schema.BeginUpdate()) {
                 schema.Forms.Remove("Inventory", true);
                 Assert.Empty(schema.Forms);

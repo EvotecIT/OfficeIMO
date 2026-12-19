@@ -7,7 +7,7 @@ internal static class IWorkKeynotePackageWriter {
     internal static byte[] Write(IWorkKeynoteDocument document, IWorkKeynoteSaveOptions limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (document.Slides.Count == 0) throw new InvalidOperationException("A native Keynote presentation requires at least one slide.");
-        if (document.Slides.Count > limits.MaxSlides) throw new InvalidDataException("The native Keynote slide limit was exceeded.");
+        if (document.Slides.Count > limits.MaxSlides) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxSlides", limits.MaxSlides, message: "The native Keynote slide limit was exceeded.");
         IWorkKeynoteSlideBuilder[] input = document.Slides.ToArray();
         var slides = new List<(IWorkKeynoteSlideBuilder Slide, IWorkKeynoteCreationDrawable[] Drawables)>(input.Length);
         long totalBoxes = 0, totalCharacters = 0, totalRuns = 0;
@@ -16,39 +16,39 @@ internal static class IWorkKeynotePackageWriter {
         foreach (IWorkKeynoteSlideBuilder slide in input) {
             cancellationToken.ThrowIfCancellationRequested();
             totalBoxes += slide.TextBoxes.Count;
-            if (totalBoxes > limits.MaxTextBoxes) throw new InvalidDataException("The native Keynote text-box limit was exceeded.");
+            if (totalBoxes > limits.MaxTextBoxes) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTextBoxes", limits.MaxTextBoxes, message: "The native Keynote text-box limit was exceeded.");
             IWorkKeynoteCreationDrawable[] drawables = slide.Drawables.ToArray();
             foreach (IWorkKeynoteTextBox box in drawables.OfType<IWorkKeynoteTextBox>()) {
                 cancellationToken.ThrowIfCancellationRequested();
                 totalRuns += box.Runs.Count;
-                if (totalRuns > limits.MaxTextRuns) throw new InvalidDataException("The native Keynote character-run limit was exceeded.");
+                if (totalRuns > limits.MaxTextRuns) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTextRuns", limits.MaxTextRuns, message: "The native Keynote character-run limit was exceeded.");
                 totalCharacters += box.Text.Length;
-                if (totalCharacters > limits.MaxTextCharacters) throw new InvalidDataException("The native Keynote text-character limit was exceeded.");
+                if (totalCharacters > limits.MaxTextCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTextCharacters", limits.MaxTextCharacters, message: "The native Keynote text-character limit was exceeded.");
             }
             foreach (IWorkKeynoteImage image in drawables.OfType<IWorkKeynoteImage>()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (++totalImages > limits.MaxImages) throw new InvalidDataException("The native Keynote image limit was exceeded.");
+                if (++totalImages > limits.MaxImages) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxImages", limits.MaxImages, message: "The native Keynote image limit was exceeded.");
                 encodedImageBytes = checked(encodedImageBytes + image.Length);
                 decodedImageBytes = checked(decodedImageBytes + image.DecodedBytes);
                 if (encodedImageBytes > limits.MaxEncodedImageBytes)
-                    throw new InvalidDataException("The native Keynote encoded-image limit was exceeded.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxEncodedImageBytes", limits.MaxEncodedImageBytes, message: "The native Keynote encoded-image limit was exceeded.");
                 if (decodedImageBytes > limits.MaxDecodedImageBytes)
-                    throw new InvalidDataException("The native Keynote decoded-image limit was exceeded.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxDecodedImageBytes", limits.MaxDecodedImageBytes, message: "The native Keynote decoded-image limit was exceeded.");
                 if (encodedImageBytes > limits.MaxPackageBytes)
-                    throw new InvalidDataException("The native Keynote package limit was exceeded by image payloads.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxPackageBytes", limits.MaxPackageBytes, message: "The native Keynote package limit was exceeded by image payloads.");
             }
             foreach (IWorkKeynoteTable table in drawables.OfType<IWorkKeynoteTable>()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (++totalTables > limits.MaxTables) throw new InvalidDataException("The native Keynote table limit was exceeded.");
+                if (++totalTables > limits.MaxTables) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTables", limits.MaxTables, message: "The native Keynote table limit was exceeded.");
                 totalTableCells += (long)table.RowCount * table.ColumnCount;
-                if (totalTableCells > limits.MaxTableCells) throw new InvalidDataException("The native Keynote table-cell limit was exceeded.");
+                if (totalTableCells > limits.MaxTableCells) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTableCells", limits.MaxTableCells, message: "The native Keynote table-cell limit was exceeded.");
                 totalCharacters += table.Name.Length;
                 foreach (IWorkTableCell cell in table.Cells) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (cell.Kind == IWorkCellKind.Text) totalCharacters += ((string)cell.Value!).Length;
-                    if (totalCharacters > limits.MaxTextCharacters) throw new InvalidDataException("The native Keynote text-character limit was exceeded.");
+                    if (totalCharacters > limits.MaxTextCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTextCharacters", limits.MaxTextCharacters, message: "The native Keynote text-character limit was exceeded.");
                 }
-                if (totalCharacters > limits.MaxTextCharacters) throw new InvalidDataException("The native Keynote text-character limit was exceeded.");
+                if (totalCharacters > limits.MaxTextCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTextCharacters", limits.MaxTextCharacters, message: "The native Keynote text-character limit was exceeded.");
             }
             slides.Add((slide, drawables));
         }

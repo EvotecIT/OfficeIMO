@@ -175,7 +175,7 @@ public class ExcelConversionTests {
         Assert.Equal("2", sheet.Cell(2, 1).GetValue<string>());
         Assert.Null(sheet.Cell(1, 2).GetValue().Value);
 
-        Assert.Throws<InvalidDataException>(() => sheet.ImportData(new MemoryStream(csv), DataFormat.Csv, startRow: 5,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.ImportData(new MemoryStream(csv), DataFormat.Csv, startRow: 5,
             options: new DataConversionOptions { InferTypes = false, MaxColumns = 1 }));
         Assert.Null(sheet.Cell(5, 1).GetValue().Value);
     }

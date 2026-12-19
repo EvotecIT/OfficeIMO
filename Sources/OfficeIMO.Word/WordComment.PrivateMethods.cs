@@ -80,10 +80,7 @@ namespace OfficeIMO.Word {
         internal static void SetParagraphId(OfficeXmlNode paragraph, string value) =>
             WordXmlNodes.SetAttribute(paragraph, "w14", WordXml.W14, "paraId", value);
 
-        internal static DateTime? ReadDate(OfficeXmlNode comment) {
-            string? token = comment.WAttr("date");
-            return token == null ? null : System.Xml.XmlConvert.ToDateTime(token, System.Xml.XmlDateTimeSerializationMode.RoundtripKind);
-        }
+        internal static DateTimeOffset? ReadDate(OfficeXmlNode comment) => OfficeIMO.Core.Internal.OfficeTimestamp.Parse(comment.WAttr("date"));
 
         internal static Dictionary<string, OfficeXmlNode> IndexCommentExByParagraphId(IEnumerable<OfficeXmlNode> extensions) {
             var indexed = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);

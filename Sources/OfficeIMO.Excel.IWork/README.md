@@ -7,6 +7,7 @@ dotnet add package OfficeIMO.Excel.IWork
 ```
 
 ```csharp
+using OfficeIMO.Excel;
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 

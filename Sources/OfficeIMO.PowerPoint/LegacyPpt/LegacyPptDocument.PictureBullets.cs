@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     blobs[0].CopyRecordBytes(), 8, blobs[0].PayloadLength,
                     options, _recordBudget);
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentOutOfRangeException) {
                 AddDiagnostic("ppt-picture-bullet-data-truncated",
                     OfficeDiagnosticSeverity.Warning,

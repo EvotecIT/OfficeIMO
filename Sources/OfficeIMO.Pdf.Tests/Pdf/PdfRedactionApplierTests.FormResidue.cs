@@ -20,7 +20,7 @@ public partial class PdfRedactionApplierTests {
         byte[] bytes = BuildFormResidueSource(holder);
         PdfDocument source = PdfDocument.Load(bytes);
         var options = new PdfRedactionSearchOptions { TextSelection = selection }.AddLiteral("secret");
-        if (holder == "ExcludedPage") options.PageNumbers.Add(1);
+        if (holder == "ExcludedPage") options.PageSelector = OfficePageSelector.From(1);
         PdfRedactionPlan plan = source.Redactions.Search(options);
         bool blockedPlan = holder is "Name" or "Historical" or "UnknownString" or "UnknownStream";
         bool refusedOutput = holder is "UnknownStringLive" or "UnknownStreamLive" or "AA" or "JsStream" or "NamesJavaScript";

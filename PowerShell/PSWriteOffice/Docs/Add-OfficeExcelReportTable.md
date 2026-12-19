@@ -11,7 +11,7 @@ Adds a titled, styled table to the report.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelReportTable [-InputObject] <Object> [-Title <string>] [-Name <string>] [-Style <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelReportTable [-InputObject] <Object> [-Title <string>] [-Name <string>] [-Style <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-FirstColumn] [-LastColumn] [-NoBandedRows] [-BandedColumns] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -44,6 +44,22 @@ New-OfficeExcel -Path .\Reports\Asset-Review.xlsx {
 Shows only the columns readers need from a wide asset export and leaves the internal identifiers out.
 
 ## PARAMETERS
+
+### -BandedColumns
+Enables alternating column bands; explicit false clears them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -CollectionSeparator
 Text inserted between collection values flattened into one cell.
@@ -125,6 +141,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -FirstColumn
+Emphasizes the first table column; explicit false removes the emphasis.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -InputObject
 Objects, dictionaries or native tabular data supplied directly or through the pipeline.
 
@@ -138,6 +170,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -LastColumn
+Emphasizes the last table column; explicit false removes the emphasis.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -253,8 +301,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoFreeze
-Keeps the header row scrollable.
+### -NoBandedRows
+Disables alternating row bands. An explicit false value enables them.
 
 ```yaml
 Type: SwitchParameter
@@ -269,8 +317,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoRowStripes
-Disables alternating row bands. An explicit false value enables them.
+### -NoFreeze
+Keeps the header row scrollable.
 
 ```yaml
 Type: SwitchParameter
@@ -306,54 +354,6 @@ Properties to include, in the requested column order.
 
 ```yaml
 Type: String[]
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowColumnStripes
-Enables alternating column bands; explicit false clears them.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowFirstColumn
-Emphasizes the first table column; explicit false removes the emphasis.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowLastColumn
-Emphasizes the last table column; explicit false removes the emphasis.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:

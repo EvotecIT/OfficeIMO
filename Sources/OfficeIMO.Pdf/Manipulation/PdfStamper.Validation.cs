@@ -1,35 +1,18 @@
-using System.Globalization;
-
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfStamper {
-    private static int[] NormalizePageNumbers(int[]? pageNumbers, int pageCount) {
-        if (pageNumbers is null || pageNumbers.Length == 0) {
-            return Enumerable.Range(1, pageCount).ToArray();
-        }
-
-        var seen = new HashSet<int>();
-        for (int i = 0; i < pageNumbers.Length; i++) {
-            int pageNumber = pageNumbers[i];
-            if (pageNumber < 1 || pageNumber > pageCount) {
-                throw new ArgumentOutOfRangeException(nameof(pageNumbers), "Page number " + pageNumber.ToString(CultureInfo.InvariantCulture) + " is outside the document page range 1-" + pageCount.ToString(CultureInfo.InvariantCulture) + ".");
-            }
-
-            if (!seen.Add(pageNumber)) {
-                throw new ArgumentException("Duplicate page selections are not supported.", nameof(pageNumbers));
-            }
-        }
-
-        return pageNumbers;
-    }
+    private static int[] ResolveTargetPages(OfficePageSelector? targetPages, int pageCount) =>
+        targetPages is null
+            ? Enumerable.Range(1, pageCount).ToArray()
+            : targetPages.Resolve(pageCount).Distinct().ToArray();
 
     private static void ValidateOptions(PdfTextStampOptions options) {
         if (options.FontSize.ToEmus() <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Font size must be a positive finite value.");
         }
 
-        if (double.IsNaN(options.RotationDegrees) ||
-            double.IsInfinity(options.RotationDegrees)) {
+        if (double.IsNaN(options.Rotation) ||
+            double.IsInfinity(options.Rotation)) {
             throw new ArgumentOutOfRangeException(nameof(options), "Text stamp rotation must be finite.");
         }
     }
@@ -42,8 +25,8 @@ internal static partial class PdfStamper {
             throw new ArgumentOutOfRangeException(nameof(options), "Image stamp height must be a positive finite value.");
         }
 
-        if (double.IsNaN(options.RotationDegrees) ||
-            double.IsInfinity(options.RotationDegrees)) {
+        if (double.IsNaN(options.Rotation) ||
+            double.IsInfinity(options.Rotation)) {
             throw new ArgumentOutOfRangeException(nameof(options), "Image stamp rotation must be finite.");
         }
     }

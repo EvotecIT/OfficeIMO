@@ -416,7 +416,7 @@ internal static class PdfImageExportEngine {
                             cancellationToken: cancellationToken, maximumRasterPixels: options.MaxRasterPixels,
                             diagnosticSink: diagnostics, diagnosticSource: source);
                     } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch && maximumBytes < remaining) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, exception.Actual);
+                        throw PdfReadLimit.RenderOutputExceeded(nameof(options.MaxOutputBytesPerPage), options.MaxOutputBytesPerPage, exception.Actual);
                     }
                 },
                 cancellationToken);
@@ -448,7 +448,7 @@ internal static class PdfImageExportEngine {
         }
         if (bytes.LongLength > options.MaxOutputBytesPerPage) {
             encodingBudget.Release(bytes.Length);
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, bytes.LongLength);
+            throw PdfReadLimit.RenderOutputExceeded(nameof(options.MaxOutputBytesPerPage), options.MaxOutputBytesPerPage, bytes.LongLength);
         }
         cancellationToken.ThrowIfCancellationRequested();
 

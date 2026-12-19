@@ -173,15 +173,15 @@ namespace OfficeIMO.Excel {
         }
 
         public override short GetInt16(int ordinal) => IsSampledRow
-            ? Convert.ToInt16(GetNonDbNullValue(ordinal, preserveSerial: true), _culture)
+            ? (short)OfficeDecimalConversion.ChangeType(GetNonDbNullValue(ordinal, preserveSerial: true), typeof(short), _culture)!
             : _inner.GetInt16(ordinal);
 
         public override int GetInt32(int ordinal) => IsSampledRow
-            ? Convert.ToInt32(GetNonDbNullValue(ordinal, preserveSerial: true), _culture)
+            ? (int)OfficeDecimalConversion.ChangeType(GetNonDbNullValue(ordinal, preserveSerial: true), typeof(int), _culture)!
             : _inner.GetInt32(ordinal);
 
         public override long GetInt64(int ordinal) => IsSampledRow
-            ? Convert.ToInt64(GetNonDbNullValue(ordinal, preserveSerial: true), _culture)
+            ? (long)OfficeDecimalConversion.ChangeType(GetNonDbNullValue(ordinal, preserveSerial: true), typeof(long), _culture)!
             : _inner.GetInt64(ordinal);
 
         public override string GetName(int ordinal) => _inner.GetName(ordinal);

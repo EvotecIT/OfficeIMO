@@ -148,7 +148,7 @@ internal sealed class Compact {
     }
 
     private static void Reserve(ref int remaining, int count) {
-        if (count > remaining) throw new InvalidOperationException("The Parquet metadata item limit is exceeded.");
+        if (count > remaining) throw new OfficeLimitExceededException(OfficeLimitOwners.Parquet, "MaxMetadataItems", null, message: "The Parquet metadata item limit is exceeded.");
         remaining -= count;
     }
 

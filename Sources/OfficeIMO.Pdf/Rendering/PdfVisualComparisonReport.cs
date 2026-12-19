@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Pdf;
@@ -257,8 +258,8 @@ public sealed class PdfVisualComparisonReport {
             _outputBytes += byteCount;
         }
 
-        private void ThrowLimitExceeded() => throw new InvalidOperationException(
-            $"Generated comparison gallery exceeded the configured {_maximumOutputBytes:N0}-byte output limit while it was being rendered.");
+        private void ThrowLimitExceeded() => throw OfficeOutputLimit.Create(
+            $"Generated comparison gallery exceeded the configured {_maximumOutputBytes:N0}-byte output limit while it was being rendered.", _maximumOutputBytes);
     }
 }
 

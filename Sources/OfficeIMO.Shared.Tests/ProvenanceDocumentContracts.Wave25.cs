@@ -48,7 +48,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
         options.Limits.MaxContainerEntries = 16;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             VisioDocument.RemoveProvenance(package, "drawing.vsdx", options));
     }
 

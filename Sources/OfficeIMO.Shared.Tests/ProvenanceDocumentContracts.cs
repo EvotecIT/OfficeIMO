@@ -439,8 +439,8 @@ public sealed partial class ProvenanceDocumentContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxContainerEntries = 5;
 
-        Assert.Throws<InvalidDataException>(() => HtmlProvenance.Inspect(html, inspectionOptions));
-        Assert.Throws<InvalidDataException>(() => HtmlProvenance.Remove(html, removalOptions));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlProvenance.Inspect(html, inspectionOptions));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlProvenance.Remove(html, removalOptions));
     }
 
     [Theory]
@@ -744,7 +744,7 @@ public sealed partial class ProvenanceDocumentContracts {
         options.Limits.MaxManifestBytes = 8 * 1024;
         options.Limits.MaxExpandedContainerBytes = 512 * 1024;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             WordDocument.RemoveProvenance(package, "document.docx", options));
 
         Assert.Contains("package part exceeds", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -760,7 +760,7 @@ public sealed partial class ProvenanceDocumentContracts {
         options.Limits.MaxManifestBytes = 1024L * 1024L;
         options.Limits.MaxExpandedContainerBytes = 64L * 1024L * 1024L;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             VisioDocument.RemoveProvenance(package, options: options));
         Assert.Contains("app metadata exceeds", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

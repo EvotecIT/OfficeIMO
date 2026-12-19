@@ -556,7 +556,7 @@ A file or a path string piped to an `Open-Office…` command binds to `-LiteralP
 
 ## Save and Close commands take the document from the pipeline
 
-Every `Save-Office…` command takes the destination as its only positional argument and the document from the pipeline or `-Document`, and no `Close-Office…` command takes the document by position. Pipe the document or name `-Document`.
+Every `Save-Office…` command takes the destination as its only positional argument and the document from the pipeline or `-Document`, and no `Close-Office…` command takes the document by position. Pipe the document or name `-Document`. `Close-OfficeWord` needs a document or `-All`; without either it closed the most recently opened document.
 
 ```powershell
 # Before
@@ -654,3 +654,41 @@ Import-OfficeExcel -Uri 'https://example.com/report.xlsx'
 Invoke-WebRequest -Uri 'https://example.com/report.xlsx' -OutFile report.xlsx
 Import-OfficeExcel -Path report.xlsx
 ```
+
+## Export commands write files without output
+
+The commands below return nothing unless you add `-PassThru`, like the other `Export-` commands. `Export-OfficeReport` and `Export-OfficeJupyter` return the written `FileInfo` with `-PassThru` and put the conversion report in the variable named by `-ReportVariable`.
+
+```powershell
+# Before
+$report = Export-OfficeReport ./Sales.rdl -OutputPath ./Sales.pdf -Data $rows
+
+# After
+Export-OfficeReport ./Sales.rdl -OutputPath ./Sales.pdf -Data $rows -ReportVariable report
+```
+
+## Parameter names match across formats
+
+These parameters use the name their counterparts in other commands already had.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Add-OfficePdfList -StartNumber` | `Add-OfficePdfList -Start` |  |
+| `Add-OfficeExcelComment -Date` | `Add-OfficeExcelComment -Created` |  |
+| `Update-OfficeWordText -InputPath` | `Update-OfficeWordText -Path` |  |
+| `-ShowFirstColumn` | `-FirstColumn` | Excel table commands and `Export-OfficeExcel`. |
+| `-ShowLastColumn` | `-LastColumn` |  |
+| `-ShowColumnStripes` | `-BandedColumns` |  |
+| `-NoRowStripes` | `-NoBandedRows` |  |
+
+## EPUB document properties are a typed object
+
+`Get-OfficeEpubDocumentProperty` returns an `OfficeEpubDocumentPropertyInfo` in place of a custom object. `Title`, `Author` and `Language` keep their names.
+
+## One OneNote options command
+
+`New-OfficeOneNoteNotebookOptions` and `New-OfficeOneNoteLoadOptions` created the same options object with different parameters. `New-OfficeOneNoteLoadOptions` now has all of them, so section and notebook settings fit in one command.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `New-OfficeOneNoteNotebookOptions -StopOnSectionError` | `New-OfficeOneNoteLoadOptions -StopOnSectionError` | The same for `-NoSectionContent`, `-NoSectionGroupRecursion`, `-IncludeRecycleBin`, `-MaxSectionGroupDepth` and `-MaxNotebookEntries`. |

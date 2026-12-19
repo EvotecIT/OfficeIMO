@@ -52,9 +52,9 @@ internal sealed class SpreadsheetXmlSnapshotPreflight {
                 _options.CancellationToken.ThrowIfCancellationRequested();
                 if (reader.NodeType != XmlNodeType.Element) continue;
                 if (++_elements > _options.MaxXmlElements)
-                    throw new InvalidDataException("Workbook expanded XML exceeds MaxXmlElements.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxXmlElements", _options.MaxXmlElements, message: "Workbook expanded XML exceeds MaxXmlElements.");
                 if (reader.Depth + 1 > _options.MaxXmlDepth)
-                    throw new InvalidDataException("Workbook expanded XML exceeds MaxXmlDepth.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxXmlDepth", _options.MaxXmlDepth, message: "Workbook expanded XML exceeds MaxXmlDepth.");
             }
         } catch (XmlException exception) {
             throw new InvalidDataException("Workbook expanded XML failed admission limits or XML parsing.", exception);

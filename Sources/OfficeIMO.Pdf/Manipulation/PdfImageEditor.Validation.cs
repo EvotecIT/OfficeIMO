@@ -119,7 +119,7 @@ internal static partial class PdfImageEditor {
                     retainedContentBytes += decoded.LongLength;
                     if (retainedContentBytes > limits.MaxRetainedContentBytes) {
                         throw PdfReadLimit.Exceeded(
-                            PdfReadLimitKind.RetainedContentBytes,
+                            nameof(limits.MaxRetainedContentBytes),
                             limits.MaxRetainedContentBytes,
                             retainedContentBytes);
                     }
@@ -193,10 +193,10 @@ internal static partial class PdfImageEditor {
         if (!streams.TryGetValue(objectNumber, out (int ObjectNumber, PdfStream Stream, string Content) item)) return;
         pageBytes += item.Content.Length;
         if (pageBytes > limits.MaxPageContentBytes) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageContentBytes, limits.MaxPageContentBytes, pageBytes);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxPageContentBytes), limits.MaxPageContentBytes, pageBytes);
         }
         if (depth >= limits.MaxContentNestingDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, limits.MaxContentNestingDepth, depth + 1L);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxContentNestingDepth), limits.MaxContentNestingDepth, depth + 1L);
         }
         foreach (string name in ReadInvokedResourceNames(item.Content, limits)) {
             if (!TryGetXObject(objects, resourceOwner, name, out PdfObject? target) ||
@@ -205,7 +205,7 @@ internal static partial class PdfImageEditor {
                 targetIndirect.Value is not PdfStream targetStream ||
                 !string.Equals(targetStream.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) continue;
             if (!activeForms.Add(targetReference.ObjectNumber)) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, limits.MaxContentNestingDepth, limits.MaxContentNestingDepth + 1L);
+                throw PdfReadLimit.Exceeded(nameof(limits.MaxContentNestingDepth), limits.MaxContentNestingDepth, limits.MaxContentNestingDepth + 1L);
             }
             PdfDictionary nextOwner = targetStream.Dictionary.Items.ContainsKey("Resources")
                 ? targetStream.Dictionary

@@ -1137,7 +1137,7 @@ namespace OfficeIMO.Access.Tests {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb")); byte[] before = Save(document);
             AccessDesigner host = document.Forms["BoundForm1"];
             Assert.Throws<ArgumentOutOfRangeException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 0 }));
-            Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
             Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaEditOptions { MaxProjectBytes = 1 }));
             Assert.Equal(before, Save(document)); Assert.False(document.IsModified);
             Assert.Same(host, host.CodeBehind("Public Const Inert As Long = 2\r\n", new OfficeVbaEditOptions { MaxExpandedBytes = 128 * 1024, MaxProjectBytes = 128 * 1024 }));

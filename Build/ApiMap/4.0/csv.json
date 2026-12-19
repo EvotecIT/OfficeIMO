@@ -403,6 +403,10 @@
         {
           "old": "CsvDocument.WriteDataReaderParallel(reader, path, options, parallel)",
           "new": "using var writer = CsvDocument.CreateWriter(path, new CsvWriterOptions { ParallelProcessing = parallel });\nwriter.WriteDataReader(reader);"
+        },
+        {
+          "old": "CsvRowWriter.CreateStream(stream, options)",
+          "new": "CsvDocument.CreateWriter(stream, new CsvWriterOptions())"
         }
       ]
     },

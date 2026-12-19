@@ -112,7 +112,7 @@ public sealed class EpubMediaOverlayReplacementContracts {
         var book = Book(); byte[] input = book.Write().Bytes;
         using var archive = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = archive.Entries.Sum(e => e.Length) });
-        Assert.Throws<InvalidDataException>(() => limited.ReplaceMediaOverlay("overlay", Overlay(Cue("first"), Cue("second"), Cue("third"))));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.ReplaceMediaOverlay("overlay", Overlay(Cue("first"), Cue("second"), Cue("third"))));
         Assert.Equal(input, limited.Write().Bytes);
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         Assert.Throws<OperationCanceledException>(() => book.ReplaceMediaOverlay("overlay", Overlay(Cue("first")), cancel.Token));

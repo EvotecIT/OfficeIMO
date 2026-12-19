@@ -23,12 +23,12 @@ public sealed class EmailStoreTableQueryTests {
         EmailStoreFolderInfo root = catalog.Get(new EmailStoreFolderId("root"));
         EmailStoreFolderInfo inbox = catalog.Get(new EmailStoreFolderId("inbox"));
 
-        Assert.Equal(new[] { "root" }, catalog.Roots.Select(folder => folder.Id));
-        Assert.Equal(new[] { "inbox", "archive" }, catalog.GetChildren(root.Key).Select(folder => folder.Id));
+        Assert.Equal(new[] { "root" }, catalog.Roots.Select(folder => folder.Id.Value));
+        Assert.Equal(new[] { "inbox", "archive" }, catalog.GetChildren(root.Id).Select(folder => folder.Id.Value));
         Assert.Equal(new[] { "root", "inbox", "projects" },
-            catalog.GetPath(new EmailStoreFolderId("projects")).Select(folder => folder.Id));
+            catalog.GetPath(new EmailStoreFolderId("projects")).Select(folder => folder.Id.Value));
         Assert.Equal(new[] { "inbox", "archive", "projects" },
-            catalog.GetDescendants(root.Key).Select(folder => folder.Id));
+            catalog.GetDescendants(root.Id).Select(folder => folder.Id.Value));
         Assert.Same(inbox, catalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox));
         Assert.Empty(catalog.FindSpecialFolders(EmailStoreSpecialFolderKind.Drafts));
     }
@@ -72,7 +72,7 @@ public sealed class EmailStoreTableQueryTests {
 
         Assert.Equal(new[] { "alpha oldest" }, second.Rows.Select(row => row.Get(EmailStoreFields.Subject)));
         Assert.Null(second.NextToken);
-        Assert.DoesNotContain(second.Rows, row => row.Reference.Id == "inserted-before-token");
+        Assert.DoesNotContain(second.Rows, row => row.Reference.Id.Value == "inserted-before-token");
         Assert.Equal(3, first.MatchesInScan);
         Assert.Equal(4, second.MatchesInScan);
     }
@@ -164,18 +164,18 @@ public sealed class EmailStoreTableQueryTests {
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
             IEnumerable<EmailStoreItemReference> selected = _references;
-            if (options.FolderId != null) {
-                var ids = new HashSet<string>(StringComparer.Ordinal) { options.FolderId };
+            if (options.FolderId is { } folderId) {
+                var ids = new HashSet<string>(StringComparer.Ordinal) { folderId.Value };
                 if (options.IncludeDescendants) {
                     bool changed;
                     do {
                         changed = false;
                         foreach (EmailStoreFolderInfo folder in _folders) {
-                            if (folder.ParentId != null && ids.Contains(folder.ParentId) && ids.Add(folder.Id)) changed = true;
+                            if (folder.ParentId != null && ids.Contains(folder.ParentId?.Value) && ids.Add(folder.Id.Value)) changed = true;
                         }
                     } while (changed);
                 }
-                selected = selected.Where(reference => ids.Contains(reference.FolderId));
+                selected = selected.Where(reference => ids.Contains(reference.FolderId.Value));
             }
             foreach (EmailStoreItemReference reference in selected.Take(options.MaxItems)) {
                 cancellationToken.ThrowIfCancellationRequested();

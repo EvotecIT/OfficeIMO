@@ -176,8 +176,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 using var part = PdfDocument.Load(file.FullName, new PdfLoadOptions { Password = "open", PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions });
                 Assert.True(part.Inspect().Security.HasEncryption);
                 Assert.Contains("Authenticated split evidence", part.Read().Text, StringComparison.Ordinal);
-                using var unauthenticated = PdfDocument.Load(file.FullName);
-                Assert.ThrowsAny<Exception>(() => unauthenticated.Read());
+                Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(file.FullName));
             } else {
                 Assert.Empty(output); Assert.Single(shell.Streams.Error);
                 Assert.False(Directory.Exists(destination));

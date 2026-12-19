@@ -78,7 +78,7 @@ public sealed class OlmSalvageTests {
                     Assert.Equal(EmailStoreSalvageStatus.Recovered, appointment.Status);
                 },
                 mail => {
-                    Assert.Equal("olm:entry:" + MessageEntry, mail.ItemId);
+                    Assert.Equal("olm:entry:" + MessageEntry, mail.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.NotRecovered, mail.Status);
                     Assert.Equal(MessageEntryOffset, mail.SourceOffset);
                     Assert.Equal("EMAIL_STORE_OLM_SALVAGE_XML_ENTRY_UNREADABLE", mail.DamageCode);
@@ -231,7 +231,7 @@ public sealed class OlmSalvageTests {
 
             Assert.Collection(report.Entries,
                 unreadable => {
-                    Assert.Equal("olm:entry:Local/Contacts/Contacts.xml", unreadable.ItemId);
+                    Assert.Equal("olm:entry:Local/Contacts/Contacts.xml", unreadable.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.NotRecovered, unreadable.Status);
                     Assert.Equal(0, unreadable.SourceOffset);
                 },
@@ -375,7 +375,7 @@ public sealed class OlmSalvageTests {
             Assert.Collection(report.Entries,
                 first => Assert.Equal(EmailStoreSalvageStatus.Recovered, first.Status),
                 large => {
-                    Assert.Equal("olm:item:Local/Contacts/Contacts.xml#1", large.ItemId);
+                    Assert.Equal("olm:item:Local/Contacts/Contacts.xml#1", large.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.NotRecovered, large.Status);
                     Assert.Equal("EMAIL_STORE_OLM_ITEM_UNREADABLE", large.DamageCode);
                     Assert.Equal(0, large.SourceOffset);
@@ -425,7 +425,7 @@ public sealed class OlmSalvageTests {
 
             Assert.Equal(3, report.Entries.Count);
             EmailStoreSalvageEntry skipped = report.Entries[2];
-            Assert.Equal("olm:entry:Local/B/Contacts.xml", skipped.ItemId);
+            Assert.Equal("olm:entry:Local/B/Contacts.xml", skipped.ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.NotRecovered, skipped.Status);
             Assert.Equal("EMAIL_STORE_OLM_SALVAGE_ENTRY_LIMIT", skipped.DamageCode);
             Assert.True(report.StoppedAtLimit);
@@ -491,7 +491,7 @@ public sealed class OlmSalvageTests {
 
             Assert.Equal(rejected + 1, report.Entries.Count);
             Assert.Equal(rejected, report.Entries.Count(entry => entry.DamageCode == "EMAIL_STORE_OLM_ITEM_UNREADABLE"));
-            Assert.Equal("olm:item:Local/Contacts/Contacts.xml#" + (rejected - 1), report.Entries[rejected - 1].ItemId);
+            Assert.Equal("olm:item:Local/Contacts/Contacts.xml#" + (rejected - 1), report.Entries[rejected - 1].ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, report.Entries[rejected].Status);
         });
     }

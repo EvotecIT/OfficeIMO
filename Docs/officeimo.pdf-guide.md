@@ -203,7 +203,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
             Watermark = new PdfWatermarkOptions {
                 Text = "DRAFT",
                 Opacity = 0.12,
-                RotationDegrees = -35
+                Rotation = -35
             },
             Properties = { Title = "Draft report", Author = "OfficeIMO" }
         })
@@ -367,7 +367,8 @@ using var images = new[] { "scan-1.png", "scan-2.png" }.ToPdf(
     new ImagePdfExportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 
 using var imageStream = System.IO.File.OpenRead("stamp.png");
-var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
+using PdfDocument stamped = PdfDocument.Load("input.pdf");
+stamped.Stamp.Image(
     imageStream,
     new PdfImageStampOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 ```
@@ -646,7 +647,7 @@ The static multilingual profile declines device-dependent or variable anchors, f
 
 See the [PDF font support contract](../Docs/officeimo.pdf.current-state.md#resources-fonts-and-trust) for supported substitutions and limits, and the [shared managed shaping contract](officeimo.core-guide.md#managed-multilingual-shaping) for source-cluster and provider behavior.
 
-`PdfParagraph.FeatureSettings(...)` applies the same per-run policy to subsequent plain, styled, linked and fallback text. Use `ResetFeatureSettings()` to restore the default policy. Runs supplied through `Runs(...)` retain their own feature settings.
+`PdfParagraph.RunDefaults.FeatureSettings` applies the same per-run policy to subsequent plain, styled, linked and fallback text. Assign `OfficeTextFeatureSettings.Default` to restore the default policy. Runs supplied through `AddRuns(...)` retain their own feature settings.
 
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
@@ -670,7 +671,7 @@ Applications can supply a font family independently of the host's installed font
 ```csharp
 using OfficeIMO.Pdf;
 
-var fonts = new PdfOptions().RegisterNamedFontFamily(
+var fonts = new PdfCreateOptions().RegisterNamedFontFamily(
     PdfEmbeddedFontFamily.FromFiles("Carlito",
         "Fonts/Carlito-Regular.ttf",
         "Fonts/Carlito-Bold.ttf",
@@ -858,7 +859,9 @@ Console.WriteLine(result.ExtractMarkdown());
 ```
 <!-- /powerforge:code -->
 
-`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input with no readable objects fails with `OfficeInvalidFileException.Code == "NoIndirectObjects"`.
+`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input that is not a PDF, or is too damaged to recover any page, fails at `Load` with `OfficeInvalidFileException`. A missing or wrong password or recipient certificate fails there with `OfficePasswordException`, and a file over a read limit with `OfficeLimitExceededException`. Damage the lenient reader can repair still opens: `RepairReport` lists what was repaired, and the same findings are the diagnostics of the `PdfLoadOptions.OnReport` report.
+
+`Save()` writes back to the path the document was loaded from. A document loaded from a writable, seekable stream replaces that stream's contents and leaves it open, as Word, Excel and PowerPoint do. A read-only or forward-only stream, and a stream read in place with `PdfInputMode.Seekable`, is only read; save that document to a path or another stream.
 
 ### Load once and build one semantic read result
 
@@ -932,7 +935,7 @@ PdfDocumentReadResult selected = pdf.Read(new PdfLoadOptions {
 });
 ```
 
-Every built-in semantic stage observes the supplied cancellation token while it works, not only between pages. Custom pipeline stages receive the same token and work-budget context. `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` and `MaxDocumentWorkUnits` bound geometry comparisons, recursive partitioning, and document-wide evidence; over-complex input fails with `PdfReadLimitKind.UnderstandingWork` instead of continuing unbounded work.
+Every built-in semantic stage observes the supplied cancellation token while it works, not only between pages. Custom pipeline stages receive the same token and work-budget context. `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` and `MaxDocumentWorkUnits` bound geometry comparisons, recursive partitioning, and document-wide evidence; over-complex input fails with `OfficeLimitExceededException`, whose `LimitName` is `MaxWorkUnitsPerPage` or `MaxDocumentWorkUnits`, instead of continuing unbounded work.
 
 Structured reads associate tagged list bodies with their nearest `LI`, including text inside paragraph and link descendants. A `Lbl` supplies the marker; item text excludes it. Nested items keep separate bodies and nesting levels, and an item spanning pages has one fragment per page. Paragraph, heading, and table classifications remain available. Text exports preserve headings, tables, and unrelated content on shared lines instead of repeating them inside a flattened list item.
 
@@ -1082,6 +1085,7 @@ Image-only and mixed pages use the optional `OfficeIMO.Pdf.Ocr` integration with
 
 ```csharp
 using OfficeIMO.Ocr;
+using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
 
 static async Task<PdfDocumentReadResult> ReadWithOcrAsync(
@@ -1200,7 +1204,7 @@ foreach (OfficeHiddenDataFinding finding in preview.Findings) {
 OfficeHiddenDataResult result = incoming.RemoveHiddenData(new OfficeHiddenDataOptions {
     Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments | OfficeHiddenDataKinds.Bookmarks
 });
-File.WriteAllBytes("shared.pdf", result.ToArray());
+File.WriteAllBytes("shared.pdf", result.ToBytes());
 ```
 
 | Kind | PDF content |
@@ -1239,7 +1243,7 @@ Script names use exact, case-sensitive matching. Editing preserves untouched nam
 
 #### Concealed-content inspection and cleanup
 
-`PdfDocument.InspectContentSafety(...)` reports non-painting text render modes, effective transparency, clipping, tiny/zero/off-canvas geometry, paint-order-resolved low contrast, hidden annotation and form-widget values, text inside layers hidden by the default optional-content configuration, and Unicode evidence from decoded spans. `PdfDocument.RemoveSelectedContent(...)` physically removes exact selected spans and can rewrite reviewed Unicode ranges in ordinary painted or painted low-contrast spans while verifying neighboring text restoration. Hidden layer, annotation, and widget findings remain report-only because their container semantics cannot be safely converted into an exact text edit. Encrypted and signed PDFs are rejected.
+`pdf.InspectContentSafety()` inspects a loaded `PdfDocument` and reports non-painting text render modes, effective transparency, clipping, tiny/zero/off-canvas geometry, paint-order-resolved low contrast, hidden annotation and form-widget values, text inside layers hidden by the default optional-content configuration, and Unicode evidence from decoded spans. `pdf.RemoveSelectedContent(selection)` physically removes exact selected spans from that document and can rewrite reviewed Unicode ranges in ordinary painted or painted low-contrast spans while verifying neighboring text restoration. Hidden layer, annotation, and widget findings remain report-only because their container semantics cannot be safely converted into an exact text edit. Encrypted and signed PDFs are rejected.
 
 #### Inspect and remove content provenance
 
@@ -1503,7 +1507,7 @@ contract.Stamp.Watermark(new PdfWatermarkOptions {
     Text = "CONFIDENTIAL",
     FontSize = OfficeLength.Points(54),
     Color = OfficeColor.Gray,
-    RotationDegrees = -35
+    Rotation = -35
 });
 contract.Save("contract-reviewed.pdf");
 ```
@@ -1536,7 +1540,7 @@ using OfficeIMO.Pdf;
 
 var watermark = new PdfWatermarkOptions {
     Text = "DRAFT",
-    RotationDegrees = -30,
+    Rotation = -30,
     Opacity = 0.3,
     Color = OfficeColor.FromRgb(180, 30, 30),
     TargetPages = OfficePageSelector.Parse("1")
@@ -1549,7 +1553,7 @@ using (PdfDocument draft = PdfDocument.Load("contract.pdf")) {
 var reopened = PdfDocument.Load("contract-draft.pdf");
 var revision = reopened.Stamp.ReadWatermarks().Single(mark => mark.Id == watermark.Id);
 revision.Text = "APPROVED";
-revision.RotationDegrees = 0;
+revision.Rotation = 0;
 revision.TargetPages = null; // Apply the revised watermark to all pages.
 reopened.Stamp.Watermark(revision);
 reopened.Save("contract-approved.pdf");
@@ -1596,6 +1600,7 @@ Use a scoped canvas blend mode when foreground artwork must composite with the e
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
 
 var highlight = OfficeShape.Rectangle(180, 18);
 highlight.FillColor = OfficeColor.FromRgb(255, 230, 70);
@@ -1861,6 +1866,15 @@ File.WriteAllBytes("Service-review-protected.pdf", protectedPdf.Pdf);
 
 ### Opening password-protected PDFs
 
+`Load` throws `OfficePasswordException` when the password is missing or wrong, so ask for it there. To look at a file without its password, use `OfficeDocument.Inspect` from the `OfficeIMO` package. It opens what it can and does not throw for a locked file:
+
+```csharp
+OfficeDocumentInfo info = OfficeDocument.Inspect("incoming.pdf", new OfficeInspectOptions { IncludeSummary = true, IncludeContent = false });
+if (info.IsEncrypted == true && info.PdfPreflight?.CanRead == false) {
+    Console.WriteLine("This PDF needs a password.");
+}
+```
+
 `PdfLoadOptions.Password` opens Standard security revisions 2 to 7: RC4, AES-128, AES-256 and the AES-256-GCM crypt filter of ISO/TS 32003 (`/AESV4`, revision 7). Revision 5 and later passwords pass through SASLprep (RFC 4013) before UTF-8 encoding, as ISO 32000-2 requires, so a password typed with a feminine ordinal (U+00AA) and a soft hyphen (U+00AD), `"S\u00AASL\u00ADprep"`, matches `"SaSLprep"`. OfficeIMO writes passwords the same way; a password that SASLprep prohibits, such as one with control characters, keeps its plain NFKC form, and files whose producer skipped SASLprep still open.
 
 AES-GCM checks every string's and stream's authentication tag before using it and throws `PdfEncryptedContentIntegrityException` when encrypted content was changed. .NET 8 and later use the platform `AesGcm`; .NET Framework, .NET Standard 2.0 hosts, browser WebAssembly and callers that set `AesCryptographyProvider` use a managed GCM over the AES block cipher. The document-level MAC of ISO/TS 32004 (`/KDFSalt`, `/AuthCode`) is not verified, and appending incremental updates to revision 7 files is refused. OfficeIMO does not write revision 7: AES-256 revision 6 remains the output default because most PDF readers cannot open AES-GCM files yet.
@@ -1955,6 +1969,7 @@ PdfPageRenderResult page = protectedDocument.Render.Pages(display)[0];
 PDF signature discovery, byte-range inspection, mutation blocking, and caller-defined external signing do not require `OfficeIMO.Security`. For the built-in CMS adapter, install the optional package and pass its provider explicitly:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Security;
@@ -2067,7 +2082,7 @@ Search also includes live bookmark titles. A matching title is cleared in full, 
 
 Redaction preserves local destination arrays, `/GoTo` actions and standard `/Named` navigation (`NextPage`, `PrevPage`, `FirstPage`, `LastPage`), including safe `/Next` chains and additional actions. The same action proof covers bookmarks, opening actions and link annotations; other named commands remain refused. A matching named-destination identifier or outline `/Dest` string blocks the plan because renaming it could break navigation bindings. URI opening and outline actions, and every other unsupported navigation action type, remain refused. Removing tagged annotations also repairs their OBJR kids and ParentTree entries and detaches reply relationships to removed annotations. Unexplained references still block the rewrite. Existing URI link-annotation handling remains available; its destination strings use the annotation search and residue checks. Presentation navigation (`/PresSteps`, `/NA`, `/PA`) remains refused. These navigation permissions apply only to Redact; other mutation operations keep their existing rules. If post-save search verification exhausts its bounded work budget, application throws `PdfMutationBlockedException` with `FullRewrite.ProofFailed.RedactionResidue`; it returns no verified output.
 
-Use `PdfRedactionSearchOptions.PageNumbers` to restrict candidate discovery to selected one-based pages. An empty set searches all pages. By default, search marks complete matching logical text blocks, so present the resulting areas for review rather than assuming that only the matched substring will be removed.
+Use `PdfRedactionSearchOptions.PageSelector` to restrict candidate discovery to selected pages, for example `OfficePageSelector.Parse("2-4")`. Null searches all pages. By default, search marks complete matching logical text blocks, so present the resulting areas for review rather than assuming that only the matched substring will be removed.
 
 Set `TextSelection` to `MatchedGlyphs` to select only the encoded glyphs belonging to literal or regular-expression occurrences. This uses the same native text flows, wrapped-line matching, and table boundaries as located text search. `ContentScope` controls the generated areas independently; choose `TextOnly` to preserve artwork and images beneath the selected text:
 
@@ -2193,6 +2208,7 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
+using OfficeIMO.Pdf;
 
 using var markdown = MarkdownDocument.Parse("# Page images");
 OfficeIMO.OfficeConversionReport report = null!;
@@ -2629,7 +2645,7 @@ Content streams have their own budgets in `PdfReadLimits`: operations and operan
 | `MaxContentOperations` | 16,000,000 | 1,000,000 |
 | `MaxContentOperands` | 16,000,000 | 1,000,000 |
 
-Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` (a `PdfReadLimitKind` name), `Limit` and `Actual` identify the budget. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
+Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` is the name of the option to raise, with the configured value in `Limit` and the value reached in `Actual`. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
 
 ### Choose a deployment path
 

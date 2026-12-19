@@ -64,7 +64,7 @@ public class RtfHtmlNoteTests {
         Assert.Equal(RtfNoteKind.Annotation, note.Kind);
         Assert.Equal("c1", note.Id);
         Assert.Equal("Alice", note.Author);
-        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5), note.Created);
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), note.Created);
         Assert.Equal("Review note", note.ToPlainText());
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });

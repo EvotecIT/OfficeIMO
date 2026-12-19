@@ -78,18 +78,16 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             return;
         }
         if (mode == "Text") {
-            var options = new PdfTextStampOptions { X = X, Y = Y, RotationDegrees = Rotation,
-                BehindContent = Behind.IsPresent, Opacity = Opacity };
+            var options = new PdfTextStampOptions { X = X, Y = Y, Rotation = Rotation,
+                BehindContent = Behind.IsPresent, Opacity = Opacity, TargetPages = Page };
             if (Size.HasValue) options.FontSize = Size.Value;
             if (Color.HasValue) options.Color = Color.Value;
-            if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(_stop.Token).Count).ToArray();
             document.Stamp.Text(Text!, options, _stop.Token);
             return;
         }
         if (mode == "Image") {
             var options = new PdfImageStampOptions { X = X, Y = Y, Width = Width, Height = Height,
-                RotationDegrees = Rotation, BehindContent = Behind.IsPresent, Opacity = Opacity };
-            if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(_stop.Token).Count).ToArray();
+                Rotation = Rotation, BehindContent = Behind.IsPresent, Opacity = Opacity, TargetPages = Page };
             string image = ResolveOne(ImagePath!);
             using var stream = File.OpenRead(image);
             document.Stamp.Image(stream, options, _stop.Token);
@@ -113,7 +111,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             VerticalAlignment = VerticalAlignment == OfficeTextVerticalAlignment.Top ? OfficeTextVerticalAlignment.Top :
                 VerticalAlignment == OfficeTextVerticalAlignment.Bottom ? OfficeTextVerticalAlignment.Bottom : OfficeTextVerticalAlignment.Center,
             X = X?.ToPoints(), Y = Y?.ToPoints(), Width = Width?.ToPoints(), Height = Height?.ToPoints(),
-            Opacity = Opacity, RotationDegrees = Rotation, BehindContent = Behind.IsPresent, SourceReadOptions = overlayRead,
+            Opacity = Opacity, Rotation = Rotation, BehindContent = Behind.IsPresent, SourceReadOptions = overlayRead,
             TargetPages = Page };
         string path = ResolveOne(OverlayPath!);
         if (Behind.IsPresent) document.Stamp.UnderlayPage(path, overlay, _stop.Token);
@@ -134,15 +132,16 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         } else {
             string imagePath = ResolveOne(ImagePath!);
             long maximum = new PdfImageStampOptions().MaxEncodedImageBytes;
-            if (new FileInfo(imagePath).Length > maximum)
-                throw new InvalidDataException("The image is larger than " + maximum + " bytes.");
+            long length = new FileInfo(imagePath).Length;
+            if (length > maximum)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, nameof(PdfImageStampOptions.MaxEncodedImageBytes), maximum, length, "The image is larger than " + maximum + " bytes.");
             byte[] image = File.ReadAllBytes(imagePath);
             watermark = PdfWatermarkOptions.FromImage(image);
             if (Width is { } width) watermark.Width = width;
             if (Height is { } height) watermark.Height = height;
         }
         watermark.BehindContent = true;
-        watermark.RotationDegrees = Rotation;
+        watermark.Rotation = Rotation;
         watermark.Opacity = Opacity;
         watermark.TargetPages = Page;
         watermark.Color = Color ?? OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);

@@ -103,14 +103,16 @@ internal static class OfficeDocumentImageRenderer {
         if (charts.Length == 0) throw new PSArgumentException("Chart '" + requested + "' does not exist in " + location + ".");
         // One image per chart, under the same output count and raster budget as the document export.
         if (charts.Length > options.MaxOutputs)
-            throw new PSArgumentException("The selection has " + charts.Length + " charts, more than MaxOutputs (" + options.MaxOutputs + ").");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.ImageExportBatch, nameof(options.MaxOutputs), options.MaxOutputs, charts.Length,
+                "The selection has " + charts.Length + " charts, more than MaxOutputs (" + options.MaxOutputs + ").");
         long pixels = 0;
         foreach (TChart item in charts) {
             token.ThrowIfCancellationRequested();
             OfficeImageExportResult image = render(item, token);
             pixels += (long)image.Width * image.Height;
             if (pixels > options.MaxTotalRasterPixels)
-                throw new PSArgumentException("The chart images exceed MaxTotalRasterPixels (" + options.MaxTotalRasterPixels + ").");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ImageExportBatch, nameof(options.MaxTotalRasterPixels), options.MaxTotalRasterPixels, pixels,
+                    "The chart images exceed MaxTotalRasterPixels (" + options.MaxTotalRasterPixels + ").");
             results.Add(image);
         }
     }

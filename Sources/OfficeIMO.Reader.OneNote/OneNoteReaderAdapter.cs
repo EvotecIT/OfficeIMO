@@ -303,7 +303,7 @@ internal static partial class OneNoteReaderAdapter {
                 if (read == 0) break;
                 total += read;
                 if (maxBytes.HasValue && total > maxBytes.Value) {
-                    throw new IOException("OneNote input exceeds the configured maximum size.");
+                    throw ReaderLimit.Document("MaxInputBytes", maxBytes.Value, "OneNote input exceeds the configured maximum size.");
                 }
                 buffer.Write(bytes, 0, read);
             }

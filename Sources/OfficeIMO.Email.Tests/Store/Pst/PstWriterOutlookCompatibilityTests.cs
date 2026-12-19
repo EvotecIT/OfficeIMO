@@ -67,7 +67,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { DisplayName = "Outlook-compatible store" })) {
-                string folder = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
+                EmailStoreFolderId folder = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
                 writer.AddItem(folder, CreateDocument());
                 writer.Complete();
             }
@@ -131,7 +131,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 var document = EmailDocument.Create().Subject("Before resume");
                 document.AddAttachment(new EmailAttachment {
                     FileName = "multi-block.bin",
@@ -186,7 +186,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 var document = EmailDocument.Create().Subject("Before interrupted migration");
                 document.AddAttachment(new EmailAttachment {
                     FileName = "multi-block.bin",
@@ -256,7 +256,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 .Set(MapiKnownProperties.PidTag.ConversationIndex, conversationIndex);
 
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 writer.AddItem(folder, retained);
                 writer.AddItem(folder, tracked);
                 writer.Complete();

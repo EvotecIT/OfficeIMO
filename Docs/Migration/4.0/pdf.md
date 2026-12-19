@@ -65,8 +65,8 @@ Methods that configure the receiver drop their `Use` or `With` prefix. Methods t
 | `PdfCreateOptions.UseFacturXFile(...)` | `PdfCreateOptions.FacturXFile(...)` |  |
 | `PdfPageBuilder.UseFontFamily(...)` | `PdfPageBuilder.FontFamily(...)` |  |
 | `PdfPageBuilder.UseTextFallbacks(...)` | `PdfPageBuilder.TextFallbacks(...)` |  |
-| `UsePageRange(...)` | `PageRange(...)` | On stamp and overlay options. |
-| `UsePageRanges(...)` | `PageRanges(...)` | On stamp and overlay options. |
+| `UsePageRange(...)` | `TargetPages(OfficePageSelector.FromRange(first, last))` | On stamp and overlay options. |
+| `UsePageRanges(...)` | `TargetPages(OfficePageSelector.Parse("1-3,7"))` | On stamp and overlay options. |
 | `UseTargetPages(...)` | `TargetPages(...)` | On stamp and overlay options. |
 | `PdfCanvasStampOptions.UseRenderingOptions(...)` | `PdfCanvasStampOptions.RenderingOptions(...)` |  |
 | `PdfFormFillerOptions.UseAppearanceFont...(...)` | `PdfFormFillerOptions.AppearanceFont...(...)` |  |
@@ -174,17 +174,17 @@ first.Save("merged.pdf");
 
 ## PDF watermarks
 
-`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), on new and existing pages; `PdfTextWatermark`, `PdfImageWatermark` and their fluent extensions are removed, each slot holds one watermark, text or image, and passing `null` to a page builder slot clears it. New-page watermarks use the `PdfWatermarkOptions` defaults, Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`RotationDegrees = -35`), where the old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees, so set `FontSize`, `Opacity`, `Color` and `RotationDegrees = 35` to keep that look; `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time. `Stamp.Watermark` centers on the page unless `X` and `Y` are set, and they place the top-left corner of the `Width` by `Height` text box rather than the text baseline the old methods used, so move a positioned watermark to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates; `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.
+`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), on new and existing pages; `PdfTextWatermark`, `PdfImageWatermark` and their fluent extensions are removed, each slot holds one watermark, text or image, and passing `null` to a page builder slot clears it. New-page watermarks use the `PdfWatermarkOptions` defaults, Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`Rotation = -35`), where the old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees, so set `FontSize`, `Opacity`, `Color` and `Rotation = 35` to keep that look; `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time. `Stamp.Watermark` centers on the page unless `X` and `Y` are set, and they place the top-left corner of the `Width` by `Height` text box rather than the text baseline the old methods used, so move a positioned watermark to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates; `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `PdfCreateOptions.TextWatermark = new PdfTextWatermark("DRAFT") { ... }` | `PdfCreateOptions.Watermark = new PdfWatermarkOptions { Text = "DRAFT", ... }` |  |
-| `PdfCreateOptions.ImageWatermark` | `PdfCreateOptions.Watermark = new PdfWatermarkOptions { ImageBytes = png, Width = ..., Height = ... }` | Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `RotationDegrees = 0` to keep them. |
+| `PdfCreateOptions.ImageWatermark` | `PdfCreateOptions.Watermark = new PdfWatermarkOptions { ImageBytes = png, Width = ..., Height = ... }` | Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `Rotation = 0` to keep them. |
 | `PdfCreateOptions.FirstPageTextWatermark` | `PdfCreateOptions.FirstPageWatermark` |  |
 | `PdfCreateOptions.FirstPageImageWatermark` | `PdfCreateOptions.FirstPageWatermark` |  |
 | `PdfCreateOptions.EvenPageTextWatermark` | `PdfCreateOptions.EvenPageWatermark` |  |
 | `PdfCreateOptions.EvenPageImageWatermark` | `PdfCreateOptions.EvenPageWatermark` |  |
-| `PdfTextWatermark.RotationAngle` | `PdfWatermarkOptions.RotationDegrees` | Counterclockwise became clockwise, so negate the value: `RotationAngle = -35` is `RotationDegrees = 35`. |
+| `PdfTextWatermark.RotationAngle` | `PdfWatermarkOptions.Rotation` | Counterclockwise became clockwise, so negate the value: `RotationAngle = -35` is `Rotation = 35`. |
 | `PdfTextWatermark.Bold` | `PdfWatermarkOptions.Font` | Pick the styled font, such as `PdfStandardFont.HelveticaBold`. |
 | `PdfTextWatermark.Italic` | `PdfWatermarkOptions.Font` | Pick the styled font. |
 | `page.Watermark("DRAFT", fontSize: ..., ...)` | `page.Watermark(new PdfWatermarkOptions { ... })` |  |
@@ -203,7 +203,7 @@ first.Save("merged.pdf");
 var options = new PdfCreateOptions { TextWatermark = new PdfTextWatermark("DRAFT") { RotationAngle = 35 } };
 
 // After
-var options = new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = "DRAFT", RotationDegrees = -35 } };
+var options = new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = "DRAFT", Rotation = -35 } };
 ```
 
 ## PDF header and footer page numbers
@@ -325,7 +325,7 @@ pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
 ## Conversion settings on `PdfCreateOptions`
 
-Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Calling `TextFallbacks(...)` respects the system font policy. Switching groups or selecting `None` removes the previous automatic fallbacks and keeps your registered fonts. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
+Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Properties` (`PdfDocumentProperties` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Calling `TextFallbacks(...)` respects the system font policy. Switching groups or selecting `None` removes the previous automatic fallbacks and keeps your registered fonts. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
 
 ## PDF limit names
 
@@ -337,6 +337,19 @@ Limits on OfficeIMO.Pdf and OfficeIMO.Pdf.Ocr options use `Min...` and `Max...`:
 - `TableContinuation` is a `PdfLogicalTableContinuationOptions`; image import and placement, reading order, typed columns and header rows are enums.
 - Row and column limits are `int?`; `MaxPages` limits both the editable and the visual lanes.
 - `ReadOptions` stays nullable: null uses the opened document's own settings, including its password.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `PdfExcelExportOptions.UseFirstRowAsHeader = true` | `PdfExcelExportOptions.HeaderRow = PdfExcelHeaderRow.FirstRow` |  |
+| `PdfExcelExportOptions.ConvertNumericColumns / ConvertBooleanColumns / ConvertDateTimeColumns / ConvertPercentageColumns` | `PdfExcelExportOptions.TypedColumns` | Combine `PdfExcelTypedColumns` flags. |
+| `MergePageContinuations` | `TableContinuation.MergePageContinuations` | On the Excel and PowerPoint options, like the next three. |
+| `SuppressRepeatedBodyHeaderRows` | `TableContinuation.SuppressRepeatedBodyHeaderRows` |  |
+| `MaximumContinuationSegments` | `TableContinuation.MaxSegmentsPerTable` |  |
+| `ContinuationGeometryTolerancePoints` | `TableContinuation.GeometryTolerance` |  |
+| `PdfWordExportOptions.UseSharedPageReadingOrder = false` | `PdfWordExportOptions.ReadingOrder = PdfWordReadingOrder.TopToBottom` |  |
+| `PdfWordExportOptions.ImportImages / IncludeImagePlaceholders` | `PdfWordExportOptions.ImageImport` |  |
+| `PdfWordExportOptions.PreserveImagePlacementSize / PreserveImagePlacementPosition` | `PdfWordExportOptions.ImagePlacement` |  |
+| `PdfWordExportOptions.EditablePageMarginPoints` | `PdfWordExportOptions.EditablePageMargin` | An `OfficeLength`. |
 
 ```csharp
 // Before
@@ -365,7 +378,7 @@ The options for turning images into a PDF follow the naming of the other PDF exp
 
 ## PDF `Sanitize` and sanitization options
 
-PDF sanitization is part of hidden-data removal. `Sanitize()` with its default policy is `RemoveHiddenData` with `Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments`; the other content kinds map to `DocumentProperties`, `Comments`, `HiddenContent` and `Bookmarks`. `EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine` is `QuarantineAttachments = true`, and the removed files come back in `OfficeHiddenDataResult.Quarantined` with their name, media type and bytes (`ToArray()`) instead of `QuarantinedAttachments`, attached Content Credentials (`.c2pa`) included. The result returns the cleaned bytes with `ToArray()` and lists every finding in `Report`. The per-action and per-scheme allow-lists are gone: active-content removal always takes out JavaScript, launch, form-submission, remote go-to, import and media actions and links with schemes other than http, https, mailto and tel, and keeps those ordinary links. `ApplyForSharing` takes `OfficeHiddenDataOptions` and reports the removal in `HiddenData`.
+PDF sanitization is part of hidden-data removal. `Sanitize()` with its default policy is `RemoveHiddenData` with `Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments`; the other content kinds map to `DocumentProperties`, `Comments`, `HiddenContent` and `Bookmarks`. `EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine` is `QuarantineAttachments = true`, and the removed files come back in `OfficeHiddenDataResult.Quarantined` with their name, media type and bytes (`ToBytes()`) instead of `QuarantinedAttachments`, attached Content Credentials (`.c2pa`) included. The result returns the cleaned bytes with `ToBytes()` and lists every finding in `Report`. The per-action and per-scheme allow-lists are gone: active-content removal always takes out JavaScript, launch, form-submission, remote go-to, import and media actions and links with schemes other than http, https, mailto and tel, and keeps those ordinary links. `ApplyForSharing` takes `OfficeHiddenDataOptions` and reports the removal in `HiddenData`.
 
 ```csharp
 // Before
@@ -375,11 +388,11 @@ foreach (PdfExtractedAttachment file in result.QuarantinedAttachments) Store(fil
 
 // After
 OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
-    Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,
+    Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments,
     QuarantineAttachments = true
 });
-byte[] clean = result.ToArray();
-foreach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToArray());
+byte[] clean = result.ToBytes();
+foreach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToBytes());
 ```
 
 ## `PdfDocumentConversionResult` and `PdfSaveResult`
@@ -443,8 +456,8 @@ Set `EditablePageMargin` to an `OfficeLength`, for example `OfficeLength.Points(
 | `PdfLoadOptions.PageSelection` | `PdfLoadOptions.PageSelector` |
 | `PdfHtmlExportOptions.PageRanges` | `PdfHtmlExportOptions.PageSelector` |
 | `PdfBookmarkPageRange.PageRange` | `PdfBookmarkPageRange.FirstPage, LastPage` |
-| `PageRange(new PdfPageRange(2, 4))` | `PageRange(2, 4)` |
-| `PageRanges(range1, range2)` | `PageNumbers = [...]` |
+| `PageRange(new PdfPageRange(2, 4))` | `TargetPages = OfficePageSelector.FromRange(2, 4)` |
+| `PageRanges(range1, range2)` | `TargetPages = OfficePageSelector.Parse("1-3,7")` |
 | `TargetPages("1-3")` | `TargetPages(OfficePageSelector.Parse("1-3"))` |
 
 ```csharp
@@ -545,7 +558,7 @@ pdf.Save();
 
 ## PDF metadata updates
 
-One `UpdateProperties(changes, options = null, cancellationToken = default)` sets the title, author, subject and keywords of a created or loaded document in place. Properties left `null` keep their value and an empty string clears one. `PdfMetadataUpdateOptions.AppendRevision` writes the change as an incremental revision after the existing bytes (the old `AppendMetadataRevision`) and `SynchronizeXmp` updates the XMP packet too (the old `SynchronizeMetadata`). For a new document, `PdfCreateOptions.Metadata` sets the same values before any content.
+One `UpdateProperties(changes, options = null, cancellationToken = default)` sets the title, author, subject and keywords of a created or loaded document in place. Properties left `null` keep their value and an empty string clears one. `PdfMetadataUpdateOptions.AppendRevision` writes the change as an incremental revision after the existing bytes (the old `AppendMetadataRevision`) and `SynchronizeXmp` updates the XMP packet too (the old `SynchronizeMetadata`). For a new document, `PdfCreateOptions.Properties` sets the same values before any content.
 
 | Before | After |
 | --- | --- |
@@ -1157,6 +1170,68 @@ These findings can also be `Review` or `Indeterminate`, so they are outcomes rat
 | `finding.Severity == PdfProductionFindingSeverity.Error` | `finding.Outcome == PdfProductionFindingOutcome.Error` |
 | `finding.Severity == PdfAccessibilityFindingSeverity.Review` | `finding.Outcome == PdfAccessibilityFindingOutcome.Review` |
 
+## `PdfReadLimitKind`
+
+A PDF limit is reported like every other limit: `OfficeLimitExceededException.Owner` is `OfficeLimitOwners.Pdf` and `LimitName` is the name of the option or parameter to raise, such as `MaxInputBytes`. The enum is gone, so compare `LimitName` with `nameof` of the option. Some values covered several options, and each of those now has its own name. A fixed limit that no option changes, such as `TextClippingPaths`, has a name that matches no option.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `PdfReadLimitKind.InputBytes` | `PdfLoadOptions.MaxInputBytes` | `PdfExternalSignatureOptions.MaxInputBytes` when signing. |
+| `PdfReadLimitKind.Pages` | `PdfReadLimits.MaxPages` | `PdfUnderstandingPipelineOptions.MaxPages` while reading. |
+| `PdfReadLimitKind.IndirectObjects` | `PdfReadLimits.MaxIndirectObjects` |  |
+| `PdfReadLimitKind.RawStreamBytes` | `PdfReadLimits.MaxRawStreamBytes` |  |
+| `PdfReadLimitKind.DecodedStreamBytes` | `PdfReadLimits.MaxDecodedStreamBytes` |  |
+| `PdfReadLimitKind.TotalDecodedStreamBytes` | `PdfReadLimits.MaxTotalDecodedStreamBytes` |  |
+| `PdfReadLimitKind.PageContentBytes` | `PdfReadLimits.MaxPageContentBytes` |  |
+| `PdfReadLimitKind.RetainedContentBytes` | `PdfReadLimits.MaxRetainedContentBytes` |  |
+| `PdfReadLimitKind.ObjectCharacters` | `PdfReadLimits.MaxObjectCharacters` |  |
+| `PdfReadLimitKind.ObjectNestingDepth` | `PdfReadLimits.MaxObjectNestingDepth` |  |
+| `PdfReadLimitKind.ObjectParsingTime` | `PdfReadLimits.MaxObjectParsingTime` |  |
+| `PdfReadLimitKind.Revisions` | `PdfReadLimits.MaxRevisions` |  |
+| `PdfReadLimitKind.PageTreeNodes` | `PdfReadLimits.MaxPageTreeNodes` |  |
+| `PdfReadLimitKind.PageTreeDepth` | `PdfReadLimits.MaxPageTreeDepth` |  |
+| `PdfReadLimitKind.FormFields` | `PdfReadLimits.MaxFormFields` |  |
+| `PdfReadLimitKind.FormFieldDepth` | `PdfReadLimits.MaxFormFieldDepth` |  |
+| `PdfReadLimitKind.WidgetActions` | `PdfReadLimits.MaxWidgetActions` |  |
+| `PdfReadLimitKind.AnnotationsPerPage` | `PdfReadLimits.MaxAnnotationsPerPage` |  |
+| `PdfReadLimitKind.NameTreeNodes` | `PdfReadLimits.MaxNameTreeNodes` |  |
+| `PdfReadLimitKind.NameTreeDepth` | `PdfReadLimits.MaxNameTreeDepth` |  |
+| `PdfReadLimitKind.Attachments` | `PdfReadLimits.MaxAttachments` |  |
+| `PdfReadLimitKind.JavaScripts` | `PdfReadLimits.MaxJavaScripts` |  |
+| `PdfReadLimitKind.ContentOperations` | `PdfReadLimits.MaxContentOperations` |  |
+| `PdfReadLimitKind.ContentOperands` | `PdfReadLimits.MaxContentOperands` |  |
+| `PdfReadLimitKind.ContentNestingDepth` | `PdfReadLimits.MaxContentNestingDepth` |  |
+| `PdfReadLimitKind.GraphicsStateDepth` | `PdfReadLimits.MaxGraphicsStateDepth` |  |
+| `PdfReadLimitKind.ActualTextCharacters` | `PdfReadLimits.MaxActualTextCharacters` |  |
+| `PdfReadLimitKind.DecodedTextCharacters` | `PdfReadLimits.MaxDecodedTextCharacters` |  |
+| `PdfReadLimitKind.TextSearchMatches` | `PdfReadLimits.MaxTextSearchMatches` |  |
+| `PdfReadLimitKind.TextSearchFlowComparisons` | `PdfReadLimits.MaxTextSearchFlowComparisons` |  |
+| `PdfReadLimitKind.TextSearchTableDetectionWork` | `PdfReadLimits.MaxTextSearchTableDetectionWork` |  |
+| `PdfReadLimitKind.FunctionShadingEvaluationWork` | `PdfReadLimits.MaxFunctionShadingEvaluationWork` |  |
+| `PdfReadLimitKind.PrintProductionContexts` | `PdfReadLimits.MaxPrintProductionContexts` |  |
+| `PdfReadLimitKind.PrintProductionOperations` | `PdfReadLimits.MaxPrintProductionOperations` |  |
+| `PdfReadLimitKind.ObjectTokens` | `PdfReadLimits.MaxTokensPerObject` |  |
+| `PdfReadLimitKind.FormAppearanceStates` | `PdfReadLimits.MaxFormFieldAppearanceStates` |  |
+| `PdfReadLimitKind.AttachmentBytes` | `PdfReadLimits.MaxTotalAttachmentBytes` | `maxDecodedBytes` when the argument of `Attachments.Extract` is the tighter limit. |
+| `PdfReadLimitKind.JavaScriptBytes` | `PdfReadLimits.MaxTotalJavaScriptBytes` | One script over its limit reports `MaxJavaScriptBytes`, which was `DecodedStreamBytes`. |
+| `PdfReadLimitKind.Type3GlyphInvocations` | `PdfReadLimits.MaxType3GlyphInvocationsPerPage` |  |
+| `PdfReadLimitKind.PositionedTextCharacters` | `PdfReadLimits.MaxPositionedTextCharactersPerPage` |  |
+| `PdfReadLimitKind.PositionedTextWorkCharacters` | `PdfReadLimits.MaxPositionedTextWorkCharactersPerPage` |  |
+| `PdfReadLimitKind.PositionedTextProjectionCharacters` | `PdfReadLimits.MaxPositionedTextProjectionCharactersPerPage` |  |
+| `PdfReadLimitKind.ClippedTextFontCopyWork` | `PdfReadLimits.MaxClippedTextFontCopyWorkPerPage` |  |
+| `PdfReadLimitKind.ClippingIntersectionWork` | `PdfReadLimits.MaxClippingIntersectionWorkPerPage` |  |
+| `PdfReadLimitKind.TextClippingIntersectionWork` | `PdfReadLimits.MaxClippingIntersectionWorkPerPage` |  |
+| `PdfReadLimitKind.FunctionShadingPixels` | `PdfReadLimits.MaxFunctionShadingPixels` | `PdfImageExportOptions.MaxRasterPixels` when the raster budget is the tighter limit. |
+| `PdfReadLimitKind.FontInspectionDiagnostics` | `PdfFontInspectionOptions.MaxDiagnostics` |  |
+| `PdfReadLimitKind.RenderBytes` | `PdfImageExportOptions.MaxOutputBytesPerPage` | `MaxTotalOutputBytes` for visual and review comparison. |
+| `PdfReadLimitKind.RenderPixels` | `PdfVisualComparisonOptions.MaxPixelsPerImage` |  |
+| `PdfReadLimitKind.RenderPages` | `PdfVisualComparisonOptions.MaxPages` | `PdfReviewComparisonOptions.MaxChangedPagePairs` when it is the tighter limit. |
+| `PdfReadLimitKind.RenderDiagnostics` | `PdfImageExportOptions.MaxDiagnosticsPerPage` | `MaxDiagnosticCharactersPerPage` for their text. |
+| `PdfReadLimitKind.InteractionRegions` | `PdfPageInteractionOptions.MaxTextRegions` | Or the option for the region that was counted, such as `MaxImageRegions`; `PdfLayoutDebugOverlayOptions.MaxElements` for the debug overlay. |
+| `PdfReadLimitKind.UnderstandingArtifacts` | `PdfUnderstandingPipelineOptions.MaxWordsPerPage` | Or the option for what was counted, such as `MaxRunsPerPage`, `MaxLinesPerPage` or `MaxRegionsPerPage`. `MaxInspectionWork` for asset extraction and `MaxCandidateScanWork` for static forms. |
+| `PdfReadLimitKind.UnderstandingWork` | `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` | `MaxDocumentWorkUnits` for the whole document. |
+| `PdfReadLimitKind.OcrArtifacts` | `PdfOcrMergeOptions.MaxOcrWordsPerPage` | Or the option for what was counted, such as `MaxOcrTextCharactersPerPage` or `MaxDiagnosticsPerPage`. |
+
 ## PDF input size limit
 
 The input size limit sits directly on `PdfLoadOptions`, like the other formats' load options. The other limits stay on `PdfReadLimits`. A value set on `MaxInputBytes` also applies to limits you assign to `Limits` later.
@@ -1178,13 +1253,14 @@ Panel and element padding is one `OfficeInsets` value with a separate length for
 
 ## XPS page size
 
-New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1/96-inch numbers, and `XpsPage.Width` and `Height` return `OfficeLength`.
+New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1/96-inch numbers. `AddPage` on a fixed document also takes the `index` that `InsertPage` had, and `XpsPage.Width` and `Height` return `OfficeLength`.
 
 | Before | After |
 | --- | --- |
 | `document.AddPage(816, 1056)` | `document.AddPage(OfficePageSizes.Letter)` |
 | `document.AddPage(width, height)` | `document.AddPage(new OfficePageSize(OfficeLength.Pixels(width), OfficeLength.Pixels(height)))` |
 | `page.Width` | `page.Width.ToPixels()` |
+| `fixedDocument.InsertPage(index, width, height)` | `fixedDocument.AddPage(size, index: index)` |
 
 ## Canvas drawing overloads
 
@@ -1291,3 +1367,66 @@ Operations on an open `PdfDocument` read it with the password, limits, parsing m
 | `pdf.Attachments.Extract(options)` | `PdfDocument.Load(source, options).Attachments.Extract()` |
 | `pdf.Stamp.ReadWatermarks(options, token)` | `PdfDocument.Load(source, options).Stamp.ReadWatermarks(token)` |
 | `pdf.Inspect(options, token)` | `PdfDocument.Load(source, options).Inspect(token)` |
+
+## PDF stamp, overlay, watermark and text edit rotation
+
+`RotationDegrees` is `Rotation` on these options, and a positive value turns clockwise everywhere, as it does for images, shapes and canvas content. Text stamps, image stamps, page overlays and text edits used to turn counter-clockwise, so negate their values. Watermarks already turned clockwise and keep their value. Read results such as `PdfTextSpan.RotationDegrees` and the page rotation are unchanged.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `new PdfTextStampOptions { RotationDegrees = 30 }` | `new PdfTextStampOptions { Rotation = -30 }` | Change the sign. |
+| `new PdfImageStampOptions { RotationDegrees = 30 }` | `new PdfImageStampOptions { Rotation = -30 }` | Change the sign. |
+| `new PdfPageOverlayOptions { RotationDegrees = 30 }` | `new PdfPageOverlayOptions { Rotation = -30 }` | Change the sign. |
+| `new PdfTextEditOptions { RotationDegrees = 30 }` | `new PdfTextEditOptions { Rotation = -30 }` | Change the sign. |
+| `new PdfWatermarkOptions { RotationDegrees = -35 }` | `new PdfWatermarkOptions { Rotation = -35 }` | Same value. |
+
+## Page selection on PDF and DjVu options
+
+Page selection on these options is an `OfficePageSelector`, and `null` selects every page. Stamp options call it `TargetPages`, as overlays and watermarks do; search, export and reader options call it `PageSelector`. Page numbers stay one-based. A page named twice is stamped or searched once.
+
+| Before | After |
+| --- | --- |
+| `new PdfTextStampOptions { PageNumbers = new[] { 1, 3 } }` | `new PdfTextStampOptions { TargetPages = OfficePageSelector.From(1, 3) }` |
+| `new PdfImageStampOptions { PageNumbers = new[] { 1, 3 } }` | `new PdfImageStampOptions { TargetPages = OfficePageSelector.From(1, 3) }` |
+| `new PdfTextSearchOptions { PageNumbers = new[] { 2 } }` | `new PdfTextSearchOptions { PageSelector = OfficePageSelector.From(2) }` |
+| `redactionSearch.PageNumbers.Add(2)` | `redactionSearch.PageSelector = OfficePageSelector.From(2)` |
+| `new DjVuPdfExportOptions { PageNumbers = new[] { 2, 1 } }` | `new DjVuPdfExportOptions { PageSelector = OfficePageSelector.From(2, 1) }` |
+| `new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } }` | `new ReaderDjVuOptions { PageSelector = OfficePageSelector.From(2, 1) }` |
+
+## PDF annotation and redline colors
+
+Colors on these options are `OfficeColor` instead of a list of numbers from 0 to 1, and accept theme roles. They must be opaque; annotation transparency is `Opacity`. `PdfAnnotation.Color` and `InteriorColor` are `OfficeColor?`, converted for display from gray, RGB or CMYK and `null` when the annotation stores no color; `ColorComponents` and `InteriorColorComponents` return the stored numbers. Updating one property leaves the stored color space of the others as it was.
+
+| Before | After |
+| --- | --- |
+| `Color = new[] { 1D, 0D, 0D }` | `Color = OfficeColor.Red` |
+| `Color = new[] { 0.2D, 0.4D, 0.6D }` | `Color = OfficeColor.FromNormalizedRgb(0.2, 0.4, 0.6)` |
+| `annotation.Color[0]` | `annotation.ColorComponents[0]` |
+| `annotation.Color.Count == 0` | `annotation.Color is null` |
+
+## PDF content safety works on the open document
+
+Both are methods of a loaded `PdfDocument` and use the password and limits it was loaded with. `RemoveSelectedContent` changes that document, so save it afterwards; an empty selection or a failed removal leaves it unchanged.
+
+| Before | After |
+| --- | --- |
+| `PdfDocument.InspectContentSafety(bytes, options)` | `PdfDocument.Load(bytes).InspectContentSafety(options)` |
+| `PdfDocument.RemoveSelectedContent(bytes, selection)` | `pdf.RemoveSelectedContent(selection)` |
+
+## PdfDocument.Load rejects unreadable input
+
+`Load` and `LoadAsync` throw `OfficeInvalidFileException` for empty input, input that is not a PDF and a PDF too damaged to recover any page, where they used to return a document that failed later or saved the same bytes again. They also throw `OfficePasswordException` for a missing or wrong password or recipient certificate and `OfficeLimitExceededException` for a read limit, instead of the first operation that reads the content, so put the `catch` around `Load`. A PDF with an empty user password, or with only its embedded files encrypted, still loads without one. With `PdfParsingMode.Strict` a structural defect also fails at load. Damaged files with a recoverable page still open, and `RepairReport` and the `OnReport` report list the repairs. To examine a file that does not open, such as one whose password you do not have, call `OfficeDocument.Inspect(path, new OfficeInspectOptions { IncludeSummary = true, IncludeContent = false })` from the `OfficeIMO` package and read `IsEncrypted` and `PdfPreflight`.
+
+## Saving a PDF loaded from a stream
+
+`Save()` on a document loaded from a writable, seekable stream replaces the contents of that stream and leaves it open, as Word, Excel and PowerPoint do; it used to throw. Keep the stream open until you have saved. Read-only and forward-only streams, and streams read with `PdfInputMode.Seekable`, are still only read, so save those documents to a path or another stream.
+
+## Lengths on PDF converter options
+
+These options are `OfficeLength` values instead of raw EMUs (PDF to PowerPoint tables) or points (invoice layout and theme).
+
+| Before | After |
+| --- | --- |
+| `new PdfPowerPointExportOptions { TableLeft = 457200 }` | `new PdfPowerPointExportOptions { TableLeft = OfficeLength.Inches(0.5) }` |
+| `new InvoicePdfLayoutOptions { LogoWidth = 150 }` | `new InvoicePdfLayoutOptions { LogoWidth = OfficeLength.Points(150) }` |
+| `new InvoicePdfTheme { CornerRadius = 7 }` | `new InvoicePdfTheme { CornerRadius = OfficeLength.Points(7) }` |

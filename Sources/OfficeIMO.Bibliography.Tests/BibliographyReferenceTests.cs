@@ -167,7 +167,7 @@ public sealed class BibliographyReferenceTests {
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ResolveReferences(cancellationToken: cancellation.Token));
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ResolveReferences(new BibliographyReferenceOptions { MaxDepth = -1 }));
-        Assert.Throws<InvalidOperationException>(() => source.ResolveReferences(new BibliographyReferenceOptions { MaxReferences = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ResolveReferences(new BibliographyReferenceOptions { MaxReferences = 1 }));
 
         var expanded = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         expanded.AddItem(new BibliographyItem { Key = "base", NativeType = "xdata", Publisher = new string('p', 100) });
@@ -176,10 +176,10 @@ public sealed class BibliographyReferenceTests {
             item.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibLatex, "xdata", "base"));
             expanded.AddItem(item);
         }
-        Assert.Throws<InvalidOperationException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxExpandedCharacters = 1_000 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxExpandedCharacters = 1_000 }));
         Assert.All(expanded.Items.Skip(1), item => Assert.Null(item.Publisher));
-        Assert.Throws<InvalidOperationException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxItems = 5 }));
-        Assert.Throws<InvalidOperationException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxValues = 5 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxItems = 5 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxValues = 5 }));
     }
 
     private static BibliographyDocument Parse(string text, BibliographyFormat format = BibliographyFormat.BibTex) => BibliographyDocument.Parse(text, new BibliographyLoadOptions { Format = format });

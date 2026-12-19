@@ -30,9 +30,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(Math.Min(7, replacement.Length), replacementStream.Position);
             Assert.Equal(replacement, presentation.GetVbaProjectBytes());
 
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 presentation.GetVbaProjectBytes(replacement.Length - 1));
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 presentation.SetVbaProjectBytes(new MemoryStream(replacement), replacement.Length - 1));
             Assert.Throws<InvalidDataException>(() =>
                 presentation.SetVbaProjectBytes(new byte[] { 1, 2, 3, 4 }));

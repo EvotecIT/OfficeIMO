@@ -139,7 +139,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         using (var first = new MemoryStream(bytes)) paragraph.AddImage(first, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "first.png" });
         using (var second = new MemoryStream(bytes)) paragraph.AddText(string.Empty).AddImage(second, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "second.png" });
 
-        Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
     }
 }

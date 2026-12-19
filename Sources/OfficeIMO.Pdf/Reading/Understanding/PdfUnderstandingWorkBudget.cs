@@ -4,14 +4,17 @@ namespace OfficeIMO.Pdf;
 internal sealed class PdfUnderstandingWorkBudget {
     private readonly CancellationToken _cancellationToken;
     private readonly long _maximum;
+    private readonly string _limitName;
     private long _consumed;
     private int _operationCompleted;
 
-    internal PdfUnderstandingWorkBudget(long maximum, CancellationToken cancellationToken) {
+    internal PdfUnderstandingWorkBudget(long maximum, CancellationToken cancellationToken,
+        string limitName = nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage)) {
 #pragma warning disable CA1512 // ThrowIfNegativeOrZero is unavailable on every target framework.
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
 #pragma warning restore CA1512
         _maximum = maximum;
+        _limitName = limitName;
         _cancellationToken = cancellationToken;
         _cancellationToken.ThrowIfCancellationRequested();
     }
@@ -32,10 +35,10 @@ internal sealed class PdfUnderstandingWorkBudget {
         try {
             next = checked(_consumed + units);
         } catch (OverflowException) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingWork, _maximum, long.MaxValue);
+            throw PdfReadLimit.Exceeded(_limitName, _maximum, long.MaxValue);
         }
         if (next > _maximum) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingWork, _maximum, next);
+            throw PdfReadLimit.Exceeded(_limitName, _maximum, next);
         }
         _consumed = next;
     }

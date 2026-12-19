@@ -117,7 +117,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void TabSuffixUsesTheNextStopWhenTheMarkerOverrunsTheBodyIndent(
         OfficeHorizontalAlignment alignment, bool table, bool inline, int defaultTabTwips, int explicitTabTwips, double expectedBodyOffset) {
         using WordDocument document = WordDocument.Create();
-        document.Settings.DefaultTabStop = defaultTabTwips;
+        document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(defaultTabTwips / 20D);
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];

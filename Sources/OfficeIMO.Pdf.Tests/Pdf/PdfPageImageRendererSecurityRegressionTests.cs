@@ -39,10 +39,10 @@ public partial class PdfPageImageRendererTests {
             }).AssessRenderCompatibility());
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), diagnosticException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), diagnosticException.LimitName);
         Assert.Equal(1, diagnosticException.Limit);
         Assert.Equal(2, diagnosticException.Actual);
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -122,7 +122,7 @@ public partial class PdfPageImageRendererTests {
                 Limits = new PdfReadLimits { MaxContentNestingDepth = 1 }
             }).AssessRenderCompatibility());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -148,9 +148,9 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException drawingException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), diagnosticException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), diagnosticException.LimitName);
         Assert.Equal(2, diagnosticException.Actual);
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), drawingException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), drawingException.LimitName);
         Assert.Equal(2, drawingException.Actual);
     }
 
@@ -167,7 +167,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
         Assert.True(
-            exception.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            exception.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected limit kind: {exception.LimitName}.");
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -185,14 +185,14 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
         Assert.True(
-            exception.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            exception.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected limit kind: {exception.LimitName}.");
         Assert.True(exception.Actual > exception.Limit);
 
         OfficeLimitExceededException diagnosticException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf).AssessRenderCompatibility());
         Assert.True(
-            diagnosticException.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            diagnosticException.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected diagnostic limit kind: {diagnosticException.LimitName}.");
         Assert.True(diagnosticException.Actual > diagnosticException.Limit);
     }
@@ -242,7 +242,7 @@ public partial class PdfPageImageRendererTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage), exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -259,7 +259,7 @@ public partial class PdfPageImageRendererTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage), exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -284,7 +284,7 @@ public partial class PdfPageImageRendererTests {
             }
         });
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -310,7 +310,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             budget.ResolveActiveClip(path, rectangle));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -340,7 +340,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             budget.ResolveActiveClip(active, next));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -371,7 +371,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             budget.ResolveActiveClip(active, next));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -388,7 +388,7 @@ public partial class PdfPageImageRendererTests {
                 pageHeight: 200D,
                 textClippingBudget: new PdfTextClippingBudget()));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -414,7 +414,7 @@ public partial class PdfPageImageRendererTests {
                 fontWidthProviders: widthProviders,
                 textClippingBudget: new PdfTextClippingBudget()));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -437,7 +437,7 @@ public partial class PdfPageImageRendererTests {
                 initialClipPath: inheritedTextClip,
                 textClippingBudget: new PdfTextClippingBudget()));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -454,7 +454,7 @@ public partial class PdfPageImageRendererTests {
                 initialClipPath: inheritedTextClip,
                 textClippingBudget: new PdfTextClippingBudget()));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumTextClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -493,7 +493,7 @@ public partial class PdfPageImageRendererTests {
 
         static void AssertIntersectionLimit(Action action) {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(action);
-            Assert.Equal(nameof(PdfReadLimitKind.ClippingIntersectionWork), exception.LimitName);
+            Assert.Equal("ClippingIntersectionWork", exception.LimitName);
             Assert.Equal(PdfPageClipPath.MaximumClippingIntersectionWork, exception.Limit);
             Assert.True(exception.Actual > exception.Limit);
         }
@@ -518,7 +518,7 @@ public partial class PdfPageImageRendererTests {
                 pageHeight: 200D,
                 textClippingBudget: new PdfTextClippingBudget()));
 
-        Assert.Equal(nameof(PdfReadLimitKind.ClippingIntersectionWork), exception.LimitName);
+        Assert.Equal("ClippingIntersectionWork", exception.LimitName);
         Assert.Equal(PdfPageClipPath.MaximumClippingIntersectionWork, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -576,14 +576,14 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].GetImagePlacements());
 
         Assert.True(
-            exception.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            exception.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected limit kind: {exception.LimitName}.");
         Assert.True(exception.Actual > exception.Limit);
 
         OfficeLimitExceededException diagnosticException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf).AssessRenderCompatibility());
         Assert.True(
-            diagnosticException.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            diagnosticException.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected diagnostic limit kind: {diagnosticException.LimitName}.");
         Assert.True(diagnosticException.Actual > diagnosticException.Limit);
     }
@@ -608,7 +608,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
         Assert.True(
-            exception.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            exception.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected limit kind: {exception.LimitName}.");
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -634,7 +634,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
         Assert.True(
-            exception.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            exception.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected limit kind: {exception.LimitName}.");
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -664,7 +664,7 @@ public partial class PdfPageImageRendererTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
         Assert.True(
-            exception.LimitName is nameof(PdfReadLimitKind.TextClippingPaths) or nameof(PdfReadLimitKind.TextClippingIntersectionWork),
+            exception.LimitName is "TextClippingPaths" or nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage),
             $"Unexpected limit kind: {exception.LimitName}.");
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -684,7 +684,7 @@ public partial class PdfPageImageRendererTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ClippingIntersectionWork), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxClippingIntersectionWorkPerPage), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 

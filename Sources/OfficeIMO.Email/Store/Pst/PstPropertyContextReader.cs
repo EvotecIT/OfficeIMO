@@ -18,7 +18,8 @@ internal sealed class PstPropertyContextReader {
     internal List<MapiProperty> ReadProperties(IDictionary<ushort, uint>? sourceHnids = null,
         ISet<ushort>? includedPropertyIds = null,
         ISet<ushort>? deferredPropertyIds = null,
-        long? maximumDecodedBytes = null, int? fallbackCodePage = null) {
+        long? maximumDecodedBytes = null, int? fallbackCodePage = null,
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
         if (_heap.ClientSignature != 0xBC) {
             throw new InvalidDataException("The PST node is not a Property Context.");
         }
@@ -33,6 +34,9 @@ internal sealed class PstPropertyContextReader {
         long decodedBytes = 0;
         long maximum = Math.Min(_options.MaxDecodedPropertyBytesPerItem,
             maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem);
+        if (maximum == _options.MaxDecodedPropertyBytesPerItem) {
+            limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem);
+        }
         if (rootHid != 0) {
             int scannedPropertyCount = 0;
             foreach (byte[] record in _heap.EnumerateBthLeafRecords(rootHid, 2, 6, indexLevels)) {
@@ -64,7 +68,7 @@ internal sealed class PstPropertyContextReader {
                     continue;
                 }
                 MapiProperty property = DecodeProperty(
-                    id, type, rawValue, ref decodedBytes, maximum, sourceHnids);
+                    id, type, rawValue, ref decodedBytes, maximum, limitName, sourceHnids);
                 properties.Add(property);
             }
         }
@@ -87,7 +91,7 @@ internal sealed class PstPropertyContextReader {
     }
 
     private MapiProperty DecodeProperty(ushort id, MapiPropertyType type, uint rawValue,
-        ref long decodedBytes, long maximumDecodedBytes,
+        ref long decodedBytes, long maximumDecodedBytes, string limitName,
         IDictionary<ushort, uint>? sourceHnids) {
         object? value;
         byte[]? rawData = null;
@@ -109,12 +113,10 @@ internal sealed class PstPropertyContextReader {
                 value = (rawValue & 0xFF) != 0;
                 break;
             default:
-                rawData = _heap.ResolveHnid(rawValue, maximumDecodedBytes);
+                rawData = _heap.ResolveHnid(rawValue, maximumDecodedBytes, limitName);
                 decodedBytes = checked(decodedBytes + rawData.Length);
                 if (decodedBytes > maximumDecodedBytes) {
-                    throw EmailStoreLimit.Exceeded(
-                        nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), decodedBytes,
-                        maximumDecodedBytes);
+                    throw EmailStoreLimit.Exceeded(limitName, decodedBytes, maximumDecodedBytes);
                 }
                 if (sourceHnids != null) {
                     uint sourceHnid = rawValue;

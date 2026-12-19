@@ -227,11 +227,11 @@ namespace OfficeIMO.PowerPoint.OpenXml {
         /// Opens the part's bytes for reading. A part
         /// stored longer than <paramref name="maximumBytes"/> is refused before it is read.
         /// </summary>
-        /// <exception cref="InvalidDataException">The stored part is longer than <paramref name="maximumBytes"/>.</exception>
+        /// <exception cref="OfficeIMO.OfficeLimitExceededException">The stored part is longer than <paramref name="maximumBytes"/>.</exception>
         internal Stream OpenRead(long maximumBytes = long.MaxValue) {
             OfficeOpcEditablePackage package = _document?.ReadablePackage ?? throw new InvalidOperationException("The presentation can't be read.");
             if (package.TryGetStoredLength(_name!, out long length) && length > maximumBytes)
-                throw new InvalidDataException("The part '" + _name + "' is longer than " + maximumBytes + " bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxPackageBytes", maximumBytes, message: "The part '" + _name + "' is longer than " + maximumBytes + " bytes.");
             return new MemoryStream(package.ReadPartBytes(_name!), writable: false);
         }
 

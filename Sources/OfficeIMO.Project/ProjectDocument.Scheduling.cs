@@ -39,10 +39,8 @@ public sealed partial class ProjectDocument {
                 Remaining: ProjectDuration.FromMinutes(t.Calculation.RemainingDuration.Value, t.Duration.Unit, t.Duration.IsElapsed, t.Duration.IsEstimated, scale));
         });
         using (BeginUpdate()) {
-            if (result.CalculatedAssignments) {
-                Settings.ExternallyEdited = false;
-                if (HasAuthoredModel || NativeSource?.ReproducedFromDisk == true) ApplyAuthoredDefaults();
-            }
+            if (result.CalculatedAssignments) Settings.ExternallyEdited = false;
+            if (HasAuthoredModel || result.CalculatedAssignments && NativeSource?.ReproducedFromDisk == true) ApplyAuthoredDefaults();
             if (!Settings.ScheduleFromStart.HasValue) Settings.ScheduleFromStart = true;
             foreach (var item in result.Tasks) {
                 var task = TaskIndex[item.TaskUid]; task.Start = item.Start; task.Finish = item.Finish; task.IsCritical = item.IsCritical;

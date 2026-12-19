@@ -250,7 +250,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxRunsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -267,7 +267,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxTableCandidatesPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -285,7 +285,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWordsPerPage), exception.LimitName);
         Assert.Equal(3, exception.Limit);
         Assert.Equal(4, exception.Actual);
     }
@@ -729,7 +729,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf).Read(options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxImageRegionsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -751,9 +751,9 @@ public partial class PdfUnderstandingPipelineTests {
         var budget = new PdfUnderstandingWorkBudget(3, CancellationToken.None);
 
         OfficeLimitExceededException budgetException = Assert.Throws<OfficeLimitExceededException>(() =>
-            page.GetImagePlacements(1, 10, budget.Consume, budget.ThrowIfCancellationRequested));
+            page.GetImagePlacements(1, 10, nameof(PdfUnderstandingPipelineOptions.MaxImageRegionsPerPage), budget.Consume, budget.ThrowIfCancellationRequested));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), budgetException.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), budgetException.LimitName);
         Assert.Equal(3, budgetException.Limit);
         Assert.True(budgetException.Actual > budgetException.Limit);
 
@@ -762,6 +762,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Throws<OperationCanceledException>(() => page.GetImagePlacements(
             1,
             10,
+            nameof(PdfUnderstandingPipelineOptions.MaxImageRegionsPerPage),
             static _ => { },
             () => {
                 if (++cancellationPolls == 5) cancellation.Cancel();
@@ -795,7 +796,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxImageCaptionCandidatesPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -1199,7 +1200,7 @@ public partial class PdfUnderstandingPipelineTests {
                 }
             }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.Pages), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPages), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
         Assert.Equal(1, error.Limit); Assert.Equal(2, error.Actual);
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(
@@ -1492,7 +1493,7 @@ public partial class PdfUnderstandingPipelineTests {
                 10_000,
                 CancellationToken.None));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -1667,7 +1668,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             Read(pdf, CreatePassThroughPipeline(new BudgetChargingGlyphStage(101), 100)));
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(100, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -1681,7 +1682,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             Read(pdf, CreatePassThroughPipeline(new BudgetChargingGlyphStage(10), 10)));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(10, exception.Limit);
         Assert.Equal(11, exception.Actual);
     }
@@ -1796,7 +1797,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAdvancedUnderstandingStages.PageSegmentation.Segment(context, new[] { first, second }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -1820,7 +1821,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAdvancedUnderstandingStages.PageSegmentation.Segment(context, lines));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -1985,7 +1986,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAdvancedUnderstandingStages.LineGrouping.GroupLines(context, words));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -2024,7 +2025,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Read(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -2043,7 +2044,7 @@ public partial class PdfUnderstandingPipelineTests {
                 1,
                 CancellationToken.None));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -2065,7 +2066,7 @@ public partial class PdfUnderstandingPipelineTests {
             options,
             layoutOptions: new PdfTextLayoutOptions { IgnoreHeaderHeight = OfficeIMO.OfficeLength.Points(20D) }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxRunsPerPage), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -2107,7 +2108,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocumentSemanticEnricher.IndexOutlinesByPage(outlines, budget));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(8, exception.Limit);
         Assert.Equal(9, exception.Actual);
     }
@@ -2139,7 +2140,7 @@ public partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfHeadingFontTierAnalysis.BuildLookup(fontSizes, () => budget.Consume()));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(64, exception.Limit);
         Assert.Equal(65, exception.Actual);
     }

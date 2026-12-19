@@ -98,6 +98,7 @@ public sealed class EpubGlossaryAuthoringContracts {
         if (failure == "cancel") cancellation.Cancel();
         Action operation = () => book.LinkGlossaryTerm("source", "ref-one", "glossary", failure == "missing" ? "absent" : "term-one", "Return", cancellation.Token);
         if (failure == "cancel") Assert.Throws<OperationCanceledException>(operation);
+        else if (failure == "budget") Assert.Throws<OfficeIMO.OfficeLimitExceededException>(operation);
         else Assert.Throws<InvalidDataException>(operation);
         Assert.Equal(before, book.Write().Bytes);
     }

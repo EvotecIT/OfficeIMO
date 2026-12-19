@@ -206,14 +206,15 @@ public sealed partial class WordStyle {
     }
 
     /// <summary>Gets or sets the text colour. A theme colour reads as its current value in the document theme.</summary>
-    /// <remarks>Setting an RGB colour replaces a theme colour selection. Automatic colour reads as <see langword="null"/>.</remarks>
+    /// <remarks>Setting a theme colour keeps the text linked to the theme; setting an RGB colour replaces that selection. Automatic colour reads as <see langword="null"/>.</remarks>
     public OfficeColor? Color {
         get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(ReadRun().ModelChild("color"), _document));
         set {
+            WordNativeColor native = WordNativeColor.From(value, _document);
             OfficeXmlNode run = EnsureRun();
             run.RemoveChildren(W, "color");
-            if (!value.HasValue) { PruneRun(); return; }
-            AddValue(run, "color", value.Value.ToRgbHex(), WRPrView.Order);
+            if (native.Rgb is not { } rgb) { PruneRun(); return; }
+            native.WriteTo(WordXmlEdits.ReplaceChild(run, "color", WRPrView.Order, rgb), "val");
         }
     }
 
@@ -466,11 +467,12 @@ public sealed partial class WordStyle {
     public OfficeColor? ParagraphFillColor {
         get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(ReadParagraph().ModelChild("shd"), _document));
         set {
+            WordNativeColor native = WordNativeColor.From(value, _document);
             OfficeXmlNode paragraph = EnsureParagraph();
             if (value.HasValue) {
                 OfficeXmlNode shading = WordXmlEdits.ReplaceChild(paragraph, "shd", WPPrView.Order, "clear");
                 shading.SetAttribute(W, "color", "auto");
-                shading.SetAttribute(W, "fill", value.Value.ToRgbHex());
+                native.WriteTo(shading, "fill");
             } else {
                 WordXmlEdits.RemoveChild(paragraph, "shd");
             }
@@ -484,6 +486,7 @@ public sealed partial class WordStyle {
         get {
             RequireParagraphFormatting();
             return new WordParagraphBorders(
+                _document,
                 ReadParagraph,
                 createOrReplace => {
                     if (createOrReplace) return EnsureParagraph();
@@ -545,16 +548,16 @@ public sealed partial class WordStyle {
         if (Type != WordStyleType.Table) throw new InvalidOperationException($"'{StyleId}' is not a table style.");
         EnsureEditable();
         uint width = WordBorderLengths.ToSize(size) ?? 0;
+        WordNativeColor native = WordNativeColor.From(color, _document);
         OfficeXmlNode table = Node.GetOrAddChild(W, "tblPr", StyleOrder);
         table.RemoveChildren(W, "tblBorders");
         if (style != WordBorderStyle.None) {
             string value = style.ToOpenXmlToken();
-            string hex = color.ToRgbHex();
             OfficeXmlNode borders = table.CreateElement(W, "tblBorders");
             foreach (string edge in TableBorderEdges) {
                 OfficeXmlNode border = borders.Append(borders.CreateElement(W, edge));
                 border.SetAttribute(W, "val", value);
-                border.SetAttribute(W, "color", hex);
+                native.WriteTo(border, "color");
                 border.SetAttribute(W, "sz", width.ToString(CultureInfo.InvariantCulture));
                 border.SetAttribute(W, "space", "0");
             }

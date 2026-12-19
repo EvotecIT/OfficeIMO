@@ -24,7 +24,7 @@ internal sealed partial class EarlyBiffWorkbook {
                 && first.Size.Equals(current.Size) && first.Face.Equals(current.Face)) continue;
             const string code = "early-biff-default-font-metrics";
             const string message = "This worksheet uses different default-font metrics from the workbook projection. Column character units were retained, but physical widths may differ.";
-            if (message.Length > _limits.MaxTextCharacters - _textCharacters) throw new InvalidDataException("Early BIFF input exceeds the configured text limit.");
+            if (message.Length > _limits.MaxTextCharacters - _textCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "Early BIFF input exceeds the configured text limit.");
             _textCharacters += message.Length;
             _model.Findings.Add(new OfficeCompatibilityFinding(code, "Layout", message, OfficeCompatibilityState.Approximated,
                 OfficeDiagnosticSeverity.Warning, OfficeCompatibilityImpacts.Visual, true, sheet.Name));
@@ -164,7 +164,7 @@ internal sealed partial class EarlyBiffWorkbook {
     }
 
     private void AddCellLoss(string code, string category, string message, string sheet, int row, int column) {
-        if (message.Length > _limits.MaxTextCharacters - _textCharacters) throw new InvalidDataException("Early BIFF input exceeds the configured text limit.");
+        if (message.Length > _limits.MaxTextCharacters - _textCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "Early BIFF input exceeds the configured text limit.");
         _textCharacters += message.Length;
         _model.Findings.Add(new OfficeCompatibilityFinding(code, category, message, OfficeCompatibilityState.Approximated,
             OfficeDiagnosticSeverity.Warning, OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual, true,

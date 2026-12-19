@@ -342,7 +342,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
         var characterLimited = options.Clone();
         characterLimited.MaxOutlinedTextCharactersPerRun = 4;
-        InvalidOperationException characterException = Assert.Throws<InvalidOperationException>(() => source.ConvertToPdfWithEvidence(characterLimited));
+        OfficeIMO.OfficeLimitExceededException characterException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ConvertToPdfWithEvidence(characterLimited));
         Assert.Contains("character budget", characterException.Message, StringComparison.Ordinal);
         var commandLimited = options.Clone();
         var shapingProvider = new CollapsingTextShapingProvider();
@@ -403,7 +403,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
         var characterLimited = options.Clone();
         characterLimited.MaxOutlinedTextCharactersPerRun = 2;
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(characterLimited));
         Assert.Contains("character budget", exception.Message, StringComparison.Ordinal);
     }

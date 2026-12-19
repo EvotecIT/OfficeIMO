@@ -306,10 +306,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         });
 
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => {
-            using PdfDocument locked = PdfDocument.Load(output);
-            _ = locked.Inspect();
-        }).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(output)).Reason);
         var readOptions = new PdfLoadOptions { Password = "reader" };
         using PdfDocument reopened = PdfDocument.Load(output, readOptions);
         Assert.True(reopened.Inspect(readOptions).PageCount > 0);
@@ -717,7 +714,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
-        Assert.Contains("RenderBytes", result.Summary, StringComparison.Ordinal);
+        Assert.Contains(nameof(OfficeOperationLimits.MaxOutputBytes), result.Summary, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
     }
 
@@ -786,7 +783,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
     public void InputReaderEnforcesTheLimitAgainstBytesReadFromTheOpenedHandle() {
         using var source = new UnderreportedLengthStream(new byte[17], reportedLength: 16);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeWorkflowInputReader.ReadAllBytes(source, "growing.pdf", 16, CancellationToken.None));
 
         Assert.Contains("above the configured 16-byte limit", exception.Message, StringComparison.Ordinal);

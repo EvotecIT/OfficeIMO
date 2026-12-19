@@ -5,14 +5,13 @@ public sealed class BibliographyReviewWave33RegressionTests {
     [InlineData("é", false)]
     [InlineData("😀", false)]
     [InlineData("é", true)]
-    public void CSL_limit_diagnostics_use_zero_based_UTF16_offsets(string prefix, bool leadingBom) {
+    public void CSL_limits_use_zero_based_UTF16_offsets(string prefix, bool leadingBom) {
         string source = (leadingBom ? "\uFEFF" : "") + "[{\"id\":\"" + prefix + "\",\"x\":\"long\"}]";
         var options = new BibliographyLoadOptions { MaxValueLength = 3 };
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
-
-        BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, candidate => candidate.Code == "BIBLIM001");
-        Assert.Equal(source.IndexOf("\"long\"", StringComparison.Ordinal), diagnostic.Offset);
+        BibliographyTestOptions.AssertLimit(nameof(options.MaxValueLength), () =>
+            BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson)),
+            source.IndexOf("\"long\"", StringComparison.Ordinal));
     }
 
 
@@ -33,7 +32,6 @@ public sealed class BibliographyReviewWave33RegressionTests {
 
         BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
 
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
         Assert.Equal(new string('a', fillerLength) + "é", read.Items[0].Title);
     }
 

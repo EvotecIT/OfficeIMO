@@ -120,7 +120,7 @@ internal static class AsciiDocReaderChunkBuilder {
 
     private static string GetPlainText(AsciiDocBlock block, AsciiDocDocumentAttributes attributes, ReaderAsciiDocOptions options, CancellationToken token, int depth = 0) {
         token.ThrowIfCancellationRequested();
-        if (depth >= options.MarkdownOptions.MaxBlockNestingDepth) throw new InvalidDataException("AsciiDoc Reader text exceeds MaxBlockNestingDepth.");
+        if (depth >= options.MarkdownOptions.MaxBlockNestingDepth) throw ReaderLimit.Document("MaxBlockNestingDepth", options.MarkdownOptions.MaxBlockNestingDepth, "AsciiDoc Reader text exceeds MaxBlockNestingDepth.");
         string Resolve(string text) => ResolveText(text, attributes, options);
         switch (block) {
             case AsciiDocHeading heading: return Resolve(heading.Title);
@@ -133,7 +133,7 @@ internal static class AsciiDocReaderChunkBuilder {
             case AsciiDocTableBlock table: return string.Join("\n", table.Table.Rows.Select(row => string.Join("\t", row.Cells.Select(cell => Resolve(cell.Value)))));
             case AsciiDocDelimitedBlock compound when compound.GetBody(token) is AsciiDocDocument body:
                 int remaining = options.MarkdownOptions.MaxBlockNestingDepth - depth - 1;
-                if (remaining < 1) throw new InvalidDataException("AsciiDoc Reader text exceeds MaxBlockNestingDepth.");
+                if (remaining < 1) throw ReaderLimit.Document("MaxBlockNestingDepth", null, "AsciiDoc Reader text exceeds MaxBlockNestingDepth.");
                 var attached = new HashSet<AsciiDocBlock>(body.BlocksOfType<AsciiDocListBlock>().SelectMany(list => list.Items).SelectMany(item => item.AttachedBlocks));
                 return string.Join("\n\n", body.GetBlockContextsFromSnapshot(attributes, true, remaining, token)
                     .Where(context => !attached.Contains(context.Block) && ShouldEmit(context.Block, options)).Select(context => GetPlainText(context.Block, context.Attributes, options, token, depth + 1)).Where(value => value.Length > 0));

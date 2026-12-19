@@ -12,7 +12,7 @@ packages:
   - OfficeIMO.OneNote
 cmdlets:
   - Open-OfficeOneNote
-  - New-OfficeOneNoteNotebookOptions
+  - New-OfficeOneNoteLoadOptions
 related:
   - /docs/onenote/
   - /docs/onenote/export-and-convert/
@@ -78,7 +78,7 @@ PrintGroup(notebook.Name, notebook.Sections, notebook.SectionGroups, 0);
 ### PowerShell
 
 ```powershell
-$options = New-OfficeOneNoteNotebookOptions -IncludeRecycleBin
+$options = New-OfficeOneNoteLoadOptions -IncludeRecycleBin
 $notebook = Open-OfficeOneNote -Path '.\Work notebook.onepkg' -LoadOptions $options
 $notebook.Sections | ForEach-Object { $_.Pages } | Select-Object Title, LastModifiedUtc
 ```
@@ -107,7 +107,7 @@ foreach (OneNoteSectionGroup group in notebook.SectionGroups) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeOneNoteNotebookOptions -NoSectionContent
+$options = New-OfficeOneNoteLoadOptions -NoSectionContent
 Open-OfficeOneNote -Path '.\Work notebook\Open Notebook.onetoc2' -LoadOptions $options
 ```
 

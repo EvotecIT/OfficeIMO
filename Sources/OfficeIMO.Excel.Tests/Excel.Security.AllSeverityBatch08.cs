@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             using var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             using var targetDocument = ExcelDocument.Create(targetPath);
             int originalSheetCount = targetDocument.Sheets.Count;
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 targetDocument.ImportSheet(sourceDocument.GetSheet("Names"), "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxDefinedNames = 2
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
             using var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             using var targetDocument = ExcelDocument.Create(targetPath);
             int originalSheetCount = targetDocument.Sheets.Count;
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxDefinedNames = 3
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
 
             sheet.AddManualRowPageBreak(2, save: false);
             sheet.AddManualColumnPageBreak(2, save: false);
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.ToImages(new ExcelImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
                     Scope = ExcelImageExportScope.Range, Range = "A1:D4",
@@ -307,7 +307,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
                 package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(rowBreaks));
             ExcelSheet sheet = document["Pages"];
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.ToImages(new ExcelImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
                     Scope = ExcelImageExportScope.Range, Range = "A1:A1",

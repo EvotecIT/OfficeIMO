@@ -149,7 +149,6 @@ OfficeIMO.Rtf.RtfDocument.HasOriginalBytes.get -> bool
 OfficeIMO.Rtf.RtfDocument.HeaderFooters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Rtf.RtfHeaderFooter!>!
 OfficeIMO.Rtf.RtfDocument.HtmlEncapsulation.get -> OfficeIMO.Rtf.RtfHtmlEncapsulation?
 OfficeIMO.Rtf.RtfDocument.InspectEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEmbeddedPayloadInspection!
-OfficeIMO.Rtf.RtfDocument.InspectLoadedContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 OfficeIMO.Rtf.RtfDocument.IsHtmlEncapsulationCurrent.get -> bool
 OfficeIMO.Rtf.RtfDocument.ListDefinitions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Rtf.RtfListDefinition!>!
 OfficeIMO.Rtf.RtfDocument.ListOverrides.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Rtf.RtfListOverride!>!
@@ -887,7 +886,6 @@ OfficeIMO.Rtf.RtfNote
 OfficeIMO.Rtf.RtfNote.AddParagraph(string? text = null) -> OfficeIMO.Rtf.RtfParagraph!
 OfficeIMO.Rtf.RtfNote.Author.get -> string?
 OfficeIMO.Rtf.RtfNote.Author.set -> void
-OfficeIMO.Rtf.RtfNote.Created.get -> System.DateTime?
 OfficeIMO.Rtf.RtfNote.Created.set -> void
 OfficeIMO.Rtf.RtfNote.Id.get -> string?
 OfficeIMO.Rtf.RtfNote.Id.set -> void
@@ -1893,16 +1891,12 @@ static OfficeIMO.Rtf.RtfDestinationRegistry.IsKnown(string? destination) -> bool
 static OfficeIMO.Rtf.RtfDestinationRegistry.IsUnsupportedSemanticDestination(string? destination) -> bool
 static OfficeIMO.Rtf.RtfDestinationRegistry.ShouldSkipSemanticBinding(string? destination) -> bool
 static OfficeIMO.Rtf.RtfDestinationRegistry.ShouldSkipTextReplacement(string? destination) -> bool
-static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(byte[]! rtf, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
-static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(string! path, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 static OfficeIMO.Rtf.RtfDocument.Load(System.IO.Stream! stream, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.Load(string! path, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Rtf.RtfDocument!>!
 static OfficeIMO.Rtf.RtfDocument.LoadAsync(string! path, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Rtf.RtfDocument!>!
 static OfficeIMO.Rtf.RtfDocument.Parse(string! text, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
-static OfficeIMO.Rtf.RtfDocument.RemoveSelectedContent(byte[]! rtf, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null, OfficeIMO.Rtf.RtfSaveOptions? writeOptions = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
-static OfficeIMO.Rtf.RtfDocument.RemoveSelectedContent(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null, OfficeIMO.Rtf.RtfSaveOptions? writeOptions = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
 static OfficeIMO.Rtf.RtfDocumentFluent.NoteSettings(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfNoteSettings!>! configure) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocumentFluent.PageSetup(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfPageSetup!>! configure) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocumentFluent.Properties(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfDocumentProperties!>! configure) -> OfficeIMO.Rtf.RtfDocument!
@@ -2120,7 +2114,6 @@ static OfficeIMO.Rtf.RtfLosslessEditorFluent.UnicodeSkipCount(this OfficeIMO.Rtf
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.UserProperty(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfUserProperty! property) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.UserProperty(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, string! name, string! value) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfNoteFluent.Author(this OfficeIMO.Rtf.RtfNote! rtfNote, string? value) -> OfficeIMO.Rtf.RtfNote!
-static OfficeIMO.Rtf.RtfNoteFluent.Created(this OfficeIMO.Rtf.RtfNote! rtfNote, System.DateTime? value) -> OfficeIMO.Rtf.RtfNote!
 static OfficeIMO.Rtf.RtfNoteFluent.Id(this OfficeIMO.Rtf.RtfNote! rtfNote, string? value) -> OfficeIMO.Rtf.RtfNote!
 static OfficeIMO.Rtf.RtfNoteSettingsFluent.EndnoteNumberFormat(this OfficeIMO.Rtf.RtfNoteSettings! rtfNoteSettings, OfficeIMO.Rtf.RtfNoteNumberFormat? value) -> OfficeIMO.Rtf.RtfNoteSettings!
 static OfficeIMO.Rtf.RtfNoteSettingsFluent.EndnoteNumbering(this OfficeIMO.Rtf.RtfNoteSettings! rtfNoteSettings, int? start = null, OfficeIMO.Rtf.RtfNoteNumberRestart? restart = null, OfficeIMO.Rtf.RtfNoteNumberFormat? format = null) -> OfficeIMO.Rtf.RtfNoteSettings!
@@ -2620,3 +2613,7 @@ OfficeIMO.Rtf.RtfDocument.AddImage(byte[]! bytes, OfficeIMO.OfficeLength? width 
 OfficeIMO.Rtf.RtfDocument.AddBlock(OfficeIMO.Rtf.IRtfBlock! block, int? index = null) -> void
 OfficeIMO.Rtf.RtfLosslessEditor.AddRtf(string! rtfFragment, int? index = null) -> void
 OfficeIMO.Rtf.RtfLosslessEditor.AddParagraph(string! text, int? index = null) -> void
+OfficeIMO.Rtf.RtfDocument.InspectContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+OfficeIMO.Rtf.RtfDocument.RemoveSelectedContent(OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
+OfficeIMO.Rtf.RtfNote.Created.get -> System.DateTimeOffset?
+static OfficeIMO.Rtf.RtfNoteFluent.Created(this OfficeIMO.Rtf.RtfNote! rtfNote, System.DateTimeOffset? value) -> OfficeIMO.Rtf.RtfNote!

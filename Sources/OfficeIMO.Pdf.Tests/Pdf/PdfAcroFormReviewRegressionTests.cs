@@ -112,7 +112,7 @@ public class PdfAcroFormReviewRegressionTests {
             PdfDocument.Load(BuildSinglePagePdf("1.7"), readOptions).Forms.Edit(edit =>
                 edit.Create(new PdfFormFieldCreateOptions { Name = "grand.parent.child" })));
 
-        Assert.Equal(nameof(PdfReadLimitKind.FormFieldDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxFormFieldDepth), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -419,7 +419,7 @@ public class PdfAcroFormReviewRegressionTests {
                 Width = 120D
             })));
 
-        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxIndirectObjects), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -491,7 +491,7 @@ public class PdfAcroFormReviewRegressionTests {
                 .Create(new PdfFormFieldCreateOptions { Name = "two", Kind = PdfFormFieldCreationKind.PushButton, JavaScript = script })
                 .Create(new PdfFormFieldCreateOptions { Name = "three", Kind = PdfFormFieldCreationKind.PushButton, JavaScript = script })));
 
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScripts), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScripts), exception.LimitName);
         Assert.Equal(3, exception.Actual);
     }
 

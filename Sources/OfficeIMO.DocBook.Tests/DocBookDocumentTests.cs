@@ -1969,8 +1969,8 @@ public sealed class DocBookDocumentTests {
         child.Children = new[] { grandchild };
         var deepModel = new OfficeDocumentModel { Format = OfficeDocumentFormat.DocBook, Structure = new[] { root } };
 
-        Assert.Throws<InvalidDataException>(() => deepModel.ToDocBookWithReport(new DocBookConversionOptions { MaxStructureDepth = 2 }));
-        Assert.Throws<InvalidDataException>(() => deepModel.ToDocBookWithReport(new DocBookConversionOptions { MaxStructureNodes = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => deepModel.ToDocBookWithReport(new DocBookConversionOptions { MaxStructureDepth = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => deepModel.ToDocBookWithReport(new DocBookConversionOptions { MaxStructureNodes = 2 }));
     }
 
     [Fact]
@@ -1982,7 +1982,7 @@ public sealed class DocBookDocumentTests {
             parent.Add(child);
             parent = child;
         }
-        Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModelWithReport(options:
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => deep.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureDepth = 4 }));
 
         DocBookDocument metadataDeep = DocBookDocument.Create();
@@ -1992,14 +1992,14 @@ public sealed class DocBookDocumentTests {
             metadataParent.Add(child);
             metadataParent = child;
         }
-        Assert.Throws<InvalidDataException>(() => metadataDeep.ToOfficeDocumentModelWithReport(options:
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => metadataDeep.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureDepth = 4 }));
 
         DocBookDocument wide = DocBookDocument.Create();
         wide.Xml.Root!.Add(
             new XElement(wide.Xml.Root.Name.Namespace + "para", "One"),
             new XElement(wide.Xml.Root.Name.Namespace + "para", "Two"));
-        Assert.Throws<InvalidDataException>(() => wide.ToOfficeDocumentModelWithReport(options:
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => wide.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureNodes = 2 }));
     }
 

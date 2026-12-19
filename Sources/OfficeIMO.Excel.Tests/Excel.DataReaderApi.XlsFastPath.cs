@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             byte[] compound = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(
                 LegacyXlsTestWorkbookBuilder.CreatePhase2ValueWorkbookStream());
 
-            InvalidOperationException rowLimit = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException rowLimit = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(
                     compound,
                     new ExcelReaderOptions {
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                     }); _ = reader.FieldCount; });
             Assert.Contains("Schema sample row count", rowLimit.Message, StringComparison.Ordinal);
 
-            InvalidOperationException cellLimit = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException cellLimit = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
 { using var reader = ExcelDocument.OpenReader(
                     compound,
                     new ExcelReaderOptions {
@@ -150,13 +150,13 @@ namespace OfficeIMO.Tests {
             byte[] compound = LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(
                 LegacyXlsTestWorkbookBuilder.CreateContinuedSharedStringWorkbookStream());
 
-            Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(
                 compound,
                 new ExcelReaderOptions { MaxSharedStringItems = 1 }); _ = reader.FieldCount; });
-            Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(
                 compound,
                 new ExcelReaderOptions { MaxSharedStringItemCharacters = 5 }); _ = reader.FieldCount; });
-            Assert.Throws<InvalidDataException>(() => { using var reader = ExcelDocument.OpenReader(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => { using var reader = ExcelDocument.OpenReader(
                 compound,
                 new ExcelReaderOptions { MaxSharedStringCharacters = 8 }); _ = reader.FieldCount; });
         }

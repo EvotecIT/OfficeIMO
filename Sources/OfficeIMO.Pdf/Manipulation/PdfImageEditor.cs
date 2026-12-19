@@ -21,7 +21,7 @@ internal static partial class PdfImageEditor {
         PdfReadDocument document,
         byte[] pdf,
         int pageNumber,
-        int maximumPlacements = int.MaxValue) {
+        int maximumPlacements = int.MaxValue, string placementLimitName = "ImagePlacements") {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(pdf, nameof(pdf));
         ValidatePage(pageNumber, document.Pages.Count, nameof(pageNumber));
@@ -29,7 +29,7 @@ internal static partial class PdfImageEditor {
         PdfReadPage page = document.Pages[pageNumber - 1];
         (double originX, double originY) = page.GetPageBoundaryOrigin();
         return BindSourceIdentity(
-            page.GetImagePlacements(pageNumber, maximumPlacements, static _ => { }, static () => { })
+            page.GetImagePlacements(pageNumber, maximumPlacements, placementLimitName, static _ => { }, static () => { })
                 .Select(placement => NormalizePlacement(placement, originX, originY))
                 .ToArray(),
             pdf);
@@ -264,12 +264,12 @@ internal static partial class PdfImageEditor {
 
     private static PdfImageStampOptions CreateStampOptions(int pageNumber, double x, double y, double width, double height, double rotationDegrees, PdfImageEditOptions options, double userUnit) =>
         new PdfImageStampOptions {
-            PageNumbers = new[] { pageNumber },
+            TargetPages = OfficePageSelector.From(pageNumber),
             X = global::OfficeIMO.OfficeLength.Points(x * userUnit),
             Y = global::OfficeIMO.OfficeLength.Points(y * userUnit),
             Width = global::OfficeIMO.OfficeLength.Points(width * userUnit),
             Height = global::OfficeIMO.OfficeLength.Points(height * userUnit),
-            RotationDegrees = rotationDegrees,
+            Rotation = -rotationDegrees,
             RotationInUserSpace = true,
             MaxEncodedImageBytes = options.MaxEncodedImageBytes,
             BehindContent = options.Layer == PdfImageEditLayer.BehindExistingContent

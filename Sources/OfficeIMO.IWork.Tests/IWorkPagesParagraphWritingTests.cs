@@ -104,12 +104,12 @@ public sealed class IWorkPagesParagraphWritingTests {
         document.AddParagraph("First\tvalue", layout); document.AddParagraph("Second\tvalue", layout);
         var limits = new IWorkPagesSaveOptions { MaxTabStops = 7 };
         using var output = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => document.Save(output, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, output.ToArray());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(output, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, output.ToArray());
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-IWork-Paragraph-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "existing.pages"); File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(path, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
             limits.MaxTabStops = 8;
             var projection = IWorkDocument.Load(new MemoryStream(document.ToBytes(limits))).ReadPages();

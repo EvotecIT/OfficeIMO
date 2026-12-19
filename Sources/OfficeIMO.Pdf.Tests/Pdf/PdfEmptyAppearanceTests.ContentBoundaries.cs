@@ -139,7 +139,7 @@ public sealed partial class PdfEmptyAppearanceTests {
             if (form) document.Forms.Flatten(); else document.Annotations.Flatten();
         });
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(source, document.ToBytes());
     }
 

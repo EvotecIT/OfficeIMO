@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                 filtered.Add(field);
             }
             if ((long)(lastRow - firstRow) * filtered.Count > limit)
-                throw new InvalidOperationException("The filtered pivot source exceeds the materialization work budget.");
+                throw PivotMaterializationLimit(limit, "The filtered pivot source exceeds the materialization work budget.");
             int visible = 0;
             for (int row = firstRow + 1; row <= lastRow; row++) {
                 token.ThrowIfCancellationRequested();

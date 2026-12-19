@@ -7,7 +7,9 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfPageDisplayRendererTests {
     private static readonly PdfPageRegionLimits Limits = new();
 
-    private static PdfDocument CreateDocument(PdfCreateOptions? options = null) => PdfDocument.Load(
+    private static PdfDocument CreateDocument() => PdfDocument.Load(CreatePdf());
+
+    private static byte[] CreatePdf(PdfCreateOptions? options = null) =>
         PdfDocument.Create(options ?? new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)) }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(11) })
             .Paragraph(paragraph => paragraph.AddText("Tiles of one page join without seams at any scale."))
             .Table(new[] {
@@ -15,7 +17,7 @@ public sealed class PdfPageDisplayRendererTests {
                 new[] { "A-100", "Alpha", "2" },
                 new[] { "B-200", "Beta", "14" }
             })
-            .ToBytes());
+            .ToBytes();
 
     private static (int Width, int Height) PageImageSize(PdfDocument document, double scale) {
         OfficeDrawing drawing = document.Render.Drawing(1);
@@ -88,7 +90,7 @@ public sealed class PdfPageDisplayRendererTests {
     [Fact]
     public void DocumentsThatRestrictCopyingRenderAsPixels() {
         var encryption = new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None };
-        byte[] restricted = CreateDocument(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)) } }.Encryption(encryption)).ToBytes();
+        byte[] restricted = CreatePdf(new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)) } }.Encryption(encryption));
         PdfDocument document = PdfDocument.Load(restricted, new PdfLoadOptions { Password = "open" });
         var renderer = new PdfPageDisplayRenderer(document, pageCapacity: 1, imageCapacityBytes: 16L * 1024 * 1024);
 
@@ -106,6 +108,6 @@ public sealed class PdfPageDisplayRendererTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.RenderRegion(99, 1D, 0, 0, 10, 10, Limits, default));
         OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => renderer.RenderRegion(1, 1D, 0, 0, 300, 200,
             new PdfPageRegionLimits { MaximumRegionPixels = 1_000 }, default));
-        Assert.Equal(nameof(PdfReadLimitKind.RenderPixels), limit.LimitName);
+        Assert.Equal(nameof(PdfPageRegionLimits.MaximumRegionPixels), limit.LimitName);
     }
 }

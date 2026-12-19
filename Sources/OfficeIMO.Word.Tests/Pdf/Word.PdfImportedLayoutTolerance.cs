@@ -185,13 +185,13 @@ public partial class Word {
     [InlineData("0.5in", 720)]
     [InlineData("3pc", 720)]
     [InlineData("3.03pc", 727)]
-    [InlineData("99999999", 0)]
-    [InlineData("wide", 0)]
-    public void DefaultTabStop_ReadsUnitValuesAsTwips(string value, int expected) {
+    [InlineData("99999999", null)]
+    [InlineData("wide", null)]
+    public void DefaultTabStop_ReadsUnitValues(string value, int? expectedTwips) {
         using WordDocument document = LoadImportedLayoutDocument(ImportedLayoutParagraph("Body"),
             "<w:pgSz w:w=\"12240\" w:h=\"15840\"/>" + ImportedLayoutPageMargins, defaultTabStop: value);
 
-        Assert.Equal(expected, document.Settings.DefaultTabStop);
+        Assert.Equal(expectedTwips, (int?)document.Settings.DefaultTabStop?.ToTwips());
     }
 
     [Fact]

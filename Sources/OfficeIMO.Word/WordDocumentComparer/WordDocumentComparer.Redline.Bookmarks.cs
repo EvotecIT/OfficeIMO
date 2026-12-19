@@ -99,7 +99,7 @@ namespace OfficeIMO.Word {
                 var node = marker.Is(W, "commentReference") ? marker.Parent : marker;
                 if (IsInRevision(node, paragraph)) continue;
                 var deletion = node.Parent.InsertBefore(node.CreateElement(W, "del"), node);
-                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
                 node.Tree!.MoveWithLeadingMarkup(node.Node, deletion.Node, OfficeXmlTree.NoNode);
             }
         }
@@ -174,7 +174,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode content = marker;
                 if (state.BoxDeletions.Contains(id)) {
                     content = targetParagraph.CreateElement(W, "del");
-                    SetRevisionAttributes(content, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                    SetRevisionAttributes(content, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
                     content.Append(marker);
                 }
                 if (kind == "bookmarkStart") {

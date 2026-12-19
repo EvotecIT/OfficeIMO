@@ -18,7 +18,7 @@ namespace OfficeIMO.Visio {
                 int length = VisioBinaryData.Size(data, offset + 12);
                 int level = VisioBinaryData.U16(data, offset + 16);
                 byte flags = data[offset + 18];
-                if (level > maxDepth) throw new InvalidDataException("Binary Visio record depth exceeded.");
+                if (level > maxDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDepth", maxDepth, message: "Binary Visio record depth exceeded.");
                 int trailer = Trailer(type, list, level, flags);
                 int start = offset + 19;
                 VisioBinaryData.Require(data, start, length);

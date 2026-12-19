@@ -8,7 +8,7 @@ internal sealed partial class EarlyBiffWorkbook {
     private void ObserveArrayFormula(Record record, ref ArrayFormulaState? state) {
         if (record.Type == 0x0221) {
             state ??= new ArrayFormulaState();
-            if (state.Records.Count >= _limits.MaxItems) throw new InvalidDataException("Early BIFF exceeds the configured array formula limit.");
+            if (state.Records.Count >= _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: "Early BIFF exceeds the configured array formula limit.");
             state.Records.Add(record);
         } else if (record.Type == 0x0406 && TryGetArrayAnchor(record, out int anchor)) {
             state ??= new ArrayFormulaState();
@@ -16,7 +16,7 @@ internal sealed partial class EarlyBiffWorkbook {
                 members = new List<int>();
                 state.Members.Add(anchor, members);
             }
-            if (++state.MemberCount > _limits.MaxItems) throw new InvalidDataException("Early BIFF exceeds the configured array formula cell limit.");
+            if (++state.MemberCount > _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: "Early BIFF exceeds the configured array formula cell limit.");
             members.Add(ReadUInt16(record, 0) * MaxColumns + ReadUInt16(record, 2));
         }
     }

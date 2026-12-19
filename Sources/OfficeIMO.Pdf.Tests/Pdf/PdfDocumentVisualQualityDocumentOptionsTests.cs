@@ -21,7 +21,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Paragraph(p => p.AddText(string.Join(" ", Enumerable.Repeat("A long paragraph", 80))));
 
         Assert.Equal(1, options.Clone().MaxGeneratedPages);
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Spacer(100_000)
             .Paragraph(paragraph => paragraph.AddText("After spacing"));
 
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
     }
 
 
@@ -50,7 +50,7 @@ public partial class PdfDocumentVisualQualityTests {
                 paragraph.AddText(string.Join(" ", Enumerable.Repeat("A long paragraph", 80))))))));
         document.Compose(compose => compose.Settings(settings => settings.MaxGeneratedPages = 1));
 
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
     }
 
     [Fact]

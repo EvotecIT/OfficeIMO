@@ -91,10 +91,10 @@ public sealed class PdfPrintJobTests {
         // A red square that prints and a blue square that is shown on screen only (Print flag clear).
         PdfDocument document = PdfDocument.Create(builder => builder.Page(page => page.Size(OfficeLength.Points(200), OfficeLength.Points(200))));
         document = PdfDocument.Load(new MemoryStream(document.Annotations.Add(new PdfAnnotationCreateOptions {
-            Subtype = "Square", Rectangle = [20, 20, 80, 80], Color = [1, 0, 0], InteriorColor = [1, 0, 0], Flags = 4
+            Subtype = "Square", Rectangle = [20, 20, 80, 80], Color = OfficeColor.Red, InteriorColor = OfficeColor.Red, Flags = 4
         }).Bytes));
         document = PdfDocument.Load(new MemoryStream(document.Annotations.Add(new PdfAnnotationCreateOptions {
-            Subtype = "Square", Rectangle = [120, 120, 180, 180], Color = [0, 0, 1], InteriorColor = [0, 0, 1], Flags = 0
+            Subtype = "Square", Rectangle = [120, 120, 180, 180], Color = OfficeColor.Blue, InteriorColor = OfficeColor.Blue, Flags = 0
         }).Bytes));
         byte[] source = document.ToBytes();
 
@@ -201,8 +201,8 @@ public sealed class PdfPrintJobTests {
         if (budget == 1) limits.MaxContentBytes = 64;
         if (budget == 2) limits.MaxPixelsPerImage = 1;
         Action compose = () => PrintJob.Create(document, new PrintLayoutOptions(), limits);
-        if (budget == 1) Assert.Throws<InvalidDataException>(compose);
-        else if (budget == 0) Assert.Throws<InvalidOperationException>(compose);
+        if (budget == 1) Assert.Throws<OfficeIMO.OfficeLimitExceededException>(compose);
+        else if (budget == 0) Assert.Throws<OfficeIMO.OfficeLimitExceededException>(compose);
         else {
             PrintJob job = PrintJob.Create(document, new PrintLayoutOptions(), limits);
             Assert.Throws<OfficeLimitExceededException>(() => job.RenderSheet(1, 72));
@@ -219,7 +219,7 @@ public sealed class PdfPrintJobTests {
         var limits = new PrintJobOptions { MaxContentBytes = rasterBytes - 1 };
         Assert.True(unlimited.ContentLength < limits.MaxContentBytes);
         PrintJob limited = PrintJob.Create(document, request, limits);
-        Assert.Throws<InvalidOperationException>(() => limited.RasterizeToPdf(150, default));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.RasterizeToPdf(150, default));
     }
 
     [Fact]

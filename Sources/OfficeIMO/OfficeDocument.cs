@@ -29,7 +29,8 @@ public static partial class OfficeDocument {
         string extension = Path.GetExtension(source);
         if (settings.PdfPreflight != null) {
             using var input = File.OpenRead(source);
-            byte[] bytes = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.PdfPreflight.Limits.MaxInputBytes);
+            byte[] bytes = OfficeIMO.Core.Internal.OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office,
+                () => OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.PdfPreflight.Limits.MaxInputBytes));
             result.PdfPreflight = PdfDocument.Preflight(bytes, settings.PdfPreflight, cancellationToken);
         }
         if (settings.ContentSafety != null) {
@@ -37,7 +38,7 @@ public static partial class OfficeDocument {
                 ".docx" or ".docm" or ".dotx" or ".dotm" => WordDocument.InspectContentSafety(source, settings.ContentSafety, cancellationToken),
                 ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xlsb" or ".xls" or ".xlam" => ExcelDocument.InspectContentSafety(source, settings.ContentSafety),
                 ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" => PowerPointDocument.InspectContentSafety(source, settings.ContentSafety),
-                ".pdf" => PdfDocument.InspectContentSafety(source, settings.ContentSafety, AssignedPdfLoadOptions(settings.Formats.Pdf)),
+                ".pdf" => InspectPdfContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(source, settings.ContentSafety, inspectZipPackage: false, cancellationToken), settings, cancellationToken),
                 _ => throw new NotSupportedException("Concealed-content inspection is not supported for this source format.")
             };
         }
@@ -58,7 +59,8 @@ public static partial class OfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.IncludeHiddenData) {
             using var input = File.OpenRead(source);
-            result.HiddenData = InspectHiddenData(OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.MaxInputBytes), source, settings);
+            result.HiddenData = InspectHiddenData(OfficeIMO.Core.Internal.OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office,
+                () => OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.MaxInputBytes)), source, settings);
         }
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.PackageSignatures != null) result.PackageSignatures = OfficePackageSignatureService.Inspect(source, settings.PackageSignatures);
@@ -67,7 +69,7 @@ public static partial class OfficeDocument {
         if (settings.IncludeSummary) {
             using var input = File.OpenRead(source);
             InspectSummary(result, input, settings, cancellationToken, sourceIsPath: true);
-            result.Modified = File.GetLastWriteTimeUtc(source);
+            result.Modified = new DateTimeOffset(File.GetLastWriteTimeUtc(source));
         }
         if (settings.IncludeContent && !settings.IncludeSummary) result.Content = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers(settings.Formats).Build()
             .ReadDocument(source, settings.Reader, cancellationToken);

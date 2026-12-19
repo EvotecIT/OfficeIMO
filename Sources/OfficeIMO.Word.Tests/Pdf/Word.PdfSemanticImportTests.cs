@@ -867,7 +867,7 @@ public partial class Word {
             .ToBytes();
         var options = new PdfWordExportOptions { MaxImageTextOverlapComparisons = 1 };
 
-        Assert.Throws<IOException>(() => LoadSemanticPdf(pdf).ConvertToWordWithEvidence(options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => LoadSemanticPdf(pdf).ConvertToWordWithEvidence(options));
     }
 
     [Fact]
@@ -882,7 +882,7 @@ public partial class Word {
             .ToBytes();
         var options = new PdfWordExportOptions { MaxImageTextOverlapComparisons = 1 };
 
-        Assert.Throws<IOException>(() => LoadSemanticPdf(pdf).ConvertToWordWithEvidence(options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => LoadSemanticPdf(pdf).ConvertToWordWithEvidence(options));
     }
 
     private static byte[] BuildRawDeviceRgbImagePdf() {

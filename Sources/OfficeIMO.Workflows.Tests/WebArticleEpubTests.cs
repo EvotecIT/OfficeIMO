@@ -511,7 +511,7 @@ public sealed class WebArticleEpubTests {
     [Fact]
     public async Task RejectsAnArticleResponseAboveTheReaderWebLimit() {
         using var client = new HttpClient(new WebArticleEpubFixture());
-        IOException error = await Assert.ThrowsAsync<IOException>(() => WebArticleEpubCapture.CaptureAsync(
+        OfficeIMO.OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => WebArticleEpubCapture.CaptureAsync(
             new[] { new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + "/large")) },
             new WebArticleEpubOptions { HttpClient = client, Web = new ReaderWebOptions { MaxResponseBytes = 2048 } }));
         Assert.Contains("web input byte limit", error.Message);

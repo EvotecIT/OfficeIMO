@@ -104,7 +104,8 @@ public sealed class PdfOutputIntentInfo {
             cancellationToken.ThrowIfCancellationRequested();
             try {
                 if (!_profileMetadataLoaded) _retainProfileInput?.Invoke(cancellationToken);
-            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimitKind.RawStreamBytes)) {
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
+                exception.LimitName is nameof(PdfLoadOptions.MaxInputBytes) or nameof(PdfReadLimits.MaxRawStreamBytes)) {
                 // Profile data is optional metadata. Report the retention limit from the profile getter.
                 _profileRetentionFailure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
             }

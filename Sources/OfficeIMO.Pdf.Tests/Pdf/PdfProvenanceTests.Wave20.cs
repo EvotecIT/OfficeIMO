@@ -28,7 +28,7 @@ public sealed partial class PdfProvenanceTests {
         });
         var options = new OfficeProvenanceOptions { MaxContainerEntries = 256 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => PdfProvenance.Inspect(oversized, options));
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProvenance.Inspect(oversized, options));
 
         Assert.Contains("container entry limit", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -74,7 +74,7 @@ public sealed partial class PdfProvenanceTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfProvenance.Inspect(pdf, options, readOptions));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
     }
 

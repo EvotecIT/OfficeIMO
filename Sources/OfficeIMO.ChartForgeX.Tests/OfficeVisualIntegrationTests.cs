@@ -138,7 +138,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     public void PortableSvgSourceUsesSafeViewportLimitsUnlessTrustedCallerOptsIn() {
         const string oversizedViewport = "<svg xmlns='http://www.w3.org/2000/svg' width='9000' height='1' viewBox='0 0 9000 1'><rect width='9000' height='1' fill='#2563eb'/></svg>";
 
-        Assert.Throws<InvalidOperationException>(() => new OfficeVisualSource(oversizedViewport).ToOfficeVisual());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => new OfficeVisualSource(oversizedViewport).ToOfficeVisual());
 
         OfficeVisualConversionResult trusted = new OfficeVisualSource(oversizedViewport).ToOfficeVisual(
             new OfficeVisualConversionOptions { MaxSvgViewportDimension = 9000D });

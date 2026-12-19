@@ -61,7 +61,7 @@ public sealed partial class OfficeAIEngine {
                     : new Dictionary<string, EvidenceSlice>(StringComparer.Ordinal) { [items[0].Id] = slice }));
         }
         if (FindFittingPrefix(1, maxCharacters, _ => CreateRequest(Array.Empty<PlanningItem>()), token).Count == 0)
-            throw new ArgumentException("Instructions and schema exceed the execution profile's request limit. For table parsing, reduce MaxTableColumns or increase the request budget.");
+            throw new OfficeLimitExceededException("ai", "MaxRequestCharacters", maxCharacters, message: "Instructions and schema exceed the execution profile's request limit. For table parsing, reduce MaxTableColumns or increase the request budget.");
         var textByPage = text.ToLookup(item => item.PageNumber ?? 0);
         var imagesByPage = images.ToLookup(item => item.PageNumber);
         // Keep page images next to the page's native observations, in the established source order.

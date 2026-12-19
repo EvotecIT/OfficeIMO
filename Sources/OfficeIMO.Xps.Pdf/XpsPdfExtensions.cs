@@ -34,9 +34,9 @@ public static partial class XpsPdfExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 var projection = new XpsSvgConverter(page, cancellationToken, explicitPageLinks: true, nativeDrawing: true).Convert(false);
                 if (projection.Svg.Length > options.MaxSvgCharacters - projectedSvgCharacters)
-                    throw new InvalidDataException("XPS PDF projection exceeds MaxSvgCharacters.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Xps, "MaxSvgCharacters", options.MaxSvgCharacters, message: "XPS PDF projection exceeds MaxSvgCharacters.");
                 if (projection.PathCommands > options.MaxPathCommands - projectedPathCommands)
-                    throw new InvalidDataException("XPS PDF projection exceeds MaxPathCommands.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Xps, "MaxPathCommands", options.MaxPathCommands, message: "XPS PDF projection exceeds MaxPathCommands.");
                 projectedSvgCharacters += projection.Svg.Length;
                 projectedPathCommands += projection.PathCommands;
                 var drawing = XpsPage.ImportDrawing(navigation.MapLinks(projection.Svg, pageIndex, cancellationToken), cancellationToken, structure?.HasNativeStructure == true);

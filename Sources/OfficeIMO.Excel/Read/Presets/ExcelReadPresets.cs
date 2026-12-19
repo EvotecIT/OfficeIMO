@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     // ISO date
-                    if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var iso))
+                    if (ExcelIsoDateText.TryParseText(sLocal, CultureInfo.InvariantCulture, out var iso))
                         return new ExcelCellValue(iso);
                 }
                 return ExcelCellValue.NotHandled;
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
                 }
                 // ISO date
                 if (target == typeof(DateTime) && s != null) {
-                    if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dt))
+                    if (ExcelIsoDateText.TryParseText(s, CultureInfo.InvariantCulture, out var dt))
                         return (true, dt);
                 }
                 return (false, null);

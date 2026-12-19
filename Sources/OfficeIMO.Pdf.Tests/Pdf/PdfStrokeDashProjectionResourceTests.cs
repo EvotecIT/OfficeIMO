@@ -16,7 +16,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
 
         var error = Assert.Throws<OfficeLimitExceededException>(() => page.ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentOperands), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentOperands), error.LimitName);
         Assert.Equal(64, error.Limit);
         Assert.True(error.Actual > error.Limit);
     }

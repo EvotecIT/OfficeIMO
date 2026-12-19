@@ -64,9 +64,9 @@ Describe 'Visio cmdlets' {
 
         $svgBasePath = Join-Path $TestDrive 'extensionless-svg'
         $pngBasePath = Join-Path $TestDrive 'extensionless-png'
-        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgBasePath).OutputPath |
+        (Export-OfficeDocumentImage -PassThru -Path $path -Page 1 -Format Svg -OutputPath $svgBasePath).OutputPath |
             Should -Be ($svgBasePath + '.svg')
-        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngBasePath).OutputPath |
+        (Export-OfficeDocumentImage -PassThru -Path $path -Page 1 -Format Png -OutputPath $pngBasePath).OutputPath |
             Should -Be ($pngBasePath + '.png')
     }
 
@@ -105,7 +105,7 @@ Describe 'Visio cmdlets' {
             }
         } | Out-Null
 
-        $results = @(Export-OfficeDocumentImage -Path $path -OutputDirectory $output -Format Svg)
+        $results = @(Export-OfficeDocumentImage -PassThru -Path $path -OutputDirectory $output -Format Svg)
         $results | Should -HaveCount 2
         $results | ForEach-Object {
             $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
@@ -138,7 +138,7 @@ Describe 'Visio cmdlets' {
         $info.ShapeCount | Should -Be 5
         $info.ConnectorCount | Should -Be 2
 
-        Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath | Out-Null
+        Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath
         $svg = Get-Content -Path $svgPath -Raw
         $svg | Should -Match 'Web'
         $svg | Should -Match 'Ready'
@@ -202,7 +202,7 @@ Describe 'Visio cmdlets' {
         $info.ShapeCount | Should -Be 3
         $info.ConnectorCount | Should -Be 2
 
-        Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath | Out-Null
+        Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath
         $svg = Get-Content -Path $svgPath -Raw
         $svg | Should -Match 'Intake'
         $svg | Should -Match 'Review'
@@ -338,7 +338,7 @@ Describe 'Visio cmdlets' {
         try {
             $options = New-OfficeVisioImageExportOptions -FontPath '.\Fonts\test-font.ttf' -AllowLoss
             $options.Fonts.FallbackFamilies | Should -Contain 'test-font'
-            $image = Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options $options
+            $image = Export-OfficeDocumentImage -PassThru -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options $options
             @($image.Diagnostics | Where-Object {
                 $_.LossKind -ne 'None' -and ($_.LossKind -ne 'Approximation' -or $_.Code -ne [OfficeIMO.OfficeDiagnosticCodes]::FontFamilySubstitution)
             }) | Should -HaveCount 0

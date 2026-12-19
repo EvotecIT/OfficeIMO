@@ -147,7 +147,7 @@ document model with physical page locations, links, list markers and tables:
 ```csharp
 OfficeIMO.OfficeDocumentModel model = document.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = "report.oxps" });
 foreach (var block in model.Blocks)
-    Console.WriteLine($"Page {block.Location.Page}: {block.Text}");
+    Console.WriteLine($"Page {block.Location.PageNumber}: {block.Text}");
 ```
 
 The [Reader adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Xps/README.md) adds bounded chunks, source

@@ -82,7 +82,7 @@ internal static partial class PdfOcr {
         PreparedPage? prepared = null) {
         IReadOnlyList<OcrDiagnostic> returnedDiagnostics = result.Diagnostics ?? Array.Empty<OcrDiagnostic>();
         if (result.OmittedDiagnosticCount > 0 || returnedDiagnostics.Count > options.MaxDiagnosticsPerPage) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, (long)returnedDiagnostics.Count + result.OmittedDiagnosticCount);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, (long)returnedDiagnostics.Count + result.OmittedDiagnosticCount);
         }
         var diagnostics = new List<string>(returnedDiagnostics.Count);
         long returnedDiagnosticCharacters = 0;
@@ -94,26 +94,26 @@ internal static partial class PdfOcr {
             returnedDiagnosticCharacters = AddCharacters(
                 returnedDiagnosticCharacters,
                 code.Length,
-                options.MaxDiagnosticCharactersPerPage);
+                options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
             bool hasCode = !string.IsNullOrWhiteSpace(code);
             returnedDiagnosticCharacters = AddCharacters(
                 returnedDiagnosticCharacters,
                 message.Length,
-                options.MaxDiagnosticCharactersPerPage);
+                options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
             if (hasCode) {
                 returnedDiagnosticCharacters = AddCharacters(
                     returnedDiagnosticCharacters,
                     2,
-                    options.MaxDiagnosticCharactersPerPage);
+                    options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
             }
             diagnostics.Add(hasCode ? code + ": " + message : message);
         }
 
         string returnedText = result.Text ?? string.Empty;
-        EnsureCharacters(new[] { returnedText }, options.MaxOcrTextCharactersPerPage);
+        EnsureCharacters(new[] { returnedText }, options.MaxOcrTextCharactersPerPage, nameof(options.MaxOcrTextCharactersPerPage));
         IReadOnlyList<OcrTextSpan> returnedSpans = result.Spans ?? Array.Empty<OcrTextSpan>();
         if (result.OmittedSpanCount > 0 || returnedSpans.Count > options.MaxOcrSpansPerPage) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxOcrSpansPerPage, (long)returnedSpans.Count + result.OmittedSpanCount);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxOcrSpansPerPage), options.MaxOcrSpansPerPage, (long)returnedSpans.Count + result.OmittedSpanCount);
         }
         OcrTextSpan[] spans = returnedSpans
             .Where(static span => span != null)
@@ -124,7 +124,7 @@ internal static partial class PdfOcr {
             selected = spans.Where(static span => span.Level == OcrTextSpanLevel.Line).ToArray();
         }
         if (selected.Length > options.MaxOcrWordsPerPage) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxOcrWordsPerPage, selected.Length);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxOcrWordsPerPage), options.MaxOcrWordsPerPage, selected.Length);
         }
 
         var words = new List<ProjectedOcrWord>(selected.Length);
@@ -139,7 +139,7 @@ internal static partial class PdfOcr {
             inspectedSpanCharacters = AddCharacters(
                 inspectedSpanCharacters,
                 spanText.Length,
-                options.MaxOcrTextCharactersPerPage);
+                options.MaxOcrTextCharactersPerPage, nameof(options.MaxOcrTextCharactersPerPage));
             if (string.IsNullOrWhiteSpace(spanText)) continue;
             if (span.PageNumber.HasValue && span.PageNumber.Value != request.PageNumber && span.PageNumber.Value != 1) continue;
             if (span.Region == null || !TryConvertRegion(span.Region, span.CoordinateUnit, request, out double x, out double y, out double width, out double height)) {
@@ -196,10 +196,10 @@ internal static partial class PdfOcr {
             diagnostics.Add("ocr-hierarchy-id-limit: One or more OCR hierarchy identifiers exceeded 256 characters and were discarded.");
         }
 
-        EnsureCharacters(words.Select(static word => word.Text), options.MaxOcrTextCharactersPerPage);
+        EnsureCharacters(words.Select(static word => word.Text), options.MaxOcrTextCharactersPerPage, nameof(options.MaxOcrTextCharactersPerPage));
         if (diagnostics.Count > options.MaxDiagnosticsPerPage)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, diagnostics.Count);
-        EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, diagnostics.Count);
+        EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
         string providerValue = NormalizeProviderMetadata(result.Provider, options.MaxProviderMetadataCharactersPerPage)
             ?? engineId;
         string? modelValue = NormalizeProviderMetadata(result.Model, options.MaxProviderMetadataCharactersPerPage);
@@ -207,7 +207,7 @@ internal static partial class PdfOcr {
             ?? NormalizeProviderMetadata(options.Language, options.MaxProviderMetadataCharactersPerPage);
         EnsureCharacters(
             new[] { providerValue, modelValue ?? string.Empty, languageValue ?? string.Empty },
-            options.MaxProviderMetadataCharactersPerPage);
+            options.MaxProviderMetadataCharactersPerPage, nameof(options.MaxProviderMetadataCharactersPerPage));
         return new ProjectedOcrResult(
             words.AsReadOnly(),
             diagnostics.AsReadOnly(),
@@ -224,7 +224,7 @@ internal static partial class PdfOcr {
         CancellationToken cancellationToken,
         PreparedPage? prepared = null) {
         if (nativePage.TextBlocks.Count > options.MaxNativeTextBlocksPerPage) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxNativeTextBlocksPerPage, nativePage.TextBlocks.Count);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxNativeTextBlocksPerPage), options.MaxNativeTextBlocksPerPage, nativePage.TextBlocks.Count);
         }
         var accepted = new List<PdfRecognizedWord>(result.Words.Count);
         var evidence = new List<PdfOcrWordEvidence>(result.Words.Count);
@@ -339,9 +339,9 @@ internal static partial class PdfOcr {
         try {
             return PdfSelectionCoverage.Covers(word.Geometry, nativeTextBounds, threshold, work => {
                 if (work > maximumComparisons - spent)
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumComparisons, maximumComparisons + 1);
+                    throw PdfReadLimit.Exceeded(nameof(PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage), maximumComparisons, maximumComparisons + 1);
                 spent += work;
-            }, cancellationToken, maximumRetainedIntersections);
+            }, cancellationToken, maximumRetainedIntersections, nameof(PdfOcrMergeOptions.MaxNativeTextOverlapIntersectionsPerWord));
         } finally { comparisons = spent; }
     }
     private static string? NormalizeHierarchyId(
@@ -351,7 +351,7 @@ internal static partial class PdfOcr {
         ref bool discarded) {
         if (string.IsNullOrEmpty(value)) return null;
         string raw = value!;
-        inspectedCharacters = AddCharacters(inspectedCharacters, raw.Length, maximumCharacters);
+        inspectedCharacters = AddCharacters(inspectedCharacters, raw.Length, maximumCharacters, nameof(PdfOcrMergeOptions.MaxOcrHierarchyCharactersPerPage));
         if (raw.Length > 256) {
             discarded = true;
             return null;
@@ -364,7 +364,7 @@ internal static partial class PdfOcr {
         if (string.IsNullOrEmpty(value)) return null;
         string raw = value!;
         if (raw.Length > maximumCharacters) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumCharacters, raw.Length);
+            throw PdfReadLimit.Exceeded(nameof(PdfOcrMergeOptions.MaxProviderMetadataCharactersPerPage), maximumCharacters, raw.Length);
         }
         string normalized = raw.Trim();
         return normalized.Length == 0 ? null : normalized;
@@ -375,16 +375,16 @@ internal static partial class PdfOcr {
         throw new NotSupportedException("The OCR engine does not advertise support for rendered PNG pages.");
     }
 
-    private static void EnsureCharacters(IEnumerable<string> values, int maximum) {
+    private static void EnsureCharacters(IEnumerable<string> values, int maximum, string limitName) {
         long total = 0;
         foreach (string value in values) {
-            total = AddCharacters(total, value?.Length ?? 0, maximum);
+            total = AddCharacters(total, value?.Length ?? 0, maximum, limitName);
         }
     }
 
-    private static long AddCharacters(long total, int count, int maximum) {
+    private static long AddCharacters(long total, int count, int maximum, string limitName) {
         long updated = checked(total + count);
-        if (updated > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximum, updated);
+        if (updated > maximum) throw PdfReadLimit.Exceeded(limitName, maximum, updated);
         return updated;
     }
 

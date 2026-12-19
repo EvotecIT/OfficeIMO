@@ -16,8 +16,8 @@ public sealed class EmailStoreMailboxConversionTests {
         try {
             string pst = Path.Combine(root, "source.pst");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
-                string inbox = writer.AddFolder("Inbox");
-                string projects = writer.AddFolder("Projects", inbox);
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox");
+                EmailStoreFolderId projects = writer.AddFolder("Projects", inbox);
                 writer.AddFolder("Empty");
                 writer.AddItem(inbox, Message("Read and flagged", FirstDate, read: true, flagged: true));
                 writer.AddItem(projects, Message("Unread child", SecondDate, read: false, flagged: false));
@@ -54,9 +54,9 @@ public sealed class EmailStoreMailboxConversionTests {
             Assert.Contains(reopened.Folders, folder => folder.Name.StartsWith("Empty", StringComparison.Ordinal));
 
             string childFolder = FolderPath(reopened, reopened.EnumerateItems()
-                .Single(reference => reopened.ReadSummary(reference).Subject == "Unread child").FolderId);
+                .Single(reference => reopened.ReadSummary(reference).Subject == "Unread child").FolderId.Value);
             string parentFolder = FolderPath(reopened, reopened.EnumerateItems()
-                .Single(reference => reopened.ReadSummary(reference).Subject == "Read and flagged").FolderId);
+                .Single(reference => reopened.ReadSummary(reference).Subject == "Read and flagged").FolderId.Value);
             Assert.StartsWith(parentFolder + "/", childFolder, StringComparison.Ordinal);
             Assert.Contains("Projects", childFolder, StringComparison.Ordinal);
             EmailStoreMailboxConversionFolder empty = Assert.Single(report.Folders, folder => folder.Name == "Empty");
@@ -93,9 +93,9 @@ public sealed class EmailStoreMailboxConversionTests {
                 Assert.Contains(names, name => name.EndsWith(":2,FRS", StringComparison.Ordinal));
                 Assert.Contains(names, name => name.EndsWith(":2,T", StringComparison.Ordinal));
             } else {
-                // Without the manifest nothing holds the flags, so the default policy refuses the conversion.
-                EmailStoreMailboxConversionReport refused = EmailStoreConverter.ConvertMailbox(mbox, Path.Combine(root, "no-manifest"),
-                    EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions { WriteMaildirManifest = false });
+                // Without the manifest nothing holds the flags, so a conversion that allows no loss is refused.
+                EmailStoreMailboxConversionReport refused = Convert(mbox, Path.Combine(root, "no-manifest"), EmailStoreMailboxFormat.Maildir,
+                    new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Fail, WriteMaildirManifest = false });
                 Assert.False(refused.Committed);
                 Assert.True(refused.HasLoss);
             }
@@ -126,13 +126,8 @@ public sealed class EmailStoreMailboxConversionTests {
             Directory.CreateDirectory(destination);
             File.WriteAllText(Path.Combine(destination, "keep.txt"), "keep");
 
-            EmailStoreMailboxConversionReport report =
-                EmailStoreConverter.ConvertMailbox(mbox, destination, EmailStoreMailboxFormat.Mbox);
+            Assert.Throws<IOException>(() => EmailStoreConverter.ConvertMailbox(mbox, destination, EmailStoreMailboxFormat.Mbox));
 
-            Assert.False(report.Committed);
-            Assert.True(report.HasErrors);
-            Assert.Contains(report.NativeDiagnostics, diagnostic =>
-                diagnostic.Code == "EMAIL_STORE_MAILBOX_CONVERSION_DESTINATION_EXISTS");
             Assert.Equal(new[] { "keep.txt" }, Directory.GetFileSystemEntries(destination).Select(Path.GetFileName));
         } finally {
             Directory.Delete(root, recursive: true);
@@ -203,8 +198,8 @@ public sealed class EmailStoreMailboxConversionTests {
             string mbox = WriteTwoMessageMbox(root);
             string destination = Path.Combine(root, "out");
 
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(mbox, destination,
-                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions {
+            EmailStoreMailboxConversionReport report = Convert(mbox, destination,
+                EmailStoreMailboxFormat.Maildir, new EmailStoreMailboxConversionOptions {
                     LossPolicy = policy,
                     MaxItems = 1
                 });
@@ -256,8 +251,8 @@ public sealed class EmailStoreMailboxConversionTests {
                 "Subject: Signed\r\nDate: Mon, 05 Jan 2026 10:30:00 +0000\r\n\r\nBody\r\n", new UTF8Encoding(false));
             string destination = Path.Combine(root, "out");
 
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(maildir, destination,
-                EmailStoreMailboxFormat.Mbox, options: new EmailStoreMailboxConversionOptions { LossPolicy = policy });
+            EmailStoreMailboxConversionReport report = Convert(maildir, destination,
+                EmailStoreMailboxFormat.Mbox, new EmailStoreMailboxConversionOptions { LossPolicy = policy });
 
             if (policy == OfficeLossPolicy.Fail) {
                 Assert.False(report.Committed);
@@ -408,7 +403,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
             AssertCommitted(report);
             Assert.Equal(1, report.SucceededCount);
-            Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId == "search-folder");
+            Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId.Value == "search-folder");
         } finally {
             Directory.Delete(root, recursive: true);
         }
@@ -485,7 +480,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
             CancellationToken cancellationToken) =>
-            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId == options.FolderId))
+            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId.Value == options.FolderId?.Value))
                 .Take(options.MaxItems);
 
         public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference, CancellationToken cancellationToken) =>
@@ -493,8 +488,8 @@ public sealed class EmailStoreMailboxConversionTests {
 
         public EmailStoreItem ReadItem(EmailStoreItemReference reference, EmailStoreItemReadOptions options,
             CancellationToken cancellationToken) {
-            if (reference.FolderId == "search-folder") throw new KeyNotFoundException("The referenced node is not in this folder.");
-            return new EmailStoreItem(reference.Id, reference.FolderId, _document, loadedParts: options.Parts,
+            if (reference.FolderId.Value == "search-folder") throw new KeyNotFoundException("The referenced node is not in this folder.");
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, _document, loadedParts: options.Parts,
                 format: Format, summary: reference.Summary);
         }
 
@@ -510,6 +505,14 @@ public sealed class EmailStoreMailboxConversionTests {
         return count;
     }
 
+    /// <summary>Converts, and returns the report that the refusal of a conversion with loss carries.</summary>
+    private static EmailStoreMailboxConversionReport Convert(string source, string destination, EmailStoreMailboxFormat format,
+        EmailStoreMailboxConversionOptions options) {
+        if (options.LossPolicy == OfficeLossPolicy.Report) return EmailStoreConverter.ConvertMailbox(source, destination, format, options: options);
+        var refused = Assert.Throws<OfficeConversionException>(() => EmailStoreConverter.ConvertMailbox(source, destination, format, options: options));
+        return Assert.IsType<EmailStoreMailboxConversionReport>(refused.Report);
+    }
+
     private static void AssertCommitted(EmailStoreMailboxConversionReport report) {
         Assert.True(report.Committed, string.Join(Environment.NewLine, report.NativeDiagnostics
             .Concat(report.Folders.SelectMany(folder => folder.Diagnostics))
@@ -523,10 +526,10 @@ public sealed class EmailStoreMailboxConversionTests {
             .ToDictionary(document => document.Subject ?? string.Empty, StringComparer.Ordinal);
 
     private static string FolderPath(EmailStoreSession session, string folderId) {
-        var byId = session.Folders.ToDictionary(folder => folder.Id, StringComparer.Ordinal);
+        var byId = session.Folders.ToDictionary(folder => folder.Id.Value, StringComparer.Ordinal);
         var parts = new List<string>();
         for (string? current = folderId; current != null && byId.TryGetValue(current, out EmailStoreFolderInfo? folder);
-             current = folder.ParentId) {
+             current = folder.ParentId?.Value) {
             parts.Insert(0, folder.Name);
         }
         return string.Join("/", parts);

@@ -50,9 +50,19 @@ public sealed partial class PublisherDocument : IOfficeDocument {
             throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxInputBytes), operation.MaxInputBytes, buffer.Length, "Publisher input byte limit exceeded.");
         var compoundOptions = new OfficeCompoundReadOptions(maxDirectoryEntries: operation.Limits.MaxRecords,
             maxStreamCount: operation.Limits.MaxCompoundStreams, maxStreamBytes: operation.Limits.MaxInputBytes,
-            maxTotalStreamBytes: operation.Limits.MaxInputBytes);
-        if (!OfficeCompoundFileReader.TryRead(buffer, compoundOptions, cancellationToken, out OfficeCompoundFile? compound, out string? error))
-            throw new InvalidDataException(error ?? "Invalid Publisher compound document.");
+            maxTotalStreamBytes: operation.Limits.MaxInputBytes, preserveResourceLimits: true);
+        OfficeCompoundFile? compound;
+        try {
+            if (!OfficeCompoundFileReader.TryRead(buffer, compoundOptions, cancellationToken, out compound, out string? error))
+                throw new InvalidDataException(error ?? "Invalid Publisher compound document.");
+        } catch (OfficeCompoundStreamLimitExceededException exception) {
+            // The input is within its byte limit here, so a larger stream is a damaged size.
+            string? limitName = OfficeInspectionLimit.CompoundOption(exception,
+                nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxRecords), nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams));
+            if (limitName == null) throw new InvalidDataException(exception.Message, exception);
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, limitName, exception.MaximumValue, exception.ActualValue,
+                "The Publisher compound document exceeds the configured " + limitName + " limit.", exception);
+        }
         return PublisherNativeReader.Read(compound!, operation, cancellationToken, buffer);
     });
     /// <summary>Reads from the current position to EOF, leaving the caller's stream open. Non-seekable streams are supported.</summary>

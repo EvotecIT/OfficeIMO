@@ -1263,7 +1263,7 @@
               "pipeline": "none"
             },
             {
-              "name": "StartNumber",
+              "name": "Start",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -1294,7 +1294,7 @@
               "pipeline": "none"
             },
             {
-              "name": "StartNumber",
+              "name": "Start",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -1331,7 +1331,7 @@
               "pipeline": "none"
             },
             {
-              "name": "StartNumber",
+              "name": "Start",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -1375,7 +1375,7 @@
               "pipeline": "none"
             },
             {
-              "name": "StartNumber",
+              "name": "Start",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -1396,7 +1396,7 @@
           ]
         }
       ],
-      "notes": "-Items writes one plain item per string; the content block takes PdfListItem children for styled or nested items (shared List/ListItem vocabulary). -Numbered writes a numbered list starting at -StartNumber. A PdfList inside a PdfListItem block nests if the engine supports nesting; otherwise nesting is a library feature request.",
+      "notes": "-Items writes one plain item per string; the content block takes PdfListItem children for styled or nested items (shared List/ListItem vocabulary). -Numbered writes a numbered list starting at -Start. A PdfList inside a PdfListItem block nests if the engine supports nesting; otherwise nesting is a library feature request.",
       "examples": [
         {
           "title": "Add a bulleted list",
@@ -12370,6 +12370,11 @@
               "name": "NoClobber",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         },
@@ -12417,6 +12422,11 @@
               "name": "NoClobber",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         },
@@ -12444,6 +12454,11 @@
             {
               "name": "NoClobber",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
               "mandatory": false
             }
           ]
@@ -18662,6 +18677,11 @@
               "name": "NoClobber",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         },
@@ -18714,6 +18734,11 @@
               "name": "NoClobber",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
+              "mandatory": false
             }
           ]
         },
@@ -18746,6 +18771,11 @@
             {
               "name": "NoClobber",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
               "mandatory": false
             }
           ]

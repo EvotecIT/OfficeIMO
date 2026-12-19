@@ -160,7 +160,7 @@ internal sealed class ReportScope {
 
     internal void SpendWork(long work) {
         if (work > _state.RemainingWork) {
-            throw new ReportException("REPORT_WORK_LIMIT", _name ?? "Report", "The report exceeds the run work limit.");
+            throw ReportLimit.Work(null, _name ?? "Report", "The report exceeds the run work limit.");
         }
         _state.RemainingWork -= (int)work;
     }

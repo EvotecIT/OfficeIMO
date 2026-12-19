@@ -80,10 +80,10 @@ namespace OfficeIMO.Visio {
         }
         private void Item() {
             _token.ThrowIfCancellationRequested();
-            if (++_items > _options.Limits.MaxItems) throw new InvalidDataException("Binary Visio projected-item budget exceeded.");
+            if (++_items > _options.Limits.MaxItems) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxItems", _options.Limits.MaxItems, message: "Binary Visio projected-item budget exceeded.");
         }
         private string Text(string value) {
-            if (value.Length > _options.Limits.MaxTextCharacters - _characters) throw new InvalidDataException("Binary Visio text budget exceeded.");
+            if (value.Length > _options.Limits.MaxTextCharacters - _characters) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTextCharacters", _options.Limits.MaxTextCharacters, message: "Binary Visio text budget exceeded.");
             _characters += value.Length;
             return value;
         }

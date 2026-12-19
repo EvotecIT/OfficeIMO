@@ -4,7 +4,6 @@
   "packages": [
     "OfficeIMO.Excel",
     "OfficeIMO.Data.Conversions.Excel",
-    "OfficeIMO.Markup.Excel",
     "OfficeIMO.Markup",
     "PSWriteOffice"
   ],

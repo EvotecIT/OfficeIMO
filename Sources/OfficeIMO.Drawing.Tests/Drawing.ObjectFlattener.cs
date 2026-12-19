@@ -64,8 +64,8 @@ public sealed class DrawingObjectFlattenerTests {
         var options = new ObjectFlattenerOptions { MaxDepth = 1 };
         var flattener = new ObjectFlattener();
 
-        Assert.Throws<InvalidDataException>(() => flattener.Flatten(tuple, options));
-        Assert.Throws<InvalidDataException>(() => flattener.GetPaths(tuple.GetType(), options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => flattener.Flatten(tuple, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => flattener.GetPaths(tuple.GetType(), options));
     }
 
     private sealed class ContactRow {

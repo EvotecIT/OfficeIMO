@@ -437,7 +437,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxTextStyleInheritanceDepth = 2 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ReadPages());
 
         Assert.Contains("style inheritance", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -1625,6 +1625,11 @@ public sealed partial class IWorkBoundaryTests {
             + "\n%%EOF\n";
         return System.Text.Encoding.ASCII.GetBytes(prefix + suffix);
     }
+
+    [Fact]
+    public void Record_byte_limit_names_the_option() =>
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxRecordBytes), () =>
+            IWorkDocument.Load(Fixture("nim-iwork/simple.key"), new IWorkLoadOptions { MaxRecordBytes = 16 }));
 
     private static string Fixture(string relativePath) =>
         Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",

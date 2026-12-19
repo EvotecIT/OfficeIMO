@@ -63,7 +63,6 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
 
-            _nonUtcClassicCommentDates?.Remove(comment);
             _classicCommentTextWithCarriageReturns?.Remove(comment);
             comment.Remove();
             if (!author.IsNone) {

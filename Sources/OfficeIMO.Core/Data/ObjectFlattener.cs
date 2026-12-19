@@ -370,7 +370,7 @@ namespace OfficeIMO.Data {
             // ITuple exposes tuple items without reflecting over runtime-generated accessors.
             if (obj is System.Runtime.CompilerServices.ITuple tuple) {
                 if (tuple.Length > tupleItemCount) {
-                    throw new InvalidDataException($"The tuple at '{(string.IsNullOrEmpty(prefix) ? "<root>" : prefix)}' exceeds the configured traversal limits.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", opts.MaxCollectionItems, tuple.Length, $"The tuple at '{(string.IsNullOrEmpty(prefix) ? "<root>" : prefix)}' exceeds the {opts.MaxCollectionItems}-item flattening limit.");
                 }
                 for (int i = 0; i < tuple.Length; i++) {
                     var path = string.IsNullOrEmpty(prefix) ? $"Item{i + 1}" : $"{prefix}.Item{i + 1}";
@@ -404,7 +404,7 @@ namespace OfficeIMO.Data {
             while (current != null && IsValueTuple(current.GetType())) {
                 foreach (FieldInfo field in GetValueTupleFields(current.GetType())) {
                     if (idx > opts.MaxCollectionItems) {
-                        throw new InvalidDataException($"The tuple at '{(string.IsNullOrEmpty(prefix) ? "<root>" : prefix)}' exceeds the {opts.MaxCollectionItems}-item flattening limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", opts.MaxCollectionItems, message: $"The tuple at '{(string.IsNullOrEmpty(prefix) ? "<root>" : prefix)}' exceeds the {opts.MaxCollectionItems}-item flattening limit.");
                     }
 
                     var path = string.IsNullOrEmpty(prefix) ? $"Item{idx}" : $"{prefix}.Item{idx}";
@@ -441,7 +441,7 @@ namespace OfficeIMO.Data {
             int itemCount = 0;
             foreach (var item in enumerable) {
                 if (itemCount++ >= opts.MaxCollectionItems) {
-                    throw new InvalidDataException($"The collection at '{basePath}' exceeds the {opts.MaxCollectionItems}-item flattening limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", opts.MaxCollectionItems, message: $"The collection at '{basePath}' exceeds the {opts.MaxCollectionItems}-item flattening limit.");
                 }
                 if (item == null) continue;
                 Type itemType = item.GetType();
@@ -567,12 +567,12 @@ namespace OfficeIMO.Data {
             Type currentType = valueTupleType;
             while (IsValueTuple(currentType)) {
                 if (depth++ >= maximumDepth) {
-                    throw new InvalidDataException($"ValueTuple traversal exceeds the {maximumDepth}-level depth limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxDepth", maximumDepth, message: $"ValueTuple traversal exceeds the {maximumDepth}-level depth limit.");
                 }
 
                 count = checked(count + GetValueTupleFields(currentType).Length);
                 if (count > maximumItems) {
-                    throw new InvalidDataException($"ValueTuple traversal exceeds the {maximumItems}-item limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", maximumItems, message: $"ValueTuple traversal exceeds the {maximumItems}-item limit.");
                 }
 
                 FieldInfo? restField = GetValueTupleRestField(currentType);
@@ -634,7 +634,7 @@ namespace OfficeIMO.Data {
             int count = 0;
             foreach (object? value in source) {
                 if (count++ >= options.MaxCollectionItems)
-                    throw new InvalidDataException($"The collection at '{path}' exceeds the {options.MaxCollectionItems}-item flattening limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", options.MaxCollectionItems, message: $"The collection at '{path}' exceeds the {options.MaxCollectionItems}-item flattening limit.");
                 yield return ApplyFormatting(path, value, options);
             }
             if (count == 0) yield return ApplyFormatting(path, null, options);
@@ -656,7 +656,7 @@ namespace OfficeIMO.Data {
                 var joined = new StringBuilder(first);
                 do {
                     if (itemCount++ >= maximumItems) {
-                        throw new InvalidDataException($"The collection at '{path}' exceeds the {maximumItems}-item flattening limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", maximumItems, message: $"The collection at '{path}' exceeds the {maximumItems}-item flattening limit.");
                     }
                     joined.Append(separator);
                     joined.Append(enumerator.Current?.ToString() ?? string.Empty);

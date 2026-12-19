@@ -63,6 +63,7 @@ public sealed partial class ExcelLoadOptions {
 
     internal LegacyXls.LegacyXlsImportOptions CreateLegacyXlsOptions() => new LegacyXls.LegacyXlsImportOptions {
         MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
+        InputLimitName = MaxLegacyInputBytes < MaxInputBytes ? nameof(MaxLegacyInputBytes) : nameof(MaxInputBytes),
         MaxDecodedImageBytes = MaxDecodedImageBytes,
         ReportUnsupportedContent = ReportUnsupportedContent,
         PreserveExternalWorkbookLinks = PreserveExternalWorkbookLinks,

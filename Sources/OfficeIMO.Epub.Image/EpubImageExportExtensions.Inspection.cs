@@ -55,7 +55,9 @@ public static partial class EpubImageExportExtensions {
         effective.Validate();
         (double width, double height) = ReadInspectionViewport(chapter.Html!, effective.MaxInputCharacters);
         if (width > effective.MaxSurfaceWidth || height > effective.MaxSurfaceHeight)
-            throw new InvalidDataException("The declared viewport exceeds the configured render surface limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Epub,
+                width > effective.MaxSurfaceWidth ? nameof(effective.MaxSurfaceWidth) : nameof(effective.MaxSurfaceHeight),
+                width > effective.MaxSurfaceWidth ? effective.MaxSurfaceWidth : effective.MaxSurfaceHeight, message: "The declared viewport exceeds the configured render surface limit.");
         effective.Mode = HtmlRenderMode.Continuous;
         effective.ViewportWidth = width; effective.ViewportHeight = height; effective.Margins = HtmlRenderMargins.All(0D);
         EpubChapterRenderPreparation preparation = PrepareChapter(chapter, effective, new EpubChapterResources(source, cancellationToken), false, cancellationToken);
@@ -76,7 +78,7 @@ public static partial class EpubImageExportExtensions {
     }
 
     private static (double Width, double Height) ReadInspectionViewport(string source, int maximumCharacters) {
-        if (source.Length > maximumCharacters) throw new InvalidDataException("Chapter XHTML exceeds the configured character limit.");
+        if (source.Length > maximumCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxInputCharacters", maximumCharacters, message: "Chapter XHTML exceeds the configured character limit.");
         using var input = new StringReader(source);
         using var reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null, MaxCharactersInDocument = maximumCharacters });

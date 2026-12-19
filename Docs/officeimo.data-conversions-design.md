@@ -264,8 +264,8 @@ OfficeConverter.Convert("export.json", "export.xlsx", new OfficeConversionOption
 });
 
 OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
-    Directory.EnumerateFiles("manifests", "*.yaml"), outputDirectory: "json",
-    target: OfficeDocumentFormat.Json, new OfficeBatchOptions { MaxParallelism = 8 });
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("manifests", "*.yaml"), "json", OfficeDocumentFormat.Json)
+        with { MaxParallelism = 8 });
 ```
 
 - Routes come from the capability catalog: `json-yaml`, `yaml-json`, `json-toml`, …, `xlsx-yaml`, generated over the format set. `csv-xlsx` and `xlsx-csv` stay with `OfficeIMO.Excel.Csv`.

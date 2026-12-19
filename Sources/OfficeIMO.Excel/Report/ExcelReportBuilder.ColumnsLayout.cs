@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel {
                 _sheet.AddTable(range, hasHeaderRow: true, name: tableName, style: style, includeAutoFilter: autoFilter);
 
                 var viz = new ExcelTableVisualOptions(); visuals?.Invoke(viz);
-                _sheet.SetTableStyle(range, style, viz.ShowFirstColumn, viz.ShowLastColumn, viz.ShowRowStripes, viz.ShowColumnStripes);
+                _sheet.SetTableStyle(range, style, viz.FirstColumn, viz.LastColumn, viz.BandedRows, viz.BandedColumns);
                 for (int i = 0; i < headersT.Count; i++) {
                     string hdr = headersT[i];
                     string colRange = $"{ExcelReportBuilder.ColumnLetter(_baseCol + i)}{headerRow + 1}:{ExcelReportBuilder.ColumnLetter(_baseCol + i)}{_row - 1}";

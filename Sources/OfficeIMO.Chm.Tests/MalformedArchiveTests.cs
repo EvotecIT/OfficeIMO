@@ -59,6 +59,7 @@ public sealed class MalformedArchiveTests {
             new ChmLoadOptions { MaxNavigationItems = 10 })).Code);
         entries["/#STRINGS"] = Encoding.ASCII.GetBytes(new string('X', 5000) + '\0');
         SetUInt32(entries["/#TOPICS"], 4, 0);
-        Assert.Throws<OfficeInvalidFileException>(() => ChmDocument.Load(ChmFixture.Archive(entries)));
+        Assert.Equal(nameof(ChmLoadOptions.MaxPathLength),
+            Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Archive(entries))).LimitName);
     }
 }

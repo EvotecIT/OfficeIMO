@@ -17,7 +17,7 @@ internal static partial class EpubReader {
         if (!File.Exists(epubPath)) throw new FileNotFoundException($"EPUB file '{epubPath}' doesn't exist.", epubPath);
 
         using var stable = OfficeStableFileRead.TryOpen(epubPath);
-        if (stable is not null) return ReadArchiveBounded(stable, Normalize(options), cancellationToken);
+        if (stable is not null) return Read(stable, options, cancellationToken);
         using var fs = new FileStream(epubPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         return Read(fs, options, cancellationToken);
     }
@@ -31,7 +31,9 @@ internal static partial class EpubReader {
 
         EpubLoadOptions effective = Normalize(options);
         try {
-            return ReadBytes(OfficeStreamReader.ReadAllBytes(epubStream, cancellationToken, effective.MaxInputBytes), effective, cancellationToken);
+            if (epubStream.CanSeek) EnsurePackageLength(epubStream.Length, effective);
+            byte[] bytes = OfficeStreamReader.ReadAllBytes(epubStream, cancellationToken, effective.MaxInputBytes);
+            return ReadBytes(bytes, effective, cancellationToken).AttachPackage(bytes, effective);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), effective.MaxInputBytes, null,
                 exception.Message, exception);
@@ -52,7 +54,7 @@ internal static partial class EpubReader {
                 cancellationToken,
                 effective.MaxInputBytes).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            return ReadBytes(bytes, effective, cancellationToken);
+            return ReadBytes(bytes, effective, cancellationToken).AttachPackage(bytes, effective);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), effective.MaxInputBytes, null,
                 exception.Message, exception);
@@ -72,7 +74,16 @@ internal static partial class EpubReader {
 
     private static EpubDocument ReadArchiveBounded(Stream stream, EpubLoadOptions effective,
         CancellationToken cancellationToken) {
-        long length = stream.Length;
+        EnsurePackageLength(stream.Length, effective);
+
+        try {
+            return ReadArchive(stream, effective, cancellationToken);
+        } catch (InvalidDataException exception) {
+            throw InvalidPackage("epub.archive.invalid", "EPUB container is not a readable ZIP archive.", exception);
+        }
+    }
+
+    private static void EnsurePackageLength(long length, EpubLoadOptions effective) {
         if (length > effective.MaxInputBytes) {
             throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), effective.MaxInputBytes, length,
                 $"EPUB package size {length} exceeds MaxInputBytes ({effective.MaxInputBytes}).");
@@ -81,12 +92,6 @@ internal static partial class EpubReader {
         if (length > int.MaxValue) {
             throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), int.MaxValue, length,
                 $"EPUB package size {length} exceeds the supported package size.");
-        }
-
-        try {
-            return ReadArchive(stream, effective, cancellationToken);
-        } catch (InvalidDataException exception) {
-            throw InvalidPackage("epub.archive.invalid", "EPUB container is not a readable ZIP archive.", exception);
         }
     }
 
@@ -310,7 +315,7 @@ internal static partial class EpubReader {
                         $"Skipped payload for EPUB resource '{item.FullPath}' because MaxTotalResourceBytes ({options.MaxTotalResourceBytes}) was reached.",
                         item.FullPath);
                 } else {
-                    data = ReadEntryBytes(entry, options.MaxResourceBytes, cancellationToken);
+                    data = ReadEntryBytes(entry, options.MaxResourceBytes, nameof(options.MaxResourceBytes), cancellationToken);
                     totalPayloadBytes = checked(totalPayloadBytes + data.LongLength);
                     if (resourceEncryption?.IsFontObfuscation == true) {
                         if (EpubFontObfuscation.TryTransform(data, resourceEncryption.Kind, package.ObfuscationIdentifier,

@@ -77,8 +77,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         bool hasPressure = stroke.Points.Any(point => point.Pressure.HasValue);
         long pathValueCount = (long)stroke.Points.Count * (hasPressure ? 3L : 2L);
         if (pathValueCount > _maxInkPathValues) {
-            throw new OneNoteFormatException(
-                "ONENOTE_WRITE_INK_PATH_LIMIT",
+            throw OneNoteInput.Limit(
+                "ONENOTE_WRITE_INK_PATH_LIMIT", nameof(OneNoteSaveOptions.MaxInkPathValues), _maxInkPathValues,
                 "An ink stroke exceeds MaxInkPathValues.");
         }
     }

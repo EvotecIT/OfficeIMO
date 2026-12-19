@@ -244,7 +244,7 @@ public partial class DrawingTests {
             originY: 1D,
             maxTileCount: 2);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => OfficeDrawingSvgExporter.ToSvg(drawing));
 
         Assert.Contains("aggregate expansion", exception.Message, StringComparison.Ordinal);
@@ -274,7 +274,7 @@ public partial class DrawingTests {
             repeatX: true,
             repeatY: false);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => OfficeDrawingSvgExporter.ToSvg(drawing));
 
         Assert.Contains("aggregate expansion", exception.Message, StringComparison.Ordinal);

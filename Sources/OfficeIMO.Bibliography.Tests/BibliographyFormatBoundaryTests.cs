@@ -228,8 +228,7 @@ public sealed class BibliographyFormatBoundaryTests {
         var options = new BibliographyLoadOptions { MaxValueLength = 10 };
 
         foreach (string source in sources) {
-            BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex));
-            Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+            BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex)));
         }
     }
 

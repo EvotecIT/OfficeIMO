@@ -12,7 +12,7 @@ public sealed partial class PdfRendererFidelityTests {
 
         PdfReadDocument document = PdfReadDocument.Open(bytes, readOptions);
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), error.LimitName);
     }
 
     [Theory]
@@ -33,7 +33,7 @@ public sealed partial class PdfRendererFidelityTests {
                 });
             else document.Forms.Fill(values);
         });
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), error.LimitName);
     }
 
     private static (byte[] Pdf, string Label) BuildRepeatedChoiceLabelPdf() {

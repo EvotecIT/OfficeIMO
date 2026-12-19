@@ -6,8 +6,8 @@ public sealed partial class OfficeRasterImage {
     /// <summary>Loads one frame or page of an image file.</summary>
     /// <remarks>
     /// <see cref="OfficeRasterDecodeOptions.FrameIndex"/> selects the frame or page; use <see cref="OfficeRasterFrames.Load(string, OfficeRasterDecodeOptions, CancellationToken)"/>
-    /// for all of them. Unsupported, malformed or over-limit input throws <see cref="InvalidDataException"/>; a missing licensed system codec throws
-    /// <see cref="OfficeRasterDecodeException"/>. <see cref="DecodeInfo"/> and <see cref="Metadata"/> describe the source.
+    /// for all of them. Unsupported or malformed input throws <see cref="InvalidDataException"/>; a missing licensed system codec throws
+    /// <see cref="OfficeRasterDecodeException"/>. Input over a limit in the options throws <see cref="OfficeLimitExceededException"/>, which names it. <see cref="DecodeInfo"/> and <see cref="Metadata"/> describe the source.
     /// </remarks>
     /// <param name="path">Image file to read.</param>
     /// <param name="options">Frame selection, limits and codec policy.</param>
@@ -90,7 +90,7 @@ public sealed partial class OfficeRasterImage {
     }
 
     /// <summary>Reads the format, canvas size and frame or page list of an image file without decoding its pixels.</summary>
-    /// <remarks>Payloads are still validated. Unsupported or malformed input throws <see cref="InvalidDataException"/>.</remarks>
+    /// <remarks>Payloads are still validated. Unsupported or malformed input throws <see cref="InvalidDataException"/>; input over a limit in the options throws <see cref="OfficeLimitExceededException"/>.</remarks>
     /// <param name="path">Image file to read.</param>
     /// <param name="options">Limits and codec policy.</param>
     /// <param name="cancellationToken">Cancels reading and inspection.</param>
@@ -111,7 +111,7 @@ public sealed partial class OfficeRasterImage {
 #pragma warning restore RS0026
         OfficeRasterDecodeOptions effective = Effective(options, cancellationToken);
         byte[] bytes = ReadEncoded(stream, effective, out long retained);
-        return InspectCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained), cancellationToken);
+        return InspectCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained));
     }
 
     /// <summary>Reads the format, canvas size and frame or page list from encoded bytes without decoding pixels.</summary>
@@ -123,7 +123,7 @@ public sealed partial class OfficeRasterImage {
     public static OfficeRasterContainerInfo Inspect(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
         byte[] array = ReadEncoded(bytes, options, cancellationToken, out OfficeRasterDecodeOptions effective);
-        return InspectCore(array, effective, cancellationToken);
+        return InspectCore(array, effective);
     }
 
     /// <summary>Attempts to read the format, canvas size and frame or page list from encoded bytes without decoding pixels.</summary>
@@ -139,16 +139,17 @@ public sealed partial class OfficeRasterImage {
             OfficeRasterContainerInspector.TryInspect(array, effective, out container, cancellationToken);
     }
 
-    private static OfficeRasterContainerInfo InspectCore(byte[] bytes, OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
-        if (!OfficeRasterContainerInspector.TryInspect(bytes, options, out OfficeRasterContainerInfo? container, cancellationToken) || container == null) {
-            throw new InvalidDataException("The image container is unsupported, malformed, or exceeds the configured limits.");
+    private static OfficeRasterContainerInfo InspectCore(byte[] bytes, OfficeRasterDecodeOptions options) {
+        if (!OfficeRasterContainerInspector.TryInspect(bytes, options, out OfficeRasterContainerInfo? container, out bool exceedsPixelLimit) || container == null) {
+            if (exceedsPixelLimit) throw OfficeRasterImageDecoder.PixelLimitExceeded(options);
+            throw new InvalidDataException("The image container is unsupported, malformed, or exceeds the memory limit.");
         }
         return container;
     }
 
     private static OfficeRasterImage LoadCore(byte[] bytes, OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
         if (!OfficeRasterImageDecoder.TryDecode(bytes, options, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) {
-            throw OfficeRasterImageDecoder.DecodeException(info);
+            throw OfficeRasterImageDecoder.DecodeException(info, options);
         }
         image.DecodeInfo = info;
         image.Metadata = ReadMetadata(bytes, image, info, options, cancellationToken);
@@ -172,7 +173,8 @@ public sealed partial class OfficeRasterImage {
     internal static byte[] ReadEncoded(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options,
         CancellationToken cancellationToken, out OfficeRasterDecodeOptions effective, bool allFrames = false) {
         if (!TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out effective, allFrames)) {
-            throw new InvalidDataException("The image is empty or exceeds the size or memory limit.");
+            if (bytes.Length > effective.MaxEncodedBytes) throw OfficeBoundedStreamReader.EncodedLimitExceeded(effective.MaxEncodedBytes);
+            throw new InvalidDataException("The image is empty or exceeds the memory limit.");
         }
         return array;
     }
@@ -203,8 +205,9 @@ public sealed partial class OfficeRasterImage {
         ArgumentNullException.ThrowIfNull(stream);
         long position = stream.CanSeek ? stream.Position : 0L;
         try {
-            if (!OfficeBoundedStreamReader.TryRead(stream, options.MaxEncodedBytes, options.CancellationToken, out byte[] bytes, out retainedManagedBytes)) {
-                throw new InvalidDataException("The image stream is empty, incomplete, or larger than MaxEncodedBytes.");
+            if (!OfficeBoundedStreamReader.TryRead(stream, options.MaxEncodedBytes, options.CancellationToken, out byte[] bytes, out retainedManagedBytes, out bool exceedsLimit)) {
+                if (exceedsLimit) throw OfficeBoundedStreamReader.EncodedLimitExceeded(options.MaxEncodedBytes);
+                throw new InvalidDataException("The image stream is empty, incomplete, or exceeds the memory limit.");
             }
             return bytes;
         } finally {
@@ -220,7 +223,8 @@ public sealed partial class OfficeRasterImage {
             cancellationToken.ThrowIfCancellationRequested();
             if (stream.CanSeek) {
                 if (!OfficeBoundedStreamReader.TryPrepareSeekableRead(stream, maxBytes, out byte[] buffer, out long retained, out bool borrowed)) {
-                    throw new InvalidDataException("The image stream is empty or exceeds the size or memory limit.");
+                    if (OfficeBoundedStreamReader.IsOverLimit(stream, maxBytes)) throw OfficeBoundedStreamReader.EncodedLimitExceeded(maxBytes);
+                    throw new InvalidDataException("The image stream is empty or exceeds the memory limit.");
                 }
                 if (borrowed) return (buffer, retained);
                 int offset = 0;
@@ -239,7 +243,7 @@ public sealed partial class OfficeRasterImage {
                 int read = await stream.ReadAsync(chunk, 0, Math.Min(chunk.Length, remaining + 1), cancellationToken).ConfigureAwait(false);
                 if (read <= 0) break;
                 if (!OfficeBoundedStreamReader.TryAppend(collected, chunk, read, maxBytes)) {
-                    throw new InvalidDataException("The image stream is larger than MaxEncodedBytes.");
+                    throw OfficeBoundedStreamReader.EncodedLimitExceeded(maxBytes);
                 }
             }
             if (!OfficeBoundedStreamReader.TryFinish(collected, cancellationToken, out byte[] bytes)) {
@@ -263,7 +267,7 @@ public sealed partial class OfficeRasterImage {
             if (info.Format != OfficeImageFormat.Png && info.Format != OfficeImageFormat.Tiff &&
                 available < bytes.LongLength * 4L) return null;
             metadata = OfficeImageMetadata.ReadIdentified(bytes, info.Format, retained, cancellationToken);
-        } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException) {
+        } catch (Exception ex) when (ex is OfficeLimitExceededException or FormatException or InvalidDataException or NotSupportedException or ArgumentException) {
             // The pixels decoded; metadata the reader cannot parse is left out rather than failing the load.
             return null;
         }

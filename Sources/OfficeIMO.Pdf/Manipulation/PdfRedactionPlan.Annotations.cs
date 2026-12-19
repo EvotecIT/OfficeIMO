@@ -94,8 +94,8 @@ public sealed partial class PdfRedactionPlan {
             AppendIdentityString(identity, annotation.LineEndEnding);
             identity.Append(":appearance:");
             PdfRedactionImageIdentity.AppendObjectGraph(identity, annotation.NormalAppearanceObject, document.Objects, includeEntry);
-            AppendIdentityNumbers(identity, annotation.Color);
-            AppendIdentityNumbers(identity, annotation.InteriorColor);
+            AppendIdentityNumbers(identity, annotation.ColorComponents);
+            AppendIdentityNumbers(identity, annotation.InteriorColorComponents);
             AppendIdentityNumbers(identity, annotation.QuadPoints);
             AppendIdentityNumbers(identity, annotation.LineCoordinates);
             AppendIdentityNumbers(identity, annotation.Vertices);

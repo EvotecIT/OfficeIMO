@@ -252,6 +252,8 @@ Each query is one `Select...` method that returns a selection you edit directly;
 | `page.FindShapeById(id)` | `page.GetShape(id)` |
 | `page.ShapesWithData(key, value, s => s.Fill(color))` | `page.SelectWithData(key, value).Fill(color)` |
 | `page.OutgoingConnectors("api", s => ...)` | `page.SelectOutgoingConnectors(page.GetShape("api")!)...` |
+| `page.ShapesIntersecting(bounds) / ShapesIntersecting(shape)` | `page.SelectIntersecting(bounds) / SelectIntersecting(shape)` |
+| `page.ShapesContainingText(text)` | `page.SelectContainingText(text)` |
 
 ```csharp
 // Before
@@ -381,6 +383,8 @@ VisioShape api = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(0
 | `ToSide(side)` | `EndSide(side)` |
 | `page.AddConnector(a, b, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left)` | `page.AddConnector(a, b, new VisioConnectorOptions { Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left })` |
 | `LeaderKind = ConnectorKind.RightAngle` | `LeaderKind = OfficeConnectorKind.Elbow` |
+| `AddConnector(..., fromSide: side, toSide: side)` | `AddConnector(..., new VisioConnectorOptions { StartSide = side, EndSide = side })` |
+| `connector.StartPoint / EndPoint` | `connector.StartX, StartY / EndX, EndY` |
 
 ```csharp
 // Before

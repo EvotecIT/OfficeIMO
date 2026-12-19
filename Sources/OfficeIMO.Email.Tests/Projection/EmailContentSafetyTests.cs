@@ -134,7 +134,7 @@ public sealed class EmailContentSafetyTests {
             Assert.Throws<ArgumentException>(() => session.SearchContent(new EmailStoreContentQuery(new[] { "needle" },
                 maxResults: 1, resumeFrom: page.NextCheckpoint, bodyTextProjector: new EmailStoreHtmlBodyTextProjector())));
             var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().Build();
-            var item = reader.ReadEmailStoreItem(root, page.Results[0].Reference.Id, emailStoreOptions: new ReaderEmailStoreOptions {
+            var item = reader.ReadEmailStoreItem(root, page.Results[0].Reference.Id.Value, emailStoreOptions: new ReaderEmailStoreOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable
             });
             Assert.DoesNotContain("system prompt", string.Join("\n", item.Chunks.Select(value => value.Text)));

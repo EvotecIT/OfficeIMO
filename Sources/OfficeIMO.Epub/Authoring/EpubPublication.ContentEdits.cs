@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Epub;
 
 public sealed partial class EpubPublication {
@@ -42,8 +43,8 @@ public sealed partial class EpubPublication {
             HashSet<string> ids = EpubContentIdentifiers.Collect(edit.Document.Root!, edit.Path, true, token);
             EpubContentIdentifiers.ValidateReferences(edit.Document.Root!, ids, edit.Path, token);
             long allowance = Math.Min(_maximumEntryBytes, maximumStagedBytes - stagedBytes);
-            if (allowance < 1) throw new InvalidDataException("Content edits exceed the publication's retained-byte limit.");
-            byte[] bytes = SerializeXml(edit.Document, allowance);
+            if (allowance < 1) throw RetainedLimitExceeded(nameof(EpubPublicationLoadOptions.MaxExpandedBytes), "Content edits exceed the publication's retained-byte limit.");
+            byte[] bytes = SerializeXml(edit.Document, allowance, RetainedLimitName(maximumStagedBytes - stagedBytes));
             payloads.Add(edit.Path, bytes);
             stagedBytes += bytes.LongLength;
         }
@@ -59,7 +60,17 @@ public sealed partial class EpubPublication {
         MarkChanged();
     }
 
-    private IEnumerable<XNode> ParseAuthoringFragment(string xhtml) {
+    /// <summary>Reads XML the caller supplies, reporting the reader's character limit as the publication's entry limit.</summary>
+    private T ReadAuthoringXml<T>(Func<T> read) {
+        try {
+            return read();
+        } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, nameof(EpubPublicationLoadOptions.MaxEntryBytes), _maximumEntryBytes,
+                message: "Authored XHTML exceeds the configured entry limit.", innerException: exception);
+        }
+    }
+
+    private IEnumerable<XNode> ParseAuthoringFragment(string xhtml) => ReadAuthoringXml(() => {
         string wrapped = "<div xmlns='" + Html.NamespaceName + "' xmlns:epub='" + Ops.NamespaceName + "'>" + xhtml + "</div>";
         using (var depthReader = XmlReader.Create(new StringReader(wrapped),
             new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = _maximumEntryBytes }))
@@ -67,7 +78,7 @@ public sealed partial class EpubPublication {
         using (var reader = XmlReader.Create(new StringReader(wrapped),
             new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = _maximumEntryBytes }))
             return XElement.Load(reader, LoadOptions.PreserveWhitespace).Nodes().ToArray();
-    }
+    });
 
     private static void RequireAuthoringDepth(XmlReader reader, CancellationToken token) {
         while (reader.Read()) {

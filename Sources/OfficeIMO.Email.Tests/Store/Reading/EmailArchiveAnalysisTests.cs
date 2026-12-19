@@ -82,7 +82,7 @@ public sealed class EmailArchiveAnalysisTests {
         string root = CreateDirectory(); string path = Path.Combine(root, "analysis.pst");
         try {
             using (var writer = EmailStorePstWriter.Create(path)) {
-                string a = writer.AddFolder("A"), b = writer.AddFolder("B");
+                EmailStoreFolderId a = writer.AddFolder("A"), b = writer.AddFolder("B");
                 writer.AddItem(a, Message("same", 1, new byte[] { 1, 2, 3 }));
                 writer.AddItem(a, Message("same", 1, new byte[] { 4, 5, 6 }));
                 writer.AddItem(b, Message("other", 2, new byte[] { 7, 8, 9, 10, 11 }));
@@ -118,7 +118,7 @@ public sealed class EmailArchiveAnalysisTests {
         string root = CreateDirectory(); string path = Path.Combine(root, "analysis.pst");
         try {
             using (var writer = EmailStorePstWriter.Create(path)) {
-                string a = writer.AddFolder("A"), b = writer.AddFolder("B");
+                EmailStoreFolderId a = writer.AddFolder("A"), b = writer.AddFolder("B");
                 writer.AddItem(a, Message("A", 1)); writer.AddItem(b, Message("B", 2)); writer.Complete();
             }
             using var session = EmailStoreSession.Open(path);

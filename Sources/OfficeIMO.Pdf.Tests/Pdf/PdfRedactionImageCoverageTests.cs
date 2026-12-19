@@ -112,7 +112,7 @@ public class PdfRedactionImageCoverageTests {
                 new[] { LeftHalfArea(source) },
                 new PdfRedactionApplyOptions { MaxDecodedImageBytes = 7 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 

@@ -11,7 +11,7 @@ namespace OfficeIMO.Security {
 
         internal void Reserve(long byteCount) {
             if (byteCount < 0 || byteCount > _maximumBytes - _consumedBytes) {
-                throw new InvalidDataException("The signature certificates exceed the " + _maximumBytes + " byte aggregate certificate limit.");
+                throw new OfficeLimitExceededException("security", "MaxTotalCertificateBytes", _maximumBytes, message: "The signature certificates exceed the " + _maximumBytes + " byte aggregate certificate limit.");
             }
             _consumedBytes += byteCount;
         }

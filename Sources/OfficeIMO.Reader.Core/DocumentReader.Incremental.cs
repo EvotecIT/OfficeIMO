@@ -98,7 +98,7 @@ internal sealed class ReaderIncrementalInputStream : Stream {
     internal void ApplyPrefixLimit(long? maximum) {
         if (maximum.HasValue && maximum.Value < 1) throw new InvalidOperationException("An input-limit prefix resolver returned a value below 1.");
         if (maximum.HasValue) _maximum = _maximum.HasValue ? Math.Min(_maximum.Value, maximum.Value) : maximum;
-        if (_maximum.HasValue && _read > _maximum.Value) throw new IOException($"Input exceeds MaxInputBytes ({_maximum.Value}).");
+        if (_maximum.HasValue && _read > _maximum.Value) throw ReaderLimit.Document("MaxInputBytes", _maximum.Value, $"Input exceeds MaxInputBytes ({_maximum.Value}).");
     }
     public override int Read(byte[] buffer, int offset, int count) {
         _token.ThrowIfCancellationRequested();
@@ -108,7 +108,7 @@ internal sealed class ReaderIncrementalInputStream : Stream {
         _read = checked(_read + read);
         if (_maximum.HasValue && _read > _maximum.Value) {
             if (_limitName != null) throw ReaderLimit.Exceeded(_limitName, _reportedMaximum ?? _maximum.Value);
-            throw new IOException($"Input exceeds MaxInputBytes ({_maximum.Value}).");
+            throw ReaderLimit.Document("MaxInputBytes", _maximum.Value, $"Input exceeds MaxInputBytes ({_maximum.Value}).");
         }
         return read;
     }

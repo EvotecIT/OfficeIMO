@@ -27,7 +27,7 @@ public sealed partial class ProvenanceDocumentContracts {
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxContainerEntries = 4;
 
-        Assert.Throws<InvalidDataException>(() => ExcelDocument.RemoveProvenance(output.ToArray(), "workbook.xlsb", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ExcelDocument.RemoveProvenance(output.ToArray(), "workbook.xlsb", options));
     }
 
     [Fact]

@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Visio",
+    "OfficeIMO.OneNote"
+  ],
+  "description": "Theme colour roles such as `OfficeColor.Accent1` work wherever a colour can be set, including cells, rich text and conditional formats in a loaded workbook, shape fills, Word borders, Visio shapes and OneNote text. Several writers failed when they reached one."
+}

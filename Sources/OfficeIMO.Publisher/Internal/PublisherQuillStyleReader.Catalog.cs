@@ -8,7 +8,7 @@ internal sealed partial class PublisherQuillStyleReader {
             _data.Range(chunk.Offset, 20, chunk.End);
             int count = _data.Offset(_data.U32(chunk.Offset + 4));
             if (count > (long)_context.Options.Limits.MaxItems * 2)
-                throw new InvalidDataException("Publisher indexed style library exceeds the item limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _context.Options.Limits.MaxItems, message: "Publisher indexed style library exceeds the item limit.");
             int basis = checked(chunk.Offset + 20), end = checked(basis + _data.Offset(_data.U32(chunk.Offset)));
             _data.Range(basis, end - basis, chunk.End);
             _data.Range(basis, checked(count * 4), end);

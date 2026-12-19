@@ -28,7 +28,7 @@ Renders README.md as a complete HTML document with head and styles.
 
 ### EXAMPLE 2
 ```powershell
-$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
+$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GitHubLike -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
 Get-ChildItem .\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\Site -Options $html
 ```
 

@@ -65,7 +65,7 @@ namespace OfficeIMO.Word {
 
         private static WordComparisonResult CompareCore(WordDocument source, WordDocument target, string sourceLabel, string targetLabel,
             string? outputPath, WordComparisonOptions? options) {
-            options ??= WordComparisonOptions.Default;
+            options ??= new WordComparisonOptions();
             WordComparisonResult result = CompareStructureCore(source, target, sourceLabel, targetLabel, options);
             if (outputPath == null) return result;
             if (options.OutputMode != WordComparisonOutputMode.TrackedChanges || !(source.HasTrackedRevisions() || target.HasTrackedRevisions())) {

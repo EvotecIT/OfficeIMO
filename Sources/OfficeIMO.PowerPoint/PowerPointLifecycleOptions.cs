@@ -62,9 +62,9 @@ namespace OfficeIMO.PowerPoint {
         };
 
         /// <summary>
-        /// Maximum presentation bytes buffered by load APIs. Default: 512 MiB. Set to null to disable this compatibility guard.
+        /// Maximum presentation bytes buffered by load APIs. Default: 512 MiB. Use <see cref="long.MaxValue"/> for no limit.
         /// </summary>
-        public long? MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+        public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
 
         /// <summary>Allows native binary PPT projection into an Open XML model. Default: true. False rejects that source family before secondary payload projection, including mislabeled input.</summary>
         public bool AllowLegacyProjection { get; set; } = true;
@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Maximum aggregate decoded storage bytes in a legacy presentation.</summary>
         public long MaxDecodedStorageBytes { get; set; } = 64L * 1024 * 1024;
         private LegacyPptImportOptions CreateLegacyOptions() => new LegacyPptImportOptions {
-            MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),
+            MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
             Password = Password,
             ReportUnsupportedContent = ReportUnsupportedContent,
             MaxRecordCount = MaxRecordCount,

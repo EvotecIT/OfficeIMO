@@ -161,8 +161,8 @@ namespace OfficeIMO.Tests {
             table.Rows.Add("EU", 2.5);
 
             static string Describe(ExcelTableInfo info) => string.Join("|", info.Name, info.DisplayName, info.Range, info.SheetName, info.SheetIndex,
-                info.StyleName, info.HasHeaderRow, info.TotalsRowShown, info.HasAutoFilter, info.ShowFirstColumn, info.ShowLastColumn,
-                info.ShowRowStripes, info.ShowColumnStripes, string.Join(",", info.Columns.Select(column => column.Index + ":" + column.Name + ":" + column.TotalsRowFunction)));
+                info.StyleName, info.HasHeaderRow, info.TotalsRowShown, info.HasAutoFilter, info.FirstColumn, info.LastColumn,
+                info.BandedRows, info.BandedColumns, string.Join(",", info.Columns.Select(column => column.Index + ":" + column.Name + ":" + column.TotalsRowFunction)));
 
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");

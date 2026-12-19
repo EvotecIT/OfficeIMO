@@ -34,7 +34,7 @@ public sealed partial class OfficeWorkflowRunner {
             return (bytes, evidence);
         } catch (OdfConversionLossException exception) {
             throw new WorkflowConversionFailureException(exception, new OfficeWorkflowConversionEvidence(exception.Report, facts));
-        } catch (InvalidOperationException exception) when (conversion == null && pageCount > maximumPages) {
+        } catch (OfficeLimitExceededException exception) when (conversion == null && pageCount > maximumPages) {
             // Page admission failed before the converter could produce a report.
             throw new WorkflowConversionFailureException(exception, new OfficeWorkflowConversionEvidence(Array.Empty<OfficeConversionReport>(), facts));
         } catch (Exception exception) when (conversion != null && exception is not WorkflowConversionFailureException and not OperationCanceledException

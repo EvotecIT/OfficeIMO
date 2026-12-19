@@ -977,6 +977,7 @@
         "PowerPointEmbeddedFont.GetFontData",
         "WordPackagePart.ReadBytes",
         "PowerPointPackagePart.ReadBytes",
+        "ExcelPackageParts.ReadBytes",
         "OdgShape.GetImageBytes",
         "WordTemplateImage.Content",
         "MhtmlResource.Content",
@@ -1021,6 +1022,10 @@
           "old": "part.ReadBytes()",
           "new": "part.ToBytes()",
           "note": "Word and PowerPoint package parts."
+        },
+        {
+          "old": "workbook.Parts.ReadBytes(uri)",
+          "new": "workbook.Parts.ToBytes(uri)"
         },
         {
           "old": "shape.GetImageBytes()",
@@ -1227,6 +1232,25 @@
         {
           "old": "fontName:",
           "new": "fontFamily:"
+        }
+      ]
+    },
+    {
+      "id": "mhtml-max-redirects-argument",
+      "title": "`CreateSameOriginProfile` takes `maxRedirects`",
+      "group": "Payloads",
+      "action": "rename",
+      "old": [
+        "MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects)"
+      ],
+      "new": [
+        "MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects)"
+      ],
+      "replacement": "The parameter has the name of the `MaxRedirects` property it sets. Positional calls still work.",
+      "renames": [
+        {
+          "old": "CreateSameOriginProfile(maximumRedirects: 2)",
+          "new": "CreateSameOriginProfile(maxRedirects: 2)"
         }
       ]
     }

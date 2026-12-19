@@ -1377,7 +1377,7 @@
         "$document | Save-OfficeWord <Path>",
         "Close-OfficeWord -Document $document"
       ],
-      "replacement": "Every `Save-Office…` command takes the destination as its only positional argument and the document from the pipeline or `-Document`, and no `Close-Office…` command takes the document by position. Pipe the document or name `-Document`.",
+      "replacement": "Every `Save-Office…` command takes the destination as its only positional argument and the document from the pipeline or `-Document`, and no `Close-Office…` command takes the document by position. Pipe the document or name `-Document`. `Close-OfficeWord` needs a document or `-All`; without either it closed the most recently opened document.",
       "example": {
         "language": "powershell",
         "before": "Save-OfficeWord $document ./report.docx\nClose-OfficeWord $document",
@@ -1620,6 +1620,97 @@
         "before": "Import-OfficeExcel -Uri 'https://example.com/report.xlsx'",
         "after": "Invoke-WebRequest -Uri 'https://example.com/report.xlsx' -OutFile report.xlsx\nImport-OfficeExcel -Path report.xlsx"
       }
+    },
+    {
+      "id": "export-commands-are-silent",
+      "title": "Export commands write files without output",
+      "action": "behavior",
+      "old": [
+        "Export-OfficeDocumentAsset",
+        "Export-OfficeDocumentImage",
+        "Export-OfficeJupyter",
+        "Export-OfficePdfAttachment",
+        "Export-OfficePdfImage",
+        "Export-OfficeReport"
+      ],
+      "new": [
+        "-PassThru",
+        "-ReportVariable"
+      ],
+      "replacement": "The commands below return nothing unless you add `-PassThru`, like the other `Export-` commands. `Export-OfficeReport` and `Export-OfficeJupyter` return the written `FileInfo` with `-PassThru` and put the conversion report in the variable named by `-ReportVariable`.",
+      "example": {
+        "language": "powershell",
+        "before": "$report = Export-OfficeReport ./Sales.rdl -OutputPath ./Sales.pdf -Data $rows",
+        "after": "Export-OfficeReport ./Sales.rdl -OutputPath ./Sales.pdf -Data $rows -ReportVariable report"
+      }
+    },
+    {
+      "id": "powershell-parameter-names-4",
+      "title": "Parameter names match across formats",
+      "action": "rename",
+      "replacement": "These parameters use the name their counterparts in other commands already had.",
+      "renames": [
+        {
+          "old": "Add-OfficePdfList -StartNumber",
+          "new": "Add-OfficePdfList -Start"
+        },
+        {
+          "old": "Add-OfficeExcelComment -Date",
+          "new": "Add-OfficeExcelComment -Created"
+        },
+        {
+          "old": "Update-OfficeWordText -InputPath",
+          "new": "Update-OfficeWordText -Path"
+        },
+        {
+          "old": "-ShowFirstColumn",
+          "new": "-FirstColumn",
+          "note": "Excel table commands and `Export-OfficeExcel`."
+        },
+        {
+          "old": "-ShowLastColumn",
+          "new": "-LastColumn"
+        },
+        {
+          "old": "-ShowColumnStripes",
+          "new": "-BandedColumns"
+        },
+        {
+          "old": "-NoRowStripes",
+          "new": "-NoBandedRows"
+        }
+      ]
+    },
+    {
+      "id": "epub-document-property-type",
+      "title": "EPUB document properties are a typed object",
+      "action": "change",
+      "old": [
+        "Get-OfficeEpubDocumentProperty"
+      ],
+      "new": [
+        "OfficeEpubDocumentPropertyInfo"
+      ],
+      "replacement": "`Get-OfficeEpubDocumentProperty` returns an `OfficeEpubDocumentPropertyInfo` in place of a custom object. `Title`, `Author` and `Language` keep their names."
+    },
+    {
+      "id": "onenote-load-options-command",
+      "title": "One OneNote options command",
+      "action": "merge",
+      "old": [
+        "New-OfficeOneNoteNotebookOptions"
+      ],
+      "new": [
+        "New-OfficeOneNoteLoadOptions"
+      ],
+      "replacement": "`New-OfficeOneNoteNotebookOptions` and `New-OfficeOneNoteLoadOptions` created the same options object with different parameters. `New-OfficeOneNoteLoadOptions` now has all of them, so section and notebook settings fit in one command.",
+      "renames": [
+        {
+          "old": "New-OfficeOneNoteNotebookOptions -StopOnSectionError",
+          "new": "New-OfficeOneNoteLoadOptions -StopOnSectionError",
+          "note": "The same for `-NoSectionContent`, `-NoSectionGroupRecursion`, `-IncludeRecycleBin`, `-MaxSectionGroupDepth` and `-MaxNotebookEntries`."
+        }
+      ]
     }
   ]
 }

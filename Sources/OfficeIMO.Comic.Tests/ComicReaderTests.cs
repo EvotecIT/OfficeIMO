@@ -261,6 +261,17 @@ public sealed class ComicReaderTests {
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
 
+    [Theory]
+    [InlineData("comic.cbz")]
+    [InlineData("comic.cbt")]
+    [InlineData("comic.cb7")]
+    [InlineData("comic.cbr")]
+    public void ContentThatIsNotAnArchiveIsAnInvalidFile(string name) {
+        using var source = new MemoryStream(Enumerable.Repeat((byte)'x', 2048).ToArray());
+
+        Assert.Equal(OfficeLimitOwners.Comic, Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source, name)).Owner);
+    }
+
     [Fact]
     public void RejectsGifHeaderWithoutFrameData() {
         using var source = new MemoryStream();

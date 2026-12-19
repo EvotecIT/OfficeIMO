@@ -19,9 +19,9 @@ public sealed class WordPackageRelationshipLimitsTests {
         }
         byte[] package = buffer.ToArray();
 
-        OfficePackageSecurityException exceeded = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficePackageSecurityInspector.Validate(package, new OfficePackageSecurityOptions { MaxRelationships = 2 }));
-        Assert.Equal(OfficePackageSecurityRule.RelationshipCount, exceeded.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxRelationships), exceeded.LimitName);
         Assert.True(OfficePackageSecurityInspector.Validate(package,
             new OfficePackageSecurityOptions { MaxRelationships = 3 }).IsValid);
     }

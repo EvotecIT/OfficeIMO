@@ -437,7 +437,7 @@ namespace OfficeIMO.Excel {
         }
 
         private uint GetOrCreateDifferentialFillFormatId(OfficeColor fillColor) {
-            ExcelStyleColor value = ExcelStyleColor.From(fillColor, _excelDocument.ColorTheme);
+            ExcelStyleColor value = ExcelStyleColor.From(fillColor, _excelDocument.EffectiveCreationTheme);
             return _excelDocument.EditConditionalDifferentialFormat(null, candidate => AddConditionalFill(candidate, value))!.Value;
         }
 

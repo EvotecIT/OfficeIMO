@@ -99,9 +99,9 @@ public sealed class PdfContentBuilderTypedTableTests {
         Assert.Equal(new[] { "ADA", "[one]" }, block.Rows[1]);
         Assert.Equal(new[] { "ADA", "[two]" }, block.Rows[2]);
         Assert.Equal(1, scalarCalls);
-        Assert.Throws<InvalidDataException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(source,
             new PdfTableOptions { Projection = new ObjectFlattenerOptions { CollectionMode = CollectionMode.ExpandRows, MaxCells = 4 } }))));
-        Assert.Throws<InvalidDataException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(source,
             new PdfTableOptions { Projection = new ObjectFlattenerOptions { CollectionMode = CollectionMode.ExpandRows, MaxRows = 1 } }))));
     }
 
@@ -115,7 +115,7 @@ public sealed class PdfContentBuilderTypedTableTests {
         if (limit == "rows") projection.MaxRows = 1;
         if (limit == "columns") projection.MaxColumns = 1;
         if (limit == "cells") projection.MaxCells = 5;
-        Assert.Throws<InvalidDataException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(rows,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(rows,
             new PdfTableOptions { Exclude = { nameof(Row.Unused) }, Projection = projection }))));
     }
 

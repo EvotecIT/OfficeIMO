@@ -2,7 +2,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Lightweight folder metadata exposed by an open email-store session.</summary>
 public sealed class EmailStoreFolderInfo {
-    private readonly List<MapiProperty> _mapiProperties;
+    private readonly System.Collections.ObjectModel.ReadOnlyCollection<MapiProperty> _mapiProperties;
     private MapiPropertyBag? _mapi;
 
     internal EmailStoreFolderInfo(string id, string? parentId, string name,
@@ -11,8 +11,8 @@ public sealed class EmailStoreFolderInfo {
         EmailStoreFolderClassificationSource classificationSource = EmailStoreFolderClassificationSource.None,
         string? containerClass = null, bool isSearchFolder = false,
         IEnumerable<MapiProperty>? mapiProperties = null) {
-        Id = id ?? throw new ArgumentNullException(nameof(id));
-        ParentId = parentId;
+        Id = new EmailStoreFolderId(id);
+        ParentId = parentId == null ? null : new EmailStoreFolderId(parentId);
         Name = name ?? throw new ArgumentNullException(nameof(name));
         ItemCount = itemCount;
         AssociatedItemCount = associatedItemCount;
@@ -26,20 +26,14 @@ public sealed class EmailStoreFolderInfo {
         ClassificationSource = classificationSource;
         ContainerClass = containerClass;
         IsSearchFolder = isSearchFolder;
-        _mapiProperties = mapiProperties?.Select(MapiPropertySnapshot.Clone).ToList() ?? new List<MapiProperty>();
+        _mapiProperties = (mapiProperties?.Select(MapiPropertySnapshot.Clone).ToList() ?? new List<MapiProperty>()).AsReadOnly();
     }
 
     /// <summary>Stable source identifier.</summary>
-    public string Id { get; }
-
-    /// <summary>Typed stable source identifier.</summary>
-    public EmailStoreFolderId Key => new EmailStoreFolderId(Id);
+    public EmailStoreFolderId Id { get; }
 
     /// <summary>Parent folder identifier, or null for a root.</summary>
-    public string? ParentId { get; }
-
-    /// <summary>Typed parent folder identifier, or null for a root.</summary>
-    public EmailStoreFolderId? ParentKey => ParentId == null ? (EmailStoreFolderId?)null : new EmailStoreFolderId(ParentId);
+    public EmailStoreFolderId? ParentId { get; }
 
     /// <summary>Folder display name.</summary>
     public string Name { get; }
@@ -63,10 +57,10 @@ public sealed class EmailStoreFolderInfo {
     public bool IsSearchFolder { get; }
 
     /// <summary>
-    /// Detached folder MAPI-property snapshot. Changing this list does not mutate the open store.
+    /// Detached folder MAPI-property snapshot.
     /// </summary>
-    public IList<MapiProperty> MapiProperties => _mapiProperties;
+    public IReadOnlyList<MapiProperty> MapiProperties => _mapiProperties;
 
-    /// <summary>Typed access to the detached <see cref="MapiProperties"/> snapshot.</summary>
+    /// <summary>Typed, read-only access to the detached <see cref="MapiProperties"/> snapshot.</summary>
     public MapiPropertyBag Mapi => _mapi ?? (_mapi = new MapiPropertyBag(_mapiProperties));
 }

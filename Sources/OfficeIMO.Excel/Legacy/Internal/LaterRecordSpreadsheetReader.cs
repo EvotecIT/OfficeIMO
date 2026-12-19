@@ -40,7 +40,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
         }
         while (p < _data.Length) {
             _cancellation.ThrowIfCancellationRequested();
-            if (++count > _limits.MaxRecords) throw new InvalidDataException("Legacy workbook exceeds the record limit.");
+            if (++count > _limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", _limits.MaxRecords, message: "Legacy workbook exceeds the record limit.");
             Require(p, 4, _data.Length);
             ushort type = U16(_data, p); int length = U16(_data, p + 2), payload = p + 4;
             Require(payload, length, _data.Length);
@@ -138,7 +138,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
         } else if (type == 0x36 || lotus && type == 0x1a || !lotus && type == 0x33) throw new InvalidDataException("Source continuation or cached string lacks its preceding cell.");
         else if (comment != null) _commentOnly.Add(key);
         if (lotus ? type == 0x19 || type == 0x28 : type == 0x10) _formulas.Add(key);
-        if (!_cells.ContainsKey(key) && _cells.Count >= _limits.MaxItems) throw new InvalidDataException("Legacy workbook exceeds the cell limit.");
+        if (!_cells.ContainsKey(key) && _cells.Count >= _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: "Legacy workbook exceeds the cell limit.");
         _cells[key] = new LegacySpreadsheetCell(row + 1, column + 1, value, formula, comment: comment, alignment: alignment);
     }
 
@@ -152,7 +152,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             int size = U16(_data, p), tokens = U16(_data, p + 2); p += 4;
             if (size != end - p || tokens > size) throw new InvalidDataException("Invalid Quattro formula reference-table envelope.");
             try { context.References = QuattroReferences(p + tokens, end, row, column, sheet); }
-            catch (InvalidDataException) { Loss("later-formula-cached-fallback", "Unsupported formula references retain their cached result without creating a live formula."); return null; }
+            catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { Loss("later-formula-cached-fallback", "Unsupported formula references retain their cached result without creating a live formula."); return null; }
             end = p + tokens;
         }
         if (WkFormulaDecoder.TryDecode(_data, p, end - p, row, column, _limits, _limits.MaxTextCharacters - _text, _cancellation, out string? formula, out _, context)) {
@@ -164,7 +164,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
     private string EnsureSheet(int id) {
         if (id < 0 || id > 255) throw new InvalidDataException("Formula sheet reference is outside the source profile.");
         if (!_names.TryGetValue(id, out string? name)) {
-            if (_names.Count >= _limits.MaxItems) throw new InvalidDataException("Legacy workbook exceeds the sheet limit.");
+            if (_names.Count >= _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: "Legacy workbook exceeds the sheet limit.");
             string basis = "Sheet" + (id + 1).ToString(CultureInfo.InvariantCulture); name = basis; int suffix = 2;
             while (_names.Values.Contains(name, StringComparer.OrdinalIgnoreCase)) name = basis + " (" + (suffix++).ToString(CultureInfo.InvariantCulture) + ")";
             _names[id] = name;
@@ -204,7 +204,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
         }
         return text.ToString();
     }
-    private void CountText(int length) { if (length > _limits.MaxTextCharacters - _text) throw new InvalidDataException("Legacy workbook exceeds the text limit."); _text += length; }
+    private void CountText(int length) { if (length > _limits.MaxTextCharacters - _text) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "Legacy workbook exceeds the text limit."); _text += length; }
     private void Loss(string code, string message) { if (_losses.Add(code)) _model.Findings.Add(LegacySpreadsheetAdapterBase.LossFinding(code, "Legacy workbook", message)); }
     private static ushort U16(byte[] data, int p) => (ushort)(data[p] | data[p + 1] << 8);
     private static void Require(int p, int size, int end) { if (p < 0 || size < 0 || p > end - size) throw new InvalidDataException("Truncated legacy workbook record."); }

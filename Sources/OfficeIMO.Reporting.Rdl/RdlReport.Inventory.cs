@@ -14,11 +14,11 @@ public static partial class RdlReport {
     public static ReportFormat CreateFormat(RdlReportLoadOptions options) {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
-        long maxCharacters = options.MaxXmlCharacters, maxBytes = options.ReadLimit;
+        options = options.Clone();
         return new ReportFormat("RDL", [".rdl", ".rdlc"], (source, token) => {
-            byte[] bytes = OfficeStreamReader.ReadRemainingBytes(source, token, maxBytes);
+            byte[] bytes = options.ReadBytes(source, token);
             using var buffer = new MemoryStream(bytes, writable: false);
-            return InspectDefinition(buffer, maxCharacters, token);
+            return InspectDefinition(buffer, options.MaxXmlCharacters, token);
         });
     }
 

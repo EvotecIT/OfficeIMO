@@ -5,8 +5,8 @@ public sealed class EmailStoreMailboxConversionFolder {
     internal EmailStoreMailboxConversionFolder(string sourceFolderId, string? parentFolderId,
         string name, string destinationPath, int succeededCount, int failedCount, long bytesWritten,
         IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
-        SourceFolderId = sourceFolderId;
-        ParentFolderId = parentFolderId;
+        SourceFolderId = new EmailStoreFolderId(sourceFolderId);
+        ParentFolderId = parentFolderId == null ? null : new EmailStoreFolderId(parentFolderId);
         Name = name;
         DestinationPath = destinationPath;
         SucceededCount = succeededCount;
@@ -16,10 +16,10 @@ public sealed class EmailStoreMailboxConversionFolder {
     }
 
     /// <summary>Source folder identifier.</summary>
-    public string SourceFolderId { get; }
+    public EmailStoreFolderId SourceFolderId { get; }
 
     /// <summary>Source parent folder identifier, or null for a top-level folder.</summary>
-    public string? ParentFolderId { get; }
+    public EmailStoreFolderId? ParentFolderId { get; }
 
     /// <summary>Source folder display name.</summary>
     public string Name { get; }

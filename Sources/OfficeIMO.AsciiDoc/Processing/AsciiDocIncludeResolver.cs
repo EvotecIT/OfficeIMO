@@ -88,8 +88,12 @@ public sealed class AsciiDocRootedFileIncludeResolver : IAsciiDocIncludeResolver
         if (!IsWithinRoot(candidate) || !File.Exists(candidate)) return null;
         if (!AllowSymbolicLinks && ContainsReparsePoint(candidate)) return null;
         using var stream = new FileStream(candidate, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return new AsciiDocIncludeResult(OfficeIMO.Core.Internal.OfficeTextReader.ReadAllText(
-            stream, request.MaxContentLength, cancellationToken: request.CancellationToken), candidate);
+        try {
+            return new AsciiDocIncludeResult(OfficeIMO.Core.Internal.OfficeTextReader.ReadAllText(
+                stream, request.MaxContentLength, cancellationToken: request.CancellationToken), candidate);
+        } catch (OfficeLimitExceededException error) {
+            throw AsciiDocDocument.Limit(nameof(request.MaxContentLength), request.MaxContentLength, error.Message);
+        }
     }
 
     private string GetBaseDirectory(string? sourceName) {

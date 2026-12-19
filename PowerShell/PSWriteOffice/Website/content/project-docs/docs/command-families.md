@@ -32,7 +32,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | HTML | 5 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | AsciiDoc and LaTeX | 11 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Printing | 6 | [PDF operations](/docs/pdf/operations/) |
-| OneNote and iWork | 7 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
+| OneNote and iWork | 6 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
 | Google Docs and Sheets | 5 | [Export to Google Workspace](/docs/google-workspace/) |
 | CSV | 4 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | Archives | 12 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |

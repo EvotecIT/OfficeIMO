@@ -11,7 +11,7 @@ public sealed partial class PdfProvenanceTests {
                 new PdfReadLimits(),
                 PdfReadLimits.DefaultMaxTotalDecodedStreamBytes + 1));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]

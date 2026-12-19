@@ -44,7 +44,7 @@ internal static class NativePagesWriterSmoke {
         try {
             document.Save(destination, new() { MaxParagraphs = 82 });
             throw new InvalidOperationException("Pages paragraph limit was not enforced.");
-        } catch (InvalidDataException) {
+        } catch (OfficeLimitExceededException) {
             Require(bytes.SequenceEqual(destination.ToArray()), "Pages budget rejection mutated its destination.");
         }
         Console.WriteLine($"PASS | native Pages body creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic graph, rich Unicode paragraphs, plain resets, page settings, caller stream, strict saved/reopened DOCX and paragraph bounds");

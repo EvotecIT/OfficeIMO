@@ -87,7 +87,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderDocument Render() => HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
             if (exceedsLimit) {
-                InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Render());
+                OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Render());
                 Assert.Contains("maximum page count", error.Message, StringComparison.OrdinalIgnoreCase);
             } else {
                 HtmlRenderDocument rendered = Render();

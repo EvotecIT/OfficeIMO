@@ -7,7 +7,7 @@ internal static class OfficePackageFileSnapshot {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         var info = new FileInfo(sourcePath);
         if (!info.Exists) throw new FileNotFoundException("The package file does not exist.", sourcePath);
-        if (info.Length > maxBytes) throw new InvalidDataException("The package exceeds the configured byte limit.");
+        if (info.Length > maxBytes) throw new OfficeLimitExceededException("security", "MaxPackageBytes", maxBytes, message: "The package exceeds the configured byte limit.");
         using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         using var destination = new FileStream(destinationPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         CopyBounded(source, destination, maxBytes);
@@ -17,7 +17,7 @@ internal static class OfficePackageFileSnapshot {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         var info = new FileInfo(path);
         if (!info.Exists) throw new FileNotFoundException("The package file does not exist.", path);
-        if (info.Length > maxBytes) throw new InvalidDataException("The package exceeds the configured byte limit.");
+        if (info.Length > maxBytes) throw new OfficeLimitExceededException("security", "MaxPackageBytes", maxBytes, message: "The package exceeds the configured byte limit.");
         using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         using SHA256 algorithm = SHA256.Create();
         return BitConverter.ToString(algorithm.ComputeHash(input)).Replace("-", string.Empty);
@@ -30,7 +30,7 @@ internal static class OfficePackageFileSnapshot {
             int read = source.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
             total = checked(total + read);
-            if (total > maxBytes) throw new InvalidDataException("The package exceeds the configured byte limit.");
+            if (total > maxBytes) throw new OfficeLimitExceededException("security", "MaxPackageBytes", maxBytes, message: "The package exceeds the configured byte limit.");
             destination.Write(buffer, 0, read);
         }
     }

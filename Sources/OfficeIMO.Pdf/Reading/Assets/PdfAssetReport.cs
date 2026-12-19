@@ -137,6 +137,8 @@ internal sealed class PdfAssetReport {
 
     internal sealed class Table {
         internal const int MaxRows = 100_000;
+        /// <summary>The name reported for the fixed row limit, which no option changes.</summary>
+        internal const string RowLimitName = "AssetReportRows";
         internal Table(string key, string title, params (string Key, string Label)[] columns) {
             Key = key;
             Title = title;
@@ -150,7 +152,7 @@ internal sealed class PdfAssetReport {
 
         internal void Add(params object?[] values) {
             if (Rows.Count >= MaxRows) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, MaxRows, Rows.Count + 1);
+                throw PdfReadLimit.Exceeded(RowLimitName, MaxRows, Rows.Count + 1);
             }
             Rows.Add(values);
         }

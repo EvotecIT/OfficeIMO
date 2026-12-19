@@ -376,10 +376,10 @@ namespace OfficeIMO.Excel {
                         sheet.SetTableStyle(
                             tableRange,
                             sheetModel.TableStyle,
-                            sheetModel.ShowFirstColumn,
-                            sheetModel.ShowLastColumn,
-                            sheetModel.ShowRowStripes,
-                            sheetModel.ShowColumnStripes);
+                            sheetModel.FirstColumn,
+                            sheetModel.LastColumn,
+                            sheetModel.BandedRows,
+                            sheetModel.BandedColumns);
                     }
                 } else {
                     if (!sheet.TryInsertTabularRowSourceForDeferredMaterialization(

@@ -54,7 +54,7 @@ public sealed partial class HtmlRenderingTests {
         string rows = string.Concat(Enumerable.Range(1, 18).Select(index => "<p style='margin:0'>BudgetRow" + index + "</p>"));
         string html = "<style>@page{size:400px 400px;margin:0}body{margin:0;line-height:20px}</style>"
             + "<div style='height:240px'></div><section style='position:relative;top:-80px'>" + rows + "</section>";
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => HtmlRenderTestDriver.Render(html,
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(html,
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxProjectedVisuals = 1 }));
         Assert.Contains("MaxProjectedVisuals", error.Message);
     }

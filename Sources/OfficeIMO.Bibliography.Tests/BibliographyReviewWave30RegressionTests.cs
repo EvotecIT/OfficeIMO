@@ -121,9 +121,8 @@ public sealed class BibliographyReviewWave30RegressionTests {
         var record = new XElement("record", new XElement("rec-number", "1"), new XElement("ref-type", new XAttribute("name", "Book"), "6"));
         for (int index = 0; index < 200_000; index++) record.Add(new XElement("custom", index.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         var options = new BibliographyLoadOptions { MaxValueCount = 500_000 };
-        var items = new List<BibliographyItem>();
         var diagnostics = new List<BibliographyDiagnostic>();
-        var guard = new BibliographyDiagnosticGuard(options, diagnostics, items);
+        var guard = new BibliographyDiagnosticGuard(options, diagnostics);
         var limits = new BibliographyLimitGuard(options);
         using var cancellation = new CancellationTokenSource();
         using var started = new ManualResetEventSlim();
@@ -132,7 +131,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
 
         try {
             started.Set();
-            Assert.Throws<OperationCanceledException>(() => EndNoteXmlCodec.ParseRecord(record, items, limits, guard, cancellation.Token));
+            Assert.Throws<OperationCanceledException>(() => EndNoteXmlCodec.ParseRecord(record, limits, guard, cancellation.Token));
         } finally {
             cancelThread.Join();
         }

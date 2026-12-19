@@ -8,7 +8,7 @@ public sealed class PstMutationPlanTests {
         string path = TemporaryPstPath();
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
                 var source = EmailDocument.Create().MessageClass("IPM.Note").Subject("Original");
                 source.AddAttachment(new EmailAttachment {
                     FileName = "old.txt",
@@ -21,9 +21,9 @@ public sealed class PstMutationPlanTests {
             byte[] originalBytes = File.ReadAllBytes(path);
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path)) {
-                string originalId = Assert.Single(transaction.EnumerateItems()).Id;
-                string archiveId = transaction.CreateFolder("Archive", containerClass: "IPF.Note");
-                string copyId = transaction.CopyItem(originalId, archiveId);
+                EmailStoreItemId originalId = Assert.Single(transaction.EnumerateItems()).Id;
+                EmailStoreFolderId archiveId = transaction.CreateFolder("Archive", containerClass: "IPF.Note");
+                EmailStoreItemId copyId = transaction.CopyItem(originalId, archiveId);
                 transaction.PatchItemProperties(originalId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "Patched"));
                 transaction.PatchItemAttachments(originalId, new EmailAttachmentPatch()
@@ -40,10 +40,10 @@ public sealed class PstMutationPlanTests {
                 Assert.Equal(2, plan.ResultingItemCount);
                 Assert.Contains(plan.Operations, operation =>
                     operation.Kind == EmailStorePstMutationOperationKind.CopyItem &&
-                    operation.EntityId == copyId && operation.DestinationId == originalId);
+                    operation.EntityId == copyId.Value && operation.DestinationId == originalId.Value);
                 Assert.Contains(plan.Operations, operation =>
                     operation.Kind == EmailStorePstMutationOperationKind.PatchItem &&
-                    operation.EntityId == originalId && operation.ChangeCount == 3);
+                    operation.EntityId == originalId.Value && operation.ChangeCount == 3);
                 if (transaction.AllowsConcurrentReaders) Assert.Equal(originalBytes, File.ReadAllBytes(path));
                 else Assert.Throws<IOException>(() => File.ReadAllBytes(path));
 
@@ -136,7 +136,7 @@ public sealed class PstMutationPlanTests {
         string backupPath = string.Concat(path, ".backup");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
                 var source = EmailDocument.Create().MessageClass("IPM.Note").Subject("Before");
                 source.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin",
@@ -151,7 +151,7 @@ public sealed class PstMutationPlanTests {
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
                 new EmailStorePstMutationOptions { BackupPath = backupPath })) {
-                string itemId = Assert.Single(transaction.EnumerateItems()).Id;
+                EmailStoreItemId itemId = Assert.Single(transaction.EnumerateItems()).Id;
                 transaction.PatchItemProperties(itemId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "After"));
 
@@ -178,7 +178,7 @@ public sealed class PstMutationPlanTests {
         byte[] sentinel = Encoding.ASCII.GetBytes("existing-backup");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
                 writer.AddItem(inbox, EmailDocument.Create().MessageClass("IPM.Note").Subject("Before"));
                 writer.Complete();
             }
@@ -186,7 +186,7 @@ public sealed class PstMutationPlanTests {
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
                 new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true })) {
-                string itemId = Assert.Single(transaction.EnumerateItems()).Id;
+                EmailStoreItemId itemId = Assert.Single(transaction.EnumerateItems()).Id;
                 transaction.PatchItemProperties(itemId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "After"));
                 // The source session intentionally prevents a cooperating writer from changing this file.
@@ -211,8 +211,8 @@ public sealed class PstMutationPlanTests {
         string path = TemporaryPstPath();
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string project = writer.AddFolder("Project", containerClass: "IPF.Note");
-                string child = writer.AddFolder("Child", project, "IPF.Note");
+                EmailStoreFolderId project = writer.AddFolder("Project", containerClass: "IPF.Note");
+                EmailStoreFolderId child = writer.AddFolder("Child", project, "IPF.Note");
                 writer.AddItem(project, EmailDocument.Create().MessageClass("IPM.Note").Subject("Batch root"));
                 writer.AddItem(child, EmailDocument.Create().MessageClass("IPM.Note").Subject("Batch child"));
                 writer.Complete();

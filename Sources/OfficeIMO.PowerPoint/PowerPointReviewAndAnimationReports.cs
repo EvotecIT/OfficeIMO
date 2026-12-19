@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Read-only typed projection of a classic or modern PowerPoint comment.</summary>
     public sealed class PowerPointReviewComment {
         internal PowerPointReviewComment(PowerPointCommentKind kind, int slideNumber, string id,
-            string? parentId, string? authorId, string? authorName, string text, DateTime? created,
+            string? parentId, string? authorId, string? authorName, string text, DateTimeOffset? created,
             string? status, uint? shapeId, long? x, long? y) {
             Kind = kind;
             SlideNumber = slideNumber;
@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Visible comment text.</summary>
         public string Text { get; }
         /// <summary>Creation timestamp when present.</summary>
-        public DateTime? Created { get; }
+        public DateTimeOffset? Created { get; }
         /// <summary>Modern comment status when present.</summary>
         public string? Status { get; }
         /// <summary>Anchored shape identifier when present.</summary>
@@ -334,12 +334,12 @@ namespace OfficeIMO.PowerPoint {
             while (stack.Count > 0) {
                 (OfficeXmlNode element, int depth, AnimationInspectionItem? owner, bool inTiming) = stack.Pop();
                 if ((visitedElements++ & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
-                if (depth > options.MaxXmlDepth) throw new InvalidDataException("Animation inspection exceeded MaxXmlDepth.");
+                if (depth > options.MaxXmlDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxXmlDepth", options.MaxXmlDepth, message: "Animation inspection exceeded MaxXmlDepth.");
 
                 AnimationInspectionItem? childOwner = owner;
                 if (inTiming && element.NamespaceId == presentation && MapAnimationKind(element.LocalName) != PowerPointAnimationKind.Other) {
                     if (existingAnimationCount + destination.Count >= options.MaxAnimationNodes) {
-                        throw new InvalidDataException("Animation inspection exceeded MaxAnimationNodes.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxAnimationNodes", options.MaxAnimationNodes, message: "Animation inspection exceeded MaxAnimationNodes.");
                     }
                     childOwner = new AnimationInspectionItem(element.LocalName);
                     destination.Add(childOwner);
@@ -373,7 +373,7 @@ namespace OfficeIMO.PowerPoint {
         private static void ScheduleAnimationElement(OfficeXmlNode element, int depth, AnimationInspectionItem? owner,
             bool inTiming, PowerPointAnimationInspectionOptions options, Stack<AnimationInspectionFrame> stack, ref int scheduled) {
             if (scheduled >= options.MaxXmlElements)
-                throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxXmlElements", options.MaxXmlElements, message: "Animation inspection exceeded MaxXmlElements.");
             stack.Push(new AnimationInspectionFrame(element, depth, owner, inTiming));
             scheduled++;
         }
@@ -509,8 +509,8 @@ namespace OfficeIMO.PowerPoint {
                 text.ToString(), ReadReviewDate(element, "created"), status, shapeId, null, null);
         }
 
-        private static DateTime? ReadReviewDate(OfficeXmlNode node, string attribute) =>
-            node.Attribute(attribute) is { } value ? XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.RoundtripKind) : null;
+        private static DateTimeOffset? ReadReviewDate(OfficeXmlNode node, string attribute) =>
+            OfficeIMO.Core.Internal.OfficeTimestamp.Parse(node.Attribute(attribute));
 
         internal static PowerPointAnimationKind MapAnimationKind(string localName) {
             switch (localName) {

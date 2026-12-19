@@ -439,7 +439,7 @@ namespace OfficeIMO.Excel {
                         string dateText = DecodeString(start, length);
                         objectValue = targetKind == XmlDataReaderTargetKind.String
                             ? dateText
-                            : ExcelIsoDateText.TryParse(dateText, _options.Culture, DateTimeStyles.AssumeLocal, out DateTime parsedDate)
+                            : ExcelIsoDateText.TryParse(dateText, _options.Culture, out DateTime parsedDate)
                             ? _boxes.Box(parsedDate)
                             : dateText;
                         return;

@@ -57,16 +57,13 @@ public sealed class BibliographyReviewWave20RegressionTests {
         string source = shortContinuation ? "TY  - BOOK\nTI  - A\n      123456\nER  -\n" : prefix + new string('x', length);
         var options = new BibliographyLoadOptions { MaxValueLength = shortContinuation ? 5 : 4 };
 #if !BIBLIOGRAPHY_PERFORMANCE_EVIDENCE || NET472
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris)));
 #else
         long before = GC.GetAllocatedBytesForCurrentThread();
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris)));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 #endif
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
 #if BIBLIOGRAPHY_PERFORMANCE_EVIDENCE && !NET472
         Assert.True(allocated < 1024 * 1024, $"Oversized tagged input allocated {allocated:N0} bytes before rejection.");
 #endif

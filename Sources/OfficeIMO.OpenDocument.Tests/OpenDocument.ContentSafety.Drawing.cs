@@ -33,7 +33,7 @@ public sealed class OdfDrawingContentSafetyTests {
                     "Black on white frame"))));
         document.MarkPartDirty("content.xml");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.LowContrastText &&
             finding.TextPreview.IndexOf("Black on black frame", StringComparison.Ordinal) >= 0);

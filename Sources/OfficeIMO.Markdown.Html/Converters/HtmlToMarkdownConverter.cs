@@ -72,7 +72,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(effectiveOptions);
         _cancellationToken.ThrowIfCancellationRequested();
-        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters, nameof(document));
+        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters);
         ApplyHtmlFilters(document.DocumentElement, effectiveOptions, _cancellationToken);
         return ConvertFilteredDocument(document, effectiveOptions);
     }
@@ -87,7 +87,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(effectiveOptions);
         _cancellationToken.ThrowIfCancellationRequested();
-        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters, nameof(document));
+        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters);
         // Native table materialization changes the DOM. Clone only when this
         // read-only projection actually contains an ARIA table candidate.
         IHtmlDocument conversionDocument = HasRoleTableCandidate(document)
@@ -106,7 +106,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         cancellationToken.ThrowIfCancellationRequested();
         IHtmlDocument filteredDocument = HtmlDocumentParser.CloneDocument(document, cancellationToken);
         int sourceLength = (filteredDocument.DocumentElement?.OuterHtml ?? string.Empty).Length;
-        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters, nameof(document));
+        ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters);
         ApplyHtmlFilters(filteredDocument.DocumentElement, effectiveOptions, cancellationToken);
         return filteredDocument;
     }
@@ -370,7 +370,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         return CollapseWhitespace(value!).Trim();
     }
 
-    private static void ValidateInputLength(int inputLength, int? maxInputCharacters, string paramName) {
+    private static void ValidateInputLength(int inputLength, int? maxInputCharacters) {
         if (!maxInputCharacters.HasValue) {
             return;
         }
@@ -380,7 +380,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (inputLength > maxInputCharacters.Value) {
-            throw new ArgumentOutOfRangeException(paramName, inputLength, $"Input exceeds MaxInputCharacters ({maxInputCharacters.Value}).");
+            throw new OfficeLimitExceededException("markdown", "MaxInputCharacters", maxInputCharacters.Value, inputLength, $"Input exceeds MaxInputCharacters ({maxInputCharacters.Value}).");
         }
     }
 

@@ -189,7 +189,7 @@ public sealed class WordOdtTableContentTests {
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 4096);
         table.Cell(0, 0).Element.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 256);
         source.Package.MarkXmlDirty("content.xml");
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => source.ConvertToWordWithEvidence(
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ConvertToWordWithEvidence(
             new OdtWordExportOptions { IncludeImages = includeImages }));
         Assert.Contains("MaxTableCells", error.Message);
     }
@@ -199,7 +199,7 @@ public sealed class WordOdtTableContentTests {
         OdtDocument source = OdtDocument.Create();
         source.AddTable(1, 2, "First");
         source.AddTable(1, 2, "Second");
-        Assert.Throws<InvalidDataException>(() => source.ConvertToWordWithEvidence(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ConvertToWordWithEvidence(
             new OdtWordExportOptions { MaxTableCells = 3 }));
     }
 
@@ -212,7 +212,7 @@ public sealed class WordOdtTableContentTests {
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 200);
         table.Cell(0, 0).Element.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 256);
         source.Package.MarkXmlDirty("content.xml");
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => source.ConvertToWordWithEvidence());
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ConvertToWordWithEvidence());
         Assert.Contains("MaxTableTextCharacters", error.Message);
     }
 }

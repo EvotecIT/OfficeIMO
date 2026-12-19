@@ -4803,8 +4803,6 @@ OfficeIMO.OfficePackageContentPolicy
 OfficeIMO.OfficePackageContentPolicy.Allow = 0 -> OfficeIMO.OfficePackageContentPolicy
 OfficeIMO.OfficePackageContentPolicy.Reject = 1 -> OfficeIMO.OfficePackageContentPolicy
 OfficeIMO.OfficePackageSecurityException
-OfficeIMO.OfficePackageSecurityException.Limit.get -> double?
-OfficeIMO.OfficePackageSecurityException.ObservedValue.get -> double?
 OfficeIMO.OfficePackageSecurityException.PartName.get -> string?
 OfficeIMO.OfficePackageSecurityException.Rule.get -> OfficeIMO.OfficePackageSecurityRule
 OfficeIMO.OfficePackageSecurityFinding
@@ -7648,7 +7646,6 @@ const OfficeIMO.OfficeDiagnosticCodes.XlsOlePropertiesUnreadable = "xls-ole-prop
 const OfficeIMO.OfficeDiagnosticCodes.XlsProjectionFailed = "xls-projection-failed" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsUnsupportedSheet = "xls-unsupported-sheet" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsWorkbookStreamMissing = "xls-workbook-stream-missing" -> string!
-const OfficeIMO.OfficeDiagnosticCodes.XlsWorkbookStreamTooLarge = "xls-workbook-stream-too-large" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsbAutofilterPartial = "xlsb-autofilter-partial" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsbDefinedNamePreserved = "xlsb-defined-name-preserved" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsbFormulaPreserved = "xlsb-formula-preserved" -> string!

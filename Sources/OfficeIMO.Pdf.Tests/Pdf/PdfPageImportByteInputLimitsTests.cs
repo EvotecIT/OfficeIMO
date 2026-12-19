@@ -26,7 +26,7 @@ public sealed class PdfPageImportByteInputLimitsTests {
             _ => target.Edited(copy => copy.Pages.Insert(1, source, importOptions: options))
         });
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
         Assert.Equal(source.Length - 1, error.Limit);
         Assert.Equal(source.Length, error.Actual);
         Assert.Equal(targetBytes, target.ToBytes());

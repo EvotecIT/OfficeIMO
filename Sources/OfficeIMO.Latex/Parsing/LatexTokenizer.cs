@@ -33,7 +33,7 @@ internal static class LatexTokenizer {
         int index = 0;
         while (index < source.Length) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (tokens.Count >= options.MaxTokenCount) throw new InvalidDataException("LaTeX source exceeds MaxTokenCount.");
+            if (tokens.Count >= options.MaxTokenCount) throw LatexDocument.Limit("MaxTokenCount", options.MaxTokenCount, "LaTeX source exceeds MaxTokenCount.");
             int start = index;
             char current = source[index];
             LatexTokenKind kind;
@@ -169,7 +169,7 @@ internal static class LatexTokenizer {
         options.ValidateNamedModes();
         if (options.MaxInputBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
         if (options.MaxInputCharacters.HasValue && options.MaxInputCharacters.Value < 0) throw new ArgumentOutOfRangeException(nameof(options));
-        if (options.MaxInputCharacters.HasValue && source.Length > options.MaxInputCharacters.Value) throw new ArgumentException("LaTeX source exceeds MaxInputCharacters.", nameof(source));
+        if (options.MaxInputCharacters.HasValue && source.Length > options.MaxInputCharacters.Value) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxInputCharacters), options.MaxInputCharacters, "LaTeX source exceeds MaxInputCharacters.");
         if (options.MaxTokenCount < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxTokenCount must be positive.");
         if (options.MaxNestingDepth < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxNestingDepth must be positive.");
         if (options.MaxExpansionDepth < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxExpansionDepth must be positive.");

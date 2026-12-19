@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                     sheet.InsertRowsTransactional(1, 1, new ExcelMutationPlanOptions { MaxSnapshotCharacters = budget }));
                 if (error == null) continue;
                 overruns++;
-                InvalidOperationException limit = Assert.IsType<InvalidOperationException>(error);
+                OfficeLimitExceededException limit = Assert.IsType<OfficeLimitExceededException>(error);
                 Assert.Contains("MaxSnapshotCharacters", limit.Message, StringComparison.Ordinal);
             }
 

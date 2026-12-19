@@ -100,7 +100,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
     [Fact]
     public void CarrierLimitCountsAttachmentsAndDeclarationsTogether() {
         byte[] source = CreatePdf(out _);
-        Assert.Throws<InvalidDataException>(() => PdfProvenance.Inspect(source, new OfficeProvenanceOptions { MaxCarriers = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProvenance.Inspect(source, new OfficeProvenanceOptions { MaxCarriers = 2 }));
     }
 
     [Fact]

@@ -116,7 +116,7 @@ public sealed partial class PowerPointDocument {
     private static bool HasApplicationSignatureMetadata(OfficeOpcPackage package, string? application, OfficeProvenanceOptions limits) {
         if (application == null) return false;
         if (package.GetPartLength(application) > limits.MaxAssetBytes)
-            throw new InvalidDataException("Open XML application metadata exceeds the configured asset limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", limits.MaxAssetBytes, message: "Open XML application metadata exceeds the configured asset limit.");
 
         using OfficePooledBytes bytes = package.ReadPart(application);
         if (bytes.Length == 0) return false;

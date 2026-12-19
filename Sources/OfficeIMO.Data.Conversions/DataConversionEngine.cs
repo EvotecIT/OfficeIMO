@@ -82,7 +82,7 @@ internal static class DataConversionEngine {
     /// <summary>Fails a table wider than <see cref="DataConversionOptions.MaxColumns"/>.</summary>
     internal static void CheckColumns(int columns, DataConversionContext context) {
         if (columns <= context.Options.MaxColumns) return;
-        throw new InvalidDataException("The table has " + columns.ToString(CultureInfo.InvariantCulture)
+        throw new OfficeLimitExceededException("data-conversions", nameof(DataConversionOptions.MaxColumns), context.Options.MaxColumns, columns, "The table has " + columns.ToString(CultureInfo.InvariantCulture)
             + " columns, more than MaxColumns (" + context.Options.MaxColumns.ToString(CultureInfo.InvariantCulture) + ").");
     }
 
@@ -189,7 +189,7 @@ internal static class DataConversionEngine {
                     long remaining = (maxBytes ?? long.MaxValue) - file.Position;
                     int read = input.Read(buffer, 0, remaining < buffer.Length ? (int)remaining + 1 : buffer.Length);
                     if (read == 0) break;
-                    if (read > remaining) throw new InvalidDataException(source + " input exceeds MaxInputBytes (" + maxBytes + ").");
+                    if (read > remaining) throw new OfficeLimitExceededException(source == DataFormat.Yaml ? OfficeLimitOwners.Yaml : OfficeLimitOwners.Toml, "MaxInputBytes", maxBytes, message: source + " input exceeds MaxInputBytes (" + maxBytes + ").");
                     file.Write(buffer, 0, read);
                 }
             } finally {

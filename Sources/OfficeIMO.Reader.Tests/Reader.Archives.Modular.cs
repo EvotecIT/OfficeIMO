@@ -265,7 +265,7 @@ public sealed class ReaderArchivesModularTests {
         var zipBytes = BuildSimpleZipBytes();
         using var stream = new NonSeekableReadStream(zipBytes);
 
-        var ex = Assert.Throws<IOException>(() => ArchiveReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ArchiveReaderAdapter.Read(
             stream,
             sourceName: "nonseekable.zip",
             readerOptions: new ReaderOptions { MaxInputBytes = 16, MaxChars = 8_000 },

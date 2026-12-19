@@ -414,7 +414,7 @@ public static partial class WordOdtConverterExtensions {
                         using var stream = new MemoryStream(bytes, writable: false);
                         target.AddImage(stream, OfficeIMO.OfficeLength.Points(image.WidthValue.ToPoints()), OfficeIMO.OfficeLength.Points(image.HeightValue.ToPoints()), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
                         images++;
-                    } catch (Exception exception) when (exception is NotSupportedException || exception is InvalidDataException ||
+                    } catch (Exception exception) when (exception is OfficeLimitExceededException or NotSupportedException || exception is InvalidDataException ||
                         exception is ArgumentException) {
                         if (reservedImageBytes > 0) notes.Images.Refund(reservedImageBytes);
                         // The loss report compares sourceImages with images and records the skipped media.

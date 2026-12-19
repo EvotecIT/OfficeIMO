@@ -21,7 +21,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (IsClosedDisclosureChild(node)) return;
         if (depth > _options.MaxLayoutDepth) {
             if (node is IElement limitedElement) EnsureDepth(depth, limitedElement);
-            throw new InvalidOperationException("HTML inline layout exceeded the configured maximum depth.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxLayoutDepth", _options.MaxLayoutDepth, message: "HTML inline layout exceeded the configured maximum depth.");
         }
 
         if (node is IText textNode) {

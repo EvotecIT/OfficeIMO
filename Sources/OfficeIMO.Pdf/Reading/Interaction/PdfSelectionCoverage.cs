@@ -5,7 +5,8 @@ namespace OfficeIMO.Pdf;
 /// <summary>Measures union coverage of visual selection quads without counting duplicate spans twice.</summary>
 internal static partial class PdfSelectionCoverage {
     internal static bool Covers(PdfSelectionQuad target, IReadOnlyList<PdfSelectionQuad> regions, double threshold,
-        Action<long> consumeWork, CancellationToken cancellationToken, int maximumRetainedIntersections = int.MaxValue) {
+        Action<long> consumeWork, CancellationToken cancellationToken, int maximumRetainedIntersections = int.MaxValue,
+        string intersectionLimitName = "RetainedIntersections") {
         cancellationToken.ThrowIfCancellationRequested();
         var targetPoints = Points(target);
         double targetArea = Area(targetPoints);
@@ -50,7 +51,7 @@ internal static partial class PdfSelectionCoverage {
 
         void EnsureRetainedIntersectionCapacity() {
             if ((long)rectangles.Count + polygons.Count >= maximumRetainedIntersections)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts,
+                throw PdfReadLimit.Exceeded(intersectionLimitName,
                     maximumRetainedIntersections, (long)rectangles.Count + polygons.Count + 1L);
         }
     }

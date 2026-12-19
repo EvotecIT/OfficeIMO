@@ -64,7 +64,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
         options.Limits.MaxExpandedContainerBytes = combinedExpandedBytes - 1;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OdfDocument.RemoveProvenance(package, "document.odt", options));
     }
 
@@ -94,7 +94,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
         options.Limits.MaxExpandedContainerBytes = aggregateExpandedBytes - 1;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OdfDocument.RemoveProvenance(package, "document.odt", options));
     }
 

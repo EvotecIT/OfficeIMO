@@ -22,7 +22,7 @@ public partial class PdfRedactionApplierTests {
         Assert.DoesNotContain("header", source.Reader.Text(), StringComparison.Ordinal);
         var search = new PdfRedactionSearchOptions { TextSelection = selection };
         search.AddLiteral("Word");
-        if (scope == "PageScoped") search.PageNumbers.Add(1);
+        if (scope == "PageScoped") search.PageSelector = OfficePageSelector.From(1);
         PdfRedactionPlan plan = source.Redactions.Search(search);
         Assert.True(plan.IsReviewable);
         Assert.NotEmpty(plan.Areas);

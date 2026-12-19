@@ -47,7 +47,7 @@ public sealed class ReportParameterBindings {
             object normalized;
             if (parameter.AllowsMultipleValues && value is Array { Rank: 1 } values) {
                 if (values.Length == 0) throw Missing(parameter);
-                if (values.Length > maxValues) throw new ReportException("REPORT_WORK_LIMIT", parameter.Name,
+                if (values.Length > maxValues) throw ReportLimit.Work(null, parameter.Name,
                     "The supplied parameter values exceed the run work limit.");
                 maxValues -= values.Length;
                 var snapshot = new object[values.Length];

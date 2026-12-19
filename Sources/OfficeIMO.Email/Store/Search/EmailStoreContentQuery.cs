@@ -119,7 +119,7 @@ public sealed class EmailStoreContentQuery {
         foreach (string term in Terms) AppendSignatureField(value, term);
         AppendSignatureField(value, ((int)Fields).ToString(CultureInfo.InvariantCulture));
         AppendSignatureField(value, ((int)MatchMode).ToString(CultureInfo.InvariantCulture));
-        AppendSignatureField(value, filter?.FolderId);
+        AppendSignatureField(value, filter?.FolderId?.Value);
         AppendSignatureField(value, filter?.IncludeDescendants.ToString());
         AppendSignatureField(value, filter?.IncludeAssociatedItems.ToString());
         AppendSignatureField(value, filter?.IncludeOrphanedItems.ToString());

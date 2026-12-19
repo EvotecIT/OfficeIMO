@@ -55,6 +55,7 @@ Every save returns a `BibliographyConversionReport`; `ToText` and `ToBytes` hand
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Bibliography;
 
 BibliographyConversionReport csl = read.Save("references.json",
     new BibliographySaveOptions {
@@ -75,7 +76,7 @@ BibliographyConversionReport csl = read.Save("references.json",
 - `ToText` and `ToBytes` for text and bytes
 - `Save` and `SaveAsync` to paths and caller-owned streams
 
-Path loading recognizes `.bib`, `.json`, `.ris`, `.nbib`, `.medline`, and `.xml`. Unknown extensions use bounded content detection. Parsing observes item, value, input-size, nesting, and cancellation limits through `BibliographyLoadOptions`.
+Path loading recognizes `.bib`, `.json`, `.ris`, `.nbib`, `.medline`, and `.xml`. Unknown extensions use bounded content detection. Parsing observes item, value, input-size, nesting, and cancellation limits through `BibliographyLoadOptions`. Exceeding a limit throws `OfficeLimitExceededException` naming the option.
 
 Path saves stage output beside the destination and atomically publish it only after writing completes and cancellation is checked. If the filesystem cannot atomically replace an existing file, the save fails and preserves that file. A failed or cancelled save removes its staging file where filesystem permissions allow. Writes to caller-owned streams can be partial when cancelled.
 
@@ -99,7 +100,7 @@ Crossref fills missing fields and maps common book/proceedings/periodical titles
 
 ```csharp
 CslStyle style = CslStyle.Parse(styleXml);
-var processor = new CslProcessor(read.Document, style,
+var processor = new CslProcessor(read, style,
     new CslRenderOptions { OutputFormat = CslOutputFormat.Html });
 
 var citation = new CslCitation("citation-1");

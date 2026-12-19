@@ -342,7 +342,7 @@ try {
     $packagePolicy = Get-Content -LiteralPath $packagePolicyJson -Raw | ConvertFrom-Json -Depth 100
     $packageRecord = @($packagePolicy.files | Where-Object selected)
     if ($packagePolicy.totals.rejectedByPolicy -ne 1 -or $packagePolicy.totals.failed -ne 0 -or
-        $packageRecord.Count -ne 1 -or $packageRecord[0].exceptionType -ne 'OfficeIMO.OfficePackageSecurityException') {
+        $packageRecord.Count -ne 1 -or $packageRecord[0].exceptionType -ne 'OfficeIMO.OfficeLimitExceededException') {
         $observed = $packageRecord | Select-Object contentKind, contentConfidence, outcome, exceptionType | ConvertTo-Json -Compress
         throw "Compressed package expansion was not rejected by the shared package policy: $observed"
     }

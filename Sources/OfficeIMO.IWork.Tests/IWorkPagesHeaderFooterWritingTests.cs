@@ -114,7 +114,7 @@ public sealed class IWorkPagesHeaderFooterWritingTests {
             case "characters": limits.MaxTextCharacters = 3; break;
         }
         using var output = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => document.Save(output, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, output.ToArray());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(output, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, output.ToArray());
         Assert.Equal(expected, document.ToBytes());
     }
 

@@ -33,7 +33,7 @@ public sealed partial class CsvDocument
         {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (text.Length + (long)count > options.MaxInputBytes)
-                throw new InvalidDataException($"CSV data exceeds the configured maximum size ({options.MaxInputBytes} bytes).");
+                throw CsvFile.SizeLimit(nameof(options.MaxInputBytes), options.MaxInputBytes);
             text.Append(buffer, 0, count);
         }
         return CreateTextReader(text.ToString(), options);
@@ -71,8 +71,7 @@ public sealed partial class CsvDocument
         if (text.Length > options.MaxInputBytes / 3 &&
             utf8.GetByteCount(text) > options.MaxInputBytes)
         {
-            throw new InvalidDataException(
-                $"CSV data exceeds the configured maximum size ({options.MaxInputBytes} bytes).");
+            throw CsvFile.SizeLimit(nameof(options.MaxInputBytes), options.MaxInputBytes);
         }
 
         options.Mode = CsvLoadMode.Stream;

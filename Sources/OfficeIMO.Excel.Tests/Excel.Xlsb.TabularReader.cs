@@ -63,7 +63,7 @@ public partial class Excel {
         Assert.True(reader.Read());
         Assert.True(reader.Read());
         Assert.True(reader.Read());
-        Assert.Throws<InvalidDataException>(() => reader.Read());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Read());
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public partial class Excel {
         }
 
         using var secondWorksheet = CreateTabularWorksheet((0, 0U));
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             CreateTabularReader(
                 secondWorksheet,
                 new[] { "Second" },
@@ -191,7 +191,7 @@ public partial class Excel {
         }
 
         using var secondWorksheet = CreateTabularWorksheet((0, 0U));
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             CreateTabularReader(
                 secondWorksheet,
                 new[] { "Second" },
@@ -350,7 +350,7 @@ public partial class Excel {
     public void XlsbTabularWorkbook_UsesConfiguredAggregateCellLimit() {
         string path = GetDataReaderXlsbFixture("basic-values-formula.xlsb");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => {
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => {
             using DbDataReader reader = ExcelDocument.OpenReader(
                 path,
                 new ExcelReaderOptions {

@@ -124,7 +124,7 @@ internal static class OneNoteWriteModelValidator {
                     "The source section group was not fully loaded. Open the complete group before saving it.");
             }
             if (depth > _maxSectionGroupDepth) {
-                throw new OneNoteFormatException("ONENOTE_WRITE_GROUP_DEPTH", "The section-group nesting depth limit was exceeded.");
+                throw OneNoteInput.Limit("ONENOTE_WRITE_GROUP_DEPTH", nameof(OneNoteSaveOptions.MaxSectionGroupDepth), _maxSectionGroupDepth, "The section-group nesting depth limit was exceeded.");
             }
             if (_activeGroups.Contains(group)) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_GROUP_CYCLE", "Section-group relationships must not contain cycles.");
@@ -147,8 +147,8 @@ internal static class OneNoteWriteModelValidator {
                 throw new OneNoteFormatException("ONENOTE_WRITE_NULL_PAGE", "A OneNote page relationship cannot contain null.");
             }
             if (depth > _maxPageRelationshipDepth) {
-                throw new OneNoteFormatException(
-                    "ONENOTE_WRITE_PAGE_DEPTH",
+                throw OneNoteInput.Limit(
+                    "ONENOTE_WRITE_PAGE_DEPTH", nameof(OneNoteSaveOptions.MaxPageRelationshipDepth), _maxPageRelationshipDepth,
                     "The conflict and version-history page relationship depth limit was exceeded.");
             }
             if (_activePages.Contains(page)) {
@@ -194,8 +194,8 @@ internal static class OneNoteWriteModelValidator {
                 throw new OneNoteFormatException("ONENOTE_WRITE_NULL_CONTENT", "OneNote content collections cannot contain null.");
             }
             if (depth > _maxContentDepth) {
-                throw new OneNoteFormatException(
-                    "ONENOTE_WRITE_CONTENT_DEPTH",
+                throw OneNoteInput.Limit(
+                    "ONENOTE_WRITE_CONTENT_DEPTH", nameof(OneNoteSaveOptions.MaxContentDepth), _maxContentDepth,
                     "The recursive OneNote content depth limit was exceeded.");
             }
             if (_activeElements.Contains(element)) {

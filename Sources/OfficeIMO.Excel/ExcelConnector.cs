@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
             get => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).Color);
             set => Write(() => {
                 if (value.HasValue) {
-                    ExcelDrawingShapeWriter.SetOutlineColor(RequireProperties(), value);
+                    ExcelDrawingShapeWriter.SetOutlineColor(RequireProperties(), value, Sheet.DrawingTheme);
                 } else {
                     OfficeXmlNode outline = Properties.Child(A, "ln");
                     outline.RemoveChild(A, "solidFill");

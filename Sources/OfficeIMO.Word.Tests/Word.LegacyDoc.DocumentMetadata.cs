@@ -32,11 +32,11 @@ public partial class Word {
     [InlineData(true)]
     public void LegacyDoc_CustomDefaultTabStopSurvivesNativeRoundTrips(bool nested) {
         using WordDocument source = CreateLegacyMetadataDocument(nested);
-        source.Settings.DefaultTabStop = 960;
+        source.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(960 / 20D);
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         for (int cycle = 0; cycle < 2; cycle++) {
             using WordDocument restored = WordDocument.Load(new MemoryStream(bytes));
-            Assert.Equal(960, restored.Settings.DefaultTabStop);
+            Assert.Equal(OfficeIMO.OfficeLength.Points(960 / 20D), restored.Settings.DefaultTabStop);
             byte[] fib = ReadCompoundStream(bytes, "WordDocument");
             byte[] table = ReadCompoundStream(bytes, "1Table");
             Assert.Equal(960, BitConverter.ToUInt16(table, BitConverter.ToInt32(fib, 0x192) + 10));

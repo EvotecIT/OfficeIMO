@@ -63,7 +63,7 @@ internal static class OneNotePageTraversal {
         HashSet<OneNoteSection> seenSections,
         HashSet<OneNotePage> seenPages) {
         if (depth > maxDepth) {
-            throw new OneNoteFormatException("ONENOTE_TRAVERSAL_GROUP_DEPTH", "The notebook section-group traversal depth limit was exceeded.");
+            throw OneNoteInput.Limit("ONENOTE_TRAVERSAL_GROUP_DEPTH", "maxSectionGroupDepth", maxDepth, "The notebook section-group traversal depth limit was exceeded.");
         }
 
         foreach (OneNoteNotebookHierarchyItem item in OneNoteNotebookHierarchy.Order(sections, groups)) {

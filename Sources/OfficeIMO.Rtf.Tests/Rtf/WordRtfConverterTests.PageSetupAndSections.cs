@@ -121,7 +121,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_To_Rtf_Bridge_Carries_Document_Settings() {
         using WordDocument word = WordDocument.Create();
-        word.Settings.DefaultTabStop = 1440;
+        word.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(1440 / 20D);
         word.Settings.ZoomPercentage = 125;
         WordPartXml.EditSettings(word, settingsXml => {
             Settings settings = settingsXml;
@@ -155,7 +155,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = rtfDocument.ToWord();
         RtfDocument roundTrip = word.ToRtf();
 
-        Assert.Equal(1440, word.Settings.DefaultTabStop);
+        Assert.Equal(OfficeIMO.OfficeLength.Points(1440 / 20D), word.Settings.DefaultTabStop);
         Assert.Equal(125, word.Settings.ZoomPercentage);
         Assert.Equal(WordDocumentProtectionType.ReadOnly, word.Settings.ProtectionType);
         // The selection flag survives without inventing an empty even-page story.

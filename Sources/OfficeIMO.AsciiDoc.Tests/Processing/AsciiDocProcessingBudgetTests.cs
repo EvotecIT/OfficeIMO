@@ -13,7 +13,7 @@ public sealed class AsciiDocProcessingBudgetTests {
         var options = new AsciiDocProcessorOptions { MaxOutputLength = 10, SourceName = "root.adoc" };
         if (mode != "disabled") options.IncludeResolver = new Resolver(mode);
         if (mode == "depth") options.MaxIncludeDepth = 0;
-        Assert.Throws<InvalidDataException>(() => AsciiDocProcessor.Process("include::x[]\n", options));
+        Assert.Throws<OfficeLimitExceededException>(() => AsciiDocProcessor.Process("include::x[]\n", options));
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class AsciiDocProcessingBudgetTests {
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "part.adoc"), new string('a', 10000));
         try {
-            Assert.Throws<InvalidDataException>(() => AsciiDocProcessor.Process("include::part.adoc[]\n",
+            Assert.Throws<OfficeLimitExceededException>(() => AsciiDocProcessor.Process("include::part.adoc[]\n",
                 new AsciiDocProcessorOptions { IncludeResolver = new AsciiDocRootedFileIncludeResolver(directory), MaxIncludedCharacters = 10 }));
         } finally {
             Directory.Delete(directory, true);

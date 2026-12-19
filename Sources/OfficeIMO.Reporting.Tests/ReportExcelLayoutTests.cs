@@ -375,7 +375,7 @@ public sealed class ReportExcelLayoutTests {
         byte[] before = [1, 2, 3];
         using var denied = new MemoryStream();
         denied.Write(before, 0, before.Length);
-        var error = Assert.Throws<ReportException>(() => PrepareWithBudget(180).SaveAsLayoutXlsx(denied, OfficeLossPolicy.Report, default));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => PrepareWithBudget(180).SaveAsLayoutXlsx(denied, OfficeLossPolicy.Report, default));
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
         Assert.Equal(before, denied.ToArray());
 

@@ -32,7 +32,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
 
-Dictionary<string, string> folderNames = session.Folders.ToDictionary(folder => folder.Id, folder => folder.Name);
+Dictionary<EmailStoreFolderId, string> folderNames = session.Folders.ToDictionary(folder => folder.Id, folder => folder.Name);
 foreach (EmailStoreFolderInfo folder in session.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.ItemCount} items");
 }

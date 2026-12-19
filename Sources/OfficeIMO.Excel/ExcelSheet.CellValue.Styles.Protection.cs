@@ -60,7 +60,7 @@ public partial class ExcelSheet {
     /// <summary>Derives a style with a non-solid pattern fill from the style a cell has.</summary>
     private Func<ExcelStylesheet, uint, uint> PatternFillStyle(OfficeColor color, ExcelPatternType pattern, OfficeColor? patternColor) {
         ValidateFillPattern(pattern, nameof(pattern));
-        OfficeTheme? theme = _excelDocument.ColorTheme;
+        OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
         ExcelStyleColor background = ExcelStyleColor.From(color, theme);
         ExcelStyleColor? foreground = patternColor.HasValue ? ExcelStyleColor.From(patternColor.Value, theme) : null;
         string token = pattern.ToOpenXmlToken();

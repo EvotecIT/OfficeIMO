@@ -157,7 +157,7 @@ internal static partial class OfficeVbaSignatureService {
             }
 
             string vbaUri = vbaParts[0];
-            byte[] vbaBytes = archive.ReadPart(vbaUri, options.MaxMacroProjectBytes);
+            byte[] vbaBytes = archive.ReadPart(vbaUri, options.MaxMacroProjectBytes, nameof(options.MaxMacroProjectBytes));
             string hash;
             using (SHA256 algorithm = SHA256.Create()) {
                 hash = BitConverter.ToString(algorithm.ComputeHash(vbaBytes)).Replace("-", string.Empty);
@@ -181,13 +181,13 @@ internal static partial class OfficeVbaSignatureService {
         ICollection<OfficeVbaSignatureFinding> findings) {
         string relationshipsUri = GetRelationshipPartUri(vbaUri);
         if (!archive.ContainsPart(relationshipsUri)) return Array.Empty<OfficeVbaSignaturePartInfo>();
-        XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes));
+        XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)));
         XElement[] declarations = relationships.Descendants()
             .Where(element => element.Name.LocalName == "Relationship")
             .Take(options.MaxRelationships + 1)
             .ToArray();
         if (declarations.Length > options.MaxRelationships) {
-            throw new InvalidDataException("The VBA project has more relationships than the configured limit.");
+            throw new OfficeLimitExceededException("security", "MaxRelationships", options.MaxRelationships, message: "The VBA project has more relationships than the configured limit.");
         }
 
         var signatures = new List<OfficeVbaSignaturePartInfo>();
@@ -217,10 +217,10 @@ internal static partial class OfficeVbaSignatureService {
                         "The " + profile + " VBA signature target is missing.", profile));
                     continue;
                 }
-                byte[] encoded = archive.ReadPart(partUri, options.MaxSignatureBytes);
+                byte[] encoded = archive.ReadPart(partUri, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes));
                 totalBytes = checked(totalBytes + encoded.LongLength);
                 if (totalBytes > options.MaxTotalSignatureBytes) {
-                    throw new InvalidDataException("The aggregate VBA signature bytes exceed the configured limit.");
+                    throw new OfficeLimitExceededException("security", "MaxTotalSignatureBytes", options.MaxTotalSignatureBytes, message: "The aggregate VBA signature bytes exceed the configured limit.");
                 }
                 archive.TryGetContentType(partUri, out string contentType);
                 signatures.Add(InspectPart(profile, partUri, relationshipType!, contentType ?? string.Empty,
@@ -353,7 +353,7 @@ internal static partial class OfficeVbaSignatureService {
             byte[] packageBytes = File.ReadAllBytes(filePath);
             using var archive = new OfficePackageSignatureArchive(
                 packageBytes, options.Package.MaxPackageParts, options.Package.MaxPartBytes);
-            bytes = archive.ReadPart(vbaPartUri, options.MaxMacroProjectBytes);
+            bytes = archive.ReadPart(vbaPartUri, options.MaxMacroProjectBytes, nameof(options.MaxMacroProjectBytes));
             return true;
         } catch (Exception exception) when (exception is IOException or InvalidDataException or OverflowException) {
             detail = "The VBA project could not be read for managed canonicalization. " + exception.Message;

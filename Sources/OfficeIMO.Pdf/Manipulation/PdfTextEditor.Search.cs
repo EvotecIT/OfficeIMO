@@ -16,10 +16,9 @@ internal static partial class PdfTextEditor {
         PdfTextSearchOptions snapshot = (options ?? new PdfTextSearchOptions()).Snapshot();
         PdfReadLimits limits = readOptions?.Limits ?? new PdfReadLimits();
         PdfReadDocument document = PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);
-        int[] pages = snapshot.PageNumbers == null || snapshot.PageNumbers.Length == 0
+        int[] pages = snapshot.PageSelector is null
             ? Enumerable.Range(1, document.Pages.Count).ToArray()
-            : snapshot.PageNumbers;
-        for (int index = 0; index < pages.Length; index++) ValidatePage(pages[index], document.Pages.Count, nameof(options));
+            : snapshot.PageSelector.Resolve(document.Pages.Count).Distinct().ToArray();
         StringComparison comparison = snapshot.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         string[] queries = PdfTextSearchNormalization.NormalizeQueries(text);
         var hits = new List<TextSearchHit>();
@@ -48,7 +47,7 @@ internal static partial class PdfTextEditor {
                     tableWork += work;
                     workBudget?.Charge(work);
                     if (tableWork > limits.MaxTextSearchTableDetectionWork)
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchTableDetectionWork,
+                        throw PdfReadLimit.Exceeded(nameof(limits.MaxTextSearchTableDetectionWork),
                             limits.MaxTextSearchTableDetectionWork, tableWork);
                 }
                 var layoutOptions = new TextLayoutEngine.Options();
@@ -75,9 +74,9 @@ internal static partial class PdfTextEditor {
                     if (!includeUnsafeSpans && segments.Any(segment => !AreSearchBoundsVisible(segment.Span,
                         GetCombinedSegmentBounds(new[] { segment }), pageHeight, allowPartial: false))) continue;
                     if (hits.Count + pageHits.Count >= maximumHits)
-                        throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", maximumHits, message: "Redaction search exceeded the configured candidate limit.");
                     if (hits.Count + pageHits.Count >= limits.MaxTextSearchMatches) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchMatches, limits.MaxTextSearchMatches, hits.Count + pageHits.Count + 1L);
+                        throw PdfReadLimit.Exceeded(nameof(limits.MaxTextSearchMatches), limits.MaxTextSearchMatches, hits.Count + pageHits.Count + 1L);
                     }
                     PdfRegionText detected = BuildRegionText(new[] { segments[0].Span });
                     SpanBounds matchBounds = GetCombinedSegmentBounds(segments);
@@ -249,7 +248,7 @@ internal static partial class PdfTextEditor {
                     double distance = geometry[upper].Normal - geometry[lower].Normal;
                     if (distance > maximumFontSize * 2D) break;
                     if (++comparisons > maxComparisons) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchFlowComparisons, maxComparisons, comparisons);
+                        throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxTextSearchFlowComparisons), maxComparisons, comparisons);
                     }
                     if (lines[lower].LogicalLineBreaksBefore >= 2) continue;
                     double fontSize = Math.Max(geometry[upper].FontSize, geometry[lower].FontSize);

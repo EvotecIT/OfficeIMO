@@ -277,32 +277,32 @@ public sealed partial class ReaderRegistryTests {
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                Assert.Throws<IOException>(() => reader.Enumerate(stream, "sample.wrong", options).ToArray());
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(stream, "sample.wrong", options).ToArray());
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                Assert.Throws<IOException>(() => reader.ReadDocument(stream, "sample.wrong", options));
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "sample.wrong", options));
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(stream, "sample.wrong", options));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(stream, "sample.wrong", options));
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(stream, "sample.wrong", options));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(stream, "sample.wrong", options));
             }
         }
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".wrong");
         try {
             File.WriteAllBytes(path, source);
-            Assert.Throws<IOException>(() => reader.Enumerate(path, options).ToArray());
-            Assert.Throws<IOException>(() => reader.ReadDocument(path, options));
-            await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(path, options));
-            await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(path, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(path, options).ToArray());
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(path, options));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(path, options));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(path, options));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -339,32 +339,32 @@ public sealed partial class ReaderRegistryTests {
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                Assert.Throws<IOException>(() => boundedExtensionReader.Enumerate(stream, "sample.wrong", options).ToArray());
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.Enumerate(stream, "sample.wrong", options).ToArray());
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                Assert.Throws<IOException>(() => boundedExtensionReader.ReadDocument(stream, "sample.wrong", options));
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.ReadDocument(stream, "sample.wrong", options));
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                await Assert.ThrowsAsync<IOException>(() => boundedExtensionReader.ReadDocumentAsync(stream, "sample.wrong", options));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.ReadDocumentAsync(stream, "sample.wrong", options));
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                await Assert.ThrowsAsync<IOException>(() => boundedExtensionReader.ReadDocumentAsync(stream, "sample.wrong", options));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.ReadDocumentAsync(stream, "sample.wrong", options));
             }
         }
 
         string permissivePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".wrong");
         try {
             File.WriteAllBytes(permissivePath, source);
-            Assert.Throws<IOException>(() => boundedExtensionReader.Enumerate(permissivePath, options).ToArray());
-            Assert.Throws<IOException>(() => boundedExtensionReader.ReadDocument(permissivePath, options));
-            await Assert.ThrowsAsync<IOException>(() => boundedExtensionReader.ReadDocumentAsync(permissivePath, options));
-            await Assert.ThrowsAsync<IOException>(() => boundedExtensionReader.ReadDocumentAsync(permissivePath, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.Enumerate(permissivePath, options).ToArray());
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.ReadDocument(permissivePath, options));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.ReadDocumentAsync(permissivePath, options));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => boundedExtensionReader.ReadDocumentAsync(permissivePath, options));
         } finally {
             if (File.Exists(permissivePath)) File.Delete(permissivePath);
         }
@@ -389,7 +389,7 @@ public sealed partial class ReaderRegistryTests {
         using var stream = new NonSeekableReadStream(Encoding.ASCII.GetBytes(
             "This payload exceeds the registered ceiling"));
 
-        Assert.Throws<IOException>(() => reader.Enumerate(stream, "input.tiny", new ReaderOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(stream, "input.tiny", new ReaderOptions {
             DetectionMode = ReaderDetectionMode.PreferContent,
             MaxInputBytes = 1024
         }).ToArray());
@@ -424,32 +424,32 @@ public sealed partial class ReaderRegistryTests {
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                Assert.Throws<IOException>(() => reader.Enumerate(stream, "sample.probedpdf", options).ToArray());
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(stream, "sample.probedpdf", options).ToArray());
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                Assert.Throws<IOException>(() => reader.ReadDocument(stream, "sample.probedpdf", options));
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "sample.probedpdf", options));
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(stream, "sample.probedpdf", options));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(stream, "sample.probedpdf", options));
             }
             using (Stream stream = nonSeekable
                        ? new NonSeekableReadStream(source)
                        : new MemoryStream(source, writable: false)) {
-                await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(stream, "sample.probedpdf", options));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(stream, "sample.probedpdf", options));
             }
         }
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".probedpdf");
         try {
             File.WriteAllBytes(path, source);
-            Assert.Throws<IOException>(() => reader.Enumerate(path, options).ToArray());
-            Assert.Throws<IOException>(() => reader.ReadDocument(path, options));
-            await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(path, options));
-            await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(path, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(path, options).ToArray());
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(path, options));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(path, options));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(path, options));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

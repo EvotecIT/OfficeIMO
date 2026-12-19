@@ -50,18 +50,18 @@ public partial class WordTableStyleDetails {
         uint nativeInsideSize = ToBorderSize(insideSize, nameof(insideSize));
         string outsideToken = outsideStyle.ToOpenXmlToken();
         string insideToken = insideStyle.ToOpenXmlToken();
-        string outsideRgb = outsideColor.ToRgbHex();
-        string insideRgb = insideColor.ToRgbHex();
+        WordNativeColor outsideNative = WordNativeColor.From(outsideColor, _table.Document);
+        WordNativeColor insideNative = WordNativeColor.From(insideColor, _table.Document);
 
         // The new borders replace any the table had.
         _table.CheckTableProperties();
         Borders.Remove();
         OfficeXmlNode borders = Properties.AddOrdered(W, "tblBorders", WTblPrView.Order);
         foreach (string side in new[] { "top", "left", "bottom", "right" }) {
-            WriteBorder(borders.AddOrdered(W, side, BorderOrder), outsideToken, nativeOutsideSize, outsideRgb);
+            WriteBorder(borders.AddOrdered(W, side, BorderOrder), outsideToken, nativeOutsideSize, outsideNative);
         }
-        WriteBorder(borders.AddOrdered(W, "insideH", BorderOrder), insideToken, nativeInsideSize, insideRgb);
-        WriteBorder(borders.AddOrdered(W, "insideV", BorderOrder), insideToken, nativeInsideSize, insideRgb);
+        WriteBorder(borders.AddOrdered(W, "insideH", BorderOrder), insideToken, nativeInsideSize, insideNative);
+        WriteBorder(borders.AddOrdered(W, "insideV", BorderOrder), insideToken, nativeInsideSize, insideNative);
     }
 
     /// <summary>
@@ -102,9 +102,11 @@ public partial class WordTableStyleDetails {
         string[] sizeNames = { nameof(topSize), nameof(bottomSize), nameof(leftSize), nameof(rightSize), nameof(insideHSize), nameof(insideVSize) };
         uint?[] sizes = new uint?[SideNames.Length];
         string?[] tokens = new string?[SideNames.Length];
+        WordNativeColor[] natives = new WordNativeColor[SideNames.Length];
         for (int side = 0; side < SideNames.Length; side++) {
             sizes[side] = lengths[side].HasValue ? ToBorderSize(lengths[side]!.Value, sizeNames[side]) : null;
             tokens[side] = styles[side]?.ToOpenXmlToken();
+            natives[side] = WordNativeColor.From(colors[side], _table.Document);
         }
 
         _table.CheckTableProperties();
@@ -114,7 +116,7 @@ public partial class WordTableStyleDetails {
             OfficeXmlNode border = borders.GetOrAddChild(W, SideNames[side], BorderOrder);
             if (tokens[side] != null) border.SetAttribute(W, "val", tokens[side]);
             if (sizes[side] != null) border.SetAttribute(W, "sz", OfficeXmlViewValues.Format(sizes[side]));
-            if (colors[side] != null) border.SetAttribute(W, "color", colors[side]!.Value.ToRgbHex());
+            if (colors[side] != null) natives[side].WriteTo(border, "color");
         }
     }
 
@@ -129,9 +131,9 @@ public partial class WordTableStyleDetails {
         return (ReadStyle(border), ReadBorderSize(OfficeXmlViewValues.ParseUInt32(border.Attribute(W, "sz"))), Helpers.ParseNativeColor(border.Attribute(W, "color")));
     }
 
-    private static void WriteBorder(OfficeXmlNode border, string token, uint size, string color) {
+    private static void WriteBorder(OfficeXmlNode border, string token, uint size, WordNativeColor color) {
         border.SetAttribute(W, "val", token);
-        border.SetAttribute(W, "color", color);
+        color.WriteTo(border, "color");
         border.SetAttribute(W, "sz", OfficeXmlViewValues.Format(size));
     }
 

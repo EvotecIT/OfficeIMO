@@ -126,7 +126,7 @@ public sealed class ReaderAsyncTests {
             .Build();
         using var stream = new AsyncOnlyNonSeekableStream(new byte[128]);
 
-        IOException exception = await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentAsync(
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentAsync(
             stream,
             "sample" + extension,
             new ReaderOptions { MaxInputBytes = 16 }));
@@ -198,7 +198,7 @@ public sealed class ReaderAsyncTests {
     public async Task OfficeDocumentReader_ReadDocumentsAsync_EnforcesMaxDocumentsBeforeReading() {
         OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.All;
 
-        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadDocumentsAsync(
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentsAsync(
             new[] { "first.docx", "second.docx" },
             batchOptions: new ReaderBatchOptions { MaxDocuments = 1 }));
 

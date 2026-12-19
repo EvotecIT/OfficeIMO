@@ -293,10 +293,19 @@ Payloads use one vocabulary: `ToBytes()` returns a copy, `OpenRead()` a read-onl
 | `embeddedObject.UpdateData(stream)` | `embeddedObject.ReplaceData(bytes)` |  |
 | `font.GetFontData()` | `font.ToBytes()` |  |
 | `part.ReadBytes()` | `part.ToBytes()` | Word and PowerPoint package parts. |
+| `workbook.Parts.ReadBytes(uri)` | `workbook.Parts.ToBytes(uri)` |  |
 | `shape.GetImageBytes()` | `shape.ToBytes()` | OpenDocument drawing shapes. |
 | `templateImage.Content` | `templateImage.Bytes` | The constructor parameter is `bytes`. |
 | `resource.Content` | `resource.Bytes` | MHTML. |
 | `resource.LengthBytes` | `resource.Length` | EPUB. |
+
+### `CreateSameOriginProfile` takes `maxRedirects`
+
+The parameter has the name of the `MaxRedirects` property it sets. Positional calls still work.
+
+| Before | After |
+| --- | --- |
+| `CreateSameOriginProfile(maximumRedirects: 2)` | `CreateSameOriginProfile(maxRedirects: 2)` |
 
 ## Paragraph, margin and font names
 

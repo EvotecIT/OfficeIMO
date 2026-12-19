@@ -250,7 +250,7 @@ public sealed class ReaderDetectionTests {
         File.WriteAllBytes(path, new byte[257]);
 
         try {
-            IOException exception = Assert.Throws<IOException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
                 path,
                 new ReaderOptions {
                     DetectionMode = ReaderDetectionMode.PreferContent,

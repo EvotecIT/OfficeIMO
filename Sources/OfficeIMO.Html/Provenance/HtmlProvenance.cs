@@ -31,7 +31,7 @@ public static partial class HtmlProvenance {
         OfficeProvenanceBinary.ValidateLimits(options);
         options.CancellationToken.ThrowIfCancellationRequested();
         if (enforceUtf8Size && CountHtmlBytes(html, Encoding.UTF8, options.MaxAssetBytes, options.CancellationToken) > options.MaxAssetBytes) {
-            throw new InvalidDataException("The HTML document exceeds the configured asset limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The HTML document exceeds the configured asset limit.");
         }
 
         int structuralEntries = 0;
@@ -329,18 +329,18 @@ public static partial class HtmlProvenance {
                     if (!IsSupportedProvenanceImage(dataUri.MediaType)) continue;
                     int index = count++;
                     string location = $"{documentLocation}/{element.LocalName}[{reference.AttributeName}][{index}]";
-                    if (count > options.MaxEmbeddedAssets) throw new InvalidDataException("The HTML document exceeds the configured embedded-asset limit.");
+                    if (count > options.MaxEmbeddedAssets) throw new OfficeLimitExceededException("provenance", "MaxEmbeddedAssets", options.MaxEmbeddedAssets, message: "The HTML document exceeds the configured embedded-asset limit.");
                     if (!dataUri.TryEstimateDecodedByteCount(out long estimatedBytes)) {
                         diagnostics.Add($"{location}: embedded image data URI could not be decoded.");
                         continue;
                     }
-                    if (estimatedBytes > options.MaxAssetBytes) throw new InvalidDataException("An embedded HTML image exceeds the configured asset limit.");
+                    if (estimatedBytes > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "An embedded HTML image exceeds the configured asset limit.");
                     ReserveExpandedBytes(ref expandedBytes, estimatedBytes, options.MaxExpandedContainerBytes);
                     if (!TryDecodeEmbeddedImage(dataUri, options.MaxAssetBytes, out byte[] image)) {
                         diagnostics.Add($"{location}: embedded image data URI could not be decoded.");
                         continue;
                     }
-                    if (image.LongLength > options.MaxAssetBytes) throw new InvalidDataException("An embedded HTML image exceeds the configured asset limit.");
+                    if (image.LongLength > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "An embedded HTML image exceeds the configured asset limit.");
                     if (image.LongLength > estimatedBytes) {
                         ReserveExpandedBytes(ref expandedBytes, image.LongLength - estimatedBytes, options.MaxExpandedContainerBytes);
                     }
@@ -426,12 +426,12 @@ public static partial class HtmlProvenance {
                     if (!HtmlImageDataUri.TryParse(reference.Value, out HtmlImageDataUri dataUri)) continue;
                     if (!IsSupportedProvenanceImage(dataUri.MediaType)) continue;
                     int index = count++;
-                    if (count > maxEmbeddedAssets) throw new InvalidDataException("The HTML document exceeds the configured embedded-asset limit.");
+                    if (count > maxEmbeddedAssets) throw new OfficeLimitExceededException("provenance", "MaxEmbeddedAssets", maxEmbeddedAssets, message: "The HTML document exceeds the configured embedded-asset limit.");
                     if (!dataUri.TryEstimateDecodedByteCount(out long estimatedBytes)) continue;
-                    if (estimatedBytes > options.Limits.MaxAssetBytes) throw new InvalidDataException("An embedded HTML image exceeds the configured asset limit.");
+                    if (estimatedBytes > options.Limits.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.Limits.MaxAssetBytes, message: "An embedded HTML image exceeds the configured asset limit.");
                     ReserveExpandedBytes(ref expandedBytes, estimatedBytes, options.Limits.MaxExpandedContainerBytes);
                     if (!TryDecodeEmbeddedImage(dataUri, options.Limits.MaxAssetBytes, out byte[] image)) continue;
-                    if (image.LongLength > options.Limits.MaxAssetBytes) throw new InvalidDataException("An embedded HTML image exceeds the configured asset limit.");
+                    if (image.LongLength > options.Limits.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.Limits.MaxAssetBytes, message: "An embedded HTML image exceeds the configured asset limit.");
                     if (image.LongLength > estimatedBytes) {
                         ReserveExpandedBytes(ref expandedBytes, image.LongLength - estimatedBytes, options.Limits.MaxExpandedContainerBytes);
                     }
@@ -739,7 +739,7 @@ public static partial class HtmlProvenance {
             text = text.Substring(0, declarationStart) + normalized + text.Substring(declarationEnd + 2);
         }
         int byteCount = Encoding.UTF8.GetByteCount(text);
-        if (byteCount > maximumBytes) throw new InvalidDataException("An embedded HTML image exceeds the configured asset limit.");
+        if (byteCount > maximumBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: "An embedded HTML image exceeds the configured asset limit.");
         image = Encoding.UTF8.GetBytes(text);
         return true;
     }
@@ -910,13 +910,13 @@ public static partial class HtmlProvenance {
         ref int structuralEntries,
         CancellationToken cancellationToken) {
         int remaining = maximumEntries - structuralEntries;
-        if (remaining <= 0) throw new InvalidDataException("The HTML document exceeds the configured container-entry limit.");
+        if (remaining <= 0) throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", null, message: "The HTML document exceeds the configured container-entry limit.");
         ValidatePotentialElementCountCore(html, remaining, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         IHtmlDocument document = HtmlDocumentParser.ParseDocument(html, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         int elementCount = document.All.Length;
-        if (elementCount > remaining) throw new InvalidDataException("The HTML document exceeds the configured container-entry limit.");
+        if (elementCount > remaining) throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", null, message: "The HTML document exceeds the configured container-entry limit.");
         structuralEntries += elementCount;
         return document;
     }
@@ -1029,7 +1029,7 @@ public static partial class HtmlProvenance {
                 continue;
             }
             if (++count > maximumEntries) {
-                throw new InvalidDataException("The HTML document exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumEntries, message: "The HTML document exceeds the configured container-entry limit.");
             }
             bool childrenUseHtml = elementNamespace == HtmlPreflightNamespace.Html ||
                 IsHtmlIntegrationPoint(html, tagName, elementNamespace, nameEnd, tagEnd);
@@ -1072,7 +1072,7 @@ public static partial class HtmlProvenance {
     }
 
     private static void ConsumePreflightStackComparison(ref long remaining) {
-        if (--remaining < 0) throw new InvalidDataException("The HTML document exceeds the configured preflight scan limit.");
+        if (--remaining < 0) throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", null, message: "The HTML document exceeds the configured preflight scan limit.");
     }
 
     private static bool HasActivePreflightSelect(List<int> selects, List<int> templates) =>
@@ -1491,13 +1491,13 @@ public static partial class HtmlProvenance {
     }
 
     private static void AddEvidence(List<OfficeProvenanceEvidence> evidence, OfficeProvenanceOptions options, OfficeProvenanceEvidence item) {
-        if (evidence.Count >= options.MaxCarriers) throw new InvalidDataException($"The asset exceeds the configured carrier limit of {options.MaxCarriers}.");
+        if (evidence.Count >= options.MaxCarriers) throw new OfficeLimitExceededException("provenance", "MaxCarriers", options.MaxCarriers, message: $"The asset exceeds the configured carrier limit of {options.MaxCarriers}.");
         evidence.Add(item);
     }
 
     private static void ReserveExpandedBytes(ref long expandedBytes, long additionalBytes, long maximumBytes) {
         if (additionalBytes < 0 || expandedBytes > maximumBytes - additionalBytes) {
-            throw OfficeProvenanceLimitException.Create("HTML provenance payloads exceed the configured expanded-container limit.");
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "HTML provenance payloads exceed the configured expanded-container limit.");
         }
         expandedBytes += additionalBytes;
     }
@@ -1580,7 +1580,7 @@ public static partial class HtmlProvenance {
             4096,
             FileOptions.SequentialScan);
         if (stream.Length > maximumBytes) {
-            throw new InvalidDataException("The HTML document exceeds the configured text-integrity byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.TextIntegrity, "MaxEncodedBytes", maximumBytes, stream.Length, "The HTML document exceeds the configured text-integrity byte limit.");
         }
         cancellationToken.ThrowIfCancellationRequested();
         Encoding encoding = HtmlTextEncodingResolver.Default.ResolveHtmlEncoding(stream);

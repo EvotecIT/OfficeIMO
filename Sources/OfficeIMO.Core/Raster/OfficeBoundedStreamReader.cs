@@ -19,7 +19,17 @@ internal static class OfficeBoundedStreamReader {
         int maximumBytes,
         CancellationToken cancellationToken,
         out byte[] bytes,
-        out long retainedManagedBytes) {
+        out long retainedManagedBytes) =>
+        TryRead(stream, maximumBytes, cancellationToken, out bytes, out retainedManagedBytes, out _);
+
+    /// <summary>Reads the rest of a stream, telling an input longer than <paramref name="maximumBytes"/> apart from an unreadable one.</summary>
+    internal static bool TryRead(
+        Stream stream,
+        int maximumBytes,
+        CancellationToken cancellationToken,
+        out byte[] bytes,
+        out long retainedManagedBytes,
+        out bool exceedsLimit) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("The source stream must be readable.", nameof(stream));
         if (maximumBytes < 1 || maximumBytes > OfficeRasterGuards.MaxEncodedBytes) {
@@ -28,8 +38,10 @@ internal static class OfficeBoundedStreamReader {
 
         bytes = Array.Empty<byte>();
         retainedManagedBytes = 0L;
+        exceedsLimit = false;
         cancellationToken.ThrowIfCancellationRequested();
         if (stream.CanSeek) {
+            exceedsLimit = IsOverLimit(stream, maximumBytes);
             return TryPrepareSeekableRead(stream, maximumBytes, out bytes, out retainedManagedBytes, out bool borrowed)
                 && (borrowed || TryReadExact(stream, bytes, cancellationToken));
         }
@@ -41,7 +53,10 @@ internal static class OfficeBoundedStreamReader {
             int remaining = maximumBytes - checked((int)buffer.Length);
             int read = stream.Read(chunk, 0, Math.Min(chunk.Length, remaining + 1));
             if (read <= 0) break;
-            if (!TryAppend(buffer, chunk, read, maximumBytes)) return false;
+            if (!TryAppend(buffer, chunk, read, maximumBytes)) {
+                exceedsLimit = true;
+                return false;
+            }
         }
         return TryFinish(buffer, cancellationToken, out bytes);
     }
@@ -63,6 +78,12 @@ internal static class OfficeBoundedStreamReader {
         bytes = new byte[(int)remaining];
         return true;
     }
+
+    internal static bool IsOverLimit(Stream seekable, int maximumBytes) => seekable.Length - seekable.Position > maximumBytes;
+
+    internal static OfficeLimitExceededException EncodedLimitExceeded(int maximumBytes) =>
+        new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficeRasterDecodeOptions.MaxEncodedBytes), maximumBytes,
+            message: "The encoded image is larger than MaxEncodedBytes.");
 
     internal static bool TryAppend(MemoryStream buffer, byte[] chunk, int read, int maximumBytes) {
         if (read > maximumBytes - buffer.Length) return false;

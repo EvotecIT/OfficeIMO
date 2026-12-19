@@ -20,7 +20,7 @@ public sealed partial class EpubDocument {
     internal static OfficeProvenanceReport InspectProvenance(byte[] packageBytes, string fileName = "publication.epub", OfficeProvenanceOptions? options = null) {
         ArgumentNullException.ThrowIfNull(packageBytes);
         options ??= new OfficeProvenanceOptions();
-        if (packageBytes.LongLength > options.MaxAssetBytes) throw new InvalidDataException("The package exceeds the inspection byte limit.");
+        if (packageBytes.LongLength > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The package exceeds the inspection byte limit.");
         ValidatePackage(packageBytes, fileName, options);
         return OfficeProvenanceInspector.Inspect(packageBytes, fileName, options);
     }
@@ -76,7 +76,7 @@ public sealed partial class EpubDocument {
         using Stream containerStream = containers[0].Open();
         byte[] containerXml = OfficeProvenanceBinary.ReadBounded(containerStream, options.MaxAssetBytes, options.CancellationToken);
         if (containerXml.LongLength > options.MaxExpandedContainerBytes) {
-            throw new InvalidDataException("The EPUB container metadata exceeds the configured expanded-container limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, message: "The EPUB container metadata exceeds the configured expanded-container limit.");
         }
         OfficeProvenanceXml.ValidateMaterializedNodeBudget(containerXml, options, "EPUB container metadata");
         using var xmlInput = new MemoryStream(containerXml, writable: false);
@@ -100,7 +100,7 @@ public sealed partial class EpubDocument {
         foreach (XElement rootfile in rootfileContainers[0].Elements(containerNamespace + "rootfile")) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (++declaredRootfiles > options.MaxContainerEntries) {
-                throw new InvalidDataException("The EPUB container declares too many rootfiles.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", options.MaxContainerEntries, message: "The EPUB container declares too many rootfiles.");
             }
             if (!TryNormalizeRootfilePath((string?)rootfile.Attribute("full-path"), out string path)) {
                 throw new InvalidDataException("The EPUB container declares an invalid rootfile path.");
@@ -127,7 +127,7 @@ public sealed partial class EpubDocument {
         ref long expandedMetadataBytes) {
         long remainingExpandedBytes = options.MaxExpandedContainerBytes - expandedMetadataBytes;
         if (remainingExpandedBytes < 0 || entry.Length > remainingExpandedBytes) {
-            throw new InvalidDataException("The EPUB package metadata exceeds the configured expanded-container limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, message: "The EPUB package metadata exceeds the configured expanded-container limit.");
         }
         using Stream source = entry.Open();
         byte[] opf = OfficeProvenanceBinary.ReadBounded(source, Math.Min(options.MaxAssetBytes, remainingExpandedBytes), options.CancellationToken);

@@ -11,6 +11,6 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         byte[] gif = CreateGifWithSubBlockedXmp(packet);
         var options = new OfficeProvenanceOptions { MaxContainerEntries = 2 };
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(gif, "fixture.gif", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(gif, "fixture.gif", options));
     }
 }

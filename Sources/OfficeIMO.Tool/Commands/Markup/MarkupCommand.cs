@@ -326,7 +326,7 @@ internal static class MarkupCommand {
             int read = await input.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
             if (read == 0) return output.ToArray();
             if (output.Length > maxBytes - read) {
-                throw new IOException("Input exceeds the configured byte limit.");
+                throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "Input exceeds the configured byte limit.");
             }
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }

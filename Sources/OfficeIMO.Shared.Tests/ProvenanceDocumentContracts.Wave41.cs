@@ -14,7 +14,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = "<svg><foreignObject x=a" + nonHtmlWhitespace + "/><![CDATA[" +
             string.Concat(Enumerable.Repeat("<div></div>", 32)) + "]]></foreignObject></svg>";
 
-        Assert.Throws<InvalidDataException>(() => HtmlProvenance.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlProvenance.Inspect(
             html, new OfficeProvenanceOptions { MaxContainerEntries = 16 }));
     }
 

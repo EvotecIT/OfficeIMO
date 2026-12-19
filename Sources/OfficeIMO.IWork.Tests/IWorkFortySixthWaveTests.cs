@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
             IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxFormulaNodes = 1 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => source.ReadNumbers());
         Assert.Contains("syntax-node limit", exception.Message,
             StringComparison.OrdinalIgnoreCase);

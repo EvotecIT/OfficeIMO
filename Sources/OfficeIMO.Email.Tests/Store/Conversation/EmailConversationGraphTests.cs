@@ -53,19 +53,19 @@ public sealed class EmailConversationGraphTests {
         Assert.Equal(11, graph.ItemMetadataReads);
         EmailConversationEdge parent = Assert.Single(graph.Edges, edge =>
             edge.Kind == EmailConversationEdgeKind.ParentChild &&
-            edge.Source.Reference.Id == "root" && edge.Target.Reference.Id == "reply");
+            edge.Source.Reference.Id.Value == "root" && edge.Target.Reference.Id.Value == "reply");
         Assert.Equal(new[] {
             EmailConversationLinkReason.InReplyTo,
             EmailConversationLinkReason.ConversationIndexParent
         }, parent.Reasons);
         Assert.True(parent.IsAuthoritative);
-        Assert.Equal("reply", Assert.Single(graph.GetChildren(new EmailStoreItemId("root"))).Reference.Id);
+        Assert.Equal("reply", Assert.Single(graph.GetChildren(new EmailStoreItemId("root"))).Reference.Id.Value);
         Assert.Equal(2, graph.GetConversation(new EmailStoreItemId("root")).Nodes.Count);
 
         EmailConversationDuplicateMessageId duplicate = Assert.Single(graph.DuplicateMessageIds);
         Assert.Equal("duplicate@example.test", duplicate.MessageId);
         Assert.Equal(new[] { "duplicate-a", "duplicate-b" },
-            duplicate.Nodes.Select(node => node.Reference.Id));
+            duplicate.Nodes.Select(node => node.Reference.Id.Value));
         EmailConversationOrphanReply orphan = Assert.Single(graph.OrphanReplies);
         Assert.Equal("outside@example.test", orphan.ParentMessageId);
         Assert.Equal(EmailConversationOrphanReason.MissingParent, orphan.Reason);
@@ -101,16 +101,16 @@ public sealed class EmailConversationGraphTests {
 
         EmailConversationEdge preferred = Assert.Single(graph.Edges, edge =>
             edge.Kind == EmailConversationEdgeKind.ParentChild &&
-            edge.Target.Reference.Id == "reply");
-        Assert.Equal("reply-parent", preferred.Source.Reference.Id);
+            edge.Target.Reference.Id.Value == "reply");
+        Assert.Equal("reply-parent", preferred.Source.Reference.Id.Value);
         Assert.Equal(new[] { EmailConversationLinkReason.InReplyTo }, preferred.Reasons);
         EmailConversationEdge fallback = Assert.Single(graph.Edges, edge =>
             edge.Kind == EmailConversationEdgeKind.ParentChild &&
-            edge.Target.Reference.Id == "fallback-reply");
-        Assert.Equal("reference-parent", fallback.Source.Reference.Id);
+            edge.Target.Reference.Id.Value == "fallback-reply");
+        Assert.Equal("reference-parent", fallback.Source.Reference.Id.Value);
         Assert.Equal(new[] { EmailConversationLinkReason.References }, fallback.Reasons);
         Assert.DoesNotContain(graph.OrphanReplies, orphan =>
-            orphan.Child.Reference.Id == "fallback-reply");
+            orphan.Child.Reference.Id.Value == "fallback-reply");
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class EmailConversationGraphTests {
         private readonly EmailStoreFolderInfo[] _folders;
         internal ConversationBackend(IEnumerable<ConversationItem> items) {
             _items = items.ToArray();
-            _folders = _items.Select(item => item.Reference.FolderId)
+            _folders = _items.Select(item => item.Reference.FolderId.Value)
                 .Distinct(StringComparer.Ordinal)
                 .Select(id => new EmailStoreFolderInfo(id, null, id))
                 .ToArray();
@@ -213,7 +213,7 @@ public sealed class EmailConversationGraphTests {
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
             IEnumerable<ConversationItem> selected = _items;
             if (options.FolderId != null) selected = selected.Where(item =>
-                string.Equals(item.Reference.FolderId, options.FolderId, StringComparison.Ordinal));
+                string.Equals(item.Reference.FolderId.Value, options.FolderId?.Value, StringComparison.Ordinal));
             foreach (ConversationItem item in selected.Take(options.MaxItems)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return item.Reference;
@@ -230,13 +230,13 @@ public sealed class EmailConversationGraphTests {
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             ConversationItem item = Find(reference);
-            return new EmailStoreItem(reference.Id, reference.FolderId, item.Document,
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, item.Document,
                 loadedParts: options.Parts, format: EmailStoreFormat.Pst, summary: item.Summary);
         }
 
         public void Dispose() { }
 
         private ConversationItem Find(EmailStoreItemReference reference) => _items.Single(item =>
-            string.Equals(item.Reference.Id, reference.Id, StringComparison.Ordinal));
+            item.Reference.Id == reference.Id);
     }
 }

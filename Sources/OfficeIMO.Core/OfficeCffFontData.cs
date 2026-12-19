@@ -139,7 +139,7 @@ internal sealed partial class OfficeCffFontData {
                 standardEncodingGlyphs: null);
             return true;
         } catch (Exception exception) when (
-            exception is InvalidDataException ||
+            exception is OfficeLimitExceededException or InvalidDataException ||
             exception is OverflowException ||
             exception is ArgumentOutOfRangeException ||
             exception is NotSupportedException) {

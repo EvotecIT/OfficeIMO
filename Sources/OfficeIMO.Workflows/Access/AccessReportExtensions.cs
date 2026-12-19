@@ -41,7 +41,7 @@ public static partial class AccessReportExtensions {
         foreach (var page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
             if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
-            if (count == maxPages) throw new InvalidOperationException($"The Access report has more than {maxPages} pages. Raise MaxPages to export it.");
+            if (count == maxPages) throw new OfficeLimitExceededException("workflow", "MaxPages", maxPages, message: $"The Access report has more than {maxPages} pages. Raise MaxPages to export it.");
             count++;
             content.Add(page, cancellationToken);
             var drawing = page.CreateDrawing(family == null ? null : page.DefaultFont.WithFamilyName(family), cancellationToken);

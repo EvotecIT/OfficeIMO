@@ -130,7 +130,7 @@ public sealed class IWorkPagesWritingTests {
         // Only the package size is MaxOutputBytes. The others limit the structure of the document.
         void Refuse(Action save) {
             if (budget == "bytes") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
-            else Assert.Throws<InvalidDataException>(save);
+            else Assert.Throws<OfficeIMO.OfficeLimitExceededException>(save);
         }
         Refuse(() => document.Save(stream, limits)); Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
         string folder = TemporaryFolder();

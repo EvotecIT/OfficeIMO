@@ -31,8 +31,11 @@ internal static partial class DocumentReaderEngine {
             handler.ReadDirectoryBundle(path, effective, cancellationToken), handler.Id);
         cancellationToken.ThrowIfCancellationRequested();
         long? length = result.Source?.Length;
-        if (!length.HasValue || length.Value < 0 || length.Value > effective.MaxInputBytes.Value) {
-            throw new InvalidDataException("The directory-package handler must report a nonnegative source byte length within the input limit.");
+        if (length > effective.MaxInputBytes.Value) {
+            throw ReaderLimit.Document("MaxInputBytes", effective.MaxInputBytes.Value, "The directory package exceeds the input limit.");
+        }
+        if (!length.HasValue || length.Value < 0) {
+            throw new InvalidDataException("The directory-package handler must report a nonnegative source byte length.");
         }
         SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
         source.Length = length;

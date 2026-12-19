@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel {
 
         private static byte[] ReadOwnedImagePayload(OfficeOpcPackage package, string partName, long remaining, long maximum) {
             if (package.GetPartLength(partName) > remaining) {
-                throw new InvalidOperationException($"In-cell image payloads exceed maximumTotalImageBytes ({maximum}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "maxTotalImageBytes", maximum, message: $"In-cell image payloads exceed maximumTotalImageBytes ({maximum}).");
             }
             using OfficePooledBytes bytes = package.ReadPart(partName);
             using var stream = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);

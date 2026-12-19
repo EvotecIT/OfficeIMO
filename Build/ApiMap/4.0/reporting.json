@@ -140,6 +140,12 @@
         "before": "await OfficeReportExport.ExportAsync(\"Sales.rdlc\", \"Sales.pdf\", new OfficeReportExportOptions { DataPath = \"sales.json\", FileConflict = OfficeFileConflictPolicy.Replace });",
         "after": "OfficeWorkflow.RegisterConversions();\nawait OfficeConverter.ConvertAsync(\"Sales.rdlc\", \"Sales.pdf\", new OfficeConversionOptions {\n    RouteOptions = new OfficeReportExportOptions { DataPath = \"sales.json\" }, FileConflict = OfficeFileConflictPolicy.Replace\n});"
       }
+    },
+    {
+      "id": "rdl-load-exceptions",
+      "title": "RDL load uses the shared file exceptions",
+      "action": "behavior",
+      "replacement": "When calling `RdlReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for malformed XML or XML of another format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for an unsupported RDL version or report feature. `Code` keeps the RDL diagnostic code. Preview code may have caught `ReportException` for these."
     }
   ]
 }

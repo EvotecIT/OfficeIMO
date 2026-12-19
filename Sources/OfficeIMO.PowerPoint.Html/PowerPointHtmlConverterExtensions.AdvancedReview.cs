@@ -43,7 +43,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 body.Append("</ul></li>");
             }
             body.Append("</ul></details>");
-        } catch (Exception ex) when (ex is InvalidDataException || ex is InvalidOperationException || ex is ArgumentException) {
+        } catch (Exception ex) when (ex is OfficeLimitExceededException or InvalidDataException || ex is InvalidOperationException || ex is ArgumentException) {
             diagnostics.Add(new HtmlDiagnostic(
                 "OfficeIMO.PowerPoint.Html",
                 HtmlConversionDiagnosticCodes.PowerPointMasterReviewOmitted,

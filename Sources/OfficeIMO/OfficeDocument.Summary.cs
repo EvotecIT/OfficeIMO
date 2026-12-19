@@ -1,3 +1,4 @@
+using OfficeIMO.ContentSafety;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
@@ -21,7 +22,7 @@ public static partial class OfficeDocument {
         readOptions.DetectionMaxProbeBytes = detectionOptions.MaxProbeBytes;
         readOptions.DetectionMaxContainerEntries = detectionOptions.MaxContainerEntries;
         readOptions.DetectionInspectContainers = detectionOptions.InspectContainers;
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximum);
+        byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office, () => OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximum));
         using var input = new MemoryStream(bytes, writable: false);
         OfficeDocumentReader reader = settings.DocumentReader ?? new OfficeDocumentReaderBuilder()
             .AddAllOfficeIMOHandlers(settings.Formats).Build();
@@ -86,6 +87,12 @@ public static partial class OfficeDocument {
     // limits, which are strict for untrusted input.
     private static PdfLoadOptions? AssignedPdfLoadOptions(OfficeIMO.Reader.Pdf.ReaderPdfOptions? options) =>
         options is { LoadOptionsAssigned: true } ? options.LoadOptions : null;
+
+    private static OfficeContentSafetyReport InspectPdfContentSafety(byte[] bytes, OfficeInspectOptions settings, CancellationToken cancellationToken) {
+        OfficeContentSafetyInputGuard.ValidateBytes(bytes, settings.ContentSafety!);
+        using PdfDocument pdf = PdfDocument.Load(bytes, AssignedPdfLoadOptions(settings.Formats.Pdf), cancellationToken);
+        return pdf.InspectContentSafety(settings.ContentSafety, cancellationToken);
+    }
 
     private static PdfLoadOptions SummaryPdfOptions(OfficeInspectOptions settings, long? maximum = null) =>
         (AssignedPdfLoadOptions(settings.Formats.Pdf) ?? PdfLoadOptions.UntrustedDefaults)

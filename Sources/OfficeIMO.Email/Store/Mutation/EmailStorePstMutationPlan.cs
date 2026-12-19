@@ -103,17 +103,17 @@ public enum EmailStorePstCopyConflictPolicy {
 
 /// <summary>Transaction-local mappings produced by a folder or subtree copy.</summary>
 public sealed class EmailStorePstFolderCopyResult {
-    internal EmailStorePstFolderCopyResult(string rootFolderId,
-        IReadOnlyDictionary<string, string> folderIdMap,
-        IReadOnlyDictionary<string, string> itemIdMap) {
+    internal EmailStorePstFolderCopyResult(EmailStoreFolderId rootFolderId,
+        IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> folderIdMap,
+        IReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> itemIdMap) {
         RootFolderId = rootFolderId;
         FolderIdMap = folderIdMap;
         ItemIdMap = itemIdMap;
     }
     /// <summary>Transaction-local identifier of the copied root folder.</summary>
-    public string RootFolderId { get; }
+    public EmailStoreFolderId RootFolderId { get; }
     /// <summary>Maps copied source folder IDs to transaction-local destination IDs.</summary>
-    public IReadOnlyDictionary<string, string> FolderIdMap { get; }
+    public IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> FolderIdMap { get; }
     /// <summary>Maps copied source item IDs to transaction-local destination IDs.</summary>
-    public IReadOnlyDictionary<string, string> ItemIdMap { get; }
+    public IReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> ItemIdMap { get; }
 }

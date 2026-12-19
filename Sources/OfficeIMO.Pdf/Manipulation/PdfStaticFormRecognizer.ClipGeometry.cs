@@ -8,7 +8,7 @@ internal static partial class PdfStaticFormRecognizer {
         bool separate = clip.CanProveNoPositiveAreaIntersection(target, geometryBudget);
         candidateScanWork += geometryBudget.TotalWork - previousWork;
         if (geometryBudget.Exceeded || candidateScanWork > maxCandidateScanWork) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
+            throw PdfReadLimit.Exceeded(nameof(PdfStaticFormRecognitionOptions.MaxCandidateScanWork),
                 maxCandidateScanWork, Math.Max(candidateScanWork, (long)maxCandidateScanWork + 1L));
         }
         return separate;

@@ -97,7 +97,7 @@ public sealed class CslSortCollationContractTests {
         string json = JsonSerializer.Serialize(new[] { new { id = "a", type = "book", title = "A" + tail }, new { id = "b", type = "book", title = "B" + tail } });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text value=\"Cite\"/></layout></citation><bibliography><sort><key variable=\"title\"/></sort><layout><text value=\"Entry\"/></layout></bibliography></style>");
         var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style, new CslRenderOptions { MaxRenderingOperations = 100 });
-        Assert.Throws<InvalidDataException>(() => processor.Render(Array.Empty<CslCitation>(), includeUncitedItems: true));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.Render(Array.Empty<CslCitation>(), includeUncitedItems: true));
     }
 
     private static CslRenderResult Render(string json, string key, string layout, bool html = false, bool descending = false, string extraKeys = "", string locale = "en-US") {

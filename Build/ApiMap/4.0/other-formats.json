@@ -24,7 +24,8 @@
     "OfficeIMO.Fb2",
     "OfficeIMO.Chm",
     "OfficeIMO.Project",
-    "OfficeIMO.Data.Parquet"
+    "OfficeIMO.Data.Parquet",
+    "OfficeIMO.Data.Arrow"
   ],
   "entries": [
     {
@@ -269,7 +270,13 @@
         "IWorkPagesDocument.SetHeader",
         "IWorkPagesDocument.SetFooter"
       ],
-      "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address."
+      "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`. The text overloads name their parameters `fontFamily`, `fontSize`, `color` and `distance` instead of `fontName`, `fontSizePoints`, `color` and `distancePoints`; sizes and distances are `OfficeLength` and the colour is an `OfficeColor`. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address.",
+      "renames": [
+        {
+          "old": "pages.SetHeader(\"Draft\", fontSizePoints: 9, distancePoints: 24)",
+          "new": "pages.Header(\"Draft\", fontSize: OfficeLength.Points(9), distance: OfficeLength.Points(24))"
+        }
+      ]
     },
     {
       "id": "iwork-lengths",
@@ -425,11 +432,11 @@
         },
         {
           "old": "IWorkParagraphStyle.LeftIndentPoints",
-          "new": "IWorkParagraphStyle.LeftIndent"
+          "new": "IWorkParagraphStyle.IndentStart"
         },
         {
           "old": "IWorkParagraphStyle.RightIndentPoints",
-          "new": "IWorkParagraphStyle.RightIndent"
+          "new": "IWorkParagraphStyle.IndentEnd"
         },
         {
           "old": "IWorkParagraphStyle.SpaceAfterPoints",
@@ -1665,7 +1672,7 @@
       "example": {
         "language": "csharp",
         "before": "section.SaveAsVisualPdf(\"Planning.pdf\", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = \"Planning\" } } });",
-        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
+        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Properties = { Title = \"Planning\" } } }\n});"
       }
     },
     {
@@ -1738,6 +1745,17 @@
         "language": "csharp",
         "before": "BibliographyReadResult read = BibliographyDocument.Load(\"refs.txt\", BibliographyFormat.Ris, encoding: Encoding.Latin1);\nBibliographyDocument library = read.Document;",
         "after": "BibliographyDocument library = BibliographyDocument.Load(\"refs.txt\", new BibliographyLoadOptions {\n    Format = BibliographyFormat.Ris,\n    Encoding = Encoding.Latin1\n});"
+      }
+    },
+    {
+      "id": "bibliography-limits-throw",
+      "title": "Bibliography limits stop the load",
+      "action": "behavior",
+      "replacement": "A load that exceeds `MaxItemCount`, `MaxValueCount`, `MaxValueLength`, `MaxNestingDepth`, `MaxDiagnosticCount` or the character limit throws `OfficeLimitExceededException`, which names the option and the character offset. Before, it returned the records read so far with a `BIBLIM001` or `BIBLIM002` diagnostic. Those codes are gone.",
+      "example": {
+        "language": "csharp",
+        "before": "var read = BibliographyDocument.Load(path, options);\nif (read.Diagnostics.Any(d => d.Code == \"BIBLIM001\")) { Report(\"truncated\"); }",
+        "after": "try { document = BibliographyDocument.Load(path, options); }\ncatch (OfficeLimitExceededException exception) { Report(exception.LimitName); }"
       }
     },
     {
@@ -1881,6 +1899,10 @@
         {
           "old": "EpubWriteReport",
           "new": "EpubSaveReport"
+        },
+        {
+          "old": "EpubWriteReport.PreservedEntries",
+          "new": "EpubSaveReport.PreservedEntries"
         }
       ]
     },
@@ -2048,14 +2070,15 @@
       "action": "change",
       "old": [
         "BibliographyDocument.Write",
-        "BibliographyWriteResult"
+        "BibliographyWriteResult",
+        "BibliographyWriteResult.UsedOriginalSource"
       ],
       "new": [
         "BibliographyDocument.ToText",
         "BibliographyDocument.ToBytes",
         "BibliographyDocument.Save"
       ],
-      "replacement": "`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format.",
+      "replacement": "`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format. The report replaces `BibliographyWriteResult`; `UsedOriginalSource` has no replacement.",
       "renames": [
         {
           "old": "document.Write(options).Content",
@@ -2527,7 +2550,8 @@
         "OfficeWorkflowRouteOptions.OneNoteNotebookLoad"
       ],
       "new": [
-        "OneNoteLoadOptions"
+        "OneNoteLoadOptions",
+        "ReaderOneNoteOptions.LoadOptions"
       ],
       "replacement": "One options type covers sections and notebooks. `LoadSectionContent`, `ContinueOnSectionError`, `RecurseSectionGroups`, `IncludeRecycleBin`, `MaxSectionGroupDepth`, `MaxNotebookEntries`, `MaxPackageEntries`, `MaxPackageExpandedBytes` and `MaxPackageEntryBytes` are now set on `OneNoteLoadOptions`, which also gains `SourceName` for notebooks read from a stream. `OneNoteLoadOptions.MaxInputBytes` is a `long` with a bounded default; set a larger value instead of null.",
       "renames": [
@@ -2538,6 +2562,10 @@
         {
           "old": "OneNoteLoadOptions.MaxInputBytes (long?)",
           "new": "OneNoteLoadOptions.MaxInputBytes (long)"
+        },
+        {
+          "old": "ReaderOneNoteOptions.NotebookOptions",
+          "new": "ReaderOneNoteOptions.LoadOptions"
         }
       ]
     },
@@ -3391,10 +3419,9 @@
       ],
       "new": [
         "OneNoteSection.AddPage",
-        "OneNoteSection.InsertPage",
         "OneNoteSection.RemovePage"
       ],
-      "replacement": "The collections are `IReadOnlyList<T>`, like the notebook and section-group collections. Add, insert and remove pages with `AddPage`, `InsertPage` and `RemovePage`; the add and insert methods return the page. Revisions, preserved objects and diagnostics are filled by loading.",
+      "replacement": "The collections are `IReadOnlyList<T>`, like the notebook and section-group collections. Add pages with `AddPage(page, index)`, which appends when the index is omitted and returns the page, and remove them with `RemovePage`. Revisions, preserved objects and diagnostics are filled by loading.",
       "renames": [
         {
           "old": "section.Pages.Add(page)",
@@ -3402,7 +3429,7 @@
         },
         {
           "old": "section.Pages.Insert(index, page)",
-          "new": "section.InsertPage(index, page)"
+          "new": "section.AddPage(page, index)"
         },
         {
           "old": "section.Pages.Remove(page)",
@@ -3446,6 +3473,24 @@
         {
           "old": "ParquetDocument.CreateColumns(destination, schema, options)",
           "new": "ParquetFile.CreateColumns(stream, schema, options)"
+        }
+      ]
+    },
+    {
+      "id": "arrow-reader-options",
+      "title": "`ArrowReadOptions` is `ArrowReaderOptions`",
+      "action": "rename",
+      "old": [
+        "ArrowReadOptions"
+      ],
+      "new": [
+        "ArrowReaderOptions"
+      ],
+      "replacement": "The options of `ReadArrowBatches`, `ReadArrowBatchesAsync`, `OpenArrowStream` and `ExportArrowCStream` are named `ArrowReaderOptions`, like `ParquetReaderOptions`. The settings are unchanged.",
+      "renames": [
+        {
+          "old": "new ArrowReadOptions { BatchSize = 65_536 }",
+          "new": "new ArrowReaderOptions { BatchSize = 65_536 }"
         }
       ]
     },
@@ -3608,6 +3653,27 @@
         "language": "csharp",
         "before": "using var document = OdtDocument.Create(\"report.odt\");",
         "after": "using var document = OdtDocument.Create(\"report.odt\", new OdfCreateOptions { Version = OdfVersion.V1_3 });"
+      }
+    },
+    {
+      "id": "content-safety-on-loaded-document",
+      "title": "Content safety works on the loaded document",
+      "action": "move",
+      "old": [
+        "OdfDocument.InspectContentSafety(path, ...)",
+        "EpubDocument.InspectContentSafety(path, ...)",
+        "MhtmlDocument.InspectContentSafety(path, ...)",
+        "RtfDocument.InspectContentSafety(path, ...)"
+      ],
+      "new": [
+        "document.InspectContentSafety",
+        "document.RemoveSelectedContent"
+      ],
+      "replacement": "Load the document once with the load options you need, then call `InspectContentSafety` or `RemoveSelectedContent` on it. The static methods that took a file together with a second load options object are removed. Every method takes the security options and a cancellation token.",
+      "example": {
+        "language": "csharp",
+        "before": "var report = EpubDocument.InspectContentSafety(path, security, loadOptions);",
+        "after": "var document = EpubDocument.Load(path, loadOptions);\nvar report = document.InspectContentSafety(security);"
       }
     }
   ]

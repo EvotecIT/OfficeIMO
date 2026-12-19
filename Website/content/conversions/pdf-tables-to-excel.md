@@ -33,8 +33,9 @@ This route is intentionally named PDF tables to Excel. It does not pretend that 
 
 ```csharp
 using OfficeIMO;
-using OfficeIMO.Excel.Pdf;
+using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Excel;
 
 PdfDocument pdf = PdfDocument.Load("statement.pdf");
 OfficeConversionReport report = null!;

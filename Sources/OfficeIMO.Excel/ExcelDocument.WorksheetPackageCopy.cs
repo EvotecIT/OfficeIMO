@@ -197,31 +197,28 @@ namespace OfficeIMO.Excel {
 
             internal long GetMaximumReadableBytes() {
                 if (_copiedImages >= _maximumImages) {
-                    throw new InvalidOperationException(
-                        $"Worksheet copy exceeds the configured in-cell image limit of {_maximumImages}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInCellImages", _maximumImages, message: $"Worksheet copy exceeds the configured in-cell image limit of {_maximumImages}.");
                 }
                 long remainingBytes = _maximumTotalBytes - _copiedBytes;
                 if (remainingBytes < 1) {
-                    throw new InvalidOperationException(
-                        $"Worksheet copy exceeds the configured aggregate in-cell image limit of {_maximumTotalBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxTotalInCellImageBytes", null, message: $"Worksheet copy exceeds the configured aggregate in-cell image limit of {_maximumTotalBytes} bytes.");
                 }
                 return Math.Min(_maximumImageBytes, remainingBytes);
             }
 
             internal void Consume(long payloadBytes) {
                 if (_copiedImages >= _maximumImages) {
-                    throw new InvalidOperationException(
-                        $"Worksheet copy exceeds the configured in-cell image limit of {_maximumImages}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInCellImages", _maximumImages, message: $"Worksheet copy exceeds the configured in-cell image limit of {_maximumImages}.");
                 }
-                if (payloadBytes < 1 || payloadBytes > _maximumImageBytes) {
-                    throw new InvalidOperationException(
+                if (payloadBytes < 1) throw new InvalidOperationException("Worksheet copy found an empty in-cell image.");
+                if (payloadBytes > _maximumImageBytes) {
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelSheetImportOptions.MaxInCellImageBytes), _maximumImageBytes, payloadBytes,
                         $"Worksheet copy exceeds the configured per-image limit of {_maximumImageBytes} bytes.");
                 }
 
                 long totalBytes = checked(_copiedBytes + payloadBytes);
                 if (totalBytes > _maximumTotalBytes) {
-                    throw new InvalidOperationException(
-                        $"Worksheet copy exceeds the configured aggregate in-cell image limit of {_maximumTotalBytes} bytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxTotalInCellImageBytes", _maximumTotalBytes, message: $"Worksheet copy exceeds the configured aggregate in-cell image limit of {_maximumTotalBytes} bytes.");
                 }
 
                 _copiedImages++;

@@ -8,7 +8,7 @@ Describe 'Document asset export' {
         $path = Join-Path $TestDrive 'table[1].md'
         Set-Content -LiteralPath $path -Value "| Item | Value |`n| --- | --- |`n| Delivery | 42 |" -Encoding UTF8
         $directory = Join-Path $TestDrive 'tables'
-        $results = @(Get-Item -LiteralPath $path | Export-OfficeDocumentAsset -OutputDirectory $directory -Type Table)
+        $results = @(Get-Item -LiteralPath $path | Export-OfficeDocumentAsset -PassThru -OutputDirectory $directory -Type Table)
         $results | Should -HaveCount 3
         @($results | Where-Object Written) | Should -HaveCount 3
         $results[0].GetType().Name | Should -Be 'ReaderTableMaterializedExport'
@@ -32,32 +32,32 @@ Describe 'Document asset export' {
             WordSection { WordParagraph { WordImage -Path $image -Width 24 -Height 24 } }
         } | Out-Null
         $directory = Join-Path $TestDrive 'media'
-        $first = @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -Kind image -Extension png -MediaType image/png -ValidatePayloadHash)
+        $first = @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory $directory -Kind image -Extension png -MediaType image/png -ValidatePayloadHash)
         $first | Should -HaveCount 1
         $first[0].Written | Should -BeTrue
         $first[0].GetType().Name | Should -Be 'OfficeDocumentMaterializedAsset'
         [IO.File]::WriteAllText($first[0].Path, 'Existing payload')
-        $again = @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -NoClobber)
+        $again = @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory $directory -NoClobber)
         $again | Should -HaveCount 1
         $again[0].Written | Should -BeFalse
         $again[0].SkippedReason | Should -Not -BeNullOrEmpty
         Get-Content -LiteralPath $first[0].Path -Raw | Should -BeExactly 'Existing payload'
-        @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -ValidatePayloadHash)[0].Written | Should -BeTrue
+        @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory $directory -ValidatePayloadHash)[0].Written | Should -BeTrue
         (Get-FileHash -LiteralPath $first[0].Path).Hash | Should -Be (Get-FileHash -LiteralPath $image).Hash
     }
 
     It 'writes visual payloads and JSON independently without rendering or executing the visual' {
         $path = Join-Path $TestDrive 'diagram.md'
         Set-Content -LiteralPath $path -Value '# Diagram', '', '```mermaid', 'graph TD', 'A --> B', '```' -Encoding UTF8
-        $all = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'visual-all') -Type Visual -Indented)
+        $all = @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory (Join-Path $TestDrive 'visual-all') -Type Visual -Indented)
         $all | Should -HaveCount 2
         @($all | Where-Object Written) | Should -HaveCount 2
         $all[0].GetType().Name | Should -Be 'ReaderVisualMaterializedExport'
-        $metadata = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'visual-metadata') -Type Visual -NoPayload)
+        $metadata = @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory (Join-Path $TestDrive 'visual-metadata') -Type Visual -NoPayload)
         $metadata | Should -HaveCount 1
         $metadata[0].Format.ToString() | Should -Be 'Json'
         (Get-Content -LiteralPath $metadata[0].Path -Raw | ConvertFrom-Json).kind | Should -Be 'mermaid'
-        $payload = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'visual-payload') -Type Visual -NoMetadata)
+        $payload = @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory (Join-Path $TestDrive 'visual-payload') -Type Visual -NoMetadata)
         $payload | Should -HaveCount 1
         $payload[0].Format.ToString() | Should -Be 'Payload'
         Get-Content -LiteralPath $payload[0].Path -Raw | Should -Match 'A --> B'
@@ -67,7 +67,7 @@ Describe 'Document asset export' {
         $path = Join-Path $TestDrive 'resilient.md'
         Set-Content -LiteralPath $path -Value "| Item |`n| --- |`n| Delivery |" -Encoding UTF8
         $errors = @()
-        $results = @(Export-OfficeDocumentAsset -LiteralPath @((Join-Path $TestDrive 'missing.md'), $path) -OutputDirectory (Join-Path $TestDrive 'resilient') -Type Table -TableFormat Csv -ErrorAction SilentlyContinue -ErrorVariable +errors)
+        $results = @(Export-OfficeDocumentAsset -PassThru -LiteralPath @((Join-Path $TestDrive 'missing.md'), $path) -OutputDirectory (Join-Path $TestDrive 'resilient') -Type Table -TableFormat Csv -ErrorAction SilentlyContinue -ErrorVariable +errors)
         $results | Should -HaveCount 1
         $results[0].Written | Should -BeTrue
         $errors | Should -HaveCount 1
@@ -86,7 +86,7 @@ Describe 'Document asset export' {
             $null = [OfficeIMO.Excel.ExcelCellFluent]::Value($second.Cell(3, 1), 'Outside range')
             $workbook.Save($path)
         } finally { $workbook.Dispose() }
-        $results = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'selected-sheet') -Type Table -TableFormat Csv -Sheet 2 -Range A1:A2)
+        $results = @(Export-OfficeDocumentAsset -PassThru $path -OutputDirectory (Join-Path $TestDrive 'selected-sheet') -Type Table -TableFormat Csv -Sheet 2 -Range A1:A2)
         $results | Should -HaveCount 1
         $text = Get-Content -LiteralPath $results[0].Path -Raw
         $text | Should -Match 'Selected'
@@ -112,7 +112,7 @@ Describe 'Document asset export' {
             Set-Content -LiteralPath $path -Value "| Item |`n| --- |`n| $name |" -Encoding UTF8
             $path
         }
-        $results = @(Export-OfficeDocumentAsset $paths -OutputDirectory (Join-Path $TestDrive 'colliding') -Type Table -TableFormat Csv -NoClobber -ThrottleLimit 2)
+        $results = @(Export-OfficeDocumentAsset -PassThru $paths -OutputDirectory (Join-Path $TestDrive 'colliding') -Type Table -TableFormat Csv -NoClobber -ThrottleLimit 2)
         $results | Should -HaveCount 2
         @($results | Where-Object Written) | Should -HaveCount 1
         @($results | Where-Object { -not $_.Written }) | Should -HaveCount 1

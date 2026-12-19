@@ -205,7 +205,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Exports a live notebook or a selected saved structured output, returning the conversion report.",
-      "outputType": "OfficeIMO.OfficeConversionReport",
+      "outputType": "System.IO.FileInfo",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -233,6 +233,16 @@
               "name": "NoClobber",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false
             }
           ]
         },
@@ -254,6 +264,16 @@
             {
               "name": "NoClobber",
               "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "PassThru",
+              "type": "SwitchParameter",
+              "mandatory": false
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false
             }
           ],

@@ -96,7 +96,7 @@ document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
 
 WordRange amount = document.Find("1,000 EUR").Ranges[0];
 amount.AddBookmark("Amount");                   // spans exactly "1,000 EUR"; REF fields show it
-amount.AddComment("Przemysław", "PK", c => c.AddText("Confirm with ").AddText("finance").Bold());
+amount.AddComment(c => c.AddText("Confirm with ").AddText("finance").Bold(), "Przemysław", "PK");
 document.Bookmarks.First(b => b.Name == "Amount").Text = "2,500 EUR";
 
 foreach (WordRange hit in document.Find("OfficeIMO").Ranges) hit.Format(run => run.Bold());
@@ -357,7 +357,7 @@ using OfficeIMO.Word;
 using var document = WordDocument.Create();
 WordList list = document.AddCustomList();
 WordListLevel level = list.AddListLevel(1, WordListLevelKind.BulletSquareSymbol, "Arial");
-level.LeftIndent = OfficeLength.Centimeters(1.25);
+level.IndentStart = OfficeLength.Centimeters(1.25);
 level.HangingIndent = OfficeLength.Points(18);
 list.AddItem("Review the deployment");
 document.Save("custom-list.docx");
@@ -432,7 +432,7 @@ using var document = WordDocument.Load("review.docx", new WordLoadOptions {
 });
 Console.WriteLine(document.SourcePackageSecurityReport?.ContainerKind);
 Console.WriteLine(document.SourcePackageSecurityScope);
-var loadedSafety = document.InspectLoadedContentSafety();
+var loadedSafety = document.InspectContentSafety();
 ```
 
 The captured report remains source evidence after model edits; it is not a report
@@ -927,6 +927,7 @@ The report distinguishes merged fields, missing values, and unsupported formatti
 
 ```csharp
 using OfficeIMO.Security;
+using OfficeIMO.Word;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 OfficePackageSigningResult signing = WordDocument.SignPackage("report.docx", security, signingCertificate);
@@ -979,7 +980,9 @@ When both signature kinds are needed, sign the VBA project first and the OPC
 package last:
 
 ```csharp
+using System.Security.Cryptography.X509Certificates;
 using OfficeIMO.Security;
+using OfficeIMO.Word;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 var options = new OfficeVbaSigningOptions();
@@ -1043,7 +1046,7 @@ document.FillContentControlValues(new Dictionary<string, object?> {
     ["DueDate"] = DateTime.Today
 });
 
-Dictionary<string, object?> values = document.ExtractContentControlValues();
+IReadOnlyDictionary<string, object?> values = document.ExtractContentControlValues();
 document.ValidateContentControlValues(values).EnsureValid();
 ```
 
@@ -1205,9 +1208,9 @@ The import never saves back to these source formats, executes macros or embedded
 | Microsoft Write WRI | Salvage | bounded text and paragraph runs | formatting runs, objects, headers, footers, and layout are not yet reconstructed |
 | Microsoft Word for DOS 4-6 | Salvage | bounded text and paragraphs | formatting, annotations, objects, and layout are not yet reconstructed |
 
-`Structured` means the input passed the documented profile grammar, not that conversion is lossless. Inspect `Report.Findings`, or call `imported.ThrowIfLoss()` when salvage recovery, inert content, or any known approximation must fail the workflow. Detection combines stable signatures and validated grammar with an optional source name; resource limits and cancellation apply before and during parsing.
+`Structured` means the input passed the documented profile grammar, not that conversion is lossless. Inspect the diagnostics passed to `OnReport`, or set `LossPolicy = OfficeLossPolicy.Fail` on `WordLoadOptions` when salvage recovery, inert content, or any known approximation must fail the workflow. Detection combines stable signatures and validated grammar with an optional source name; resource limits and cancellation apply before and during parsing.
 
-WordPerfect 5 and 6 use separate record grammars. Encrypted documents and malformed record gates, references, or table grids fail import. Deleted WordPerfect 6 undo text is excluded. Basic WPG1 vectors are rasterized at 96 DPI; `Image.GetSourceBytes()` and `Image.GetPngBytes()` return independent copies. `Limits.MaxResourceBytes` bounds graphics bytes and `Limits.MaxImagePixels` bounds total generated pixels across body and referenced stories. The five attributed WordPerfect fixtures and WPG1 fixture in `Sources/OfficeIMO.LegacyImport.Tests/Fixtures/WordPerfect` provide independent source evidence; specification-built tests cover tables, notes, malformed input, and shared budgets. Complete source-format preservation and pixel-identical layout are outside these profiles.
+WordPerfect 5 and 6 use separate record grammars. Encrypted documents and malformed record gates, references, or table grids fail import. Deleted WordPerfect 6 undo text is excluded. Basic WPG1 vectors are rasterized at 96 DPI. `Limits.MaxResourceBytes` bounds graphics bytes and `Limits.MaxImagePixels` bounds total generated pixels across body and referenced stories. The five attributed WordPerfect fixtures and WPG1 fixture in `Sources/OfficeIMO.LegacyImport.Tests/Fixtures/WordPerfect` provide independent source evidence; specification-built tests cover tables, notes, malformed input, and shared budgets. Complete source-format preservation and pixel-identical layout are outside these profiles.
 
 ### Protection
 
@@ -1224,6 +1227,7 @@ document.Settings.Protect(new WordProtectionOptions {
 
 ```csharp
 using OfficeIMO.Drawing;
+using OfficeIMO.Word;
 
 OfficeMathExpression equation = OfficeMath.Fraction(
     OfficeMath.Superscript(OfficeMath.Identifier("x"), OfficeMath.Number("2")),
@@ -1441,6 +1445,7 @@ Word pages use the shared Word-to-PDF layout and Drawing renderer and can be ret
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.Word;
 
 byte[] webp = document.ToImage(new WordImageExportOptions {
     Format = OfficeImageExportFormat.Webp, Scale = 1.5

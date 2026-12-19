@@ -379,7 +379,7 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
         OfficeFontFace face = Load(data, new Dictionary<string, float> { ["wght"] = 900F });
         var bounded = Assert.IsAssignableFrom<IOfficeBoundedFontProgram>(face.Program);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             bounded.GetTextContoursBounded("À", 0D, 0D, 24D, 8, CancellationToken.None));
 
         Assert.Contains("point budget", exception.Message, StringComparison.Ordinal);

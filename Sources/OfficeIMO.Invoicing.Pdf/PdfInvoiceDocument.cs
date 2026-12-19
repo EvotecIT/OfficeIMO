@@ -70,7 +70,7 @@ public sealed partial class PdfInvoiceDocument {
     /// <param name="options">PDF settings, the invoice XML choice and the output limits. The invoice layout input limits still apply.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The composed document; the report goes to <see cref="OfficeOutputOptions.OnReport"/>.</returns>
-    /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
     public PdfDocument ToPdf(InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToPdf(options, out report, cancellationToken));
 
@@ -101,7 +101,7 @@ public sealed partial class PdfInvoiceDocument {
     /// <param name="options">PDF settings, the invoice XML choice and the output limits. The invoice layout input limits still apply.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The conversion report with the written page count and any rendering findings.</returns>
-    /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
     public OfficeConversionReport SaveAsPdf(string path, InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(path);
@@ -117,7 +117,7 @@ public sealed partial class PdfInvoiceDocument {
     /// <param name="options">PDF settings, the invoice XML choice and the output limits. The invoice layout input limits still apply.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The conversion report with the written page count and any rendering findings.</returns>
-    /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
     public OfficeConversionReport SaveAsPdf(Stream stream, InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(stream);
@@ -164,13 +164,13 @@ public sealed partial class PdfInvoiceDocument {
         bool embedInvoiceXml = options.EmbedInvoiceXml;
         cancellationToken.ThrowIfCancellationRequested();
         if (_xml.Length > _layout.MaxInvoiceXmlBytes)
-            throw new InvalidDataException("Invoice XML exceeds the configured PDF presentation input limit.");
+            throw new OfficeLimitExceededException("invoice", "MaxInvoiceXmlBytes", _layout.MaxInvoiceXmlBytes, message: "Invoice XML exceeds the configured PDF presentation input limit.");
         if (_invoice.Lines.Count > _layout.MaxInvoiceLines)
-            throw new InvalidDataException("Invoice line count exceeds the configured PDF presentation limit.");
+            throw new OfficeLimitExceededException("invoice", "MaxInvoiceLines", _layout.MaxInvoiceLines, message: "Invoice line count exceeds the configured PDF presentation limit.");
         foreach (InvoiceLine line in _invoice.Lines) {
             cancellationToken.ThrowIfCancellationRequested();
             if (LineText(line).Length > _layout.MaxLineTextCharacters)
-                throw new InvalidDataException("Invoice line text exceeds the configured PDF presentation limit.");
+                throw new OfficeLimitExceededException("invoice", "MaxLineTextCharacters", _layout.MaxLineTextCharacters, message: "Invoice line text exceeds the configured PDF presentation limit.");
         }
         if (!embedInvoiceXml &&
             (pdfOptions.ElectronicInvoiceMetadata != null ||

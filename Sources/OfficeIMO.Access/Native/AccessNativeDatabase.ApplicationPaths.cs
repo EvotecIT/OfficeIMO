@@ -21,8 +21,9 @@ namespace OfficeIMO.Access {
                 long pathCharacters = current.Name.Length;
                 while (true) {
                     cancellation.ThrowIfCancellationRequested();
-                    if (seen.Count >= MaxChainLength || !records.TryGetValue(current.ParentId, out StorageRecord? parent) || parent.Type != 1 || !seen.Add(parent.Id))
+                    if (!records.TryGetValue(current.ParentId, out StorageRecord? parent) || parent.Type != 1 || !seen.Add(parent.Id))
                         throw new InvalidDataException("An ACE application storage has an invalid parent graph.");
+                    if (seen.Count > MaxChainLength) throw ChainLimit("application storage path");
                     current = parent;
                     if (current.ParentId == current.Id) {
                         if (current.Name != "MSysAccessStorage_ROOT") throw new InvalidDataException("An ACE application storage does not reach its root.");

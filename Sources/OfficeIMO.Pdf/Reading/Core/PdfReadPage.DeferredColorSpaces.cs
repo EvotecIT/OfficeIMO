@@ -22,8 +22,7 @@ public sealed partial class PdfReadPage {
             return NoColorSpaceResources;
         }
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
 
         return new DeferredColorSpaceResources(colorSpaces, () =>

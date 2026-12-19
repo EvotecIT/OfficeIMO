@@ -38,7 +38,7 @@ internal static partial class PdfSyntax {
         PdfReadLimits effectiveLimits = limits ?? new PdfReadLimits();
         if (string.IsNullOrWhiteSpace(body)) return null;
         if (body.Length > effectiveLimits.MaxObjectCharacters) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, effectiveLimits.MaxObjectCharacters, body.Length);
+            throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, body.Length);
         }
 
         var s = body.TrimStart();
@@ -54,7 +54,7 @@ internal static partial class PdfSyntax {
                     if (SkipWhitespaceAndComments(body, dictEnd, body.Length, cancellationToken) < body.Length) return null;
                     int dictionaryCharacters = dictEnd - (dictStart + 2);
                     if (dictionaryCharacters > effectiveLimits.MaxObjectCharacters) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, effectiveLimits.MaxObjectCharacters, dictionaryCharacters);
+                        throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, dictionaryCharacters);
                     }
 
                     try { return ParseDictionary(body, dictStart + 2, dictionaryCharacters, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken); }
@@ -115,7 +115,7 @@ internal static partial class PdfSyntax {
         while (first < end && char.IsWhiteSpace(text[first])) first++;
         if (first == end) return null;
         if (length > effectiveLimits.MaxObjectCharacters) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, effectiveLimits.MaxObjectCharacters, length);
+            throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, length);
         }
 
         int trimmedLength = end - first;
@@ -130,7 +130,7 @@ internal static partial class PdfSyntax {
                 if (SkipWhitespaceAndComments(text, dictEnd, end, cancellationToken) < end) return null;
                 int dictionaryCharacters = dictEnd - (dictStart + 2);
                 if (dictionaryCharacters > effectiveLimits.MaxObjectCharacters) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, effectiveLimits.MaxObjectCharacters, dictionaryCharacters);
+                    throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, dictionaryCharacters);
                 }
 
                 try { return ParseDictionary(text, dictStart + 2, dictionaryCharacters, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken); }
@@ -193,7 +193,7 @@ internal static partial class PdfSyntax {
         cancellationToken.ThrowIfCancellationRequested();
         PdfReadLimits effectiveLimits = limits ?? new PdfReadLimits();
         if (length > effectiveLimits.MaxObjectCharacters) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, effectiveLimits.MaxObjectCharacters, length);
+            throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, length);
         }
 
         using var tokens = Tokenize(source, start, length, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken);
@@ -223,7 +223,7 @@ internal static partial class PdfSyntax {
         cancellationToken.ThrowIfCancellationRequested();
         if (i < 0 || i >= tokens.Count) return (new PdfName(""), 0);
         if (depth > limits.MaxObjectNestingDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectNestingDepth, limits.MaxObjectNestingDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxObjectNestingDepth), limits.MaxObjectNestingDepth, depth);
         }
 
         PdfToken token = tokens[i];
@@ -401,7 +401,7 @@ internal static partial class PdfSyntax {
         cancellationToken.ThrowIfCancellationRequested();
         PdfReadLimits effectiveLimits = limits ?? new PdfReadLimits();
         if (length > effectiveLimits.MaxObjectCharacters) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, effectiveLimits.MaxObjectCharacters, length);
+            throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, length);
         }
         if (start < 0 || length < 0 || start > s.Length - length) throw new ArgumentOutOfRangeException(nameof(start));
         int end = start + length;
@@ -432,7 +432,7 @@ internal static partial class PdfSyntax {
         while (i < end) {
             if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (tokens.Count > effectiveLimits.MaxTokensPerObject) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectTokens, effectiveLimits.MaxTokensPerObject, tokens.Count);
+                throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxTokensPerObject), effectiveLimits.MaxTokensPerObject, tokens.Count);
             }
 
             char c = s[i];
@@ -473,7 +473,7 @@ internal static partial class PdfSyntax {
                     if (esc) { esc = false; } else if (ch == '\\') { esc = true; } else if (ch == '(') {
                         depth++;
                         if (depth > effectiveLimits.MaxObjectNestingDepth) {
-                            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectNestingDepth, effectiveLimits.MaxObjectNestingDepth, depth);
+                            throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectNestingDepth), effectiveLimits.MaxObjectNestingDepth, depth);
                         }
                     } else if (ch == ')') { depth--; }
                 }
@@ -512,13 +512,13 @@ internal static partial class PdfSyntax {
             }
             tokens.Add(MaterializeToken(s, i, tokenLength, cancellationToken));
             if (tokens.Count > effectiveLimits.MaxTokensPerObject) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectTokens, effectiveLimits.MaxTokensPerObject, tokens.Count);
+                throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxTokensPerObject), effectiveLimits.MaxTokensPerObject, tokens.Count);
             }
             i = j;
         }
 
         if (tokens.Count > effectiveLimits.MaxTokensPerObject) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectTokens, effectiveLimits.MaxTokensPerObject, tokens.Count);
+            throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxTokensPerObject), effectiveLimits.MaxTokensPerObject, tokens.Count);
         }
     }
 

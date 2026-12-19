@@ -309,7 +309,7 @@ namespace OfficeIMO.Excel {
                 }
                 total = checked(total + payload!.LongLength);
                 if (total > maximumTotalImageBytes) {
-                    throw new InvalidOperationException($"In-cell image payloads exceed maximumTotalImageBytes ({maximumTotalImageBytes}).");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "maxTotalImageBytes", maximumTotalImageBytes, total, $"In-cell image payloads exceed maximumTotalImageBytes ({maximumTotalImageBytes}).");
                 }
                 result.Add(new ExcelInCellImage(image.Reference, image.ContentType, image.AltText, shared ? (byte[])payload.Clone() : payload));
             }
@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel {
             if (ExcelImageExportLimits.TryReadSourceImageBytes(source, remainingAggregateBytes, out byte[] payload)) {
                 return payload;
             }
-            throw new InvalidOperationException(
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "maxTotalImageBytes", maximumTotalImageBytes, message:
                 $"In-cell image payloads exceed maximumTotalImageBytes ({maximumTotalImageBytes}).");
         }
 

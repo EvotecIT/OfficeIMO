@@ -5,14 +5,14 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Settings for exporting selected items into one mbox file.</summary>
 /// <remarks>
-/// Under <see cref="OfficeLossPolicy.Fail"/> a mailbox with any reported loss is not committed; the report lists each loss.
+/// By default every message is written and the report lists what mbox could not hold. Under <see cref="OfficeLossPolicy.Fail"/> any
+/// loss throws an <see cref="OfficeConversionException"/> that carries the report, and the destination stays as it was.
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole export and has no limit by default.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailStoreMboxExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
     public EmailStoreMboxExportOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }
 

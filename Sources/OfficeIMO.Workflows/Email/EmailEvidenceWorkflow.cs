@@ -37,12 +37,12 @@ public static partial class EmailEvidenceWorkflow {
             MaxEdges = Math.Min(100_000, effective.MaxItemsScanned * 10)
         }, cancellationToken);
         var conversation = graph.GetConversation(selectedItem);
-        if (conversation.Nodes.Count > effective.MaxMessages) throw new InvalidDataException("The selected conversation exceeds MaxMessages.");
-        var ids = conversation.Nodes.Select(node => node.Reference.Id).ToHashSet(StringComparer.Ordinal);
-        var links = conversation.Edges.Select(edge => new EmailEvidenceThreadLink(edge.Source.Reference.Id, edge.Target.Reference.Id,
+        if (conversation.Nodes.Count > effective.MaxMessages) throw new OfficeLimitExceededException("workflow", "MaxMessages", effective.MaxMessages, message: "The selected conversation exceeds MaxMessages.");
+        var ids = conversation.Nodes.Select(node => node.Reference.Id.Value).ToHashSet(StringComparer.Ordinal);
+        var links = conversation.Edges.Select(edge => new EmailEvidenceThreadLink(edge.Source.Reference.Id.Value, edge.Target.Reference.Id.Value,
             edge.Kind.ToString(), edge.Reasons.Select(reason => reason.ToString()).ToArray(), edge.IsHeuristic)).ToArray();
-        var missing = graph.OrphanReplies.Where(orphan => ids.Contains(orphan.Child.Reference.Id))
-            .Select(orphan => new EmailEvidenceMissingParent(orphan.Child.Reference.Id, Clip(orphan.ParentMessageId), orphan.Reason.ToString())).ToArray();
+        var missing = graph.OrphanReplies.Where(orphan => ids.Contains(orphan.Child.Reference.Id.Value))
+            .Select(orphan => new EmailEvidenceMissingParent(orphan.Child.Reference.Id.Value, Clip(orphan.ParentMessageId), orphan.Reason.ToString())).ToArray();
         var diagnostics = session.Diagnostics.Concat(graph.Diagnostics).Select(value =>
             new EmailEvidenceDiagnostic(Clip(value.Code), value.Severity.ToString(), Clip(value.Message), ClipNullable(value.Location))).ToList();
         int diagnosticCursor = session.Diagnostics.Count;
@@ -56,14 +56,14 @@ public static partial class EmailEvidenceWorkflow {
 
         IEnumerable<(string Id, EmailDocument Document)> ReadMessages() {
             foreach (var node in conversation.Nodes.OrderBy(node => node.Summary.SentAt ?? node.Summary.ReceivedAt)
-                .ThenBy(node => node.Reference.Id, StringComparer.Ordinal)) {
+                .ThenBy(node => node.Reference.Id.Value, StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var item = session.ReadItem(node.Reference, new EmailStoreItemReadOptions {
                     Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies | EmailStoreItemReadParts.Recipients |
                     EmailStoreItemReadParts.AttachmentMetadata,
                     MaxDecodedPropertyBytes = effective.ReaderOptions.MaxDecodedPropertyBytes
                 }, cancellationToken);
-                yield return (node.Reference.Id, item.Document);
+                yield return (node.Reference.Id.Value, item.Document);
             }
         }
     }

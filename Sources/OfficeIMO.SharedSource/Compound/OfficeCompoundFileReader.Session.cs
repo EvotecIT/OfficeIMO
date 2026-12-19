@@ -102,11 +102,11 @@ namespace OfficeIMO.Core.Internal {
                         if (entry.Size > options.MaxStreamBytes)
                             throw AdmissionFailure("MaxStreamBytes", entry.Size, options.MaxStreamBytes, options.PreserveResourceLimits,
                                 "Compound stream exceeds its configured byte limit.");
+                        options.StreamSizeValidator?.Invoke(path, entry.Size);
                         total = checked(total + entry.Size);
                         if (total > options.MaxTotalStreamBytes)
                             throw AdmissionFailure("MaxTotalStreamBytes", total, options.MaxTotalStreamBytes, options.PreserveResourceLimits,
                                 "Compound streams exceed the aggregate byte limit.");
-                        options.StreamSizeValidator?.Invoke(path, entry.Size);
                         _streams.Add(path, entry);
                     }
                     _miniFat = miniFatStart == EndOfChain || miniFatCount == 0 ? Array.Empty<uint>()

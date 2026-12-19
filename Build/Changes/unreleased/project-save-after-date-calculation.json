@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Project"
+  ],
+  "description": "A new plan saves to MPP after `Recalculate()` with date-only options."
+}

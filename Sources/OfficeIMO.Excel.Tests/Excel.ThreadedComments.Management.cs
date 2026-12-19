@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                         Text = "Please review.",
                         Author = "Reviewer",
                         Id = rootId,
-                        Date = new DateTime(2026, 7, 16, 8, 0, 0, DateTimeKind.Utc)
+                        Created = new DateTime(2026, 7, 16, 8, 0, 0, DateTimeKind.Utc)
                     });
                     sheet.ReplyToThreadedComment(
                         rootId,
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                         Id = rootId,
                         Text = "Variance confirmed.",
                         Author = "Senior Reviewer",
-                        Date = new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc),
+                        Created = new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc),
                         Done = true
                     });
                     Assert.Equal("Senior Reviewer", updated.Author);
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                     ExcelThreadedCommentInfo persistedRoot = sheet.GetThreadedComment(rootId)!;
                     Assert.Equal("Variance confirmed.", persistedRoot.Text);
                     Assert.Equal("Senior Reviewer", persistedRoot.Author);
-                    Assert.Equal(new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc), persistedRoot.Date);
+                    Assert.Equal(new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc), persistedRoot.Created);
                     Assert.False(persistedRoot.Done);
 
                     ExcelFeatureReport report = document.InspectFeatures();

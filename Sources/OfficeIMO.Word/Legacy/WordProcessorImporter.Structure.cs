@@ -29,11 +29,11 @@ internal static partial class WordProcessorImporter {
                     costs.Add(story, cost);
                 }
                 if (cost.Characters > limits.MaxTextCharacters - projectedCharacters)
-                    throw new InvalidDataException("Legacy word running-story projection exceeds the configured text-character limit.");
+                    throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", limits.MaxTextCharacters, message: "Legacy word running-story projection exceeds the configured text-character limit.");
                 if (cost.Items > limits.MaxItems - projectedItems)
-                    throw new InvalidDataException("Legacy word running-story projection exceeds the configured item limit.");
+                    throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Legacy word running-story projection exceeds the configured item limit.");
                 if (cost.ResourceBytes > limits.MaxResourceBytes - projectedResourceBytes)
-                    throw new InvalidDataException("Legacy word running-story projection exceeds the configured resource-byte limit.");
+                    throw new OfficeLimitExceededException("legacy-import", "MaxResourceBytes", limits.MaxResourceBytes, message: "Legacy word running-story projection exceeds the configured resource-byte limit.");
                 projectedCharacters += cost.Characters;
                 projectedItems += cost.Items;
                 projectedResourceBytes += cost.ResourceBytes;

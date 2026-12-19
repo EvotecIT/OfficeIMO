@@ -294,7 +294,7 @@ namespace OfficeIMO.Word {
                 FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             };
             if (stream.Length > options.MaxEncodedBytes) {
-                throw new InvalidDataException($"The {format} image exceeds the supported encoded byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxEncodedBytes", options.MaxEncodedBytes, message: $"The {format} image exceeds the supported encoded byte limit.");
             }
             stream.Position = 0;
             byte[] source = new byte[checked((int)stream.Length)];

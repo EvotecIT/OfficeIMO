@@ -20,7 +20,7 @@ public sealed partial class PdfProvenanceTests {
             return security.InfoObjectNumber;
         });
 
-        Assert.Throws<InvalidDataException>(() => PdfProvenance.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProvenance.Inspect(
             repeatedVariants,
             new OfficeProvenanceOptions { MaxContainerEntries = 128 }));
     }

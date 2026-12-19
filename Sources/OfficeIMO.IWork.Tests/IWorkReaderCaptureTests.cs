@@ -40,7 +40,7 @@ public sealed partial class IWorkBoundaryTests {
                 LoadOptions = new OfficeIMO.IWork.IWorkLoadOptions { MaxInputBytes = package.Length - 1 }
             };
             package.Position = 5;
-            Assert.Throws<IOException>(() => pathInput
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => pathInput
                 ? IWorkReaderAdapter.ReadDocument(path, readerOptions, bounded, default)
                 : IWorkReaderAdapter.ReadDocument(package, "bounded.pages", readerOptions, bounded, default));
             Assert.Equal(5, package.Position);

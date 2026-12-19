@@ -1421,7 +1421,7 @@ namespace OfficeIMO.Tests {
                 Session(http, new List<GoogleWorkspaceOperationReceipt>()),
                 new GoogleDriveClientOptions { MaxDownloadBytes = 4 });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 client.DownloadToFileAsync("file-1", path));
 
             Assert.False(File.Exists(path));

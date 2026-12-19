@@ -205,7 +205,8 @@ public sealed partial class PdfReadPage {
         GetInteractionTextSpans(int.MaxValue, int.MaxValue, default);
 
     internal IReadOnlyList<PdfTextSpan> GetInteractionTextSpans(int maximumSpans, int maximumCharacters,
-        CancellationToken cancellationToken, Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null) {
+        CancellationToken cancellationToken, Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null,
+        string spanLimitName = "InteractionTextSpans", string characterLimitName = "InteractionTextCharacters") {
         cancellationToken.ThrowIfCancellationRequested();
         _demandTextExtraction?.Invoke();
         (double Width, double Height) size = GetVisualPageSize();
@@ -214,16 +215,16 @@ public sealed partial class PdfReadPage {
         void ChargeSpan(int characters) {
             cancellationToken.ThrowIfCancellationRequested();
             if (++spanCount > maximumSpans)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumSpans, spanCount);
+                throw PdfReadLimit.Exceeded(spanLimitName, maximumSpans, spanCount);
             characterCount += characters;
             if (characterCount > maximumCharacters)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, maximumCharacters, characterCount);
+                throw PdfReadLimit.Exceeded(characterLimitName, maximumCharacters, characterCount);
         }
         var nativeBudget = new TextContentParser.TextOutputBudget(
             Math.Min(_limits.MaxActualTextCharacters, maximumCharacters),
             Math.Min(_limits.MaxDecodedTextCharacters, maximumCharacters),
-            maximumCharacters < _limits.MaxActualTextCharacters ? PdfReadLimitKind.OcrArtifacts : PdfReadLimitKind.ActualTextCharacters,
-            maximumCharacters < _limits.MaxDecodedTextCharacters ? PdfReadLimitKind.OcrArtifacts : PdfReadLimitKind.DecodedTextCharacters);
+            maximumCharacters < _limits.MaxActualTextCharacters ? characterLimitName : nameof(PdfReadLimits.MaxActualTextCharacters),
+            maximumCharacters < _limits.MaxDecodedTextCharacters ? characterLimitName : nameof(PdfReadLimits.MaxDecodedTextCharacters));
         return GetVisualTextSpans(
             size.Height,
             GetVisualPageTransform(),
@@ -722,7 +723,7 @@ public sealed partial class PdfReadPage {
     private void EnsureAnnotationBudget(PdfArray annotations) {
         if (annotations.Items.Count > _limits.MaxAnnotationsPerPage) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.AnnotationsPerPage,
+                nameof(_limits.MaxAnnotationsPerPage),
                 _limits.MaxAnnotationsPerPage,
                 annotations.Items.Count);
         }
@@ -877,23 +878,25 @@ public sealed partial class PdfReadPage {
     internal IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         int pageNumber,
         int maximumPlacements,
+        string placementLimitName,
         Action<long> consumeWork,
         Action cancellationCheck) =>
-        GetImagePlacementsBounded(pageNumber, maximumPlacements, consumeWork, cancellationCheck,
+        GetImagePlacementsBounded(pageNumber, maximumPlacements, placementLimitName, consumeWork, cancellationCheck,
             prepareOutputIntent: false, CancellationToken.None);
 
     internal IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         int pageNumber,
         int maximumPlacements,
+        string placementLimitName,
         Action<long> consumeWork,
         Action cancellationCheck,
         CancellationToken cancellationToken,
         bool prepareOutputIntent = true) =>
-        GetImagePlacementsBounded(pageNumber, maximumPlacements, consumeWork, cancellationCheck,
+        GetImagePlacementsBounded(pageNumber, maximumPlacements, placementLimitName, consumeWork, cancellationCheck,
             prepareOutputIntent, cancellationToken);
 
     private IReadOnlyList<PdfImagePlacement> GetImagePlacementsBounded(
-        int pageNumber, int maximumPlacements, Action<long> consumeWork, Action cancellationCheck,
+        int pageNumber, int maximumPlacements, string placementLimitName, Action<long> consumeWork, Action cancellationCheck,
         bool prepareOutputIntent, CancellationToken cancellationToken) {
 #pragma warning disable CA1512 // ThrowIfNegative is unavailable on netstandard2.0 and net472.
         ArgumentOutOfRangeException.ThrowIfNegative(maximumPlacements);
@@ -904,7 +907,7 @@ public sealed partial class PdfReadPage {
         return GetImagePlacements(
             pageNumber,
             includeHiddenOptionalContent: false,
-            maximumPlacements: maximumPlacements,
+            maximumPlacements: maximumPlacements, placementLimitName: placementLimitName,
             consumeWork: consumeWork,
             cancellationCheck: cancellationCheck,
             cancellationToken: cancellationToken);
@@ -928,7 +931,7 @@ public sealed partial class PdfReadPage {
     private IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         int pageNumber,
         bool includeHiddenOptionalContent,
-        int maximumPlacements = int.MaxValue,
+        int maximumPlacements = int.MaxValue, string placementLimitName = "ImagePlacements",
         Action<long>? consumeWork = null,
         Action? cancellationCheck = null,
         CancellationToken cancellationToken = default) {
@@ -971,7 +974,7 @@ public sealed partial class PdfReadPage {
                 pageContentBudget: pageContentBudget,
                 contentOrderPrefix: PdfContentOrderKey.Root,
                 invokedResourceNames: invokedResources,
-                maximumPlacements: maximumPlacements,
+                maximumPlacements: maximumPlacements, placementLimitName: placementLimitName,
                 consumeWork: consumeWork,
                 cancellationCheck: cancellationCheck);
         }
@@ -1177,9 +1180,9 @@ public sealed partial class PdfReadPage {
                     ? lastDecoder!(bytes, maximumCharacters)
                     : PdfWinAnsiEncoding.Decode(bytes, maximumCharacters);
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
-                exception.LimitName == nameof(PdfReadLimitKind.DecodedTextCharacters)
-                && textOutputBudget.DecodedTextLimitKind == PdfReadLimitKind.OcrArtifacts) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts,
+                exception.LimitName == nameof(PdfReadLimits.MaxDecodedTextCharacters)
+                && textOutputBudget.DecodedTextLimitName != nameof(PdfReadLimits.MaxDecodedTextCharacters)) {
+                throw PdfReadLimit.Exceeded(textOutputBudget.DecodedTextLimitName,
                     textOutputBudget.MaxDecodedTextCharacters,
                     (long)textOutputBudget.MaxDecodedTextCharacters + 1L);
             }
@@ -1513,7 +1516,7 @@ public sealed partial class PdfReadPage {
         int? inheritedMarkedContentStreamObjectNumber = null,
         bool inheritedArtifactContent = false,
         PdfPageInvokedResourceNames? invokedResourceNames = null,
-        int maximumPlacements = int.MaxValue,
+        int maximumPlacements = int.MaxValue, string placementLimitName = "ImagePlacements",
         Action<long>? consumeWork = null,
         Action? cancellationCheck = null) {
         cancellationCheck?.Invoke();
@@ -1714,7 +1717,7 @@ public sealed partial class PdfReadPage {
                     inheritedMarkedContentId: effectiveMarkedContentId,
                     inheritedMarkedContentStreamObjectNumber: effectiveMarkedContentStreamObjectNumber,
                     inheritedArtifactContent: effectiveArtifactContent,
-                    maximumPlacements: maximumPlacements,
+                    maximumPlacements: maximumPlacements, placementLimitName: placementLimitName,
                     consumeWork: consumeWork,
                     cancellationCheck: cancellationCheck);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
@@ -1730,7 +1733,7 @@ public sealed partial class PdfReadPage {
             consumeWork?.Invoke(1L);
             if (placements.Count >= maximumPlacements) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.UnderstandingArtifacts,
+                    placementLimitName,
                     maximumPlacements,
                     (long)placements.Count + 1L);
             }
@@ -1741,7 +1744,7 @@ public sealed partial class PdfReadPage {
     private void EnsureContentNestingBudget(int contentNestingDepth) {
         if (contentNestingDepth > _limits.MaxContentNestingDepth) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.ContentNestingDepth,
+                nameof(_limits.MaxContentNestingDepth),
                 _limits.MaxContentNestingDepth,
                 contentNestingDepth);
         }
@@ -3011,7 +3014,7 @@ public sealed partial class PdfReadPage {
             CancellationToken.ThrowIfCancellationRequested();
             _positionedTextCharacters += count;
             if (_positionedTextCharacters > _page._limits.MaxPositionedTextCharactersPerPage) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PositionedTextCharacters,
+                throw PdfReadLimit.Exceeded(nameof(_page._limits.MaxPositionedTextCharactersPerPage),
                     _page._limits.MaxPositionedTextCharactersPerPage, _positionedTextCharacters);
             }
         }
@@ -3020,7 +3023,7 @@ public sealed partial class PdfReadPage {
             CancellationToken.ThrowIfCancellationRequested();
             _positionedTextWorkCharacters += count;
             if (_positionedTextWorkCharacters > _page._limits.MaxPositionedTextWorkCharactersPerPage) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PositionedTextWorkCharacters,
+                throw PdfReadLimit.Exceeded(nameof(_page._limits.MaxPositionedTextWorkCharactersPerPage),
                     _page._limits.MaxPositionedTextWorkCharactersPerPage, _positionedTextWorkCharacters);
             }
         }
@@ -3029,7 +3032,7 @@ public sealed partial class PdfReadPage {
             CancellationToken.ThrowIfCancellationRequested();
             _positionedTextProjectionCharacters += count;
             if (_positionedTextProjectionCharacters > _page._limits.MaxPositionedTextProjectionCharactersPerPage) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PositionedTextProjectionCharacters,
+                throw PdfReadLimit.Exceeded(nameof(_page._limits.MaxPositionedTextProjectionCharactersPerPage),
                     _page._limits.MaxPositionedTextProjectionCharactersPerPage, _positionedTextProjectionCharacters);
             }
         }
@@ -3041,7 +3044,7 @@ public sealed partial class PdfReadPage {
             long work = 2L * faceCount * Math.Max(1, faceCount);
             _clippedTextFontCopyWork += work;
             if (_clippedTextFontCopyWork > _page._limits.MaxClippedTextFontCopyWorkPerPage) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ClippedTextFontCopyWork,
+                throw PdfReadLimit.Exceeded(nameof(_page._limits.MaxClippedTextFontCopyWorkPerPage),
                     _page._limits.MaxClippedTextFontCopyWorkPerPage, _clippedTextFontCopyWork);
             }
         }
@@ -3056,7 +3059,7 @@ public sealed partial class PdfReadPage {
             long remainingPageBytes = (long)_page._limits.MaxPageContentBytes - _decodedBytes;
             if (remainingPageBytes <= 0L) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.PageContentBytes,
+                    nameof(_page._limits.MaxPageContentBytes),
                     _page._limits.MaxPageContentBytes,
                     (long)_page._limits.MaxPageContentBytes + 1L);
             }
@@ -3066,10 +3069,10 @@ public sealed partial class PdfReadPage {
             try {
                 decoded = _page.DecodeIfNeeded(stream, streamDecodeLimit, CancellationToken);
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
-                exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
+                exception.LimitName == nameof(PdfReadLimits.MaxDecodedStreamBytes) &&
                 remainingPageBytes <= _page._maxDecodedStreamBytes) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.PageContentBytes,
+                    nameof(_page._limits.MaxPageContentBytes),
                     _page._limits.MaxPageContentBytes,
                     (long)_page._limits.MaxPageContentBytes + 1L);
             }
@@ -3085,7 +3088,7 @@ public sealed partial class PdfReadPage {
             long remainingPageBytes = (long)_page._limits.MaxPageContentBytes - _decodedBytes;
             if (remainingPageBytes <= 0L) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.PageContentBytes,
+                    nameof(_page._limits.MaxPageContentBytes),
                     _page._limits.MaxPageContentBytes,
                     (long)_page._limits.MaxPageContentBytes + 1L);
             }
@@ -3099,10 +3102,10 @@ public sealed partial class PdfReadPage {
                     streamDecodeLimit,
                     CancellationToken);
             } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
-                exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
+                exception.LimitName == nameof(PdfReadLimits.MaxDecodedStreamBytes) &&
                 remainingPageBytes <= _page._maxDecodedStreamBytes) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.PageContentBytes,
+                    nameof(_page._limits.MaxPageContentBytes),
                     _page._limits.MaxPageContentBytes,
                     (long)_page._limits.MaxPageContentBytes + 1L);
             }
@@ -3129,7 +3132,7 @@ public sealed partial class PdfReadPage {
             _decodedBytes += decodedBytes;
             if (_decodedBytes > _page._limits.MaxPageContentBytes) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.PageContentBytes,
+                    nameof(_page._limits.MaxPageContentBytes),
                     _page._limits.MaxPageContentBytes,
                     _decodedBytes);
             }

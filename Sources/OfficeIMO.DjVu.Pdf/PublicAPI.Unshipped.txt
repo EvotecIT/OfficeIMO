@@ -17,8 +17,8 @@ OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.OcrEngine.get -> OfficeIMO.Ocr.IOcrEngin
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.OcrEngine.set -> void
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.OcrOptions.get -> OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.OcrOptions.set -> void
-OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.PageNumbers.get -> System.Collections.Generic.IReadOnlyList<int>?
-OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.PageNumbers.set -> void
+OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.PageSelector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.PageSelector.set -> void
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.PdfOptions.set -> void
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions.RenderOptions.get -> OfficeIMO.DjVu.DjVuRenderOptions!
@@ -46,7 +46,7 @@ static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.MaxTotalImageBytes(this Off
 static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.OcrEngine(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, OfficeIMO.Ocr.IOcrEngine? value) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
 static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.OcrOptions(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions! value) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
 static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.OcrOptions(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, System.Action<OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions!>! configure) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
-static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.PageNumbers(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, System.Collections.Generic.IReadOnlyList<int>? value) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
+static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.PageSelector(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
 static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.PdfOptions(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
 static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.PdfOptions(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!
 static OfficeIMO.DjVu.Pdf.DjVuPdfExportOptionsFluent.Progress(this OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions! djVuPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions!

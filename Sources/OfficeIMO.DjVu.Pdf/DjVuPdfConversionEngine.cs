@@ -24,24 +24,28 @@ internal static class DjVuPdfConversionEngine {
         if (settings.OcrEngine != null) {
             int[] missing = pages.Where(p => p.GetText(token).Status == DjVuTextStatus.Absent || p.GetText(token).Status == DjVuTextStatus.Empty)
                 .Select(p => p.Number).ToArray();
-            var readerOptions = ReaderOptions.CreateSafeIngestion();
-            readerOptions.ResourceLimits!.MaxAssets = pages.Length;
-            readerOptions.ResourceLimits.MaxAssetBytes = settings.MaxTotalImageBytes;
-            var input = document.ReadDocument(formatOptions: new ReaderDjVuOptions {
-                PageNumbers = missing, ImageMode = ReaderDjVuImageMode.MissingTextPages, RenderOptions = settings.RenderOptions,
-                LoadOptions = document.ReadOptions, MaxPageImages = pages.Length, MaxPageImageBytes = settings.MaxImageBytesPerPage,
-                MaxTotalPageImageBytes = settings.MaxTotalImageBytes
-            }, options: readerOptions, cancellationToken: token);
-            ocr = await input.ApplyOcrAsync(settings.OcrEngine, settings.OcrOptions, token).ConfigureAwait(false);
+            if (missing.Length > 0) ocr = await RecognizeAsync(document, settings, missing, pages.Length, token).ConfigureAwait(false);
         }
         return Build(document, settings, pdfOptions, pages, ocr, token);
     }
 
+    private static async Task<OfficeDocumentOcrExecutionResult> RecognizeAsync(DjVuDocument document, DjVuPdfExportOptions settings, int[] missing,
+        int pageCount, CancellationToken token) {
+        var readerOptions = ReaderOptions.CreateSafeIngestion();
+        readerOptions.ResourceLimits!.MaxAssets = pageCount;
+        readerOptions.ResourceLimits.MaxAssetBytes = settings.MaxTotalImageBytes;
+        var input = document.ReadDocument(formatOptions: new ReaderDjVuOptions {
+            PageSelector = OfficePageSelector.From(missing), ImageMode = ReaderDjVuImageMode.MissingTextPages, RenderOptions = settings.RenderOptions,
+            LoadOptions = document.ReadOptions, MaxPageImages = pageCount, MaxPageImageBytes = settings.MaxImageBytesPerPage,
+            MaxTotalPageImageBytes = settings.MaxTotalImageBytes
+        }, options: readerOptions, cancellationToken: token);
+        return await input.ApplyOcrAsync(settings.OcrEngine!, settings.OcrOptions, token).ConfigureAwait(false);
+    }
+
     // Each selected page becomes one PDF page, so the generated page limit bounds the selection before any page is rendered.
     private static DjVuPage[] Select(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions, CancellationToken token) {
-        var pages = DjVuPageSelection.Select(document, settings.PageNumbers, pdfOptions.MaxGeneratedPages ?? int.MaxValue, token);
-        if (pages.Length == 0) throw new ArgumentException("PDF conversion requires at least one selected page.", nameof(settings.PageNumbers));
-        return pages;
+        return DjVuPageSelection.Select(document, settings.PageSelector?.Resolve(document.Pages.Count), pdfOptions.MaxGeneratedPages ?? int.MaxValue,
+            nameof(pdfOptions.MaxGeneratedPages), token);
     }
 
     private static PdfDocumentConversionResult Build(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions,

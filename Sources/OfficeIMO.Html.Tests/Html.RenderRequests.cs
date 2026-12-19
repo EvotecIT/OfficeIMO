@@ -383,7 +383,7 @@ public sealed class HtmlRenderRequestTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(TallHtml);
         HtmlRenderRequest snapshot = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, options: projectionOptions);
-        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Render(source, snapshot));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlRenderEngine.Render(source, snapshot));
 
         var surfaceOptions = new HtmlRenderOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(3D)),
@@ -394,7 +394,7 @@ public sealed class HtmlRenderRequestTests {
         HtmlRenderRequest stitched = HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(surfaceOptions))
             .WithPageSet(HtmlRenderPageSet.Stitched());
-        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Render(source, stitched));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlRenderEngine.Render(source, stitched));
     }
 
     [Fact]

@@ -101,19 +101,19 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
 
     /// <summary>Emphasizes the first table column; explicit false removes the emphasis.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowFirstColumn { get; set; }
+    public SwitchParameter FirstColumn { get; set; }
 
     /// <summary>Emphasizes the last table column; explicit false removes the emphasis.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowLastColumn { get; set; }
+    public SwitchParameter LastColumn { get; set; }
 
     /// <summary>Disables alternating row bands. An explicit false value enables them.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter NoRowStripes { get; set; }
+    public SwitchParameter NoBandedRows { get; set; }
 
     /// <summary>Enables alternating column bands; explicit false clears them.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowColumnStripes { get; set; }
+    public SwitchParameter BandedColumns { get; set; }
 
     /// <summary>Omits table filter buttons.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -151,10 +151,10 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
             }
         }, style: Style, autoFilter: !NoAutoFilter, freezeHeaderRow: !NoFreeze, visuals: options => {
             options.AutoFormatDynamicCollections = !NoAutoFormatDynamicCollections;
-            options.ShowFirstColumn = ShowFirstColumn;
-            options.ShowLastColumn = ShowLastColumn;
-            options.ShowRowStripes = !NoRowStripes;
-            options.ShowColumnStripes = ShowColumnStripes;
+            options.FirstColumn = FirstColumn;
+            options.LastColumn = LastColumn;
+            options.BandedRows = !NoBandedRows;
+            options.BandedColumns = BandedColumns;
         });
         if (Name != null) created = created.Rename(Name);
         context.LastReportTable = created;

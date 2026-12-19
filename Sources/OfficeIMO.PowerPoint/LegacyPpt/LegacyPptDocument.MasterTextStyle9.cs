@@ -50,7 +50,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     result.Add(item.Key, item.Value);
                 }
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentOutOfRangeException) {
                 AddDiagnostic("ppt-text-master-style9-truncated",
                     OfficeDiagnosticSeverity.Warning,

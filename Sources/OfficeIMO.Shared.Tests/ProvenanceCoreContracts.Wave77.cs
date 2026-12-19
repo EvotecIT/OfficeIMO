@@ -11,7 +11,7 @@ public sealed partial class ProvenanceCoreContracts {
             ("first.xml", new byte[40]),
             ("second.xml", new byte[40]));
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceZip.RemoveEntries(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceZip.RemoveEntries(
             package,
             _ => false,
             maximumExpandedBytes: 1024,

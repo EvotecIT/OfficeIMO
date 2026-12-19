@@ -98,7 +98,7 @@ public sealed partial class EpubPublication {
             foreach (EpubReference reference in ContentResourceReferences(xml, path, token)) {
                 if (reference.Kind == EpubReferenceKind.External) continue;
                 try { ValidateTarget(reference, path, entries, anchors); }
-                catch (InvalidDataException error) { KindleFinding(links, "BROKEN_LINK", error.Message, path); }
+                catch (Exception error) when (error is InvalidDataException or OfficeLimitExceededException) { KindleFinding(links, "BROKEN_LINK", error.Message, path); }
                 if (!string.IsNullOrEmpty(reference.Fragment) && reference.ContainerPath is { } target &&
                     entries.ContainsKey(target) && !anchors.ContainsKey(target)) linksIncomplete = true;
             }

@@ -157,7 +157,8 @@ public sealed partial class PdfReadPage {
         var drawing = new OfficeDrawing(size.Width, size.Height);
         var textOutputBudget = CreateTextOutputBudget();
         var pageContentBudget = new PageContentBudget(this, configureDrawing, cancellationToken) {
-            FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels, SkipsFormsBeyondStack = true
+            FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
+            FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true
         };
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         var invocationTextClippingBudget = new PdfTextClippingBudget(_limits);
@@ -2501,8 +2502,7 @@ public sealed partial class PdfReadPage {
             return result;
         }
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
 
         foreach (KeyValuePair<string, PdfObject> entry in colorSpaces.Items) {
@@ -2530,8 +2530,7 @@ public sealed partial class PdfReadPage {
             return result;
         }
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
 
         foreach (KeyValuePair<string, PdfObject> entry in colorSpaces.Items) {
@@ -2704,8 +2703,7 @@ public sealed partial class PdfReadPage {
             !resources.Items.TryGetValue("ColorSpace", out PdfObject? colorSpacesObject) ||
             ResolveDictionary(colorSpacesObject) is not PdfDictionary colorSpaces) return result;
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
         foreach (KeyValuePair<string, PdfObject> entry in colorSpaces.Items) {
             PdfObject? resolved = ResolveObject(entry.Value);
@@ -3224,7 +3222,7 @@ public sealed partial class PdfReadPage {
 
         if (stateDictionary.Items.Count > _limits.MaxFormFieldAppearanceStates) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.FormAppearanceStates,
+                nameof(_limits.MaxFormFieldAppearanceStates),
                 _limits.MaxFormFieldAppearanceStates,
                 stateDictionary.Items.Count);
         }

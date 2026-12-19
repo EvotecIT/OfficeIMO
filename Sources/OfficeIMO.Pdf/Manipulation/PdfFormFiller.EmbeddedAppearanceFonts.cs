@@ -212,7 +212,7 @@ internal static partial class PdfFormFiller {
             hex = fontProgram.EncodeTextAsGlyphHex(text);
             return true;
         } catch (Exception exception) when (
-            exception is ArgumentException ||
+            exception is OfficeLimitExceededException or ArgumentException ||
             exception is InvalidOperationException ||
             exception is NotSupportedException) {
             hex = string.Empty;

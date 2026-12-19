@@ -8,7 +8,7 @@ internal static class PdfAssetExtractor {
         PdfAssetExtractionOptions options, CancellationToken token) {
         document.DemandContentExtraction("PDF asset");
         if (document.Pages.Count > options.MaxPages) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, options.MaxPages, document.Pages.Count);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxPages), options.MaxPages, document.Pages.Count);
         }
 
         var output = new PdfAssetOutput(create, options.MaxOutputBytes, token);
@@ -22,7 +22,7 @@ internal static class PdfAssetExtractor {
             PdfReadPage page = document.Pages[index];
             int pageNumber = index + 1;
             int remainingPlacements = PdfAssetReport.Table.MaxRows - report.Placements.Rows.Count;
-            var placements = page.GetImagePlacements(pageNumber, remainingPlacements, work.Consume,
+            var placements = page.GetImagePlacements(pageNumber, remainingPlacements, PdfAssetReport.Table.RowLimitName, work.Consume,
                 token.ThrowIfCancellationRequested, token);
             AddBoxes(pageNumber, page.GetGeometry(), report);
             IReadOnlyList<PdfDictionary> pageResources = inventory.InspectPage(page, pageNumber, placements);
@@ -50,7 +50,7 @@ internal static class PdfAssetExtractor {
 
     internal static void ExtractStandaloneFonts(PdfReadDocument document, PdfAssetOutput output, CancellationToken token) {
         document.DemandContentExtraction("font resource");
-        var work = new PdfAssetInspectionBudget(new PdfAssetExtractionOptions().MaxInspectionWork, token);
+        var work = new PdfAssetInspectionBudget(new PdfAssetExtractionOptions().MaxInspectionWork, token, "FontInspectionWork");
         var inventory = new PdfAssetResourceInventory(document, null, null, work);
         IReadOnlyList<IReadOnlyList<PdfDictionary>> resourceSets = document.Pages
             .Select((page, index) => inventory.InspectPage(page, index + 1)).ToArray();

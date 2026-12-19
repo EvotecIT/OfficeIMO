@@ -160,12 +160,9 @@ internal static partial class HtmlReaderAdapter {
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html &&
             exception.Code == HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded
             && options.HtmlToMarkdownOptions?.MaxInputCharacters.HasValue == true) {
-            // Preserve the established Reader/Markdown public exception contract while enforcing
-            // the same limit earlier in the shared parser.
-            throw new ArgumentOutOfRangeException(
-                nameof(html),
-                exception.Actual,
-                "Input exceeds MaxInputCharacters (" + exception.Limit + ").");
+            // The shared parser enforces the Markdown limit earlier; the failure keeps the name of the Markdown option.
+            throw new OfficeLimitExceededException("markdown", "MaxInputCharacters", exception.Limit, exception.Actual,
+                "Input exceeds MaxInputCharacters (" + exception.Limit + ").", exception);
         }
     }
 

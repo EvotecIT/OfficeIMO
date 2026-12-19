@@ -138,7 +138,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
     {
         using var stream = new MemoryStream();
         using ExcelDocument document = ExcelDocument.Create(stream);
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
         {
             var sheet1 = document.AddSheet("Data");
             int nextRow2 = 1;
@@ -169,7 +169,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
             }
         }
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
         {
             var sheet5 = document.AddSheet("Data");
             int nextRow6 = 1;
@@ -198,7 +198,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
             projection.MaxColumns = 1;
         else
             projection.MaxCells = 1;
-        Assert.Throws<InvalidDataException>(() => sheet.AddTable(Array.Empty<WideSimpleRow>(), new ExcelTableOptions { Projection = projection }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.AddTable(Array.Empty<WideSimpleRow>(), new ExcelTableOptions { Projection = projection }));
         Assert.Empty(document.Inspect().Worksheets.Single().Cells);
     }
 
@@ -207,7 +207,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
     {
         using var stream = new MemoryStream();
         using ExcelDocument document = ExcelDocument.Create(stream);
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(sheet => sheet.AddTable(InfiniteRows(), configure: options => options.MaxRows = 3)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(sheet => sheet.AddTable(InfiniteRows(), configure: options => options.MaxRows = 3)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
         Assert.Contains("3-row", exception.Message, StringComparison.Ordinal);
     }
 
@@ -229,7 +229,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
                 }
             }
         };
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
         {
             var sheet13 = document.AddSheet("Data");
             int nextRow14 = 1;
@@ -257,7 +257,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
                 Values = InfiniteValues()
             }
         };
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
         {
             var sheet17 = document.AddSheet("Data");
             int nextRow18 = 1;
@@ -279,7 +279,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
     {
         using ExcelDocument document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => sheet.AddTable(new[] { new WideSimpleRow() }, new ExcelTableOptions { Projection = new ObjectFlattenerOptions { MaxColumns = 1 } }));
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.AddTable(new[] { new WideSimpleRow() }, new ExcelTableOptions { Projection = new ObjectFlattenerOptions { MaxColumns = 1 } }));
         Assert.Contains("1-column", exception.Message, StringComparison.Ordinal);
     }
 
@@ -301,7 +301,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
                 }
             }
         };
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
         {
             var sheet21 = document.AddSheet("Data");
             int nextRow22 = 1;
@@ -322,7 +322,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         var flattener = new ObjectFlattener();
         var options = new ObjectFlattenerOptions { MaxCollectionItems = 2 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             flattener.Flatten(new NestedEnumerableRow { Values = InfiniteValues() }, options));
 
         Assert.Contains("2-item", exception.Message, StringComparison.Ordinal);

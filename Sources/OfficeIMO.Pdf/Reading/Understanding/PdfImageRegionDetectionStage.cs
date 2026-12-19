@@ -27,7 +27,7 @@ internal sealed class PdfImageRegionDetectionStage : IPdfImageRegionDetectionSta
                 if (!TryScoreCaption(context, semantic.Region, placement, out double score, out double gap, out double alignment)) continue;
                 if (candidates.Count >= context.MaxImageCaptionCandidatesPerPage) {
                     throw PdfReadLimit.Exceeded(
-                        PdfReadLimitKind.UnderstandingArtifacts,
+                        nameof(context.MaxImageCaptionCandidatesPerPage),
                         context.MaxImageCaptionCandidatesPerPage,
                         candidates.Count + 1L);
                 }

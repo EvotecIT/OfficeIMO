@@ -32,7 +32,7 @@ public sealed class BrowserDocumentWorkflowTests {
         });
         Assert.False(unchanged.WasChanged); Assert.Equal(input, unchanged.ToBytes());
         Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Inspect(input, "renamed.jpg"));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Inspect(input, "large.png", new OfficeProvenanceOptions { MaxAssetBytes = 1, MaxManifestBytes = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceBufferWorkflow.Inspect(input, "large.png", new OfficeProvenanceOptions { MaxAssetBytes = 1, MaxManifestBytes = 1 }));
     }
 
     private static byte[] ImageData(byte[] png) {

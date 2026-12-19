@@ -134,7 +134,7 @@ public partial class WordDocument {
                 throw new InvalidDataException("VBA recovery does not support media data-part reference relationships.");
             long length = part.Package.OwnedPackage.TryGetBinaryLength(part.PartName, out long known) ? known : ReadVbaPart(part, Math.Max(1L, remaining)).LongLength;
             remaining -= length;
-            if (remaining < 0) throw new InvalidDataException("The VBA recovery subgraph exceeds the configured recovery byte limit.");
+            if (remaining < 0) throw new OfficeLimitExceededException("vba", "MaxRecoveryBytes", null, message: "The VBA recovery subgraph exceeds the configured recovery byte limit.");
         }
     }
 

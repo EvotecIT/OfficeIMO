@@ -91,7 +91,7 @@ public sealed class DrawingRemoteImageTests {
             payload);
         var options = new OfficeRemoteLoadOptions { MaxResponseBytes = 16, AllowPrivateNetworkAddresses = true };
 
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeRemoteImageLoader.LoadAsync(server.Url("large.png"), options));
         await server.Completion;
     }

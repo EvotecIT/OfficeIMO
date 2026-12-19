@@ -69,8 +69,10 @@ internal static class PublisherStoryHyphenation {
         // Native image-only publications use an empty catalog chunk with both
         // the zero count and entry array omitted.
         if (!count.HasValue && !array.HasValue) return null;
-        if (!count.HasValue || count.Value.Type is not (0x18 or 0x20) || count.Value.Value > context.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher story catalog count is invalid or exceeds the item limit.");
+        if (!count.HasValue || count.Value.Type is not (0x18 or 0x20))
+            throw new InvalidDataException("Publisher story catalog count is invalid.");
+        if (count.Value.Value > context.Options.Limits.MaxItems)
+            throw PublisherParseContext.Limit("MaxItems", context.Options.Limits.MaxItems, "Publisher story catalog count exceeds the item limit.");
         if (!array.HasValue && count.Value.Value == 0) return null;
         if (!array.HasValue || array.Value.Type != 0xA0) throw new InvalidDataException("Invalid Publisher story catalog array.");
         var entries = blocks.Children(array.Value);

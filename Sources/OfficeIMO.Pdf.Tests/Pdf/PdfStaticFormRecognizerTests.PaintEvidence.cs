@@ -163,7 +163,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
             "/Resources << /ExtGState << /GS1 << /BM /Multiply >> /GS2 << /BM /Normal >> >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 10 }));
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
+        Assert.Equal(nameof(PdfStaticFormRecognitionOptions.MaxCandidateScanWork), error.LimitName);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(
                 new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 100 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
+        Assert.Equal(nameof(PdfStaticFormRecognitionOptions.MaxCandidateScanWork), error.LimitName);
     }
 
     [Theory]
@@ -353,7 +353,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(
                 new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 100 }, label));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), error.LimitName);
+        Assert.Equal(nameof(PdfStaticFormRecognitionOptions.MaxCandidateScanWork), error.LimitName);
     }
 
     [Fact]

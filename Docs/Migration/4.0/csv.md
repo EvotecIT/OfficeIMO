@@ -166,6 +166,7 @@ The static `CsvDocument` writers are internal. Write a data reader or table with
 | --- | --- |
 | `CsvDocument.WriteDataReaderParallel(reader, path, options, parallel)` | `using var writer = CsvDocument.CreateWriter(path, new CsvWriterOptions { ParallelProcessing = parallel });
 writer.WriteDataReader(reader);` |
+| `CsvRowWriter.CreateStream(stream, options)` | `CsvDocument.CreateWriter(stream, new CsvWriterOptions())` |
 
 ## `CsvDocument.Validate` returns the errors
 

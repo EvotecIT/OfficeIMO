@@ -227,9 +227,9 @@ public class ExcelCsvExtensionsTests {
         using var document = ExcelDocument.Create(stream);
         ExcelSheet existing = document.AddSheet("Existing");
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             document.ImportCsv(Utf8Csv("Name\r\nAlpha"), options));
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             existing.ImportCsv(Utf8Csv("Name\r\nAlpha"), options));
 
         Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == "Rejected");

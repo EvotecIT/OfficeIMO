@@ -55,7 +55,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
                 $live | ConvertTo-OfficeDocumentImage -Page '3,1,3' -Format Svg -Options $options -ErrorAction Stop
-                $live | Export-OfficeDocumentImage -Page 2 -OutputPath $outputPath -ErrorAction Stop
+                $live | Export-OfficeDocumentImage -Page 2 -OutputPath $outputPath -PassThru -ErrorAction Stop
                 $readOnly | ConvertTo-OfficeDocumentImage -Page 2 -Format Svg -ErrorAction Stop
                 [pscustomobject]@{ FullName = $source } | ConvertTo-OfficeDocumentImage -Page 2 -Format Svg -Password synthetic-image-password -ErrorAction Stop
                 """);
@@ -95,7 +95,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
                 $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageExportOptions -ShowGridlines:$false -AllowLoss) -ErrorAction Stop
-                $book | Export-OfficeDocumentImage -Sheet Dashboard -Chart Revenue -OutputPath $outputPath -Dpi 144 -ErrorAction Stop
+                $book | Export-OfficeDocumentImage -Sheet Dashboard -Chart Revenue -OutputPath $outputPath -PassThru -Dpi 144 -ErrorAction Stop
                 # A sheet selector in the options limits the chart search like -Sheet; Other has no Revenue chart.
                 $selected = New-OfficeExcelImageExportOptions -AllowLoss
                 $selected.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('Dashboard')

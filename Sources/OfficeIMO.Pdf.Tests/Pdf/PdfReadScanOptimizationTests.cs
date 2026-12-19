@@ -54,11 +54,11 @@ public sealed class PdfReadScanOptimizationTests {
         Assert.Empty(page.GetImagePlacements()); // Prime the content summary.
         long consumed = 0;
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            page.GetImagePlacements(1, 1, units => {
+            page.GetImagePlacements(1, 1, nameof(PdfUnderstandingPipelineOptions.MaxImageRegionsPerPage), units => {
                 consumed += units;
-                if (consumed > 1) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingWork, 1, consumed);
+                if (consumed > 1) throw PdfReadLimit.Exceeded(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), 1, consumed);
             }, static () => { }));
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), error.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), error.LimitName);
         Assert.True(error.Actual > error.Limit);
     }
 
@@ -69,7 +69,7 @@ public sealed class PdfReadScanOptimizationTests {
         using var cancellation = new CancellationTokenSource();
         long consumed = 0;
         Assert.Throws<OperationCanceledException>(() =>
-            page.GetImagePlacements(1, 1, units => {
+            page.GetImagePlacements(1, 1, nameof(PdfUnderstandingPipelineOptions.MaxImageRegionsPerPage), units => {
                 consumed += units;
                 cancellation.Cancel();
             }, cancellation.Token.ThrowIfCancellationRequested));

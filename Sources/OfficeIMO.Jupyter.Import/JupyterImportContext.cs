@@ -14,6 +14,17 @@ internal sealed class JupyterImportContext(JupyterImportOptions options, string 
     internal JupyterDocument Document { get; } = JupyterDocument.Create();
     internal JupyterImportOptions Options => options;
     internal JupyterLoadOptions Limits => options.Limits;
+
+    /// <summary>Reports a YAML limit under the notebook option it was set from. A fixed YAML ceiling stays invalid data.</summary>
+    internal Exception YamlLimit(OfficeLimitExceededException exception, string message) {
+        string? name = exception.LimitName switch {
+            "MaxInputBytes" => nameof(Limits.MaxInputBytes),
+            "MaxDepth" when Limits.MaxJsonDepth <= 512 => nameof(Limits.MaxJsonDepth),
+            _ => null
+        };
+        return name == null ? new InvalidDataException(message, exception)
+            : new OfficeLimitExceededException(OfficeLimitOwners.Jupyter, name, exception.Limit, exception.Actual, message, exception);
+    }
     internal CancellationToken CancellationToken => token;
 
     internal JupyterCell AddCell(JupyterCellKind kind, string source, string? language = null, string? sourceId = null) {

@@ -56,6 +56,8 @@ internal static class LegacyWordReaderAdapter {
             throw;
         } catch (InvalidDataException) {
             return false;
+        } catch (OfficeLimitExceededException exception) when (NativeReaderAdmission.IsLegacyContentLimit(exception)) {
+            return false;
         } catch (OfficeLimitExceededException exception) {
             throw NativeReaderAdmission.TranslateLimit(exception);
         } catch (IOException) {

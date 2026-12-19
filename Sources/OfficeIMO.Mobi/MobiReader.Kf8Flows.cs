@@ -198,7 +198,7 @@ internal static partial class MobiReader {
                     return;
                 }
                 _fonts.Add(index, book.AddResource(id, "EPUB/" + id + (mediaType == "font/ttf" ? ".ttf" : ".otf"), mediaType, bytes));
-            } catch (Exception error) when (error is InvalidDataException or NotSupportedException or OfficeDecompressionSizeLimitException) {
+            } catch (Exception error) when (error is OfficeLimitExceededException or InvalidDataException or NotSupportedException or OfficeDecompressionSizeLimitException) {
                 Warn("MOBI_FONT_OMITTED", "The Kindle FONT record could not be decoded. " + error.Message, id);
             }
         }

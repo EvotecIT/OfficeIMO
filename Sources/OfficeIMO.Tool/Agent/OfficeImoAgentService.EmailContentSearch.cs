@@ -33,7 +33,7 @@ internal sealed partial class OfficeImoAgentService {
         var safety = new AgentContentSafetySummary();
         try {
             report = session.SearchContent(new EmailStoreContentQuery(new[] { query }, fields: selectedFields,
-                metadataFilter: new EmailStoreQuery(folderId: folderId, includeDescendants: includeDescendants,
+                metadataFilter: new EmailStoreQuery(folderId: FolderScope(folderId), includeDescendants: includeDescendants,
                     subjectContains: subject, senderContains: sender, since: since, before: before,
                     hasAttachments: hasAttachments, isRead: isRead),
                 maxItemsScanned: maxItemsScanned, maxResults: take,
@@ -44,10 +44,10 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException(exception.Message);
         }
         var hits = report.Results.Select(match => new AgentSearchHit {
-            Id = AgentOpaqueId.Encode("mail", match.Reference.Id),
+            Id = AgentOpaqueId.Encode("mail", match.Reference.Id.Value),
             Title = AgentJson.Limit(match.Summary.Subject, 192), Snippet = AgentJson.Limit(match.Snippet, 320),
             Sender = AgentJson.Limit(match.Summary.From?.ToString() ?? match.Summary.Sender?.ToString(), 192),
-            Timestamp = match.Summary.ReceivedAt ?? match.Summary.SentAt, FolderId = match.Reference.FolderId,
+            Timestamp = match.Summary.ReceivedAt ?? match.Summary.SentAt, FolderId = match.Reference.FolderId.Value,
             MatchedFields = match.MatchedFields.ToString()
         }).ToList();
         var diagnostics = session.Diagnostics.Concat(report.Diagnostics).Take(5).Select(value => new AgentDiagnosticSummary {

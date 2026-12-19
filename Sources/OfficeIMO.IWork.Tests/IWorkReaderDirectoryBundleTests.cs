@@ -78,7 +78,7 @@ public sealed class IWorkReaderDirectoryBundleTests {
             ReadPath = (_, _, _) => { calls++; return Array.Empty<ReaderChunk>(); }
         }).Build();
         var options = new ReaderOptions { DetectionMode = preferContent ? ReaderDetectionMode.PreferContent : ReaderDetectionMode.ContentWhenUnknown };
-        Assert.Throws<IOException>(() => reader.ReadDocument(path, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(path, options));
         ReaderIngestResult folder = reader.ReadFolderDetailed(bundle.Root,
             new ReaderFolderOptions { MaxTotalBytes = 100 }, options);
         Assert.Equal(0, folder.FilesParsed);

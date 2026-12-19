@@ -75,7 +75,8 @@ namespace OfficeIMO.Access {
             int next = I32(first, 4); HashSet<int> visited = new HashSet<int> { pageNumber };
             for (int depth = 1; copied < length; depth++) {
                 cancellation.ThrowIfCancellationRequested();
-                if (next == 0 || depth >= MaxChainLength || !visited.Add(next)) throw new InvalidDataException("Native Access table-definition chain is truncated, cyclic or exceeds its limit.");
+                if (next == 0 || !visited.Add(next)) throw new InvalidDataException("Native Access table-definition chain is truncated or cyclic.");
+                if (depth >= MaxChainLength) throw ChainLimit("table-definition chain");
                 OfficeByteView page = Page(next, 2); int count = Math.Min(Layout.PageSize - 8, length - copied);
                 for (int i = 0; i < count; i++) bytes[copied + i] = page[i + 8];
                 copied += count; next = I32(page, 4);

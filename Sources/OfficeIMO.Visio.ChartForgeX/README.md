@@ -35,7 +35,7 @@ OfficeIMO.Visio has no public picture-insertion API yet, so non-semantic familie
 using ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio.ChartForgeX;
 
-VisualArtifact artifact = topology.Prepare().ToArtifact("service-topology");
+VisualArtifact artifact = topology.Prepare().ToArtifact();
 OfficeVisioVisualConversionResult visio = artifact.ToVisio(
     new OfficeVisioVisualOptions { PageName = "Service topology" });
 

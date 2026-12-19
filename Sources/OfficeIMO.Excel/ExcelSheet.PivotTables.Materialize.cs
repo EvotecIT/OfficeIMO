@@ -13,7 +13,8 @@ namespace OfficeIMO.Excel {
         /// <param name="referenceDate">Local calendar date used for relative date filters. Defaults to today's date, captured once for all shared-cache views.</param>
         /// <param name="cancellationToken">Cancels preparation or rolls back an interrupted write.</param>
         /// <exception cref="NotSupportedException">A cache view uses an unqualified grouping, filter, calculated field, measure layout, or incompatible cache representation.</exception>
-        /// <exception cref="InvalidOperationException">A budget or destination collision prevents generation.</exception>
+        /// <exception cref="InvalidOperationException">A destination collision prevents generation.</exception>
+        /// <exception cref="OfficeIMO.OfficeLimitExceededException">A budget is too small for the pivot table.</exception>
         public ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options = null,
             DateTime? referenceDate = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(pivotTableName);
@@ -35,12 +36,13 @@ namespace OfficeIMO.Excel {
                     .ThenBy(view => view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
                 var source = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.CacheSource?.WorksheetSource;
+                int limit = Math.Min(MaximumPivotMaterializationCells, effective.MaxAffectedCells);
                 if (views.Length > 1 && ExcelA1.TryParseRange(source?.Reference ?? "",
                         out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
                     && (long)views.Length * (lastRow - firstRow) * (lastColumn - firstColumn + 1)
-                        > Math.Min(1_000_000, effective.MaxAffectedCells))
-                    throw new InvalidOperationException("The combined pivot source work exceeds the materialization budget.");
-                int remainingInputVisits = Math.Min(1_000_000, effective.MaxAffectedCells);
+                        > limit)
+                    throw PivotMaterializationLimit(limit, "The combined pivot source work exceeds the materialization budget.");
+                int remainingInputVisits = limit;
                 int remainingOutputCells = remainingInputVisits;
                 int[] dateFilterFields = views.SelectMany(view =>
                         view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.PivotFilters?.Elements<PivotXml.PivotFilter>()
@@ -110,11 +112,18 @@ namespace OfficeIMO.Excel {
             internal long SourceCellVisits, MeasureInputVisits;
         }
 
+        /// <summary>Ceiling that applies whatever <see cref="ExcelMutationPlanOptions.MaxAffectedCells"/> allows.</summary>
+        private const int MaximumPivotMaterializationCells = 1_000_000;
+
+        private static Exception PivotMaterializationLimit(int limit, string message) => limit < MaximumPivotMaterializationCells
+            ? new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ExcelMutationPlanOptions.MaxAffectedCells), limit, message: message)
+            : new InvalidOperationException(message);
+
         private static int ValidateCoordinatedPivotPlans(
             (ExcelSheet Sheet, PivotMaterializationPlan Plan)[] plans, ExcelMutationPlanOptions options) {
             if (plans.Length == 0) throw new InvalidOperationException("The pivot cache has no views.");
             PivotMaterializationPlan first = plans[0].Plan;
-            int limit = Math.Min(1_000_000, options.MaxAffectedCells);
+            int limit = Math.Min(MaximumPivotMaterializationCells, options.MaxAffectedCells);
             long totalCells = 0, sourceCellVisits = 0, measureInputVisits = 0;
             foreach (var item in plans) {
                 PivotMaterializationPlan current = item.Plan;
@@ -125,9 +134,9 @@ namespace OfficeIMO.Excel {
                 totalCells += (long)(current.AffectedBottom - current.Top + 1) * (current.AffectedRight - current.Left + 1);
                 sourceCellVisits += current.SourceCellVisits;
                 measureInputVisits += current.MeasureInputVisits;
-                if (totalCells > limit) throw new InvalidOperationException("The combined pivot output exceeds the materialization budget.");
+                if (totalCells > limit) throw PivotMaterializationLimit(limit, "The combined pivot output exceeds the materialization budget.");
                 if (sourceCellVisits > limit || measureInputVisits > limit)
-                    throw new InvalidOperationException("The combined pivot source work exceeds the materialization budget.");
+                    throw PivotMaterializationLimit(limit, "The combined pivot source work exceeds the materialization budget.");
             }
             for (int left = 0; left < plans.Length; left++) {
                 for (int right = left + 1; right < plans.Length; right++) {
@@ -197,9 +206,11 @@ namespace OfficeIMO.Excel {
             sourceSheet.MaterializePendingDirectCellValues();
             sourceSheet._pivotStylesCache = null;
             int fieldCount = c2 - c1 + 1;
-            int limit = Math.Min(1_000_000, options.MaxAffectedCells);
-            if (r2 <= r1 || fieldCount > 256 || (long)(r2 - r1) * fieldCount > limit)
-                throw new InvalidOperationException("The pivot source exceeds the materialization budget or has no data records.");
+            int limit = Math.Min(MaximumPivotMaterializationCells, options.MaxAffectedCells);
+            if (r2 <= r1 || fieldCount > 256)
+                throw new InvalidOperationException("The pivot source has no data records or more than 256 fields.");
+            if ((long)(r2 - r1) * fieldCount > limit)
+                throw PivotMaterializationLimit(limit, "The pivot source exceeds the materialization budget.");
             var fields = cache.CacheFields?.Elements<PivotXml.CacheField>().Take(257).ToArray() ?? Array.Empty<PivotXml.CacheField>();
             var pivotFields = definition.PivotFields?.Elements<PivotXml.PivotField>().Take(257).ToArray() ?? Array.Empty<PivotXml.PivotField>();
             var measures = definition.DataFields?.Elements<PivotXml.DataField>().Take(257).ToArray() ?? Array.Empty<PivotXml.DataField>();
@@ -261,7 +272,7 @@ namespace OfficeIMO.Excel {
             long visits = (long)(r2 - r1) * measures.Length * MaterializedInputLevels(rowAxis, pivotFields)
                 * MaterializedInputLevels(columnAxis, pivotFields);
             if (visits > remainingInputVisits)
-                throw new InvalidOperationException("The combined pivot measure input visits, including intermediate subtotals, exceed the materialization budget.");
+                throw PivotMaterializationLimit(limit, "The combined pivot measure input visits, including intermediate subtotals, exceed the materialization budget.");
             if (_excelDocument.GetWorkbookSlicerCaches().Concat(_excelDocument.GetWorkbookTimelineCaches())
                 .Any(c => string.IsNullOrEmpty(c.PivotTableName) || string.Equals(c.PivotTableName, definition.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("Materialization of pivot interaction caches requires coordinated cache updates.");
@@ -334,7 +345,7 @@ namespace OfficeIMO.Excel {
                 long indexedItems = axis.RealFields.Sum(field => 2L * displayMaps[field].Items.Count
                     + (MaterializedAutomaticSubtotal(pivotFields[field]) ? 1 : 0));
                 if (indexedItems > limit)
-                    throw new InvalidOperationException("The pivot criteria index exceeds the materialization budget.");
+                    throw PivotMaterializationLimit(limit, "The pivot criteria index exceeds the materialization budget.");
             }
             var rows = BuildMaterializedHierarchyAxis(sourceSheet, r1, r2, c1, displayMaps, rowAxis, pivotFields,
                 groupings, dateGroupings, manualGroupings, dateFieldOrders,
@@ -350,9 +361,11 @@ namespace OfficeIMO.Excel {
             if (!hasOldView) { oldBottom = top - 1; oldRight = left - 1; }
             long bottom = (long)top + height - 1, right = (long)left + width - 1;
             long affectedBottom = Math.Max(bottom, oldBottom), affectedRight = Math.Max(right, oldRight);
-            if (bottom > 1_048_576 || right > 16_384 || (long)height * width > limit
+            if (bottom > 1_048_576 || right > 16_384)
+                throw new InvalidOperationException("The pivot output exceeds the worksheet.");
+            if ((long)height * width > limit
                 || (affectedBottom - top + 1) * (affectedRight - left + 1) > remainingOutputCells)
-                throw new InvalidOperationException("The pivot output exceeds the worksheet or materialization budget.");
+                throw PivotMaterializationLimit(limit, "The pivot output exceeds the materialization budget.");
             ValidatePivotMaterializationDestination(part, sourceSheet, r1, c1, r2, c2, top, left, (int)affectedBottom, (int)affectedRight, oldBottom, oldRight, token);
             var plan = new PivotMaterializationPlan { Part = part, CachePart = cachePart, Definition = (PivotXml.PivotTableDefinition)definition.CloneNode(true),
                 Cache = (PivotXml.PivotCacheDefinition)cache.CloneNode(true), Top = top, Left = left, Bottom = (int)bottom, Right = (int)right,

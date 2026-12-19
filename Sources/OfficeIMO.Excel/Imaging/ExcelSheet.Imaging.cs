@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
                 cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             IReadOnlyList<int> selected = applyPageSelector && options.PageSelector != null
-                ? options.PageSelector.Resolve(ranges.Count, options.MaxOutputs)
+                ? options.PageSelector.ResolveOutputs(ranges.Count, options.MaxOutputs)
                 : Enumerable.Range(1, ranges.Count).ToArray();
             ExcelHeaderFooterInfo? headerFooter = options.PageBreaks == ExcelImageExportPageBreaks.Manual
                 ? GetHeaderFooter(options.MaxTotalSourceImageBytes)
@@ -199,7 +199,7 @@ namespace OfficeIMO.Excel {
                         maximumPrintAreaResults,
                         out bool printAreaLimitExceeded);
                     if (allowMultipleResults && printAreaLimitExceeded) {
-                        throw new InvalidOperationException(
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPageBreakImages", options.MaxPageBreakImages, message:
                             "Multi-area worksheet print area exceeds the configured aggregate result limit of " +
                             options.MaxPageBreakImages.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                             " image results.");
@@ -372,8 +372,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (maximumPageCount <= 0) {
-                throw new InvalidOperationException(
-                    "Manual page-break image output exceeds the configured aggregate result limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPageBreakImages", null, message: "Manual page-break image output exceeds the configured aggregate result limit.");
             }
 
             if (!ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
@@ -394,8 +393,7 @@ namespace OfficeIMO.Excel {
 
             long pageCount = (long)rowSegments.Count * columnSegments.Count;
             if (pageCount > maximumPageCount) {
-                throw new InvalidOperationException(
-                    "Manual page breaks would produce " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPageBreakImages", maximumPageCount, message: "Manual page breaks would produce " + pageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                     " images, exceeding the configured maximum of " + maximumPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".");
             }
 
@@ -428,8 +426,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (maximumSegments <= 0) {
-                throw new InvalidOperationException(
-                    "Manual page-break image output exceeds the configured aggregate result limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPageBreakImages", null, message: "Manual page-break image output exceeds the configured aggregate result limit.");
             }
 
             if (breaks.IsNone) {
@@ -444,8 +441,7 @@ namespace OfficeIMO.Excel {
                 cancellationToken.ThrowIfCancellationRequested();
                 inspectedRecords++;
                 if (inspectedRecords > maximumRecords) {
-                    throw new InvalidOperationException(
-                        "Manual page-break records exceed the bounded inspection budget for image export.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPageBreakImages", maximumRecords, message: "Manual page-break records exceed the bounded inspection budget for image export.");
                 }
 
                 string? manualValue = element.Attribute("man");
@@ -463,8 +459,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (distinctBreaks.Count > maximumBreaks) {
-                    throw new InvalidOperationException(
-                        "Manual page breaks exceed the configured aggregate result limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPageBreakImages", maximumBreaks, message: "Manual page breaks exceed the configured aggregate result limit.");
                 }
             }
 

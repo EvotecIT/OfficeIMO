@@ -126,7 +126,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse("<p>Overflow guard</p>");
         var options = new HtmlRenderOptions { Scale = double.MaxValue };
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
     }
 

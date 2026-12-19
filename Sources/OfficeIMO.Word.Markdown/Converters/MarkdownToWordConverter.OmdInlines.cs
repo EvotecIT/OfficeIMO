@@ -607,8 +607,7 @@ namespace OfficeIMO.Word.Markdown {
                     "MaxNestingDepth must be greater than zero.");
             }
             if (currentDepth >= maxNestingDepth) {
-                throw new System.IO.InvalidDataException(
-                    $"Markdown-to-Word inline nesting exceeds MaxNestingDepth ({maxNestingDepth}).");
+                throw new OfficeLimitExceededException("markdown", "MaxNestingDepth", maxNestingDepth, message: $"Markdown-to-Word inline nesting exceeds MaxNestingDepth ({maxNestingDepth}).");
             }
         }
 

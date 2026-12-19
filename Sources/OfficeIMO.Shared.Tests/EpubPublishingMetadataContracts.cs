@@ -110,11 +110,11 @@ public sealed class EpubPublishingMetadataContracts {
         byte[] input = Book().Write().Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var bounded = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = zip.Entries.Sum(entry => entry.Length) + 100 });
-        Assert.Throws<InvalidDataException>(() => bounded.AddCreator("new-author", new EpubContributorMetadata {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => bounded.AddCreator("new-author", new EpubContributorMetadata {
             Name = "Name", MarcRoles = new[] { "aut", "ill" }, FileAs = "Sorting name"
         }));
         Assert.Equal(input, bounded.Write().Bytes);
-        Assert.Throws<InvalidDataException>(() => bounded.AddCollection("new-series", new EpubCollectionMetadata {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => bounded.AddCollection("new-series", new EpubCollectionMetadata {
             Name = "Name", Position = new uint[] { 1 }, FileAs = "Sorting name"
         }));
         Assert.Equal(input, bounded.Write().Bytes);

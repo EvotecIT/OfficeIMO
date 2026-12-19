@@ -34,7 +34,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
         var unsupportedRecordTypes = new HashSet<ushort>();
         while (offset + 4 <= data.Length) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (++records > limits.MaxRecords) throw new InvalidDataException("Legacy spreadsheet exceeds the configured record limit.");
+            if (++records > limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", limits.MaxRecords, message: "Legacy spreadsheet exceeds the configured record limit.");
             ushort type = OfficeLegacyImportBuffer.ReadUInt16(data, offset);
             ushort length = OfficeLegacyImportBuffer.ReadUInt16(data, offset + 2);
             int payload = offset + 4;
@@ -100,7 +100,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
                 default:
                     if (type == 0x002D || type == 0x002E) {
                         LegacySpreadsheetSheet chartSheet = GetSheet(model, sheets, 0);
-                        if (model.Charts.Count >= limits.MaxItems) throw new InvalidDataException("Legacy spreadsheet exceeds the configured chart metadata limit.");
+                        if (model.Charts.Count >= limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Legacy spreadsheet exceeds the configured chart metadata limit.");
                         model.Charts.Add(new SpreadsheetChartMetadata(chartSheet.Name, "0x" + type.ToString("X4", CultureInfo.InvariantCulture), length));
                     } else unsupportedRecordTypes.Add(type);
                     break;
@@ -180,7 +180,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
         HashSet<long> occupiedCellAddresses, LegacyImportLimits limits, byte[] data, int payload, object? value,
         string? formula, OfficeIMO.Excel.ExcelHorizontalAlignment? alignment, ref bool reportedUnsupportedFormat,
         ref bool reportedUnsupportedProtection, bool isText = false, WkRecordLayout layout = WkRecordLayout.SingleSheetDos) {
-        if (model.RecoveredCellCount >= limits.MaxItems) throw new InvalidDataException("Legacy spreadsheet exceeds the configured cell limit.");
+        if (model.RecoveredCellCount >= limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Legacy spreadsheet exceeds the configured cell limit.");
         ValidateCellHeader(data, payload, layout);
         byte format = layout == WkRecordLayout.QuattroWq2 ? (byte)0 : data[payload];
         int column = ReadColumn(data, payload, layout) + 1;
@@ -255,7 +255,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
             sheetId = firstSheetId;
         }
         if (firstRow > 1048576 || lastRow > 1048576 || firstColumn > 16384 || lastColumn > 16384) throw new InvalidDataException("WK named range is outside the workbook model.");
-        if (model.Names.Count >= limits.MaxItems) throw new InvalidDataException("Legacy spreadsheet exceeds the configured name limit.");
+        if (model.Names.Count >= limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Legacy spreadsheet exceeds the configured name limit.");
         LegacySpreadsheetSheet sheet = GetSheet(model, sheets, sheetId);
         model.Names.Add(new LegacySpreadsheetName(name, sheet.Name, firstRow, firstColumn, lastRow, lastColumn));
     }
@@ -330,7 +330,7 @@ internal abstract class WkRecordSpreadsheetAdapterBase : LegacySpreadsheetAdapte
     }
 
     private static void AddTextCharacters(ref int recoveredTextCharacters, int count, LegacyImportLimits limits) {
-        if (count > limits.MaxTextCharacters - recoveredTextCharacters) throw new InvalidDataException("Legacy spreadsheet text exceeds the configured character limit.");
+        if (count > limits.MaxTextCharacters - recoveredTextCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", limits.MaxTextCharacters, message: "Legacy spreadsheet text exceeds the configured character limit.");
         recoveredTextCharacters += count;
     }
 

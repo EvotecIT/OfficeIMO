@@ -51,6 +51,11 @@ namespace OfficeIMO.Word {
         private void SetEdgeAttribute(string side, string name, string? value) =>
             EditBorders().GetOrAddChild(W, side, EdgeOrder).SetAttribute(W, name, value);
 
+        private void SetEdgeColor(string side, OfficeIMO.OfficeColor? value) {
+            WordNativeColor native = WordNativeColor.From(value, _section._document);
+            native.WriteTo(EditBorders().GetOrAddChild(W, side, EdgeOrder), "color");
+        }
+
         private WordBorderStyle? ReadStyle(string side) {
             string? token = ReadEdge(side).WVal();
             if (token == null) return null;
@@ -79,7 +84,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public OfficeIMO.OfficeColor? LeftColor {
             get => Helpers.ParseNativeColor(LeftColorValue);
-            set => LeftColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("left", value);
         }
 
         /// <summary>
@@ -135,7 +140,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public OfficeIMO.OfficeColor? RightColor {
             get => Helpers.ParseNativeColor(RightColorValue);
-            set => RightColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("right", value);
         }
 
         /// <summary>
@@ -191,7 +196,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public OfficeIMO.OfficeColor? TopColor {
             get => Helpers.ParseNativeColor(TopColorValue);
-            set => TopColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("top", value);
         }
 
         /// <summary>
@@ -247,7 +252,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public OfficeIMO.OfficeColor? BottomColor {
             get => Helpers.ParseNativeColor(BottomColorValue);
-            set => BottomColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("bottom", value);
         }
 
         /// <summary>

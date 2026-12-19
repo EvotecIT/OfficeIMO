@@ -47,9 +47,9 @@ public sealed partial class EmailStoreSession {
         HashSet<string> excludedSearchFolderIds = effective.IncludeSearchFolders
             ? new HashSet<string>(StringComparer.Ordinal)
             : new HashSet<string>(Folders.Where(folder => folder.IsSearchFolder)
-                .Select(folder => folder.Id), StringComparer.Ordinal);
+                .Select(folder => folder.Id.Value), StringComparer.Ordinal);
         EmailStoreTableRow[] eligibleRows = page.Rows.Where(row =>
-            !excludedSearchFolderIds.Contains(row.Reference.FolderId)).ToArray();
+            !excludedSearchFolderIds.Contains(row.Reference.FolderId.Value)).ToArray();
         int excludedSearchItems = page.Rows.Count - eligibleRows.Length;
         if (excludedSearchItems > 0) {
             diagnostics.Add(new EmailStoreDiagnostic(
@@ -198,23 +198,23 @@ public sealed partial class EmailStoreSession {
                 foreach (EmailStoreItemReference reference in part.Items) {
                     cancellationToken.ThrowIfCancellationRequested();
                     EmailStoreFolderInfo? sourceFolder = Folders.FirstOrDefault(folder =>
-                        string.Equals(folder.Id, reference.FolderId, StringComparison.Ordinal));
+                        folder.Id == reference.FolderId);
                     if (sourceFolder?.IsSearchFolder == true && !options.IncludeSearchFolders) {
                         skipped++;
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_SEARCH_FOLDER_SKIPPED",
                             "A selected search-folder item was skipped because IncludeSearchFolders is false.",
                             OfficeDiagnosticSeverity.Warning,
-                            reference.Id));
+                            reference.Id.Value));
                         continue;
                     }
-                    if (!folderMap.TryGetValue(reference.FolderId, out string? destinationFolder)) {
+                    if (!folderMap.TryGetValue(reference.FolderId.Value, out string? destinationFolder)) {
                         skipped++;
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_FOLDER_UNMAPPED",
                             "A selected item's folder was not mapped into the output part.",
                             OfficeDiagnosticSeverity.Error,
-                            reference.Id));
+                            reference.Id.Value));
                         if (!options.ContinueOnItemError) throw new InvalidDataException(
                             "A selected item folder could not be mapped.");
                         continue;
@@ -230,13 +230,13 @@ public sealed partial class EmailStoreSession {
                             "EMAIL_STORE_PST_SPLIT_ITEM_SKIPPED",
                             string.Concat("A selected item could not be read: ", exception.Message),
                             OfficeDiagnosticSeverity.Error,
-                            reference.Id));
+                            reference.Id.Value));
                     }
                     if (item != null) {
-                        string destinationItemId = writer.AddItem(destinationFolder,
+                        EmailStoreItemId destinationItemId = writer.AddItem(new EmailStoreFolderId(destinationFolder),
                             item.Document, reference.IsAssociated, cancellationToken);
                         int mappingOrdinal = checked(written + 1);
-                        mappings.Add(mappingOrdinal, reference, destinationFolder, destinationItemId);
+                        mappings.Add(mappingOrdinal, reference, destinationFolder, destinationItemId.Value);
                         written = mappingOrdinal;
                     }
                 }

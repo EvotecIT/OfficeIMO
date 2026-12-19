@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_RecordReader_EnforcesAllocationLimitBeforeReadingPayload() {
             using var stream = new MemoryStream(new byte[] { 0x01, 0x02, 0xAA, 0xBB }, writable: false);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 XlsbRecordReader.ReadAll(stream, maxRecordBytes: 1));
 
             Assert.Contains("configured limit of 1 byte", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             };
             using var stream = new MemoryStream(bytes, writable: false);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 XlsbRecordReader.ReadAll(stream, budget: new XlsbRecordReadBudget(1)));
 
             Assert.Contains("BIFF12 records", exception.Message,

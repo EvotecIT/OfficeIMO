@@ -294,23 +294,23 @@ internal sealed partial class WordPerfectReader {
         internal Budget(LegacyImportLimits limits, CancellationToken cancellation) { Limits = limits; Cancellation = cancellation; }
         internal void Record() {
             Cancellation.ThrowIfCancellationRequested();
-            if (_records >= Limits.MaxRecords) throw new InvalidDataException("WordPerfect exceeds the configured record limit.");
+            if (_records >= Limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", Limits.MaxRecords, message: "WordPerfect exceeds the configured record limit.");
             _records++;
         }
         internal void Item() {
-            if (_items >= Limits.MaxItems) throw new InvalidDataException("WordPerfect exceeds the configured item limit.");
+            if (_items >= Limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", Limits.MaxItems, message: "WordPerfect exceeds the configured item limit.");
             _items++;
         }
         internal void Text(int characters) {
-            if (characters > Limits.MaxTextCharacters - _characters) throw new InvalidDataException("WordPerfect exceeds the configured text limit.");
+            if (characters > Limits.MaxTextCharacters - _characters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", Limits.MaxTextCharacters, message: "WordPerfect exceeds the configured text limit.");
             _characters += characters;
         }
         internal void Resource(int bytes) {
-            if (bytes > Limits.MaxResourceBytes - _resourceBytes) throw new InvalidDataException("WordPerfect exceeds the configured resource-byte limit.");
+            if (bytes > Limits.MaxResourceBytes - _resourceBytes) throw new OfficeLimitExceededException("legacy-import", "MaxResourceBytes", Limits.MaxResourceBytes, message: "WordPerfect exceeds the configured resource-byte limit.");
             _resourceBytes += bytes;
         }
         internal void Image(long pixels) {
-            if (pixels > Limits.MaxImagePixels - _imagePixels) throw new InvalidDataException("WordPerfect exceeds the configured image-pixel limit.");
+            if (pixels > Limits.MaxImagePixels - _imagePixels) throw new OfficeLimitExceededException("legacy-import", "MaxImagePixels", Limits.MaxImagePixels, message: "WordPerfect exceeds the configured image-pixel limit.");
             _imagePixels += pixels;
         }
     }

@@ -75,10 +75,7 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Name))) options.Name = Name;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Flags))) options.Flags = Flags;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(RemoveAction))) options.RemoveActions = RemoveAction.IsPresent;
-        if (Color.HasValue) {
-            var rgb = Color.Value.Resolve(OfficeTheme.Default).ToNormalizedRgb();
-            options.Color = new[] { rgb.R, rgb.G, rgb.B };
-        }
+        if (Color.HasValue) options.Color = Color;
         if (Uri == null) return new[] { source.Annotations.Update(ObjectNumber, options, _stop.Token) };
         var pattern = new WildcardPattern(Uri, WildcardOptions.IgnoreCase | WildcardOptions.CultureInvariant);
         var selected = source.Annotations.GetForEditing(_stop.Token)

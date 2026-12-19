@@ -7,7 +7,7 @@ internal static class BibliographyReader {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new BibliographyLoadOptions();
         options.Validate();
-        if (source.Length > options.MaxInputCharacters) throw new InvalidDataException($"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
+        if (source.Length > options.MaxInputCharacters) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(options.MaxInputCharacters), options.MaxInputCharacters, message: $"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
         cancellationToken.ThrowIfCancellationRequested();
 
         var diagnostics = new List<BibliographyDiagnostic>();
@@ -17,33 +17,25 @@ internal static class BibliographyReader {
         string? endNoteRootElementName = null;
         string? endNoteRecordsElementName = null;
         IList<BibliographyItem> items;
-        try {
-            switch (format) {
-                case BibliographyFormat.BibTex:
-                case BibliographyFormat.BibLatex:
-                    items = BibCodec.Parse(source, format, options, diagnostics, nativeEntries, cancellationToken);
-                    break;
-                case BibliographyFormat.CslJson:
-                    items = CslJsonCodec.Parse(source, options, diagnostics, out cslJsonSingleObjectRoot, cancellationToken);
-                    break;
-                case BibliographyFormat.Ris:
-                    items = TaggedCodec.ParseRis(source, options, diagnostics, cancellationToken);
-                    break;
-                case BibliographyFormat.Nbib:
-                    items = TaggedCodec.ParseNbib(source, options, diagnostics, cancellationToken);
-                    break;
-                case BibliographyFormat.EndNoteXml:
-                    items = EndNoteXmlCodec.Parse(source, options, diagnostics, nativeEntries, out endNoteRecordsRoot, out endNoteRootElementName, out endNoteRecordsElementName, cancellationToken);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown bibliography format.");
-            }
-        } catch (BibliographyLimitException exception) {
-            diagnostics.Add(new BibliographyDiagnostic("BIBLIM001", OfficeDiagnosticSeverity.Error, exception.Message, exception.Offset));
-            items = exception.PartialItems;
-        } catch (BibliographyDiagnosticLimitException exception) {
-            diagnostics.Add(new BibliographyDiagnostic("BIBLIM002", OfficeDiagnosticSeverity.Error, "Maximum bibliography diagnostic count was exceeded.", exception.Offset, exception.Line, exception.Column));
-            items = exception.PartialItems;
+        switch (format) {
+            case BibliographyFormat.BibTex:
+            case BibliographyFormat.BibLatex:
+                items = BibCodec.Parse(source, format, options, diagnostics, nativeEntries, cancellationToken);
+                break;
+            case BibliographyFormat.CslJson:
+                items = CslJsonCodec.Parse(source, options, diagnostics, out cslJsonSingleObjectRoot, cancellationToken);
+                break;
+            case BibliographyFormat.Ris:
+                items = TaggedCodec.ParseRis(source, options, diagnostics, cancellationToken);
+                break;
+            case BibliographyFormat.Nbib:
+                items = TaggedCodec.ParseNbib(source, options, diagnostics, cancellationToken);
+                break;
+            case BibliographyFormat.EndNoteXml:
+                items = EndNoteXmlCodec.Parse(source, options, diagnostics, nativeEntries, out endNoteRecordsRoot, out endNoteRootElementName, out endNoteRecordsElementName, cancellationToken);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown bibliography format.");
         }
 
         return new BibliographyDocument(format, items, nativeEntries, source, originalBytes, diagnostics.AsReadOnly(), cslJsonSingleObjectRoot, endNoteRecordsRoot, endNoteRootElementName, endNoteRecordsElementName, cancellationToken);
@@ -58,85 +50,62 @@ internal sealed class BibliographyLimitGuard {
 
     internal BibliographyLimitGuard(BibliographyLoadOptions options) => _options = options;
 
-    internal void AddItem(IList<BibliographyItem> partial, int offset) {
+    internal void AddItem(int offset) {
         _items++;
-        if (_items > _options.MaxItemCount) throw new BibliographyLimitException("Maximum bibliography item count was exceeded.", partial, offset);
+        if (_items > _options.MaxItemCount) throw Exceeded(nameof(_options.MaxItemCount), _options.MaxItemCount, offset, _items);
     }
 
-    internal void AddValue(IList<BibliographyItem> partial, string? value, int offset) {
-        AddValue(partial, value?.Length ?? 0, offset);
-    }
+    internal void AddValue(string? value, int offset) => AddValue(value?.Length ?? 0, offset);
 
-    internal void AddValue(IList<BibliographyItem> partial, int valueLength, int offset) {
+    internal void AddValue(int valueLength, int offset) {
         _values++;
-        if (_values > _options.MaxValueCount) throw new BibliographyLimitException("Maximum bibliography value count was exceeded.", partial, offset);
-        if (valueLength > _options.MaxValueLength) throw new BibliographyLimitException("Maximum bibliography value length was exceeded.", partial, offset);
+        if (_values > _options.MaxValueCount) throw Exceeded(nameof(_options.MaxValueCount), _options.MaxValueCount, offset, _values);
+        CheckValueLength(valueLength, offset);
     }
 
-    internal void CheckDepth(IList<BibliographyItem> partial, int depth, int offset) {
-        if (depth > _options.MaxNestingDepth) throw new BibliographyLimitException("Maximum bibliography nesting depth was exceeded.", partial, offset);
+    internal void CheckDepth(int depth, int offset) {
+        if (depth > _options.MaxNestingDepth) throw Exceeded(nameof(_options.MaxNestingDepth), _options.MaxNestingDepth, offset, depth);
     }
 
-    internal void CheckValueLength(IList<BibliographyItem> partial, string value, int offset) {
-        CheckValueLength(partial, value.Length, offset);
+    internal void CheckValueLength(string value, int offset) => CheckValueLength(value.Length, offset);
+
+    internal void CheckValueLength(int length, int offset) {
+        if (length > _options.MaxValueLength) throw ValueLengthExceeded(offset, length);
     }
 
-    internal void CheckValueLength(IList<BibliographyItem> partial, int length, int offset) {
-        if (length > _options.MaxValueLength) throw new BibliographyLimitException("Maximum bibliography value length was exceeded.", partial, offset);
-    }
-
-    internal void CheckAdditionalValueLength(IList<BibliographyItem> partial, int currentLength, int additionalLength, int offset) {
+    internal void CheckAdditionalValueLength(int currentLength, int additionalLength, int offset) {
         if (currentLength < 0 || additionalLength < 0 || currentLength > _options.MaxValueLength || additionalLength > _options.MaxValueLength - currentLength)
-            throw new BibliographyLimitException("Maximum bibliography value length was exceeded.", partial, offset);
+            throw ValueLengthExceeded(offset, (long)currentLength + additionalLength);
     }
 
-    internal void AddExpandedCharacters(IList<BibliographyItem> partial, int length, int offset) {
+    internal void AddExpandedCharacters(int length, int offset) {
         if (length < 0 || _expandedCharacters > _options.MaxInputCharacters - (long)length)
-            throw new BibliographyLimitException("Maximum cumulative expanded bibliography value length was exceeded.", partial, offset);
+            throw Exceeded(nameof(_options.MaxInputCharacters), _options.MaxInputCharacters, offset, _expandedCharacters + length);
         _expandedCharacters += length;
     }
+
+    internal OfficeLimitExceededException ValueLengthExceeded(int offset, long actual) =>
+        Exceeded(nameof(_options.MaxValueLength), _options.MaxValueLength, offset, actual);
+
+    internal static OfficeLimitExceededException Exceeded(string limitName, int limit, int offset, long? actual = null) =>
+        new(BibliographyDocument.LimitOwner, limitName, limit, actual,
+            $"Bibliography input exceeds {limitName} ({limit}) at character offset {offset}.");
 }
 
 internal sealed class BibliographyDiagnosticGuard {
     private readonly List<BibliographyDiagnostic> _diagnostics;
     private readonly int _maximumCount;
-    private readonly IList<BibliographyItem> _partialItems;
 
-    internal BibliographyDiagnosticGuard(BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyItem> partialItems) {
+    internal BibliographyDiagnosticGuard(BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics) {
         _maximumCount = options.MaxDiagnosticCount;
         _diagnostics = diagnostics;
-        _partialItems = partialItems;
     }
 
     internal void Add(BibliographyDiagnostic diagnostic) {
-        if (_diagnostics.Count >= _maximumCount) throw new BibliographyDiagnosticLimitException(_partialItems, diagnostic.Offset, diagnostic.Line, diagnostic.Column);
+        if (_diagnostics.Count >= _maximumCount)
+            throw BibliographyLimitGuard.Exceeded(nameof(BibliographyLoadOptions.MaxDiagnosticCount), _maximumCount, diagnostic.Offset, _diagnostics.Count + 1L);
         _diagnostics.Add(diagnostic);
     }
-}
-
-internal sealed class BibliographyDiagnosticLimitException : Exception {
-    internal BibliographyDiagnosticLimitException(IList<BibliographyItem> partialItems, int offset, int line, int column)
-        : base("Maximum bibliography diagnostic count was exceeded.") {
-        PartialItems = partialItems;
-        Offset = offset;
-        Line = line;
-        Column = column;
-    }
-
-    internal IList<BibliographyItem> PartialItems { get; }
-    internal int Offset { get; }
-    internal int Line { get; }
-    internal int Column { get; }
-}
-
-internal sealed class BibliographyLimitException : Exception {
-    internal BibliographyLimitException(string message, IList<BibliographyItem> partialItems, int offset) : base(message) {
-        PartialItems = partialItems;
-        Offset = offset;
-    }
-
-    internal IList<BibliographyItem> PartialItems { get; }
-    internal int Offset { get; }
 }
 
 internal static class BibliographyFormatDetector {
@@ -156,7 +125,7 @@ internal static class BibliographyFormatDetector {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new BibliographyLoadOptions();
         options.Validate();
-        if (source.Length > options.MaxInputCharacters) throw new InvalidDataException($"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
+        if (source.Length > options.MaxInputCharacters) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(options.MaxInputCharacters), options.MaxInputCharacters, message: $"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
         cancellationToken.ThrowIfCancellationRequested();
         int start = SkipWhitespace(source, 0, cancellationToken);
         if (start < source.Length && source[start] == '%') {
@@ -295,7 +264,7 @@ internal static class BibliographyFormatDetector {
             using XmlReader reader = XmlReader.Create(textReader, settings);
             while (reader.Read()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (reader.Depth > maximumNestingDepth) throw new InvalidDataException($"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
+                if (reader.Depth > maximumNestingDepth) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(BibliographyLoadOptions.MaxNestingDepth), maximumNestingDepth, message: $"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
                 if (reader.NodeType != XmlNodeType.Element) continue;
                 int rootDepth = reader.Depth;
                 string rootNamespace = reader.NamespaceURI;
@@ -303,7 +272,7 @@ internal static class BibliographyFormatDetector {
                 if (reader.IsEmptyElement) return false;
                 while (reader.Read()) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (reader.Depth > maximumNestingDepth) throw new InvalidDataException($"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
+                    if (reader.Depth > maximumNestingDepth) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(BibliographyLoadOptions.MaxNestingDepth), maximumNestingDepth, message: $"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
                     if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == rootDepth) return false;
                     if (reader.NodeType == XmlNodeType.Element && reader.Depth == rootDepth + 1 && string.Equals(reader.LocalName, "records", StringComparison.OrdinalIgnoreCase) && string.Equals(reader.NamespaceURI, rootNamespace, StringComparison.Ordinal)) return true;
                 }

@@ -25,7 +25,7 @@ public sealed partial class ProvenanceDocumentContracts {
     [MemberData(nameof(HtmlPreflightRejectsEntryExpansionAcrossLexicalStateTransitionsCases))]
     public void HtmlPreflightRejectsEntryExpansionAcrossLexicalStateTransitions(string caseName, string html, int maximumEntries) {
         _ = caseName;
-        Assert.Throws<InvalidDataException>(() => HtmlProvenance.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlProvenance.Inspect(
             html, new OfficeProvenanceOptions { MaxContainerEntries = maximumEntries }));
     }
 

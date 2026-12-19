@@ -59,7 +59,7 @@ public sealed class PdfGraphicsTilingPatternTests {
         // Four inner annotations fit the limit. The sixteen outer copies must be
         // rejected by preflight, without constructing a large expansion fixture.
         var document = PdfDocument.Create(Options()).Drawing(CreateNestedLinkedPattern(4));
-        var error = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
+        var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
         Assert.Contains("pattern annotation aggregate expansion", error.Message, StringComparison.Ordinal);
     }
 
@@ -71,7 +71,7 @@ public sealed class PdfGraphicsTilingPatternTests {
             .AddHyperlink("https://example.com/third", 2D, 0D, 1D, 1D);
         var drawing = new OfficeDrawing(6D, 1D).AddTilingPattern(tile,
             new OfficeImagePlacement(0D, 0D, 6D, 1D), 3D, 1D, maxTileCount: 4);
-        var error = Assert.Throws<InvalidOperationException>(() => PdfDocument.Create(Options()).Drawing(drawing).ToBytes());
+        var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Create(Options()).Drawing(drawing).ToBytes());
         Assert.Contains("pattern annotation aggregate expansion", error.Message, StringComparison.Ordinal);
     }
 
@@ -86,7 +86,7 @@ public sealed class PdfGraphicsTilingPatternTests {
         if (header) document.Header(builder => builder.Content(content => content.Drawing(drawing, spacingBefore: global::OfficeIMO.OfficeLength.Points(0D), spacingAfter: global::OfficeIMO.OfficeLength.Points(0D)), global::OfficeIMO.OfficeLength.Points(8D)));
         document.Drawing(drawing);
         if (!header) document.PageBreak().Drawing(drawing);
-        var error = Assert.Throws<InvalidOperationException>(() => document.ToBytes());
+        var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
         Assert.Contains("pattern annotation aggregate expansion", error.Message, StringComparison.Ordinal);
     }
 

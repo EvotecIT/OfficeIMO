@@ -148,9 +148,9 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_To_Word_Keeps_Text_Authors_Dates_And_Anchors_For_Each_Imported_Comment() {
         var expected = new[] {
-            (Target: "First target", Author: "Alice Reviewer", Text: "First note", Created: new DateTime(2026, 1, 2, 3, 4, 0)),
-            (Target: "Second target", Author: "Bob Editor", Text: "Second note", Created: new DateTime(2026, 2, 3, 4, 5, 0)),
-            (Target: "Third target", Author: "Alice Reviewer", Text: "Third note", Created: new DateTime(2026, 3, 4, 5, 6, 0))
+            (Target: "First target", Author: "Alice Reviewer", Text: "First note", Created: new DateTimeOffset(2026, 1, 2, 3, 4, 0, TimeSpan.Zero)),
+            (Target: "Second target", Author: "Bob Editor", Text: "Second note", Created: new DateTimeOffset(2026, 2, 3, 4, 5, 0, TimeSpan.Zero)),
+            (Target: "Third target", Author: "Alice Reviewer", Text: "Third note", Created: new DateTimeOffset(2026, 3, 4, 5, 6, 0, TimeSpan.Zero))
         };
         RtfDocument source = RtfDocument.Create();
         foreach (var item in expected) {

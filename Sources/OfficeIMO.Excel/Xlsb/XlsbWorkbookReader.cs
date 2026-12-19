@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     if (workbook.Tables.ContainsKey(table.Id)) {
                         throw new InvalidDataException($"The XLSB workbook contains more than one table with id {table.Id}.");
                     }
-                } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
+                } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or EndOfStreamException) {
                     // An unreadable table stays in its native part; the worksheet then keeps all of its tables unprojected.
                     workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", OfficeDiagnosticSeverity.Warning,
                         $"Kept table part '{partName}' native because it could not be decoded: {exception.Message}", partName));
@@ -259,10 +259,10 @@ namespace OfficeIMO.Excel.Xlsb {
                         var cursor = new XlsbBinaryCursor(record.Data);
                         uint state = cursor.ReadUInt32();
                         uint tabId = cursor.ReadUInt32();
-                        string relationshipId = cursor.ReadWideString(options.MaxStringCharacters);
+                        string relationshipId = cursor.ReadWideString(options);
                         // Worksheet names have a format-level 31-character limit. Enforce
                         // it before allocating a name that formulas could repeat per cell.
-                        string name = cursor.ReadWideString(Math.Min(options.MaxStringCharacters, 31));
+                        string name = cursor.ReadWideString(options, 31);
                         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(relationshipId)) {
                             throw new InvalidDataException($"The BrtBundleSh record at offset {record.Offset} does not contain a worksheet name and relationship id.");
                         }
@@ -278,7 +278,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         workbook.Uses1904DateSystem = (propertiesCursor.ReadUInt32() & 0x01U) != 0;
                         if (propertiesCursor.Remaining >= 4) {
                             propertiesCursor.ReadUInt32(); // default theme version
-                            if (propertiesCursor.Remaining > 0) workbook.CodeName = propertiesCursor.ReadWideString(options.MaxStringCharacters);
+                            if (propertiesCursor.Remaining > 0) workbook.CodeName = propertiesCursor.ReadWideString(options);
                         }
                         PreserveRecord(options, workbook, partName, record);
                         break;
@@ -329,7 +329,7 @@ namespace OfficeIMO.Excel.Xlsb {
 
             byte shortcutKey = cursor.ReadByte();
             uint localSheetIndex = cursor.ReadUInt32();
-            string name = cursor.ReadWideString(Math.Min(options.MaxStringCharacters, 255));
+            string name = cursor.ReadWideString(options, 255);
             if (string.IsNullOrWhiteSpace(name)) {
                 throw new InvalidDataException($"The BrtName record at offset {record.Offset} has an empty name.");
             }
@@ -344,12 +344,12 @@ namespace OfficeIMO.Excel.Xlsb {
                 throw new InvalidDataException($"The BrtName record at offset {record.Offset} has invalid formula-extra length {extraCount}.");
             }
             byte[] formulaExtraBytes = cursor.ReadBytes(checked((int)extraCount));
-            string? comment = XlsbBinaryValueReader.ReadNullableWideString(cursor, Math.Min(options.MaxStringCharacters, 255));
+            string? comment = XlsbBinaryValueReader.ReadNullableWideString(cursor, 255, options);
             if ((flags & 0x00000008U) != 0) {
-                XlsbBinaryValueReader.ReadNullableWideString(cursor, options.MaxStringCharacters);
-                XlsbBinaryValueReader.ReadNullableWideString(cursor, options.MaxStringCharacters);
-                XlsbBinaryValueReader.ReadNullableWideString(cursor, options.MaxStringCharacters);
-                XlsbBinaryValueReader.ReadNullableWideString(cursor, options.MaxStringCharacters);
+                XlsbBinaryValueReader.ReadNullableWideString(cursor, int.MaxValue, options);
+                XlsbBinaryValueReader.ReadNullableWideString(cursor, int.MaxValue, options);
+                XlsbBinaryValueReader.ReadNullableWideString(cursor, int.MaxValue, options);
+                XlsbBinaryValueReader.ReadNullableWideString(cursor, int.MaxValue, options);
             }
             if (cursor.Remaining != 0) {
                 throw new InvalidDataException($"The BrtName record at offset {record.Offset} has {cursor.Remaining} unexpected trailing payload bytes.");
@@ -954,14 +954,10 @@ namespace OfficeIMO.Excel.Xlsb {
             byte[] rangePayload = cursor.ReadBytes(16);
             var rangeRecord = new XlsbRecord(record.Offset, record.HeaderSize, BrtHLink, rangePayload);
             XlsbCellRange range = ParseCellRange(rangeRecord, "BrtHLink");
-            string relationshipId = cursor.ReadWideString(options.MaxStringCharacters);
-            string location = cursor.ReadWideString(Math.Min(
-                options.MaxStringCharacters,
-                MaximumHyperlinkLocationLengthExclusive - 1));
-            string tooltip = cursor.ReadWideString(Math.Min(
-                options.MaxStringCharacters,
-                MaximumHyperlinkTooltipLengthExclusive - 1));
-            string display = cursor.ReadWideString(options.MaxStringCharacters);
+            string relationshipId = cursor.ReadWideString(options);
+            string location = cursor.ReadWideString(options, MaximumHyperlinkLocationLengthExclusive - 1);
+            string tooltip = cursor.ReadWideString(options, MaximumHyperlinkTooltipLengthExclusive - 1);
+            string display = cursor.ReadWideString(options);
             if (cursor.Remaining != 0) {
                 throw new InvalidDataException($"The BrtHLink record at offset {record.Offset} contains trailing payload bytes.");
             }

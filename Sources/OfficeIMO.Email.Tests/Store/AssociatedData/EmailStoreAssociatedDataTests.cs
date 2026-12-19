@@ -49,13 +49,13 @@ public sealed class EmailStoreAssociatedDataTests {
             folderFields.UserProperties.Set("Case Number", "EVT-42", OutlookUserPropertyType.Text);
 
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string calendar = writer.AddFolder("Calendar", EmailStoreSpecialFolderKind.Calendar,
+                EmailStoreFolderId calendar = writer.AddFolder("Calendar", EmailStoreSpecialFolderKind.Calendar,
                     containerClass: "IPF.Appointment");
-                string inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
                     containerClass: "IPF.Note");
-                string commonViews = writer.AddFolder("Common Views", EmailStoreSpecialFolderKind.CommonViews,
+                EmailStoreFolderId commonViews = writer.AddFolder("Common Views", EmailStoreSpecialFolderKind.CommonViews,
                     containerClass: "IPF.Note");
-                string projects = writer.AddFolder("Projects", containerClass: "IPF.Note");
+                EmailStoreFolderId projects = writer.AddFolder("Projects", containerClass: "IPF.Note");
                 writer.AddItem(projects, EmailDocument.Create().MessageClass("IPM.Note").Subject("Visible"));
                 writer.AddItem(calendar, categories.ToAssociatedDocument(stamp), isAssociated: true);
                 writer.AddItem(calendar, calendarConfiguration, isAssociated: true);
@@ -165,11 +165,11 @@ public sealed class EmailStoreAssociatedDataTests {
             disabled.MessageMetadata.Reminder.SignalTime = asOf.AddHours(1);
 
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
                     containerClass: "IPF.Note");
-                string calendar = writer.AddFolder("Calendar", EmailStoreSpecialFolderKind.Calendar,
+                EmailStoreFolderId calendar = writer.AddFolder("Calendar", EmailStoreSpecialFolderKind.Calendar,
                     containerClass: "IPF.Appointment");
-                string drafts = writer.AddFolder("Drafts", EmailStoreSpecialFolderKind.Drafts,
+                EmailStoreFolderId drafts = writer.AddFolder("Drafts", EmailStoreSpecialFolderKind.Drafts,
                     containerClass: "IPF.Note");
                 writer.AddItem(inbox, overdue);
                 writer.AddItem(calendar, appointment);

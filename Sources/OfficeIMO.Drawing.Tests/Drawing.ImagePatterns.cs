@@ -16,7 +16,7 @@ public partial class DrawingTests {
         Assert.Equal(9, tiles.Count);
         Assert.Equal((-2D, -1D, 4D, 4D), (tiles[0].X, tiles[0].Y, tiles[0].Width, tiles[0].Height));
         Assert.Equal((6D, 7D, 4D, 4D), (tiles[8].X, tiles[8].Y, tiles[8].Width, tiles[8].Height));
-        Assert.Throws<InvalidOperationException>(() => layout.GetTilePlacements(8));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => layout.GetTilePlacements(8));
     }
 
     [Fact]

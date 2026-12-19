@@ -23,6 +23,7 @@ public sealed partial class EmailStoreSession {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
             EmailStoreItemReadParts.Recipients | EmailStoreItemReadParts.AttachmentMetadata,
             MaxDecodedPropertyBytes = policy.MaxDecodedPropertyBytesPerItem,
+            DecodedPropertyLimitName = nameof(policy.MaxDecodedPropertyBytesPerItem),
             PreferStreamingAttachmentContent = true
         };
         int scanned = 0, projected = 0, failed = 0, partial = 0, otherFolders = 0, otherMonths = 0,
@@ -32,7 +33,7 @@ public sealed partial class EmailStoreSession {
             cancellationToken.ThrowIfCancellationRequested();
             if (scanned == policy.MaxItems) { scanLimit = true; break; }
             scanned++;
-            if (!AddBucket(folders, reference.FolderId)) otherFolders++;
+            if (!AddBucket(folders, reference.FolderId.Value)) otherFolders++;
             bool dateCounted = false;
             try {
                 EmailStoreItem item = ReadItem(reference, readPolicy, cancellationToken);
@@ -49,7 +50,7 @@ public sealed partial class EmailStoreSession {
                     if (length <= 0) { unknownSizes++; continue; }
                     if (length < policy.LargeAttachmentThresholdBytes) continue;
                     largeCount++;
-                    var entry = new EmailArchiveLargeAttachment(item.Id, index, Preview(attachment.FileName), length,
+                    var entry = new EmailArchiveLargeAttachment(item.Id.Value, index, Preview(attachment.FileName), length,
                         attachment.MapiAttachMethod == 5 || attachment.EmbeddedDocument != null ||
                         string.Equals(attachment.ContentType, "message/rfc822", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(attachment.ContentType, "message/global", StringComparison.OrdinalIgnoreCase));
@@ -63,7 +64,7 @@ public sealed partial class EmailStoreSession {
                 string key = EmailSemanticComparer.CreateFingerprint(document, semanticPolicy, cancellationToken).HexDigest;
                 if (!candidates.TryGetValue(key, out var candidate)) candidates.Add(key, candidate = new ArchiveCandidateAccumulator { FirstOrdinal = scanned });
                 candidate.Count++;
-                if (candidate.Ids.Count < policy.MaxItemsPerDuplicateGroup) candidate.Ids.Add(item.Id);
+                if (candidate.Ids.Count < policy.MaxItemsPerDuplicateGroup) candidate.Ids.Add(item.Id.Value);
                 long declared = Math.Max(0, document.MessageMetadata.DeclaredSize ?? 0);
                 candidate.DeclaredTotal = checked(candidate.DeclaredTotal + declared);
                 candidate.LargestDeclared = Math.Max(candidate.LargestDeclared, declared);
@@ -73,7 +74,7 @@ public sealed partial class EmailStoreSession {
                 if (!dateCounted) unknownDates++;
                 AddDiagnostic(new EmailStoreDiagnostic("EMAIL_ARCHIVE_ANALYSIS_ITEM_FAILED",
                     "The selected item could not be fully analyzed (" + exception.GetType().Name + ").",
-                    OfficeDiagnosticSeverity.Warning, reference.Id));
+                    OfficeDiagnosticSeverity.Warning, reference.Id.Value));
             }
         }
         cancellationToken.ThrowIfCancellationRequested();

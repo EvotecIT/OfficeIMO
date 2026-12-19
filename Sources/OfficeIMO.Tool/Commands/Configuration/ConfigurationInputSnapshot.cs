@@ -16,7 +16,7 @@ internal sealed class ConfigurationInputSnapshot {
         string fullPath = Path.GetFullPath(path);
         await using FileStream source = File.OpenRead(fullPath);
         long length = source.Length;
-        if (length > maxBytes) throw new InvalidDataException("The configuration exceeds its input size limit.");
+        if (length > maxBytes) throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "The configuration exceeds its input size limit.");
         var bytes = new byte[checked((int)length)];
         await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
         if (source.ReadByte() >= 0) throw new IOException("The configuration changed while it was being read.");

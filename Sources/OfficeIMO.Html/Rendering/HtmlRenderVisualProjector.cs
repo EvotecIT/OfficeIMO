@@ -142,8 +142,7 @@ internal sealed class HtmlRenderVisualProjector {
     private void CountVisual() {
         _cancellationToken.ThrowIfCancellationRequested();
         if (++_materializedVisuals > _maximumVisuals) {
-            throw new InvalidOperationException(
-                $"HTML render projection exceeded MaxProjectedVisuals {_maximumVisuals}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxProjectedVisuals", _maximumVisuals, message: $"HTML render projection exceeded MaxProjectedVisuals {_maximumVisuals}.");
         }
     }
 

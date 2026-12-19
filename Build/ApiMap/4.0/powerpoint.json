@@ -32,7 +32,8 @@
         "PowerPointSlideSize.SetPreset",
         "SetLegend",
         "SetRowHeight",
-        "SetColumnWidth"
+        "SetColumnWidth",
+        "PowerPointTextBox.SetTextMargins"
       ],
       "replacement": "Configuration methods of charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models drop the `Set` prefix and keep the same arguments; methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.",
       "renames": [
@@ -87,6 +88,10 @@
         {
           "old": "table.SetColumnWidth(...)",
           "new": "table.ColumnWidth(index, width)"
+        },
+        {
+          "old": "textBox.SetTextMargins(...)",
+          "new": "textBox.TextMargins(left, top, right, bottom)"
         }
       ],
       "example": {
@@ -608,7 +613,8 @@
         "OfficeGradientPathShape",
         "OfficePresetPatternType",
         "OfficeGradientStop",
-        "OfficeShapeFillKind"
+        "OfficeShapeFillKind",
+        "OfficeStrokeDashStyle"
       ],
       "replacement": "Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths. Import `OfficeIMO.Drawing`. Use `OfficeShapeFill.LinearGradient` for a linear gradient and `PathGradient` with an `OfficeGradientPathShape` for a circle, rectangle or shape. Pass `rotateWithShape` when creating a gradient and `tile` when calling `OfficeShapeFill.Picture`. Create a pattern with `OfficeShapeFill.Patterned` and an `OfficePresetPatternType`.",
       "example": {
@@ -640,6 +646,14 @@
         {
           "old": "picture.Tile",
           "new": "fill.Tile"
+        },
+        {
+          "old": "PowerPointLineDashStyle",
+          "new": "OfficeStrokeDashStyle"
+        },
+        {
+          "old": "shape.SetLineEnds(start, end)",
+          "new": "shape.StartArrow = start; shape.EndArrow = end;"
         }
       ]
     },
@@ -1384,6 +1398,33 @@
         "PowerPointDocument.ExportSlideAsync"
       ],
       "replacement": "Use `var report = deck.ExportSlide(0, path: file, options: settings, cancellationToken: token)` or `await deck.ExportSlideAsync(0, stream: output)`. Replace named arguments `filePath` and `destination` with `path` and `stream`. Recompile positional calls and wrap void delegates in lambdas. The path extension selects the output format. Streams stay open."
+    },
+    {
+      "id": "powerpoint-max-input-bytes",
+      "title": "`PowerPointLoadOptions.MaxInputBytes` is a number, not nullable",
+      "action": "change",
+      "old": [
+        "PowerPointLoadOptions.MaxInputBytes"
+      ],
+      "new": [
+        "PowerPointLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The limit is a `long` with a default, as in the other formats. Replace null with `long.MaxValue` to read without a limit."
+    },
+    {
+      "id": "powerpoint-comment-dates",
+      "title": "Comment dates are `DateTimeOffset`",
+      "action": "change",
+      "old": [
+        "PowerPointClassicComment.Created",
+        "PowerPointModernComment.Created",
+        "PowerPointModernCommentReply.Created",
+        "PowerPointReviewComment.Created"
+      ],
+      "new": [
+        "DateTimeOffset"
+      ],
+      "replacement": "`Created` on classic and threaded comments is a `DateTimeOffset?`, matching Word, Excel and document properties. A value with an offset is stored as the same moment in UTC."
     }
   ]
 }

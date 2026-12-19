@@ -34,7 +34,7 @@ internal sealed class PublisherParseContext {
             result.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Location);
         return result;
     }
-    private static OfficeLimitExceededException Limit(string limitName, long limit, string message) =>
+    internal static OfficeLimitExceededException Limit(string limitName, long limit, string message) =>
         new(OfficeLimitOwners.Publisher, limitName, limit, message: message);
     internal void Record() {
         Token.ThrowIfCancellationRequested();

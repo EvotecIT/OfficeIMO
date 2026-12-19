@@ -3473,7 +3473,7 @@ namespace OfficeIMO.Tests {
             MoveFirstChartToAbsoluteAnchor(filePath, xPixels: 1_000_000, yPixels: 1_000_000, widthPixels: 1_000_000, heightPixels: 1_000_000);
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 loaded.Sheets.Single().ToImage(
                     new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null }));
 

@@ -341,7 +341,7 @@ public sealed class PstReaderTests {
             string path = Path.Combine(directory, "mailbox.pst");
             byte[] content = { 1, 2, 3, 4 };
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 writer.AddItem(folder, Message("First", 1, content));
                 writer.AddItem(folder, Message("Over limit", 2, content));
                 writer.AddItem(folder, Message("Last", 1, content));

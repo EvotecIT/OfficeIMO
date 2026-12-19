@@ -24,7 +24,7 @@ using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
 
 EmailStoreFolderInfo inbox = session.Folders.Single(folder => folder.Name == "Inbox");
 foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions(folderId: inbox.Id, maxItems: 100))) {
+    new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 100 })) {
     EmailStoreItem item = session.ReadItem(reference);
     Console.WriteLine(item.Document.Subject);
 }
@@ -96,7 +96,7 @@ stable keyset paging instead of a runtime string filter:
 
 ```csharp
 var query = new EmailStoreTableQuery(
-    folderId: session.FolderCatalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox)!.Key,
+    folderId: session.FolderCatalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox)!.Id,
     filter: EmailStoreFields.Subject.Contains("invoice") &
             EmailStoreFields.HasAttachments.EqualTo(true),
     sorts: new[] {
@@ -129,18 +129,19 @@ loop on a worker when a caller must not block.
 extended MAPI properties independently. Attachment content can remain behind a reopenable, forward-only stream:
 
 ```csharp
-var storeOptions = new EmailStoreReaderOptions(retainAttachmentContent: false);
+var storeOptions = new EmailStoreReaderOptions { RetainAttachmentContent = false };
 using EmailStoreSession session = EmailStoreSession.Open("mailbox.ost", storeOptions);
 
 EmailStoreItemReference reference = session.EnumerateItems(
-    new EmailStoreEnumerationOptions(maxItems: 1)).Single();
-EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions(
-    EmailStoreItemReadParts.Metadata |
-    EmailStoreItemReadParts.Bodies |
-    EmailStoreItemReadParts.AttachmentMetadata |
-    EmailStoreItemReadParts.AttachmentContent,
-    maxDecodedPropertyBytes: 16L * 1024 * 1024,
-    preferStreamingAttachmentContent: true));
+    new EmailStoreEnumerationOptions { MaxItems = 1 }).Single();
+EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
+    Parts = EmailStoreItemReadParts.Metadata |
+            EmailStoreItemReadParts.Bodies |
+            EmailStoreItemReadParts.AttachmentMetadata |
+            EmailStoreItemReadParts.AttachmentContent,
+    MaxDecodedPropertyBytes = 16L * 1024 * 1024,
+    PreferStreamingAttachmentContent = true
+});
 
 foreach (OfficeIMO.Email.EmailAttachment attachment in item.Document.Attachments) {
     using Stream content = attachment.OpenContentStream();
@@ -210,18 +211,20 @@ Inspection reads the already-built catalog. Validation depth is explicit, and or
 EmailStoreInspectionReport inspection = session.Inspect();
 
 EmailStoreValidationReport validation = session.Validate(
-    new EmailStoreValidationOptions(
-        mode: EmailStoreValidationMode.Summaries,
-        maxItems: 100_000,
-        verifyStructuralIntegrity: true,
-        maxStructuralPages: 100_000,
-        maxStructuralBlocks: 100_000,
-        maxStructuralBytes: 1024L * 1024 * 1024));
+    new EmailStoreValidationOptions {
+        Mode = EmailStoreValidationMode.Summaries,
+        MaxItems = 100_000,
+        VerifyStructuralIntegrity = true,
+        MaxStructuralPages = 100_000,
+        MaxStructuralBlocks = 100_000,
+        MaxStructuralBytes = 1024L * 1024 * 1024
+    });
 
 EmailStoreRecoveryReport recovery = session.DiscoverRecoverableItems(
-    new EmailStoreRecoveryOptions(
-        maxItemsScanned: 1_000_000,
-        maxRecoveredItems: 10_000));
+    new EmailStoreRecoveryOptions {
+        MaxItemsScanned = 1_000_000,
+        MaxRecoveredItems = 10_000
+    });
 ```
 
 `Shallow` validation covers the header, indexes, and folder catalog. `Summaries` selectively decodes browsing
@@ -262,15 +265,17 @@ EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
 ```
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
-content is not written; set `LossPolicy` to `Report` to write it and keep each loss in the report. Existing files are
+content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws
+`OfficeConversionException`, whose `Report` lists the losses: a directory export still writes the messages that lose
+nothing, and an mbox export writes no file. Existing files are
 replaced unless `FileConflict` is `Fail`. `Selection` picks the folder and items, `Output` the directory layout and
-failure handling, and `MaxOutputBytes` limits the whole export. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
+failure handling, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
 creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
 in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
 one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement
 `OfficeConversionReport`; inspect `Diagnostics` or call `ThrowIfLoss()` to distinguish approximations,
 omissions, and failures. A single mbox file is checked while it is
-still staged: under the default policy it is not published when the selected sequence is truncated or any entry is not preserved.
+still staged: under `Fail` it is not published when the selected sequence is truncated or any entry is not preserved.
 
 ## Create a Unicode PST
 
@@ -373,11 +378,12 @@ atomically replaces the source:
 using EmailStorePstMutationTransaction mutation =
     EmailStorePstMutationTransaction.Open(
         "archive.pst",
-        new EmailStorePstMutationOptions(
-            backupPath: "archive.before-mutation.pst"));
+        new EmailStorePstMutationOptions {
+            BackupPath = "archive.before-mutation.pst"
+        });
 
-string projectFolder = mutation.CreateFolder("Project", mutation.RootFolderId);
-string newItem = mutation.AddItem(projectFolder, EmailDocument.Create()
+EmailStoreFolderId projectFolder = mutation.CreateFolder("Project", mutation.RootFolderId);
+EmailStoreItemId newItem = mutation.AddItem(projectFolder, EmailDocument.Create()
     .Subject("Added through a verified rewrite")
     .MessageClass("IPM.Note"));
 
@@ -385,7 +391,7 @@ EmailStoreItemReference existing = mutation.EnumerateItems().First();
 mutation.MoveItem(existing.Id, projectFolder);
 
 EmailStorePstMutationReport mutationReport = await mutation.CommitAsync();
-string rewrittenItemId = mutationReport.ItemIdMap[newItem];
+EmailStoreItemId rewrittenItemId = mutationReport.ItemIdMap[newItem];
 ```
 
 The transaction can create, rename, move, and recursively delete non-mandatory folders; add, replace, move, and
@@ -479,7 +485,7 @@ folders get empty mailbox files. The portable mbox and Maildir tree formats rema
 `ConvertMailbox`.
 
 ```csharp
-var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report);
+var options = new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration("Outlook.pst", "ImportedMail", options);
 if (plan.CanMigrate) {
     EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", options);
@@ -502,7 +508,7 @@ before that checkpoint exists and the destination is still absent, start a fresh
 checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget.
 
 ```csharp
-var resume = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report, resume: true);
+var resume = new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = true };
 EmailStoreMailboxMigrationReport migration = EmailStoreConverter.MigrateMailbox("Outlook.pst", "ImportedMail", resume);
 EmailStoreMailboxMigrationVerification verification = EmailStoreConverter.VerifyMailboxMigration("ImportedMail");
 ```
@@ -534,10 +540,11 @@ EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
         new EmailStoreMergeSource("Apple Mail")
     },
     "combined.pst",
-    new EmailStorePstMergeOptions(
-        folderMode: EmailStoreMergeFolderMode.SeparateSourceRoots,
-        deduplicate: true,
-        maxRetries: 2));
+    new EmailStorePstMergeOptions {
+        FolderMode = EmailStoreMergeFolderMode.SeparateSourceRoots,
+        Deduplicate = true,
+        MaxRetries = 2
+    });
 ```
 
 Folder modes preserve isolated source roots, merge equal folder paths, or flatten items. Deduplication uses a
@@ -558,7 +565,7 @@ fingerprints, search-folder definitions and folder flags, and folder user-proper
 
 ```csharp
 EmailStoreAssociatedDataCatalog data = session.ReadAssociatedData(
-    new EmailStoreAssociatedDataOptions(maxItems: 10_000));
+    new EmailStoreAssociatedDataOptions { MaxItems = 10_000 });
 
 EmailStoreCategoryList categories = data.CategoryLists.Single().CategoryList!;
 categories.Set("Customer", color: 7, keyboardShortcut: 1);
@@ -593,7 +600,7 @@ if (compact.IsExecutable) {
 
 EmailStorePstSplitPlan split = session.PlanPstSplit(
     "archive-part.pst",
-    new EmailStorePstSplitOptions(maxEstimatedBytesPerPart: 10L * 1024 * 1024 * 1024));
+    new EmailStorePstSplitOptions { MaxEstimatedBytesPerPart = 10L * 1024 * 1024 * 1024 });
 if (split.IsExecutable) {
     EmailStorePstSplitReport report = session.ExecutePstSplit(split);
 }
@@ -608,12 +615,13 @@ protection for replaced destinations. Part sizes are estimates until serializati
 Reads are bounded before large structures are retained. Applications can narrow source bytes, nodes, folders, items, properties, attachments, archive entries, XML characters, and embedded-message depth:
 
 ```csharp
-var options = new EmailStoreReaderOptions(
-    maxInputBytes: 2L * 1024 * 1024 * 1024,
-    maxItemCount: 100_000,
-    maxCachedBTreePages: 256,
-    retainAttachmentContent: false,
-    includeAssociatedItems: false);
+var options = new EmailStoreReaderOptions {
+    MaxInputBytes = 2L * 1024 * 1024 * 1024,
+    MaxItemCount = 100_000,
+    MaxCachedBTreePages = 256,
+    RetainAttachmentContent = false,
+    IncludeAssociatedItems = false
+};
 
 using EmailStoreSession session = EmailStoreSession.Open("archive.ost", options);
 EmailStoreReadResult result = session.ReadAll();

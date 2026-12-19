@@ -7,8 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
                     "Schema sample row limit cannot be negative.");
             }
             if (_options.SchemaSampleRows > _options.MaxDataReaderSchemaSampleRows) {
-                throw new InvalidOperationException(
-                    $"Schema sample row count exceeds {_options.MaxDataReaderSchemaSampleRows}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDataReaderSchemaSampleRows", _options.MaxDataReaderSchemaSampleRows, message: $"Schema sample row count exceeds {_options.MaxDataReaderSchemaSampleRows}.");
             }
             if (_options.MaxDataReaderBufferedCells <= 0L) {
                 throw new ArgumentOutOfRangeException(
@@ -27,8 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
 
                 long bufferedCells = checked((long)(rows.Count + 1) * FieldCount);
                 if (bufferedCells > _options.MaxDataReaderBufferedCells) {
-                    throw new InvalidOperationException(
-                        $"Schema sampling would buffer {bufferedCells} cells, exceeding the configured limit of {_options.MaxDataReaderBufferedCells}.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDataReaderBufferedCells", _options.MaxDataReaderBufferedCells, message: $"Schema sampling would buffer {bufferedCells} cells, exceeding the configured limit of {_options.MaxDataReaderBufferedCells}.");
                 }
 
                 rows.Add(new LegacyXlsBufferedRow(

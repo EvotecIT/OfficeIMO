@@ -21,7 +21,8 @@ internal static class PdfImageInput {
     internal static byte[] ReadRemainingStream(Stream stream, long maximumBytes, CancellationToken cancellationToken = default) {
         Guard.NotNull(stream, nameof(stream));
         ValidateMaximum(maximumBytes);
-        return OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, maximumBytes);
+        return OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Pdf,
+            () => OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, maximumBytes), "MaxEncodedImageBytes");
     }
 
     internal static void ValidateRasterContent(byte[] bytes, string? sourceName, CancellationToken cancellationToken) {
@@ -38,7 +39,7 @@ internal static class PdfImageInput {
     internal static void EnsureWithinLimit(long length, long maximumBytes) {
         ValidateMaximum(maximumBytes);
         if (length > maximumBytes) {
-            throw new InvalidDataException($"Encoded image input is {length} bytes and exceeds the {maximumBytes} byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxEncodedImageBytes", maximumBytes, message: $"Encoded image input is {length} bytes and exceeds the {maximumBytes} byte limit.");
         }
     }
 

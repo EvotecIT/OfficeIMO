@@ -46,7 +46,7 @@ public sealed partial class EpubPublication {
         if (_rootfilePaths.Length != 1)
             throw new NotSupportedException("Adding obfuscation requires a single rendition so its font key is unambiguous.");
         XDocument descriptor = entries.TryGetValue(EncryptionPath, out byte[]? retained)
-            ? ParseXml(retained, _maximumMetadataBytes)
+            ? ParseXml(retained, _maximumMetadataBytes, nameof(EpubPublicationLoadOptions.MaxMetadataBytes))
             : new XDocument(new XElement(Container + "encryption", new XAttribute(XNamespace.Xmlns + "enc", Encryption)));
         foreach (string path in clearFonts) {
             token.ThrowIfCancellationRequested();
@@ -56,7 +56,7 @@ public sealed partial class EpubPublication {
                 new XElement(Encryption + "CipherData", new XElement(Encryption + "CipherReference",
                     new XAttribute("URI", EncodePath(path))))));
         }
-        entries[EncryptionPath] = SerializeXml(descriptor, Math.Min(_maximumMetadataBytes, _maximumEntryBytes));
+        entries[EncryptionPath] = SerializeXml(descriptor, Math.Min(_maximumMetadataBytes, _maximumEntryBytes), RetainedLimitName(long.MaxValue, metadata: true));
     }
 
     private static byte[] TransformFont(byte[] data, EpubEncryptionKind kind, string? identifier) {

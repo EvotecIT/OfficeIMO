@@ -15,8 +15,10 @@ internal sealed class BibliographyModelCopy {
     internal string? Value(string? value) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (value == null) return null;
-        if (_values >= _options.MaxValues || value.Length > _options.MaxExpandedCharacters - _characters)
-            throw new InvalidOperationException("Bibliography reference resolution exceeds its copied-value or expanded-character limit.");
+        if (_values >= _options.MaxValues)
+            throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(_options.MaxValues), _options.MaxValues, message: "Bibliography reference resolution exceeds its copied-value limit.");
+        if (value.Length > _options.MaxExpandedCharacters - _characters)
+            throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(_options.MaxExpandedCharacters), _options.MaxExpandedCharacters, message: "Bibliography reference resolution exceeds its expanded-character limit.");
         _values++;
         _characters += value.Length;
         return value;

@@ -191,7 +191,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (cellKind == XmlCellKind.Date && rawText != null) {
-                return ExcelIsoDateText.TryParse(rawText, culture, DateTimeStyles.AssumeLocal, out var date)
+                return ExcelIsoDateText.TryParse(rawText, culture, out var date)
                     ? date
                     : rawText;
             }
@@ -369,7 +369,7 @@ namespace OfficeIMO.Excel {
                     value = BoxBoolean(ExcelBooleanCellText.IsTrue(rawText));
                     return true;
                 case XmlCellKind.Date:
-                    value = ExcelIsoDateText.TryParse(rawText, culture, DateTimeStyles.AssumeLocal, out var date)
+                    value = ExcelIsoDateText.TryParse(rawText, culture, out var date)
                         ? date
                         : rawText;
                     return true;

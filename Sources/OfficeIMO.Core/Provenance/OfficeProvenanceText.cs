@@ -25,7 +25,7 @@ internal static class OfficeProvenanceText {
             if ((offset & 0xFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (!TryReadCodePoint(data, offset, out int codePoint, out int prefixBytes) || codePoint != 0xFEFF) { offset++; continue; }
             if (++candidateCount > maximumContainerEntries) {
-                throw new InvalidDataException("Text provenance wrapper detection exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "Text provenance wrapper detection exceeds the configured container-entry limit.");
             }
             int cursor = offset + prefixBytes;
             bool matches = true;
@@ -143,7 +143,7 @@ internal static class OfficeProvenanceText {
             int orphanEnd = nextEnd;
             if (orphanEnd >= 0 && (begin < 0 || orphanEnd < begin)) {
                 if (++delimiterCount > maximumContainerEntries) {
-                    throw new InvalidDataException("The structured text exceeds the configured container-entry limit.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "The structured text exceeds the configured container-entry limit.");
                 }
                 int orphanLineStart = FindLineStart(data, orphanEnd, cancellationToken);
                 int orphanLineEnd = FindLineEndIncludingTerminator(
@@ -154,7 +154,7 @@ internal static class OfficeProvenanceText {
             }
             if (begin < 0) yield break;
             if (++delimiterCount > maximumContainerEntries) {
-                throw new InvalidDataException("The structured text exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "The structured text exceeds the configured container-entry limit.");
             }
             if (begin < cachedLineStart || begin >= cachedLineContentEnd) {
                 cachedLineStart = FindLineStart(data, begin, cancellationToken);
@@ -381,7 +381,7 @@ internal static class OfficeProvenanceText {
             int base64Offset = contentStart + DataUriPrefix.Length;
             int base64Length = contentEnd - base64Offset;
             if (base64Length > GetMaximumBase64Length(maximumManifestBytes)) {
-                throw OfficeProvenanceLimitException.Create("The structured-text manifest exceeds the configured manifest limit.");
+                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", maximumManifestBytes, "The structured-text manifest exceeds the configured manifest limit.");
             }
             try {
 #if NET8_0_OR_GREATER
@@ -394,7 +394,7 @@ internal static class OfficeProvenanceText {
                         new ReadOnlySpan<char>(encoded, 0, base64Length), manifest, out int decodedLength)) return;
                     manifestLength = decodedLength;
                     if (decodedLength > maximumManifestBytes) {
-                        throw OfficeProvenanceLimitException.Create("The structured-text manifest exceeds the configured manifest limit.");
+                        throw OfficeProvenanceLimitException.Create("MaxManifestBytes", maximumManifestBytes, "The structured-text manifest exceeds the configured manifest limit.");
                     }
                     valid = OfficeC2paManifestStore.IsValid(
                         manifest, 0, decodedLength, maximumManifestBytes, maximumContainerEntries, out _);
@@ -407,7 +407,7 @@ internal static class OfficeProvenanceText {
                 byte[] manifest = OfficeBase64.FromBase64String(encoded);
                 manifestLength = manifest.Length;
                 if (manifest.LongLength > maximumManifestBytes) {
-                    throw OfficeProvenanceLimitException.Create("The structured-text manifest exceeds the configured manifest limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxManifestBytes", maximumManifestBytes, "The structured-text manifest exceeds the configured manifest limit.");
                 }
                 valid = OfficeC2paManifestStore.IsValid(
                     manifest, 0, manifest.Length, maximumManifestBytes, maximumContainerEntries, out _);
@@ -456,7 +456,7 @@ internal static class OfficeProvenanceText {
             while (TryReadCodePoint(data, cursor, out int selector, out int selectorBytes) && TrySelectorToByte(selector, out byte value)) {
                 if ((selectorCount & 0xFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
                 if (++selectorCount > maximumContainerEntries) {
-                    throw new InvalidDataException("Text provenance wrappers exceed the configured container entry limit.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "Text provenance wrappers exceed the configured container entry limit.");
                 }
                 if (decoded.Count < maximumBufferedBytes && decoded.Count < int.MaxValue) decoded.Add(value);
                 else exceededLimit = true;
@@ -466,7 +466,7 @@ internal static class OfficeProvenanceText {
             for (int index = 0; hasMagic && index < WrapperMagic.Length; index++) hasMagic = decoded[index] == WrapperMagic[index];
             if (!hasMagic) { offset += prefixBytes; continue; }
             if (exceededLimit) {
-                throw OfficeProvenanceLimitException.Create("The variation-selector manifest exceeds the configured manifest limit.");
+                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "The variation-selector manifest exceeds the configured manifest limit.");
             }
             bool valid = false;
             long manifestLength = 0;
@@ -474,7 +474,7 @@ internal static class OfficeProvenanceText {
                 uint declared = ((uint)decoded[9] << 24) | ((uint)decoded[10] << 16) | ((uint)decoded[11] << 8) | decoded[12];
                 manifestLength = declared;
                 if (declared > maximumManifestBytes) {
-                    throw OfficeProvenanceLimitException.Create("The variation-selector manifest exceeds the configured manifest limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxManifestBytes", maximumManifestBytes, "The variation-selector manifest exceeds the configured manifest limit.");
                 }
                 if (declared <= maximumManifestBytes && decoded.Count == 13L + declared) {
                     byte[] manifest = decoded.GetRange(13, (int)declared).ToArray();

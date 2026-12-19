@@ -93,10 +93,11 @@ public sealed class ProjectDataTable {
             || names.Any(n => n.Length > maxCellCharacters)) throw new ArgumentException("Headers must be nonempty, distinct and bounded.", nameof(headers));
         var copy = new List<IReadOnlyList<string?>>();
         foreach (var row in rows) {
-            if (copy.Count >= maxRows || (long)(copy.Count + 1) * names.Length > maxCells) throw new InvalidDataException("Mapped table exceeds its row or cell limit.");
+            if (copy.Count >= maxRows) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(maxRows), maxRows, message: "Mapped table exceeds its row limit.");
+            if ((long)(copy.Count + 1) * names.Length > maxCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(maxCells), maxCells, message: "Mapped table exceeds its cell limit.");
             if (row == null || row.Count != names.Length) throw new InvalidDataException("Mapped row width differs from its headers.");
             var values = row.ToArray();
-            if (values.Any(v => v?.Length > maxCellCharacters)) throw new InvalidDataException("Mapped cell exceeds its character limit.");
+            if (values.Any(v => v?.Length > maxCellCharacters)) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(maxCellCharacters), maxCellCharacters, message: "Mapped cell exceeds its character limit.");
             copy.Add(Array.AsReadOnly(values));
         }
         Headers = Array.AsReadOnly(names); Rows = copy.AsReadOnly();

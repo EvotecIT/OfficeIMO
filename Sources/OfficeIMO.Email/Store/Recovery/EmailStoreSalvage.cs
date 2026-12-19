@@ -202,7 +202,7 @@ internal sealed class EmailStoreSalvageWriter {
                 writer.WriteLine("ItemId\tStatus\tKind\tSourceLocation\tSourceOffset\tRecoveredBytes\tDeclaredBytes\tInActiveIndex\tDamageOffset\tDamageCode\tBytesWritten\tRelativePath\tDiagnosticCount");
                 foreach (EmailStoreSalvageEntry entry in entries) {
                     writer.WriteLine(string.Join("\t",
-                        Escape(entry.ItemId),
+                        Escape(entry.ItemId.Value),
                         entry.Status.ToString(),
                         entry.Kind?.ToString() ?? string.Empty,
                         Escape(entry.SourceLocation),

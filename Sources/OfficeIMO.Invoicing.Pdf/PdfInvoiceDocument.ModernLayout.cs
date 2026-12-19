@@ -10,8 +10,8 @@ public sealed partial class PdfInvoiceDocument {
                     if (_layout.LogoBytesSnapshot != null) {
                         column.Image(
                             _layout.LogoBytesSnapshot,
-                            global::OfficeIMO.OfficeLength.Points(_layout.LogoWidth),
-                            global::OfficeIMO.OfficeLength.Points(_layout.LogoHeight),
+                            _layout.LogoWidth,
+                            _layout.LogoHeight,
                             new PdfImageStyle {
                                 Alignment = OfficeAlignment.Left,
                                 Fit = _layout.LogoFit,
@@ -49,7 +49,7 @@ public sealed partial class PdfInvoiceDocument {
             BandedRowFill = null,
             BorderColor = theme.Border,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7D),
-            CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
+            CornerRadius = theme.CornerRadius,
             CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(10D),
             CellPaddingRight = global::OfficeIMO.OfficeLength.Points(10D),
             CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7D),
@@ -90,7 +90,7 @@ public sealed partial class PdfInvoiceDocument {
             FontSize = global::OfficeIMO.OfficeLength.Points(9D),
             BorderColor = theme.Border,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D),
-            CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
+            CornerRadius = theme.CornerRadius,
             BandedRowFill = theme.Surface,
             CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D),
             CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D),
@@ -152,7 +152,7 @@ public sealed partial class PdfInvoiceDocument {
                     FontSize = global::OfficeIMO.OfficeLength.Points(10D),
                     BorderColor = theme.Border,
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D),
-                    CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
+                    CornerRadius = theme.CornerRadius,
                     FooterRowCount = 1,
                     FooterFill = theme.Accent,
                     FooterTextColor = global::OfficeIMO.OfficeColor.White,
@@ -209,7 +209,7 @@ public sealed partial class PdfInvoiceDocument {
         FontSize = OfficeLength.Points(9D),
         BorderColor = theme.Border,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5D),
-        CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
+        CornerRadius = theme.CornerRadius,
         BandedRowFill = theme.Surface,
         CellPaddingLeft = OfficeLength.Points(7D),
         CellPaddingRight = OfficeLength.Points(7D),
@@ -245,7 +245,7 @@ public sealed partial class PdfInvoiceDocument {
         Background = theme.Surface,
         BorderColor = theme.Border,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D),
-        CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
+        CornerRadius = theme.CornerRadius,
         Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D)),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };

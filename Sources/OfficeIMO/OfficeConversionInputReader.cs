@@ -59,6 +59,6 @@ internal static class OfficeConversionInputReader {
         return output.ToArray();
     }
 
-    private static InvalidOperationException CreateLimitException(string sourceName, long size, long maximumInputBytes) =>
-        new($"Input '{sourceName}' is at least {size:N0} bytes, above the configured {maximumInputBytes:N0}-byte limit.");
+    private static OfficeLimitExceededException CreateLimitException(string sourceName, long size, long maximumInputBytes) =>
+        new(OfficeLimitOwners.Office, "MaxInputBytes", maximumInputBytes, size, $"Input '{sourceName}' is at least {size:N0} bytes, above the configured {maximumInputBytes:N0}-byte limit.");
 }

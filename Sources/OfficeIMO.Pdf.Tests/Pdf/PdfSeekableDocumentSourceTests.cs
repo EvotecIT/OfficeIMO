@@ -76,13 +76,12 @@ public sealed class PdfSeekableDocumentSourceTests {
         byte[] pdf = PdfIncrementalUpdater.UpdateMetadata(
             PdfDocumentSourceLifetimeTests.CreateTextPdf(3), title: "Revision title");
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxRevisions = 1 } };
-        using PdfDocument canonical = PdfDocument.Load(pdf, options);
-        OfficeLimitExceededException expected = Assert.Throws<OfficeLimitExceededException>(() => canonical.Inspect());
+        OfficeLimitExceededException expected = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf, options));
         using var input = OpenWindow(pdf, 43);
         OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(input, new PdfLoadOptions { Limits = options.Limits, InputMode = PdfInputMode.Seekable, InputLength = pdf.Length }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.Revisions), actual.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxRevisions), actual.LimitName);
         Assert.Equal(expected.Limit, actual.Limit);
         Assert.Equal(expected.Actual, actual.Actual);
         Assert.Equal(43, input.Position);
@@ -101,7 +100,7 @@ public sealed class PdfSeekableDocumentSourceTests {
 
             OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(path, options));
 
-            Assert.Equal(nameof(PdfReadLimitKind.Revisions), actual.LimitName);
+            Assert.Equal(nameof(PdfReadLimits.MaxRevisions), actual.LimitName);
             Assert.Equal(1, actual.Limit);
         } finally {
             File.Delete(path);

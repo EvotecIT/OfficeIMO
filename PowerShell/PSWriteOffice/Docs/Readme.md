@@ -611,13 +611,13 @@ Exports PowerShell objects to an Excel workbook using an operator-friendly surfa
 Plans, compiles or exports Excel workbooks to Google Sheets.
 
 ### [Export-OfficeJupyter](Export-OfficeJupyter.md)
-Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx, and returns the conversion report.
+Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx.
 
 ### [Export-OfficePdfAttachment](Export-OfficePdfAttachment.md)
-Writes the files embedded in a PDF to a folder and returns the files.
+Writes the files embedded in a PDF to a folder.
 
 ### [Export-OfficePdfImage](Export-OfficePdfImage.md)
-Writes the image resources of a PDF to files in a folder and returns the files.
+Writes the image resources of a PDF to files in a folder.
 
 ### [Export-OfficePdfLayoutOverlay](Export-OfficePdfLayoutOverlay.md)
 Exports native PDF word, line, region and reading-order diagnostics as PNG or SVG.
@@ -1115,10 +1115,7 @@ Creates ODS to Excel conversion settings.
 Creates ODT to Word conversion settings.
 
 ### [New-OfficeOneNoteLoadOptions](New-OfficeOneNoteLoadOptions.md)
-Creates native OneNoteLoadOptions settings for document operations.
-
-### [New-OfficeOneNoteNotebookOptions](New-OfficeOneNoteNotebookOptions.md)
-Creates native OneNoteLoadOptions notebook settings for document operations.
+Creates native OneNoteLoadOptions settings for reading sections and whole notebooks.
 
 ### [New-OfficeOpenDocument](New-OfficeOpenDocument.md)
 Creates an ODT, ODS, ODP or ODG model, returning it live or saving a completed content block.

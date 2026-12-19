@@ -66,7 +66,7 @@ public sealed class OlmSessionProjectionTests {
         using var source = new MemoryStream(archive);
         using var session = EmailStoreSession.Open(source, "archive.olm", new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 8 }, leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+        Assert.Equal(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes),
             Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference,
                 new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 1 })).LimitName);
         var streaming = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };

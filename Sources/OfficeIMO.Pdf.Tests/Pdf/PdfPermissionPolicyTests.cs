@@ -396,10 +396,10 @@ public class PdfPermissionPolicyTests {
             File.WriteAllBytes(path, incoming);
             using var stream = new MemoryStream(incoming, writable: false);
             PdfOperationResult<PdfDocument>[] results = {
-                PdfDocument.Load(target).MergeWithResult(PdfDocument.Load(incoming), options),
-                PdfDocument.Load(target).MergeWithResult(incoming, options),
-                PdfDocument.Load(target).MergeWithResult(path, options),
-                PdfDocument.Load(target).MergeWithResult(stream, options)
+                PdfDocument.Load(target, new PdfLoadOptions { Password = options.Password }).MergeWithResult(PdfDocument.Load(incoming), options),
+                PdfDocument.Load(target, new PdfLoadOptions { Password = options.Password }).MergeWithResult(incoming, options),
+                PdfDocument.Load(target, new PdfLoadOptions { Password = options.Password }).MergeWithResult(path, options),
+                PdfDocument.Load(target, new PdfLoadOptions { Password = options.Password }).MergeWithResult(stream, options)
             };
 
             Assert.All(results, result => {
@@ -503,20 +503,20 @@ public class PdfPermissionPolicyTests {
         Assert.StartsWith("Page three", reordered.Reader.Text(), StringComparison.Ordinal);
         Assert.Equal(4, duplicated.Inspect().PageCount);
 
-        PdfOperationResult<PdfDocument> explicitOptions = PdfDocument.Load(source).Pages.RotateResult(180, OfficePageSelector.From(2), options);
+        PdfOperationResult<PdfDocument> explicitOptions = PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.RotateResult(180, OfficePageSelector.From(2), options);
         Assert.True(explicitOptions.Succeeded, string.Join(Environment.NewLine, explicitOptions.Diagnostics));
         Assert.Equal(180, explicitOptions.RequireValue().Inspect().Pages[1].RotationDegrees);
 
-        PdfOperationResult<PdfDocument> explicitDuplicateOptions = PdfDocument.Load(source).Pages.DuplicateResult(OfficePageSelector.From(1), options);
+        PdfOperationResult<PdfDocument> explicitDuplicateOptions = PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.DuplicateResult(OfficePageSelector.From(1), options);
         Assert.True(explicitDuplicateOptions.Succeeded, string.Join(Environment.NewLine, explicitDuplicateOptions.Diagnostics));
         Assert.Equal(4, explicitDuplicateOptions.RequireValue().Inspect().PageCount);
 
         PdfOperationResult<PdfDocument>[] selectorResults = {
-            PdfDocument.Load(source).Pages.DeleteResult(OfficePageSelector.Parse("last"), options),
-            PdfDocument.Load(source).Pages.ReorderResult(OfficePageSelector.Parse("last..1"), options),
-            PdfDocument.Load(source).Pages.DuplicateResult(OfficePageSelector.Parse("1"), options),
-            PdfDocument.Load(source).Pages.MoveResult(1, OfficePageSelector.Parse("last"), options),
-            PdfDocument.Load(source).Pages.RotateResult(270, OfficePageSelector.Parse("2"), options)
+            PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.DeleteResult(OfficePageSelector.Parse("last"), options),
+            PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.ReorderResult(OfficePageSelector.Parse("last..1"), options),
+            PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.DuplicateResult(OfficePageSelector.Parse("1"), options),
+            PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.MoveResult(1, OfficePageSelector.Parse("last"), options),
+            PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Pages.RotateResult(270, OfficePageSelector.Parse("2"), options)
         };
 
         Assert.All(selectorResults, result => Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics)));
@@ -550,7 +550,7 @@ public class PdfPermissionPolicyTests {
         Assert.False(filledAndFlattened.Inspect().HasForms);
         Assert.Equal("Imported", Assert.Single(imported.Inspect().FormFields).Value);
 
-        PdfOperationResult<PdfDocument> explicitOptions = PdfDocument.Load(source).Forms.FlattenResult(options);
+        PdfOperationResult<PdfDocument> explicitOptions = PdfDocument.Load(source, new PdfLoadOptions { Password = options.Password }).Forms.FlattenResult(options);
         Assert.True(explicitOptions.Succeeded, string.Join(Environment.NewLine, explicitOptions.Diagnostics));
         Assert.False(explicitOptions.RequireValue().Inspect().HasForms);
     }
@@ -601,7 +601,7 @@ public class PdfPermissionPolicyTests {
             Password = "split-open",
             PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
         };
-        PdfOperationResult<IReadOnlyList<PdfDocument>> result = PdfDocument.Load(source).Pages.SplitResult(2, ignored);
+        PdfOperationResult<IReadOnlyList<PdfDocument>> result = PdfDocument.Load(source, new PdfLoadOptions { Password = ignored.Password }).Pages.SplitResult(2, ignored);
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics));
         IReadOnlyList<PdfDocument> parts = result.RequireValue();
         Assert.Equal(2, parts.Count);

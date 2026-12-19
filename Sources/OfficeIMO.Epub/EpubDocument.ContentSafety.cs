@@ -8,46 +8,42 @@ namespace OfficeIMO.Epub;
 public sealed partial class EpubDocument {
     private const string EpubSignaturePath = "META-INF/signatures.xml";
 
-    /// <summary>Inspects concealed machine-readable HTML across bounded EPUB content documents.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
+    /// <summary>Inspects the HTML content documents of the loaded document for text that readers do not see but software does. The document is not changed.</summary>
+    /// <param name="options">Inspection settings and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
+        InspectPackageContentSafety(RequirePackageBytes(), options ?? new OfficeContentSafetyOptions(), _loadOptions, cancellationToken);
+
+    private static OfficeContentSafetyReport InspectPackageContentSafety(
         byte[] packageBytes,
-        OfficeContentSafetyOptions? options = null,
-        EpubLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(packageBytes);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        using EpubContentSafetyPackage package = LoadContentSafetyPackage(packageBytes, effective, readOptions, cancellationToken);
+        OfficeContentSafetyOptions options,
+        EpubLoadOptions? loadOptions,
+        CancellationToken cancellationToken) {
+        using EpubContentSafetyPackage package = LoadContentSafetyPackage(packageBytes, options, loadOptions, cancellationToken);
         return HtmlContentSafety.InspectPackagePartsAsync(
             "EPUB",
             package.Parts,
-            effective,
+            options,
             cancellationToken).GetAwaiter().GetResult();
     }
 
-    /// <summary>Inspects concealed machine-readable HTML across a bounded EPUB file.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
-        string path,
-        OfficeContentSafetyOptions? options = null,
-        EpubLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(path, effective, inspectZipPackage: true, cancellationToken);
-        return InspectContentSafety(input, effective, readOptions, cancellationToken);
-    }
+    private byte[] RequirePackageBytes() => _packageBytes
+        ?? throw new InvalidOperationException("The publication was not loaded from an EPUB package.");
 
-    /// <summary>Removes exact selected concealed HTML findings, preserves other EPUB entries, and reopens the result.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        byte[] packageBytes,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        EpubLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(packageBytes);
+    /// <summary>
+    /// Removes the selected findings from a copy of the loaded document and inspects the result again. The loaded document is
+    /// not changed: <see cref="OfficeContentCleanupResult.Output"/> holds the cleaned file.
+    /// </summary>
+    /// <param name="selection">Findings from <see cref="InspectContentSafety"/> to remove.</param>
+    /// <param name="options">Inspection limits and the signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the cleanup.</param>
+    public OfficeContentCleanupResult RemoveSelectedContent(OfficeContentCleanupSelection selection,
+        OfficeContentCleanupOptions? options = null, CancellationToken cancellationToken = default) {
+        byte[] packageBytes = RequirePackageBytes();
         ArgumentNullException.ThrowIfNull(selection);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
-        using EpubContentSafetyPackage package = LoadContentSafetyPackage(packageBytes, options.Inspection, readOptions, cancellationToken);
+        using EpubContentSafetyPackage package = LoadContentSafetyPackage(packageBytes, options.Inspection, _loadOptions, cancellationToken);
         HtmlContentSafetyPackageCleanupResult cleaned = HtmlContentSafety.RemoveSelectedPackagePartsAsync(
             "EPUB",
             package.Parts,
@@ -55,7 +51,7 @@ public sealed partial class EpubDocument {
             options.Inspection,
             cancellationToken).GetAwaiter().GetResult();
         if (cleaned.Changes.Count == 0) {
-            return new OfficeContentCleanupResult((byte[])packageBytes.Clone(), cleaned.Before, cleaned.Before, cleaned.Changes);
+            return new OfficeContentCleanupResult(packageBytes, cleaned.Before, cleaned.Before, cleaned.Changes);
         }
 
         bool hasCentralDirectorySignature = OfficeProvenanceZip.HasCentralDirectorySignature(
@@ -93,26 +89,8 @@ public sealed partial class EpubDocument {
             maximumOutputBytes: options.Inspection.MaxInputBytes,
             cancellationToken: cancellationToken);
         byte[] output = rewritten.Data;
-        OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection, readOptions, cancellationToken);
+        OfficeContentSafetyReport after = InspectPackageContentSafety(output, options.Inspection, _loadOptions, cancellationToken);
         return new OfficeContentCleanupResult(output, cleaned.Before, after, cleaned.Changes);
-    }
-
-    /// <summary>Atomically writes an explicitly cleaned EPUB artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        string inputPath,
-        string outputPath,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        EpubLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        options ??= new OfficeContentCleanupOptions();
-        options.Validate();
-        byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(inputPath, options.Inspection, inspectZipPackage: true, cancellationToken);
-        OfficeContentCleanupResult result = RemoveSelectedContent(input, selection, options, readOptions, cancellationToken);
-        OfficeFileCommit.WriteAllBytes(outputPath, result.Output);
-        return result;
     }
 
     private static EpubContentSafetyPackage LoadContentSafetyPackage(
@@ -350,7 +328,7 @@ public sealed partial class EpubDocument {
     private static void ValidateCanonicalEntryPaths(byte[] packageBytes, int maximumEntries, CancellationToken cancellationToken) {
         using var stream = new MemoryStream(packageBytes, writable: false);
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-        if (archive.Entries.Count > maximumEntries) throw new InvalidDataException("The EPUB package exceeds the configured entry-count limit.");
+        if (archive.Entries.Count > maximumEntries) throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxPackageEntries", maximumEntries, message: "The EPUB package exceeds the configured entry-count limit.");
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (ZipArchiveEntry entry in archive.Entries) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -469,13 +447,13 @@ public sealed partial class EpubDocument {
 
         private byte[] ReadResource(EpubResource resource, CancellationToken cancellationToken) {
             if (resource.Length > _maximumBytes || resource.Length > int.MaxValue) {
-                throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxResourceBytes", _maximumBytes, message: "EPUB resource exceeds the configured resource limit: " + resource.Path);
             }
             if (!_entriesByPath.TryGetValue(resource.Path, out ZipArchiveEntry? entry)) {
                 throw new InvalidDataException("EPUB resource entry is missing: " + resource.Path);
             }
             if (entry.Length > _maximumBytes || entry.Length > int.MaxValue) {
-                throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxResourceBytes", _maximumBytes, message: "EPUB resource exceeds the configured resource limit: " + resource.Path);
             }
 
             using Stream source = entry.Open();
@@ -486,7 +464,7 @@ public sealed partial class EpubDocument {
                 int read = source.Read(buffer, 0, buffer.Length);
                 if (read == 0) break;
                 if (output.Length > _maximumBytes - read) {
-                    throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxResourceBytes", _maximumBytes, message: "EPUB resource exceeds the configured resource limit: " + resource.Path);
                 }
                 output.Write(buffer, 0, read);
             }

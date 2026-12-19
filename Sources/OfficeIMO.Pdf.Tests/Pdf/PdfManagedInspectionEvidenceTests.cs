@@ -103,7 +103,7 @@ public sealed class PdfManagedInspectionEvidenceTests {
         PdfDocument limited = PdfDocument.Load(bytes, new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxPageContentBytes = 16 }
         });
-        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes),
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes),
             Assert.Throws<OfficeLimitExceededException>(() => limited.ReadForInspection(recovery)).LimitName);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

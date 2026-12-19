@@ -13,7 +13,7 @@ public class RtfMarkdownSecurityLimitTests {
         MarkdownDocument markdown = MarkdownDocument.Create();
         markdown.Add(table);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             markdown.ToRtf(new MarkdownRtfExportOptions { MaxTableCells = 3 }));
 
         Assert.Contains("exceeding the configured limit of 3", exception.Message, StringComparison.Ordinal);
@@ -28,7 +28,7 @@ public class RtfMarkdownSecurityLimitTests {
         MarkdownDocument markdown = MarkdownDocument.Create();
         markdown.Add(new UnorderedListBlock(new[] { item }));
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             markdown.ToRtf(new MarkdownRtfExportOptions { MaxTableCells = 3 }));
 
         Assert.Contains("exceeding the configured limit of 3", exception.Message, StringComparison.Ordinal);

@@ -1,7 +1,7 @@
 # OfficeIMO.Reader.Access
 
-Read a local MDB or ACCDB through [OfficeIMO.Reader](../../Docs/officeimo.reader.md).
-The adapter uses the [native Access engine](../OfficeIMO.Access/SUPPORT.md) and needs no installed database provider.
+Read a local MDB or ACCDB through [OfficeIMO.Reader](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md).
+The adapter uses the [native Access engine](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md) and needs no installed database provider.
 
 ## Choose what to read
 
@@ -33,4 +33,4 @@ The adapter never follows links, runs queries or invokes macros or VBA.
 `MaxTableRows` controls the rows per chunk up to 1,000. The default total limits are 10,000 rows and 4,194,304 characters across the selection.
 Exceeding a limit fails the read. Each table chunk carries its table name and starting row offset. Empty tables retain their column names.
 Check diagnostics for absent or unavailable selections and chunk warnings for nulls represented as empty text and omitted binary, complex or opaque payloads.
-Use the typed [Access API](../OfficeIMO.Access/README.md) to preserve native values.
+Use the typed [Access API](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/README.md) to preserve native values.

@@ -52,7 +52,7 @@ internal static partial class NativeKeynoteWriterSmoke {
         try {
             document.Save(unchanged, new IWorkKeynoteSaveOptions { MaxTextRuns = 10 });
             throw new InvalidOperationException("NativeAOT character-run budget was not enforced.");
-        } catch (InvalidDataException) { }
+        } catch (OfficeLimitExceededException) { }
         Require(unchanged.ToArray().SequenceEqual(new byte[] { 9, 8, 7 }), "NativeAOT run-budget failure changed the destination.");
         Console.WriteLine($"PASS | native Keynote rich runs | {RichAcceptedSha256} | {bytes.Length} bytes | UTF-16 ranges, decoration resets, deterministic creation, saved/reopened PPTX and run limits");
     }

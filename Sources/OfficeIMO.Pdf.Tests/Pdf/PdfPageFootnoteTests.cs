@@ -110,6 +110,6 @@ public partial class PdfPageFootnoteTests {
             for (int index = 0; index < 25; index++) body.Paragraph("LongNote" + index, style: Style());
         });
         limited.Content.Paragraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(longNote) }), style: Style());
-        Assert.Throws<InvalidDataException>(() => limited.ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.ToBytes());
     }
 }

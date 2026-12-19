@@ -67,7 +67,7 @@ public class RtfPdfColumnRegressionTests {
         var limitFailure = Assert.Throws<OfficeConversionException>(() => document.ToPdf(new RtfPdfExportOptions {
             PdfOptions = new PdfCore.PdfCreateOptions { MaxGeneratedPages = 1, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }));
-        Assert.IsType<InvalidDataException>(limitFailure.InnerException);
+        Assert.IsType<OfficeLimitExceededException>(limitFailure.InnerException);
         Assert.Contains(Assert.IsType<OfficeConversionReport>(limitFailure.Report).Diagnostics,
             diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ConversionOutputFailed);
     }

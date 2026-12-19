@@ -53,7 +53,7 @@ internal static class OfficeRemoteImageLoader {
 
             if (IsRedirect(response.StatusCode)) {
                 if (redirectCount >= snapshot.MaxRedirects) {
-                    throw new InvalidDataException($"The remote image exceeded the {snapshot.MaxRedirects}-redirect limit.");
+                    throw new OfficeLimitExceededException("remote-image", "MaxRedirects", snapshot.MaxRedirects, message: $"The remote image exceeded the {snapshot.MaxRedirects}-redirect limit.");
                 }
 
                 Uri next = ResolveRedirect(current, response.Headers.Location);
@@ -70,7 +70,7 @@ internal static class OfficeRemoteImageLoader {
             string contentType = NormalizeImageContentType(declaredContentType);
             long? contentLength = response.Content.Headers.ContentLength;
             if (contentLength.HasValue && contentLength.Value > snapshot.MaxResponseBytes) {
-                throw new InvalidDataException($"The remote image exceeds the {snapshot.MaxResponseBytes}-byte limit.");
+                throw new OfficeLimitExceededException("remote-image", "MaxResponseBytes", snapshot.MaxResponseBytes, message: $"The remote image exceeds the {snapshot.MaxResponseBytes}-byte limit.");
             }
 
             using Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
@@ -123,7 +123,7 @@ internal static class OfficeRemoteImageLoader {
 
             total += read;
             if (total > maximumBytes) {
-                throw new InvalidDataException($"The remote image exceeds the {maximumBytes}-byte limit.");
+                throw new OfficeLimitExceededException("remote-image", "MaxResponseBytes", maximumBytes, message: $"The remote image exceeds the {maximumBytes}-byte limit.");
             }
 
             await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);

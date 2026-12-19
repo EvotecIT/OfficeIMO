@@ -347,10 +347,10 @@ namespace OfficeIMO.Word.Pdf {
                 FontSize = global::OfficeIMO.OfficeLength.Points(54D),
                 Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
                 Opacity = 0.12D,
-                RotationDegrees = 35D
+                Rotation = 35D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.RotationDegrees = -rotation;
+                pdfWatermark.Rotation = -rotation;
             }
 
             global::OfficeIMO.OfficeColor? color = ParseNativeWatermarkColor(watermark.ColorValue);
@@ -415,10 +415,10 @@ namespace OfficeIMO.Word.Pdf {
                 Width = global::OfficeIMO.OfficeLength.Points(width),
                 Height = global::OfficeIMO.OfficeLength.Points(height),
                 Opacity = 0.16D,
-                RotationDegrees = 0D
+                Rotation = 0D
             };
             if (watermark.RotationDegrees is double rotation) {
-                pdfWatermark.RotationDegrees = -rotation;
+                pdfWatermark.Rotation = -rotation;
             }
 
             double? opacity = watermark.Opacity;

@@ -25,10 +25,10 @@ public static partial class OfficeDocument {
             using var source = File.OpenRead(path);
             OfficePackageSecurityReport report;
             try { report = OfficePackageSecurityInspector.Inspect(source, ValidationSecurity(settings)); }
-            catch (OfficePackageSecurityException error) {
-                // Streaming admission stops before parsing; retain the typed rule, observed value and limit as native evidence.
+            catch (OfficeLimitExceededException error) {
+                // Streaming admission stops before parsing; keep the limit and the observed value as native evidence.
                 evidence.Add(error);
-                diagnostics.Add(new OfficeDiagnostic("Security." + error.Rule, OfficeDiagnosticSeverity.Error, error.Message, error.PartName, extension));
+                diagnostics.Add(new OfficeDiagnostic(error.Code ?? "Security.Limit", OfficeDiagnosticSeverity.Error, error.Message, error.Detail, extension));
                 if (selected.Any(check => check != OfficeDocumentCheck.Security)) diagnostics.Add(new OfficeDiagnostic("Validation.CheckSkipped",
                     OfficeDiagnosticSeverity.Warning, "Remaining checks were skipped because package security rejected the input.", format: extension));
                 return new OfficeValidationReport(diagnostics, evidence);

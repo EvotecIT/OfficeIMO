@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
                         PersonId = personId,
                         Author = author,
                         Text = comment.Child(ThreadedNamespace, "text").InnerText.Replace("\r\n", "\n").Replace('\r', '\n'),
-                        Date = date == null ? (DateTime?)null : XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.Utc),
+                        Created = OfficeIMO.Core.Internal.OfficeTimestamp.Parse(date),
                         Done = comment.BooleanAttribute("done") == true
                     });
                 }
@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool AddOwnedThreadedComments(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet,
-            List<(string Address, string Text, string Author, string Id, string? ParentId, DateTime Date, bool Done)> prepared,
+            List<(string Address, string Text, string Author, string Id, string? ParentId, DateTimeOffset Created, bool Done)> prepared,
             List<ExcelThreadedCommentResult> results, string parameterName) {
             string workbook = GetOwnedThreadedWorkbook(package);
             const string worksheetRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "worksheet";
@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
         private static void AddThreadedCommentsToRoots(string sheetName, string worksheetPartName,
             IEnumerable<(string Worksheet, OfficeXmlNode Root)> roots, IEnumerable<OfficeXmlNode> personElements,
             Func<OfficeXmlNode> ensureCommentsRoot, Func<OfficeXmlNode> ensurePersonRoot,
-            List<(string Address, string Text, string Author, string Id, string? ParentId, DateTime Date, bool Done)> prepared,
+            List<(string Address, string Text, string Author, string Id, string? ParentId, DateTimeOffset Created, bool Done)> prepared,
             List<ExcelThreadedCommentResult> results, string parameterName) {
             var identities = new Dictionary<string, (string Worksheet, string? Address, bool IsReply)>(StringComparer.OrdinalIgnoreCase);
             foreach (var part in roots) {
@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode comment = comments.InsertBefore(
                     comments.CreateElement(ThreadedNamespace, "threadedComment", "xltc"), commentsExtension);
                 comment.SetAttribute("ref", item.Address);
-                comment.SetAttribute("dT", XmlConvert.ToString(item.Date, XmlDateTimeSerializationMode.Utc));
+                comment.SetAttribute("dT", OfficeIMO.Core.Internal.OfficeTimestamp.Format(item.Created));
                 comment.SetAttribute("personId", person);
                 comment.SetAttribute("id", item.Id);
                 comment.SetAttribute("parentId", item.ParentId);
@@ -188,8 +188,8 @@ namespace OfficeIMO.Excel {
                 if (text.IsNone) text = AppendThreadedElement(comment, "text");
                 text.SetInnerText(options.Text);
             }
-            if (options.Date.HasValue) {
-                comment.SetAttribute("dT", XmlConvert.ToString(NormalizeThreadedTimestamp(options.Date), XmlDateTimeSerializationMode.Utc));
+            if (options.Created.HasValue) {
+                comment.SetAttribute("dT", OfficeIMO.Core.Internal.OfficeTimestamp.Format(options.Created.Value));
             }
             if (options.Done.HasValue) comment.SetBooleanAttribute("done", options.Done);
             return new ExcelThreadedCommentResult(sheetName, comment.Attribute("ref") ?? string.Empty, id, personId, author,

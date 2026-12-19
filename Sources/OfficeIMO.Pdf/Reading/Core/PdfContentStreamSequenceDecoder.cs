@@ -32,7 +32,7 @@ internal static class PdfContentStreamSequenceDecoder {
             decodedBytes = checked(decodedBytes + decoded.Length);
             if (enforcePageContentLimit && decodedBytes > limits.MaxPageContentBytes) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.PageContentBytes,
+                    nameof(limits.MaxPageContentBytes),
                     limits.MaxPageContentBytes,
                     decodedBytes);
             }

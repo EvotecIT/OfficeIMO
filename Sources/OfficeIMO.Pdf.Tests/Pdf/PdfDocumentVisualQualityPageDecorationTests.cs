@@ -50,7 +50,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void Watermark_ValidatesAndClonesCreationOptions() {
-        var source = new PdfWatermarkOptions { Text = "Original", Opacity = 0.2, RotationDegrees = 20, FontSize = global::OfficeIMO.OfficeLength.Points(40) };
+        var source = new PdfWatermarkOptions { Text = "Original", Opacity = 0.2, Rotation = 20, FontSize = global::OfficeIMO.OfficeLength.Points(40) };
         var options = new PdfCreateOptions { Watermark = source };
 
         source.Text = "Changed by caller";
@@ -60,7 +60,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal("Original", options.Watermark!.Text);
         Assert.Throws<ArgumentException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = "" } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Opacity = 1.5 } });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { RotationDegrees = double.NaN } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Rotation = double.NaN } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Font = (PdfStandardFont)99 } });
         Assert.Throws<ArgumentException>(() => new PdfCreateOptions { Watermark = new PdfWatermarkOptions { TargetPages = OfficePageSelector.Parse("1") } });
         Assert.Throws<ArgumentException>(() => new PdfCreateOptions { FirstPageWatermark = new PdfWatermarkOptions { X = global::OfficeIMO.OfficeLength.Points(10) } });

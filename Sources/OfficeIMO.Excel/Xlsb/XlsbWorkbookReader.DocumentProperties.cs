@@ -15,7 +15,7 @@ internal static partial class XlsbWorkbookReader {
         IReadOnlyDictionary<string, XlsbPackageRelationship> relationships;
         try {
             relationships = parts.ReadRelationships(string.Empty, options.CancellationToken);
-        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException) {
             AddDocumentPropertiesSkipped(workbook, "_rels/.rels", "The package relationships could not be read, so document properties were not imported: " + exception.Message);
             return;
         }
@@ -48,7 +48,7 @@ internal static partial class XlsbWorkbookReader {
                 return null;
             }
             return parts.ReadPart(partName, options.CancellationToken);
-        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException) {
             AddDocumentPropertiesSkipped(workbook, partName, "The document-property part could not be read: " + exception.Message);
             return null;
         }

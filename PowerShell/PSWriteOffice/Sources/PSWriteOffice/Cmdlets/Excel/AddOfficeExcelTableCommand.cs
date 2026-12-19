@@ -103,19 +103,19 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
 
     /// <summary>Emphasizes the first table column; explicit false removes the emphasis.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowFirstColumn { get; set; }
+    public SwitchParameter FirstColumn { get; set; }
 
     /// <summary>Emphasizes the last table column; explicit false removes the emphasis.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowLastColumn { get; set; }
+    public SwitchParameter LastColumn { get; set; }
 
     /// <summary>Enables alternating column bands; explicit false clears them.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowColumnStripes { get; set; }
+    public SwitchParameter BandedColumns { get; set; }
 
     /// <summary>Disables alternating row bands. An explicit false value enables them.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter NoRowStripes { get; set; }
+    public SwitchParameter NoBandedRows { get; set; }
 
     /// <summary>Maps column headers to number-format presets, format codes or per-column option hashtables.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -191,10 +191,10 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
                 if (plan != null) target.ApplyColumnFormatPlan(plan, headerRow: 1);
                 if (!NoTable && result.TableName != null)
                     ExcelTableStyleOptionService.Apply(target, result.TableName, style,
-                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowFirstColumn), ShowFirstColumn),
-                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowLastColumn), ShowLastColumn),
-                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoRowStripes), NoRowStripes),
-                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowColumnStripes), ShowColumnStripes));
+                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(FirstColumn), FirstColumn),
+                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(LastColumn), LastColumn),
+                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoBandedRows), NoBandedRows),
+                        ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(BandedColumns), BandedColumns));
                 if (!NoFreeze && !NoHeader) target.View.Freeze(1);
                 if (PassThru) WriteObject(string.IsNullOrEmpty(result.Range) ? (object)result : NoTable ? (object)target.Range(result.Range) : result.TableName == null ? result : target.Table(result.TableName));
             }
@@ -244,10 +244,10 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
             sheet,
             range,
             NoStyle ? ExcelTableStyle.None : Style,
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowFirstColumn), ShowFirstColumn),
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowLastColumn), ShowLastColumn),
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoRowStripes), NoRowStripes),
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowColumnStripes), ShowColumnStripes));
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(FirstColumn), FirstColumn),
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(LastColumn), LastColumn),
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoBandedRows), NoBandedRows),
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(BandedColumns), BandedColumns));
         if (created != null && CalculatedColumn != null) {
             foreach (DictionaryEntry entry in CalculatedColumn) {
                 created.CalculatedColumn(Convert.ToString(entry.Key, CultureInfo.InvariantCulture)!, Convert.ToString(entry.Value, CultureInfo.InvariantCulture)!);

@@ -10,7 +10,7 @@ internal static class PdfTestWatermarks {
             FontSize = global::OfficeIMO.OfficeLength.Points(fontSize),
             Color = color ?? global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
             Opacity = opacity,
-            RotationDegrees = rotationDegrees,
+            Rotation = rotationDegrees,
             Font = font
         };
 
@@ -19,6 +19,6 @@ internal static class PdfTestWatermarks {
         Width = global::OfficeIMO.OfficeLength.Points(width),
         Height = global::OfficeIMO.OfficeLength.Points(height),
         Opacity = opacity,
-        RotationDegrees = rotationDegrees
+        Rotation = rotationDegrees
     };
 }

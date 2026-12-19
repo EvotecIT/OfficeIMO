@@ -11,7 +11,7 @@ public sealed partial class ProvenanceCoreContracts {
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxExpandedContainerBytes = image.LongLength;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(package, "package.zip", options));
     }
 }

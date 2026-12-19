@@ -14,8 +14,15 @@ public partial class WordDocument {
         CancellationToken cancellationToken) {
         if (!options.AllowLegacyProjection || !options.ImportsWordProcessorFormats || !MayBeWordProcessor(bytes)) return null;
         WordProcessorImportOptions settings = options.LegacyImport.Clone();
-        settings.MaxInputBytes = Math.Min(settings.MaxInputBytes, options.MaxLegacyInputBytes);
-        WordProcessorImportResult? imported = WordProcessorImporter.TryImport(bytes, settings, sourceName, cancellationToken);
+        bool legacyLimitApplies = options.MaxLegacyInputBytes < settings.MaxInputBytes;
+        if (legacyLimitApplies) settings.MaxInputBytes = options.MaxLegacyInputBytes;
+        WordProcessorImportResult? imported;
+        try {
+            imported = WordProcessorImporter.TryImport(bytes, settings, sourceName, cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (legacyLimitApplies && exception.LimitName == nameof(settings.MaxInputBytes)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(options.MaxLegacyInputBytes), exception.Limit, exception.Actual,
+                exception.Message, exception);
+        }
         if (imported == null) return null;
         WordDocument document = imported.Value;
         try {

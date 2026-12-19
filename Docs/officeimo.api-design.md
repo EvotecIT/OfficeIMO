@@ -149,9 +149,13 @@ byte[] png = logo.ToBytes();
 ### Results and diagnostics
 
 - Failures (unreadable input, I/O, invalid arguments) always throw in C# and write errors in PowerShell.
-- Converting to another format reports loss and continues; `LossPolicy = OfficeLossPolicy.Fail` turns loss into an error.
+- Converting to another format reports loss and continues; `LossPolicy = OfficeLossPolicy.Fail` turns loss into an error. Mailbox exports and conversions follow this rule. Writing or converting to PST is the exception and fails on loss by default, because the result usually replaces the source.
+- A file conversion that finishes but cannot publish its output, for example because the file exists under `OfficeFileConflictPolicy.Fail`, throws `OfficeConversionException` with the finished report and the `IOException` as its inner exception.
+- An export that writes one file per item into a directory keeps the items it already wrote when it throws for a loss or a limit. An export to one file or one new mailbox tree publishes nothing.
 - Saving a document in its own format fails if content would be lost; `LossPolicy = OfficeLossPolicy.Report` accepts the loss explicitly. RTF is the exception: its saves default to `Report`, because files from other programs often hold destinations the model does not represent.
 - Loading a file fails the same way in every format: `OfficeInvalidFileException` for a damaged file or one of another format, `OfficePasswordException` for a missing or wrong password or recipient certificate, `OfficeLimitExceededException` for a configured limit, `OfficePackageSecurityException` for content that a security policy refuses, and `NotSupportedException` for a valid file that uses something OfficeIMO cannot read. All but the last carry the format or the rule, so nobody has to read message text. Text formats that report a line and column, such as CSV, RTF, YAML and TOML, keep their own syntax errors. An in-memory model that cannot be written throws `InvalidOperationException` or a subclass of it.
+- Reading a number with a fraction as an integer is a failed conversion, not a rounding. A date without a zone has no `DateTimeKind`, whether it comes from a date cell or from text; text ending in `Z` reads as UTC.
+- Every limit a caller can set, through an options property or a method parameter, throws `OfficeLimitExceededException` when it is exceeded, in load, edit, conversion, export and write alike. `Owner` comes from `OfficeLimitOwners` where the component is listed and `LimitName` is the name of the public option or parameter. Limits nobody can change, format limits such as the CAB folder size or a ZIP without Zip64, malformed declared lengths, and work budgets without a public setting keep the exception of the failure they describe, usually `InvalidDataException`. Where the PDF engine does report a fixed work budget as a limit, `LimitName` is a stable name that matches no option. Code that recovers from a limit, or reports it as a finding, catches this type by name: it derives from `IOException`, so a filter for `InvalidDataException` misses it and a handler for I/O failures catches it.
 - `OfficeConversionReport` is the report type: source and target, output path, items written, elapsed time, and a list of `OfficeDiagnostic`.
 - Every public diagnostic type implements `IOfficeDiagnostic` (`Code`, `Severity`, `Message`), so a host can log, filter or count diagnostics from any format the same way. Format diagnostics add their own location and detail members.
 - `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location`, `Format` and `LossKind`. Codes come from one catalog in Core, one code per event, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike and the format is in `Format`.
@@ -423,7 +427,8 @@ One name, one meaning, everywhere. The set below is fixed; a new command does no
 | `-Dpi` | Raster resolution of visual output |
 | `-LoadOptions` / `-SaveOptions` / `-Options` | An options object, or a hashtable of its property names, converted to the type the command needs; unknown keys are errors. Explicit switches override it |
 | `-Untrusted` | Open with the format's `UntrustedDefaults` |
-| `-AllowLoss` | Accept a save or conversion that leaves content out |
+| `-AllowLoss` | On a command that refuses loss by default: accept a save that leaves content out |
+| `-FailOnLoss` | On a command that reports loss by default: refuse instead, before anything is written |
 | `-ReportVariable` | Name of a variable that receives the report |
 | `-Password` | `SecureString`. Argument transformation also accepts a plain string (with a warning) or a `PSCredential`, whose password is used |
 | `-Culture` | Culture for parsing and formatting numbers and dates in data commands. Lengths and other parameters always parse invariantly |
@@ -438,6 +443,8 @@ One name, one meaning, everywhere. The set below is fixed; a new command does no
 
 Other rules:
 
+- **One loss switch per command.** `Save-`, `New-` and `Open-` blocks write a document the caller expects back unchanged, so they refuse loss and offer `-AllowLoss`. `Convert-`, `Export-` and `Publish-` go to another format, where some loss is normal, so they report it and offer `-FailOnLoss`. `Export-OfficeCsv` and the mailbox migration commands write stored data and refuse. A command that does two jobs, such as `Open-OfficeJupyter` (import, then a content block that saves), has each switch for its own job.
+- **`Export-` writes a file and nothing else.** `-PassThru` returns what was written: a `FileInfo`, or a record per item where the item says more, as `Export-OfficeDocumentImage` and `Export-OfficeDocumentAsset` do. A conversion report goes to `-ReportVariable`. Without an output path the content itself is the result (`Export-OfficePdfXfdf`), and an export to an online service returns the created document, because its address is known only from the result.
 - **Positions are 1-based** everywhere: pages, slides, sheets, sections, table rows and columns, list items and insert positions, matching how Office numbers them.
 - **Parameter sets instead of runtime checks.** Mutually exclusive inputs (`-Path` / `-LiteralPath` / `-Document`, `-Text` / content block) are parameter sets with a sensible default, so tab completion and `Get-Help` show only valid combinations.
 - **Switches for on/off.** A shared base class reads `BoundParameters` to tell "not given" from `-Bold:$false`, so formatting can still be turned off explicitly. Defaults that are on are turned off with `-No{Feature}` switches (`-NoFreeze`, `-NoAutoFit`). Numeric and enum parameters keep their types.

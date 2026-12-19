@@ -149,13 +149,13 @@ public class PdfVisualComparerTests {
             PdfVisualComparer.Compare(pdf, pdf, options: new PdfVisualComparisonOptions {
                 MaxPixelsPerImage = 1
             }));
-        Assert.Equal(nameof(PdfReadLimitKind.RenderPixels), pixels.LimitName);
+        Assert.Equal(nameof(PdfVisualComparisonOptions.MaxPixelsPerImage), pixels.LimitName);
 
         OfficeLimitExceededException output = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(pdf, pdf, options: new PdfVisualComparisonOptions {
                 MaxTotalOutputBytes = 1
             }));
-        Assert.Equal(nameof(PdfReadLimitKind.RenderBytes), output.LimitName);
+        Assert.Equal(nameof(PdfVisualComparisonOptions.MaxTotalOutputBytes), output.LimitName);
 
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -177,7 +177,7 @@ public class PdfVisualComparerTests {
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(pdf, pdf, options: options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
+        Assert.Equal("IgnoredRegionWork", failure.LimitName);
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class PdfVisualComparerTests {
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.Compare(wide, tall, options: options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
+        Assert.Equal("IgnoredRegionWork", failure.LimitName);
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public class PdfVisualComparerTests {
         byte[] pdf = BuildPdf("Bounded gallery");
         PdfVisualComparisonReport report = PdfVisualComparer.Compare(pdf, pdf);
 
-        InvalidOperationException output = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException output = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             report.ToHtmlGallery("Bounded gallery", maxOutputBytes: 256L));
         Assert.Contains("being rendered", output.Message, StringComparison.Ordinal);
 
@@ -254,7 +254,7 @@ public class PdfVisualComparerTests {
 
         OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfVisualComparer.CompareImages(new[] { oversized }, new[] { oversized }));
-        Assert.Equal(nameof(PdfReadLimitKind.RenderPixels), limit.LimitName);
+        Assert.Equal(nameof(PdfVisualComparisonOptions.MaxPixelsPerImage), limit.LimitName);
     }
 
     private static byte[] Block(byte edge, bool extraStroke) {

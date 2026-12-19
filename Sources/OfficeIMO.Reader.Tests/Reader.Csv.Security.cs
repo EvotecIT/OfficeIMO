@@ -9,7 +9,7 @@ public sealed class ReaderCsvSecurityTests {
     public void CsvReaderAdapter_RejectsRecordsBeyondConfiguredColumnBudgetBeforeNormalization() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("a,b,c,d,e\n1,2,3,4,5\n"), writable: false);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             CsvReaderAdapter.Read(
                 stream,
                 sourceName: "wide.csv",

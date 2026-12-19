@@ -200,8 +200,8 @@ public sealed class EmailStoreFidelityReportTests {
             patchedItems: 0,
             movedItems: 0,
             deletedItems: 0,
-            folderIdMap: new Dictionary<string, string>(),
-            itemIdMap: new Dictionary<string, string>(),
+            folderIdMap: new Dictionary<EmailStoreFolderId, EmailStoreFolderId>(),
+            itemIdMap: new Dictionary<EmailStoreItemId, EmailStoreItemId>(),
             operationResults: Array.Empty<EmailStorePstMutationOperationResult>(),
             diagnostics: new[] { retained });
         var splitPlan = new EmailStorePstSplitPlanPart(
@@ -338,8 +338,8 @@ public sealed class EmailStoreFidelityReportTests {
             patchedItems: 0,
             movedItems: 0,
             deletedItems: 0,
-            folderIdMap: new Dictionary<string, string>(),
-            itemIdMap: new Dictionary<string, string>(),
+            folderIdMap: new Dictionary<EmailStoreFolderId, EmailStoreFolderId>(),
+            itemIdMap: new Dictionary<EmailStoreItemId, EmailStoreItemId>(),
             operationResults: Array.Empty<EmailStorePstMutationOperationResult>(),
             diagnostics: Array.Empty<EmailStoreDiagnostic>());
 

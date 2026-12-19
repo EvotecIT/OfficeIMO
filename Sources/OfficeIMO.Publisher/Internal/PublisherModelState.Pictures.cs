@@ -16,7 +16,7 @@ internal sealed partial class PublisherModelState {
         var payload = ValidatePictureBytes(bytes, token);
         PublisherPublicationState candidate = _publication.ReplaceImage(picture, payload.Bytes, payload.ContentType);
         if (candidate.AdditionalImageBytes > _decoded.Options.MaxTotalImageBytes - _decoded.ImageBytes)
-            throw new ArgumentException("Replacement image exceeds the configured publication image byte limit.", nameof(bytes));
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxTotalImageBytes), _decoded.Options.MaxTotalImageBytes, message: "Replacement image exceeds the configured publication image byte limit.");
         return WithPublication(candidate);
     }
 
@@ -25,12 +25,12 @@ internal sealed partial class PublisherModelState {
         token.ThrowIfCancellationRequested();
         PublisherPageState page = _publication.PicturePage(pageId, x, y, width, height);
         if ((long)SourceObjectCount + _publication.AuthoredObjectCount >= _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher current object limit exceeded.");
         var payload = ValidatePictureBytes(bytes, token);
         ValidateNewPicture(payload.Decode, nameof(bytes));
         PublisherPublicationState candidate = _publication.AddPicture(page, payload.Bytes, payload.ContentType, x, y, width, height, out pictureId);
         if (candidate.AdditionalImageBytes > _decoded.Options.MaxTotalImageBytes - _decoded.ImageBytes)
-            throw new ArgumentException("New picture exceeds the configured publication image byte limit.", nameof(bytes));
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxTotalImageBytes), _decoded.Options.MaxTotalImageBytes, message: "New picture exceeds the configured publication image byte limit.");
         return WithPublication(candidate);
     }
 
@@ -39,7 +39,7 @@ internal sealed partial class PublisherModelState {
         token.ThrowIfCancellationRequested();
         PublisherPageState page = _publication.PicturePage(pageId, x, y, width, height);
         if ((long)SourceObjectCount + _publication.AuthoredObjectCount >= _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher current object limit exceeded.");
         if (!_publication.Images.TryGetValue(imageId, out PublisherImage? image))
             throw new ArgumentOutOfRangeException(nameof(imageId), "The publication has no such image asset.");
         ValidateNewPicture(ValidatePictureContent(image.Bytes, token).Decode, nameof(imageId));
@@ -54,20 +54,23 @@ internal sealed partial class PublisherModelState {
     // Addition and replacement share content validation and byte ownership.
     // Creation's static/orientation policy does not narrow existing replacements.
     private (byte[] Bytes, string ContentType, OfficeRasterDecodeInfo Decode) ValidatePictureBytes(byte[] bytes, CancellationToken token) {
-        if (bytes.Length == 0 || bytes.Length > _decoded.Options.MaxImageBytes)
-            throw new ArgumentException("Picture bytes must fit the configured per-image limit.", nameof(bytes));
+        if (bytes.Length == 0) throw new ArgumentException("A picture needs content.", nameof(bytes));
+        if (bytes.Length > _decoded.Options.MaxImageBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxImageBytes), _decoded.Options.MaxImageBytes, message: "Picture bytes must fit the configured per-image limit.");
         return ValidatePictureContent((byte[])bytes.Clone(), token);
     }
 
     private (byte[] Bytes, string ContentType, OfficeRasterDecodeInfo Decode) ValidatePictureContent(byte[] bytes, CancellationToken token) {
-        if (bytes.Length == 0 || bytes.Length > _decoded.Options.MaxImageBytes)
-            throw new ArgumentException("Picture bytes must fit the configured per-image limit.", nameof(bytes));
+        if (bytes.Length == 0) throw new ArgumentException("A picture needs content.", nameof(bytes));
+        if (bytes.Length > _decoded.Options.MaxImageBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxImageBytes), _decoded.Options.MaxImageBytes, message: "Picture bytes must fit the configured per-image limit.");
         byte[] owned = bytes;
         if (!OfficeImageReader.TryIdentifyByContent(owned, null, token, out OfficeImageInfo info)
             || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg))
             throw new ArgumentException("Pictures require PNG or JPEG content.", nameof(bytes));
-        if (info.Width <= 0 || info.Height <= 0 || (long)info.Width * info.Height > _decoded.Options.MaxRasterPixels)
-            throw new ArgumentException("Picture dimensions exceed the configured pixel limit.", nameof(bytes));
+        if (info.Width <= 0 || info.Height <= 0) throw new ArgumentException("Picture dimensions must be positive.", nameof(bytes));
+        if ((long)info.Width * info.Height > _decoded.Options.MaxRasterPixels)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxRasterPixels), _decoded.Options.MaxRasterPixels, message: "Picture dimensions exceed the configured pixel limit.");
         var options = new OfficeRasterDecodeOptions {
             MaxEncodedBytes = Math.Min(_decoded.Options.MaxImageBytes, 128 * 1024 * 1024),
             MaxDecodedPixels = Math.Min(_decoded.Options.MaxRasterPixels, 50_000_000),

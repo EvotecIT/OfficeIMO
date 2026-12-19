@@ -219,7 +219,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             .Select(index => new OfficeVisioVisualBookLink(1, "api", 2, "database", "edge-" + index))
             .ToArray();
 
-        Assert.Throws<ArgumentException>(() => pages.ToVisioBookWithLinks(links,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => pages.ToVisioBookWithLinks(links,
             new OfficeVisioVisualBookOptions { MaxRequestedLinks = 2 }));
         Assert.Throws<ArgumentException>(() => pages.ToVisioBookWithLinks(links,
             new OfficeVisioVisualBookOptions { MaxRelationshipIdsPerNavigation = 2 }));

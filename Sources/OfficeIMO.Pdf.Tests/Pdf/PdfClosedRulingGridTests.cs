@@ -87,7 +87,7 @@ public sealed class PdfClosedRulingGridTests {
         if (cancel) Assert.Throws<OperationCanceledException>(() => page.GetTableRulings(context));
         else {
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => page.GetTableRulings(context));
-            Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+            Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         }
     }
 
@@ -111,7 +111,7 @@ public sealed class PdfClosedRulingGridTests {
             TableDetector.TryRefineClosedRulingGrid(table,
                 new PdfPageTableCandidates(context, lines, rulings, Array.Empty<PdfTableRuling>(), canRefineExistingGeometry: true)));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(original, table.Columns.Select(column => (column.From, column.To)));
         Assert.Equal(top, table.YTop);
         Assert.Equal(bottom, table.YBottom);

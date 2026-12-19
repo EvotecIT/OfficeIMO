@@ -21,7 +21,7 @@ public sealed class AppleMailboxPackageTests {
         Assert.All(items, reference => {
             EmailStoreItem item = session.ReadItem(reference);
             Assert.Equal(reference.FolderId, item.FolderId);
-            Assert.Equal(reference.Id, item.Document.Properties["EmailStore:ItemId"]);
+            Assert.Equal(reference.Id.Value, item.Document.Properties["EmailStore:ItemId"]);
             Assert.Contains("Body", item.Document.Body.Text);
         });
 

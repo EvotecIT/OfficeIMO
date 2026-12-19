@@ -7,7 +7,7 @@ public partial class Html {
     [Fact]
     public void CssUrlRewriteChecksAggregateExpansionBeforeBuildingOutput() {
         string css = string.Concat(Enumerable.Repeat("a{background:url(x)}", 32));
-        Assert.Throws<InvalidDataException>(() => HtmlResourcePipeline.RewriteCssResourceUrls(css,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlResourcePipeline.RewriteCssResourceUrls(css,
             (value, _) => value == "x" ? new string('y', 100) : value,
             includeFragmentReferences: false, maximumOutputCharacters: 1_000));
 

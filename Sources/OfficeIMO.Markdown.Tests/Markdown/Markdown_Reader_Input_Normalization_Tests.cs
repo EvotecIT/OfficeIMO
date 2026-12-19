@@ -548,7 +548,7 @@ Status **Healthy**next
             MaxInputCharacters = 8
         };
 
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => OfficeIMO.Markdown.MarkdownDocument.Parse("123456789", options));
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Markdown.MarkdownDocument.Parse("123456789", options));
         Assert.Contains("MaxInputCharacters", ex.Message, StringComparison.Ordinal);
     }
 

@@ -14,7 +14,7 @@ internal static class ContentLineCodec {
         ArgumentNullException.ThrowIfNull(options);
         options.Validated();
         if (bytes.LongLength > options.MaxInputBytes)
-            throw new InvalidDataException("The content-line document exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", options.MaxInputBytes, message: "The content-line document exceeds the configured byte limit.");
         return Parse(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters);
     }
 
@@ -24,7 +24,7 @@ internal static class ContentLineCodec {
         ArgumentNullException.ThrowIfNull(options);
         options.Validated();
         if (options.Encoding.GetByteCount(text) > options.MaxInputBytes)
-            throw new InvalidDataException("The content-line document exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", options.MaxInputBytes, message: "The content-line document exceeds the configured byte limit.");
 
         try {
             var roots = new List<ContentLineComponent>();
@@ -39,9 +39,9 @@ internal static class ContentLineCodec {
                         throw new InvalidDataException("BEGIN component delimiters cannot contain parameters.");
                     string name = ContentLineSyntax.RequireToken(property.Value, "componentName");
                     if (++componentCount > options.MaxComponents)
-                        throw new InvalidDataException("The content-line document exceeds the configured component limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxComponents", options.MaxComponents, message: "The content-line document exceeds the configured component limit.");
                     if (stack.Count + 1 > options.MaxNestingDepth)
-                        throw new InvalidDataException("The content-line document exceeds the configured nesting limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxNestingDepth", options.MaxNestingDepth, message: "The content-line document exceeds the configured nesting limit.");
                     var component = new ContentLineComponent(name);
                     if (stack.Count == 0) roots.Add(component); else stack.Peek().Components.Add(component);
                     stack.Push(component);
@@ -59,7 +59,7 @@ internal static class ContentLineCodec {
                 if (stack.Count == 0)
                     throw new InvalidDataException("A property was found outside a BEGIN/END component.");
                 if (++propertyCount > options.MaxProperties)
-                    throw new InvalidDataException("The content-line document exceeds the configured property limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxProperties", options.MaxProperties, message: "The content-line document exceeds the configured property limit.");
                 stack.Peek().Properties.Add(property);
             }
             if (stack.Count != 0)
@@ -96,7 +96,7 @@ internal static class ContentLineCodec {
                 var current = new StringBuilder(physical);
                 int currentBytes = Encoding.UTF8.GetByteCount(physical);
                 if (currentBytes > options.MaxUnfoldedLineBytes && !EndsWithEquals(current))
-                    throw new InvalidDataException("A content line exceeds the configured unfolded-line limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
                 bool? currentIsQuotedPrintable = null;
                 var deferredSoftBreaks = new List<int>();
                 bool reachedEnd = true;
@@ -127,7 +127,7 @@ internal static class ContentLineCodec {
                         continue;
                     }
                     if (currentBytes > options.MaxUnfoldedLineBytes)
-                        throw new InvalidDataException("A content line exceeds the configured unfolded-line limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
 
                     physical = next;
                     reachedEnd = false;
@@ -137,7 +137,7 @@ internal static class ContentLineCodec {
                 ResolveQuotedPrintableState(current, deferredSoftBreaks,
                     ref currentIsQuotedPrintable, ref currentBytes);
                 if (currentBytes > options.MaxUnfoldedLineBytes)
-                    throw new InvalidDataException("A content line exceeds the configured unfolded-line limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
                 yield return current.ToString();
                 if (reachedEnd) yield break;
             }
@@ -165,7 +165,7 @@ internal static class ContentLineCodec {
         int maximumBytes, int deferredBytes = 0) {
         int addedBytes = Encoding.UTF8.GetByteCount(value);
         if (addedBytes > maximumBytes - (currentBytes - deferredBytes))
-            throw new InvalidDataException("A content line exceeds the configured unfolded-line limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", maximumBytes, message: "A content line exceeds the configured unfolded-line limit.");
         current.Append(value);
         currentBytes += addedBytes;
     }

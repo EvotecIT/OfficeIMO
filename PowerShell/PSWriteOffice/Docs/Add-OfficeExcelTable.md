@@ -11,7 +11,7 @@ Writes tabular data to the current worksheet and formats it as an Excel table.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelTable [-InputObject] <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Name <string>] [-Address <string>] [-Style <ExcelTableStyle>] [-NoTable] [-NoStyle] [-Property <string[]>] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Culture <cultureinfo>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-CalculatedColumn <hashtable>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelTable [-InputObject] <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Name <string>] [-Address <string>] [-Style <ExcelTableStyle>] [-NoTable] [-NoStyle] [-Property <string[]>] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FirstColumn] [-LastColumn] [-BandedColumns] [-NoBandedRows] [-ColumnFormat <hashtable>] [-Culture <cultureinfo>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-CalculatedColumn <hashtable>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -62,6 +62,22 @@ A1 address of the target cell.
 
 ```yaml
 Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -BandedColumns
+Enables alternating column bands; explicit false clears them.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -186,6 +202,22 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -FirstColumn
+Emphasizes the first table column; explicit false removes the emphasis.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -InputObject
 Objects, dictionaries or native tabular data supplied directly or through the pipeline.
 
@@ -199,6 +231,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -LastColumn
+Emphasizes the last table column; explicit false removes the emphasis.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -282,6 +330,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoBandedRows
+Disables alternating row bands. An explicit false value enables them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -NoFreeze
 Keeps the header row scrollable.
 
@@ -300,22 +364,6 @@ Accept wildcard characters: False
 
 ### -NoHeader
 Writes data without a header row.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoRowStripes
-Disables alternating row bands. An explicit false value enables them.
 
 ```yaml
 Type: SwitchParameter
@@ -399,54 +447,6 @@ Worksheet name, one-based position or native worksheet object. Multi-sheet comma
 
 ```yaml
 Type: OfficeSheetSelector
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowColumnStripes
-Enables alternating column bands; explicit false clears them.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowFirstColumn
-Emphasizes the first table column; explicit false removes the emphasis.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowLastColumn
-Emphasizes the last table column; explicit false removes the emphasis.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:

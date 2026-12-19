@@ -90,19 +90,19 @@ namespace OfficeIMO.Security {
         internal bool TryGetContentType(string partUri, out string contentType) =>
             _contentTypes.TryGetValue(NormalizePartUri(partUri), out contentType!);
 
-        internal byte[] ReadPart(string partUri, long maxBytes) {
+        internal byte[] ReadPart(string partUri, long maxBytes, string limitName = "MaxPartBytes") {
             string normalized = NormalizePartUri(partUri);
             if (!_entries.TryGetValue(normalized, out ZipArchiveEntry? entry)) {
                 throw new FileNotFoundException("The OPC package part was not found.", normalized);
             }
             ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
             if (entry.Length > maxBytes) {
-                throw new InvalidDataException("The OPC package part '" + normalized + "' exceeds the " + maxBytes + " byte limit.");
+                throw new OfficeLimitExceededException("security", limitName, maxBytes, message: "The OPC package part '" + normalized + "' exceeds the " + maxBytes + " byte limit.");
             }
 
             using Stream source = entry.Open();
             using var output = new MemoryStream(entry.Length > int.MaxValue ? 0 : (int)entry.Length);
-            CopyBounded(source, output, maxBytes, normalized);
+            CopyBounded(source, output, maxBytes, normalized, limitName);
             return output.ToArray();
         }
 
@@ -568,7 +568,7 @@ namespace OfficeIMO.Security {
             return difference == 0;
         }
 
-        private static void CopyBounded(Stream source, Stream destination, long maxBytes, string partUri) {
+        private static void CopyBounded(Stream source, Stream destination, long maxBytes, string partUri, string limitName) {
             byte[] buffer = new byte[81920];
             long total = 0;
             while (true) {
@@ -576,7 +576,7 @@ namespace OfficeIMO.Security {
                 if (read == 0) break;
                 total += read;
                 if (total > maxBytes) {
-                    throw new InvalidDataException("The OPC package part '" + partUri + "' exceeds the " + maxBytes + " byte limit.");
+                    throw new OfficeLimitExceededException("security", limitName, maxBytes, message: "The OPC package part '" + partUri + "' exceeds the " + maxBytes + " byte limit.");
                 }
                 destination.Write(buffer, 0, read);
             }

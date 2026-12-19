@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (dataType == "d") {
-                if (!ExcelIsoDateText.TryGetSerial(rawValue, document.DateSystem, DateTimeStyles.RoundtripKind, out double serial)) {
+                if (!ExcelIsoDateText.TryGetSerial(rawValue, document.DateSystem, out double serial)) {
                     XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, sheet,
                         $"Native XLSB rewriting cannot encode date value '{rawValue}' at {sheet.Name}!{ToAddress(row, column)}.", ToAddress(row, column));
                     return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.Blank, null);
@@ -263,7 +263,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (dataType == "d"
-                && ExcelIsoDateText.TryGetSerial(rawValue, document.DateSystem, DateTimeStyles.RoundtripKind, out double serial)) {
+                && ExcelIsoDateText.TryGetSerial(rawValue, document.DateSystem, out double serial)) {
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaNumber, serial, formulaPayload);
             }
 

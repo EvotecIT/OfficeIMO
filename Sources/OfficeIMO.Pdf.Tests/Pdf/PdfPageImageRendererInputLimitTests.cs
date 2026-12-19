@@ -18,7 +18,7 @@ public class PdfPageImageRendererInputLimitTests {
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
 
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -34,7 +34,7 @@ public class PdfPageImageRendererInputLimitTests {
         using (var input = new ChunkedNonSeekableStream(bytes, 256)) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfPageImageRenderer.RenderPage(input, 1, options));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
             Assert.InRange(input.BytesRead, 1025, 1280);
         }
 
@@ -43,7 +43,7 @@ public class PdfPageImageRendererInputLimitTests {
             File.WriteAllBytes(path, bytes);
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfPageImageRenderer.RenderPage(path, 1, options));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

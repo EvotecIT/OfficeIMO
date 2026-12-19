@@ -50,6 +50,39 @@ public sealed class PstWriterTableTests {
     }
 
     [Fact]
+    public void Read_limits_name_the_option_that_set_them() {
+        string path = Path.Combine(Path.GetTempPath(), string.Concat("officeimo-pst-limits-", Guid.NewGuid().ToString("N"), ".pst"));
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
+                for (int index = 0; index < 200; index++) {
+                    var message = new EmailDocument { Subject = "Subject " + index.ToString(CultureInfo.InvariantCulture) };
+                    message.Body.Text = new string('x', 8192);
+                    writer.AddItem(folder, message);
+                }
+                writer.Complete();
+            }
+            AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedTableBytes), new EmailStoreReaderOptions { MaxDecodedTableBytes = 1024 },
+                session => session.EnumerateItems().ToArray());
+            AssertLimit(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+                new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 4096 },
+                session => session.ReadItem(session.EnumerateItems().First()));
+            AssertLimit(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), new EmailStoreReaderOptions(),
+                session => session.ReadItem(session.EnumerateItems().First(), new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = 4096 }));
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+
+        void AssertLimit(string limitName, EmailStoreReaderOptions options, Action<EmailStoreSession> read) {
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
+                using EmailStoreSession session = EmailStoreSession.Open(path, options);
+                read(session);
+            });
+            Assert.Equal(limitName, error.LimitName);
+        }
+    }
+
+    [Fact]
     public void Multi_block_heap_and_row_index_round_trip_more_than_one_thousand_rows() {
         using var store = new TableStore(Enumerable.Range(0, 1_500).Select(index =>
             "Subject " + index.ToString(CultureInfo.InvariantCulture)));

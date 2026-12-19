@@ -58,7 +58,7 @@ using OfficeIMO.Pdf;
 
 using var approved = PdfDocument.Load("report.pdf");
 approved.Stamp.Text("Approved", new PdfTextStampOptions {
-        PageNumbers = new[] { 1 },
+        TargetPages = OfficePageSelector.From(1),
         X = OfficeLength.Points(450),
         Y = OfficeLength.Points(36),
         FontSize = OfficeLength.Points(12),

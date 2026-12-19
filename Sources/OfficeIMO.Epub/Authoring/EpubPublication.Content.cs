@@ -24,7 +24,7 @@ public sealed partial class EpubPublication {
             throw new ArgumentException("Resource paths must remain distinct after Unicode normalization and case comparison.", nameof(containerPath));
         if (IsScriptMediaType(mediaType) || HasToken(properties, "scripted"))
             throw new NotSupportedException("Script authoring is outside the EPUB writer contract.");
-        if (data.LongLength > _maximumEntryBytes) throw new InvalidDataException("Resource exceeds the publication's retained entry-byte limit.");
+        if (data.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Resource exceeds the publication's retained entry-byte limit.");
         var element = new XElement(Opf + "item", new XAttribute("id", id), new XAttribute("href", RelativeHref(PackagePath, path)),
             new XAttribute("media-type", mediaType));
         element.SetAttributeValue("properties", NormalizeProperties(properties));
@@ -75,11 +75,11 @@ public sealed partial class EpubPublication {
         RequireText(title, nameof(title));
         VerifyContentPath(containerPath);
         ArgumentNullException.ThrowIfNull(xhtmlBody);
-        XElement body;
-        using (var reader = XmlReader.Create(new StringReader("<body xmlns='" + Html.NamespaceName + "' xmlns:epub='" + Ops.NamespaceName + "'>" + xhtmlBody + "</body>"),
-            new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = _maximumEntryBytes })) {
-            body = XElement.Load(reader, LoadOptions.PreserveWhitespace);
-        }
+        XElement body = ReadAuthoringXml(() => {
+            using var reader = XmlReader.Create(new StringReader("<body xmlns='" + Html.NamespaceName + "' xmlns:epub='" + Ops.NamespaceName + "'>" + xhtmlBody + "</body>"),
+                new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = _maximumEntryBytes });
+            return XElement.Load(reader, LoadOptions.PreserveWhitespace);
+        });
         var head = new XElement(Html + "head", new XElement(Html + "title", title));
         foreach (string stylesheet in stylesheets ?? Array.Empty<string>()) {
             EpubManifestItem style = RequireManifestItem(stylesheet);
@@ -97,7 +97,7 @@ public sealed partial class EpubPublication {
         XElement manifestItem = PrepareResourceDeclaration(id, containerPath, "application/xhtml+xml", chapterBytes, null);
         var position = new XElement(Opf + "itemref", new XAttribute("idref", id));
         position.SetAttributeValue("linear", linear ? null : "no");
-        if (navBytes.LongLength > _maximumEntryBytes) throw new InvalidDataException("Navigation exceeds the retained entry-byte limit.");
+        if (navBytes.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Navigation exceeds the retained entry-byte limit.");
         long delta = chapterBytes.LongLength + navBytes.LongLength - _entries[navPath].LongLength;
         EditPackageElement(Root, proposed => {
             proposed.Element(Opf + "manifest")!.Add(new XElement(manifestItem));
@@ -199,7 +199,7 @@ public sealed partial class EpubPublication {
         ? item.Reference.ContainerPath : throw new NotSupportedException("Remote resources have no retained package payload.");
     private void EnsurePayloadBudget(byte[] data, long replacedLength) {
         if (data.LongLength > _maximumEntryBytes)
-            throw new InvalidDataException("Resource exceeds the publication's retained entry/expanded-byte limits.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Resource exceeds the publication's retained entry/expanded-byte limits.");
         EnsurePackageBudget(_package, data.LongLength - replacedLength);
     }
     private string VerifyContentPath(string path) {

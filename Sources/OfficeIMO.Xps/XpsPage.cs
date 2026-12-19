@@ -91,7 +91,8 @@ public sealed partial class XpsPage {
         try {
             bytes = OfficeStreamReader.ReadRemainingBytes(stream, CancellationToken.None, Document.MaxPartBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidOperationException("XPS resource limit exceeded.", exception);
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Xps, "MaxPartBytes", Document.MaxPartBytes,
+                message: "XPS resource limit exceeded.", innerException: exception);
         }
         return PlaceImage(bytes, x, y, width, height);
     }

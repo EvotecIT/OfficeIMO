@@ -25,7 +25,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointModernCommentStatus Status { get => _anchor.Status; set => _anchor.Status = value; }
 
         /// <summary>Creation timestamp.</summary>
-        public DateTime? Created { get => _anchor.Created; set => _anchor.Created = value; }
+        public DateTimeOffset? Created { get => _anchor.Created; set => _anchor.Created = value; }
 
         /// <summary>Comment X position within the DrawingML coordinate range.</summary>
         public OfficeLength X { get => GetPosition("x"); set => SetPosition("x", value); }
@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Adds a reply to this comment.</summary>
         public PowerPointModernCommentReply AddReply(PowerPointCommentAuthor author, string text,
-            PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active, DateTime? created = null) {
+            PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active, DateTimeOffset? created = null) {
             ArgumentNullException.ThrowIfNull(author);
             PowerPointDocument.ValidateCommentText(text);
             OfficeXmlNode comment = _anchor.Element;
@@ -130,7 +130,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointModernCommentStatus Status { get => _anchor.Status; set => _anchor.Status = value; }
 
         /// <summary>Creation timestamp.</summary>
-        public DateTime? Created { get => _anchor.Created; set => _anchor.Created = value; }
+        public DateTimeOffset? Created { get => _anchor.Created; set => _anchor.Created = value; }
 
         /// <summary>Reassigns the reply to an existing or newly created author.</summary>
         [PowerForge.Fluent.FluentMutator]
@@ -209,12 +209,12 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        internal DateTime? Created {
-            get => Element.Attribute("created") is { } token ? XmlConvert.ToDateTime(token, XmlDateTimeSerializationMode.RoundtripKind) : null;
+        internal DateTimeOffset? Created {
+            get => OfficeIMO.Core.Internal.OfficeTimestamp.Parse(Element.Attribute("created"));
             set {
                 if (!value.HasValue) throw new ArgumentNullException(nameof(value), _comment == null
                     ? "Modern comments require a creation timestamp." : "Modern comment replies require a creation timestamp.");
-                Element.SetAttribute("created", XmlConvert.ToString(value.Value, XmlDateTimeSerializationMode.RoundtripKind));
+                Element.SetAttribute("created", OfficeIMO.Core.Internal.OfficeTimestamp.Format(value.Value));
                 Part.MarkEdited();
             }
         }

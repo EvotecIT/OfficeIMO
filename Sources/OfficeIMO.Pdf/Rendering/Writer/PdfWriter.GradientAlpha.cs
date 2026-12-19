@@ -11,7 +11,7 @@ internal static partial class PdfWriter {
 
     private static bool HasGradientAlpha(IReadOnlyList<OfficeGradientStop>? stops) {
         if (stops == null) return false;
-        foreach (OfficeGradientStop stop in stops) if (stop.Color.A != 255) return true;
+        foreach (OfficeGradientStop stop in stops) if (PdfThemeColors.Literal(stop.Color).A != 255) return true;
         return false;
     }
 

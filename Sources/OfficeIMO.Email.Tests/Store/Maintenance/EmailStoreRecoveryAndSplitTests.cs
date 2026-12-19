@@ -27,7 +27,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             Assert.Contains("orphan-good\tinbox\tfalse\ttrue\ttrue", manifest, StringComparison.Ordinal);
             Assert.Contains("orphan-bad\tinbox\tfalse\ttrue\tfalse", manifest, StringComparison.Ordinal);
             Assert.DoesNotContain("normal\tinbox", manifest, StringComparison.Ordinal);
-            Assert.Contains(report.Entries.Single(entry => entry.Reference.Id == "orphan-bad").Diagnostics,
+            Assert.Contains(report.Entries.Single(entry => entry.Reference.Id.Value == "orphan-bad").Diagnostics,
                 diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_ITEM_FAILED");
             Assert.True(report.HasLoss);
             Assert.Contains(report.Diagnostics, diagnostic =>
@@ -215,7 +215,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
 
     private static void CreateSourcePst(string path) {
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
-        string inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
+        EmailStoreFolderId inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
         writer.AddItem(inbox, Document("Keep A", "keep-a@example.test", 1));
         writer.AddItem(inbox, Document("Drop", "drop@example.test", 2));
         writer.AddItem(inbox, Document("Keep B", "keep-b@example.test", 3));
@@ -291,7 +291,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             IEnumerable<EmailStoreItemReference> selected = options.FolderId == null
                 ? _references
                 : _references.Where(reference => string.Equals(
-                    reference.FolderId, options.FolderId, StringComparison.Ordinal));
+                    reference.FolderId.Value, options.FolderId?.Value, StringComparison.Ordinal));
             foreach (EmailStoreItemReference reference in selected.Take(options.MaxItems)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return reference;
@@ -307,8 +307,8 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         public EmailStoreItem ReadItem(EmailStoreItemReference reference,
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            return new EmailStoreItem(reference.Id, reference.FolderId,
-                _documents[reference.Id], loadedParts: options.Parts,
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value,
+                _documents[reference.Id.Value], loadedParts: options.Parts,
                 format: Format, summary: reference.Summary);
         }
 
@@ -350,8 +350,8 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         public EmailStoreItem ReadItem(EmailStoreItemReference reference,
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (reference.Id == "orphan-bad") throw new InvalidDataException("Synthetic corrupt item.");
-            return new EmailStoreItem(reference.Id, reference.FolderId, _document,
+            if (reference.Id.Value == "orphan-bad") throw new InvalidDataException("Synthetic corrupt item.");
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, _document,
                 reference.IsAssociated, reference.IsOrphaned,
                 options.Parts, EmailStoreFormat.Pst, reference.Summary);
         }

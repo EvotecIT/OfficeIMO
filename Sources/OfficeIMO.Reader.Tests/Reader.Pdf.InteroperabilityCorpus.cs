@@ -132,7 +132,7 @@ public sealed class ReaderPdfInteroperabilityCorpusTests {
             Path.GetFileName(path),
             new ReaderOptions { MaxInputBytes = bytes.LongLength - 1 }));
         OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), native.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), native.LimitName);
         Assert.Equal(bytes.LongLength - 1, error.Limit);
         Assert.Equal(bytes.LongLength, error.Actual);
 

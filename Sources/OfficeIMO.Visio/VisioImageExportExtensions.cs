@@ -69,7 +69,7 @@ public static partial class VisioImageExportExtensions {
 
         var names = new string[pageCount];
         for (int i = 0; i < pageCount; i++) names[i] = document.Pages[i].Name ?? string.Empty;
-        IReadOnlyList<int> numbers = effective.PageSelector.Resolve(names, effective.MaxOutputs);
+        IReadOnlyList<int> numbers = effective.PageSelector.ResolveOutputs(names, effective.MaxOutputs);
         var indexes = new int[numbers.Count];
         for (int i = 0; i < indexes.Length; i++) indexes[i] = numbers[i] - 1;
         return indexes;

@@ -291,26 +291,26 @@ internal sealed partial class EmailDocumentReader {
         stream.Position = start;
         if (signatureRead == CompoundSignature.Length && StartsWith(signature, CompoundSignature)) {
             var diagnostics = new List<EmailDiagnostic>();
-            OfficeCompoundFile? compound;
-            string? error;
+            OfficeCompoundFile? compound = null;
+            string? error = null;
+            bool read = false;
             try {
-                bool read = OfficeCompoundFileReader.TryReadSelective(stream,
+                read = OfficeCompoundFileReader.TryReadSelective(stream,
                     EmailCompoundReadPolicy.Create(_options), IsExternalMsgAttachment,
                     workspace.OpenExternalDestination, cancellationToken,
                     out compound, out error);
-                if (!read || compound == null) {
-                    diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_COMPOUND_INVALID",
-                        error ?? "The MSG compound file is invalid.", OfficeDiagnosticSeverity.Error));
-                    var unknown = new EmailDocument {
-                        Format = EmailFileFormat.Unknown,
-                        OutlookItemKind = OutlookItemKind.Unknown
-                    };
-                    return new EmailReadResult(unknown, diagnostics.AsReadOnly(), length, workspace,
-                        budget.Snapshot());
-                }
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw EmailLimit.Exceeded(exception.LimitName, exception.ActualValue,
-                    exception.MaximumValue);
+                if (EmailCompoundReadPolicy.CreateLimit(exception, _options) is { } limit) throw limit;
+            }
+            if (!read || compound == null) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_COMPOUND_INVALID",
+                    error ?? "The MSG compound file is invalid.", OfficeDiagnosticSeverity.Error));
+                var unknown = new EmailDocument {
+                    Format = EmailFileFormat.Unknown,
+                    OutlookItemKind = OutlookItemKind.Unknown
+                };
+                return new EmailReadResult(unknown, diagnostics.AsReadOnly(), length, workspace,
+                    budget.Snapshot());
             }
 
             IReadOnlyDictionary<string, IEmailContentSource> sources = workspace.GetSources();

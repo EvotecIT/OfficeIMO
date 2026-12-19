@@ -17,8 +17,6 @@
     "OfficeIMO.PowerPoint.IWork",
     "OfficeIMO.Workflows",
     "OfficeIMO.Excel.Csv",
-    "OfficeIMO.Markup.Word",
-    "OfficeIMO.Markup.Excel",
     "OfficeIMO.Markup.PowerPoint",
     "OfficeIMO.Pdf.Word",
     "OfficeIMO.Pdf.Excel",

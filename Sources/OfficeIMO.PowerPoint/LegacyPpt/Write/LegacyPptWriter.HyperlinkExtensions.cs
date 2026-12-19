@@ -127,7 +127,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[] source = dataBlobs[0].CopyRecordBytes();
                 dataRecords = LegacyPptRecordReader.ReadSequence(source, 8,
                     dataBlobs[0].PayloadLength, new LegacyPptImportOptions());
-            } catch (InvalidDataException) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 return false;
             }
 

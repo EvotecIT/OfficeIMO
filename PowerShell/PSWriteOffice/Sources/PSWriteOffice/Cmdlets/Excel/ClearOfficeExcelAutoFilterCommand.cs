@@ -21,7 +21,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// foreach ($sheet in 'Orders', 'Returns', 'Customers') {
 ///     Clear-OfficeExcelAutoFilter -Document $book -Sheet $sheet
 /// }
-/// Save-OfficeExcel -Document $book -Path .\Outbox\Q3-Sales.xlsx -PassThru | Close-OfficeExcel</code>
+/// Save-OfficeExcel -Document $book -Path .\Outbox\Q3-Sales.xlsx
+/// Close-OfficeExcel -Document $book</code>
 /// <para>Removes the filters left on the working sheets so recipients see every row.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Clear, "OfficeExcelAutoFilter", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]

@@ -56,7 +56,7 @@ namespace OfficeIMO.Access {
                     classes ??= native.GetVbaHostNames(project);
                     if (classes.Contains(host.VbaClassName))
                         result.Add(host, ReadHandlerDeclarations(project, host.VbaClassName, cancellation));
-                } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException or ArgumentException or FormatException) {
+                } catch (Exception ex) when (ex is OfficeLimitExceededException or NotSupportedException or InvalidDataException or ArgumentException or FormatException) {
                     // Unsupported project metadata affects every host. An unfamiliar
                     // handler body affects only the class being inspected.
                     if (classes == null) break;

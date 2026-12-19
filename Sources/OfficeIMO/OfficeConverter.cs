@@ -88,6 +88,7 @@ public static partial class OfficeConverter {
         OfficeConversionOptions settings = (options ?? new()).Snapshot();
         string inputPath = Path.GetFullPath(source), outputPath = Path.GetFullPath(destination);
         if (Directory.Exists(inputPath)) inputPath = OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(inputPath);
+        else if (sourceOverride == null && !File.Exists(inputPath)) throw new FileNotFoundException("The input file was not found: " + inputPath, inputPath);
         if (OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(inputPath, outputPath))
             throw new ArgumentException("The source and destination must be different files.", nameof(destination));
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);
@@ -225,7 +226,7 @@ public static partial class OfficeConverter {
         int read;
         while ((read = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) != 0) {
             total = checked(total + read);
-            if (total > limit) throw new InvalidDataException("The verification source exceeds its input limit.");
+            if (total > limit) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxInputBytes", limit, message: "The verification source exceeds its input limit.");
             hash.AppendData(buffer, 0, read);
         }
         return hash.GetHashAndReset();
@@ -253,7 +254,7 @@ public static partial class OfficeConverter {
 
     private sealed class InputBuffer(long maximumBytes) : OfficeBoundedMemoryStream(maximumBytes) {
         protected override Exception CreateLimitException(long limit) =>
-            new InvalidDataException($"The input exceeds the configured input limit of {limit} bytes.");
+            new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxInputBytes", limit, message: $"The input exceeds the configured input limit of {limit} bytes.");
     }
 
     // Native readers accept a concrete MemoryStream for asynchronous in-place loads. Lend the capture's

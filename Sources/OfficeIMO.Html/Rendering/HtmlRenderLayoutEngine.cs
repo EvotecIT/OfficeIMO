@@ -984,7 +984,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlCssPageGeometry geometry,
         string? pageName) {
         if (pages.Count >= _options.MaxPages) {
-            throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
         }
 
         double width = geometry.Width;
@@ -1101,7 +1101,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ValidateSurface(double width, double height) {
         if (!CanRepresentSurface(width, height)) {
-            throw new InvalidOperationException("HTML rendering exceeded the configured maximum image surface dimensions.");
+            // The height fits on its own, so the width is what does not.
+            bool wide = height > 0D && CanRepresentSurface(double.Epsilon, height);
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html,
+                wide ? nameof(HtmlRenderOptions.MaxSurfaceWidth) : nameof(HtmlRenderOptions.MaxSurfaceHeight),
+                wide ? _options.MaxSurfaceWidth : _options.MaxSurfaceHeight,
+                message: "HTML rendering exceeded the configured maximum image surface dimensions.");
         }
     }
 

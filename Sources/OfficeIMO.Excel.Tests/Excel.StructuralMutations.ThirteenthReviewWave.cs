@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             });
             var options = new ExcelMutationPlanOptions { MaxSnapshotCharacters = 128_000 };
 
-            InvalidOperationException copy = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException copy = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.Range("A1").CopyTo("B1", options));
 
             Assert.Contains("MaxSnapshotCharacters", copy.Message, StringComparison.Ordinal);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = largeConnectionDocument.GetSheet("Data");
                 LoadThemeAndStylesheetRoots(largeConnectionDocument);
 
-                InvalidOperationException connectionBudget = Assert.Throws<InvalidOperationException>(() =>
+                OfficeIMO.OfficeLimitExceededException connectionBudget = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     sheet.PlanInsertColumns(2, options: options));
 
                 Assert.Contains("MaxScannedElements", connectionBudget.Message, StringComparison.Ordinal);
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = vmlDocument.GetSheet("Data");
                 LoadThemeAndStylesheetRoots(vmlDocument);
 
-                InvalidOperationException vmlBudget = Assert.Throws<InvalidOperationException>(() =>
+                OfficeIMO.OfficeLimitExceededException vmlBudget = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     sheet.PlanInsertColumns(2, options: options));
 
                 Assert.Contains("MaxScannedElements", vmlBudget.Message, StringComparison.Ordinal);

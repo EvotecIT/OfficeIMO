@@ -20,7 +20,7 @@ internal static class PowerPointPageImageExport {
         var slides = new List<(int Number, PowerPointSlide Slide)>();
         OfficeImageExportBatchProcessor.RunWithPreflight(options, token => {
             int count = presentation.Slides.Count;
-            IEnumerable<int> numbers = options.PageSelector?.Resolve(count, options.MaxOutputs)
+            IEnumerable<int> numbers = options.PageSelector?.ResolveOutputs(count, options.MaxOutputs)
                 ?? Enumerable.Range(1, count);
             // A slide the selector names renders even when hidden; without a selector the flag decides.
             bool includeHidden = options.PageSelector != null || options.Includes(PowerPointSlideImageContent.HiddenSlides);

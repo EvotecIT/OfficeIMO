@@ -383,7 +383,6 @@ internal static class BibCodec {
         private int _locationOffset;
         private int _locationLine = 1;
         private int _locationColumn = 1;
-        private bool _diagnosticLimitReported;
 
         internal Parser(string source, BibliographyFormat format, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, IList<BibliographyNativeEntry> nativeEntries, CancellationToken cancellationToken) {
             _source = source; _format = format; _diagnostics = diagnostics; _nativeEntries = nativeEntries; _cancellationToken = cancellationToken; _limits = new BibliographyLimitGuard(options); _maximumDiagnosticCount = options.MaxDiagnosticCount;
@@ -402,13 +401,13 @@ internal static class BibCodec {
                 }
                 int entryStart = _position++;
                 string type = ReadIdentifier();
-                _limits.CheckValueLength(_items, type, entryStart);
+                _limits.CheckValueLength(type, entryStart);
                 SkipWhitespace();
                 if (_position >= _source.Length || (_source[_position] != '{' && _source[_position] != '(')) { AddDiagnostic("BIBBIB002", "Expected '{' or '(' after the BibTeX entry type.", entryStart, severity: OfficeDiagnosticSeverity.Error); RecoverToNextEntry(); continue; }
                 char open = _source[_position++];
                 char close = open == '{' ? '}' : ')';
-                if (string.Equals(type, "comment", StringComparison.OrdinalIgnoreCase)) { string value = ReadBalancedRaw(close); _limits.AddValue(_items, value, entryStart); _nativeEntries.Add(new BibliographyNativeEntry(_format, "comment", value)); continue; }
-                if (string.Equals(type, "preamble", StringComparison.OrdinalIgnoreCase)) { string value = ReadValue(close); _limits.AddValue(_items, value, entryStart); ConsumeClose(close); _nativeEntries.Add(new BibliographyNativeEntry(_format, "preamble", value)); continue; }
+                if (string.Equals(type, "comment", StringComparison.OrdinalIgnoreCase)) { string value = ReadBalancedRaw(close); _limits.AddValue(value, entryStart); _nativeEntries.Add(new BibliographyNativeEntry(_format, "comment", value)); continue; }
+                if (string.Equals(type, "preamble", StringComparison.OrdinalIgnoreCase)) { string value = ReadValue(close); _limits.AddValue(value, entryStart); ConsumeClose(close); _nativeEntries.Add(new BibliographyNativeEntry(_format, "preamble", value)); continue; }
                 if (string.Equals(type, "string", StringComparison.OrdinalIgnoreCase)) { ParseString(close, entryStart); continue; }
                 ParseItem(type, close, entryStart);
             }
@@ -418,24 +417,24 @@ internal static class BibCodec {
         private void ParseString(char close, int entryStart) {
             SkipWhitespace();
             string name = ReadIdentifier();
-            _limits.CheckValueLength(_items, name, entryStart);
+            _limits.CheckValueLength(name, entryStart);
             SkipWhitespace();
             if (!Consume('=')) AddDiagnostic("BIBBIB003", "Expected '=' in a BibTeX string directive.", _position, severity: OfficeDiagnosticSeverity.Error);
             string value = ReadValue(close);
-            _limits.AddValue(_items, value, entryStart);
+            _limits.AddValue(value, entryStart);
             _strings[name] = value;
             _nativeEntries.Add(new BibliographyNativeEntry(_format, "string", value, name));
             ConsumeClose(close);
         }
 
         private void ParseItem(string nativeType, char close, int entryStart) {
-            _limits.AddItem(_items, entryStart);
+            _limits.AddItem(entryStart);
             SkipWhitespace();
             int keyStart = _position;
             var keyBuilder = new StringBuilder();
             while (_position < _source.Length && _source[_position] != ',' && _source[_position] != close) { CheckScanCancellation(); AppendValue(keyBuilder, _source[_position++], keyStart); }
             string key = keyBuilder.ToString().Trim();
-            _limits.AddValue(_items, key, keyStart);
+            _limits.AddValue(key, keyStart);
             var item = new BibliographyItem { Key = key, NativeType = nativeType, Type = CodecMappings.ParseType(nativeType) };
             _items.Add(item);
             if (string.IsNullOrWhiteSpace(key)) AddDiagnostic("BIBBIB010", "BibTeX entry has no citation key.", keyStart, severity: OfficeDiagnosticSeverity.Warning);
@@ -448,12 +447,12 @@ internal static class BibCodec {
                 if (_source[_position] == close) { _position++; return; }
                 int fieldStart = _position;
                 string name = ReadIdentifier();
-                _limits.CheckValueLength(_items, name, fieldStart);
+                _limits.CheckValueLength(name, fieldStart);
                 if (name.Length == 0) { AddDiagnostic("BIBBIB005", "Expected a BibTeX field name.", fieldStart, item.Key, severity: OfficeDiagnosticSeverity.Error); RecoverField(close); continue; }
                 SkipWhitespace();
                 if (!Consume('=')) { AddDiagnostic("BIBBIB006", "Expected '=' after a BibTeX field name.", _position, item.Key, name, OfficeDiagnosticSeverity.Error); RecoverField(close); continue; }
                 string value = ReadValue(close);
-                _limits.AddValue(_items, value, fieldStart);
+                _limits.AddValue(value, fieldStart);
                 Bind(item, name, value);
             }
         }
@@ -468,7 +467,7 @@ internal static class BibCodec {
                 else {
                     string atom = ReadValueAtom(entryClose);
                     if (_strings.TryGetValue(atom, out string? expanded)) {
-                        _limits.AddExpandedCharacters(_items, expanded.Length, _position - atom.Length);
+                        _limits.AddExpandedCharacters(expanded.Length, _position - atom.Length);
                         AppendValue(builder, expanded, _position - atom.Length);
                     } else AppendValue(builder, atom, _position - atom.Length);
                 }
@@ -489,13 +488,13 @@ internal static class BibCodec {
                 char current = _source[_position++];
                 if (current == '\\' && _position < _source.Length) { AppendValue(builder, current, _position - 1); AppendValue(builder, _source[_position++], _position - 1); continue; }
                 if (open == '"') {
-                    if (current == '{') { quotedBraceDepth++; _limits.CheckDepth(_items, quotedBraceDepth + 1, _position - 1); AppendValue(builder, current, _position - 1); continue; }
+                    if (current == '{') { quotedBraceDepth++; _limits.CheckDepth(quotedBraceDepth + 1, _position - 1); AppendValue(builder, current, _position - 1); continue; }
                     if (current == '}' && quotedBraceDepth > 0) { quotedBraceDepth--; AppendValue(builder, current, _position - 1); continue; }
                     if (current == close && quotedBraceDepth == 0) return builder.ToString();
                     AppendValue(builder, current, _position - 1);
                     continue;
                 }
-                if (open != '"' && current == open) { depth++; _limits.CheckDepth(_items, depth, _position - 1); if (depth > 1) AppendValue(builder, current, _position - 1); continue; }
+                if (open != '"' && current == open) { depth++; _limits.CheckDepth(depth, _position - 1); if (depth > 1) AppendValue(builder, current, _position - 1); continue; }
                 if (current == close) { depth--; if (depth == 0) return builder.ToString(); AppendValue(builder, current, _position - 1); continue; }
                 AppendValue(builder, current, _position - 1);
             }
@@ -512,7 +511,7 @@ internal static class BibCodec {
                 char current = _source[_position++];
                 if (current == '\\' && _position < _source.Length) { AppendValue(builder, current, _position - 1); AppendValue(builder, _source[_position++], _position - 1); continue; }
                 if (current == close) { depth--; if (depth == 0) return builder.ToString(); }
-                else if (current == (close == '}' ? '{' : '(')) { depth++; _limits.CheckDepth(_items, depth, _position - 1); }
+                else if (current == (close == '}' ? '{' : '(')) { depth++; _limits.CheckDepth(depth, _position - 1); }
                 AppendValue(builder, current, _position - 1);
             }
             AddDiagnostic("BIBBIB008", "BibTeX directive was not closed.", start, severity: OfficeDiagnosticSeverity.Error);
@@ -559,7 +558,7 @@ internal static class BibCodec {
         private void AddKeywords(BibliographyItem item, string value) {
             foreach (string keyword in SplitBibList(value)) {
                 string parsedKeyword = UnwrapBibListItem(keyword);
-                _limits.AddValue(_items, parsedKeyword, _position);
+                _limits.AddValue(parsedKeyword, _position);
                 item.KeywordList.Add(parsedKeyword);
             }
         }
@@ -567,7 +566,7 @@ internal static class BibCodec {
         private void AddNames(BibliographyItem item, BibliographyContributorRole role, string fieldName, string value) {
             bool hasSurplusSegments = false;
             foreach (string part in SplitNames(value)) {
-                _limits.AddValue(_items, part, _position);
+                _limits.AddValue(part, _position);
                 item.ContributorList.Add(new BibliographyContributor(role, ParseBibName(part, out bool contributorHasSurplusSegments)));
                 hasSurplusSegments |= contributorHasSurplusSegments;
             }
@@ -588,8 +587,8 @@ internal static class BibCodec {
             else PreserveAdditionalField(item, fieldName, value);
         }
 
-        private void AppendValue(StringBuilder builder, string value, int offset) { _limits.CheckAdditionalValueLength(_items, builder.Length, value.Length, offset); builder.Append(value); }
-        private void AppendValue(StringBuilder builder, char value, int offset) { _limits.CheckAdditionalValueLength(_items, builder.Length, 1, offset); builder.Append(value); }
+        private void AppendValue(StringBuilder builder, string value, int offset) { _limits.CheckAdditionalValueLength(builder.Length, value.Length, offset); builder.Append(value); }
+        private void AppendValue(StringBuilder builder, char value, int offset) { _limits.CheckAdditionalValueLength(builder.Length, 1, offset); builder.Append(value); }
 
         private BibliographyName ParseBibName(string value, out bool hasSurplusSegments) {
             string trimmed = value.Trim();
@@ -707,7 +706,7 @@ internal static class BibCodec {
         private void ConsumeClose(char close) { SkipWhitespaceAndCommas(); if (!Consume(close)) AddDiagnostic("BIBBIB009", $"Expected closing '{close}'.", _position, severity: OfficeDiagnosticSeverity.Error); }
         private void SkipWhitespace() { while (_position < _source.Length && char.IsWhiteSpace(_source[_position])) { CheckScanCancellation(); _position++; } }
         private void SkipWhitespaceAndCommas() { while (_position < _source.Length && (char.IsWhiteSpace(_source[_position]) || _source[_position] == ',')) { CheckScanCancellation(); _position++; } }
-        private void SkipTrivia() { while (_position < _source.Length) { CheckScanCancellation(); if (char.IsWhiteSpace(_source[_position]) || _source[_position] == '\uFEFF') { _position++; continue; } if (_source[_position] == '%') { int start = ++_position; var builder = new StringBuilder(); while (_position < _source.Length && _source[_position] != '\n' && _source[_position] != '\r') { CheckScanCancellation(); AppendValue(builder, _source[_position++], start); } string value = builder.ToString(); _limits.AddValue(_items, value, start); _nativeEntries.Add(new BibliographyNativeEntry(_format, "line-comment", value)); continue; } break; } }
+        private void SkipTrivia() { while (_position < _source.Length) { CheckScanCancellation(); if (char.IsWhiteSpace(_source[_position]) || _source[_position] == '\uFEFF') { _position++; continue; } if (_source[_position] == '%') { int start = ++_position; var builder = new StringBuilder(); while (_position < _source.Length && _source[_position] != '\n' && _source[_position] != '\r') { CheckScanCancellation(); AppendValue(builder, _source[_position++], start); } string value = builder.ToString(); _limits.AddValue(value, start); _nativeEntries.Add(new BibliographyNativeEntry(_format, "line-comment", value)); continue; } break; } }
         private void RecoverToNextEntry() { while (_position < _source.Length && _source[_position] != '@') { CheckScanCancellation(); _position++; } }
         private void RecoverField(char close) {
             int braceDepth = 0;
@@ -730,14 +729,8 @@ internal static class BibCodec {
         private void CheckScanCancellation() { if ((_position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested(); }
         private void AddDiagnostic(string code, string message, int offset, string? key = null, string? field = null, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning) {
             GetLocation(offset, out int line, out int column);
-            if (_diagnostics.Count >= _maximumDiagnosticCount) {
-                if (!_diagnosticLimitReported) {
-                    _diagnostics.Add(new BibliographyDiagnostic("BIBLIM002", OfficeDiagnosticSeverity.Error, "Maximum bibliography diagnostic count was exceeded.", offset, line, column));
-                    _diagnosticLimitReported = true;
-                }
-                _position = _source.Length;
-                return;
-            }
+            if (_diagnostics.Count >= _maximumDiagnosticCount)
+                throw BibliographyLimitGuard.Exceeded(nameof(BibliographyLoadOptions.MaxDiagnosticCount), _maximumDiagnosticCount, offset, _diagnostics.Count + 1L);
             _diagnostics.Add(new BibliographyDiagnostic(code, severity, message, offset, line, column, key, field));
         }
 

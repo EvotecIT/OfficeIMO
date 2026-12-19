@@ -115,19 +115,19 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
     /// <summary>Emphasizes the first table column; explicit false removes the emphasis.</summary>
     [Parameter()]
-    public SwitchParameter ShowFirstColumn { get; set; }
+    public SwitchParameter FirstColumn { get; set; }
 
     /// <summary>Emphasizes the last table column; explicit false removes the emphasis.</summary>
     [Parameter()]
-    public SwitchParameter ShowLastColumn { get; set; }
+    public SwitchParameter LastColumn { get; set; }
 
     /// <summary>Enables alternating column bands; explicit false clears them.</summary>
     [Parameter()]
-    public SwitchParameter ShowColumnStripes { get; set; }
+    public SwitchParameter BandedColumns { get; set; }
 
     /// <summary>Disables alternating row bands. An explicit false value enables them.</summary>
     [Parameter()]
-    public SwitchParameter NoRowStripes { get; set; }
+    public SwitchParameter NoBandedRows { get; set; }
 
     /// <summary>Maps column headers to number-format presets, format codes or per-column option hashtables.</summary>
     [Parameter()]

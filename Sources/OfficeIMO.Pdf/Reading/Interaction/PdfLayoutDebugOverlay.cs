@@ -72,7 +72,7 @@ internal static class PdfLayoutDebugOverlay {
         double height = Math.Ceiling(drawing.Height * scale);
         double pixels = width * height;
         if (double.IsNaN(pixels) || double.IsInfinity(pixels) || pixels > effective.MaxRasterPixels) {
-            throw new InvalidOperationException("PDF layout overlay exceeds the configured raster pixel limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxRasterPixels", effective.MaxRasterPixels, message: "PDF layout overlay exceeds the configured raster pixel limit.");
         }
         return OfficeDrawingRasterRenderer.ToPng(drawing, scale);
     }
@@ -214,7 +214,7 @@ internal static class PdfLayoutDebugOverlay {
 
     private static void EnsureCapacity(PdfLayoutDebugOverlayOptions options, int actual) {
         if (actual > options.MaxElements) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.InteractionRegions, options.MaxElements, actual);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxElements), options.MaxElements, actual);
         }
     }
 

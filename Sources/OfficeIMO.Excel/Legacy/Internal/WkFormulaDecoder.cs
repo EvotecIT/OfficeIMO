@@ -38,7 +38,7 @@ internal static partial class WkFormulaDecoder {
         try {
             while (cursor < end) {
                 if ((tokenCount & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-                if (++tokenCount > limits.MaxRecords) throw new InvalidDataException("Formula exceeds the configured token limit.");
+                if (++tokenCount > limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", limits.MaxRecords, message: "Formula exceeds the configured token limit.");
                 byte token = data[cursor++];
                 if (context?.IsLotus == true && token >= 0x08 && token <= 0x1E) {
                     if (token < 0x0E) throw new InvalidDataException("Unsupported Lotus name or error reference token.");
@@ -113,17 +113,17 @@ internal static partial class WkFormulaDecoder {
                         Function(stack, function.Name, arity, ref nodeCount, maximumNodes, maximumCharacters);
                         break;
                 }
-                if (stack.Count > limits.MaxItems) throw new InvalidDataException("Formula exceeds the configured expression-stack limit.");
+                if (stack.Count > limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Formula exceeds the configured expression-stack limit.");
             }
             throw new InvalidDataException("Formula token stream has no terminator.");
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             error = exception.Message;
             return false;
         }
     }
 
     private static ExpressionNode Literal(string value, int maximumCharacters) {
-        if (value.Length > maximumCharacters) throw new InvalidDataException("Formula exceeds the supported rendered-character limit.");
+        if (value.Length > maximumCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", maximumCharacters, message: "Formula exceeds the supported rendered-character limit.");
         return new ExpressionNode(ExpressionKind.Literal, value, Array.Empty<ExpressionNode>(), value.Length, 1);
     }
 
@@ -137,7 +137,7 @@ internal static partial class WkFormulaDecoder {
         };
         int depth = 1;
         foreach (ExpressionNode child in children) {
-            if (child.RenderedLength > maximumCharacters - length) throw new InvalidDataException("Formula exceeds the supported rendered-character limit.");
+            if (child.RenderedLength > maximumCharacters - length) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", maximumCharacters, message: "Formula exceeds the supported rendered-character limit.");
             length += child.RenderedLength;
             depth = Math.Max(depth, child.Depth + 1);
         }
@@ -146,7 +146,7 @@ internal static partial class WkFormulaDecoder {
     }
 
     private static void Push(Stack<ExpressionNode> stack, ExpressionNode expression, ref int nodeCount, int maximumNodes, int additionalNodes = 1) {
-        if (additionalNodes > maximumNodes - nodeCount) throw new InvalidDataException("Formula exceeds the configured expression-node limit.");
+        if (additionalNodes > maximumNodes - nodeCount) throw new OfficeLimitExceededException("legacy-import", "MaxItems", maximumNodes, message: "Formula exceeds the configured expression-node limit.");
         nodeCount += additionalNodes;
         stack.Push(expression);
     }

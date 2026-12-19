@@ -255,7 +255,7 @@ public sealed partial class RasterContentSafetyTests {
         OfficeContentSafetyFinding finding = Assert.Single(
             (await OfficeRasterContentSafety.InspectAsync(image, engine, options)).Findings);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeRasterContentSafety.RedactSelectedContentAsync(
                 image,
                 engine,
@@ -289,7 +289,7 @@ public sealed partial class RasterContentSafetyTests {
         OfficeContentSafetyFinding finding = Assert.Single(
             (await OfficeRasterContentSafety.InspectAsync(image, engine, options)).Findings);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeRasterContentSafety.RedactSelectedContentAsync(
                 image,
                 engine,
@@ -313,7 +313,7 @@ public sealed partial class RasterContentSafetyTests {
         OfficeContentSafetyFinding finding = Assert.Single(
             (await OfficeRasterContentSafety.InspectAsync(image, engine, options)).Findings);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeRasterContentSafety.RedactSelectedContentAsync(
                 image,
                 engine,

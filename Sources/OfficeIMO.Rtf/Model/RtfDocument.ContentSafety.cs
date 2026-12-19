@@ -5,72 +5,41 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Rtf;
 
 public sealed partial class RtfDocument {
-    /// <summary>Inspects native RTF visibility, revision, geometry, contrast, and non-primary story evidence.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
-        byte[] rtf,
-        OfficeContentSafetyOptions? options = null,
-        RtfLoadOptions? readOptions = null) {
-        ArgumentNullException.ThrowIfNull(rtf);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        OfficeContentSafetyInputGuard.ValidateBytes(rtf, effective);
-        RtfDocument document = Load(rtf, readOptions);
-        return InspectRtfContentSafety(document, effective, targets: null);
-    }
+    /// <summary>Inspects the runs, revisions, notes and other stories of the loaded document for text that readers do not see but software does. The document is not changed.</summary>
+    /// <param name="options">Inspection settings and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
+        InspectRtfContentSafety(this, options, targets: null, cancellationToken);
 
-    /// <summary>Inspects an RTF file without treating concealment as evidence of AI authorship.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
-        string path,
-        OfficeContentSafetyOptions? options = null,
-        RtfLoadOptions? readOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective), effective, readOptions);
-    }
-
-    /// <summary>Removes exact selected RTF run payloads and verifies the normalized rewritten artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        byte[] rtf,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        RtfLoadOptions? readOptions = null,
-        RtfSaveOptions? writeOptions = null) {
-        ArgumentNullException.ThrowIfNull(rtf);
+    /// <summary>
+    /// Removes the selected findings from a copy of the loaded document and inspects the result again. The loaded document is
+    /// not changed: <see cref="OfficeContentCleanupResult.Output"/> holds the cleaned file.
+    /// </summary>
+    /// <param name="selection">Findings from <see cref="InspectContentSafety"/> to remove.</param>
+    /// <param name="options">Inspection limits and the signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the cleanup.</param>
+    public OfficeContentCleanupResult RemoveSelectedContent(OfficeContentCleanupSelection selection,
+        OfficeContentCleanupOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(selection);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
-        OfficeContentSafetyReport before = InspectContentSafety(rtf, options.Inspection, readOptions);
+        OfficeContentSafetyReport before = InspectContentSafety(options.Inspection, cancellationToken);
         IReadOnlyList<OfficeContentSafetyFinding> selected = OfficeContentSafetyBuilder.ResolveSelection(before, selection);
-        if (selected.Count == 0) return new OfficeContentCleanupResult((byte[])rtf.Clone(), before, before, Array.Empty<OfficeContentCleanupChange>());
+        if (selected.Count == 0) return new OfficeContentCleanupResult(ToBytes(cancellationToken: cancellationToken), before, before, Array.Empty<OfficeContentCleanupChange>());
 
-        RtfDocument document = Load(rtf, readOptions);
+        RtfDocument copy = Clone();
         var targets = new Dictionary<string, RtfContentSafetyTarget>(StringComparer.Ordinal);
-        OfficeContentSafetyReport current = InspectRtfContentSafety(document, options.Inspection, targets);
+        OfficeContentSafetyReport current = InspectRtfContentSafety(copy, options.Inspection, targets, cancellationToken);
         IReadOnlyList<OfficeContentSafetyFinding> currentSelection = OfficeContentSafetyBuilder.ResolveSelection(current, selection);
         foreach (OfficeContentSafetyFinding finding in currentSelection.OrderByDescending(item => item.SourceTextOffset ?? -1)) targets[finding.Id].Remove();
 
-        byte[] output = document.ToBytes(writeOptions);
-        OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection, readOptions);
+        byte[] output = copy.ToBytes(cancellationToken: cancellationToken);
+        OfficeContentSafetyReport after = LoadBytes((byte[])output.Clone(), _loadOptions ?? new RtfLoadOptions(), cancellationToken)
+            .InspectContentSafety(options.Inspection, cancellationToken);
         OfficeContentCleanupChange[] changes = selected
             .Select(item => new OfficeContentCleanupChange(item.Id, item.Location, item.CleanupCapability))
             .ToArray();
         return new OfficeContentCleanupResult(output, before, after, changes);
-    }
-
-    /// <summary>Atomically writes an explicitly cleaned RTF artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        string inputPath,
-        string outputPath,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        RtfLoadOptions? readOptions = null,
-        RtfSaveOptions? writeOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        options ??= new OfficeContentCleanupOptions();
-        options.Validate();
-        OfficeContentCleanupResult result = RemoveSelectedContent(OfficeContentSafetyInputGuard.ReadAllBytes(inputPath, options.Inspection), selection, options, readOptions, writeOptions);
-        OfficeFileCommit.WriteAllBytes(outputPath, result.Output);
-        return result;
     }
 
     private static OfficeContentSafetyReport InspectRtfContentSafety(

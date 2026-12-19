@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreQuery {
     /// <summary>Creates a bounded store query.</summary>
     public EmailStoreQuery(
-        string? folderId = null,
+        EmailStoreFolderId? folderId = null,
         bool includeDescendants = false,
         bool includeAssociatedItems = false,
         bool includeOrphanedItems = false,
@@ -24,7 +24,8 @@ public sealed class EmailStoreQuery {
         if (since.HasValue && before.HasValue && since.Value > before.Value) {
             throw new ArgumentException("The query start must not be later than its end.", nameof(since));
         }
-        FolderId = string.IsNullOrWhiteSpace(folderId) ? null : folderId;
+        if (folderId is { IsEmpty: true }) throw new ArgumentException("The folder identifier cannot be empty.", nameof(folderId));
+        FolderId = folderId;
         IncludeDescendants = includeDescendants;
         IncludeAssociatedItems = includeAssociatedItems;
         IncludeOrphanedItems = includeOrphanedItems;
@@ -40,7 +41,7 @@ public sealed class EmailStoreQuery {
     }
 
     /// <summary>Optional folder identifier. Null searches every folder.</summary>
-    public string? FolderId { get; }
+    public EmailStoreFolderId? FolderId { get; }
 
     /// <summary>Whether descendants of <see cref="FolderId"/> are included.</summary>
     public bool IncludeDescendants { get; }

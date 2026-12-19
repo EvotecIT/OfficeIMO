@@ -72,7 +72,7 @@ internal static class OfficeXmpInspector {
         XDocument? document;
         try {
             if (!OfficeProvenanceXml.TryLoadDocument(packet, xmlPolicy, out document) || document == null) { AddIssue(issues, "xmp:invalid-xml"); return; }
-        } catch (InvalidDataException) { AddIssue(issues, "xmp:xml-node-limit"); return; }
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { AddIssue(issues, "xmp:xml-node-limit"); return; }
         int descriptionIndex = 0;
         long retainedCharacters = properties.Sum(property => (long)property.Value.Length + (property.Language?.Length ?? 0));
         foreach (XElement description in document.Descendants(Rdf + "Description")) {

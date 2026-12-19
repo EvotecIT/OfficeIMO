@@ -76,7 +76,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rotation
-Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.
+Clockwise rotation in degrees, as in PdfWatermarkOptions.Rotation. Defaults to -35, rising from left to right.
 
 ```yaml
 Type: Double

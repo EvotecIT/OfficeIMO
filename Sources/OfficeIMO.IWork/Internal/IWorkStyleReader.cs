@@ -15,8 +15,7 @@ internal static class IWorkStyleReader {
                     complete = false;
                     break;
                 }
-                throw new InvalidDataException(
-                    $"iWork text style inheritance exceeds the configured depth of {maximumDepth}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxTextStyleInheritanceDepth", maximumDepth, message: $"iWork text style inheritance exceeds the configured depth of {maximumDepth}.");
             }
             if (!seen.Add(current)) {
                 complete = false;

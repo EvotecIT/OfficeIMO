@@ -62,9 +62,10 @@ public sealed class WordTableStyleRegionFormat {
         }
         set {
             _style.EnsureEditable();
+            WordNativeColor native = WordNativeColor.From(value, _style.Document);
             OfficeXmlNode run = EnsureProperties("rPr");
             RemoveChildren(run, "color");
-            if (value.HasValue) WordXmlEdits.ReplaceChild(run, "color", WRPrView.Order, value.Value.ToRgbHex());
+            if (native.Rgb is { } rgb) native.WriteTo(WordXmlEdits.ReplaceChild(run, "color", WRPrView.Order, rgb), "val");
             Prune();
         }
     }
@@ -85,12 +86,13 @@ public sealed class WordTableStyleRegionFormat {
         }
         set {
             _style.EnsureEditable();
+            WordNativeColor native = WordNativeColor.From(value, _style.Document);
             OfficeXmlNode cell = EnsureProperties("tcPr");
             RemoveChildren(cell, "shd");
             if (value.HasValue) {
                 OfficeXmlNode shading = WordXmlEdits.ReplaceChild(cell, "shd", WTcPrView.Order, "clear");
                 shading.SetAttribute(W, "color", "auto");
-                shading.SetAttribute(W, "fill", value.Value.ToRgbHex());
+                native.WriteTo(shading, "fill");
             }
             Prune();
         }

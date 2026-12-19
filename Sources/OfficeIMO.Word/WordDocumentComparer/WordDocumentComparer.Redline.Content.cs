@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
         /// rejecting every change gives the source one, with their formatting, hyperlinks and fields.
         /// </summary>
         private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options, bool keepPictures = false) {
-            DateTime date = options.RevisionDate ?? DateTime.Now;
+            DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             ExpandSimpleFields(targetParagraph);
             OfficeXmlNode firstContent = default;
             foreach (OfficeXmlNode child in targetParagraph.Children().ToList()) {
@@ -68,14 +68,14 @@ namespace OfficeIMO.Word {
         /// runs: text becomes deleted text, relationships are copied to the target part, and markers are left out.
         /// Pictures are left to the image pass unless <paramref name="keepPictures"/> is set.
         /// </summary>
-        private static List<OfficeXmlNode> CreateDeletedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode context, WordComparisonOptions options, DateTime date, string revisionName = "del", bool keepPictures = false) =>
+        private static List<OfficeXmlNode> CreateDeletedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode context, WordComparisonOptions options, DateTimeOffset date, string revisionName = "del", bool keepPictures = false) =>
             CreateDeletedCopies(sourceParagraph.Children().ToList().Where(child => !child.Is(W, "pPr")), sourceParagraph, context, options, date, revisionName, keepPictures);
 
         /// <summary>
         /// Copies of source content made for <paramref name="context"/>'s part and wrapped in <paramref name="revisionName"/>:
         /// a <c>w:del</c> holds deleted text, a <c>w:moveFrom</c> keeps its text as Word writes moved text.
         /// </summary>
-        private static List<OfficeXmlNode> CreateDeletedCopies(IEnumerable<OfficeXmlNode> sourceNodes, OfficeXmlNode sourceContext, OfficeXmlNode context, WordComparisonOptions options, DateTime date, string revisionName = "del", bool keepPictures = false) {
+        private static List<OfficeXmlNode> CreateDeletedCopies(IEnumerable<OfficeXmlNode> sourceNodes, OfficeXmlNode sourceContext, OfficeXmlNode context, WordComparisonOptions options, DateTimeOffset date, string revisionName = "del", bool keepPictures = false) {
             WordPartView? sourcePart = WordPackageView.OwnedPartContaining(sourceContext);
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(context);
             var holder = context.CreateElement(W, "p");
@@ -235,7 +235,7 @@ namespace OfficeIMO.Word {
         /// fields and custom markup, in a <c>w:ins</c> or <c>w:del</c>. Runs that only anchor a picture, note or
         /// comment, and content already tracked, are left as they are.
         /// </summary>
-        private static void WrapTrackedContent(OfficeXmlNode container, string revisionName, WordComparisonOptions options, DateTime date) {
+        private static void WrapTrackedContent(OfficeXmlNode container, string revisionName, WordComparisonOptions options, DateTimeOffset date) {
             OfficeXmlNode wrapper = default;
             foreach (OfficeXmlNode child in container.Children().ToList()) {
                 if (IsTrackableContent(child)) {
@@ -293,7 +293,7 @@ namespace OfficeIMO.Word {
         /// Puts every run of <paramref name="content"/> not yet in a revision, pictures included, in a
         /// <paramref name="revisionName"/>: for content no image pass sees, such as a story the redline writes itself.
         /// </summary>
-        private static void WrapUntrackedRuns(OfficeXmlNode content, string revisionName, WordComparisonOptions options, DateTime date, Func<OfficeXmlNode, bool>? include = null) {
+        private static void WrapUntrackedRuns(OfficeXmlNode content, string revisionName, WordComparisonOptions options, DateTimeOffset date, Func<OfficeXmlNode, bool>? include = null) {
             foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
                 if (IsInRevision(run, content) || include != null && !include(run)) continue;
                 OfficeXmlNode wrapper = run.Parent.InsertBefore(run.CreateElement(W, revisionName), run);
@@ -347,7 +347,7 @@ namespace OfficeIMO.Word {
         private static HashSet<WordComparisonFinding> ApplyHyperlinkFindings(WordPackageView target, List<OfficeXmlNode> sourceHyperlinks, List<OfficeXmlNode> targetHyperlinks, WordComparisonResult result, WordComparisonOptions options) {
             var tracked = new HashSet<WordComparisonFinding>();
             var changedLinkCopies = new HashSet<OfficeXmlNode>();
-            DateTime date = options.RevisionDate ?? DateTime.Now;
+            DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Hyperlink) continue;
                 if (finding.ChangeKind == WordComparisonChangeKind.Inserted) {

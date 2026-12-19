@@ -116,7 +116,7 @@ public sealed partial class EpubPublication {
                 ?? RewriteMovedReference(PackagePath, null, PackagePath, null, proposed[index].Value, string.Empty, string.Empty, Map);
             if (value != proposed[index].Value) {
                 if (value.Length > _maximumMetadataBytes - stagedPackageCharacters)
-                    throw new InvalidDataException("Merge package edits exceed the metadata limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxMetadataBytes", _maximumMetadataBytes, message: "Merge package edits exceed the metadata limit.");
                 stagedPackageCharacters += value.Length;
                 proposed[index].Value = value; packageEdits.Add((originals[index], value));
             }
@@ -136,7 +136,7 @@ public sealed partial class EpubPublication {
             byte[] original = _entries[path];
             byte[] edited = path == firstPath ? merged : RewritePublicationResource(types[0], original, path, path, string.Empty, string.Empty, cancellationToken, Map);
             if (!ReferenceEquals(original, edited)) EnsureResourceMutationAllowed(path);
-            if (edited.LongLength > _maximumEntryBytes) throw new InvalidDataException("Merge reference repair exceeds the retained entry-byte limit.");
+            if (edited.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Merge reference repair exceeds the retained entry-byte limit.");
             entries[path] = edited;
         }
         entries.Remove(secondPath);

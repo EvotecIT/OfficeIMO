@@ -95,7 +95,7 @@ Candidate selection, materialized input bytes, newly accepted text, spans and sp
 - Not dependencies: PDF, Tesseract, process execution, cloud SDKs, native runtimes, or other Reader format packages.
 - License: MIT.
 
-See the [Reader Core README](../OfficeIMO.Reader.Core/README.md) for reader construction and result contracts.
+See the [Reader Core README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Core/README.md) for reader construction and result contracts.
 
 ## Recognition evidence
 

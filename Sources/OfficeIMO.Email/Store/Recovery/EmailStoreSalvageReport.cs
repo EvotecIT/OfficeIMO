@@ -29,7 +29,7 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
                 entry.Status == EmailStoreSalvageStatus.Partial
                     ? OfficeConversionLossKind.Approximation
                     : OfficeConversionLossKind.Failure,
-                entry.ItemId));
+                entry.ItemId.Value));
         }
         if (stoppedAtLimit) {
             fidelity.Add(EmailStoreFidelityProjection.Create("EMAIL_STORE_SALVAGE_TRUNCATED",

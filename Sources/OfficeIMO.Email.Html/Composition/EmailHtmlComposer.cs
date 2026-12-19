@@ -125,6 +125,6 @@ public static class EmailHtmlComposer {
     }
 
     private static void EnsureProjectionLength(long length, int maximum) {
-        if (length > maximum) throw new InvalidDataException("The composed HTML exceeds MaxProjectionChars.");
+        if (length > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxProjectionChars", maximum, message: "The composed HTML exceeds MaxProjectionChars.");
     }
 }

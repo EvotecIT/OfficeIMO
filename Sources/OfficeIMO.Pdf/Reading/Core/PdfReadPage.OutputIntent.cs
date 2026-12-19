@@ -275,7 +275,7 @@ public sealed partial class PdfReadPage {
             } else {
                 try {
                     interacts = GetOutputIntentCompositionInteraction(budget.CancellationToken);
-                } catch (InvalidDataException) {
+                } catch (Exception exception) when (exception is InvalidDataException || IsResourceLimit(exception)) {
                     interacts = ScanOutputIntentCompositionInteraction(budget.CancellationToken, skipUndecodableContentStreams: true);
                 }
             }

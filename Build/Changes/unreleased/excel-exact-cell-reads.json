@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Core"
+  ],
+  "description": "Reading a number with a fraction as an integer fails instead of rounding, in cell reads, data readers and row mapping. Dates in text cells read the same way in cells and row mapping: without a zone they have no kind, and with `Z` they are UTC.",
+  "breaking": [
+    "excel/excel-whole-number-and-text-date-reads"
+  ]
+}

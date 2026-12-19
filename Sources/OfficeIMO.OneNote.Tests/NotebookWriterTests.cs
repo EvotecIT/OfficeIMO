@@ -199,7 +199,7 @@ public sealed class NotebookWriterTests {
     public void PackageWriterRejectsSectionGroupDepthPastTheConfiguredLimit() {
         OneNoteNotebook notebook = CreateGroupChain(4);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             notebook.ToBytes(new OneNoteSaveOptions {
                 MaxSectionGroupDepth = 3,
                 ValidateRoundTrip = false

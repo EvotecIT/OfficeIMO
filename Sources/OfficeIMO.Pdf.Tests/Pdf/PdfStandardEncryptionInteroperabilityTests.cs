@@ -198,7 +198,10 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         byte[] pdf = Fixture("r6-embedded-files-only.pdf");
 
         Assert.Contains("Attachments only R6", Text(pdf, new PdfLoadOptions()), StringComparison.Ordinal);
-        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(pdf).Attachments.Extract()).Reason);
+        foreach (PdfInputMode mode in new[] { PdfInputMode.Buffered, PdfInputMode.Seekable }) {
+            using PdfDocument locked = PdfDocument.Load(new MemoryStream(pdf), new PdfLoadOptions { InputMode = mode });
+            Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => locked.Attachments.Extract()).Reason);
+        }
         var options = new PdfLoadOptions { Password = "open" };
         PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(pdf, options).Attachments.Extract());
         Assert.Equal("Attachment secret", System.Text.Encoding.ASCII.GetString(attachment.Bytes));

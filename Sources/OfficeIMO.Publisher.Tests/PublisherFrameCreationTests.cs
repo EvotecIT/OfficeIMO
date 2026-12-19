@@ -179,7 +179,7 @@ public sealed class PublisherFrameCreationTests {
         PublisherTextFrame frame = Assert.Single(full.Pages[0].TextFrames);
         Assert.Equal(itemLimit, full.ReadReport.CurrentObjectCount);
         var fullPages = full.Pages;
-        Assert.Throws<InvalidDataException>(() => full.AddLinkedTextFrame(frame.Id, full.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => full.AddLinkedTextFrame(frame.Id, full.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100)));
         Assert.Same(fullPages, full.Pages);
 
         var boundedOptions = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = itemLimit, MaxTextCharacters = 512 } };

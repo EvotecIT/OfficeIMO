@@ -2548,7 +2548,7 @@ public sealed class HtmlPdfTests {
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         options.MaxAnnotationMatchWork = 10;
 
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options));
     }
 

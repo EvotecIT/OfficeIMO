@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Collections.ObjectModel;
 
 namespace OfficeIMO.Pdf;
@@ -260,21 +261,22 @@ internal static class PdfProductionSplitter {
         options.CancellationToken.ThrowIfCancellationRequested();
         probeCount = checked(probeCount + 1);
         if (probeCount > options.MaxArtifactProbes) {
-            throw new InvalidOperationException("Production splitting exceeded the configured artifact-probe budget.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxArtifactProbes", options.MaxArtifactProbes, message: "Production splitting exceeded the configured artifact-probe budget.");
         }
         long remainingArtifactBytes = options.MaxCumulativeArtifactBytes - cumulativeArtifactBytes;
         if (remainingArtifactBytes <= 0L) {
-            throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCumulativeArtifactBytes", null, message: "Production splitting exceeded the configured cumulative artifact-byte budget.");
         }
         byte[] artifact;
         try {
             artifact = PdfPageExtractor.ExtractPages(source, pages, readOptions, remainingArtifactBytes, cancellationToken: options.CancellationToken);
-        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
-            throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.", exception);
+        } catch (Exception exception) when (OfficeOutputLimit.Is(exception)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCumulativeArtifactBytes", options.MaxCumulativeArtifactBytes,
+                message: "Production splitting exceeded the configured cumulative artifact-byte budget.", innerException: exception);
         }
         cumulativeArtifactBytes = checked(cumulativeArtifactBytes + artifact.LongLength);
         if (cumulativeArtifactBytes > options.MaxCumulativeArtifactBytes) {
-            throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCumulativeArtifactBytes", options.MaxCumulativeArtifactBytes, message: "Production splitting exceeded the configured cumulative artifact-byte budget.");
         }
         return artifact;
     }

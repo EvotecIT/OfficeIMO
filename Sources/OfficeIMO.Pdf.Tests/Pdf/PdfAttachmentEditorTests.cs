@@ -244,7 +244,7 @@ public class PdfAttachmentEditorTests {
         PdfReadDocument document = PdfReadDocument.Open(source, options);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.ExtractAttachments());
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(8, exception.Limit);
     }
 

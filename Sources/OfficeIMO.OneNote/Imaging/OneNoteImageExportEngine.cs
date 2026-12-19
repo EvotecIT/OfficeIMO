@@ -57,7 +57,7 @@ internal static class OneNoteImageExportEngine {
         if (pages.Count == 0) throw new InvalidOperationException("There are no pages to select.");
         var titles = new string[pages.Count];
         for (int index = 0; index < titles.Length; index++) titles[index] = pages[index].Page.Title ?? string.Empty;
-        IReadOnlyList<int> numbers = effective.PageSelector.Resolve(titles, effective.MaxOutputs);
+        IReadOnlyList<int> numbers = effective.PageSelector.ResolveOutputs(titles, effective.MaxOutputs);
         var selected = new OneNotePageReference[numbers.Count];
         for (int index = 0; index < selected.Length; index++) selected[index] = pages[numbers[index] - 1];
         return selected;

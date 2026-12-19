@@ -63,13 +63,12 @@ using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Rtf.Pdf;
 
-PdfDocument pdf = PdfDocument.Load("source.pdf");
-PdfDocumentReadResult pages = pdf.Read(new PdfLoadOptions {
+using PdfDocument pdf = PdfDocument.Load("source.pdf", new PdfLoadOptions {
     PageSelector = OfficePageSelector.Parse("1-10"),
     Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 10 }
 });
 OfficeConversionReport report = null!;
-var converted = pages.ToRtf(new PdfRtfExportOptions { OnReport = r => report = r });
+var converted = pdf.ToRtf(new PdfRtfExportOptions { OnReport = r => report = r });
 
 converted.Save("source.rtf");
 foreach (var warning in ((PdfRtfConversionReport)report).Warnings) {
@@ -128,7 +127,7 @@ var options = new RtfImageExportOptions {
     PageSelector = OfficePageSelector.Parse("last,1"),
     Scale = 1.5
 };
-IReadOnlyList<OfficeImageExportResult> pages = await source.ToImagesAsync(options);
+IReadOnlyList<OfficeImageExportResult> pages = (await source.ToImagesAsync(options)).Value;
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```
 

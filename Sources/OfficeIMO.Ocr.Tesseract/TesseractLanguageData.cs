@@ -124,7 +124,7 @@ public static class TesseractLanguageData {
             cancellationToken.ThrowIfCancellationRequested();
             Package package = packages[i];
             if (package.ByteCount > effective.MaxBytesPerLanguage) {
-                throw new InvalidOperationException("Pinned Tesseract language data exceeds the configured per-language download limit.");
+                throw new OfficeLimitExceededException("ocr", "MaxBytesPerLanguage", effective.MaxBytesPerLanguage, message: "Pinned Tesseract language data exceeds the configured per-language download limit.");
             }
             files.Add(await EnsurePackageAsync(directory, package, client, effective.MaxBytesPerLanguage, cancellationToken).ConfigureAwait(false));
         }
@@ -151,7 +151,7 @@ public static class TesseractLanguageData {
                 using (HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false)) {
                     response.EnsureSuccessStatusCode();
                     if (response.Content.Headers.ContentLength.HasValue && response.Content.Headers.ContentLength.Value > maximumBytes) {
-                        throw new InvalidDataException("Tesseract language-data response exceeded the configured byte limit.");
+                        throw new OfficeLimitExceededException("ocr", "MaxBytesPerLanguage", maximumBytes, message: "Tesseract language-data response exceeded the configured byte limit.");
                     }
                     using Stream source = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
                     using var destinationStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
@@ -162,7 +162,7 @@ public static class TesseractLanguageData {
                         int read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false);
                         if (read == 0) break;
                         total = checked(total + read);
-                        if (total > maximumBytes) throw new InvalidDataException("Tesseract language-data response exceeded the configured byte limit.");
+                        if (total > maximumBytes) throw new OfficeLimitExceededException("ocr", "MaxBytesPerLanguage", maximumBytes, message: "Tesseract language-data response exceeded the configured byte limit.");
                         sha256.TransformBlock(buffer, 0, read, null, 0);
                         await destinationStream.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
                     }

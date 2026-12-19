@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
                 var oversized = new StubQueryHost(new ExcelQueryExecutionResult(
                     new[] { "Only" },
                     new IReadOnlyList<object?>[] { new object?[] { "one" }, new object?[] { "two" } }));
-                await Assert.ThrowsAsync<InvalidOperationException>(() => document.RefreshQueryAsync(
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => document.RefreshQueryAsync(
                     source.TableName,
                     oversized,
                     new ExcelQueryExecutionPolicy { AllowExecution = true, MaxRows = 1 }));
@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
             var headerOnly = new StubQueryHost(new ExcelQueryExecutionResult(
                 new[] { "LongHeader" },
                 Array.Empty<IReadOnlyList<object?>>()));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => document.RefreshQueryAsync(
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => document.RefreshQueryAsync(
                 source.ConnectionName,
                 headerOnly,
                 new ExcelQueryExecutionPolicy { AllowExecution = true, MaxCharacters = 5 }));

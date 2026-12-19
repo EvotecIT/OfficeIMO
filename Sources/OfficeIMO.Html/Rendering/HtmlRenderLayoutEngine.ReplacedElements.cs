@@ -254,11 +254,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double scale = _options.GetEffectiveScale(width, height);
         double pixelWidth = Math.Ceiling(width * scale);
         double pixelHeight = Math.Ceiling(height * scale);
-        if (double.IsNaN(pixelWidth) || double.IsInfinity(pixelWidth)
-            || double.IsNaN(pixelHeight) || double.IsInfinity(pixelHeight)
-            || pixelWidth > _options.MaxSurfaceWidth
-            || pixelHeight > _options.MaxSurfaceHeight) {
-            throw new InvalidOperationException("HTML replaced content exceeded the configured maximum image surface dimensions.");
+        bool widthExceeded = double.IsNaN(pixelWidth) || pixelWidth > _options.MaxSurfaceWidth;
+        if (widthExceeded || double.IsNaN(pixelHeight) || pixelHeight > _options.MaxSurfaceHeight) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html,
+                widthExceeded ? nameof(_options.MaxSurfaceWidth) : nameof(_options.MaxSurfaceHeight),
+                widthExceeded ? _options.MaxSurfaceWidth : _options.MaxSurfaceHeight,
+                message: "HTML replaced content exceeded the configured maximum image surface dimensions.");
         }
     }
 

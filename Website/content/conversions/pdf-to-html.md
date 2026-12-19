@@ -32,6 +32,7 @@ OfficeIMO exposes two explicit PDF-to-HTML profiles. Semantic output is useful f
 ## Convert from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
 

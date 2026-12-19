@@ -92,8 +92,8 @@ internal sealed partial class PstStoreReader {
         var store = new EmailStore { Format = format, DisplayName = _displayName };
         var folders = new Dictionary<uint, EmailStoreFolder>();
         foreach (EmailStoreFolderInfo info in _folderInfos) {
-            uint nid = ParseId(info.Id);
-            var folder = new EmailStoreFolder(info.Id, info.ParentId, info.Name,
+            uint nid = ParseId(info.Id.Value);
+            var folder = new EmailStoreFolder(info.Id.Value, info.ParentId?.Value, info.Name,
                 info.SpecialFolderKind, info.ClassificationSource,
                 info.ContainerClass, info.IsSearchFolder, info.MapiProperties);
             folders.Add(nid, folder);
@@ -114,7 +114,7 @@ internal sealed partial class PstStoreReader {
         foreach (ItemSelection selection in selections) {
             _cancellationToken.ThrowIfCancellationRequested();
             EmailStoreFolder folder = folders[selection.FolderNid];
-            EmailStoreItem item = ReadItem(selection.Node, folder.Id, format,
+            EmailStoreItem item = ReadItem(selection.Node, folder.Id.Value, format,
                 selection.IsAssociated, selection.IsOrphaned, EmailStoreItemReadOptions.Defaults,
                 selection.Summary);
             if (selection.IsAssociated) folder.MutableAssociatedItems.Add(item);
@@ -254,9 +254,9 @@ internal sealed partial class PstStoreReader {
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken, bool requireIndexedContents = false) {
         _cancellationToken = cancellationToken;
         if (_mailboxMigrationFolders != null && !requireIndexedContents && options is {
-                FolderId: string folderId, IncludeDescendants: false, IncludeRegularItems: true,
+                FolderId: { } folderId, IncludeDescendants: false, IncludeRegularItems: true,
                 IncludeAssociatedItems: false, IncludeOrphanedItems: false }) {
-            uint folderNid = ParseId(folderId);
+            uint folderNid = ParseId(folderId.Value);
             if (_mailboxMigrationFolders.Contains(folderNid)) {
                 foreach (EmailStoreItemReference reference in EnumerateMailboxMigrationFolder(folderNid, options.MaxItems,
                              cancellationToken)) yield return reference;
@@ -282,7 +282,7 @@ internal sealed partial class PstStoreReader {
         CancellationToken cancellationToken) {
         _cancellationToken = cancellationToken;
         PstNodeReference node = ResolveReferencedNode(reference);
-        string location = string.Concat("item/", reference.Id, "/summary");
+        string location = string.Concat("item/", reference.Id.Value, "/summary");
         IReadOnlyList<MapiProperty> properties = ReadProperties(
             node.DataBid, node.SubnodeBid, location, includedPropertyIds: GetSummaryPropertyIds());
         return CreateSummary(properties, location);
@@ -293,13 +293,13 @@ internal sealed partial class PstStoreReader {
         ArgumentNullException.ThrowIfNull(options);
         _cancellationToken = cancellationToken;
         PstNodeReference node = ResolveReferencedNode(reference);
-        return ReadItem(node, reference.FolderId, _format,
+        return ReadItem(node, reference.FolderId.Value, _format,
             reference.IsAssociated, reference.IsOrphaned, options, reference.Summary);
     }
 
     private PstNodeReference ResolveReferencedNode(EmailStoreItemReference reference) {
-        uint nid = ParseId(reference.Id);
-        uint folderNid = ParseId(reference.FolderId);
+        uint nid = ParseId(reference.Id.Value);
+        uint folderNid = ParseId(reference.FolderId.Value);
         if (!_folderNodes.ContainsKey(folderNid) ||
             !TryGetNode(nid, out PstNodeReference? node) ||
             node == null ||
@@ -312,8 +312,8 @@ internal sealed partial class PstStoreReader {
     }
 
     private IReadOnlyCollection<uint> ResolveFolderNids(EmailStoreEnumerationOptions options) {
-        if (options.FolderId == null) return _folderNodes.Keys.ToArray();
-        uint requested = ParseId(options.FolderId);
+        if (options.FolderId is not { } scope) return _folderNodes.Keys.ToArray();
+        uint requested = ParseId(scope.Value);
         if (!_folderNodes.ContainsKey(requested)) {
             throw new KeyNotFoundException("The requested folder does not belong to this PST/OST session.");
         }
@@ -461,7 +461,8 @@ internal sealed partial class PstStoreReader {
         IEnumerator<IReadOnlyList<MapiProperty>>? rows = null;
         try {
             PstDataTree data = Ndb.OpenDataTree(
-                dataBid, _options.MaxDecodedTableBytes, _cancellationToken);
+                dataBid, _options.MaxDecodedTableBytes, _cancellationToken,
+                nameof(EmailStoreReaderOptions.MaxDecodedTableBytes));
             IReadOnlyDictionary<uint, PstSubnodeReference> subnodes =
                 Ndb.ReadSubnodes(subnodeBid, _cancellationToken);
             var heap = new PstHeap(data, subnodes, Ndb, _options, _cancellationToken);

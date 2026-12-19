@@ -7,7 +7,7 @@ internal static partial class VCardCodec {
         List<VCardProperty> properties;
         try {
             properties = Parse(text.TrimStart('\uFEFF'), diagnostics, location);
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PARSE_INVALID", exception.Message,
                 OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;

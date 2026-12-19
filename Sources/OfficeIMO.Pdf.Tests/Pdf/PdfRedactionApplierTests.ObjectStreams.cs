@@ -47,11 +47,16 @@ public partial class PdfRedactionApplierTests {
     [MemberData(nameof(CompressedRedactionCases))]
     public void SearchNormalizesProvenCompressedObjectsAndRefusesUnprovenSources(PdfRedactionTextSelection selection, string variant) {
         byte[] input = BuildCompressedRedactionFixture(variant);
+        if (variant == "MissingCompressedPredecessor") {
+            // The catalog and the pages sit in the object stream that can no longer be read.
+            Assert.Throws<OfficeInvalidFileException>(() => PdfDocument.Load(input));
+            return;
+        }
         PdfDocument source = PdfDocument.Load(input);
         if (variant.StartsWith("Word", StringComparison.Ordinal)) AssertWordHybridOffsets(input);
         if (variant == "Extends") Assert.Equal("plain", source.Reader.FormFields().Single(static field => field.Name == "Text").Value);
         var options = new PdfRedactionSearchOptions { TextSelection = selection }.AddLiteral("secret");
-        if (variant == "ExcludedPage") options.PageNumbers.Add(1);
+        if (variant == "ExcludedPage") options.PageSelector = OfficePageSelector.From(1);
         PdfRedactionPlan plan = source.Redactions.Search(options);
         bool accepted = variant is "TextChoice" or "EscapedTypes" or "HarmlessNames" or "CompactStreamDelimiter" or "XrefOnly" or "NoMatch" or "NamesOnly" or "ExcludedPage" or "Extends" or "WinningRevision" or "WordHybrid" or "WordReferenceCollision" or "ReferenceMissing" or "ReferenceFree" or "ReferenceNull" or "ReferenceLive" or "ReferenceNoMatch";
         if (!accepted) {

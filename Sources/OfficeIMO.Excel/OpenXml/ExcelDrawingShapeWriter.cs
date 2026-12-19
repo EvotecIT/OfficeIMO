@@ -33,9 +33,11 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Sets the fill of shape or group properties, or <c>a:noFill</c> when <paramref name="fill"/> is null.</summary>
         /// <param name="shapeProperties">The <c>xdr:spPr</c> or <c>xdr:grpSpPr</c>.</param>
         /// <param name="fill">The fill to write.</param>
+        /// <param name="theme">Supplies the status colors, which have no native theme slot.</param>
         /// <param name="createBlip">Stores a picture fill's image in the drawing part and returns the blip for a blip fill.</param>
-        internal static void SetFill(OfficeXmlNode shapeProperties, OfficeShapeFill? fill, Func<OfficeXmlNode, byte[], string?, OfficeXmlNode> createBlip) =>
-            shapeProperties.SetOrdered(ExcelDrawingFillXml.Create(shapeProperties, fill, createBlip), ShapePropertiesOrder);
+        internal static void SetFill(OfficeXmlNode shapeProperties, OfficeShapeFill? fill, OfficeTheme theme,
+            Func<OfficeXmlNode, byte[], string?, OfficeXmlNode> createBlip) =>
+            shapeProperties.SetOrdered(ExcelDrawingFillXml.Create(shapeProperties, fill, theme, createBlip), ShapePropertiesOrder);
 
         /// <summary>Sets the arrowheads of a line; <see cref="OfficeLineMarkerKind.None"/> removes one.</summary>
         internal static void SetArrows(OfficeXmlNode shapeProperties, OfficeLineMarkerKind start, OfficeLineMarkerKind end) {
@@ -53,9 +55,9 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
         /// <summary>Sets the outline paint: a solid line, or <c>a:noFill</c> when <paramref name="color"/> is null.</summary>
-        internal static void SetOutlineColor(OfficeXmlNode shapeProperties, OfficeColor? color) {
+        internal static void SetOutlineColor(OfficeXmlNode shapeProperties, OfficeColor? color, OfficeTheme theme) {
             OfficeXmlNode outline = GetOrAddOutline(shapeProperties);
-            OfficeXmlNode fill = color.HasValue ? NewSolidFill(outline, color.Value) : outline.New(A, "noFill");
+            OfficeXmlNode fill = color.HasValue ? NewSolidFill(outline, color.Value, theme) : outline.New(A, "noFill");
             outline.SetOrdered(fill, OutlineOrder);
         }
 
@@ -70,13 +72,9 @@ namespace OfficeIMO.Excel.OpenXml {
             return outline.Exists ? outline : shapeProperties.InsertOrdered(shapeProperties.New(A, "ln"), ShapePropertiesOrder);
         }
 
-        internal static OfficeXmlNode NewSolidFill(OfficeXmlNode context, OfficeColor color) {
+        internal static OfficeXmlNode NewSolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme theme) {
             OfficeXmlNode fill = context.New(A, "solidFill");
-            OfficeXmlNode rgb = fill.New(A, "srgbClr").Attr("val", color.ToRgbHex());
-            if (color.A < 255) {
-                rgb.Append(rgb.NewVal(A, "alpha", (int)Math.Round(color.A * 100000D / 255D)));
-            }
-            return fill.With(rgb);
+            return fill.With(ExcelDrawingFillXml.NewColor(fill, color, theme));
         }
 
         /// <summary>The shape's text body, created with Excel's text-box body properties when the shape has none.</summary>
@@ -94,7 +92,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// Replaces the paragraphs with <paramref name="runs"/>; each <c>\n</c> in a run's text starts a new paragraph.
         /// Every paragraph gets <paramref name="alignment"/>, or the first existing paragraph's properties when it is null.
         /// </summary>
-        internal static void SetText(OfficeXmlNode shape, IReadOnlyList<ExcelRichTextRun> runs, OfficeAlignment? alignment) {
+        internal static void SetText(OfficeXmlNode shape, IReadOnlyList<ExcelRichTextRun> runs, OfficeAlignment? alignment, OfficeTheme theme) {
             OfficeXmlNode body = GetOrAddTextBody(shape);
             OfficeXmlNode template = body.Child(A, "p").Child(A, "pPr");
             OfficeXmlNode templateCopy = template.Exists ? template.Clone() : default;
@@ -108,14 +106,14 @@ namespace OfficeIMO.Excel.OpenXml {
                 string[] lines = (run.Text ?? string.Empty).Replace("\r\n", "\n").Split('\n');
                 for (int index = 0; index < lines.Length; index++) {
                     if (index > 0) {
-                        AppendEndParagraphProperties(paragraph, run);
+                        AppendEndParagraphProperties(paragraph, run, theme);
                         paragraph = AddParagraph(body, templateCopy, alignment);
                     }
                     // The paragraph is new and gets its end properties only when it is closed, so runs append in order.
-                    if (lines[index].Length > 0) paragraph.Append(NewRun(paragraph, run, lines[index]));
+                    if (lines[index].Length > 0) paragraph.Append(NewRun(paragraph, run, lines[index], theme));
                 }
             }
-            if (paragraph.Child(A, "r").IsNone && lastRun != null) AppendEndParagraphProperties(paragraph, lastRun);
+            if (paragraph.Child(A, "r").IsNone && lastRun != null) AppendEndParagraphProperties(paragraph, lastRun, theme);
         }
 
         /// <summary>Sets the alignment of every paragraph.</summary>
@@ -166,15 +164,15 @@ namespace OfficeIMO.Excel.OpenXml {
             return extensions.Exists ? body.InsertBefore(paragraph, extensions) : body.Append(paragraph);
         }
 
-        private static OfficeXmlNode NewRun(OfficeXmlNode context, ExcelRichTextRun run, string text) {
+        private static OfficeXmlNode NewRun(OfficeXmlNode context, ExcelRichTextRun run, string text, OfficeTheme theme) {
             OfficeXmlNode element = context.New(A, "r");
-            return element.With(NewRunProperties(element, "rPr", run), element.NewText(A, "t", text));
+            return element.With(NewRunProperties(element, "rPr", run, theme), element.NewText(A, "t", text));
         }
 
-        private static void AppendEndParagraphProperties(OfficeXmlNode paragraph, ExcelRichTextRun run) =>
-            paragraph.SetOrdered(NewRunProperties(paragraph, "endParaRPr", run), ParagraphOrder);
+        private static void AppendEndParagraphProperties(OfficeXmlNode paragraph, ExcelRichTextRun run, OfficeTheme theme) =>
+            paragraph.SetOrdered(NewRunProperties(paragraph, "endParaRPr", run, theme), ParagraphOrder);
 
-        private static OfficeXmlNode NewRunProperties(OfficeXmlNode context, string localName, ExcelRichTextRun run) {
+        private static OfficeXmlNode NewRunProperties(OfficeXmlNode context, string localName, ExcelRichTextRun run, OfficeTheme theme) {
             OfficeXmlNode properties = context.New(A, localName).Attr("lang", "en-US");
             if (run.FontSize is OfficeLength size) {
                 properties.SetInt32Attribute("sz", checked((int)Math.Round(size.ToPoints() * 100D)));
@@ -186,7 +184,7 @@ namespace OfficeIMO.Excel.OpenXml {
                     : run.UnderlineStyle is OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting ? "dbl" : "sng");
             }
             if (run.StrikethroughSpecified) properties.SetAttribute("strike", run.Strikethrough ? "sngStrike" : "noStrike");
-            if (run.Color is OfficeColor color) properties.Append(NewSolidFill(properties, color));
+            if (run.Color is OfficeColor color) properties.Append(NewSolidFill(properties, color, theme));
             if (!string.IsNullOrWhiteSpace(run.FontFamily)) {
                 properties.Append(properties.New(A, "latin").Attr("typeface", run.FontFamily!.Trim()));
             }

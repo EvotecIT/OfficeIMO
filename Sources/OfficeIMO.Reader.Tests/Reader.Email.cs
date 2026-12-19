@@ -184,7 +184,7 @@ public sealed class ReaderEmailTests {
             diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         byte[] bytes = BuildEmlWithAttachment();
-        Assert.Throws<IOException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(bytes, "bounded.eml", new ReaderOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(bytes, "bounded.eml", new ReaderOptions {
             MaxInputBytes = 32
         }).ToArray());
     }
@@ -193,7 +193,7 @@ public sealed class ReaderEmailTests {
     public void DefaultEmailSnapshotLimitRejectsOversizedSeekableStreamsBeforeReading() {
         using var stream = new LengthOnlySeekableStream(EmailLoadOptions.Defaults.MaxInputBytes + 1);
 
-        IOException exception = Assert.Throws<IOException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(stream, "oversized.eml"));
 
         Assert.Contains("MaxInputBytes", exception.Message, StringComparison.Ordinal);

@@ -271,7 +271,7 @@ internal static partial class ReaderHierarchicalChunker {
         string output = prefix + segmentContent;
         int outputTokens = CountTokens(state.Options.TokenCounter, output);
         if (outputTokens > state.Options.MaxTokens) {
-            throw new InvalidOperationException("Token-aware splitting emitted a chunk beyond the configured token budget.");
+            throw ReaderLimit.Document("MaxTokens", state.Options.MaxTokens, "Token-aware splitting emitted a chunk beyond the configured token budget.");
         }
         int contentTokens = CountTokens(state.Options.TokenCounter, segmentContent);
         int contextTokens = prefix.Length == 0 ? 0 : Math.Max(0, outputTokens - contentTokens);

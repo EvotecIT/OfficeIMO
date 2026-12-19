@@ -93,7 +93,7 @@ public sealed partial class EmailStoreSession {
                         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                             ? OfficeDiagnosticSeverity.Warning
                             : OfficeDiagnosticSeverity.Error,
-                        string.Concat("item/", reference.Id)));
+                        string.Concat("item/", reference.Id.Value)));
                 }
                 ReportProgressIfDue(query, progress, scanned, results.Count, skipped);
             }
@@ -139,7 +139,11 @@ public sealed partial class EmailStoreSession {
             parts |= EmailStoreItemReadParts.AttachmentMetadata;
         }
         EmailStoreItem item = ReadItem(reference,
-            new EmailStoreItemReadOptions { Parts = parts, MaxDecodedPropertyBytes = query.MaxDecodedPropertyBytesPerItem },
+            new EmailStoreItemReadOptions {
+                Parts = parts,
+                MaxDecodedPropertyBytes = query.MaxDecodedPropertyBytesPerItem,
+                DecodedPropertyLimitName = nameof(query.MaxDecodedPropertyBytesPerItem)
+            },
             cancellationToken);
         EmailDocument document = item.Document;
 

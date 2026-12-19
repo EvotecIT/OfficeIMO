@@ -32,6 +32,9 @@ public sealed class DjVuRenderOptions {
     /// <summary>Creates an independent copy. Values are checked when an operation starts, not here.</summary>
     public DjVuRenderOptions Clone() => (DjVuRenderOptions)MemberwiseClone();
 
+    // Image export sets MaxPixels from its own option and names that one.
+    internal string PixelLimitName { get; init; } = nameof(MaxPixels);
+
     internal DjVuRenderOptions Snapshot() {
         var copy = Clone();
         if (copy.Dpi.HasValue && (copy.Dpi.Value < 1 || copy.Dpi.Value > 6000)) throw new ArgumentOutOfRangeException(nameof(Dpi));

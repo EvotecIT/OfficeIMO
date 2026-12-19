@@ -96,8 +96,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
             long outputBytes = artifact.Bytes?.LongLength ?? artifact.OutputStream!.Length;
             if (outputBytes > validated.Limits.MaxOutputBytes) {
-                throw new InvalidOperationException(
-                    $"Generated artifact is {outputBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", validated.Limits.MaxOutputBytes, message: $"Generated artifact is {outputBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
             }
 
             EnsureVerifiedHealthArtifact(validated.Operation, artifact.HealthReport);
@@ -142,7 +141,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)).ToLowerInvariant()
                 : (await OfficeIMO.Core.Internal.OfficeStreamPublication.ReadFingerprintAsync(
                     _ => Task.FromResult<Stream>(OpenStagedArtifact(stagingPath)), validated.Limits.MaxOutputBytes,
-                    cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
+                    cancellationToken, nameof(OfficeOperationLimits.MaxOutputBytes)).ConfigureAwait(false)).ToLowerInvariant();
             Report(progress, validated.Id, "publish", "Publishing the validated artifact", 0.9D);
             inputs.Dispose();
             cancellationToken.ThrowIfCancellationRequested();
@@ -292,13 +291,20 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             ActualPages = request.ComparisonActualPages,
             MaxTotalOutputBytes = request.Limits.MaxOutputBytes
         };
-        PdfVisualComparisonReport comparison = PdfVisualComparer.Compare(
-            expected,
-            actual,
-            options: comparisonOptions,
-            expectedReadOptions: request.PdfLoadOptions,
-            actualReadOptions: request.ComparisonPdfLoadOptions,
-            cancellationToken: cancellationToken);
+        PdfVisualComparisonReport comparison;
+        try {
+            comparison = PdfVisualComparer.Compare(
+                expected,
+                actual,
+                options: comparisonOptions,
+                expectedReadOptions: request.PdfLoadOptions,
+                actualReadOptions: request.ComparisonPdfLoadOptions,
+                cancellationToken: cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsRenderOutput(exception) &&
+            exception.LimitName == nameof(comparisonOptions.MaxTotalOutputBytes)) {
+            // The request sets this limit as its output limit.
+            throw PdfReadLimit.RenderOutputExceeded(nameof(request.Limits.MaxOutputBytes), exception.Limit, exception.Actual);
+        }
         var metrics = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["expectedTotalPages"] = comparison.ExpectedPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["actualTotalPages"] = comparison.ActualPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -782,7 +788,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
 
     private static void EnforceInputLimit(string path, long size, long maximumBytes) {
         if (size > maximumBytes) {
-            throw OfficeIMO.Provenance.OfficeProvenanceLimitException.Create(
+            throw new OfficeLimitExceededException("workflow", nameof(OfficeOperationLimits.MaxInputBytes), maximumBytes, size,
                 $"Input '{Path.GetFileName(path)}' is {size:N0} bytes, above the configured {maximumBytes:N0}-byte limit.");
         }
     }

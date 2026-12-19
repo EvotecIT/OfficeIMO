@@ -46,7 +46,7 @@ public sealed partial class PdfProvenanceTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             budget.Decode(stream, new Dictionary<int, PdfIndirectObject>(), maximumRequestedBytes: 4));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(4, exception.Limit);
     }
 

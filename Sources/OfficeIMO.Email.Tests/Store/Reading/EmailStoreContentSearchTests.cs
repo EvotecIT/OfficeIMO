@@ -13,7 +13,7 @@ public sealed class EmailStoreContentSearchTests {
             Assert.True(first.Results.Count > 1);
             var resume = EmailStoreContentSearchCheckpoint.Parse(first.Results[0].ResumeAfter.Value);
             var remaining = session.SearchContent(new EmailStoreContentQuery(new[] { "common needle" }, maxResults: 10, resumeFrom: resume));
-            Assert.Equal(first.Results.Skip(1).Select(match => match.Reference.Id), remaining.Results.Select(match => match.Reference.Id));
+            Assert.Equal(first.Results.Skip(1).Select(match => match.Reference.Id.Value), remaining.Results.Select(match => match.Reference.Id.Value));
         } finally { Directory.Delete(root, recursive: true); }
     }
 
@@ -32,7 +32,7 @@ public sealed class EmailStoreContentSearchTests {
             Assert.True(result.StoppedAtResultLimit);
             var complete = session.Search(new EmailStoreQuery(maxItemsScanned: 4));
             Assert.True(complete.IsComplete);
-            Assert.Equal(session.Search(new EmailStoreQuery()).Results.Select(hit => hit.Reference.Id), complete.Results.Select(hit => hit.Reference.Id));
+            Assert.Equal(session.Search(new EmailStoreQuery()).Results.Select(hit => hit.Reference.Id.Value), complete.Results.Select(hit => hit.Reference.Id.Value));
         } finally { Directory.Delete(root, recursive: true); }
     }
     [Fact]

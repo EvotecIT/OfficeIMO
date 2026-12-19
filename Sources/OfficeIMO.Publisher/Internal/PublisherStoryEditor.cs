@@ -48,12 +48,15 @@ internal static class PublisherStoryEditor {
             copied.Add(PublisherTextComparison.ParagraphEqual(paragraph, copy) ? paragraph : copy);
             if (copied.Count > 1) text.Append('\n');
             foreach (OfficeRichTextRun run in values) text.Append(run.Text);
-            if ((long)text.Length + labelCharacters > 100000 || (long)text.Length + labelCharacters > options.Limits.MaxTextCharacters)
-                throw new ArgumentException("Story text exceeds the configured character limit.", nameof(paragraphs));
+            if ((long)text.Length + labelCharacters > options.Limits.MaxTextCharacters)
+                throw TextLimit(options, "Story text exceeds the configured character limit.");
+            if ((long)text.Length + labelCharacters > 100000)
+                throw new ArgumentException("A story holds at most 100,000 characters.", nameof(paragraphs));
         }
         if (copied.Count != 0 && original.HasFinalParagraphTerminator) text.Append('\n');
-        if (text.Length > 100000 || text.Length > options.Limits.MaxTextCharacters || runs + Math.Max(0, copied.Count - 1) > 4096)
-            throw new ArgumentException("The story exceeds the configured text or run limit.", nameof(paragraphs));
+        if (text.Length > options.Limits.MaxTextCharacters) throw TextLimit(options, "Story text exceeds the configured character limit.");
+        if (text.Length > 100000 || runs + Math.Max(0, copied.Count - 1) > 4096)
+            throw new ArgumentException("The story exceeds the text or run limit.", nameof(paragraphs));
         return new PublisherTextStory(original.Id, text.ToString(), copied, original.HasFinalParagraphTerminator, original.AutomaticHyphenation);
     }
 
@@ -61,9 +64,12 @@ internal static class PublisherStoryEditor {
     internal static long CharacterCount(PublisherTextStory story) => story.Text.Length
         + story.Paragraphs.Sum(paragraph => (long)(paragraph.Label?.Run.Text.Length ?? 0));
 
+    internal static OfficeLimitExceededException TextLimit(PublisherLoadOptions options, string message) =>
+        new(OfficeLimitOwners.Publisher, "MaxTextCharacters", options.Limits.MaxTextCharacters, message: message);
+
     internal static void ValidatePageName(string name, PublisherLoadOptions options) {
         if (name.Length > options.Limits.MaxTextCharacters)
-            throw new ArgumentException("The page name exceeds the configured character limit.", nameof(name));
+            throw TextLimit(options, "The page name exceeds the configured character limit.");
         ValidateText(name, nameof(name));
     }
 

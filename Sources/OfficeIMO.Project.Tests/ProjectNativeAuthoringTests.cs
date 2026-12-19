@@ -196,6 +196,30 @@ public sealed class ProjectNativeAuthoringTests {
     }
 
     [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void NewPlanSavesAfterADateOnlyCalculation(ProjectFileFormat format) {
+        using var document = ProjectDocument.Create();
+        document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        document.Calendar = document.Calendars.AddStandardWorkingWeek();
+        var design = document.Tasks.Add("Design");
+        design.Duration = ProjectDuration.WorkingDays(3);
+        var build = document.Tasks.Add("Build");
+        build.Duration = ProjectDuration.WorkingDays(5);
+        document.Dependencies.Add(design, build);
+        document.Recalculate();
+
+        using var output = new MemoryStream();
+        document.Save(output, new ProjectSaveOptions { Format = format });
+
+        using var reloaded = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        var saved = reloaded.Tasks.Single(task => task.Name == "Build");
+        Assert.Equal(build.Start, saved.Start);
+        Assert.Equal(build.Finish, saved.Finish);
+        Assert.Equal(2, saved.DisplayId);
+    }
+
+    [Theory]
     [InlineData(ProjectFileFormat.Mpp14)]
     [InlineData(ProjectFileFormat.Mpt14)]
     public void CalculatedDelayKeepsEligibleStartAndZeroSlackOnStrictSave(ProjectFileFormat format) {

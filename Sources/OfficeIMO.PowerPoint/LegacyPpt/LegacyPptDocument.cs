@@ -130,8 +130,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             options ??= new LegacyPptImportOptions();
             using var stream = new FileStream(path, FileMode.Open,
                 FileAccess.Read, FileShare.Read);
-            return Load(OfficeStreamReader.ReadAllBytes(stream,
-                options.MaxInputBytes), options);
+            return Load(OfficeInvalidFile.ReadLimited(OfficeLimitOwners.PowerPoint,
+                () => OfficeStreamReader.ReadAllBytes(stream, options.MaxInputBytes)), options);
         }
 
         /// <summary>Loads a PowerPoint 97-2003 binary presentation from a stream.</summary>
@@ -139,8 +139,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
             options ??= new LegacyPptImportOptions();
-            return Load(OfficeStreamReader.ReadAllBytes(stream,
-                options.MaxInputBytes), options);
+            return Load(OfficeInvalidFile.ReadLimited(OfficeLimitOwners.PowerPoint,
+                () => OfficeStreamReader.ReadAllBytes(stream, options.MaxInputBytes)), options);
         }
 
         /// <summary>Loads a PowerPoint 97-2003 binary presentation from bytes.</summary>

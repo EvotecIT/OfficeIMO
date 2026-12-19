@@ -15,15 +15,19 @@ public sealed class EmailStoreOutputLimitTests {
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
             var progress = new RecordedProgress();
 
-            Assert.Equal(2, Export(session, target, Path.Combine(root, "all"), long.MaxValue, progress).Succeeded);
+            Assert.Equal(2, Export(session, target, Path.Combine(root, "all"), long.MaxValue, progress));
             OfficeProgress completed = Assert.Single(progress.Reports, report => report.Stage == OfficeProgressStage.Completed);
             Assert.Equal(2, completed.CompletedCount);
             long total = Assert.NotNull(completed.CompletedBytes);
 
-            (int succeeded, bool hasLoss) = Export(session, target, Path.Combine(root, "limited"), total - 1, progress: null);
+            string limited = Path.Combine(root, "limited");
+            var exceeded = Assert.Throws<OfficeLimitExceededException>(() => Export(session, target, limited, total - 1, progress: null));
 
-            Assert.Equal(1, succeeded);
-            Assert.True(hasLoss);
+            Assert.Equal(nameof(OfficeOutputOptions.MaxOutputBytes), exceeded.LimitName);
+            // One mailbox file is published whole or not at all. A directory keeps the messages that fitted.
+            int messages = target == "mbox" ? 0 : CountMessages(limited);
+            Assert.Equal(target == "mbox" ? 0 : 1, messages);
+            Assert.False(File.Exists(limited + ".mbox"));
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
@@ -70,7 +74,10 @@ public sealed class EmailStoreOutputLimitTests {
         }
     }
 
-    private static (int Succeeded, bool HasLoss) Export(EmailStoreSession session, string target, string destination,
+    private static int CountMessages(string directory) =>
+        Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Count(path => !path.EndsWith(".tsv", StringComparison.Ordinal));
+
+    private static int Export(EmailStoreSession session, string target, string destination,
         long maxOutputBytes, IProgress<OfficeProgress>? progress) {
         if (target == "mbox") {
             EmailStoreMboxExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
@@ -78,7 +85,7 @@ public sealed class EmailStoreOutputLimitTests {
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
             });
-            return (mbox.SucceededCount, mbox.HasLoss);
+            return mbox.SucceededCount;
         }
         EmailStoreExportReport report = target == "maildir"
             ? session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
@@ -91,7 +98,7 @@ public sealed class EmailStoreOutputLimitTests {
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
             });
-        return (report.SucceededCount, report.HasLoss);
+        return report.SucceededCount;
     }
 
     private static byte[] CreateMailbox() {

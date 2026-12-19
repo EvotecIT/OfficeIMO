@@ -11,7 +11,7 @@ public partial class WordComment {
         comment.SetAttribute(W, "author", definition.Author);
         comment.SetAttribute(W, "initials", definition.Initials);
         if (definition.DateTime.HasValue)
-            comment.SetAttribute(W, "date", System.Xml.XmlConvert.ToString(definition.DateTime.Value, System.Xml.XmlDateTimeSerializationMode.RoundtripKind));
+            comment.SetAttribute(W, "date", OfficeIMO.Core.Internal.OfficeTimestamp.Format(definition.DateTime.Value));
         OfficeXmlNode paragraph = AddWordChild(comment, "p");
         SetParagraphId(paragraph, paragraphIdentifier);
         OfficeXmlNode run = AddWordChild(paragraph, "r");

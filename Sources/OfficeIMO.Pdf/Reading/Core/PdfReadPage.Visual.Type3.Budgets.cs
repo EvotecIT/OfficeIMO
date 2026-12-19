@@ -14,7 +14,7 @@ public sealed partial class PdfReadPage {
         internal void Consume(int count) {
             long next = (long)_count + count;
             if (next > _maximum) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Type3GlyphInvocations, _maximum, next);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxType3GlyphInvocationsPerPage), _maximum, next);
             }
             _count = (int)next;
         }

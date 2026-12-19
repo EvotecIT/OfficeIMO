@@ -59,6 +59,6 @@ public sealed class CslBibliographyLayoutTests {
     public void AlignmentMarkupCountsTowardTheIntermediateBudget() {
         CslStyle style = CslStyle.Parse(Header + "<bibliography second-field-align=\"flush\"><layout><text variable=\"citation-number\"/><text variable=\"title\"/></layout></bibliography></style>");
         var processor = new CslProcessor(Data, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html, MaxIntermediateCharacters = 10 });
-        Assert.Throws<InvalidDataException>(() => processor.RenderBibliography());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.RenderBibliography());
     }
 }

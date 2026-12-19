@@ -226,13 +226,13 @@ public sealed class TextSpreadsheetImportTests {
     [Fact]
     public void ImportLimitsAndCancellationCoverBothFormatsBeforeWorkbookProjection() {
         foreach (string source in new[] { "ID;PTEST\nC;X1;Y1;K\"abcd\"\nC;X2;K\"efgh\"\nE\n", Dif("1,0\n\"abcd\"\n1,0\n\"efgh\"\n", 2, 1) }) {
-            Assert.Throws<InvalidDataException>(() => Import(source, new SpreadsheetImportOptions { MaxInputBytes = 8 }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(source, new SpreadsheetImportOptions { MaxInputBytes = 8 }));
             foreach (LegacyImportLimits limits in new[] {
                 new LegacyImportLimits { MaxItems = 1 },
                 new LegacyImportLimits { MaxTextCharacters = 5 },
                 new LegacyImportLimits { MaxRecords = 1 }
             }) {
-                Assert.Throws<InvalidDataException>(() => Import(source, new SpreadsheetImportOptions { Limits = limits }));
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(source, new SpreadsheetImportOptions { Limits = limits }));
             }
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();

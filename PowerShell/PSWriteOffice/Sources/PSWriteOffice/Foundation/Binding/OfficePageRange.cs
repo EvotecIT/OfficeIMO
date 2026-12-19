@@ -30,7 +30,7 @@ public sealed class OfficePageRange {
     private static OfficePageSelector ParsePages(string expression) {
         OfficePageSelector selector = OfficePageSelector.Parse(expression);
         try {
-            selector.Resolve(1, 1);
+            selector.Resolve(1);
         } catch (ArgumentOutOfRangeException) {
         } catch (InvalidOperationException) {
         } catch (ArgumentException) {

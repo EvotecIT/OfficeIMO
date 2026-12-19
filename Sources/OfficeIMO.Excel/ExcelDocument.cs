@@ -349,6 +349,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public IReadOnlyList<ExcelSheet> Sheets {
             get {
+                if (_disposed) throw new ObjectDisposedException(nameof(ExcelDocument));
                 var lck = EnsureLock();
                 if (Locking.IsNoLock || lck is null || lck.IsWriteLockHeld) {
                     MaterializeDeferredDataSetImport();

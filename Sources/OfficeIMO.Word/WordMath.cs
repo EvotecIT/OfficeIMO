@@ -316,14 +316,17 @@ namespace OfficeIMO.Word {
 
         private static void EnsureMaximumProjectionDepth(OfficeXmlNode element, int maxDepth) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDepth);
+            bool configured = maxDepth < DefaultMaximumProjectionDepth;
             maxDepth = Math.Min(maxDepth, DefaultMaximumProjectionDepth);
             var pending = new Stack<(OfficeXmlNode Element, int Depth)>();
             pending.Push((element, 1));
             while (pending.Count > 0) {
                 (OfficeXmlNode current, int depth) = pending.Pop();
                 if (depth > maxDepth) {
-                    throw new InvalidDataException(
-                        "OMML equation nesting exceeds the configured " + maxDepth + "-level projection limit.");
+                    string message = "OMML equation nesting exceeds the " + maxDepth + "-level projection limit.";
+                    throw configured
+                        ? new OfficeLimitExceededException(OfficeLimitOwners.HtmlWord, "MaxEquationNestingDepth", maxDepth, message: message)
+                        : new InvalidDataException(message);
                 }
                 foreach (OfficeXmlNode child in MathChildren(current)) pending.Push((child, depth + 1));
             }

@@ -110,7 +110,7 @@ public sealed class LatexMacroSafetyRegressionTests {
 
         Assert.Equal("x", result.Value);
         Assert.Empty(result.Diagnostics);
-        Assert.Throws<ArgumentException>(() => LatexSimpleMacroExpander.Expand(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => LatexSimpleMacroExpander.Expand(
             invocation,
             document.MacroDefinitions,
             maxDepth: 16,
@@ -157,7 +157,7 @@ public sealed class LatexMacroSafetyRegressionTests {
             });
         string tokenDenseInvocation = "\\shorten{" + string.Concat(Enumerable.Repeat("{}", 64)) + "}";
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ExpandSimpleMacros(tokenDenseInvocation));
 
         Assert.Contains("MaxTokenCount", exception.Message, StringComparison.OrdinalIgnoreCase);

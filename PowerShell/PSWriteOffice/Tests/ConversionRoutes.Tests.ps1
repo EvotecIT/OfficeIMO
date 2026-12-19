@@ -113,4 +113,18 @@ Describe 'HTML stylesheet files' {
         $html | Should -Match ('<link[^>]+href="' + [regex]::Escape($stylesheet[0].Name) + '"')
         $html | Should -Not -Match '<style'
     }
+
+    It 'picks the OpenDocument kind of each batch from its sources and refuses a mixed batch' {
+        $word = Join-Path $TestDrive 'open-document.docx'; $excel = Join-Path $TestDrive 'open-document.xlsx'
+        $output = Join-Path $TestDrive 'open-document'
+        New-OfficeWord -Path $word { WordParagraph -Text 'Text' }
+        New-OfficeExcel -Path $excel { ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 1 } }
+
+        foreach ($source in $word, $excel) { $null = Convert-OfficeDocument -Path $source -To OpenDocument -OutputDirectory $output -ErrorAction Stop }
+        (Get-ChildItem -LiteralPath $output -Name | Sort-Object) -join ',' | Should -Be 'open-document.ods,open-document.odt'
+
+        $mixed = Join-Path $TestDrive 'open-document-mixed'
+        { Convert-OfficeDocument -Path $word, $excel -To OpenDocument -OutputDirectory $mixed -ErrorAction Stop } | Should -Throw
+        Test-Path -LiteralPath $mixed | Should -BeFalse
+    }
 }

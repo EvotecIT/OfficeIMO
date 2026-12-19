@@ -29,8 +29,8 @@ public static partial class OfficeInvoiceBufferWorkflow {
         foreach (OfficeInvoiceWorkflowRequest request in requests) {
             cancellationToken.ThrowIfCancellationRequested();
             if (request == null) throw new ArgumentException("Invoice batches cannot contain null requests.", nameof(requests));
-            if (captured.Count == limits.MaxRequests) throw new InvalidDataException("Invoice batch exceeds its request limit.");
-            if (request.InputByteLength > limits.MaxInputBytes - inputBytes) throw new InvalidDataException("Invoice batch exceeds its combined input-byte limit.");
+            if (captured.Count == limits.MaxRequests) throw new OfficeLimitExceededException("invoice", nameof(limits.MaxRequests), limits.MaxRequests, message: "Invoice batch exceeds its request limit.");
+            if (request.InputByteLength > limits.MaxInputBytes - inputBytes) throw new OfficeLimitExceededException("invoice", nameof(limits.MaxInputBytes), limits.MaxInputBytes, message: "Invoice batch exceeds its combined input-byte limit.");
             inputBytes += request.InputByteLength;
             captured.Add(request);
         }

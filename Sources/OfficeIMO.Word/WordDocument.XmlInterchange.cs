@@ -166,7 +166,7 @@ internal static class WordXmlInterchange {
             token.ThrowIfCancellationRequested();
             if (part.Name != FlatOpc + "part") throw new InvalidDataException("Unexpected element in a Flat OPC package.");
             if (parts.Count >= policy.MaxPartCount) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.PartCount,
+                throw FlatOpcLimit(OfficePackageSecurityRule.PartCount,
                     "Flat OPC exceeds the package part limit.", parts.Count + 1, policy.MaxPartCount);
             }
             string name = (string?)part.Attribute(FlatOpc + "name") ?? string.Empty;
@@ -194,7 +194,7 @@ internal static class WordXmlInterchange {
                 AddInheritedNamespaces(payload, aggregate, aggregateLimit);
                 string text = payload.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
                 if (text.Length > policy.MaxXmlCharactersInPart) {
-                    throw new InvalidDataException("Flat OPC part exceeds the package XML character limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxXmlCharactersInPart", policy.MaxXmlCharactersInPart, message: "Flat OPC part exceeds the package XML character limit.");
                 }
                 length = Encoding.UTF8.GetByteCount(text);
             } else if (data.Name == FlatOpc + "binaryData" && !data.HasElements) {
@@ -203,11 +203,11 @@ internal static class WordXmlInterchange {
                 throw new InvalidDataException("Flat OPC contains an unsupported part payload.");
             }
             if (length > policy.MaxPartUncompressedBytes) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.PartSize,
+                throw FlatOpcLimit(OfficePackageSecurityRule.PartSize,
                     "Flat OPC part exceeds the decoded size limit.", length, policy.MaxPartUncompressedBytes);
             }
             if (length > aggregateLimit - aggregate) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.TotalUncompressedSize,
+                throw FlatOpcLimit(OfficePackageSecurityRule.TotalUncompressedSize,
                     "Flat OPC exceeds the aggregate decoded size limit.", aggregate + length, aggregateLimit);
             }
             aggregate += length;
@@ -215,6 +215,9 @@ internal static class WordXmlInterchange {
         }
         return GetWordMainPartContentType(parts);
     }
+
+    private static OfficeLimitExceededException FlatOpcLimit(OfficePackageSecurityRule rule, string message, long observed, long limit) =>
+        OfficePackageSecurityInspector.LimitExceeded(rule, message, observed, limit, owner: OfficeLimitOwners.Word);
 
     private static void AddInheritedNamespaces(XElement payload, long aggregate, long aggregateLimit) {
         var prefixes = new HashSet<XName>();
@@ -224,7 +227,7 @@ internal static class WordXmlInterchange {
                 if (!declaration.IsNamespaceDeclaration || !prefixes.Add(declaration.Name) || scope == payload) continue;
                 addedBytes += Encoding.UTF8.GetByteCount(declaration.Value) + declaration.Name.LocalName.Length + 10L;
                 if (addedBytes > aggregateLimit - aggregate) {
-                    throw new OfficePackageSecurityException(OfficePackageSecurityRule.TotalUncompressedSize,
+                    throw FlatOpcLimit(OfficePackageSecurityRule.TotalUncompressedSize,
                         "Inherited Flat OPC namespaces exceed the decoded package size limit.", aggregate + addedBytes, aggregateLimit);
                 }
                 payload.Add(new XAttribute(declaration));

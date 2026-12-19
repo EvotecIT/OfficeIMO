@@ -157,16 +157,19 @@ namespace OfficeIMO.Access {
             while (offset >= PageSize) {
                 _cancellation.ThrowIfCancellationRequested(); offset = checked(offset - PageSize + 8);
                 number = AccessNativeBinary.I32(database.Page(number, 2), 4);
-                if (number == 0 || seen.Count >= database.MaxChainLength || !seen.Add(number))
-                    throw new InvalidDataException("Native edited definition has an invalid continuation chain.");
+                Continue(number);
             }
             for (int i = 0; i < 4; i++) {
                 if (offset == PageSize) {
                     number = AccessNativeBinary.I32(database.Page(number, 2), 4); offset = 8;
-                    if (number == 0 || seen.Count >= database.MaxChainLength || !seen.Add(number))
-                        throw new InvalidDataException("Native edited definition has an invalid continuation chain.");
+                    Continue(number);
                 }
                 _pages[number][offset++] = (byte)(value >> (i * 8));
+            }
+
+            void Continue(int page) {
+                if (page == 0 || !seen.Add(page)) throw new InvalidDataException("Native edited definition has an invalid continuation chain.");
+                if (seen.Count > database.MaxChainLength) throw database.ChainLimit("edited definition chain");
             }
         }
     }

@@ -165,9 +165,9 @@ Describe 'OfficeIMO 3.4 PowerShell surfaces' {
         $secureDefaults.MaxPackageBytes = 1
         $limited = Test-OfficeDocument -Path $path -Check Security -Options $secureDefaults -Untrusted
         $limited.IsValid | Should -BeFalse
-        $limitEvidence = @($limited.NativeReports | Where-Object { $_.GetType().FullName -eq 'OfficeIMO.OfficePackageSecurityException' })
+        $limitEvidence = @($limited.NativeReports | Where-Object { $_.GetType().FullName -eq 'OfficeIMO.OfficeLimitExceededException' })
         $limitEvidence | Should -HaveCount 1
-        $limitEvidence[0].Rule.ToString() | Should -Be PackageSize
+        $limitEvidence[0].LimitName | Should -Be MaxPackageBytes
         $limitEvidence[0].Limit | Should -Be 1
         $secureDefaults.MaxPackageBytes | Should -Be 1
         $secureDefaults.Macros.ToString() | Should -Be Allow

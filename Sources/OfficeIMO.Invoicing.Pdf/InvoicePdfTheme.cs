@@ -5,7 +5,7 @@ namespace OfficeIMO.Invoicing.Pdf;
 /// <summary>Defines the colors and geometry used by the optional modern invoice presentation.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class InvoicePdfTheme {
-    private double _cornerRadius = 7D;
+    private OfficeLength _cornerRadius = OfficeLength.Points(7D);
 
     /// <summary>Primary accent used for headings, table headers, and highlighted totals.</summary>
     public global::OfficeIMO.OfficeColor Accent { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255);
@@ -22,12 +22,12 @@ public sealed class InvoicePdfTheme {
     /// <summary>Border and separator color.</summary>
     public global::OfficeIMO.OfficeColor Border { get; set; } = global::OfficeIMO.OfficeColor.FromRgb(214, 223, 235);
 
-    /// <summary>Corner radius in points for cards and tables.</summary>
-    public double CornerRadius {
+    /// <summary>Corner radius for cards and tables. Defaults to 7 points.</summary>
+    public OfficeLength CornerRadius {
         get => _cornerRadius;
         set {
-            if (value < 0D || double.IsNaN(value) || double.IsInfinity(value))
-                throw new ArgumentOutOfRangeException(nameof(value), "The invoice corner radius must be a non-negative finite value.");
+            if (value < OfficeLength.Zero)
+                throw new ArgumentOutOfRangeException(nameof(value), "The invoice corner radius cannot be negative.");
             _cornerRadius = value;
         }
     }

@@ -29,6 +29,11 @@ byte[] pdf = html.ToPdf(new HtmlPdfExportOptions { Profile = HtmlRenderIntentPro
 
 Images take `HtmlRenderOptions`: `html.ToImages(options)` or `(await html.ToImagesAsync(options)).Value`, with `Profile`, `PageSet` and `DocumentState` on the options. For a request with custom axes, render it with `HtmlRenderEngine.Render(html, request)` and encode the retained surfaces with `ToImages()` on the result.
 
+| Before | After |
+| --- | --- |
+| `HtmlRenderEngine.Execute(html, request)` | `HtmlRenderEngine.Render(html, request)` |
+| `await HtmlRenderEngine.ExecuteAsync(html, request)` | `await HtmlRenderEngine.RenderAsync(html, request)` |
+
 ## Browser PDF capture
 
 In `OfficeIMO.Html.Pdf.Browser`, `ToPdf` on a capture returns the `PdfDocument`, and `ToPdfAsync` on a capture or the renderer returns an `OfficeConversionResult<PdfDocument, HtmlBrowserPdfCaptureReport>`. The browser findings that sat in `SourceConversionReports` are the result's `Report`.

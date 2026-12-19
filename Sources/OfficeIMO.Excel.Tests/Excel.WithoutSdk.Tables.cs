@@ -390,8 +390,8 @@ namespace OfficeIMO.Tests {
 
         private static string Describe(ExcelTableInfo table) =>
             string.Join("|", table.Name, table.DisplayName, table.Range, table.SheetName, table.SheetIndex, table.StyleName,
-                table.HasHeaderRow, table.TotalsRowShown, table.HasAutoFilter, table.ShowFirstColumn, table.ShowLastColumn,
-                table.ShowRowStripes, table.ShowColumnStripes,
+                table.HasHeaderRow, table.TotalsRowShown, table.HasAutoFilter, table.FirstColumn, table.LastColumn,
+                table.BandedRows, table.BandedColumns,
                 string.Join(",", table.Columns.Select(column => column.Index + ":" + column.Name + ":" + column.TotalsRowFunction)));
 
         // A sheet without tables, then two tables with different styles, filters and a totals row.
@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests {
                 data.Cell(9, 1).Value(1);
                 data.Cell(9, 2).Value("one");
                 data.AddTable("A8:B9", hasHeaderRow: true, name: "Codes", style: ExcelTableStyle.TableStyleDark2, includeAutoFilter: false)
-                    .ShowFirstColumn(true).ShowColumnStripes(true);
+                    .FirstColumn(true).BandedColumns(true);
                 if (sumSheet) {
                     data.Cell(12, 1).Formula("SUM(Orders[Amount])");
                     ExcelSheet other = document.AddSheet("Other");

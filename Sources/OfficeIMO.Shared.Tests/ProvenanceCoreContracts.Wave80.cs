@@ -11,7 +11,7 @@ public sealed partial class ProvenanceCoreContracts {
         byte[] image = CreatePngWithC2paManifest(CreateManifestStore());
         Assert.True(OfficePngReader.TryGetProvenanceDecodeBudget(image, default, int.MaxValue, long.MaxValue, out long decodedBytes, out _, out _));
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             image, "image.png", new OfficeProvenanceOptions { MaxExpandedContainerBytes = decodedBytes - 1 }));
         Assert.True(OfficeProvenanceInspector.Inspect(
             image, "image.png", new OfficeProvenanceOptions { MaxExpandedContainerBytes = decodedBytes }).HasC2paManifest);
@@ -66,7 +66,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.True(HtmlProvenance.Inspect(html, new OfficeProvenanceOptions { MaxExpandedContainerBytes = required }).HasC2paManifest);
         // The nested image's limit breach propagates instead of being reported as a malformed image.
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlProvenance.Inspect(html, new OfficeProvenanceOptions { MaxExpandedContainerBytes = required - 1 }));
     }
 }

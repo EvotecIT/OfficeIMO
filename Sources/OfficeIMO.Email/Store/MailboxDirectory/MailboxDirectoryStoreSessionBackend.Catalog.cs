@@ -32,7 +32,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 var backend = new MboxStoreSessionBackend(() => OpenRegularMailboxFile(candidate.Path),
                     candidate.RelativePath, _options, cancellationToken, _resources);
                 foreach (EmailStoreItemReference inner in backend.EnumerateItems(new EmailStoreEnumerationOptions(), cancellationToken)) {
-                    string itemId = string.Concat(id, ":", inner.Id);
+                    string itemId = string.Concat(id, ":", inner.Id.Value);
                     AddItem(new EmailStoreItemReference(itemId, folderId, false, false), cancellationToken);
                     _aggregateItems.Add(itemId, new AggregateItem(backend, inner, folderId, candidate.RelativePath));
                 }
@@ -171,18 +171,18 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private HashSet<string>? ResolveFolderIds(EmailStoreEnumerationOptions options) {
-        if (options.FolderId == null) return null;
-        if (!_foldersById.ContainsKey(options.FolderId)) {
+        if (options.FolderId?.Value is not { } requested) return null;
+        if (!_foldersById.ContainsKey(requested)) {
             throw new KeyNotFoundException(
                 "The requested folder does not belong to this mailbox-directory session.");
         }
-        var result = new HashSet<string>(StringComparer.Ordinal) { options.FolderId };
+        var result = new HashSet<string>(StringComparer.Ordinal) { requested };
         if (!options.IncludeDescendants) return result;
         bool added;
         do {
             added = false;
             foreach (EmailStoreFolderInfo folder in _folders) {
-                if (folder.ParentId != null && result.Contains(folder.ParentId) && result.Add(folder.Id)) {
+                if (folder.ParentId is { } parentId && result.Contains(parentId.Value) && result.Add(folder.Id.Value)) {
                     added = true;
                 }
             }

@@ -60,7 +60,7 @@ namespace OfficeIMO.Word {
                     id: id,
                     author: comment.WAttr("author"),
                     initials: comment.WAttr("initials"),
-                    dateTime: comment.WAttr("date") is { } date ? XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.RoundtripKind) : null,
+                    dateTime: WordComment.ReadDate(comment),
                     text: ReadReviewText(comment),
                     paraId: commentEx.Attr(WordXml.W15, "paraId"),
                     parentParaId: commentEx.Attr(WordXml.W15, "paraIdParent"),
@@ -177,7 +177,7 @@ namespace OfficeIMO.Word {
                         elementName: element.LocalName,
                         id: GetWordprocessingAttribute(element, "id"),
                         author: GetWordprocessingAttribute(element, "author"),
-                        dateTime: ParseDate(GetWordprocessingAttribute(element, "date")),
+                        dateTime: OfficeIMO.Core.Internal.OfficeTimestamp.Parse(GetWordprocessingAttribute(element, "date")),
                         affectedText: ReadReviewText(element),
                         locationText: GetLocationText(element),
                         locationKind: root.LocationKind,
@@ -260,14 +260,6 @@ namespace OfficeIMO.Word {
 
         private static string? GetWordprocessingAttribute(OfficeXmlNode element, string localName) =>
             element.WAttr(localName) is { } value && !string.IsNullOrWhiteSpace(value) ? value : null;
-
-        private static DateTime? ParseDate(string? value) {
-            if (string.IsNullOrWhiteSpace(value)) {
-                return null;
-            }
-
-            return DateTime.TryParse(value, out DateTime parsed) ? parsed : null;
-        }
 
         private static string ReadReviewText(OfficeXmlNode element) => NormalizeText(WordXmlNodes.InnerText(element));
 

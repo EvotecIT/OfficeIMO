@@ -75,7 +75,7 @@ public sealed class WordTheme {
             if (!child.IsExtensionMarkup()) child.Remove();
             child = next;
         }
-        slot.AddOrdered(A, "srgbClr", SlotOrder).SetAttribute("val", value.ToRgbHex());
+        slot.AddOrdered(A, "srgbClr", SlotOrder).SetAttribute("val", value.Resolve(OfficeTheme.Default).ToRgbHex());
     }
 
     /// <summary>Gets or sets the Latin typeface of the major (headings) font.</summary>

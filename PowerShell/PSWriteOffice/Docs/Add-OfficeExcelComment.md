@@ -16,7 +16,7 @@ Add-OfficeExcelComment [-Address] <string> [-Text] <string> [-Document <ExcelDoc
 
 ### Threaded
 ```powershell
-Add-OfficeExcelComment [-Address] <string> [-Text] <string> -Threaded [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Author <string>] [-PassThru] [-ParentId <string>] [-Id <string>] [-Date <DateTime>] [-Done] [<CommonParameters>]
+Add-OfficeExcelComment [-Address] <string> [-Text] <string> -Threaded [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Author <string>] [-PassThru] [-ParentId <string>] [-Id <string>] [-Created <DateTimeOffset>] [-Done] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -80,11 +80,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Date
-Optional timestamp for the threaded comment.
+### -Created
+When the threaded comment was written. The current time when omitted.
 
 ```yaml
-Type: DateTime
+Type: DateTimeOffset
 Parameter Sets: Threaded
 Aliases: None
 Possible values:

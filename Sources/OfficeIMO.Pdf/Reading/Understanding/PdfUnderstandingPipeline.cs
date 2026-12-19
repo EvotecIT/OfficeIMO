@@ -158,7 +158,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         CancellationToken cancellationToken) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
-        if (pageNumbers.Length > _maxPages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, _maxPages, pageNumbers.Length);
+        if (pageNumbers.Length > _maxPages) throw PdfReadLimit.Exceeded(nameof(PdfUnderstandingPipelineOptions.MaxPages), _maxPages, pageNumbers.Length);
         if (skipPaintedBorders is { Count: >= 2 } && CanOverlapPageLayout(pageNumbers, sharePageOperations) &&
             Interlocked.CompareExchange(ref s_layoutOverlapReserved, 1, 0) == 0) {
             try {
@@ -198,11 +198,11 @@ internal sealed partial class PdfUnderstandingPipeline {
         var context = CreateContext(page, pageNumber, cancellationToken);
         context.TextDecodingDiagnostics = textDecodingDiagnostics ?? Array.Empty<PdfFontInspectionDiagnostic>();
         if (priorWorkUnits > 0) context.ConsumeWork(priorWorkUnits);
-        EnsureCount(runs.Count, _limits.MaxRunsPerPage);
-        EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
-        EnsureCount(words.Count, _limits.MaxWordsPerPage);
-        EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage);
-        EnsureCount(lines.Count, _limits.MaxLinesPerPage);
+        EnsureCount(runs.Count, _limits.MaxRunsPerPage, nameof(_limits.MaxRunsPerPage));
+        EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
+        EnsureCount(words.Count, _limits.MaxWordsPerPage, nameof(_limits.MaxWordsPerPage));
+        EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
+        EnsureCount(lines.Count, _limits.MaxLinesPerPage, nameof(_limits.MaxLinesPerPage));
         if (reconstructOcrLayout) {
             if (!_restrictLogicalProjectionToReadingOrder &&
                 ReferenceEquals(_semanticClassification, PdfAdvancedUnderstandingStages.SemanticClassification) &&
@@ -218,7 +218,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                 .SelectMany(static line => line.Words).Distinct().ToArray();
             context.ConsumeWork(words.Count);
             IReadOnlyList<PdfUnderstandingLine> rebuilt = NotNull(_lineGrouping.GroupLines(context, ocrWords), nameof(IPdfLineGroupingStage));
-            EnsureCount(rebuilt.Count, _limits.MaxLinesPerPage);
+            EnsureCount(rebuilt.Count, _limits.MaxLinesPerPage, nameof(_limits.MaxLinesPerPage));
             var combined = lines.Where(static line => line.SourceKind != PdfLogicalContentSourceKind.Ocr).ToList();
             foreach (PdfUnderstandingLine line in rebuilt) {
                 context.ConsumeWork();
@@ -231,7 +231,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                         "OCR line hierarchy was reconstructed from accepted word geometry.", 0.75D) }),
                     PdfLogicalContentSourceKind.Ocr, visualBounds: visual));
             }
-            EnsureCount(combined.Count, _limits.MaxLinesPerPage);
+            EnsureCount(combined.Count, _limits.MaxLinesPerPage, nameof(_limits.MaxLinesPerPage));
             lines = combined.AsReadOnly();
         }
         context.DecodedRuns = runs;
@@ -252,9 +252,9 @@ internal sealed partial class PdfUnderstandingPipeline {
         PdfReadPage page, int pageNumber, IReadOnlyList<PdfUnderstandingWord> words,
         IReadOnlyList<PdfUnderstandingLine> lines, double visualWidth, double visualHeight,
         CancellationToken token, out long workUnits) {
-        EnsureCount(words.Count, _limits.MaxWordsPerPage);
-        EnsureCount(lines.Count, _limits.MaxLinesPerPage);
-        EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage);
+        EnsureCount(words.Count, _limits.MaxWordsPerPage, nameof(_limits.MaxWordsPerPage));
+        EnsureCount(lines.Count, _limits.MaxLinesPerPage, nameof(_limits.MaxLinesPerPage));
+        EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
         var context = new PdfUnderstandingPageContext(page, pageNumber, _layout,
             _limits.MaxTextCharactersPerPage, _limits.MaxWordsPerPage, _limits.MaxWorkUnitsPerPage, token) {
             MaxTableCandidatesPerPage = _limits.MaxTableCandidatesPerPage,
@@ -262,11 +262,11 @@ internal sealed partial class PdfUnderstandingPipeline {
         };
         try {
             IReadOnlyList<PdfUnderstandingTableCandidate> tables = PdfAdvancedUnderstandingStages.TableDetection.DetectTables(context, lines);
-            EnsureCount(tables.Count, _limits.MaxTableCandidatesPerPage);
+            EnsureCount(tables.Count, _limits.MaxTableCandidatesPerPage, nameof(_limits.MaxTableCandidatesPerPage));
             EnsureTableCandidateArtifacts(context, tables, _limits.MaxLinesPerPage, _limits.MaxWordsPerPage, _limits.MaxTextCharactersPerPage);
             context.TableCandidates = tables;
             IReadOnlyList<PdfUnderstandingRegion> regions = PdfAdvancedUnderstandingStages.PageSegmentation.Segment(context, lines);
-            EnsureCount(regions.Count, _limits.MaxRegionsPerPage);
+            EnsureCount(regions.Count, _limits.MaxRegionsPerPage, nameof(_limits.MaxRegionsPerPage));
             IReadOnlyList<PdfUnderstandingRegion> ordered = PdfRecursiveXyCutReadingOrderStage
                 .OrderInVisualFrame(context, regions, visualWidth, visualHeight);
             workUnits = context.WorkUnitsConsumed;
@@ -314,16 +314,16 @@ internal sealed partial class PdfUnderstandingPipeline {
         } else {
             runs = NotNull(_glyphDecoding.Decode(context), nameof(IPdfGlyphDecodingStage));
             cancellationToken.ThrowIfCancellationRequested();
-            EnsureCount((long)runs.Count + (context.InspectionTextRecovery?.OmittedRunCount ?? 0), _limits.MaxRunsPerPage);
-            EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
+            EnsureCount((long)runs.Count + (context.InspectionTextRecovery?.OmittedRunCount ?? 0), _limits.MaxRunsPerPage, nameof(_limits.MaxRunsPerPage));
+            EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
             runs = TextLayoutEngine.FilterIgnoredPageBands(
                 runs,
                 context.Page,
                 _layout,
                 context.ConsumeWorkCallback,
                 context.CancellationCheck);
-            EnsureCount(runs.Count, _limits.MaxRunsPerPage);
-            EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
+            EnsureCount(runs.Count, _limits.MaxRunsPerPage, nameof(_limits.MaxRunsPerPage));
+            EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
             runs = FilterUndecodableRuns(context, runs);
             if (!_restrictLogicalProjectionToReadingOrder &&
                 ReferenceEquals(_semanticClassification, PdfAdvancedUnderstandingStages.SemanticClassification) &&
@@ -341,12 +341,12 @@ internal sealed partial class PdfUnderstandingPipeline {
         var trace = new List<PdfUnderstandingStageTrace>(8);
         trace.Add(new PdfUnderstandingStageTrace("glyph-decoding", _glyphDecoding.GetType(), 0, runs.Count));
         IReadOnlyList<PdfUnderstandingWord> words = NotNull(_wordGrouping.GroupWords(context, runs), nameof(IPdfWordGroupingStage));
-        EnsureCount(words.Count, _limits.MaxWordsPerPage);
-        EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage);
+        EnsureCount(words.Count, _limits.MaxWordsPerPage, nameof(_limits.MaxWordsPerPage));
+        EnsureTextCharacters(words.Select(static word => word.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
         cancellationToken.ThrowIfCancellationRequested();
         trace.Add(new PdfUnderstandingStageTrace("word-grouping", _wordGrouping.GetType(), runs.Count, words.Count));
         IReadOnlyList<PdfUnderstandingLine> lines = NotNull(_lineGrouping.GroupLines(context, words), nameof(IPdfLineGroupingStage));
-        EnsureCount(lines.Count, _limits.MaxLinesPerPage);
+        EnsureCount(lines.Count, _limits.MaxLinesPerPage, nameof(_limits.MaxLinesPerPage));
         cancellationToken.ThrowIfCancellationRequested();
         trace.Add(new PdfUnderstandingStageTrace("line-grouping", _lineGrouping.GetType(), words.Count, lines.Count));
         long consumedBeforeTables = context.WorkUnitsConsumed;
@@ -475,7 +475,7 @@ internal sealed partial class PdfUnderstandingPipeline {
 
     private IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
-        context.Page.GetImagePlacements(context.PageNumber, _limits.MaxImageRegionsPerPage,
+        context.Page.GetImagePlacements(context.PageNumber, _limits.MaxImageRegionsPerPage, nameof(_limits.MaxImageRegionsPerPage),
             context.ConsumeWorkCallback, context.CancellationCheck, cancellationToken, prepareOutputIntent: _includeImages);
 
     private IReadOnlyList<PdfImagePlacement> GetResultImagePlacements(
@@ -493,7 +493,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         Type tableProviderType,
         List<PdfUnderstandingStageTrace> trace,
         CancellationToken cancellationToken) {
-        EnsureCount(tableCandidates.Count, _limits.MaxTableCandidatesPerPage);
+        EnsureCount(tableCandidates.Count, _limits.MaxTableCandidatesPerPage, nameof(_limits.MaxTableCandidatesPerPage));
         EnsureTableCandidateArtifacts(
             context,
             tableCandidates,
@@ -504,22 +504,22 @@ internal sealed partial class PdfUnderstandingPipeline {
         cancellationToken.ThrowIfCancellationRequested();
         trace.Add(new PdfUnderstandingStageTrace("table-detection", tableProviderType, lines.Count, tableCandidates.Count));
         IReadOnlyList<PdfUnderstandingRegion> regions = NotNull(_pageSegmentation.Segment(context, lines), nameof(IPdfPageSegmentationStage));
-        EnsureCount(regions.Count, _limits.MaxRegionsPerPage);
+        EnsureCount(regions.Count, _limits.MaxRegionsPerPage, nameof(_limits.MaxRegionsPerPage));
         cancellationToken.ThrowIfCancellationRequested();
         trace.Add(new PdfUnderstandingStageTrace("page-segmentation", _pageSegmentation.GetType(), lines.Count, regions.Count));
         IReadOnlyList<PdfUnderstandingRegion> ordered = NotNull(_readingOrder.Order(context, regions), nameof(IPdfReadingOrderStage));
-        EnsureCount(ordered.Count, _limits.MaxRegionsPerPage);
+        EnsureCount(ordered.Count, _limits.MaxRegionsPerPage, nameof(_limits.MaxRegionsPerPage));
         cancellationToken.ThrowIfCancellationRequested();
         trace.Add(new PdfUnderstandingStageTrace("reading-order", _readingOrder.GetType(), regions.Count, ordered.Count));
         IReadOnlyList<PdfReadingOrderEvidence> readingOrderEvidence = BuildReadingOrderEvidence(ordered, _readingOrder.GetType());
         IReadOnlyList<PdfUnderstandingSemanticElement> elements = NotNull(_semanticClassification.Classify(context, ordered), nameof(IPdfSemanticClassificationStage));
-        EnsureCount(elements.Count, _limits.MaxRegionsPerPage);
+        EnsureCount(elements.Count, _limits.MaxRegionsPerPage, nameof(_limits.MaxRegionsPerPage));
         cancellationToken.ThrowIfCancellationRequested();
         trace.Add(new PdfUnderstandingStageTrace("semantic-classification", _semanticClassification.GetType(), ordered.Count, elements.Count));
         IReadOnlyList<PdfUnderstandingImageRegion> imageRegions = _includeImages ? NotNull(
             _imageRegionDetection.Detect(context, elements),
             nameof(IPdfImageRegionDetectionStage)) : Array.Empty<PdfUnderstandingImageRegion>();
-        EnsureCount(imageRegions.Count, _limits.MaxImageRegionsPerPage);
+        EnsureCount(imageRegions.Count, _limits.MaxImageRegionsPerPage, nameof(_limits.MaxImageRegionsPerPage));
         EnsureImageRegionArtifacts(context, imageRegions, elements);
         cancellationToken.ThrowIfCancellationRequested();
         if (_includeImages) trace.Add(new PdfUnderstandingStageTrace(
@@ -576,15 +576,15 @@ internal sealed partial class PdfUnderstandingPipeline {
         if (value <= 0) throw new ArgumentOutOfRangeException(name);
     }
 
-    private static void EnsureCount(long actual, int maximum) {
-        if (actual > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, actual);
+    private static void EnsureCount(long actual, int maximum, string limitName) {
+        if (actual > maximum) throw PdfReadLimit.Exceeded(limitName, maximum, actual);
     }
 
-    private static void EnsureTextCharacters(IEnumerable<string?> values, int maximum) {
+    private static void EnsureTextCharacters(IEnumerable<string?> values, int maximum, string limitName) {
         long total = 0;
         foreach (string? value in values) {
             total = checked(total + (value?.Length ?? 0));
-            if (total > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, total);
+            if (total > maximum) throw PdfReadLimit.Exceeded(limitName, maximum, total);
         }
     }
 
@@ -629,15 +629,15 @@ internal sealed partial class PdfUnderstandingPipeline {
             PdfUnderstandingTableCandidate candidate = candidates[candidateIndex]
                 ?? throw new InvalidOperationException(nameof(IPdfTableDetectionStage) + " returned a null table candidate.");
             AddCharacters(candidate.DetectionKind);
-            EnsureCount(candidate.Columns.Count, maximumCells);
+            EnsureCount(candidate.Columns.Count, maximumCells, nameof(PdfUnderstandingPipelineOptions.MaxWordsPerPage));
             context.ConsumeWork(candidate.Columns.Count);
-            rows = AddAndEnsure(rows, candidate.Rows.Count, maximumLines);
-            sourceLines = AddAndEnsure(sourceLines, candidate.SourceLines.Count, maximumLines);
+            rows = AddAndEnsure(rows, candidate.Rows.Count, maximumLines, nameof(PdfUnderstandingPipelineOptions.MaxLinesPerPage));
+            sourceLines = AddAndEnsure(sourceLines, candidate.SourceLines.Count, maximumLines, nameof(PdfUnderstandingPipelineOptions.MaxLinesPerPage));
             context.ConsumeWork(candidate.SourceLines.Count + 1L);
             for (int rowIndex = 0; rowIndex < candidate.Rows.Count; rowIndex++) {
                 context.ConsumeWork();
                 IReadOnlyList<string> row = candidate.Rows[rowIndex];
-                cells = AddAndEnsure(cells, row.Count, maximumCells);
+                cells = AddAndEnsure(cells, row.Count, maximumCells, nameof(PdfUnderstandingPipelineOptions.MaxWordsPerPage));
                 context.ConsumeWork(row.Count + 1L);
                 for (int cellIndex = 0; cellIndex < row.Count; cellIndex++) AddCharacters(row[cellIndex]);
             }
@@ -649,19 +649,19 @@ internal sealed partial class PdfUnderstandingPipeline {
         }
 
         void AddCharacters(string? value) {
-            characters = AddAndEnsure(characters, value?.Length ?? 0, maximumCharacters);
+            characters = AddAndEnsure(characters, value?.Length ?? 0, maximumCharacters, nameof(PdfUnderstandingPipelineOptions.MaxTextCharactersPerPage));
         }
     }
 
-    private static long AddAndEnsure(long current, long additional, long maximum) {
+    private static long AddAndEnsure(long current, long additional, long maximum, string limitName) {
         long total;
         try {
             total = checked(current + additional);
         } catch (OverflowException) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, long.MaxValue);
+            throw PdfReadLimit.Exceeded(limitName, maximum, long.MaxValue);
         }
         if (total > maximum) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximum, total);
+            throw PdfReadLimit.Exceeded(limitName, maximum, total);
         }
         return total;
     }

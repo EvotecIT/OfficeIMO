@@ -154,7 +154,7 @@ Path to the .docx file to update in place.
 ```yaml
 Type: String[]
 Parameter Sets: Path
-Aliases: InputPath, FilePath
+Aliases: FilePath
 Possible values:
 
 Required: True

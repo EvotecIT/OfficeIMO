@@ -46,7 +46,7 @@ public sealed partial class OfficeVbaProject {
         options ??= new OfficeVbaReadOptions();
         ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.Length > options.MaxProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured input byte limit.");
+        if (bytes.Length > options.MaxProjectBytes) throw new OfficeLimitExceededException("vba", "MaxProjectBytes", options.MaxProjectBytes, message: "The VBA project exceeds the configured input byte limit.");
         byte[] copy = bytes.ToArray();
         var readOptions = new OfficeCompoundReadOptions(maxStreamBytes: options.MaxProjectBytes,
             maxTotalStreamBytes: options.MaxProjectBytes);
@@ -60,6 +60,10 @@ public sealed partial class OfficeVbaProject {
         }
     }
 
+    private static Exception ContentFailure(string detail, OfficeVbaReadOptions options) => detail == OfficeVbaCompression.ExpandedLimitDetail
+        ? new OfficeLimitExceededException("vba", nameof(options.MaxExpandedBytes), options.MaxExpandedBytes, message: detail)
+        : new InvalidDataException(detail);
+
     private static OfficeVbaProject LoadContents(byte[] bytes, OfficeCompoundFile compound, OfficeVbaReadOptions options,
         CancellationToken cancellationToken) {
         if (!compound.Streams.TryGetValue("VBA/dir", out byte[]? compressedDirectory)
@@ -68,7 +72,7 @@ public sealed partial class OfficeVbaProject {
         }
         if (!OfficeVbaCompression.TryDecompress(compressedDirectory, options.MaxExpandedBytes, out byte[] directoryBytes, out string detail)
             || !DirectoryModel.TryParse(directoryBytes, options.MaxExpandedBytes, out DirectoryModel? directory, out detail, includeSignatureTranscripts: false)
-            || directory == null) throw new InvalidDataException(detail);
+            || directory == null) throw ContentFailure(detail, options);
         var project = new OfficeVbaProject(bytes, compound, directory, OfficeVbaText.Decode(projectText, directory.CodePage));
         project.IsProtected = OfficeVbaProjectText.IsProtected(project._projectText);
         string[] moduleNames = directory.Modules.Select(module => module.UnicodeName.Length > 0
@@ -89,7 +93,7 @@ public sealed partial class OfficeVbaProject {
                 || module.TextOffset > stream.Length) throw new InvalidDataException("A VBA module stream is missing or its source offset is outside the stream.");
             var compressedSource = new byte[stream.Length - module.TextOffset];
             Buffer.BlockCopy(stream, module.TextOffset, compressedSource, 0, compressedSource.Length);
-            if (!OfficeVbaCompression.TryDecompress(compressedSource, remaining, out byte[] source, out detail)) throw new InvalidDataException(detail);
+            if (!OfficeVbaCompression.TryDecompress(compressedSource, remaining, out byte[] source, out detail)) throw ContentFailure(detail, options);
             remaining -= source.Length;
             OfficeVbaModuleKind kind = moduleKinds.Get(name, module.TypeId);
             project._modules.Add(new OfficeVbaModule(name, kind, OfficeVbaText.Decode(source, directory.CodePage).TrimEnd('\0'), module));

@@ -66,7 +66,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
 
         if (depth > 2) {
             var error = Assert.Throws<OfficeLimitExceededException>(() => page.ToDrawing());
-            Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), error.LimitName);
+            Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), error.LimitName);
             Assert.Equal(2, error.Limit);
             Assert.Equal(3, error.Actual);
         } else {

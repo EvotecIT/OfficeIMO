@@ -70,7 +70,7 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             ClearShapeStroke(shape.Shape);
             return false;
-        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException) {
             unsupported++;
             ClearShapeStroke(shape.Shape);
             return false;

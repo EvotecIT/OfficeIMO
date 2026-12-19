@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CachedFieldExpansionChecksRemainingTextBudgetBeforeAppending() {
             var fields = new Dictionary<uint, string> { [0] = new string('A', 1_024), [1] = new string('B', 1_024) };
-            Assert.Throws<InvalidDataException>(() => VisioLegacyBinaryCodec.ExpandCachedTextFields(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioLegacyBinaryCodec.ExpandCachedTextFields(
                 "\ufffc\ufffc", fields, 1_500, CancellationToken.None));
             Assert.Equal("A!", VisioLegacyBinaryCodec.ExpandCachedTextFields(
                 "\ufffc!", new Dictionary<uint, string> { [0] = "A" }, 2, CancellationToken.None));
@@ -233,11 +233,11 @@ namespace OfficeIMO.Tests {
             VisioLegacyRoutes.LoadBinary(source);
             Assert.True(source.CanRead); Assert.Equal(9, source.Position);
             Assert.Throws<OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxInputBytes = 128 } } }));
-            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { MaxLegacyBinaryDecompressedBytes = 128 } }));
-            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxItems = 1 } } }));
-            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxTextCharacters = 1 } } }));
-            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxRecords = 1 } } }));
-            Assert.Throws<OfficeInvalidFileException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { MaxLegacyBinaryDepth = 1 } }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { MaxLegacyBinaryDecompressedBytes = 128 } }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxItems = 1 } } }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxTextCharacters = 1 } } }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { LegacyBinary = { MaxRecords = 1 } } }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadBinary(source, options: new() { Limits = { MaxLegacyBinaryDepth = 1 } }));
             using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
             Assert.ThrowsAny<OperationCanceledException>(() => VisioLegacyRoutes.LoadBinary(source, cancellationToken: cancelled.Token));
             Assert.Equal(9, source.Position); Assert.True(source.CanRead);

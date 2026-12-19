@@ -109,9 +109,9 @@ public sealed class EpubBibliographicMetadataContracts {
         byte[] input = Book().Write().Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = zip.Entries.Sum(entry => entry.Length) + 40 });
-        Assert.Throws<InvalidDataException>(() => limited.PrimaryTitle("main-title", new EpubTitleMetadata { Text = "Replacement title", FileAs = "Title, replacement", DisplaySequence = 1 }));
-        Assert.Throws<InvalidDataException>(() => limited.PublicationDetails(new EpubPublicationDetails { Publisher = "Publisher", Rights = new string('r', 100) }));
-        Assert.Throws<InvalidDataException>(() => limited.AddSubject("subject", new EpubSubjectMetadata { Text = "Fiction", Authority = "BISAC", Code = "FIC000000" }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.PrimaryTitle("main-title", new EpubTitleMetadata { Text = "Replacement title", FileAs = "Title, replacement", DisplaySequence = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.PublicationDetails(new EpubPublicationDetails { Publisher = "Publisher", Rights = new string('r', 100) }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.AddSubject("subject", new EpubSubjectMetadata { Text = "Fiction", Authority = "BISAC", Code = "FIC000000" }));
         Assert.Equal(input, limited.Write().Bytes);
         var book = Book();
         book.DeclareVocabularyPrefix("onix", "https://example.org/not-onix/");

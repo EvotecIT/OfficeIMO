@@ -143,7 +143,7 @@ internal sealed partial class AgentSourceRegistry {
                 var buffer = new byte[64 * 1024]; long total = 0; int read;
                 while ((read = input.Read(buffer, 0, buffer.Length)) != 0) {
                     cancellationToken.ThrowIfCancellationRequested(); total = checked(total + read);
-                    if (total > maximum) throw new IOException("The mail-data source exceeds its bounded identity-read policy.");
+                    if (total > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", maximum, message: "The mail-data source exceeds its bounded identity-read policy.");
                     fingerprint.AppendData(buffer, 0, read);
                 }
             }

@@ -326,7 +326,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 if (!hasSource) break;
                 if (candidates.Count >= maximumCandidates) {
-                    throw new InvalidDataException("The SVG exceeds the bounded content-safety text-node limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxElements", maximumCandidates, message: "The SVG exceeds the bounded content-safety text-node limit.");
                 }
                 candidates.Add(new SvgContentSafetyCandidate(
                     sourceText.Current,

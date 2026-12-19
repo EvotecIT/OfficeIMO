@@ -63,7 +63,7 @@ internal static partial class OfficeDrawingSvgExporter {
                 renderedInstances > _maximum ||
                 _tileScopes.Count == 0 && _count > _maximum - renderedInstances ||
                 _tileScopes.Count > 0 && _tileScopes.Peek() > _maximum - renderedInstances) {
-                throw new InvalidOperationException("Vector pattern aggregate expansion exceeds the configured tile-count limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxTileCount", _maximum, message: "Vector pattern aggregate expansion exceeds the configured tile-count limit.");
             }
 
             if (_tileScopes.Count == 0) {

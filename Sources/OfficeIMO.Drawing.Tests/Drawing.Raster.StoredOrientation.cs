@@ -31,9 +31,47 @@ public partial class DrawingRasterTests {
         Assert.False(OfficeRasterImage.TryLoad(input, out _, options));
         Assert.False(OfficeRasterFrames.TryLoad(input, out _, options));
         Assert.False(OfficeRasterImage.TryInspect(input, out _, options));
-        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Load(input, options));
-        Assert.Throws<InvalidDataException>(() => OfficeRasterFrames.Load(input, options));
-        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Inspect(input, options));
+        AssertLimit(nameof(options.MaxEncodedBytes), () => OfficeRasterImage.Load(input, options));
+        AssertLimit(nameof(options.MaxEncodedBytes), () => OfficeRasterFrames.Load(input, options));
+        AssertLimit(nameof(options.MaxEncodedBytes), () => OfficeRasterImage.Inspect(input, options));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LoadsNameTheOptionThatAnImageExceeds(bool seekable) {
+        byte[] pages = OfficeTiffCodec.EncodePages(new[] { new OfficeRasterImage(2, 2), new OfficeRasterImage(2, 2) });
+        Stream Open(byte[] bytes) => seekable ? new MemoryStream(bytes) : new OneWayImageStream(bytes);
+
+        var bytesLimit = new OfficeRasterDecodeOptions { MaxEncodedBytes = pages.Length - 1 };
+        AssertLimit(nameof(bytesLimit.MaxEncodedBytes), () => OfficeRasterImage.Load(Open(pages), bytesLimit));
+        AssertLimit(nameof(bytesLimit.MaxEncodedBytes), () => OfficeRasterFrames.Load(Open(pages), bytesLimit));
+        AssertLimit(nameof(bytesLimit.MaxEncodedBytes), () => OfficeRasterImage.Inspect(Open(pages), bytesLimit));
+        Assert.Equal(nameof(bytesLimit.MaxEncodedBytes),
+            (await Assert.ThrowsAsync<OfficeLimitExceededException>(() => OfficeRasterImage.LoadAsync(Open(pages), bytesLimit))).LimitName);
+
+        // One page fits in four pixels; both pages need eight.
+        var pagePixels = new OfficeRasterDecodeOptions { MaxDecodedPixels = 3 };
+        var totalPixels = new OfficeRasterDecodeOptions { MaxDecodedPixels = 7 };
+        AssertLimit(nameof(pagePixels.MaxDecodedPixels), () => OfficeRasterImage.Load(Open(pages), pagePixels));
+        AssertLimit(nameof(pagePixels.MaxDecodedPixels), () => OfficeRasterFrames.Load(Open(pages), totalPixels));
+        AssertLimit(nameof(pagePixels.MaxDecodedPixels), () => OfficeRasterImage.Inspect(Open(pages), totalPixels));
+        Assert.Equal(2, OfficeRasterImage.Load(Open(pages), totalPixels).Width);
+        byte[] png = new OfficeRasterImage(2, 2).ToBytes(OfficeImageExportFormat.Png);
+        AssertLimit(nameof(pagePixels.MaxDecodedPixels), () => OfficeRasterImage.Load(Open(png), pagePixels));
+
+        var oneFrame = new OfficeRasterDecodeOptions { MaxFrames = 1 };
+        AssertLimit(nameof(oneFrame.MaxFrames), () => OfficeRasterFrames.Load(Open(pages), oneFrame));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Load(Open(new byte[] { 1, 2, 3 }), pagePixels));
+    }
+
+    private static void AssertLimit(string name, Func<object> read) => Assert.Equal(name, Assert.Throws<OfficeLimitExceededException>(read).LimitName);
+
+    private sealed class OneWayImageStream : MemoryStream {
+        public OneWayImageStream(byte[] bytes) : base(bytes, writable: false) { }
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
     }
 
     private sealed class UnreadableImageMemory : System.Buffers.MemoryManager<byte> {

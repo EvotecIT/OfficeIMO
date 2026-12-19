@@ -24,7 +24,7 @@ public class PdfInspectionInputLimitTests {
             };
             foreach (Action<string> route in pathRoutes) {
                 OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(path));
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
                 Assert.Equal(pdf.Length - 1, error.Limit);
             }
 
@@ -45,7 +45,7 @@ public class PdfInspectionInputLimitTests {
                 using var input = new MemoryStream(prefixed);
                 input.Position = 3;
                 OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
                 Assert.Equal(3, input.Position);
             }
         } finally {
@@ -72,7 +72,7 @@ public class PdfInspectionInputLimitTests {
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = pdf.Length - 1 } };
         using var input = new ForwardOnlyStream(pdf);
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes),
             Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Preflight(input, options)).LimitName);
         using var invalid = new InvalidDataStream();
         Assert.Equal("caller stream failed",

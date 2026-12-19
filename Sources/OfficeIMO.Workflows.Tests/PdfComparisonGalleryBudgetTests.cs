@@ -94,7 +94,7 @@ namespace OfficeIMO.Workflows.Tests {
             Assert.Equal(OfficeWorkflowStatus.Failed, bounded.Status);
             OfficeDiagnostic failure = Assert.Single(bounded.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
             Assert.Equal(nameof(OfficeLimitExceededException), failure.Details["exceptionType"]);
-            Assert.Contains("RenderBytes", failure.Message, StringComparison.Ordinal);
+            Assert.Contains(nameof(OfficeOperationLimits.MaxOutputBytes), failure.Message, StringComparison.Ordinal);
             Assert.Null(bounded.OutputPath);
             Assert.Equal(0, bounded.OutputBytes);
             Assert.Equal(fixture.Expected, File.ReadAllBytes(expected));

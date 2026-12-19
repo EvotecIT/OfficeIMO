@@ -107,7 +107,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         int count = 0;
         foreach (EmailStoreItemReference inner in backend.EnumerateItems(new EmailStoreEnumerationOptions(),
                      cancellationToken)) {
-            string itemId = id + ":" + inner.Id;
+            string itemId = id + ":" + inner.Id.Value;
             AddItem(new EmailStoreItemReference(itemId, id, false, false), cancellationToken);
             _aggregateItems.Add(itemId, new AggregateItem(backend, inner, id, folder.FileName));
             count++;

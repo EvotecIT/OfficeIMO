@@ -332,7 +332,7 @@ internal static partial class PdfIncrementalUpdater {
     }
 
     private static string FormatColor(global::OfficeIMO.OfficeColor color) =>
-        Format(color.ToNormalizedRgb().R) + " " + Format(color.ToNormalizedRgb().G) + " " + Format(color.ToNormalizedRgb().B);
+        Format(PdfThemeColors.Rgb(color).R) + " " + Format(PdfThemeColors.Rgb(color).G) + " " + Format(PdfThemeColors.Rgb(color).B);
 
     private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 }

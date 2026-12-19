@@ -102,7 +102,7 @@ public sealed class Rfc3161TimestampClient {
         byte[] responseBytes = await _transport(request.GetEncoded(), cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (responseBytes is null) throw new CryptographicException("The timestamp transport returned no response.");
-        SecurityLimits.EnsureBufferWithinLimit(responseBytes, _maximumResponseBytes, nameof(responseBytes));
+        SecurityLimits.EnsureBufferWithinLimit(responseBytes, _maximumResponseBytes, "maxResponseBytes");
         TimeStampToken token;
         try {
             var response = new TimeStampResponse(responseBytes);

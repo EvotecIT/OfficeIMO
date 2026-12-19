@@ -30,7 +30,7 @@ Describe 'Excel image export cmdlets' {
             }
         } | Out-Null
 
-        $result = Export-OfficeDocumentImage -Path $workbookPath -Sheet Data -Range A1:B2 -OutputPath $outputPath
+        $result = Export-OfficeDocumentImage -PassThru -Path $workbookPath -Sheet Data -Range A1:B2 -OutputPath $outputPath
 
         Test-Path -LiteralPath $outputPath | Should -BeTrue
         $result.OutputPath | Should -Be ([System.IO.Path]::GetFullPath($outputPath))
@@ -51,7 +51,7 @@ Describe 'Excel image export cmdlets' {
             }
         } | Out-Null
 
-        $result = Export-OfficeDocumentImage -Path $workbookPath -Sheet Data -Chart $script:exportChartName -OutputPath $outputPath
+        $result = Export-OfficeDocumentImage -PassThru -Path $workbookPath -Sheet Data -Chart $script:exportChartName -OutputPath $outputPath
 
         Test-Path -LiteralPath $outputPath | Should -BeTrue
         $result.OutputPath | Should -Be ([System.IO.Path]::GetFullPath($outputPath))

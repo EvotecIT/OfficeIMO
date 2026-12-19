@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
             // Reject an oversized directory here: either loader would otherwise open the archive
             // and materialize every entry before its own checks run.
             if (directory.LimitExceeded) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.PartCount,
+                throw OfficePackageSecurityInspector.LimitExceeded(OfficePackageSecurityRule.PartCount,
                     $"ZIP entry count exceeds the configured maximum of {entryLimit} before package parts are opened.",
                     directory.EntryCount, entryLimit);
             }

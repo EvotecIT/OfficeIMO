@@ -61,7 +61,7 @@ public sealed partial class ProvenanceCoreContracts {
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxContainerEntries = 16;
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceRemover.Remove(package, "document.docx", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(package, "document.docx", options));
     }
 
     [Fact]

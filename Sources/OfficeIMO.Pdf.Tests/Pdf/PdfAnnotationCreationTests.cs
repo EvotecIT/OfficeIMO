@@ -405,7 +405,7 @@ public class PdfAnnotationCreationTests {
             LineStartEnding = "OpenArrow",
             LineEndEnding = "ClosedArrow",
             Contents = "Review line",
-            Color = new[] { 0.8D, 0.1D, 0.1D },
+            Color = OfficeColor.FromNormalizedRgb(0.8D, 0.1D, 0.1D),
             CreatePopup = true,
             PopupOpen = true
         });

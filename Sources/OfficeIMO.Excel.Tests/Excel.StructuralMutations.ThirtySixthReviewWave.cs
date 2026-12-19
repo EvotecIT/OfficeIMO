@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
                 DataType = CellValues.String
             })));
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 ExcelSheet.MeasureMutationSnapshotRoot(
                     SdkMarkupEdits.Owned(worksheet),
                     remainingCharacters: 256,

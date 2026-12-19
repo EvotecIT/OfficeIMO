@@ -50,7 +50,8 @@ public sealed partial class HtmlSiteBundle {
         HtmlSiteBundleOptions resolved = (options ?? new HtmlSiteBundleOptions()).Snapshot();
         HtmlLoadOptions parsing = resolved.HtmlOptions;
         parsing.Validate();
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, resolved.MaxArchiveBytes);
+        byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Html,
+            () => OfficeStreamReader.ReadAllBytes(stream, cancellationToken, resolved.MaxArchiveBytes), nameof(resolved.MaxArchiveBytes));
         return ReadArchiveAsync(bytes, resolved, parsing, asynchronous: false, cancellationToken)
             .GetAwaiter().GetResult();
     }
@@ -71,8 +72,9 @@ public sealed partial class HtmlSiteBundle {
         HtmlSiteBundleOptions resolved = (options ?? new HtmlSiteBundleOptions()).Snapshot();
         HtmlLoadOptions parsing = resolved.HtmlOptions;
         parsing.Validate();
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken,
-            resolved.MaxArchiveBytes).ConfigureAwait(false);
+        byte[] bytes = await OfficeInvalidFile.ReadLimitedAsync(OfficeLimitOwners.Html,
+            () => OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, resolved.MaxArchiveBytes),
+            nameof(resolved.MaxArchiveBytes)).ConfigureAwait(false);
         return await ReadArchiveAsync(bytes, resolved, parsing, asynchronous: true, cancellationToken).ConfigureAwait(false);
     }
 

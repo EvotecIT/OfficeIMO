@@ -17,8 +17,8 @@ public sealed class PdfRedactionAnnotationOptions : IPdfOperationCancellation {
     public string? Author { get; set; }
     /// <summary>Optional stable annotation name stored in /NM.</summary>
     public string? Name { get; set; }
-    /// <summary>Annotation color. Defaults to red.</summary>
-    public IReadOnlyList<double> Color { get; set; } = new[] { 1D, 0D, 0D };
+    /// <summary>Opaque annotation color. Defaults to red.</summary>
+    public OfficeColor Color { get; set; } = OfficeColor.Red;
     /// <summary>Maximum canonical areas authored from the region, from 1 through 64. Defaults to 16 while annotation creation performs one bounded rewrite per area.</summary>
     public int MaxAnnotations { get; set; } = 16;
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.

@@ -41,7 +41,7 @@ internal static partial class NativeKeynoteWriterSmoke {
             new IWorkKeynoteSaveOptions { MaxTableCells = 20 } }) {
             using var unchanged = new MemoryStream(new byte[] { 9, 8, 7 });
             try { document.Save(unchanged, options); throw new InvalidOperationException("NativeAOT table budget was not enforced."); }
-            catch (InvalidDataException) { }
+            catch (OfficeLimitExceededException) { }
             Require(unchanged.ToArray().SequenceEqual(new byte[] { 9, 8, 7 }), "Table-budget failure changed the destination.");
         }
         Console.WriteLine($"PASS | native Keynote tables | {TableAcceptedSha256} | {bytes.Length} bytes | Decimal128 numbers, text/booleans, empty grid, Unicode, stacking, deterministic creation, saved/reopened PPTX and table limits");

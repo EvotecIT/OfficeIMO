@@ -71,7 +71,7 @@ public sealed partial class OfficeAIEngine {
                     inputTokens = null; outputTokens = null;
                     return Finish(false, exception.DiagnosticCode);
                 }
-                  catch (InvalidDataException) {
+                  catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { LimitName: nameof(OfficeAIExecutionRequest.MaxResponseCharacters) }) {
                     if (!usageRecorded) { inputTokens = null; outputTokens = null; }
                     return Finish(false, "invalid-synthesis-response");
                 }

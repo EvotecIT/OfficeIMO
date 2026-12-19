@@ -74,7 +74,7 @@ internal static partial class PdfPrintProductionStructureInspector {
         private void InspectContent(ContentContext context) {
             if (context.ContentDepth > _limits.MaxContentNestingDepth) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.ContentNestingDepth,
+                    nameof(_limits.MaxContentNestingDepth),
                     _limits.MaxContentNestingDepth,
                     context.ContentDepth);
             }

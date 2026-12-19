@@ -71,7 +71,7 @@ public static partial class ReportPdfExtensions {
         var pages = report.Pages;
         if (source.PageSelector is { } selector) {
             // Pages that are not exported stay in place but empty, so the selected ones keep their numbers.
-            var selected = new HashSet<int>(selector.Resolve(pages.Count, source.MaxOutputs));
+            var selected = new HashSet<int>(selector.ResolveOutputs(pages.Count, source.MaxOutputs));
             pages = pages.Select((page, index) => selected.Contains(index + 1) ? page
                 : page with { Items = Array.Empty<PlacedReportItem>() }).ToArray();
         }

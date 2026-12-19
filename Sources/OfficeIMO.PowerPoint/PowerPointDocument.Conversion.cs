@@ -414,9 +414,7 @@ public sealed partial class PowerPointDocument {
             PackageSecurity = source?.PackageSecurity,
             CaptureSourcePackageSecurity = source?.CaptureSourcePackageSecurity == true,
             PackageOptions = source?.PackageOptions,
-            MaxInputBytes = source == null
-                ? 512L * 1024L * 1024L
-                : source.MaxInputBytes,
+            MaxInputBytes = source?.MaxInputBytes ?? PowerPointLoadOptions.DefaultMaxInputBytes,
             LegacyPptImportOptions = legacy == null
                 ? new LegacyPptImportOptions { ReportUnsupportedContent = true }
                 : new LegacyPptImportOptions {

@@ -118,6 +118,6 @@ namespace OfficeIMO.Excel {
         }
 
         private static object? ParseDateTime(string text, CultureInfo culture) =>
-            DateTime.TryParse(text, culture, DateTimeStyles.AssumeLocal, out DateTime parsed) ? parsed : null;
+            ExcelIsoDateText.TryParseText(text, culture, out DateTime parsed) ? parsed : null;
     }
 }

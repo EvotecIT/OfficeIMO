@@ -349,16 +349,16 @@ Describe 'Expanded OfficeIMO support' {
         New-OfficePdf -Path $pdfPath { PdfParagraph 'PDF image' } | Out-Null
 
         $quietImagePath = Join-Path $TestDrive 'word-quiet.svg'
-        @(Export-OfficeDocumentImage -Path $wordPath -OutputPath $quietImagePath -Format Svg) | Should -HaveCount 1
+        @(Export-OfficeDocumentImage -PassThru -Path $wordPath -OutputPath $quietImagePath -Format Svg) | Should -HaveCount 1
         Test-Path -LiteralPath $quietImagePath | Should -BeTrue
 
         $results = @(
-            Export-OfficeDocumentImage -Path $wordPath -OutputPath (Join-Path $TestDrive 'word.svg') -Format Svg
-            Export-OfficeDocumentImage -Path $excelPath -OutputDirectory (Join-Path $TestDrive 'excel-images') -Format Svg
-            Export-OfficeDocumentImage -Path $powerPointPath -OutputDirectory (Join-Path $TestDrive 'ppt-images') -Format Svg
-            Export-OfficeDocumentImage -From Html -Text '<h1>HTML image</h1>' -OutputPath (Join-Path $TestDrive 'html.svg') -Format Svg
-            Export-OfficeDocumentImage -Path $pdfPath -OutputDirectory (Join-Path $TestDrive 'pdf-images') -Format Svg
-            Export-OfficeDocumentImage -Path $pdfPath -OutputDirectory (Join-Path $TestDrive 'pdf-webp-images') -Format Webp
+            Export-OfficeDocumentImage -PassThru -Path $wordPath -OutputPath (Join-Path $TestDrive 'word.svg') -Format Svg
+            Export-OfficeDocumentImage -PassThru -Path $excelPath -OutputDirectory (Join-Path $TestDrive 'excel-images') -Format Svg
+            Export-OfficeDocumentImage -PassThru -Path $powerPointPath -OutputDirectory (Join-Path $TestDrive 'ppt-images') -Format Svg
+            Export-OfficeDocumentImage -PassThru -From Html -Text '<h1>HTML image</h1>' -OutputPath (Join-Path $TestDrive 'html.svg') -Format Svg
+            Export-OfficeDocumentImage -PassThru -Path $pdfPath -OutputDirectory (Join-Path $TestDrive 'pdf-images') -Format Svg
+            Export-OfficeDocumentImage -PassThru -Path $pdfPath -OutputDirectory (Join-Path $TestDrive 'pdf-webp-images') -Format Webp
         )
 
         $results.Count | Should -BeGreaterOrEqual 5
@@ -372,7 +372,7 @@ Describe 'Expanded OfficeIMO support' {
 
         $htmlLines = @('<html><body>', '<h1>Pipeline heading</h1><p>Pipeline body</p>', '</body></html>')
         $pipelineHtmlPath = Join-Path $TestDrive 'pipeline-html.svg'
-        $pipelineHtml = @(Export-OfficeDocumentImage -Text ($htmlLines -join "`n") -From Html -OutputPath $pipelineHtmlPath -Format Svg)
+        $pipelineHtml = @(Export-OfficeDocumentImage -PassThru -Text ($htmlLines -join "`n") -From Html -OutputPath $pipelineHtmlPath -Format Svg)
         $pipelineHtml | Should -HaveCount 1
         $pipelineHtml[0].GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
         Test-Path -LiteralPath $pipelineHtmlPath | Should -BeTrue
@@ -390,8 +390,8 @@ Describe 'Expanded OfficeIMO support' {
 
         foreach ($format in 'Jpeg', 'Tiff', 'Webp') {
             $extension = if ($format -eq 'Jpeg') { 'jpg' } else { $format.ToLowerInvariant() }
-            $wordResult = Export-OfficeDocumentImage -Path $wordPath -Page 1 -OutputPath (Join-Path $TestDrive "word.$extension") -Format $format
-            $htmlResult = Export-OfficeDocumentImage -From Html -Text '<h1>Format contract</h1>' -OutputPath (Join-Path $TestDrive "html.$extension") -Format $format
+            $wordResult = Export-OfficeDocumentImage -PassThru -Path $wordPath -Page 1 -OutputPath (Join-Path $TestDrive "word.$extension") -Format $format
+            $htmlResult = Export-OfficeDocumentImage -PassThru -From Html -Text '<h1>Format contract</h1>' -OutputPath (Join-Path $TestDrive "html.$extension") -Format $format
 
             foreach ($result in $wordResult, $htmlResult) {
                 $result.Format.ToString() | Should -Be $format
@@ -415,7 +415,7 @@ Describe 'Expanded OfficeIMO support' {
 
         $batchOptions = New-OfficeWordImageExportOptions -AllowLoss
         $batchFolder = Join-Path $TestDrive 'word-pages'
-        $batch = @(Export-OfficeDocumentImage -Path $wordPath -Page '1-2' -OutputDirectory $batchFolder -Format Svg -Options $batchOptions)
+        $batch = @(Export-OfficeDocumentImage -PassThru -Path $wordPath -Page '1-2' -OutputDirectory $batchFolder -Format Svg -Options $batchOptions)
         $batch | Should -HaveCount 2
         # The default document font varies across runners.
         @($batch | ForEach-Object { $_.Diagnostics } | Where-Object {
@@ -432,7 +432,7 @@ Describe 'Expanded OfficeIMO support' {
         $powerPointPath = Join-Path $TestDrive 'transient.pptx'
         New-OfficePowerPoint -Path $powerPointPath { PowerPointSlide -Title 'Transient' } | Out-Null
 
-        Export-OfficeDocumentImage -Path $powerPointPath -OutputDirectory (Join-Path $TestDrive 'transient-images') -Format Svg | Out-Null
+        Export-OfficeDocumentImage -Path $powerPointPath -OutputDirectory (Join-Path $TestDrive 'transient-images') -Format Svg
         Get-OfficeDocumentInfo -Path $powerPointPath -Detailed | Out-Null
 
         $renamedPath = Join-Path $TestDrive 'transient-renamed.pptx'
@@ -520,7 +520,7 @@ Describe 'Expanded OfficeIMO support' {
         $boundedOutput = Join-Path $TestDrive 'bounded-xfdf.pdf'
         $failure = { Import-OfficePdfXfdf -Path $formPdfPath -XfdfPath $xfdfPath -OutputPath $boundedOutput -MaxXfdfSize 8 -ErrorAction Stop } |
             Should -Throw -PassThru
-        $failure.Exception.GetType().FullName | Should -Be 'System.IO.InvalidDataException'
+        $failure.Exception.GetType().FullName | Should -Be 'OfficeIMO.OfficeLimitExceededException'
         Test-Path -LiteralPath $boundedOutput | Should -BeFalse
 
         $pdfReadOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Pdf' -TypeName 'OfficeIMO.Pdf.PdfLoadOptions' -CommandName 'New-OfficePdfVisualComparisonOptions'

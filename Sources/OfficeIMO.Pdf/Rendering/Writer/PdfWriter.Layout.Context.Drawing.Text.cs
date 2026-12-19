@@ -222,6 +222,8 @@ internal static partial class PdfWriter {
         private void WriteDrawingPositionedRun(PdfTextRun run, double x, double baseline, double advance,
             double clipX, double clipY, double clipWidth, double clipHeight, OfficeColor foregroundColor,
             OfficeColor? decorationColor, bool clipToFrame = true, OfficePreparedTextShaping? prepared = null) {
+            foregroundColor = PdfThemeColors.Literal(foregroundColor);
+            if (decorationColor is { } decoration) decorationColor = PdfThemeColors.Literal(decoration);
             double size = run.FontSize?.ToPoints() ?? currentOpts.DefaultFontSize.ToPoints();
             var runs = new[] { run };
             var line = CreatePositionedTextLine(runs, size, size * 1.2D, currentOpts);

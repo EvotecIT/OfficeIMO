@@ -24,7 +24,7 @@ internal static partial class OfficeBatchExecutor {
         string? conflict = null;
         try {
             foreach (SelectedInput item in SelectOutputs(settings, routes, cancellationToken)) {
-                if (selection.Count == settings.MaxFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
+                if (selection.Count == settings.MaxFiles) throw new OfficeLimitExceededException("batch", "MaxFiles", settings.MaxFiles, message: "Conversion selection exceeds its file limit.");
                 selection.Add(item);
                 conflict ??= item.Conflict;
             }
@@ -151,7 +151,7 @@ internal static partial class OfficeBatchExecutor {
             if (OfficeBatchOutputSelection.ObserveSkip(input, output, settings.SkipExistingOutputs, settings.SkipUpToDate) is { } skip)
                 return skip;
             string sourceRoot = settings.InputDirectory ?? Path.GetDirectoryName(input)!;
-            inputHash = await HashFileAsync(input, sourceRoot, settings.MaxInputBytes, token).ConfigureAwait(false);
+            inputHash = await HashFileAsync(input, sourceRoot, "MaxInputBytes", settings.MaxInputBytes, token).ConfigureAwait(false);
             string? resourceRoot = GetResourceRoot(settings, routeId, input);
             if (resourceRoot != null) {
                 resourceRoot = Path.GetFullPath(resourceRoot);
@@ -194,7 +194,7 @@ internal static partial class OfficeBatchExecutor {
                 result.Report.ItemsWritten, result.Report.Elapsed, result.Report.Diagnostics);
             if (result.Status == OfficeBatchItemStatus.Canceled) return new(input, output, result.Status, false, result.Summary, result.Diagnostics) { Report = publicReport };
             string? outputHash = result.Succeeded
-                ? await HashFileAsync(stagingPath, settings.OutputDirectory, settings.MaxOutputBytes, CancellationToken.None).ConfigureAwait(false) : null;
+                ? await HashFileAsync(stagingPath, settings.OutputDirectory, "MaxOutputBytes", settings.MaxOutputBytes, CancellationToken.None).ConfigureAwait(false) : null;
             if (result.Succeeded) {
                 // Persist the artifact before its durable publication intent. Both names
                 // are siblings, so final publication remains one filesystem move.
@@ -262,7 +262,7 @@ internal static partial class OfficeBatchExecutor {
                 (hostGuard == null ||
                     (await hostGuard.CanPublishAsync(absoluteDestination, false, cancellationToken).ConfigureAwait(false) &&
                      await hostGuard.CanPublishAsync(output, false, cancellationToken).ConfigureAwait(false))) &&
-                await HashFileAsync(input, settings.InputDirectory ?? Path.GetDirectoryName(input)!, settings.MaxInputBytes, cancellationToken).ConfigureAwait(false) == hash;
+                await HashFileAsync(input, settings.InputDirectory ?? Path.GetDirectoryName(input)!, "MaxInputBytes", settings.MaxInputBytes, cancellationToken).ConfigureAwait(false) == hash;
         }
     }
 }

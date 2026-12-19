@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel {
 
         private void FillRangeGradientCore(int firstRow, int firstColumn, int lastRow, int lastColumn,
             OfficeColor fromColor, OfficeColor toColor, double degree) {
-            OfficeTheme? theme = _excelDocument.ColorTheme;
+            OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
             ExcelStyleColor start = ExcelStyleColor.From(fromColor, theme);
             ExcelStyleColor end = ExcelStyleColor.From(toColor, theme);
             OfficeXmlNode fill = default;

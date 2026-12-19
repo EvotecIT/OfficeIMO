@@ -68,10 +68,10 @@ public sealed class EpubFixedLayoutContracts {
         var book = Book(); byte[] input = book.Write().Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = zip.Entries.Sum(e => e.Length) + 100 });
-        Assert.Throws<InvalidDataException>(() => limited.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600)));
         Assert.Equal(input, limited.Write().Bytes);
         var packageLimited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxMetadataBytes = zip.GetEntry("EPUB/package.opf")!.Length + 10 });
-        Assert.Throws<InvalidDataException>(() => packageLimited.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => packageLimited.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600)));
         Assert.Equal(input, packageLimited.Write().Bytes);
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600), cancellation.Token));

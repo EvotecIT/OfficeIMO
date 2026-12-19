@@ -82,7 +82,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         webFonts.OutlineBudget.ValidateTextLength(visual.Text.Length);
         if (webFonts.OutlineBudget.IsPathLimitReached)
-            throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured path-command budget.");
+            throw OutlinedTextBudget.PathLimitExceeded();
         if (resolvedRuns.Any(run => run.Program is not IOfficeBoundedFontProgram)) {
             throw new InvalidOperationException(
                 "Provider-owned HTML-to-PDF text outlines require IOfficeBoundedFontProgram so cancellation and output limits remain enforceable.");
@@ -170,7 +170,7 @@ internal static partial class HtmlPdfRenderedConverter {
             var bounded = (IOfficeBoundedFontProgram)run.Program;
             int availablePoints = webFonts.OutlineBudget.RemainingPointAllowance - retainedPointCount;
             if (availablePoints <= 0) {
-                throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured path-command budget.");
+                throw OutlinedTextBudget.PathLimitExceeded();
             }
             double runTop = lineMetrics.Baseline - baselineOffsets[runIndex];
             double runLineHeight = lineHeights[runIndex];
@@ -276,7 +276,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 foreach (List<OfficePoint> contour in sourceGroup.Contours) {
                     int retainedForContour = checked(contour.Count * copies);
                     if (retainedForContour > availablePoints - runPointCount) {
-                        throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured path-command budget.");
+                        throw OutlinedTextBudget.PathLimitExceeded();
                     }
                     runPointCount += retainedForContour;
                     retainedPointCount += retainedForContour;

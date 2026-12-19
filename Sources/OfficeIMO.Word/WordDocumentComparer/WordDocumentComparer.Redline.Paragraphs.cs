@@ -448,7 +448,7 @@ namespace OfficeIMO.Word {
             int sharedIndex = finalSection ? originals.Count - 1 : 0;
             if (finalSection) TrackParagraphMark(last, "ins", options);
             if (originals.Count > 1) sharedOriginal = originals[sharedIndex];
-            foreach (var copy in CreateDeletedContent(originals[sharedIndex], last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
+            foreach (var copy in CreateDeletedContent(originals[sharedIndex], last, options, options.RevisionDate ?? DateTimeOffset.UtcNow, keepPictures: true)) {
                 last.Append(copy);
             }
             deletedCopies.Add(originals[sharedIndex], last);
@@ -531,7 +531,7 @@ namespace OfficeIMO.Word {
                     var before = sourceHolder.DescendantElements(W, "txbxContent").SkipWhile(item => item != box).Skip(1).Any(item => !item.IsInside(drawing))
                         ? ChildrenW(target, "r").FirstOrDefault(run => HasDescendant(run, W, "txbxContent")) : default;
                     foreach (OfficeXmlNode copy in CreateDeletedCopies(new[] { removed }, sourceHolder, target, options,
-                        options.RevisionDate ?? DateTime.Now, "del", keepPictures: true)) {
+                        options.RevisionDate ?? DateTimeOffset.UtcNow, "del", keepPictures: true)) {
                         if (before.Exists) target.InsertBefore(copy, before);
                         else target.Append(copy);
                         RedlineStories.Active?.Boxes.RestoredDrawings.Add(drawing);
@@ -547,7 +547,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode drawing = TopLevelChild(run, box);
                 if (trackedNodes.Add(drawing)) {
                     OfficeXmlNode inserted = IsolateDrawingRun(run, drawing);
-                    WrapUntrackedRuns(targetHolder, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
+                    WrapUntrackedRuns(targetHolder, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow, candidate => candidate == inserted);
                 }
                 return true;
             }
@@ -1464,7 +1464,7 @@ namespace OfficeIMO.Word {
             }
 
             change.Append(previousProperties);
-            SetRevisionAttributes(change, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(change, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             return change;
         }
 

@@ -71,7 +71,7 @@ public sealed partial class ProvenanceCoreContracts {
         byte[] package = CreateZip(("media/image.png", png));
         var options = new OfficeProvenanceOptions { MaxCarriers = 1 };
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(package, "fixture.zip", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(package, "fixture.zip", options));
     }
 
     private static byte[] CreateValidVp8Chunk() => CreateRiffChunk("VP8 ", new byte[] {

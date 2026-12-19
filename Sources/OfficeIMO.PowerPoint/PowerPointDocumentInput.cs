@@ -9,8 +9,6 @@ namespace OfficeIMO.PowerPoint {
     internal static class PowerPointDocumentInput {
         private const int CompoundDetectionDirectoryLimit = 65536;
         private const int InputCopyBufferSize = 81920;
-        private const long DefaultMaxCompoundTemporaryBytes =
-            512L * 1024L * 1024L;
 
         internal static byte[] ReadDocumentInputBytes(
             Stream source,
@@ -19,6 +17,26 @@ namespace OfficeIMO.PowerPoint {
             string? sourceName = null) {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(options);
+            try {
+                return ReadDocumentInputBytesCore(source, options, cancellationToken, sourceName);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, options)) {
+                throw CreateLegacyInputLimit(exception);
+            }
+        }
+
+        // A binary presentation is bound by MaxLegacyInputBytes when that is lower than the package limit.
+        private static bool IsLegacyInputLimit(InvalidDataException exception, PowerPointLoadOptions options) =>
+            OfficeStreamReader.GetExceededSizeLimit(exception) is long exceeded && exceeded < ResolvePackageInputLimit(options);
+
+        private static OfficeLimitExceededException CreateLegacyInputLimit(InvalidDataException exception) =>
+            new(OfficeLimitOwners.PowerPoint, nameof(PowerPointLoadOptions.MaxLegacyInputBytes),
+                OfficeStreamReader.GetExceededSizeLimit(exception), message: exception.Message, innerException: exception);
+
+        private static byte[] ReadDocumentInputBytesCore(
+            Stream source,
+            PowerPointLoadOptions options,
+            CancellationToken cancellationToken,
+            string? sourceName) {
             if (!source.CanRead) {
                 throw new ArgumentException("Stream must be readable.",
                     nameof(source));
@@ -28,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
                 long originalPosition = source.Position;
                 try {
                     source.Position = 0;
-                    long? maxInputBytes = ResolveSeekableInputLimit(source,
+                    long maxInputBytes = ResolveSeekableInputLimit(source,
                         options, cancellationToken, sourceName);
                     return OfficeStreamReader.ReadAllBytes(source,
                         cancellationToken, maxInputBytes);
@@ -39,7 +57,7 @@ namespace OfficeIMO.PowerPoint {
 
             byte[] prefix = ReadPrefix(source, cancellationToken);
             if (!OfficeCompoundDocumentDetector.HasCompoundSignature(prefix)) {
-                long? inputLimit = ResolveInputLimit(
+                long inputLimit = ResolveInputLimit(
                     OfficeCompoundDocumentDetector.DocumentKind.NotCompound,
                     options, PowerPointDocumentLoadRouting
                         .HasLegacyBinaryExtension(sourceName));
@@ -58,6 +76,18 @@ namespace OfficeIMO.PowerPoint {
             string? sourceName = null) {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(options);
+            try {
+                return await ReadDocumentInputBytesCoreAsync(source, options, cancellationToken, sourceName).ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, options)) {
+                throw CreateLegacyInputLimit(exception);
+            }
+        }
+
+        private static async Task<byte[]> ReadDocumentInputBytesCoreAsync(
+            Stream source,
+            PowerPointLoadOptions options,
+            CancellationToken cancellationToken,
+            string? sourceName) {
             if (!source.CanRead) {
                 throw new ArgumentException("Stream must be readable.",
                     nameof(source));
@@ -67,7 +97,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 if (source.CanSeek) {
                     source.Position = 0;
-                    long? maxInputBytes = ResolveSeekableInputLimit(source,
+                    long maxInputBytes = ResolveSeekableInputLimit(source,
                         options, cancellationToken, sourceName);
                     return await OfficeStreamReader.ReadAllBytesAsync(source,
                         cancellationToken, maxInputBytes)
@@ -77,7 +107,7 @@ namespace OfficeIMO.PowerPoint {
                     cancellationToken).ConfigureAwait(false);
                 if (!OfficeCompoundDocumentDetector
                         .HasCompoundSignature(prefix)) {
-                    long? inputLimit = ResolveInputLimit(
+                    long inputLimit = ResolveInputLimit(
                         OfficeCompoundDocumentDetector.DocumentKind
                             .NotCompound, options,
                         PowerPointDocumentLoadRouting
@@ -96,19 +126,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The seekable source is positioned at the start of the presentation.
-        internal static long? ResolveSeekableInputLimit(Stream source,
+        internal static long ResolveSeekableInputLimit(Stream source,
             PowerPointLoadOptions options, CancellationToken cancellationToken,
             string? sourceName) {
             cancellationToken.ThrowIfCancellationRequested();
             ValidateSeekablePackageSize(source, options);
-            long detectionLimit = ResolveCompoundDetectionLimit(options);
+            long detectionLimit = ResolvePackageInputLimit(options);
             EnsureSeekableInputWithinDetectionLimit(source, detectionLimit,
                 cancellationToken);
             OfficeCompoundDocumentDetector.DocumentKind kind =
                 PowerPointDocumentLoadRouting.DetectCompound(source,
                     detectionLimit, CompoundDetectionDirectoryLimit,
                     cancellationToken, out _);
-            long? maxInputBytes = ResolveInputLimit(kind, options,
+            long maxInputBytes = ResolveInputLimit(kind, options,
                 PowerPointDocumentLoadRouting.HasLegacyBinaryExtension(sourceName));
             OfficeStreamReader.EnsureWithinLimit(source.Length, maxInputBytes);
             return maxInputBytes;
@@ -123,15 +153,15 @@ namespace OfficeIMO.PowerPoint {
                 useAsync: false);
             temporary.Write(prefix, 0, prefix.Length);
             CopyTo(source, temporary, cancellationToken,
-                ResolveCompoundTemporaryLimit(options), prefix.Length,
+                ResolvePackageInputLimit(options), prefix.Length,
                 options.PackageSecurity);
             temporary.Position = 0;
             OfficeCompoundDocumentDetector.DocumentKind kind =
                 PowerPointDocumentLoadRouting.DetectCompound(temporary,
-                    ResolveCompoundDetectionLimit(options),
+                    ResolvePackageInputLimit(options),
                     CompoundDetectionDirectoryLimit,
                     cancellationToken, out _);
-            long? maxInputBytes = ResolveInputLimit(kind, options);
+            long maxInputBytes = ResolveInputLimit(kind, options);
             return OfficeStreamReader.ReadAllBytes(temporary,
                 cancellationToken, maxInputBytes);
         }
@@ -147,7 +177,7 @@ namespace OfficeIMO.PowerPoint {
             await temporary.WriteAsync(prefix, 0, prefix.Length,
                 cancellationToken).ConfigureAwait(false);
             await CopyToAsync(source, temporary, cancellationToken,
-                    ResolveCompoundTemporaryLimit(options), prefix.Length,
+                    ResolvePackageInputLimit(options), prefix.Length,
                     options.PackageSecurity)
                 .ConfigureAwait(false);
             await temporary.FlushAsync(cancellationToken)
@@ -155,19 +185,19 @@ namespace OfficeIMO.PowerPoint {
             temporary.Position = 0;
             OfficeCompoundDocumentDetector.DocumentKind kind =
                 PowerPointDocumentLoadRouting.DetectCompound(temporary,
-                    ResolveCompoundDetectionLimit(options),
+                    ResolvePackageInputLimit(options),
                     CompoundDetectionDirectoryLimit,
                     cancellationToken, out _);
-            long? maxInputBytes = ResolveInputLimit(kind, options);
+            long maxInputBytes = ResolveInputLimit(kind, options);
             return await OfficeStreamReader.ReadAllBytesAsync(temporary,
                 cancellationToken, maxInputBytes).ConfigureAwait(false);
         }
 
-        private static long? ResolveInputLimit(
+        private static long ResolveInputLimit(
             OfficeCompoundDocumentDetector.DocumentKind kind,
             PowerPointLoadOptions options,
             bool expectedLegacyBinary = false) {
-            long? packageLimit = ResolvePackageInputLimit(options);
+            long packageLimit = ResolvePackageInputLimit(options);
             if (kind == OfficeCompoundDocumentDetector.DocumentKind
                     .EncryptedOpenXmlPackage
                 || (kind == OfficeCompoundDocumentDetector.DocumentKind
@@ -175,23 +205,8 @@ namespace OfficeIMO.PowerPoint {
                 return packageLimit;
             }
             long legacyLimit = ResolveLegacyInputLimit(options);
-            return packageLimit.HasValue
-                ? Math.Min(packageLimit.Value, legacyLimit)
-                : legacyLimit;
+            return Math.Min(packageLimit, legacyLimit);
         }
-
-        private static long ResolveCompoundTemporaryLimit(
-            PowerPointLoadOptions options) {
-            long? packageLimit = ResolvePackageInputLimit(options);
-            if (packageLimit.HasValue) return packageLimit.Value;
-            return Math.Max(DefaultMaxCompoundTemporaryBytes,
-                ResolveLegacyInputLimit(options));
-        }
-
-        private static long ResolveCompoundDetectionLimit(
-            PowerPointLoadOptions options) =>
-            ResolvePackageInputLimit(options)
-            ?? ResolveCompoundTemporaryLimit(options);
 
         private static void ValidateSeekablePackageSize(Stream source,
             PowerPointLoadOptions options) {
@@ -231,10 +246,10 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        internal static long? ResolvePackageInputLimit(
+        internal static long ResolvePackageInputLimit(
             PowerPointLoadOptions options) {
-            long? configured = options.MaxInputBytes;
-            if (configured.HasValue && configured.Value < 1) {
+            long configured = options.MaxInputBytes;
+            if (configured < 1) {
                 throw new ArgumentOutOfRangeException(
                     nameof(options.MaxInputBytes));
             }
@@ -244,9 +259,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentOutOfRangeException(
                     nameof(OfficePackageSecurityOptions.MaxPackageBytes));
             }
-            return configured.HasValue
-                ? Math.Min(configured.Value, packageLimit)
-                : packageLimit;
+            return Math.Min(configured, packageLimit);
         }
 
         private static int ResolveLegacyInputLimit(

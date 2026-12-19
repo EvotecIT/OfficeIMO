@@ -90,7 +90,7 @@ internal static partial class OfficeVbaSignatureService {
                 profileParts[profile] = OfficeVbaSignatureEncoding.CreateDigSigInfoSerialized(
                     cms, signingCertificate.RawData);
             }
-        } catch (Exception exception) when (exception is CryptographicException or InvalidOperationException
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or CryptographicException or InvalidOperationException
             or NotSupportedException or ArgumentException or OverflowException || IsTimestampTransportFailure(exception)) {
             findings.Add(Finding("VbaCmsCreationFailed", OfficePackageSignatureValidationState.Failed,
                 "The security provider could not create all VBA CMS profiles. " + exception.Message));

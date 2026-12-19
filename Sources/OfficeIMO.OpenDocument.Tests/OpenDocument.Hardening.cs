@@ -73,7 +73,7 @@ public sealed class OpenDocumentHardeningTests {
         });
         var limits = new OfficeProvenanceOptions { MaxExpandedContainerBytes = 1024 * 1024 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OdfDocument.FindSignatureEntries(package, limits));
         Assert.Contains("signature classification", exception.Message, StringComparison.Ordinal);
     }

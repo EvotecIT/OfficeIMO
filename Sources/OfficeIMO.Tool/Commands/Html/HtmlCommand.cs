@@ -274,9 +274,12 @@ claim conformance without passing external validator evidence.
         try {
             return await HtmlSiteBundle.LoadAsync(source, arguments.BundleOptions,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-        } catch (InvalidDataException exception) {
-            // Translate malformed input at the reader boundary, without classifying
-            // an output or renderer integrity failure as unsupported input.
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException {
+            LimitName: nameof(HtmlSiteBundleOptions.MaxArchiveBytes) or nameof(HtmlSiteBundleOptions.MaxEntryCount)
+                or nameof(HtmlSiteBundleOptions.MaxEntryBytes) or nameof(HtmlSiteBundleOptions.MaxTotalDecodedBytes)
+                or nameof(HtmlSiteBundleOptions.MaxCompressionRatio) }) {
+            // Translate a malformed or oversized archive at the reader boundary, without classifying
+            // an HTML limit, output or renderer integrity failure as unsupported input.
             throw new IOException("Invalid ZIP site bundle: " + exception.Message, exception);
         }
     }
@@ -422,7 +425,7 @@ claim conformance without passing external validator evidence.
         string fullPath = Path.GetFullPath(path);
         var info = new FileInfo(fullPath);
         if (!info.Exists) throw new FileNotFoundException("Input file '" + fullPath + "' does not exist.", fullPath);
-        if (info.Length > maxBytes) throw new IOException("Input exceeds the configured byte limit.");
+        if (info.Length > maxBytes) throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "Input exceeds the configured byte limit.");
         using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
         return await ReadBoundedAsync(stream, maxBytes, cancellationToken).ConfigureAwait(false);
     }
@@ -441,7 +444,7 @@ claim conformance without passing external validator evidence.
         while (true) {
             int read = await stream.ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken).ConfigureAwait(false);
             if (read == 0) return buffer.ToArray();
-            if (buffer.Length > maxBytes - read) throw new IOException("Input exceeds the configured byte limit.");
+            if (buffer.Length > maxBytes - read) throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "Input exceeds the configured byte limit.");
             await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
     }

@@ -11,7 +11,7 @@ internal static partial class OfficeBatchExecutor {
         long count = 0;
         foreach (string input in SelectInputs(settings, token)) {
             token.ThrowIfCancellationRequested();
-            if (++count > settings.MaxFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
+            if (++count > settings.MaxFiles) throw new OfficeLimitExceededException("batch", "MaxFiles", settings.MaxFiles, message: "Conversion selection exceeds its file limit.");
             if (SelectRoute(settings, input, routes) is { } route) selected.Add(route.Id);
         }
         return OfficeConverter.Routes.Where(route => selected.Contains(route.Id)).ToArray();
@@ -85,7 +85,7 @@ internal static partial class OfficeBatchExecutor {
             OfficeBatchOptions settings = Snapshot(request, routes);
             if (settings.CheckpointDirectory != null) notes.Add("Checkpoint receipts and output hashes are verified during execution; this plan does not reserve or resume artifacts.");
             foreach (SelectedInput selection in SelectOutputs(settings, routes, token)) {
-                if (++result.Discovered > settings.MaxFiles) throw new InvalidDataException("Conversion selection exceeds its file limit.");
+                if (++result.Discovered > settings.MaxFiles) throw new OfficeLimitExceededException("batch", "MaxFiles", settings.MaxFiles, message: "Conversion selection exceeds its file limit.");
                 string input = selection.Input;
                 OfficeConversionExecutionRoute? route = selection.Route;
                 string? output = null;
@@ -136,7 +136,7 @@ internal static partial class OfficeBatchExecutor {
         OfficeConversionExecutionRoute route, string input) {
         bool directoryPackage = Directory.Exists(input) && runner.SupportsDirectoryPackageInput(route.Id);
         if (!directoryPackage && !File.Exists(input)) throw new FileNotFoundException("Input file was not found or the configured route does not admit directory packages.");
-        if (!directoryPackage && new FileInfo(input).Length > settings.MaxInputBytes) throw new InvalidDataException("The input exceeds the configured byte limit.");
+        if (!directoryPackage && new FileInfo(input).Length > settings.MaxInputBytes) throw new OfficeLimitExceededException("batch", "MaxInputBytes", settings.MaxInputBytes, message: "The input exceeds the configured byte limit.");
         if (!route.SupportedOutputProfiles.Contains(settings.OutputProfile))
             throw new ArgumentException("The selected output profile is not supported by this conversion route.");
         _ = settings.ConversionOptions.ForRoute(route);

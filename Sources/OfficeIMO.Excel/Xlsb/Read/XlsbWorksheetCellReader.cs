@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     cell = new XlsbCell(row, column, XlsbCellValueKind.Number, cursor.ReadDouble(), styleIndex);
                     break;
                 case BrtCellSt:
-                    cell = new XlsbCell(row, column, XlsbCellValueKind.Text, cursor.ReadWideString(options.MaxStringCharacters), styleIndex);
+                    cell = new XlsbCell(row, column, XlsbCellValueKind.Text, cursor.ReadWideString(options), styleIndex);
                     break;
                 case BrtCellIsst:
                     uint sharedStringIndex = cursor.ReadUInt32();
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     break;
                 case BrtCellRString:
                     byte flags = cursor.ReadByte();
-                    string richText = cursor.ReadWideString(options.MaxStringCharacters);
+                    string richText = cursor.ReadWideString(options);
                     bool readRuns = XlsbTextRun.TryReadRuns(cursor, flags, richText.Length, out XlsbTextRun[]? cellRuns);
                     if (!readRuns) PreserveRecord(options, workbook, partName, record);
                     cell = new XlsbCell(row, column, XlsbCellValueKind.Text, richText, styleIndex) { TextRuns = cellRuns };
@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     cell = ReadFormula(record, cursor, row, column, styleIndex, XlsbCellValueKind.Error, BiffErrorValue.ToText(cursor.ReadByte()), options, workbook, partName, sheetIndex);
                     break;
                 case BrtFmlaString:
-                    cell = ReadFormula(record, cursor, row, column, styleIndex, XlsbCellValueKind.Text, cursor.ReadWideString(options.MaxStringCharacters), options, workbook, partName, sheetIndex);
+                    cell = ReadFormula(record, cursor, row, column, styleIndex, XlsbCellValueKind.Text, cursor.ReadWideString(options), options, workbook, partName, sheetIndex);
                     break;
                 default:
                     throw new InvalidOperationException($"Unsupported XLSB cell record type {record.Type}.");

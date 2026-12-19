@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel {
                 }
             };
 
-            void ThrowSnapshotLimit() => throw new InvalidOperationException(
+            void ThrowSnapshotLimit() => throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxSnapshotCharacters", maximumCharacters, message:
                 $"Transactional snapshot exceeds MaxSnapshotCharacters ({maximumCharacters}).");
         }
 

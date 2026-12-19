@@ -15,7 +15,7 @@ public sealed partial class EmailStoreSession {
             ? int.MaxValue
             : query.MaxItemsScanned + 1;
         var enumeration = new EmailStoreEnumerationOptions {
-            FolderId = query.FolderId?.Value,
+            FolderId = query.FolderId,
             IncludeDescendants = query.IncludeDescendants,
             IncludeAssociatedItems = query.IncludeAssociatedItems,
             IncludeOrphanedItems = query.IncludeOrphanedItems,

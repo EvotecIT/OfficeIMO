@@ -23,13 +23,13 @@ namespace OfficeIMO.Tests {
         public void Test_CreatingWordDocumentWithTabStops() {
             string filePath = Path.Combine(_directoryWithFiles, "CreateDocumentWithTabStops.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Assert.True(document.Settings.DefaultTabStop == 720);
+                Assert.True(document.Settings.DefaultTabStop == OfficeIMO.OfficeLength.Points(720 / 20D));
                 Assert.True(document.Settings.CharacterSpacingControl == WordCharacterSpacing.DoNotCompress);
 
-                document.Settings.DefaultTabStop = 2880;
+                document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(2880 / 20D);
                 document.Settings.CharacterSpacingControl = WordCharacterSpacing.CompressPunctuation;
 
-                Assert.True(document.Settings.DefaultTabStop == 2880);
+                Assert.True(document.Settings.DefaultTabStop == OfficeIMO.OfficeLength.Points(2880 / 20D));
                 Assert.True(document.Settings.CharacterSpacingControl == WordCharacterSpacing.CompressPunctuation);
 
                 var paragraph = document.AddParagraph("\tFirst Line");
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreateDocumentWithTabStops.docx"))) {
-                Assert.True(document.Settings.DefaultTabStop == 2880);
+                Assert.True(document.Settings.DefaultTabStop == OfficeIMO.OfficeLength.Points(2880 / 20D));
                 Assert.True(document.Settings.CharacterSpacingControl == WordCharacterSpacing.CompressPunctuation);
 
                 Assert.True(document.Paragraphs.Count == 5);

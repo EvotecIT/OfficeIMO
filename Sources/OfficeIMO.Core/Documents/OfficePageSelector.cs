@@ -103,7 +103,20 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
 
     /// <summary>Resolves the ordered selection, rejecting it before retaining more than the supplied page budget.</summary>
     /// <exception cref="ArgumentException">The selector names parts, and pages of this document have no names.</exception>
-    public IReadOnlyList<int> Resolve(int pageCount, int maxPages) {
+    /// <exception cref="OfficeLimitExceededException">The selection holds more than <paramref name="maxPages"/> pages.</exception>
+    public IReadOnlyList<int> Resolve(int pageCount, int maxPages) =>
+        Resolve(pageCount, maxPages, OfficeLimitOwners.Office, nameof(maxPages));
+
+    /// <summary>Resolves the pages of an image export, reporting <c>MaxOutputs</c> when the selection is larger.</summary>
+    internal IReadOnlyList<int> ResolveOutputs(int pageCount, int maxOutputs) =>
+        Resolve(pageCount, maxOutputs, OfficeLimitOwners.ImageExportBatch, nameof(OfficeImageExportOptions.MaxOutputs));
+
+    /// <summary>Resolves the named parts of an image export, reporting <c>MaxOutputs</c> when the selection is larger.</summary>
+    internal IReadOnlyList<int> ResolveOutputs(IReadOnlyList<string> partNames, int maxOutputs) =>
+        Resolve(partNames, maxOutputs, OfficeLimitOwners.ImageExportBatch, nameof(OfficeImageExportOptions.MaxOutputs));
+
+    /// <summary>Resolves the selection against a limit the caller set under another name.</summary>
+    internal IReadOnlyList<int> Resolve(int pageCount, int maxPages, string owner, string limitName) {
         if (pageCount < 1) {
             throw new ArgumentOutOfRangeException(nameof(pageCount), "Document page count must be 1 or greater.");
         }
@@ -113,7 +126,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
                 throw new ArgumentException("The selector names a part ('" + term.Name + "'), but this document's parts are numbered, not named.");
             }
         }
-        return ResolveTerms(_terms, pageCount, maxPages);
+        return ResolveTerms(_terms, pageCount, maxPages, owner, limitName);
     }
 
     /// <summary>
@@ -121,7 +134,11 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     /// <paramref name="partNames"/>. Names and position terms can be mixed.
     /// </summary>
     /// <exception cref="ArgumentException">A named part does not exist.</exception>
-    public IReadOnlyList<int> Resolve(IReadOnlyList<string> partNames, int maxParts) {
+    /// <exception cref="OfficeLimitExceededException">The selection holds more than <paramref name="maxParts"/> parts.</exception>
+    public IReadOnlyList<int> Resolve(IReadOnlyList<string> partNames, int maxParts) =>
+        Resolve(partNames, maxParts, OfficeLimitOwners.Office, nameof(maxParts));
+
+    private IReadOnlyList<int> Resolve(IReadOnlyList<string> partNames, int maxParts, string owner, string limitName) {
         ArgumentNullException.ThrowIfNull(partNames);
         if (partNames.Count < 1) throw new ArgumentOutOfRangeException(nameof(partNames), "The document has no parts to select.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxParts);
@@ -142,11 +159,10 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
             if (position < 0) throw new ArgumentException("No part named '" + term.Name + "' exists.", nameof(partNames));
             terms[i] = SelectorTerm.Page(PageEndpoint.Absolute(position), term.Exclude);
         }
-        return ResolveTerms(terms, partNames.Count, maxParts);
+        return ResolveTerms(terms, partNames.Count, maxParts, owner, limitName);
     }
 
-    private static IReadOnlyList<int> ResolveTerms(SelectorTerm[] selectorTerms, int pageCount, int maximumPages) {
-
+    private static IReadOnlyList<int> ResolveTerms(SelectorTerm[] selectorTerms, int pageCount, int maximumPages, string owner, string limitName) {
         var excludedRanges = new List<ExcludedRange>();
         bool excludeOdd = false;
         bool excludeEven = false;
@@ -172,7 +188,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
         var excluded = new ResolvedExclusions(excludedRanges, excludeOdd, excludeEven);
         var pages = new List<int>();
         if (!hasIncludes) {
-            AppendResolvedPages(new ResolvedTerm(1, pageCount, 1), excluded, pages, maximumPages);
+            AppendResolvedPages(new ResolvedTerm(1, pageCount, 1), excluded, pages, maximumPages, owner, limitName);
         } else {
             for (int i = 0; i < selectorTerms.Length; i++) {
                 SelectorTerm term = selectorTerms[i];
@@ -180,7 +196,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
                     continue;
                 }
 
-                AppendResolvedPages(term.Resolve(pageCount), excluded, pages, maximumPages);
+                AppendResolvedPages(term.Resolve(pageCount), excluded, pages, maximumPages, owner, limitName);
             }
         }
 
@@ -207,7 +223,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
         ranges.RemoveRange(retained, ranges.Count - retained);
     }
 
-    private static void AppendResolvedPages(ResolvedTerm term, ResolvedExclusions excluded, List<int> pages, int maximumPages) {
+    private static void AppendResolvedPages(ResolvedTerm term, ResolvedExclusions excluded, List<int> pages, int maximumPages, string owner, string limitName) {
         if (excluded.ExcludeOdd && excluded.ExcludeEven) return;
 
         // A long cursor lets a terminal page or exclusion end at int.MaxValue without wrapping.
@@ -228,7 +244,9 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
                 continue;
             }
 
-            if (pages.Count >= maximumPages) throw new InvalidOperationException("Page selection exceeds the configured page limit.");
+            if (pages.Count >= maximumPages) {
+                throw new OfficeLimitExceededException(owner, limitName, maximumPages, message: "Page selection exceeds the limit of " + maximumPages + " pages.");
+            }
             pages.Add((int)page);
             page += step;
         }

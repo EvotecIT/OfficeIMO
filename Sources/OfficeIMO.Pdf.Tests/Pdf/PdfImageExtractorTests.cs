@@ -114,7 +114,7 @@ public partial class PdfImageExtractorTests {
         };
         var stream = new PdfStream(dictionary, new byte[] { 255, 0, 0 });
 
-        Assert.Throws<InvalidDataException>(() => ResourceResolver.BuildExtractedImage(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ResourceResolver.BuildExtractedImage(
             1, "Im1", 5, 0, stream, objects, maxImageReferenceSteps: 1));
         PdfExtractedImage image = ResourceResolver.BuildExtractedImage(
             1, "Im1", 5, 0, stream, objects, maxImageReferenceSteps: 2);
@@ -522,7 +522,7 @@ public partial class PdfImageExtractorTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampImage(source, CreateMinimalRgbPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 2 },
+            TargetPages = OfficePageSelector.From(2),
             Width = global::OfficeIMO.OfficeLength.Points(24),
             Height = global::OfficeIMO.OfficeLength.Points(24)
         });
@@ -538,7 +538,7 @@ public partial class PdfImageExtractorTests {
     [Fact]
     public void ExtractImagesByPageRanges_ReturnsSelectedPagesInRangeOrder() {
         byte[] stamped = PdfStamper.StampImage(BuildThreePagePdf(), CreateMinimalRgbPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1, 3 },
+            TargetPages = OfficePageSelector.From(1, 3),
             Width = global::OfficeIMO.OfficeLength.Points(24),
             Height = global::OfficeIMO.OfficeLength.Points(24)
         });
@@ -654,7 +654,7 @@ public partial class PdfImageExtractorTests {
         try {
             Directory.CreateDirectory(directory);
             byte[] stamped = PdfStamper.StampImage(BuildThreePagePdf(), CreateMinimalRgbPng(), new PdfImageStampOptions {
-                PageNumbers = new[] { 1, 3 },
+                TargetPages = OfficePageSelector.From(1, 3),
                 Width = global::OfficeIMO.OfficeLength.Points(24),
                 Height = global::OfficeIMO.OfficeLength.Points(24)
             });
@@ -706,7 +706,7 @@ public partial class PdfImageExtractorTests {
         try {
             Directory.CreateDirectory(directory);
             byte[] stamped = PdfStamper.StampImage(BuildThreePagePdf(), CreateMinimalRgbPng(), new PdfImageStampOptions {
-                PageNumbers = new[] { 1, 3 },
+                TargetPages = OfficePageSelector.From(1, 3),
                 Width = global::OfficeIMO.OfficeLength.Points(24),
                 Height = global::OfficeIMO.OfficeLength.Points(24)
             });

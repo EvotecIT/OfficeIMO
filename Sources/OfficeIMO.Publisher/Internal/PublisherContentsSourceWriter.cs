@@ -31,7 +31,7 @@ internal static class PublisherContentsSourceWriter {
             PublisherBlock[] lists = shape.Fields.Where(field => field.Id == 0x47).ToArray();
             if (counts.Length > 1 || counts.Any(field => field.Type != 0x20 || field.Value != shape.WrapObjects.Count)
                 || lists.Length > 1 || lists.Any(field => field.Type != 0xA0)) return null;
-            if (pair.Value.Count > context.Options.Limits.MaxItems) throw new InvalidDataException("Publisher text-wrap item limit exceeded.");
+            if (pair.Value.Count > context.Options.Limits.MaxItems) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", context.Options.Limits.MaxItems, message: "Publisher text-wrap item limit exceeded.");
             var seen = new HashSet<uint>(); var references = new byte[pair.Value.Count][];
             for (int index = 0; index < references.Length; index++) {
                 context.Record(); uint id = pair.Value[index];

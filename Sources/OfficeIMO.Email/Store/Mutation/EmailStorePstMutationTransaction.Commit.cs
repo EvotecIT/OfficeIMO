@@ -54,11 +54,11 @@ public sealed partial class EmailStorePstMutationTransaction {
                     }
                     EmailDocument document = item.Document ??
                         _source.ReadItem(item.Source!, readOptions, cancellationToken).Document;
-                    string destinationItem = writer.AddItem(destinationFolder, document,
+                    EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), document,
                         item.IsAssociated, cancellationToken);
-                    itemMap.Add(item.Id, destinationItem);
+                    itemMap.Add(item.Id, destinationItem.Value);
                     verificationMappings.Add(new VerificationMapping(item,
-                        destinationFolder, destinationItem));
+                        destinationFolder, destinationItem.Value));
                     if (item.Source?.IsOrphaned == true) {
                         _diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
@@ -144,8 +144,8 @@ public sealed partial class EmailStorePstMutationTransaction {
         var report = new EmailStorePstMutationReport(_sourcePath, committedBackupPath, plan,
             writeReport, verification, createdFolders, renamedFolders, movedFolders,
             deletedFolders, addedItems, copiedItems, replacedItems, patchedItems, movedItems, deletedItems,
-            new ReadOnlyDictionary<string, string>(folderMap),
-            new ReadOnlyDictionary<string, string>(itemMap),
+            ToFolderIdMap(folderMap),
+            ToItemIdMap(itemMap),
             operationResults,
             _diagnostics.AsReadOnly());
         _transactionLock?.Dispose();
@@ -189,7 +189,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             cancellationToken.ThrowIfCancellationRequested();
             if (folder.IsMappedSystemFolder) {
                 folderMap[folder.Id] = writer.SpamSearchFolderId;
-                folderParentMap[folder.Id] = writer.MessageStoreRootFolderId;
+                folderParentMap[folder.Id] = writer.MessageStoreRootFolderId.Value;
                 writer.ConfigureFolderMetadata(writer.SpamSearchFolderId,
                     folder.Name, folder.ContainerClass);
                 continue;
@@ -199,27 +199,27 @@ public sealed partial class EmailStorePstMutationTransaction {
             }
             switch (folder.SpecialFolderKind) {
                 case EmailStoreSpecialFolderKind.Root:
-                    folderMap[folder.Id] = writer.MessageStoreRootFolderId;
+                    folderMap[folder.Id] = writer.MessageStoreRootFolderId.Value;
                     folderParentMap[folder.Id] = null;
-                    writer.ConfigureFolderMetadata(writer.MessageStoreRootFolderId,
+                    writer.ConfigureFolderMetadata(writer.MessageStoreRootFolderId.Value,
                         folder.Name, folder.ContainerClass);
                     break;
                 case EmailStoreSpecialFolderKind.IpmSubtree:
-                    folderMap[folder.Id] = writer.RootFolderId;
-                    folderParentMap[folder.Id] = writer.MessageStoreRootFolderId;
-                    writer.ConfigureFolderMetadata(writer.RootFolderId,
+                    folderMap[folder.Id] = writer.RootFolderId.Value;
+                    folderParentMap[folder.Id] = writer.MessageStoreRootFolderId.Value;
+                    writer.ConfigureFolderMetadata(writer.RootFolderId.Value,
                         folder.Name, folder.ContainerClass);
                     break;
                 case EmailStoreSpecialFolderKind.DeletedItems:
                     folderMap[folder.Id] = writer.DeletedItemsFolderId;
-                    folderParentMap[folder.Id] = writer.RootFolderId;
+                    folderParentMap[folder.Id] = writer.RootFolderId.Value;
                     writer.ConfigureFolderMetadata(writer.DeletedItemsFolderId,
                         folder.Name, folder.ContainerClass);
                     break;
                 case EmailStoreSpecialFolderKind.SearchRoot:
-                    folderMap[folder.Id] = writer.SearchRootFolderId;
-                    folderParentMap[folder.Id] = writer.MessageStoreRootFolderId;
-                    writer.ConfigureFolderMetadata(writer.SearchRootFolderId,
+                    folderMap[folder.Id] = writer.SearchRootFolderId.Value;
+                    folderParentMap[folder.Id] = writer.MessageStoreRootFolderId.Value;
+                    writer.ConfigureFolderMetadata(writer.SearchRootFolderId.Value,
                         folder.Name, folder.ContainerClass);
                     break;
             }
@@ -348,7 +348,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     private void MapRecoveredFolder(EmailStorePstWriter writer, FolderState folder,
         IDictionary<string, string> folderMap,
         IDictionary<string, string?> folderParentMap) {
-        MapOrdinaryFolder(writer, folder, writer.RootFolderId, folderMap, folderParentMap);
+        MapOrdinaryFolder(writer, folder, writer.RootFolderId.Value, folderMap, folderParentMap);
         _diagnostics.Add(new EmailStoreDiagnostic(
             "EMAIL_STORE_PST_MUTATE_FOLDER_PARENT_RECOVERED",
             "A non-root folder with a missing, self-referencing, or cyclic parent was attached to the destination root.",
@@ -372,8 +372,8 @@ public sealed partial class EmailStorePstMutationTransaction {
                 OfficeDiagnosticSeverity.Warning, folder.Id));
         }
         folderMap[folder.Id] = role == EmailStoreSpecialFolderKind.Unknown
-            ? writer.AddFolder(folder.Name, parent, folder.ContainerClass)
-            : writer.AddFolder(folder.Name, role, parent, folder.ContainerClass);
+            ? writer.AddFolder(folder.Name, new EmailStoreFolderId(parent), folder.ContainerClass).Value
+            : writer.AddFolder(folder.Name, role, new EmailStoreFolderId(parent), folder.ContainerClass).Value;
         folderParentMap[folder.Id] = parent;
         if (folder.IsSearchFolder) {
             _diagnostics.Add(new EmailStoreDiagnostic(
@@ -415,17 +415,17 @@ public sealed partial class EmailStorePstMutationTransaction {
         using (EmailStoreSession destination = EmailStoreSession.Open(
             stagingPath, readerOptions, cancellationToken)) {
             var destinationFolders = destination.Folders.ToDictionary(
-                folder => folder.Id, StringComparer.Ordinal);
+                folder => folder.Id.Value, StringComparer.Ordinal);
             var expectedDestinationFolderIds = new HashSet<string>(
                 folderMap.Values, StringComparer.Ordinal);
             foreach (EmailStoreFolderInfo unexpected in destinationFolders.Values.Where(folder =>
-                         !expectedDestinationFolderIds.Contains(folder.Id))) {
+                         !expectedDestinationFolderIds.Contains(folder.Id.Value))) {
                 cancellationToken.ThrowIfCancellationRequested();
                 unexpectedFolders++;
                 AddIssue(issues, ref issuesTruncated,
                     new EmailStorePstMutationVerificationIssue(
                         EmailStorePstMutationVerificationEntity.Folder,
-                        string.Empty, unexpected.Id,
+                        string.Empty, unexpected.Id.Value,
                         "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_UNEXPECTED",
                         Array.Empty<EmailSemanticDifference>()));
             }
@@ -445,7 +445,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                 string? expectedParent = folderParentMap[folder.Id];
                 bool metadataMatches =
                     string.Equals(actual.Name, folder.Name, StringComparison.Ordinal) &&
-                    string.Equals(actual.ParentId, expectedParent, StringComparison.Ordinal) &&
+                    string.Equals(actual.ParentId?.Value, expectedParent, StringComparison.Ordinal) &&
                     string.Equals(actual.ContainerClass, folder.ContainerClass,
                         StringComparison.OrdinalIgnoreCase);
                 bool verifySpecialRole =

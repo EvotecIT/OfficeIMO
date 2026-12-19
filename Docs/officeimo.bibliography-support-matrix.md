@@ -83,6 +83,8 @@ Native codecs retain references without resolving them automatically. The resolv
 | Parser diagnostics | 10,000 |
 | BibTeX/JSON/XML nesting | 128 |
 
+A load that exceeds one of these limits throws `OfficeLimitExceededException`, which names the option and the character offset. It returns no partial document.
+
 Stream decoding enforces the decoded-character limit incrementally before a full source string is materialized and uses exception fallbacks so malformed byte sequences are rejected even when a caller supplies a replacement-fallback encoding. Automatic detection recognizes leading Bib and CSL line comments terminated by LF, CRLF, or CR. BOM-less UTF-16 and UTF-32 EndNote XML is detected from leading XML markup with or without a declaration and after XML whitespace. EndNote line offsets use exact zero-based UTF-16 positions resolved by a constant-memory, cancellation-aware scan rather than a per-line index. Parsing, automatic content detection, baseline and preserve-mode fingerprinting, conversion inspection, and writing observe cancellation, including EndNote post-DOM projection, per-record contributor, identifier, keyword, note, native-field, and native-entry collections, final output encoding or preserved-byte cloning, and bounded synchronous or asynchronous stream writes. Save operations check cancellation before mutating a destination. The library does not execute BibTeX/TeX, fetch URLs, load XML external entities, invoke native citation tools, or inspect local files named by citation data.
 
 ## Fixture provenance

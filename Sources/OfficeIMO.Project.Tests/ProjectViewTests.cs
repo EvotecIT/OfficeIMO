@@ -141,7 +141,7 @@ public sealed class ProjectViewTests {
         Assert.True(pages.Count > 1); Assert.Equal(20, pages.Sum(p => p.RowCount));
         Assert.All(pages, p => Assert.Contains("<svg", OfficeDrawingSvgExporter.ToSvg(p.Drawing)));
         var limited = project.CreateView(new ProjectViewOptions { Kind = kind, PageHeight = OfficeLength.Points(300), MaxPages = 1 }, schedule);
-        Assert.Throws<InvalidOperationException>(() => limited.Render());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.Render());
     }
 
     private static ProjectDocument Create() {

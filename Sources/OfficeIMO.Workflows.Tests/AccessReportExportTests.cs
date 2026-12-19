@@ -258,11 +258,11 @@ public sealed class AccessReportExportTests {
     [Fact]
     public void PageLimitAndCancellationStopCompositionWithoutReturningAPartialDocument() {
         var html = new AccessHtmlExportOptions { MaxPages = 1 };
-        Assert.Throws<InvalidOperationException>(() => Pages(AccessFileFormat.Mdb).ToHtml(html));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Pages(AccessFileFormat.Mdb).ToHtml(html));
         Assert.Throws<ArgumentException>(() => Array.Empty<AccessReportPage>().ToHtml());
         Assert.Throws<OperationCanceledException>(() => Pages(AccessFileFormat.Mdb).ToHtml(cancellationToken: new CancellationToken(true)));
         var pdf = new AccessPdfExportOptions { Font = Font(), MaxPages = 1 };
-        Assert.Throws<InvalidOperationException>(() => Pages(AccessFileFormat.Mdb).ToPdf(pdf));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Pages(AccessFileFormat.Mdb).ToPdf(pdf));
         pdf.MaxPages = null;
         Assert.Throws<ArgumentException>(() => Array.Empty<AccessReportPage>().ToPdf(pdf));
         using var cancellation = new CancellationTokenSource();

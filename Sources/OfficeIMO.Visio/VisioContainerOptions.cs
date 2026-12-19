@@ -53,7 +53,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Fill color used for the generated container background.
         /// </summary>
-        public Color FillColor { get; set; } = Color.FromRgb(218, 242, 252);
+        public Color FillColor { get => _fillColor; set => _fillColor = value.Resolve(OfficeTheme.Default); }
+        private Color _fillColor = Color.FromRgb(218, 242, 252);
 
         /// <summary>
         /// Border color used for the generated container background.
@@ -65,7 +66,8 @@ namespace OfficeIMO.Visio {
         /// </summary>
         public OfficeLength StrokeWidth { get => OfficeLength.Inches(LineWeight); set => LineWeight = VisioStroke.ToWidthInches(value, nameof(StrokeWidth)); }
 
-        internal Color LineColor { get; set; } = Color.FromRgb(91, 155, 213);
+        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        private Color _lineColor = Color.FromRgb(91, 155, 213);
 
         internal double LineWeight { get; set; } = 0.014D;
 

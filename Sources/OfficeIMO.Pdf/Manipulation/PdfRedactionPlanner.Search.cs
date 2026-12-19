@@ -38,11 +38,10 @@ internal static partial class PdfRedactionPlanner {
         // Redaction searches every painted glyph, including headers and footers omitted by reading defaults.
         readOptions = PdfLoadOptions.WithArtifactText(readOptions);
         PdfReadDocument readDocument = PdfReadDocument.Open(pdf, readOptions, search.CancellationToken);
-        if (search.PageNumbers.Any(page => page < 1 || page > readDocument.Pages.Count)) throw new ArgumentOutOfRangeException(nameof(search), "Search pages must identify existing one-based pages.");
+        search = search.BindPages(readDocument.Pages.Count);
         if (search.TextSelection == PdfRedactionTextSelection.MatchedGlyphs)
             return SearchMatchedGlyphs(pdf, readDocument, search, expressions, layoutOptions, readOptions);
         PdfDocumentReadResult logical = PdfDocumentReadResult.From(readDocument, layoutOptions, search.CancellationToken);
-        if (search.PageNumbers.Any(page => page < 1 || page > logical.Pages.Count)) throw new ArgumentOutOfRangeException(nameof(search), "Search pages must identify existing one-based pages.");
         search.CancellationToken.ThrowIfCancellationRequested();
         StringComparison comparison = search.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var areas = new List<PdfRedactionArea>(); var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -55,19 +54,19 @@ internal static partial class PdfRedactionPlanner {
                 if (search.EntitySearch?.Resolve(block.Label).Count > 0) existing.AddLabel(block.Label);
             } else {
                 blockKeys.Add(key, block);
-                if (blocks.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                if (blocks.Count >= search.MaxCandidates) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", search.MaxCandidates, message: "Redaction search exceeded the configured candidate limit.");
                 blocks.Add(block);
             }
         }
         var workBudget = new PdfRedactionSearchWorkBudget("search planning");
         IReadOnlyList<PdfLogicalTextBlock> textBlocks = logical.TextBlocks;
         Dictionary<int, string> wrappedLiterals = MatchLiteralsAcrossBlocks(textBlocks, search.LiteralText, comparison, workBudget,
-            index => search.PageNumbers.Count == 0 || search.PageNumbers.Contains(textBlocks[index].PageNumber), search.CancellationToken,
+            index => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(textBlocks[index].PageNumber), search.CancellationToken,
             readOptions?.Limits.MaxTextSearchFlowComparisons ?? PdfReadLimits.DefaultMaxTextSearchFlowComparisons);
         for (int blockIndex = 0; blockIndex < textBlocks.Count; blockIndex++) {
             PdfLogicalTextBlock block = textBlocks[blockIndex];
             search.CancellationToken.ThrowIfCancellationRequested();
-            if (search.PageNumbers.Count > 0 && !search.PageNumbers.Contains(block.PageNumber)) continue;
+            if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(block.PageNumber)) continue;
             string? criterion = MatchText(block, search, expressions, comparison, workBudget) ??
                 (wrappedLiterals.TryGetValue(blockIndex, out string? wrappedCriterion) ? wrappedCriterion : null);
             if (criterion is null) continue;
@@ -76,12 +75,12 @@ internal static partial class PdfRedactionPlanner {
         }
         int[] tablePages = textBlocks.Where(static block => block.IsTableContent)
             .Select(static block => block.PageNumber)
-            .Where(page => search.PageNumbers.Count == 0 || search.PageNumbers.Contains(page))
+            .Where(page => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(page))
             .Distinct().ToArray();
         var embeddedBreakSpans = new Dictionary<int, PdfTextSpan[]>();
         if (search.LiteralText.Count > 0) {
             for (int pageNumber = 1; pageNumber <= readDocument.Pages.Count; pageNumber++) {
-                if (search.PageNumbers.Count > 0 && !search.PageNumbers.Contains(pageNumber)) continue;
+                if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(pageNumber)) continue;
                 PdfTextSpan[] withBreaks = readDocument.Pages[pageNumber - 1].GetTextSpans()
                     .Where(static span => span.EmbeddedLineBreakCounts?.Any(static count => count > 0) == true).ToArray();
                 if (withBreaks.Length > 0) embeddedBreakSpans[pageNumber] = withBreaks;
@@ -89,7 +88,7 @@ internal static partial class PdfRedactionPlanner {
         }
         int[] nativePages = tablePages.Concat(embeddedBreakSpans.Keys).Distinct().ToArray();
         if (nativePages.Length > 0 && search.LiteralText.Count > 0) {
-            var nativeOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageNumbers = nativePages };
+            var nativeOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(nativePages) };
             foreach (string literal in search.LiteralText) {
                 search.CancellationToken.ThrowIfCancellationRequested();
                 foreach ((PdfTextMatch hit, PdfTextSpan[][] hitLines) in PdfTextEditor.FindMatchedLines(pdf, literal, nativeOptions, readOptions, workBudget, search.CancellationToken)) {
@@ -122,18 +121,18 @@ internal static partial class PdfRedactionPlanner {
             }
         }
         PdfRedactionSearchCriteria? textCriteria = AddAnnotationOnlyAreas(readDocument, search,
-            PdfRedactionSearchCriteria.Create(search.LiteralText, expressions, search.MatchCase, search.PageNumbers.Count == 0, search.PageNumbers.ToArray(), search.EntitySearch), areas, keys);
+            PdfRedactionSearchCriteria.Create(search.LiteralText, expressions, search.MatchCase, search.SearchedPages.Count == 0, search.SearchedPages.ToArray(), search.EntitySearch), areas, keys);
         var requestedFields = new HashSet<string>(search.FormFieldNames, StringComparer.Ordinal);
         foreach (PdfLogicalFormWidget widget in logical.FormWidgets) {
             search.CancellationToken.ThrowIfCancellationRequested();
-            if (search.PageNumbers.Count > 0 && !search.PageNumbers.Contains(widget.PageNumber)) continue;
+            if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(widget.PageNumber)) continue;
             if (widget.FieldName is not null && requestedFields.Contains(widget.FieldName)) AddArea(areas, keys, new PdfRedactionArea(widget.PageNumber, widget.X1, widget.Y1, widget.Width, widget.Height, "field:" + widget.FieldName), search.MaxCandidates, search.ContentScope);
         }
         if (areas.Count > 0 && textCriteria is not null) {
             // Earlier areas were made before the affected fields were known.
             for (int index = 0; index < areas.Count; index++) areas[index] = areas[index].WithSearchCriteria(textCriteria);
         }
-        if (areas.Count == 0) return new PdfRedactionPlan(PdfInspector.Preflight(pdf, readOptions, search.CancellationToken), Array.Empty<PdfRedactionArea>(), Array.Empty<PdfRedactionMatch>(), NoMatchFindings(pdf, readDocument, search).Concat(selectionFindings).ToArray(), DescribeCriteria(search), PdfRedactionPlan.ComputeSourceSha256(pdf), PdfRedactionPlan.CapturePageIdentities(readDocument, Array.Empty<PdfRedactionArea>()), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout, searchPageNumbers: search.PageNumbers.ToArray(), entitySearch: search.EntitySearch);
+        if (areas.Count == 0) return new PdfRedactionPlan(PdfInspector.Preflight(pdf, readOptions, search.CancellationToken), Array.Empty<PdfRedactionArea>(), Array.Empty<PdfRedactionMatch>(), NoMatchFindings(pdf, readDocument, search).Concat(selectionFindings).ToArray(), DescribeCriteria(search), PdfRedactionPlan.ComputeSourceSha256(pdf), PdfRedactionPlan.CapturePageIdentities(readDocument, Array.Empty<PdfRedactionArea>()), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout, searchPageNumbers: search.SearchedPages.ToArray(), entitySearch: search.EntitySearch);
         PdfRedactionPlan planned = Plan(pdf, areas.Select(area => area.WithSearchCriteria(textCriteria)), layoutOptions, readOptions, search.CancellationToken);
         search.CancellationToken.ThrowIfCancellationRequested();
         return new PdfRedactionPlan(planned.Preflight, planned.Areas, planned.Matches, planned.Findings.Concat(selectionFindings).ToArray(), DescribeCriteria(search), planned.SourceSha256, planned.PageIdentities, planned.ReviewedTextObjectScopes, search.MatchCase, search.RegexOptions, search.RegexTimeout, alternateTextSections: planned.AlternateTextSections, alternateTextPlacements: planned.AlternateTextPlacements);
@@ -160,7 +159,7 @@ internal static partial class PdfRedactionPlanner {
         }
         for (int pageNumber = 1; pageNumber <= document.Pages.Count; pageNumber++) {
             search.CancellationToken.ThrowIfCancellationRequested();
-            if (search.PageNumbers.Count > 0 && !search.PageNumbers.Contains(pageNumber)) continue;
+            if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(pageNumber)) continue;
             bool hasArea = areas.Any(area => area.PageNumber == pageNumber);
             if (hasArea && search.EntitySearch == null) continue;
             PdfReadPage page = document.Pages[pageNumber - 1];
@@ -180,7 +179,7 @@ internal static partial class PdfRedactionPlanner {
         }
 
         // Form fields can be the only place a page holds the word, so they earn a page its place in the plan too.
-        var searchedPages = new HashSet<int>(search.PageNumbers.Count > 0 ? search.PageNumbers : Enumerable.Range(1, document.Pages.Count));
+        var searchedPages = new HashSet<int>(search.SearchedPages.Count > 0 ? search.SearchedPages : Enumerable.Range(1, document.Pages.Count));
         detected.Clear();
         PdfRedactionFormAnalysis forms = PdfRedactionApplier.AnalyzeFormFields(document.Objects, document.CatalogDictionary,
             document.Pages.Select(static page => page.ObjectNumber).ToArray(), searched, searchedPages, criteria.CoversAllPages, document.ReadOptions.Limits,
@@ -201,7 +200,7 @@ internal static partial class PdfRedactionPlanner {
             document.Pages.Select(static page => page.ObjectNumber).ToArray(), searched, document.ReadOptions.Limits, search.CancellationToken);
         var navigation = PdfRedactionNavigation.Search(document.Objects, document.CatalogDictionary, searched, search.CancellationToken);
         if (areas.Count == 0 && document.Pages.Count > 0 && (metadata.Owners.Count > 0 || metadata.Info || forms.XfaHoldsSearch || forms.Fields.Count > 0 || navigation.Titles.Count > 0 || navigation.DestinationMatch)) {
-            int page = search.PageNumbers.Count > 0 ? search.PageNumbers.Min() : 1;
+            int page = search.SearchedPages.Count > 0 ? search.SearchedPages.Min() : 1;
             AddArea(areas, keys, new PdfRedactionArea(page, 0D, 0D, 1D, 1D, "document-data", PdfRedactionContentScope.TextOnly)
                 .WithGlyphSelection(new PdfRedactionGlyphSelection(Array.Empty<PdfRedactionSelectedGlyph>(), isHiddenOnly: true, isCompleteBlock: true))
                 .WithSearchCriteria(criteria), search.MaxCandidates, PdfRedactionContentScope.TextOnly);
@@ -225,7 +224,7 @@ internal static partial class PdfRedactionPlanner {
         var plan = new PdfRedactionPlan(PdfInspector.Preflight(pdf, document.ReadOptions, search.CancellationToken),
             Array.Empty<PdfRedactionArea>(), Array.Empty<PdfRedactionMatch>(), Array.Empty<PdfDiagnosticFinding>(), DescribeCriteria(search),
             PdfRedactionPlan.ComputeSourceSha256(pdf), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout,
-            searchPageNumbers: search.PageNumbers.ToArray(), entitySearch: search.EntitySearch);
+            searchPageNumbers: search.SearchedPages.ToArray(), entitySearch: search.EntitySearch);
         if ((plan.Preflight.Probe.HasBookmarks || plan.Preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(document, search.CancellationToken))
             return new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely.") };
         IReadOnlyList<PdfRedactionVerificationIssue> residue = PdfRedactionApplier.FindSearchResidue(pdf, plan, document.ReadOptions, search.CancellationToken);
@@ -254,7 +253,7 @@ internal static partial class PdfRedactionPlanner {
         PdfRedactionContentScope contentScope = PdfRedactionContentScope.TextAndUnderlay) {
         string key = area.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + area.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + area.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + area.Width.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + area.Height.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
         if (keys.Add(key)) {
-            if (areas.Count >= maximumCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+            if (areas.Count >= maximumCandidates) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", maximumCandidates, message: "Redaction search exceeded the configured candidate limit.");
             areas.Add(area.WithPolicies(contentScope, area.AppearanceMode));
         }
     }

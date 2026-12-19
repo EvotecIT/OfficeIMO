@@ -225,7 +225,7 @@ public sealed class ReportDocxTests {
         using var output = new MemoryStream();
         ample.SaveAsDocx(output);
         byte[] existing = output.ToArray();
-        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => bounded.SaveAsDocx(output)).Code);
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => bounded.SaveAsDocx(output)).Code);
         Assert.Equal(existing, output.ToArray());
         Assert.Throws<OperationCanceledException>(() => ample.SaveAsDocx(output, token: new CancellationToken(true)));
         Assert.Equal(existing, output.ToArray());

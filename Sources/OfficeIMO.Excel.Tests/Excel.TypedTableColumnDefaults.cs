@@ -17,7 +17,7 @@ public sealed class ExcelTypedTableColumnDefaultsTests {
             HeaderTransform = name => { calls++; return name + " header"; }
         };
         var empty = new[] { new { Left = 1, Right = 2 } }.Take(0);
-        Assert.Throws<InvalidDataException>(() => sheet.AddTable(empty, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.AddTable(empty, options));
         Assert.Equal(0, calls);
         options.Projection.Columns = new[] { "Right" };
         var table = sheet.AddTable(empty, options);
@@ -38,15 +38,15 @@ public sealed class ExcelTypedTableColumnDefaultsTests {
         };
         int calls = 0;
         var columns = new (string Header, Func<int, object?> Selector)[] { ("A", value => ++calls), ("B", value => value) };
-        Assert.Throws<InvalidDataException>(() => sheet.AddTable(new[] { 1, 2 }, columns, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.AddTable(new[] { 1, 2 }, columns, options));
         using var data = new DataTable();
         data.Columns.Add("A");
         data.Columns.Add("B");
         data.Rows.Add("1", "2");
         data.Rows.Add("3", "4");
-        Assert.Throws<InvalidDataException>(() => sheet.AddTable(data, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.AddTable(data, options));
         options.HeaderTransform = name => { calls++; return name; };
-        Assert.Throws<InvalidDataException>(() => sheet.AddTable(data, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.AddTable(data, options));
         Assert.Equal(0, calls);
     }
 

@@ -28,7 +28,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///         $row.Set('RenewalDate', $row.Get[datetime]('StartDate').AddYears(1))
 ///     }
 /// }
-/// Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</code>
+/// Save-OfficeExcel -Document $book
+/// Close-OfficeExcel -Document $book</code>
 /// <para>Sets the renewal date of each active licence to one year after its start date in a live workbook, which the script then saves.</para>
 /// </example>
 /// <example>

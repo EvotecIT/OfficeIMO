@@ -563,7 +563,7 @@ public sealed class SvgContentSafetyTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
             item => item.TextPreview == "remove me");
 
-        Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.RemoveSelectedContent(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeSvgDrawingReader.RemoveSelectedContent(
             svg,
             new OfficeContentCleanupSelection(new[] { hidden.Id }),
             readerOptions: readerOptions));
@@ -811,7 +811,7 @@ public sealed class SvgContentSafetyTests {
         string fragmented = string.Join("<!---->", Enumerable.Repeat("x", OfficeSvgDrawingReaderOptions.DefaultMaxElements + 1));
         byte[] svg = Svg($"<text x=\"10\" y=\"35\">{fragmented}</text>");
 
-        Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
     }
 
     [Fact]

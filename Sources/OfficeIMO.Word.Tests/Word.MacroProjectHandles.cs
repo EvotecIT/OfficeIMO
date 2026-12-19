@@ -12,7 +12,7 @@ public sealed class WordMacroProjectBytesTests {
         document.SetVbaProjectBytes(original);
         Assert.EndsWith("vbaProject.bin", document.InspectVbaProject()!.PartUri);
         Assert.Equal(original, document.GetVbaProjectBytes());
-        Assert.Throws<InvalidDataException>(() => document.GetVbaProjectBytes(2));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.GetVbaProjectBytes(2));
         using var replacement = new MemoryStream(new byte[] { 5, 6 });
         document.SetVbaProjectBytes(replacement);
         Assert.Equal(new byte[] { 5, 6 }, document.GetVbaProjectBytes());

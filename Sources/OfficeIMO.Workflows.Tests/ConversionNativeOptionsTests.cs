@@ -77,11 +77,11 @@ public sealed class ConversionNativeOptionsTests {
     public async Task CanonicalMarkdownHtmlUsesReaderLimitsBeforeWriting() {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Long source marker"));
         using var output = new MemoryStream();
-        ArgumentOutOfRangeException error = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Markdown,
+        OfficeIMO.OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Markdown,
             output, OfficeDocumentFormat.Html, new OfficeConversionOptions { MarkdownHtml = new MarkdownHtmlExportOptions {
                 ReaderOptions = new MarkdownLoadOptions { MaxInputCharacters = 4 }
             } }));
-        Assert.Equal("markdown", error.ParamName);
+        Assert.Equal("MaxInputCharacters", error.LimitName);
         Assert.Equal(0, output.Length);
         Assert.True(input.CanRead);
     }

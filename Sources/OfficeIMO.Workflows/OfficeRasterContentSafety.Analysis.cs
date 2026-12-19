@@ -20,10 +20,10 @@ public static partial class OfficeRasterContentSafety {
         IReadOnlyList<OcrTextSpan> rawSpans = result.Spans ?? Array.Empty<OcrTextSpan>();
         IReadOnlyList<OcrDiagnostic> rawDiagnostics = result.Diagnostics ?? Array.Empty<OcrDiagnostic>();
         if (rawSpans.Count > options.MaxOcrSpans) {
-            throw new InvalidDataException("The OCR result exceeds the configured span limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxOcrSpans", options.MaxOcrSpans, message: "The OCR result exceeds the configured span limit.");
         }
         if (rawDiagnostics.Count > options.MaxOcrSpans) {
-            throw new InvalidDataException("The OCR result exceeds the configured diagnostic limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxOcrSpans", options.MaxOcrSpans, message: "The OCR result exceeds the configured diagnostic limit.");
         }
         long retainedProviderBytes = ValidateOcrOutputCharacters(
             result,
@@ -366,7 +366,7 @@ public static partial class OfficeRasterContentSafety {
                 new Dictionary<string, string>(StringComparer.Ordinal);
             totalAttributes = checked(totalAttributes + attributes.Count);
             if (totalAttributes > options.MaxOcrSpans) {
-                throw new InvalidDataException("The OCR result exceeds the configured diagnostic-attribute limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxOcrSpans", options.MaxOcrSpans, message: "The OCR result exceeds the configured diagnostic-attribute limit.");
             }
             foreach (KeyValuePair<string, string> attribute in attributes) {
                 AddCharacters(attribute.Key);
@@ -378,7 +378,7 @@ public static partial class OfficeRasterContentSafety {
         void AddCharacters(string? value) {
             totalCharacters = checked(totalCharacters + (value?.Length ?? 0));
             if (totalCharacters > options.Inspection.MaxCharacters) {
-                throw new InvalidDataException("OCR output exceeds the configured character limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxCharacters", options.Inspection.MaxCharacters, message: "OCR output exceeds the configured character limit.");
             }
             if (value == null) return;
             stringCount++;

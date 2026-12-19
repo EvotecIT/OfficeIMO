@@ -48,5 +48,18 @@ namespace OfficeIMO.Tests {
                 .Where(c => c.Attribute("N")?.Value == "NoLine" && c.Attribute("V")?.Value == "1");
             Assert.Empty(badCells);
         }
+
+        [Fact]
+        public void ThemeRolesAreStoredAsTheDefaultThemeColors() {
+            VisioDocument document = VisioDocument.Create();
+            document.AddPage("Page-1").ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start") {
+                FillColor = OfficeColor.Accent1,
+                TextStyle = new VisioTextStyle { Color = OfficeColor.Danger }
+            });
+
+            VisioShape loaded = Assert.Single(VisioDocument.Load(new MemoryStream(document.ToBytes())).Pages[0].Shapes);
+            Assert.Equal(OfficeTheme.Default.Palette.Accent1, loaded.FillColor);
+            Assert.Equal(OfficeTheme.Default.Palette.Danger, loaded.TextStyle!.Color);
+        }
     }
 }

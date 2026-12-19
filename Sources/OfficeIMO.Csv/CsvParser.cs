@@ -1103,12 +1103,38 @@ internal static partial class CsvParser
             quotedRecord ? options.MaxQuotedFieldLength ?? int.MaxValue : int.MaxValue);
 
     /// <summary>Describes a field longer than <see cref="GetFieldLengthLimit"/> allows.</summary>
-    private static CsvParseException CreateFieldLengthException(CsvParsingSettings options, int length, int lineNumber) =>
-        options.MaxFieldLength is { } maxFieldLength && length > maxFieldLength
-            ? new CsvParseException($"CSV field length {length} exceeds the configured maximum of {maxFieldLength}.", lineNumber)
-            : new CsvParseException(
-                $"CSV quoted field length {length} exceeds the configured maximum of {options.MaxQuotedFieldLength}.",
-                lineNumber);
+    /// <remarks>
+    /// With <see cref="CsvParseErrorAction.SkipRow"/> the field is one more reason to skip its record, so the failure is the parse error
+    /// the record is listed with. Otherwise the limit ends the read.
+    /// </remarks>
+    private static Exception CreateFieldLengthException(CsvParsingSettings options, int length, int lineNumber)
+    {
+        bool overFieldLength = options.MaxFieldLength is { } maxFieldLength && length > maxFieldLength;
+        int? limit = overFieldLength ? options.MaxFieldLength : options.MaxQuotedFieldLength;
+        var error = new CsvParseException(
+            $"CSV {(overFieldLength ? "field" : "quoted field")} length {length} exceeds the configured maximum of {limit}.", lineNumber);
+        if (options.ParseErrorAction == CsvParseErrorAction.SkipRow)
+        {
+            return error;
+        }
+
+        options.ParseErrors?.Add(new CsvParseError(lineNumber, error.Message, error));
+        return new OfficeLimitExceededException("csv",
+            overFieldLength ? nameof(CsvLoadOptions.MaxFieldLength) : nameof(CsvLoadOptions.MaxQuotedFieldLength),
+            limit, length, error.Message, error, detail: "Line " + lineNumber.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Skips a record with a field over the limits, or ends the read.</summary>
+    private static void SkipOrThrowFieldLength(CsvParsingSettings options, int length, int lineNumber)
+    {
+        Exception failure = CreateFieldLengthException(options, length, lineNumber);
+        if (failure is not CsvParseException error)
+        {
+            throw failure;
+        }
+
+        SkipOrThrowParseError(options, error, lineNumber);
+    }
 
     private static string PrepareParsedField(string value, CsvParsingSettings options, int lineNumber, bool quotedField, CsvStringCache? stringCache)
     {

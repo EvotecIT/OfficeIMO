@@ -83,7 +83,7 @@ public static partial class OfficeWorkflow {
             if (failOnLoss) source.ThrowIfLoss();
             try { return Combine(source, await convert().ConfigureAwait(false)); }
             catch (OfficeConversionException error) {
-                throw new OfficeConversionException(error.Message, Combine(source, error.Report), error);
+                throw new OfficeConversionException(error.Message, Combine(source, error.Report), OfficeConversionFailures.Cause(error));
             }
         }
 

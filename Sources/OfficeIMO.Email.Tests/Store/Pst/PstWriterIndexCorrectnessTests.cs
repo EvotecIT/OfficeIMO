@@ -10,10 +10,10 @@ public sealed class PstWriterIndexCorrectnessTests {
             string[] expected = Enumerable.Range(0, 12).Select(value => "Message " + value).ToArray();
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { MaxIndexRecordsInMemory = 2, RetainCheckpointOnDispose = false })) {
-                string first = writer.AddFolder("First");
-                string second = writer.AddFolder("Second");
+                EmailStoreFolderId first = writer.AddFolder("First");
+                EmailStoreFolderId second = writer.AddFolder("Second");
                 for (int index = 0; index < expected.Length; index++) {
-                    writer.AddItem((index & 1) == 0 ? first : second, EmailDocument.Create().Subject(expected[index]));
+                    writer.AddItem(new EmailStoreFolderId((index & 1) == 0 ? first.Value : second.Value), EmailDocument.Create().Subject(expected[index]));
                 }
                 Assert.Equal(expected.Length, writer.Complete().ItemCount);
             }

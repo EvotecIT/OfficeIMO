@@ -23,7 +23,7 @@ public abstract partial class OdfDocument {
     internal static OfficeProvenanceReport InspectProvenance(byte[] packageBytes, string fileName = "document.odt", OfficeProvenanceOptions? options = null) {
         ArgumentNullException.ThrowIfNull(packageBytes);
         options ??= new OfficeProvenanceOptions();
-        if (packageBytes.LongLength > options.MaxAssetBytes) throw new InvalidDataException("The package exceeds the inspection byte limit.");
+        if (packageBytes.LongLength > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The package exceeds the inspection byte limit.");
         ValidatePackageForInspection(packageBytes, fileName, options);
         return OfficeProvenanceInspector.Inspect(packageBytes, fileName, options);
     }
@@ -192,7 +192,7 @@ public abstract partial class OdfDocument {
                 continue;
             }
             if (entry.Length < 0) {
-                throw OfficeProvenanceLimitException.Create("ODF signature classification exceeds the configured expanded-byte limit.");
+                throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "ODF signature classification exceeds the configured expanded-byte limit.");
             }
             using Stream content = entry.Open();
             int prefixLength = (int)Math.Min(entry.Length, 1024 * 1024);
@@ -206,13 +206,13 @@ public abstract partial class OdfDocument {
             }
             if (OdfPackage.IsPngContent(prefix, read)) {
                 if (read > maximumInspectedBytes - inspectedBytes) {
-                    throw OfficeProvenanceLimitException.Create("ODF signature classification exceeds the configured expanded-byte limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "ODF signature classification exceeds the configured expanded-byte limit.");
                 }
                 inspectedBytes += read;
                 continue;
             }
             if (prefixLength > maximumInspectedBytes - inspectedBytes) {
-                throw OfficeProvenanceLimitException.Create("ODF signature classification exceeds the configured expanded-byte limit.");
+                throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "ODF signature classification exceeds the configured expanded-byte limit.");
             }
             byte[] bytes = new byte[prefixLength];
             Buffer.BlockCopy(prefix, 0, bytes, 0, read);

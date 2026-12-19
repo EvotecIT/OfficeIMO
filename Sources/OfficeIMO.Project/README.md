@@ -57,7 +57,7 @@ closure.SetRecurrence(new ProjectRecurrenceRule {
 `GetRecurrence()` returns a detached copy. Change it and call
 `SetRecurrence(rule)` to apply the new dates to the exception.
 
-For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. Use `CalculateSchedule` to preview dates, `ApplySchedule` to accept a preview or `Recalculate` to calculate and apply in one step.
+For a new plan, calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. Use `CalculateSchedule` to preview dates, `ApplySchedule` to accept a preview or `Recalculate` to calculate and apply in one step.
 
 ## Preview a schedule change
 
@@ -97,7 +97,7 @@ project.Save("Delivery-Baseline.mpp");
 Capture uses slot zero by default. Use `baselineNumber` for slots 1–10 and
 `overwrite: true` to replace an existing slot. Capturing changes the document,
 so calculate a current result before capturing another baseline. See the
-[native support matrix](SUPPORT.md) for supported work and cost intervals.
+[native support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) for supported work and cost intervals.
 Check `preview.Before.Report` and `preview.After.Report` for calculation warnings.
 A preview leaves the source unchanged. To keep an edit, make it on the source
 and recalculate.
@@ -135,7 +135,7 @@ project.Save("Review.mpp");
 When defining a new field, use `var field = project.AddTaskTextLookup(2, "State");`
 and add choices with `field.LookupTable!.AddTextValue("Review")`.
 New MPP14 files support separate restricted lists on Text1 through Text30.
-See the [native support matrix](SUPPORT.md) for the MPP14 append limits.
+See the [native support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) for the MPP14 append limits.
 
 ## What it does
 

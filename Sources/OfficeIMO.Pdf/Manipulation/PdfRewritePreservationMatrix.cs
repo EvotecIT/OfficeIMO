@@ -50,7 +50,7 @@ internal static class PdfRewritePreservationMatrix {
             return BuildFailureEntry(scenario, sourceFeatures, PdfRewritePreservationMatrixClassification.Blocked, exception);
         } catch (ArgumentException exception) {
             return BuildFailureEntry(scenario, sourceFeatures, PdfRewritePreservationMatrixClassification.OperationFailed, exception);
-        } catch (InvalidOperationException exception) {
+        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException) {
             return BuildFailureEntry(scenario, sourceFeatures, PdfRewritePreservationMatrixClassification.OperationFailed, exception);
         }
     }

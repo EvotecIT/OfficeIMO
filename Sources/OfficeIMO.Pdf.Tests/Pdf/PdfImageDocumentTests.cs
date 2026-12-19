@@ -254,9 +254,9 @@ public sealed class PdfImageDocumentTests {
 
         try {
             File.WriteAllBytes(path, image);
-            Assert.Throws<InvalidDataException>(() => PdfImageDocumentSource.FromFile(path, options.MaxEncodedImageBytes));
-            Assert.Throws<InvalidDataException>(() => (new[] { path }).ToPdf(options));
-            Assert.Throws<InvalidDataException>(() => (new[] { new PdfImageDocumentSource(image, "in-memory.png") }).ToPdf(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfImageDocumentSource.FromFile(path, options.MaxEncodedImageBytes));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => (new[] { path }).ToPdf(options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => (new[] { new PdfImageDocumentSource(image, "in-memory.png") }).ToPdf(
 options));
         } finally {
             File.Delete(path);
@@ -282,7 +282,7 @@ options));
             File.WriteAllBytes(path, image);
             PdfImageDocumentSource source = PdfImageDocumentSource.FromFile(path, image.Length);
 
-            Assert.Throws<InvalidDataException>(() => (new[] { source }).ToPdf(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => (new[] { source }).ToPdf(
                 new ImagePdfExportOptions { MaxEncodedImageBytes = image.Length - 1L }));
 
             PdfDocument document = (new[] { source }).ToPdf(

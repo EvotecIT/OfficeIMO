@@ -62,9 +62,9 @@ internal static class ReportInputTable {
             foreach (T row in rows) {
                 token.ThrowIfCancellationRequested();
                 if (table.Rows.Count >= maxRows)
-                    throw new ReportException("REPORT_ROW_LIMIT", table.TableName, "Input exceeds the row limit.");
+                    throw ReportLimit.Exceeded("REPORT_ROW_LIMIT", nameof(maxRows), maxRows, table.TableName, "Input exceeds the row limit.");
                 if (((long)table.Rows.Count + 1) * names.Length > maxCells)
-                    throw new ReportException("REPORT_CELL_LIMIT", table.TableName, "Input exceeds the cell limit.");
+                    throw ReportLimit.Exceeded("REPORT_CELL_LIMIT", nameof(maxCells), maxCells, table.TableName, "Input exceeds the cell limit.");
                 if (row is null) throw new ReportException("REPORT_BINDING_TYPE", table.TableName, "An input record is null.");
                 var values = new object[names.Length];
                 for (int i = 0; i < names.Length; i++) {

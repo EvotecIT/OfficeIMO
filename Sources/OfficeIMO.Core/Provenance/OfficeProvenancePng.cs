@@ -71,12 +71,12 @@ internal static class OfficeProvenancePng {
         int chunkCount = 0;
         while (offset < data.Length) {
             if (++chunkCount > options.MaxContainerEntries) {
-                throw OfficeProvenanceLimitException.Create("PNG exceeds the configured chunk-entry limit.");
+                throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, "PNG exceeds the configured chunk-entry limit.");
             }
             if (data.Length - offset < 12) throw new InvalidDataException("PNG contains a truncated chunk.");
             uint payloadValue = OfficeProvenanceBinary.ReadUInt32(data, offset, littleEndian: false);
             if (payloadValue > int.MaxValue || payloadValue > options.MaxManifestBytes && OfficeProvenanceBinary.MatchesAscii(data, offset + 4, "caBX")) {
-                throw OfficeProvenanceLimitException.Create("PNG provenance chunk exceeds the configured manifest limit.");
+                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", options.MaxManifestBytes, "PNG provenance chunk exceeds the configured manifest limit.");
             }
             int payloadLength = checked((int)payloadValue);
             long totalValue = 12L + payloadLength;
@@ -187,7 +187,7 @@ internal static class OfficeProvenancePng {
         byte headerColorType = byte.MaxValue;
         while (offset < data.Length) {
             if (++chunkCount > options.MaxContainerEntries) {
-                throw OfficeProvenanceLimitException.Create("PNG exceeds the configured chunk-entry limit.");
+                throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, "PNG exceeds the configured chunk-entry limit.");
             }
             if (data.Length - offset < 12) throw new InvalidDataException("PNG contains a truncated chunk.");
             uint payloadValue = OfficeProvenanceBinary.ReadUInt32(data, offset, littleEndian: false);
@@ -256,7 +256,7 @@ internal static class OfficeProvenancePng {
             data, options.CancellationToken, options.MaxContainerEntries, remainingBytes, out long decodedBytes, out long textBytes,
             out OfficePngContainerValidation containerValidation);
         const string limitMessage = "PNG decoding exceeds the configured expanded-byte limit.";
-        if (textBytes > remainingBytes) throw OfficeProvenanceLimitException.Create(limitMessage);
+        if (textBytes > remainingBytes) throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, limitMessage);
         context.ReserveExpandedBytes(textBytes, limitMessage);
         if (!budgeted) return false;
         context.ReserveExpandedBytes(decodedBytes, limitMessage);
@@ -370,7 +370,7 @@ internal static class OfficeProvenancePng {
         packetOffset = cursor;
         packetLength = end - cursor;
         if (packetLength > options.MaxManifestBytes) {
-            throw OfficeProvenanceLimitException.Create("PNG XMP packet exceeds the configured manifest limit.");
+            throw OfficeProvenanceLimitException.Create("MaxManifestBytes", options.MaxManifestBytes, "PNG XMP packet exceeds the configured manifest limit.");
         }
         fieldsValid = languageValid && translatedKeywordValid && IsValidUtf8(data, packetOffset, packetLength);
         return packetLength > 0;

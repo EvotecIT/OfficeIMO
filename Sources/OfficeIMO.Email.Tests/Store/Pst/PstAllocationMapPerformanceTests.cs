@@ -30,7 +30,7 @@ public sealed class PstAllocationMapPerformanceTests {
                 new EmailStorePstWriterOptions { CheckpointIntervalItems = int.MaxValue })) {
                 PstAllocationMapTestSupport.CountingFileStream counted =
                     PstAllocationMapTestSupport.CountMapWrites(PstAllocationMapTestSupport.WriterFile(writer));
-                string folder = writer.AddFolder("Benchmark");
+                EmailStoreFolderId folder = writer.AddFolder("Benchmark");
                 for (int index = 0; index < itemCount; index++) {
                     var document = EmailDocument.Create()
                         .Subject("Synthetic benchmark " + index)

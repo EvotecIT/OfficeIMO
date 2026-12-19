@@ -269,7 +269,7 @@ public sealed class ExcelXlsbTableTests {
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].TableStyle("Regions", ExcelTableStyle.TableStyleDark3, showFirstColumn: true, showRowStripes: false);
+            loaded["Data"].TableStyle("Regions", ExcelTableStyle.TableStyleDark3, firstColumn: true, bandedRows: false);
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -278,8 +278,8 @@ public sealed class ExcelXlsbTableTests {
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelTableInfo regions = reloaded["Data"].GetTables().Single(table => table.Name == "Regions");
         Assert.Equal("TableStyleDark3", regions.StyleName);
-        Assert.True(regions.ShowFirstColumn);
-        Assert.False(regions.ShowRowStripes);
+        Assert.True(regions.FirstColumn);
+        Assert.False(regions.BandedRows);
         Assert.Equal("TableStyleMedium2", reloaded["Data"].GetTables().Single(table => table.Name == "Sales").StyleName);
     }
 
@@ -413,8 +413,8 @@ public sealed class ExcelXlsbTableTests {
                 break;
             case "StyleFlagsWithoutFilter":
                 sheet.AddTable("A1:C4", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleLight9, includeAutoFilter: false);
-                sheet.TableStyle("Sales", ExcelTableStyle.TableStyleLight9, showFirstColumn: true, showLastColumn: true,
-                    showRowStripes: false, showColumnStripes: true);
+                sheet.TableStyle("Sales", ExcelTableStyle.TableStyleLight9, firstColumn: true, lastColumn: true,
+                    bandedRows: false, bandedColumns: true);
                 break;
             case "NoHeaderRow":
                 sheet.AddTable("A2:C4", hasHeaderRow: false, name: "Sales", style: ExcelTableStyle.TableStyleMedium9, includeAutoFilter: false);
@@ -448,10 +448,10 @@ public sealed class ExcelXlsbTableTests {
         Assert.Equal(expected.HasHeaderRow, actual.HasHeaderRow);
         Assert.Equal(expected.TotalsRowShown, actual.TotalsRowShown);
         Assert.Equal(expected.HasAutoFilter, actual.HasAutoFilter);
-        Assert.Equal(expected.ShowFirstColumn, actual.ShowFirstColumn);
-        Assert.Equal(expected.ShowLastColumn, actual.ShowLastColumn);
-        Assert.Equal(expected.ShowRowStripes, actual.ShowRowStripes);
-        Assert.Equal(expected.ShowColumnStripes, actual.ShowColumnStripes);
+        Assert.Equal(expected.FirstColumn, actual.FirstColumn);
+        Assert.Equal(expected.LastColumn, actual.LastColumn);
+        Assert.Equal(expected.BandedRows, actual.BandedRows);
+        Assert.Equal(expected.BandedColumns, actual.BandedColumns);
         Assert.Equal(expected.Columns.Select(column => (column.Name, column.TotalsRowFunction)),
             actual.Columns.Select(column => (column.Name, column.TotalsRowFunction)));
     }

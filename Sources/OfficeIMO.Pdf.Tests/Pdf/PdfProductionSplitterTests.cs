@@ -51,7 +51,7 @@ public class PdfProductionSplitterTests {
     public void Split_FailsClosedWhenArtifactProbeBudgetIsExceeded() {
         byte[] source = PdfProductionWorkflowTestSupport.CreatePdf("one", "two", "three");
 
-        Assert.Throws<InvalidOperationException>(() => PdfProductionSplitter.Split(source, new PdfProductionSplitOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProductionSplitter.Split(source, new PdfProductionSplitOptions {
             TargetPartSizeBytes = 1,
             MaxArtifactProbes = 1
         }));
@@ -61,7 +61,7 @@ public class PdfProductionSplitterTests {
     public void Split_FailsClosedWhenCumulativeArtifactByteBudgetIsExceeded() {
         byte[] source = PdfProductionWorkflowTestSupport.CreatePdf("one", "two");
 
-        Assert.Throws<InvalidOperationException>(() => PdfProductionSplitter.Split(source, new PdfProductionSplitOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProductionSplitter.Split(source, new PdfProductionSplitOptions {
             TargetPartSizeBytes = long.MaxValue,
             MaxCumulativeArtifactBytes = 1
         }));
@@ -80,7 +80,7 @@ public class PdfProductionSplitterTests {
 
         Assert.Equal(baseline.CumulativeArtifactBytes, exact.CumulativeArtifactBytes);
         Assert.Equal(baseline.Parts.Select(static part => part.SizeBytes), exact.Parts.Select(static part => part.SizeBytes));
-        Assert.Throws<InvalidOperationException>(() => PdfProductionSplitter.Split(source, new PdfProductionSplitOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProductionSplitter.Split(source, new PdfProductionSplitOptions {
             MaxPagesPerPart = 1,
             MaxCumulativeArtifactBytes = baseline.CumulativeArtifactBytes - 1L
         }));

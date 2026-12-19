@@ -86,8 +86,8 @@ public partial class PdfTextEditorTests {
         OfficeLimitExceededException replaceException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).TextEditor.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), findException.LimitName);
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), replaceException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchMatches), findException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchMatches), replaceException.LimitName);
         Assert.Equal(2, findException.Limit);
     }
 
@@ -755,7 +755,7 @@ public partial class PdfTextEditorTests {
                 new string('x', 300),
                 new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 
@@ -1181,7 +1181,7 @@ public partial class PdfTextEditorTests {
             "cat",
             "fox",
             new PdfTextSearchOptions { MatchCase = true },
-            new PdfTextEditOptions { RotationDegrees = 90D });
+            new PdfTextEditOptions { Rotation = -90D });
         PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find("fox", new PdfTextSearchOptions { MatchCase = true }));
         PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
 
@@ -1376,14 +1376,7 @@ public partial class PdfTextEditorTests {
     }
 
     [Fact]
-    public void SearchOptionsSnapshotPagesAndRejectInvalidSelection() {
-        int[] pages = { 1 };
-        var options = new PdfTextSearchOptions { PageNumbers = pages };
-        pages[0] = 2;
-
-        Assert.Equal(1, Assert.Single(options.PageNumbers!));
-        Assert.Throws<ArgumentOutOfRangeException>(() => options.PageNumbers = new[] { 0 });
-        Assert.Throws<ArgumentException>(() => options.PageNumbers = new[] { 1, 1 });
+    public void RegionAndEditOptionsRejectInvalidValues() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfPageRegion(0, 0D, 0D, 10D, 10D));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextEditOptions { FontSize = 0D });
     }

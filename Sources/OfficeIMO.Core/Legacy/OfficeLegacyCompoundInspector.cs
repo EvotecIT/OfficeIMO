@@ -45,8 +45,9 @@ internal static class OfficeLegacyCompoundInspector {
             return OfficeCompoundFileReader.TryInspectDirectory(stream, limits.MaxInputBytes, limits.MaxCompoundStreams,
                 cancellationToken, out entries, out _, preserveResourceLimits: true);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw OfficeInspectionLimit.Exceeded("legacy-import", exception.LimitName,
-                exception.MaximumValue, exception);
+            string limitName = OfficeInspectionLimit.CompoundOption(exception,
+                nameof(LegacyImportLimits.MaxCompoundStreams), nameof(LegacyImportLimits.MaxCompoundStreams)) ?? exception.LimitName;
+            throw OfficeInspectionLimit.Exceeded("legacy-import", limitName, exception.MaximumValue, exception);
         }
     }
 

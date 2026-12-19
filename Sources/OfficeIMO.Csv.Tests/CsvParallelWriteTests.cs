@@ -131,7 +131,7 @@ public class CsvParallelWriteTests
             [[1, 2, shared]]);
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             CsvDocument.WriteDataReader(
                 writer,
                 reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions
@@ -183,7 +183,7 @@ public class CsvParallelWriteTests
             [new object?[] { 1, 2, 3 }]);
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             CsvDocument.WriteDataReader(
                 writer,
                 reader, CsvParallelTestOptions.With(new CsvSaveOptions { NewLine = "\n" }, new CsvWriteParallelOptions

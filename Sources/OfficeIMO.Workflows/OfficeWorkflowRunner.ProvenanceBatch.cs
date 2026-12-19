@@ -16,9 +16,8 @@ public sealed partial class OfficeWorkflowRunner {
             validatedOptions.MaxRequests,
             cancellationToken);
         if (materialized.Length > validatedOptions.MaxRequests) {
-            throw new ArgumentException(
-                $"The provenance batch exceeds the configured limit of {validatedOptions.MaxRequests:N0} requests.",
-                nameof(requests));
+            throw new OfficeLimitExceededException("workflow", nameof(OfficeProvenanceWorkflowBatchOptions.MaxRequests), validatedOptions.MaxRequests,
+                message: $"The provenance batch exceeds the configured limit of {validatedOptions.MaxRequests:N0} requests.");
         }
         materialized = PrepareBatchRemovalPaths(materialized, cancellationToken);
 

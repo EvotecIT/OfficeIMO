@@ -203,7 +203,7 @@ internal sealed class ThunderbirdMigrationBundle {
     internal void MatchPlan(IReadOnlyList<ThunderbirdMailboxFolder> folders) {
         if (folders.Count != _folders.Count) throw Invalid("The mailbox source folder plan changed.");
         for (int index = 0; index < folders.Count; index++) {
-            if (folders[index].Info.Id != _folders[index].Id || folders[index].RelativePath != _folders[index].RelativePath)
+            if (folders[index].Info.Id.Value != _folders[index].Id || folders[index].RelativePath != _folders[index].RelativePath)
                 throw Invalid("The mailbox source folder plan changed.");
         }
     }

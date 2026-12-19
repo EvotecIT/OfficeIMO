@@ -91,7 +91,7 @@ public sealed partial class OfficeAIEngine {
                 diagnostics.Add(exception.DiagnosticCode);
                 inputTokens = null; outputTokens = null;
                 break;
-            } catch (InvalidDataException) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { LimitName: nameof(OfficeAIExecutionRequest.MaxResponseCharacters) }) {
                 if (!usageRecorded) { inputTokens = null; outputTokens = null; }
                 failed = true; omitted.AddRange(batch.Ids); diagnostics.Add("invalid-provider-response");
             } catch (Exception exception) when (exception is not OutOfMemoryException) {
@@ -184,6 +184,9 @@ public sealed partial class OfficeAIEngine {
 
     private static long? SumUsage(long? total, long? value) => total.HasValue && value.HasValue ? checked(total.Value + value.Value) : null;
 
+    private static OfficeLimitExceededException SelectionLimit(string limitName, int limit) =>
+        new("ai", limitName, limit, message: "The request selection exceeds " + limitName + ".");
+
     private static OfficeAIRequest SnapshotRequest(OfficeAIRequest request) {
         ArgumentNullException.ThrowIfNull(request.Limits);
         request = request with { Limits = request.Limits with { } };
@@ -193,9 +196,10 @@ public sealed partial class OfficeAIEngine {
         if (!Enum.IsDefined(request.Operation) || string.IsNullOrWhiteSpace(request.Instruction) || request.Instruction.Length > 8000)
             throw new ArgumentException("A supported operation and 1-8000 character instruction are required.", nameof(request));
         ArgumentNullException.ThrowIfNull(request.Pages); ArgumentNullException.ThrowIfNull(request.EvidenceIds); ArgumentNullException.ThrowIfNull(request.Fields);
-        if (request.Pages.Count > request.Limits.MaxPages || request.EvidenceIds.Count > request.Limits.MaxDocumentBlocks
-            || request.Fields.Count > Math.Min(100, request.Limits.MaxResultItems))
-            throw new ArgumentException("Request selection exceeds configured bounds.", nameof(request));
+        if (request.Pages.Count > request.Limits.MaxPages) throw SelectionLimit(nameof(OfficeAILimits.MaxPages), request.Limits.MaxPages);
+        if (request.EvidenceIds.Count > request.Limits.MaxDocumentBlocks) throw SelectionLimit(nameof(OfficeAILimits.MaxDocumentBlocks), request.Limits.MaxDocumentBlocks);
+        if (request.Fields.Count > request.Limits.MaxResultItems) throw SelectionLimit(nameof(OfficeAILimits.MaxResultItems), request.Limits.MaxResultItems);
+        if (request.Fields.Count > 100) throw new ArgumentException("A request names at most 100 fields.", nameof(request));
         var snapshot = request with { Pages = Array.AsReadOnly(request.Pages.ToArray()), EvidenceIds = Array.AsReadOnly(request.EvidenceIds.ToArray()), Fields = Array.AsReadOnly(request.Fields.ToArray()) };
         _ = CultureInfo.GetCultureInfo(snapshot.Culture);
         if (snapshot.Pages.Any(page => page < 1) || snapshot.Pages.Distinct().Count() != snapshot.Pages.Count

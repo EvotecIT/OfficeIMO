@@ -87,7 +87,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
         Assert.True(svg.Length < 8 * 1024 * 1024);
 
-        Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
     }
 
     [Fact]

@@ -62,7 +62,7 @@ internal sealed partial class PublisherPublicationState {
             inserted = true;
         }
         void Add(PublisherTableBorderSegment segment) {
-            if (borders.Count >= maximumSegments) throw new InvalidDataException("Publisher table border segment limit exceeded.");
+            if (borders.Count >= maximumSegments) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", maximumSegments, message: "Publisher table border segment limit exceeded.");
             borders.Add(segment);
         }
     }

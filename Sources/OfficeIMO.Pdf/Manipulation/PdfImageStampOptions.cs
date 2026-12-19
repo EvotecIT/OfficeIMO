@@ -12,34 +12,18 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
 
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
-    private int[]? _pageNumbers;
     private global::OfficeIMO.OfficeLength? _width;
     private global::OfficeIMO.OfficeLength? _height;
-    private double _rotationDegrees;
+    private double _rotation;
     private double _opacity = 1D;
 
     /// <summary>Maximum encoded image bytes accepted for a stamp. Defaults to 128 MiB.</summary>
     public long MaxEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
 
     /// <summary>
-    /// One-based page numbers to stamp. When null or empty, every page is stamped.
+    /// Pages to stamp; null selects every page. A page selected more than once is stamped once.
     /// </summary>
-    public int[]? PageNumbers {
-        get => _pageNumbers is null ? null : (int[])_pageNumbers.Clone();
-        set {
-            ValidatePageNumbers(value, nameof(PageNumbers));
-            _pageNumbers = value is null ? null : (int[])value.Clone();
-        }
-    }
-
-    /// <summary>
-    /// Selects an inclusive one-based page range to stamp.
-    /// </summary>
-    [PowerForge.Fluent.FluentMutator("PageRange")]
-    internal PdfImageStampOptions UsePageRange(int firstPage, int lastPage) {
-        PageNumbers = PdfStampPageSelection.BuildInclusivePageRange(firstPage, lastPage);
-        return this;
-    }
+    public OfficePageSelector? TargetPages { get; set; }
 
     /// <summary>
     /// Physical X coordinate of the image origin from the unrotated PDF origin.
@@ -76,18 +60,18 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     }
 
     /// <summary>
-    /// Counter-clockwise image rotation in degrees around the image origin, relative to the displayed page. On a page with
+    /// Clockwise image rotation in degrees around the image origin, relative to the displayed page. On a page with
     /// /Rotate, an unrotated image stays upright as the page is viewed.
     /// </summary>
-    public double RotationDegrees {
-        get => _rotationDegrees;
+    public double Rotation {
+        get => _rotation;
         set {
-            ValidateFinite(value, nameof(RotationDegrees), "Image stamp rotation must be finite.");
-            _rotationDegrees = value;
+            ValidateFinite(value, nameof(Rotation), "Image stamp rotation must be finite.");
+            _rotation = value;
         }
     }
 
-    /// <summary>True when <see cref="RotationDegrees"/> is already a user-space angle, as when an existing placement is replayed.</summary>
+    /// <summary>True when <see cref="Rotation"/> is already relative to user space, as when an existing placement is replayed.</summary>
     internal bool RotationInUserSpace { get; set; }
 
     /// <summary>Image opacity from 0 through 1, multiplied by any intrinsic image alpha. Defaults to 1.</summary>
@@ -115,24 +99,6 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     private static void ValidateFinite(double value, string paramName, string message) {
         if (double.IsNaN(value) || double.IsInfinity(value)) {
             throw new System.ArgumentOutOfRangeException(paramName, message);
-        }
-    }
-
-    private static void ValidatePageNumbers(int[]? pageNumbers, string paramName) {
-        if (pageNumbers is null) {
-            return;
-        }
-
-        var seen = new System.Collections.Generic.HashSet<int>();
-        for (int i = 0; i < pageNumbers.Length; i++) {
-            int pageNumber = pageNumbers[i];
-            if (pageNumber < 1) {
-                throw new System.ArgumentOutOfRangeException(paramName, "Stamp page numbers must be 1 or greater.");
-            }
-
-            if (!seen.Add(pageNumber)) {
-                throw new System.ArgumentException("Duplicate page selections are not supported.", paramName);
-            }
         }
     }
 }

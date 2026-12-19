@@ -47,6 +47,32 @@ public sealed class OfficeDocumentValidationTests {
         } finally { Directory.Delete(root, true); }
     }
 
+    [Theory]
+    [InlineData("locked.docx")]
+    [InlineData("locked.xlsx")]
+    [InlineData("locked.pdf")]
+    public void ValidatingALockedFileAsksForItsPassword(string name) {
+        string root = Directory.CreateTempSubdirectory("officeimo-validation-locked-").FullName;
+        try {
+            string path = Path.Combine(root, name);
+            switch (Path.GetExtension(name)) {
+                case ".docx":
+                    using (var word = WordDocument.Create()) { word.AddParagraph("Locked"); word.Save(path, new WordSaveOptions { Password = "open" }); }
+                    break;
+                case ".xlsx":
+                    using (var book = ExcelDocument.Create()) { book.AddSheet("Data").Cell(1, 1).Value("Locked"); book.Save(path, new ExcelSaveOptions { Password = "open" }); }
+                    break;
+                case ".pdf":
+                    using (var pdf = PdfDocument.Create()) {
+                        pdf.Compose(builder => builder.Content(content => content.Paragraph("Locked")));
+                        pdf.Save(path, new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open"), LossPolicy = OfficeLossPolicy.Report });
+                    }
+                    break;
+            }
+            Assert.Throws<OfficePasswordException>(() => OfficeDocument.Validate(path));
+        } finally { Directory.Delete(root, true); }
+    }
+
     [Fact]
     public void LiveWorkbookCapabilityValidationSeesUnsavedFormulasWithoutSavingOrTakingOwnership() {
         string root = Directory.CreateTempSubdirectory("officeimo-validation-").FullName;

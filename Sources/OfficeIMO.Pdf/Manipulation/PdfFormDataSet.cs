@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Pdf;
 
 /// <summary>One named scalar or multi-value AcroForm data entry.</summary>
@@ -70,11 +71,17 @@ public sealed class PdfFormDataSet {
 #pragma warning disable CA1512 // ThrowIfNegativeOrZero is unavailable on every target framework.
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDocumentBytes);
 #pragma warning restore CA1512
-        if (xfdf.Length > maxDocumentBytes) throw new InvalidOperationException("XFDF document byte limit exceeded.");
+        if (xfdf.Length > maxDocumentBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, nameof(maxDocumentBytes), maxDocumentBytes, message: "XFDF document byte limit exceeded.");
         var settings = CreateXfdfReaderSettings(maxDocumentCharacters);
         using var stream = new MemoryStream(xfdf, writable: false);
-        using var reader = System.Xml.XmlReader.Create(stream, settings);
-        return ParseXfdfReader(reader, maxFields, maxValueCharacters);
+        try {
+            // Creating the reader already decodes the first characters, so it can reach the limit too.
+            using var reader = System.Xml.XmlReader.Create(stream, settings);
+            return ParseXfdfReader(reader, new XfdfLimits(maxFields, maxValueCharacters, maxDocumentCharacters));
+        } catch (System.Xml.XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, nameof(maxDocumentCharacters), maxDocumentCharacters,
+                message: "XFDF document character limit exceeded.", innerException: exception);
+        }
     }
     /// <summary>Parses bounded, DTD-free XFDF field data.</summary>
     public static PdfFormDataSet ParseXfdf(
@@ -84,9 +91,31 @@ public sealed class PdfFormDataSet {
         int maxDocumentCharacters = DefaultMaxXfdfDocumentCharacters) {
         Guard.NotNull(xfdf, nameof(xfdf));
         ValidateXfdfLimits(maxFields, maxValueCharacters, maxDocumentCharacters);
-        if (xfdf.Length > maxDocumentCharacters) throw new InvalidOperationException("XFDF document character limit exceeded.");
-        using var reader = System.Xml.XmlReader.Create(new StringReader(xfdf), CreateXfdfReaderSettings(maxDocumentCharacters));
-        return ParseXfdfReader(reader, maxFields, maxValueCharacters);
+        return ParseXfdf(xfdf, new XfdfLimits(maxFields, maxValueCharacters, maxDocumentCharacters));
+    }
+
+    /// <summary>Parses XFDF under the limits of a form filler, which names its own options when one is exceeded.</summary>
+    internal static PdfFormDataSet ParseXfdf(string xfdf, PdfFormFillerOptions options) {
+        Guard.NotNull(xfdf, nameof(xfdf));
+        ValidateXfdfLimits(options.MaxXfdfFields, options.MaxXfdfValueCharacters, options.MaxXfdfDocumentCharacters);
+        return ParseXfdf(xfdf, new XfdfLimits(options.MaxXfdfFields, options.MaxXfdfValueCharacters, options.MaxXfdfDocumentCharacters,
+            nameof(options.MaxXfdfFields), nameof(options.MaxXfdfValueCharacters), nameof(options.MaxXfdfDocumentCharacters)));
+    }
+
+    private static PdfFormDataSet ParseXfdf(string xfdf, XfdfLimits limits) {
+        if (xfdf.Length > limits.DocumentCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, limits.DocumentCharactersName, limits.DocumentCharacters, message: "XFDF document character limit exceeded.");
+        using var reader = System.Xml.XmlReader.Create(new StringReader(xfdf), CreateXfdfReaderSettings(limits.DocumentCharacters));
+        return ParseXfdfReader(reader, limits);
+    }
+
+    private sealed class XfdfLimits(int fields, int valueCharacters, int documentCharacters, string fieldsName = "maxFields",
+        string valueCharactersName = "maxValueCharacters", string documentCharactersName = "maxDocumentCharacters") {
+        internal int Fields { get; } = fields;
+        internal int ValueCharacters { get; } = valueCharacters;
+        internal int DocumentCharacters { get; } = documentCharacters;
+        internal string FieldsName { get; } = fieldsName;
+        internal string ValueCharactersName { get; } = valueCharactersName;
+        internal string DocumentCharactersName { get; } = documentCharactersName;
     }
 
     private static void ValidateXfdfLimits(int maxFields, int maxValueCharacters, int maxDocumentCharacters) {
@@ -100,15 +129,15 @@ public sealed class PdfFormDataSet {
     private static System.Xml.XmlReaderSettings CreateXfdfReaderSettings(int maxDocumentCharacters) =>
         new() { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maxDocumentCharacters };
 
-    private static PdfFormDataSet ParseXfdfReader(System.Xml.XmlReader reader, int maxFields, int maxValueCharacters) {
+    private static PdfFormDataSet ParseXfdfReader(System.Xml.XmlReader reader, XfdfLimits limits) {
         var document = new System.Xml.XmlDocument { XmlResolver = null };
         document.Load(reader);
         var fields = new List<PdfFormDataField>(); int valueCharacters = 0;
         foreach (System.Xml.XmlNode node in document.GetElementsByTagName("field", "*")) {
-            if (fields.Count >= maxFields) throw new InvalidOperationException("XFDF field count limit exceeded.");
+            if (fields.Count >= limits.Fields) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, limits.FieldsName, limits.Fields, message: "XFDF field count limit exceeded.");
             string? name = node.Attributes?["name"]?.Value; var values = new List<string>();
             foreach (System.Xml.XmlNode child in node.ChildNodes) {
-                if (child.LocalName != "value") continue; string value = child.InnerText; valueCharacters = checked(valueCharacters + value.Length); if (valueCharacters > maxValueCharacters) throw new InvalidOperationException("XFDF value character limit exceeded."); values.Add(value);
+                if (child.LocalName != "value") continue; string value = child.InnerText; valueCharacters = checked(valueCharacters + value.Length); if (valueCharacters > limits.ValueCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, limits.ValueCharactersName, limits.ValueCharacters, message: "XFDF value character limit exceeded."); values.Add(value);
             }
             if (values.Count == 0) values.Add(string.Empty); fields.Add(new PdfFormDataField(name ?? throw new FormatException("XFDF field name is missing."), values));
         }

@@ -120,7 +120,7 @@ public sealed class XpsReaderTests {
     public void NonSeekableInputIsBoundedAndLeftOpen() {
         var doc = Create(XpsFormat.Xps, new[] { "Text" }); using var stream = new NonSeekable(doc.ToBytes());
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler().Build();
-        Assert.Throws<IOException>(() => reader.ReadDocument(stream, "input.xps", new ReaderOptions { MaxInputBytes = 8 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "input.xps", new ReaderOptions { MaxInputBytes = 8 }));
         Assert.True(stream.CanRead); Assert.False(stream.Disposed);
     }
 
@@ -130,7 +130,7 @@ public sealed class XpsReaderTests {
         var options = new ReaderXpsOptions { LoadOptions = new XpsLoadOptions { MaxInputBytes = 8 } };
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler(options).Build();
         options.LoadOptions.MaxInputBytes = int.MaxValue;
-        Assert.Throws<IOException>(() => reader.ReadDocument(doc.ToBytes(), "input.oxps", new ReaderOptions { MaxInputBytes = int.MaxValue }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(doc.ToBytes(), "input.oxps", new ReaderOptions { MaxInputBytes = int.MaxValue }));
     }
 
     [Fact]

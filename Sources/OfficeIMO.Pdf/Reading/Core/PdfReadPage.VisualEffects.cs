@@ -1059,7 +1059,7 @@ public sealed partial class PdfReadPage {
         }
         try {
             if (active.Count > _limits.MaxContentNestingDepth)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentNestingDepth, _limits.MaxContentNestingDepth, active.Count);
+                throw PdfReadLimit.Exceeded(nameof(_limits.MaxContentNestingDepth), _limits.MaxContentNestingDepth, active.Count);
             OfficeDrawing drawing = CreateFormDrawing(resource.Group, resource.ParentResources, width, height, pageTransform, renderingIntent, cache, active, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, cancellationToken: cancellationToken);
             var mask = OfficeDrawingSoftMask.CreateWithLuminosityStandard(
                 drawing,

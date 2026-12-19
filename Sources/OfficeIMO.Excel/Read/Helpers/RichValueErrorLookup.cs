@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal static void CheckPartLength(long length, int maximumPartBytes) {
-            if (length > maximumPartBytes) throw new InvalidDataException($"Rich-value metadata exceeds its {maximumPartBytes}-byte part limit.");
+            if (length > maximumPartBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMetadataPartBytes", maximumPartBytes, message: $"Rich-value metadata exceeds its {maximumPartBytes}-byte part limit.");
         }
 
         internal static RichValueErrorLookup FromRoots(OfficeXmlNode metadata, OfficeXmlNode values, OfficeXmlNode structures) {

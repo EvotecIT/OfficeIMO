@@ -111,6 +111,8 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
             }
         } catch (CsvParseException exception) {
             result.Append("error ").Append(exception.LineNumber).Append(' ').Append(exception.Message).Append('\n');
+        } catch (OfficeLimitExceededException exception) {
+            result.Append("limit ").Append(exception.Detail).Append(' ').Append(exception.Message).Append('\n');
         }
         return Describe(result, errors);
     }
@@ -133,6 +135,8 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
             }
         } catch (CsvParseException exception) {
             result.Append("error ").Append(exception.LineNumber).Append(' ').Append(exception.Message).Append('\n');
+        } catch (OfficeLimitExceededException exception) {
+            result.Append("limit ").Append(exception.Detail).Append(' ').Append(exception.Message).Append('\n');
         }
         return Describe(result, errors);
     }

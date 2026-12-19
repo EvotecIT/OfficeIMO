@@ -50,7 +50,7 @@ internal static class OfficeProvenanceXml {
             4096,
             FileOptions.SequentialScan);
         if (stream.Length > maximumBytes) {
-            throw new InvalidDataException("The XML document exceeds the configured text-integrity byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.TextIntegrity, "MaxEncodedBytes", maximumBytes, message: "The XML document exceeds the configured text-integrity byte limit.");
         }
         cancellationToken.ThrowIfCancellationRequested();
         using var reader = new XmlTextReader(stream) {
@@ -79,18 +79,18 @@ internal static class OfficeProvenanceXml {
         while (reader.Read()) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (reader.NodeType == XmlNodeType.Element && reader.Depth > MaxDepth) {
-                throw OfficeProvenanceLimitException.Create($"{formatName} exceeds the configured XML depth limit.");
+                throw OfficeProvenanceLimitException.CreateFixed($"{formatName} exceeds the configured XML depth limit.");
             }
             int nodes = reader.NodeType == XmlNodeType.Element
                 ? 1 + reader.AttributeCount
                 : IsMaterializedNode(reader.NodeType) ? 1 : 0;
             if (nodes > 0 && materializedNodes > options.MaxContainerEntries - nodes) {
-                throw OfficeProvenanceLimitException.Create($"{formatName} exceeds the configured XML node limit.");
+                throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, $"{formatName} exceeds the configured XML node limit.");
             }
             materializedNodes += nodes;
             while (reader.MoveToNextAttribute()) {
                 if ((reader.Prefix == "xmlns" || reader.Prefix.Length == 0 && reader.LocalName == "xmlns") && reader.Value.Length > MaximumNamespaceLength) {
-                    throw OfficeProvenanceLimitException.Create($"{formatName} has a namespace URI over {MaximumNamespaceLength} characters.");
+                    throw OfficeProvenanceLimitException.CreateFixed($"{formatName} has a namespace URI over {MaximumNamespaceLength} characters.");
                 }
             }
         }

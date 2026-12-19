@@ -619,7 +619,7 @@ var options = new BookOnixProductMetadata {
                     new("Example Studio", BookOnixContributorRole.Illustrator, IsOrganization: true)]
 };
 BookOnixExportResult record = project.ExportOnix(options, schemas, cancellationToken: cancellationToken);
-// record.Bytes is ONIX XML; record.Publication contains the exact EPUB and its writer report.
+// record.Bytes is ONIX XML; record.PublicationBytes is the exact EPUB and record.PublicationReport its save report.
 ```
 
 The selected `dc:identifier` must exist and contain a valid ISBN-13. The shared
@@ -1866,7 +1866,7 @@ var evidence = EmailEvidenceWorkflow.Create("message.eml");
 File.WriteAllBytes("message-evidence.zip", evidence.ToZipBytes());
 
 using var mailbox = OfficeIMO.Email.Store.EmailStoreSession.Open("archive.pst");
-var selected = mailbox.EnumerateItems().First().Key;
+var selected = mailbox.EnumerateItems().First().Id;
 var dossier = EmailEvidenceWorkflow.CreateConversation(mailbox, selected,
     new EmailEvidenceOptions { MaxItemsScanned = 10_000, MaxMessages = 100 });
 File.WriteAllBytes("conversation.zip", dossier.ToZipBytes());
@@ -2490,7 +2490,7 @@ Searchable PDF generation uses `OfficeWorkflowRunner.MakePdfSearchableAsync` wit
 var result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(new() {
     InputPath = "scan.pdf",
     OutputPath = "searchable.pdf",
-    FileConflict = OfficeFileConflictPolicy.Fail,
+    FileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail,
     Ocr = new OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions { Language = "en", Dpi = 150 }
 }, engine, cancellationToken);
 ```
@@ -2634,7 +2634,7 @@ For a memory-only host, `OfficeProvenanceBufferWorkflow.Inspect(bytes, fileName,
 ```csharp
 var inspection = OfficeProvenanceBufferWorkflow.Inspect(inputBytes, "report.docx");
 var result = OfficeProvenanceBufferWorkflow.Remove(inputBytes, "report.docx");
-byte[] cleanedCopy = result.ToArray();
+byte[] cleanedCopy = result.ToBytes();
 // Inspect result.After and result.Changes before presenting the copy to the user.
 ```
 

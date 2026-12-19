@@ -10,7 +10,7 @@ public sealed class PdfSplitWorkflowTests {
         Assert.Equal(new PdfSplitPart("part-001.pdf", 1, int.MaxValue - 1), plan.Parts[0]);
         Assert.Equal(new PdfSplitPart("part-002.pdf", int.MaxValue, 1), plan.Parts[1]);
         plan.Validate(int.MaxValue, maximumParts: 1000);
-        Assert.Throws<InvalidOperationException>(() => PdfSplitPlan.Create(int.MaxValue, 1));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfSplitPlan.Create(int.MaxValue, 1));
     }
 
     [Fact]

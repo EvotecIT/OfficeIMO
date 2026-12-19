@@ -34,9 +34,9 @@ public abstract partial class OdfDocument {
         string normalized = OdfPackagePath.NormalizeHref(path);
         if (normalized.Length == 0) throw new ArgumentException("Package entry path cannot be empty.", nameof(path));
         OdfPackageEntry entry = Package.GetRequiredEntry(normalized);
-        if (entry.ByteLength > maxBytes) throw new InvalidDataException("Package entry exceeds maxBytes.");
+        if (entry.ByteLength > maxBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(maxBytes), maxBytes, message: "Package entry exceeds maxBytes.");
         byte[] bytes = entry.GetBytesForSave();
-        if (bytes.LongLength > maxBytes) throw new InvalidDataException("Package entry exceeds maxBytes.");
+        if (bytes.LongLength > maxBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(maxBytes), maxBytes, message: "Package entry exceeds maxBytes.");
         return (byte[])bytes.Clone();
     }
 }

@@ -58,7 +58,7 @@ using OfficeIMO.Excel;
 using var book = ExcelDocument.Create("Orders.xlsx", new() { Theme = OfficeTheme.Modern });
 ExcelSheet sheet = book.AddSheet("Orders");
 ExcelTable table = sheet.AddTable(orders);      // styled, frozen header, fitted columns
-sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)));
+sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)));
 book.Save();
 ```
 
@@ -95,10 +95,8 @@ OfficeConverter.Convert("Status.docx", "Status.pdf",
     new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
 
 OfficeBatchReport batch = await OfficeConverter.ConvertBatchAsync(
-    Directory.EnumerateFiles("Reports", "*.docx"),
-    outputDirectory: "Pdf",
-    target: OfficeDocumentFormat.Pdf,
-    new OfficeBatchOptions { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
+    OfficeBatchOptions.ForFiles(Directory.EnumerateFiles("Reports", "*.docx"), "Pdf", OfficeDocumentFormat.Pdf)
+        with { MaxParallelism = 8, ResumeFrom = "Pdf/.officeimo-batch.json" });
 
 using var notes = MarkdownDocument.Parse(File.ReadAllText("Notes.md")).ToWord();
 notes.Save("Notes.docx");

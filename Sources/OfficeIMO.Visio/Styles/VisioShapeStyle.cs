@@ -27,9 +27,11 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Fill color.</summary>
-        public Color FillColor { get; set; }
+        public Color FillColor { get => _fillColor; set => _fillColor = value.Resolve(OfficeTheme.Default); }
+        private Color _fillColor;
 
-        internal Color LineColor { get; set; }
+        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        private Color _lineColor;
 
         internal double LineWeight { get; set; }
 

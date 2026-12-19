@@ -2,8 +2,8 @@ namespace OfficeIMO.Word.Rtf;
 
 public static partial class WordRtfConverterExtensions {
     private static void CopyDocumentSettings(WordDocument source, RtfDocument destination) {
-        if (source.Settings.DefaultTabStop > 0) {
-            destination.Settings.DefaultTabWidthTwips = source.Settings.DefaultTabStop;
+        if (source.Settings.DefaultTabStop is { } tabStop && tabStop > OfficeLength.Zero) {
+            destination.Settings.DefaultTabWidth = tabStop;
         }
 
         destination.Settings.ViewScale = source.Settings.ZoomPercentage;
@@ -24,8 +24,8 @@ public static partial class WordRtfConverterExtensions {
             destination.Settings.FontFamily = fontName;
         }
 
-        if (source.Settings.DefaultTabWidthTwips.HasValue) {
-            destination.Settings.DefaultTabStop = source.Settings.DefaultTabWidthTwips.Value;
+        if (source.Settings.DefaultTabWidth is { } tabWidth) {
+            destination.Settings.DefaultTabStop = tabWidth;
         }
 
         if (source.Settings.ViewScale.HasValue) {

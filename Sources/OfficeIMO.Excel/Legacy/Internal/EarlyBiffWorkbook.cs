@@ -84,7 +84,7 @@ internal sealed partial class EarlyBiffWorkbook {
         byte[] data, LegacyImportLimits limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (data.Length > limits.MaxInputBytes) {
-            throw new InvalidDataException("Early BIFF input exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException("legacy-import", "MaxInputBytes", limits.MaxInputBytes, message: "Early BIFF input exceeds the configured byte limit.");
         }
         string profile = Identify(data) ?? throw new InvalidDataException("Unsupported early BIFF stream.");
         var parser = new EarlyBiffWorkbook(data, limits, cancellationToken);
@@ -221,7 +221,7 @@ internal sealed partial class EarlyBiffWorkbook {
     private Record ReadRecord(ref int position, int end, bool charge = true) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (charge && ++_records > _limits.MaxRecords) {
-            throw new InvalidDataException("Early BIFF input exceeds the configured record limit.");
+            throw new OfficeLimitExceededException("legacy-import", "MaxRecords", _limits.MaxRecords, message: "Early BIFF input exceeds the configured record limit.");
         }
         if (position > end - HeaderSize) throw new InvalidDataException("Truncated early BIFF record header.");
         ushort type = BiffRecordReader.ReadUInt16(_data, position);
@@ -246,7 +246,7 @@ internal sealed partial class EarlyBiffWorkbook {
         try {
             string value = encoding.GetString(_data, record.Offset + offset + lengthSize, count);
             if (value.Length > _limits.MaxTextCharacters - _textCharacters) {
-                throw new InvalidDataException("Early BIFF input exceeds the configured text limit.");
+                throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "Early BIFF input exceeds the configured text limit.");
             }
             _textCharacters += value.Length;
             return value;

@@ -21,7 +21,8 @@ namespace OfficeIMO.Visio {
         internal bool FontFamilyAssigned { get; set; }
 
         /// <summary>Text color.</summary>
-        public Color? Color { get; set; }
+        public Color? Color { get => _color; set => _color = value?.Resolve(OfficeTheme.Default); }
+        private Color? _color;
 
         /// <summary>Font size.</summary>
         public OfficeLength? FontSize {
@@ -163,7 +164,7 @@ namespace OfficeIMO.Visio {
         /// <summary>Text block background color. A color with zero alpha explicitly disables the background.</summary>
         public Color? BackgroundColor {
             get => _backgroundColor;
-            set { _backgroundColor = value; NativeBackgroundColorCell = null; BackgroundColorAssigned = true; }
+            set { _backgroundColor = value?.Resolve(OfficeTheme.Default); NativeBackgroundColorCell = null; BackgroundColorAssigned = true; }
         }
 
         /// <summary>Text block background transparency as a percentage from 0 (opaque) to 100 (transparent).</summary>

@@ -96,7 +96,7 @@ internal static partial class PdfReviewSemanticComparer {
     private static void ChargeVectorWork(ref long work, long amount) {
         const long maxWork = 200_000_000L;
         work = checked(work + amount);
-        if (work > maxWork) throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maxWork, work);
+        if (work > maxWork) throw PdfReadLimit.Exceeded("VectorComparisonWork", maxWork, work);
     }
 
     private static long VectorComparisonWork(PdfPageVisualPrimitive before, PdfPageVisualPrimitive after) =>

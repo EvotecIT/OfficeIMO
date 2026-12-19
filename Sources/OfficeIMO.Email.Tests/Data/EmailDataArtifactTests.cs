@@ -100,7 +100,7 @@ public sealed class EmailDataArtifactTests {
         try {
             string pstPath = Path.Combine(directory, "archive.pst");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pstPath)) {
-                string inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
                     containerClass: "IPF.Note");
                 writer.AddItem(inbox, EmailDocument.Create().MessageClass("IPM.Note").Subject("Stored"));
                 writer.Complete();

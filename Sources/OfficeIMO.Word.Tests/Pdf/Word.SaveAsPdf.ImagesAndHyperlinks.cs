@@ -331,7 +331,7 @@ public partial class Word {
         paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32), "First", "First");
         paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32), "Second", "Second");
 
-        Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
     }
 
@@ -344,7 +344,7 @@ public partial class Word {
         paragraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         paragraph.AddText(" between ").AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
 
-        Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
     }
 
@@ -358,7 +358,7 @@ public partial class Word {
         paragraph.AddText(" between ").AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         document.AddParagraph("Body");
 
-        Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
     }
 

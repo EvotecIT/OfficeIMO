@@ -14,11 +14,11 @@ namespace OfficeIMO.Excel {
         internal string Value { get; }
 
         /// <summary>The native color the model writes for <paramref name="color"/>.</summary>
-        internal static ExcelStyleColor From(OfficeColor color, OfficeTheme? theme) {
+        internal static ExcelStyleColor From(OfficeColor color, OfficeTheme theme) {
             uint? index = OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
             return index.HasValue
                 ? new ExcelStyleColor("theme", index.Value.ToString(CultureInfo.InvariantCulture))
-                : new ExcelStyleColor("rgb", (theme != null ? color.Resolve(theme) : color).ToArgbHex());
+                : new ExcelStyleColor("rgb", color.Resolve(theme).ToArgbHex());
         }
     }
 

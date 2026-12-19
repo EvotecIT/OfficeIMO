@@ -64,8 +64,9 @@ public sealed class OstConversionContentAvailabilityTests {
         try {
             string source = WriteOst(root, headerOnly: true);
             string strictDestination = Path.Combine(root, "strict");
-            EmailStoreMailboxConversionReport strict = EmailStoreConverter.ConvertMailbox(source,
-                strictDestination, format, options: new EmailStoreMailboxConversionOptions());
+            var refused = Assert.Throws<OfficeConversionException>(() => EmailStoreConverter.ConvertMailbox(source,
+                strictDestination, format, options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            var strict = Assert.IsType<EmailStoreMailboxConversionReport>(refused.Report);
 
             Assert.Equal(OfficeConversionLossKind.Omission,
                 Assert.Single(strict.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode).LossKind);
@@ -74,9 +75,7 @@ public sealed class OstConversionContentAvailabilityTests {
 
             string permissiveDestination = Path.Combine(root, "accepted");
             EmailStoreMailboxConversionReport permissive = EmailStoreConverter.ConvertMailbox(source,
-                permissiveDestination, format, options: new EmailStoreMailboxConversionOptions {
-                    LossPolicy = OfficeLossPolicy.Report
-                });
+                permissiveDestination, format);
 
             Assert.True(permissive.Committed);
             Assert.Equal(OfficeConversionLossKind.Omission,

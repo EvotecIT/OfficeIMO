@@ -20,7 +20,7 @@ public sealed class BibliographyReviewWave39RegressionTests {
         const string source = "<library><extension><one><two/></one></extension><records/></library>";
         var options = new BibliographyLoadOptions { MaxNestingDepth = 2 };
 
-        Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(source, options));
+        Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Parse(source, options));
     }
 
     [Theory]

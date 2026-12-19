@@ -191,7 +191,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         }).Build();
         var inspection = new ReaderOptions { Inspection = new ReaderInspectionOptions() };
         OfficeLimitExceededException parser = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "mixed.pdf", inspection));
-        Assert.Equal(nameof(PdfReadLimitKind.Pages), Assert.IsType<OfficeLimitExceededException>(parser.InnerException).LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPages), Assert.IsType<OfficeLimitExceededException>(parser.InnerException).LimitName);
         var ordinary = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
         Assert.Throws<OfficeLimitExceededException>(() => ordinary.ReadDocument(bytes, "mixed.pdf",
             new ReaderOptions { Inspection = new ReaderInspectionOptions { MaxRecords = 1 } }));

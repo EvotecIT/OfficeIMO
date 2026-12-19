@@ -515,7 +515,7 @@ public static partial class PdfHtmlConverterExtensions {
                 if ((comparisonWork & 255L) == 0L) options.CancellationToken.ThrowIfCancellationRequested();
                 comparisonWork++;
                 if (comparisonWork > options.MaxAnnotationMatchWork)
-                    throw new InvalidOperationException("PDF annotation matching exceeded the configured work limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxAnnotationMatchWork", options.MaxAnnotationMatchWork, message: "PDF annotation matching exceeded the configured work limit.");
                 if (representedLinks.Contains(linkIndex)) continue;
                 PdfCore.PdfLogicalLinkAnnotation link = page.Links[linkIndex];
                 if (!HasSameRectangle(annotation, link)) continue;

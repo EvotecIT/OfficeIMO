@@ -161,7 +161,7 @@ public sealed class PublisherAuthoringTests {
         PublisherTextFrame second = document.AddTextFrame(master.Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>());
         Assert.Equal(2, document.ReadReport.CurrentObjectCount); Assert.Equal(2, document.ReadReport.TextStoryCount);
         var report = document.ReadReport;
-        Assert.Throws<InvalidDataException>(() => document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>()));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>()));
         Assert.Same(report, document.ReadReport); Assert.Equal(first.StoryId + 1, second.Id);
     }
 
@@ -194,7 +194,7 @@ public sealed class PublisherAuthoringTests {
         var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("LABEL", OfficeLength.Points(11), OfficeColor.Black), 0);
         var input = new[] { new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), label) };
         var pages = document.Pages;
-        Assert.Throws<ArgumentException>(() => document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(.01), OfficeLength.Points(.01), input));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(.01), OfficeLength.Points(.01), input));
         Assert.Same(pages, document.Pages); Assert.Single(document.TextStories);
         document.ReplaceStoryParagraphs(first.StoryId, Array.Empty<OfficeRichTextParagraph>());
         PublisherTextFrame second = document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(.01), OfficeLength.Points(.01), input);

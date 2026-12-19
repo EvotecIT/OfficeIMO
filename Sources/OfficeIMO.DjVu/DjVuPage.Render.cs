@@ -21,8 +21,10 @@ public sealed partial class DjVuPage {
 
     private DjVuRenderResult RenderSnapshot(DjVuRenderOptions settings, CancellationToken cancellationToken) {
         var limits = Document.ReadOptions.Snapshot();
-        limits.MaxCodecBytes = Math.Min(limits.MaxCodecBytes, settings.MaxWorkingBytes);
-        var budget = new DjVuReadBudget(limits, cancellationToken);
+        bool renderLimitApplies = settings.MaxWorkingBytes < limits.MaxCodecBytes;
+        if (renderLimitApplies) limits.MaxCodecBytes = settings.MaxWorkingBytes;
+        var budget = new DjVuReadBudget(limits, cancellationToken,
+            renderLimitApplies ? nameof(DjVuRenderOptions.MaxWorkingBytes) : nameof(DjVuLoadOptions.MaxCodecBytes));
         var region = settings.Region ?? new DjVuRectangle(0, 0, Width, Height);
         if (region.X < 0 || region.Y < 0 || region.Width <= 0 || region.Height <= 0 ||
             (long)region.X + region.Width > Width || (long)region.Y + region.Height > Height)
@@ -31,7 +33,7 @@ public sealed partial class DjVuPage {
         long outputWidth = Math.Max(1, (long)Math.Round(region.Width * (double)dpi / Dpi, MidpointRounding.AwayFromZero));
         long outputHeight = Math.Max(1, (long)Math.Round(region.Height * (double)dpi / Dpi, MidpointRounding.AwayFromZero));
         if (outputWidth > int.MaxValue || outputHeight > int.MaxValue || outputWidth * outputHeight > settings.MaxPixels)
-            throw DjVuLimit.Exceeded(nameof(DjVuRenderOptions.MaxPixels), settings.MaxPixels);
+            throw DjVuLimit.Exceeded(settings.PixelLimitName, settings.MaxPixels);
         int width = (int)outputWidth, height = (int)outputHeight;
         budget.WorkingBytes((long)region.Width * region.Height * 4);
         var chunks = Document.PageChunks(Component, cancellationToken).ToList();
@@ -49,7 +51,7 @@ public sealed partial class DjVuPage {
             bool measured = simple
                 ? OfficeRasterResampler.TryGetSimpleWorkingSetBytes(image.Width, image.Height, width, height, 0, out working)
                 : OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(image.Width, image.Height, width, height, settings.Resampling, out working);
-            if (!measured) throw DjVuLimit.Exceeded(nameof(DjVuRenderOptions.MaxWorkingBytes), settings.MaxWorkingBytes);
+            if (!measured) throw budget.WorkingBytesLimit();
             budget.WorkingBytes(working);
             image = OfficeRasterResampler.Resize(image, width, height, settings.Resampling, OfficeRasterResamplingColorSpace.EncodedSrgb, cancellationToken);
         }

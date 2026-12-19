@@ -99,7 +99,8 @@ internal static partial class OfficeProvenanceGif {
                     continue;
                 }
                 offset = SkipSubBlocks(data, offset, isC2paApplication ? options.MaxManifestBytes : options.MaxAssetBytes,
-                    ref entryCount, options.MaxContainerEntries, out int payloadLength, options.CancellationToken);
+                    ref entryCount, options.MaxContainerEntries, out int payloadLength, options.CancellationToken,
+                    isC2paApplication ? nameof(options.MaxManifestBytes) : nameof(options.MaxAssetBytes));
                 if (isC2paApplication) {
                     byte[] manifest = CollectSubBlocks(data, payloadStart, payloadLength, options.CancellationToken);
                     bool valid = c2paApplicationCount == 1 && validStructure && isGif89a && OfficeC2paManifestStore.IsValid(
@@ -180,7 +181,8 @@ internal static partial class OfficeProvenanceGif {
                     continue;
                 }
                 offset = SkipSubBlocks(data, offset, isC2paApplication ? options.MaxManifestBytes : options.MaxAssetBytes,
-                    ref entryCount, options.MaxContainerEntries, out _, options.CancellationToken);
+                    ref entryCount, options.MaxContainerEntries, out _, options.CancellationToken,
+                    isC2paApplication ? nameof(options.MaxManifestBytes) : nameof(options.MaxAssetBytes));
             } else {
                 offset = SkipSubBlocks(data, offset, options.MaxAssetBytes, ref entryCount, options.MaxContainerEntries, out _, options.CancellationToken);
             }
@@ -208,7 +210,8 @@ internal static partial class OfficeProvenanceGif {
         long maximumPayload,
         ref int entryCount,
         int maximumEntries,
-        out int payloadLength, CancellationToken cancellationToken = default) {
+        out int payloadLength, CancellationToken cancellationToken = default,
+        string limitName = nameof(OfficeProvenanceOptions.MaxAssetBytes)) {
         long total = 0;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -219,7 +222,7 @@ internal static partial class OfficeProvenanceGif {
             if (length > data.Length - offset) throw new InvalidDataException("GIF data sub-block exceeds the asset bounds.");
             total += length;
             if (total > maximumPayload || total > int.MaxValue) {
-                throw OfficeProvenanceLimitException.Create("GIF data sub-blocks exceed the configured limit.");
+                throw OfficeProvenanceLimitException.Create(limitName, maximumPayload, "GIF data sub-blocks exceed the configured limit.");
             }
             offset += length;
         }
@@ -229,7 +232,7 @@ internal static partial class OfficeProvenanceGif {
 
     private static void ReserveEntry(ref int entryCount, int maximumEntries) {
         if (entryCount >= maximumEntries) {
-            throw OfficeProvenanceLimitException.Create($"The GIF exceeds the configured container entry limit of {maximumEntries}.");
+            throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, $"The GIF exceeds the configured container entry limit of {maximumEntries}.");
         }
         entryCount++;
     }
@@ -282,7 +285,7 @@ internal static partial class OfficeProvenanceGif {
                             cancellationToken, ref nextRawTrailer, out packet, out extensionEnd, out trailerStart, maximumRetainedPacketBytes, omittedPacket);
                     }
                     if (candidateEntryCount > maximumEntries) {
-                        throw OfficeProvenanceLimitException.Create("GIF XMP data sub-blocks exceed the configured entry limit.");
+                        throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "GIF XMP data sub-blocks exceed the configured entry limit.");
                     }
                     if (collectedLength > maximumRetainedPacketBytes) omittedPacket?.Invoke((int)collectedLength);
                     else packet = collected.ToArray();
@@ -309,12 +312,12 @@ internal static partial class OfficeProvenanceGif {
                             return true;
                         }
                     }
-                    throw OfficeProvenanceLimitException.Create("GIF XMP data sub-blocks exceed the configured entry limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxContainerEntries", null, "GIF XMP data sub-blocks exceed the configured entry limit.");
                 }
                 int length = data[cursor++];
                 if (length == 0 || length > data.Length - cursor) break;
                 if (collectedLength > maximumPacketBytes - length) {
-                    throw OfficeProvenanceLimitException.Create("GIF XMP data sub-blocks exceed the configured asset limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxAssetBytes", null, "GIF XMP data sub-blocks exceed the configured asset limit.");
                 }
                 collectedLength += length;
                 if (collectedLength <= maximumRetainedPacketBytes) collected.Write(data, cursor, length);
@@ -383,14 +386,14 @@ internal static partial class OfficeProvenanceGif {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!reader.Read()) break;
                 if (reader.NodeType == XmlNodeType.Element && reader.Depth > 256) {
-                    throw OfficeProvenanceLimitException.Create("GIF XMP exceeds the configured XML depth limit.");
+                    throw OfficeProvenanceLimitException.CreateFixed("GIF XMP exceeds the configured XML depth limit.");
                 }
                 int current = reader.NodeType == XmlNodeType.Element
                     ? 1 + reader.AttributeCount
                     : reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.ProcessingInstruction or
                         XmlNodeType.Comment or XmlNodeType.Whitespace or XmlNodeType.SignificantWhitespace ? 1 : 0;
                 if (current > 0 && nodes > maximumEntries - current) {
-                    throw OfficeProvenanceLimitException.Create("GIF XMP exceeds the configured XML node limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "GIF XMP exceeds the configured XML node limit.");
                 }
                 nodes += current;
             }

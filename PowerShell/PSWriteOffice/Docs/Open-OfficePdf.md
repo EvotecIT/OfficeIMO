@@ -45,7 +45,7 @@ finally { $documents | Close-OfficePdf }
 ### EXAMPLE 3
 ```powershell
 $document = Open-OfficePdf -Path ./upload.pdf -Untrusted
-Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload'
+$document = Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload' -PassThru
 Save-OfficePdf -Document $document -Path ./checked.pdf
 Close-OfficePdf -Document $document
 ```

@@ -522,6 +522,7 @@ write is blocked by default because regenerating the wrapper would invalidate it
 
 ```csharp
 using System.Security.Cryptography.X509Certificates;
+using OfficeIMO.Email;
 using OfficeIMO.Security;
 using X509Certificate2 recipient = LoadRecipientCertificate();
 using X509Certificate2 signingCertificate = LoadSigningCertificate();
@@ -588,6 +589,7 @@ which `OfficeSecurityProvider` from `OfficeIMO.Security` implements. Read messag
 a document without its original bytes is reported as not verifiable.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Security;
 
 EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
@@ -621,6 +623,7 @@ Keys are only those you pass in `OfficeOpenPgpKeySet`. Nothing reads a GnuPG key
 `OfficeSecurityProvider` from `OfficeIMO.Security` implements `IOfficeOpenPgpProvider` with BouncyCastle.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Security;
 
 EmailDocument message = EmailDocument.Load("encrypted.eml");
@@ -653,6 +656,7 @@ PST, OST, Outlook for Mac OLM, and Apple Mail EMLX containers are included in `O
 `EmailStoreSession.IsPstPasswordProtected` and `EmailStoreInspectionReport.IsPstPasswordProtected` expose the PST header's password-protection state. PST uses a checksum-based access deterrent, not cryptographic content encryption; these properties do not claim confidentiality or decrypt content.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
@@ -705,7 +709,8 @@ ordinals, outcomes, and difference-path tokens without subjects, addresses, mess
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
 
 When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
-and Maildir output. PST and mailbox conversions refuse to publish that result unless `LossPolicy` is `Report`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
+and Maildir output. A PST conversion refuses to publish that result unless `LossPolicy` is `Report`; a mailbox
+conversion publishes it unless `LossPolicy` is `Fail`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
 Semantic verification compares the data available in the local source with the output. To include more mailbox
 content, let Outlook finish downloading it and use an updated copy of the OST.
 
@@ -718,8 +723,7 @@ the end; the destination must not exist yet or must be an empty directory.
 
 ```csharp
 EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
-    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox,
-    options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox);
 
 foreach (EmailStoreMailboxConversionFolder folder in converted.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
@@ -732,9 +736,9 @@ Mbox output writes one `mbox` file per folder inside nested `Name.mbox` director
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
 the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
 manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
-`WriteMaildirManifest = false` the state counts as a loss. With `OfficeLossPolicy.Fail`, messages that would lose content are refused and any reported
-loss discards the staged output; `Report` commits what the destination can hold and list every loss in the
-report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
+`WriteMaildirManifest = false` the state counts as a loss. By default the conversion commits what the destination can hold and lists every
+loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
+`OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
 
 ### Import a FastTransfer message into a PST
@@ -750,7 +754,7 @@ using OfficeIMO.Email.Store;
 using var source = File.OpenRead("message.fts");
 FastTransferMessage message = FastTransferMessageReader.Read(source);
 using var writer = EmailStorePstWriter.Create("transfer.pst");
-string folder = writer.AddFolder("Imported");
+EmailStoreFolderId folder = writer.AddFolder("Imported");
 writer.AddFastTransferItem(folder, message);
 writer.Complete();
 ```
@@ -760,11 +764,11 @@ code page for unlabelled String8 values. The PST writer stores their decoded tex
 This input format is the documented
 [MS-OXCFXICS message structure](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcfxics/24efaecc-0431-4276-9c14-17f478b04fd5).
 Microsoft Graph [documents its mailbox export stream as opaque](https://learn.microsoft.com/en-us/graph/api/mailbox-exportitems?view=graph-rest-1.0).
-See the [email support matrix](../../Docs/officeimo.email-support-matrix.md) for the import scope.
+See the [email support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for the import scope.
 
 ### Verified migration to Thunderbird
 
-The [Outlook PST to Thunderbird workflow](Store/README.md#migrate-an-outlook-pst-to-thunderbird)
+The [Outlook PST to Thunderbird workflow](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Email/Store/README.md#migrate-an-outlook-pst-to-thunderbird)
 creates a Thunderbird Local Folders archive with source-bound checkpoints, a
 loss policy, and a verification manifest. The same workflow is available in
 the .NET API, the OfficeIMO CLI, and PSWriteOffice.
@@ -926,7 +930,7 @@ decoded sibling length. Metadata reads also use a bounded temporary reconstructi
 derive actual payload lengths. Selected streaming reads return session-owned content sources.
 Offline recovery cannot establish whether further content exists remotely, so partial
 sources retain a completeness diagnostic; `Fail` rejects the conversion, while `Report`
-accepts it with that diagnostic. The [qualification runner](../../Build/Email/README.md)
+accepts it with that diagnostic. The [qualification runner](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/Email/README.md)
 distinguishes the pinned independent storage fixture from native Apple Mail acceptance.
 
 OLM sessions retain summaries and one bounded XML entry, then project selected records. They
@@ -1053,7 +1057,7 @@ For exact pass-through of an ordinary unprotected artifact, read with `preserveR
 - **Optional security:** install `OfficeIMO.Security` for S/MIME CMS/X.509 signing, encryption, verification, and decryption, or provide another `IOfficeSecurityProvider`. It is not a transitive Email dependency.
 - **Optional HTML:** install `OfficeIMO.Email.Html` for safe body/resource projection. HTML and RTF-to-HTML dependencies remain outside this core package.
 
-See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

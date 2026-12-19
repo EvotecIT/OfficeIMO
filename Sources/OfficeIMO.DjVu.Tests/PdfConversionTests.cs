@@ -38,7 +38,7 @@ public sealed class PdfConversionTests {
                 Spans = new[] { new OcrTextSpan { Sequence = 0, Text = "Recognized " + request.PageNumber, Level = OcrTextSpanLevel.Word,
                     CoordinateUnit = OcrCoordinateUnit.Normalized, Region = new OcrRegion { X = .1, Y = .2, Width = .6, Height = .15 }, Confidence = .99 } } });
         }, new OcrEngineCapabilities { SupportsWordSpans = true });
-        var (converted, report) = await document.ToPdfAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageNumbers = new[] { 4, 2, 3, 1 } });
+        var (converted, report) = await document.ToPdfAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageSelector = OfficePageSelector.From(4, 2, 3, 1) });
         using (converted) {
             Assert.Equal(new[] { 3, 1 }, calls);
             Assert.Equal(new[] { "page 3", "page 1" }, report.Diagnostics.Where(d => d.Code == "djvu.pdf.ocr-text").Select(d => d.Location));
@@ -52,7 +52,7 @@ public sealed class PdfConversionTests {
             Assert.Contains("Recognized 1", pdf.Pages[3].ExtractText());
         }
         calls.Clear();
-        await document.ToPdfAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageNumbers = new[] { 2, 4 } });
+        await document.ToPdfAsync(new DjVuPdfExportOptions { OcrEngine = engine, PageSelector = OfficePageSelector.From(2, 4) });
         Assert.Empty(calls);
         Assert.Throws<InvalidOperationException>(() => document.ToPdf(new DjVuPdfExportOptions { OcrEngine = engine }, out _));
     }
@@ -79,11 +79,10 @@ public sealed class PdfConversionTests {
     public void PageTextImageAndSerializationLimitsAndCancellationStayExplicit() {
         var document = DjVuDocument.Load(ReaderAdapterTests.Fixture("reader-book.djvu"));
         Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new DjVuPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 1 } }, out _));
-        Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxTextCharacters = 1 }, out _));
-        Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2, 2 } }, out _));
-        Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = Array.Empty<int>() }, out _));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new DjVuPdfExportOptions { PageSelector = OfficePageSelector.From(2), MaxTextCharacters = 1 }, out _));
+        Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageSelector = OfficePageSelector.From(2, 2) }, out _));
         Assert.Throws<OperationCanceledException>(() => document.ToPdf(null, new CancellationToken(true)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(Assert.Throws<OfficeConversionException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxOutputBytes = 128 })).InnerException).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.IsType<OfficeLimitExceededException>(Assert.Throws<OfficeConversionException>(() => document.ToPdf(new DjVuPdfExportOptions { PageSelector = OfficePageSelector.From(2), MaxOutputBytes = 128 })).InnerException).LimitName);
         Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new DjVuPdfExportOptions { MaxTotalImageBytes = 32 }, out _));
         Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions {
             PdfOptions = new PdfCreateOptions { MaxGeneratedOutputBytes = 1024 }
@@ -97,7 +96,7 @@ public sealed class PdfConversionTests {
         byte[] existing = { 1, 2, 3 };
         File.WriteAllBytes(path, existing);
         try {
-            var options = new DjVuPdfExportOptions { PageNumbers = new[] { 1 }, FileConflict = OfficeFileConflictPolicy.Fail };
+            var options = new DjVuPdfExportOptions { PageSelector = OfficePageSelector.From(1), FileConflict = OfficeFileConflictPolicy.Fail };
             Assert.IsType<IOException>(Assert.Throws<OfficeConversionException>(() => document.SaveAsPdf(path, options)).InnerException);
             Assert.Equal(existing, File.ReadAllBytes(path));
             Assert.Null(options.PdfOptions.MaxGeneratedOutputBytes);

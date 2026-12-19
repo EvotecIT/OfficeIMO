@@ -51,7 +51,9 @@ public static partial class OfficeWorkflow {
                     await input.CopyToAsync(output, 81920, token).ConfigureAwait(false);
                 capture.bytes = input.Length;
                 if (capture.bytes > capture.maximumBytes || capture.bytes > options.MaxPackageEntryBytes)
-                    throw new InvalidDataException("The OneNote notebook exceeds its capture byte limit.");
+                    throw new OfficeLimitExceededException("workflow",
+                        capture.bytes > options.MaxPackageEntryBytes ? nameof(options.MaxPackageEntryBytes) : nameof(options.MaxPackageExpandedBytes),
+                        Math.Min(capture.maximumBytes, options.MaxPackageEntryBytes), capture.bytes, "The OneNote notebook exceeds its capture byte limit.");
                 string fingerprint = await FingerprintAsync(capture.TableOfContentsPath, capture.maximumBytes, token).ConfigureAwait(false);
                 capture.Guard.Files.Add(source, fingerprint);
                 await capture.CaptureTocAsync(source, capture.TableOfContentsPath, 0, token).ConfigureAwait(false);
@@ -62,7 +64,7 @@ public static partial class OfficeWorkflow {
 
         private async Task CaptureTocAsync(string source, string target, int depth, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            if (depth > options.MaxSectionGroupDepth) throw new InvalidDataException("The notebook exceeds its section-group depth limit.");
+            if (depth > options.MaxSectionGroupDepth) throw new OfficeLimitExceededException("workflow", "MaxSectionGroupDepth", options.MaxSectionGroupDepth, message: "The notebook exceeds its section-group depth limit.");
             OneNoteLoadOptions metadataOptions = OfficeWorkflowRouteOptions.Snapshot(options)!;
             metadataOptions.LoadSectionContent = false;
             metadataOptions.SourceName = Path.GetFileName(source);
@@ -92,16 +94,19 @@ public static partial class OfficeWorkflow {
 
         private void CountEntry() {
             if (++entries > options.MaxNotebookEntries)
-                throw new InvalidDataException("The notebook exceeds its capture entry limit.");
+                throw new OfficeLimitExceededException("workflow", "MaxNotebookEntries", options.MaxNotebookEntries, message: "The notebook exceeds its capture entry limit.");
         }
 
         private async Task CaptureFileAsync(string source, string target, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (!IsRegularEntry(source, directory: false)) { Guard.Files.Add(source, null); return; }
-            if (++fileEntries > options.MaxPackageEntries) throw new InvalidDataException("The notebook exceeds its capture file limit.");
+            if (++fileEntries > options.MaxPackageEntries) throw new OfficeLimitExceededException("workflow", "MaxPackageEntries", options.MaxPackageEntries, message: "The notebook exceeds its capture file limit.");
             long limit = Math.Min(maximumBytes - bytes, Math.Min(options.MaxPackageEntryBytes, options.MaxInputBytes));
             using var captured = await OfficeStreamFileSnapshot.CaptureAsync(_ => Task.FromResult<Stream>(
-                OfficePathIdentity.OpenRegularFileForRead(source, Guard.SourceRoot, 81920)), ".data", limit, null, token).ConfigureAwait(false);
+                OfficePathIdentity.OpenRegularFileForRead(source, Guard.SourceRoot, 81920)), ".data", limit, null, token,
+                limit < Math.Min(options.MaxPackageEntryBytes, options.MaxInputBytes) ? nameof(options.MaxPackageExpandedBytes)
+                    : options.MaxInputBytes < options.MaxPackageEntryBytes ? nameof(options.MaxInputBytes)
+                    : nameof(options.MaxPackageEntryBytes)).ConfigureAwait(false);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             using (var input = new FileStream(captured.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var output = OfficeTemporaryFile.CreateAtPath(target, 81920, FileOptions.Asynchronous))
@@ -126,7 +131,7 @@ public static partial class OfficeWorkflow {
 
         private static Task<string> FingerprintAsync(string path, long maximumBytes, CancellationToken token) =>
             OfficeStreamPublication.ReadFingerprintAsync(_ => Task.FromResult<Stream>(
-                OfficePathIdentity.OpenRegularFileForRead(path, Path.GetDirectoryName(path)!, 81920)), maximumBytes, token);
+                OfficePathIdentity.OpenRegularFileForRead(path, Path.GetDirectoryName(path)!, 81920)), maximumBytes, token, nameof(OneNoteLoadOptions.MaxPackageExpandedBytes));
 
         internal OneNoteNotebook Read() {
             OneNoteNotebook notebook = OneNoteNotebook.Load(TableOfContentsPath, options);
@@ -169,7 +174,7 @@ public static partial class OfficeWorkflow {
                     if (file.Value == null) {
                         if (IsRegularEntry(file.Key, directory: false)) throw new IOException("A OneNote section appeared during conversion.");
                     } else await OfficeStreamPublication.VerifyFingerprintAsync(_ => Task.FromResult<Stream>(
-                        OfficePathIdentity.OpenRegularFileForRead(file.Key, SourceRoot, 81920)), file.Value, maximumBytes, token).ConfigureAwait(false);
+                        OfficePathIdentity.OpenRegularFileForRead(file.Key, SourceRoot, 81920)), file.Value, maximumBytes, token, nameof(OneNoteLoadOptions.MaxPackageExpandedBytes)).ConfigureAwait(false);
                 }
             }
 

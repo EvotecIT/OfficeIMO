@@ -95,21 +95,23 @@ public sealed class OfficeAIDocument {
         void AddPage(int page) {
             if (page < 1) throw new InvalidDataException("Source page must be a positive one-based number.");
             pages.Add(page);
-            if (pages.Count > limits.MaxPages) throw new InvalidDataException("Source page count exceeds the configured limit.");
+            if (pages.Count > limits.MaxPages) throw new OfficeLimitExceededException("ai", "MaxPages", limits.MaxPages, message: "Source page count exceeds the configured limit.");
         }
         void Add(string kind, string text, int? page, string? blockId = null, OfficeDocumentRegion? region = null, string? sourceAnchor = null, ReaderLocation? location = null, int? rowIndex = null, OfficeDocumentRecognitionEvidence? recognition = null) {
             if (page.HasValue) AddPage(page.Value);
             if (string.IsNullOrWhiteSpace(text)) return;
             characters += text.Length;
             if (characters > limits.MaxDocumentCharacters || evidence.Count >= limits.MaxDocumentBlocks)
-                throw new InvalidDataException("Source observations exceed the configured document limits.");
+                throw new OfficeLimitExceededException("ai",
+                    characters > limits.MaxDocumentCharacters ? nameof(limits.MaxDocumentCharacters) : nameof(limits.MaxDocumentBlocks),
+                    characters > limits.MaxDocumentCharacters ? limits.MaxDocumentCharacters : limits.MaxDocumentBlocks, message: "Source observations exceed the configured document limits.");
             OfficeAISourceLocation sourceLocation = OfficeAISourceLocation.FromReader(location, document.Source?.Path, rowIndex);
             static int Length(string? value) => value?.Length ?? 0;
             metadataCharacters += Length(kind) + Length(blockId) + Length(sourceAnchor)
                 + Length(sourceLocation.Path) + Length(sourceLocation.Sheet) + Length(sourceLocation.A1Range)
                 + Length(recognition?.Provider) + Length(recognition?.Model) + Length(recognition?.Language);
             if (metadataCharacters > limits.MaxEvidenceMetadataCharacters)
-                throw new InvalidDataException("Source evidence metadata exceeds the configured character limit.");
+                throw new OfficeLimitExceededException("ai", "MaxEvidenceMetadataCharacters", limits.MaxEvidenceMetadataCharacters, message: "Source evidence metadata exceeds the configured character limit.");
             evidence.Add(new OfficeAIEvidence("e" + (evidence.Count + 1), kind, text, page, blockId) {
                 Recognition = recognition,
                 SourceAnchor = sourceAnchor,
@@ -164,7 +166,7 @@ public sealed class OfficeAIDocument {
             // Preserve table identity and empty headers; keep every row beside its table in source order.
             tableIndex++;
             if (table.Columns.Count > limits.MaxTableCells || table.Rows.Sum(row => (long)row.Count) > limits.MaxTableCells)
-                throw new InvalidDataException("Source table exceeds the configured cell limit.");
+                throw new OfficeLimitExceededException("ai", "MaxTableCells", limits.MaxTableCells, message: "Source table exceeds the configured cell limit.");
             int? tablePage = item.Location?.PageNumber;
             string? anchor = item.Location?.BlockAnchor;
             string tableId = string.IsNullOrWhiteSpace(anchor) ? $"table-{tableIndex}" : anchor;
@@ -173,7 +175,7 @@ public sealed class OfficeAIDocument {
             int rowIndex = 0;
             foreach (IReadOnlyList<string> row in table.Rows) {
                 rowIndex++;
-                if (row.Count > limits.MaxTableCells) throw new InvalidDataException("Source table row exceeds the configured cell limit.");
+                if (row.Count > limits.MaxTableCells) throw new OfficeLimitExceededException("ai", "MaxTableCells", limits.MaxTableCells, message: "Source table row exceeds the configured cell limit.");
                 string text = string.Join(" | ", row.Select((value, column) =>
                     (column < table.Columns.Count ? table.Columns[column] : "Column " + (column + 1)) + ": " + value));
                 Add("table-row", title + text, tablePage, $"{tableId}-row-{rowIndex}", sourceAnchor: anchor, location: item.Location, rowIndex: rowIndex);
@@ -187,7 +189,7 @@ public sealed class OfficeAIDocument {
             if (imageList.Count >= limits.MaxDocumentImages || !imageIds.Add(image.Id)
                 || evidence.Any(item => item.Id == image.Id)) throw new ArgumentException("Image identities or page bounds are invalid.", nameof(images));
             totalImageBytes += image.Length;
-            if (totalImageBytes > limits.MaxInputBytes) throw new InvalidDataException("Aggregate image evidence exceeds the snapshot byte limit.");
+            if (totalImageBytes > limits.MaxInputBytes) throw new OfficeLimitExceededException("ai", "MaxInputBytes", limits.MaxInputBytes, message: "Aggregate image evidence exceeds the snapshot byte limit.");
             imageList.Add(image); AddPage(image.PageNumber);
         }
         return new OfficeAIDocument(Convert.ToHexString(SHA256.HashData(sourceBytes)).ToLowerInvariant(), sourceBytes.Length, evidence.ToArray(),
@@ -221,7 +223,7 @@ public sealed class OfficeAIDocument {
         while (true) {
             int read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
             if (read == 0) break;
-            if (target.Length + read > maximum) throw new InvalidDataException("Source exceeds the snapshot byte limit.");
+            if (target.Length + read > maximum) throw new OfficeLimitExceededException("ai", "MaxInputBytes", maximum, message: "Source exceeds the snapshot byte limit.");
             target.Write(buffer, 0, read);
         }
         return target.ToArray();

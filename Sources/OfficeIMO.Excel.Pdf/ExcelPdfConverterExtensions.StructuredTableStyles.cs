@@ -34,10 +34,10 @@ namespace OfficeIMO.Excel.Pdf {
                     lastColumn,
                     table.HasHeaderRow,
                     table.TotalsRowShown,
-                    table.ShowFirstColumn,
-                    table.ShowLastColumn,
-                    table.ShowRowStripes,
-                    table.ShowColumnStripes,
+                    table.FirstColumn,
+                    table.LastColumn,
+                    table.BandedRows,
+                    table.BandedColumns,
                     palette));
             }
 

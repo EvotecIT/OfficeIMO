@@ -13,6 +13,7 @@ dotnet add package OfficeIMO.OneNote.Html
 The semantic path emits ordinary reflowable HTML through the first-party `OfficeIMO.Markdown` document shell. OneNote runs retain their font family, point size, foreground and highlight colors, bold, italic, underline, strikethrough, subscript, and superscript styling. Structural and source diagnostics continue to use the shared OneNote projection contracts:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
 using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Html;
@@ -23,7 +24,7 @@ string html = section.ToHtml(new() { OnReport = r => report = r });
 section.SaveAsHtml("Section.html");
 ```
 
-Note tags stay visible and machine-readable. A To Do paragraph starts with `<span class="officeimo-onenote-tag" data-onenote-tag="to-do" data-onenote-tag-name="To Do" data-onenote-tag-checked="true"><input type="checkbox" disabled checked aria-label="To Do"></span>`; other tags carry their kind and name in the same attributes and show their symbol, and highlight tags wrap the text in `<mark>`. Pictures are embedded as data URIs unless `OneNoteHtmlExportOptions.EmbedImages` is false, and ink is drawn as one SVG picture per drawing with its recognized text as alt text. Links to other notes keep their `onenote:` target, except links to pages and sections in the same export, which point at anchors on their headings (`LinkPagesWithinExport`, on by default). Attachments link to files when `AssetUriResolver` places them, for example with `OneNoteFileExtractor.CreateAssetResolver`, and the link carries the original file name in `download`.
+Note tags stay visible and machine-readable. A To Do paragraph starts with `<span class="officeimo-onenote-tag" data-onenote-tag="to-do" data-onenote-tag-name="To Do" data-onenote-tag-checked="true"><input type="checkbox" disabled checked aria-label="To Do"></span>`; other tags carry their kind and name in the same attributes and show their symbol, and highlight tags wrap the text in `<mark>`. Pictures are embedded as data URIs unless `OneNoteHtmlExportOptions.ProjectionOptions.ImageExportMode` is `OfficeImageExportMode.Placeholder`, and ink is drawn as one SVG picture per drawing with its recognized text as alt text. Links to other notes keep their `onenote:` target, except links to pages and sections in the same export, which point at anchors on their headings (`ProjectionOptions.LinkPagesWithinExport`, on by default). Attachments link to files when `AssetUriResolver` places them, for example with `OneNoteFileExtractor.CreateAssetResolver`, and the link carries the original file name in `download`.
 
 Use `OneNoteMarkdownExportOptions` to include conflict copies or version-history pages and to resolve extracted asset destinations. HTML rendering remains fully offline unless a caller explicitly configures external assets in `OneNoteHtmlExportOptions.HtmlOptions`. The separate Markdown conversion remains syntax-oriented and reports font, color, underline, and script details that portable Markdown cannot represent; semantic HTML no longer inherits that loss.
 
@@ -51,7 +52,9 @@ Set `OnReport` on the options of `ToHtml` to check image-codec fallbacks and pag
 The reverse adapter uses the same generic section and block projector as Excel and PowerPoint. Headings form page boundaries; paragraphs, inline formatting, links, lists, tables, and bounded data URI images become typed offline OneNote content.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
+using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Html;
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);

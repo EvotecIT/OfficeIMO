@@ -113,7 +113,7 @@ internal static partial class PdfReviewSemanticComparer {
     private static TextFeature[] GetText(PdfLogicalPage page, PdfVisualPageComparison? visual,
         PdfReviewComparisonOptions options, CancellationToken cancellationToken) {
         if (page.TextBlocks.Count > options.MaxTextBlocksPerPage) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, options.MaxTextBlocksPerPage, page.TextBlocks.Count);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxTextBlocksPerPage), options.MaxTextBlocksPerPage, page.TextBlocks.Count);
         }
         var output = new List<TextFeature>(page.TextBlocks.Count);
         long remainingMappingWork = 4_000_000L;
@@ -162,7 +162,7 @@ internal static partial class PdfReviewSemanticComparer {
             while (searchStart < block.Text.Length) {
                 long work = (long)block.Text.Length - searchStart + replacements.Count;
                 if (work > remainingMappingWork) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
+                    throw PdfReadLimit.Exceeded("TextMappingWork",
                         maxMappingWork, maxMappingWork - remainingMappingWork + work);
                 }
                 remainingMappingWork -= work;
@@ -214,7 +214,7 @@ internal static partial class PdfReviewSemanticComparer {
             cancellationToken.ThrowIfCancellationRequested();
             count = checked(count + image.Placements.Count);
             if (count > options.MaxImagePlacementsPerPage) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, options.MaxImagePlacementsPerPage, count);
+                throw PdfReadLimit.Exceeded(nameof(options.MaxImagePlacementsPerPage), options.MaxImagePlacementsPerPage, count);
             }
         }
         return count;
@@ -501,7 +501,7 @@ internal static partial class PdfReviewSemanticComparer {
                 }
             }
             if (span.Text.Length > maxGlyphsPerBlock - output.Count) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
+                throw PdfReadLimit.Exceeded("GlyphsPerTextBlock",
                     maxGlyphsPerBlock, (long)output.Count + span.Text.Length);
             }
             (double x0, double y0) = VisualPoint(feature.Page, span.X, span.Y);

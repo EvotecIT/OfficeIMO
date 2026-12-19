@@ -1680,7 +1680,7 @@ second
         var opts = new MarkdownRendererOptions();
         opts.ReaderOptions.MaxInputCharacters = 8;
 
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             MarkdownRenderer.MarkdownRenderer.RenderBodyHtml("123456789", opts));
 
         Assert.Contains("MaxInputCharacters", ex.Message, StringComparison.Ordinal);

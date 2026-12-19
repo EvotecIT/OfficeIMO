@@ -20,7 +20,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 
 OfficeDocumentReadResult result = reader.ReadDocument("document.oxps");
 foreach (OfficeDocumentBlock block in result.EnumerateBlocks())
-    Console.WriteLine($"Page {block.Location.Page}: {block.Text}");
+    Console.WriteLine($"Page {block.Location.PageNumber}: {block.Text}");
 ```
 
 An already loaded `XpsDocument` supports `ToOfficeDocumentReadResult()` without

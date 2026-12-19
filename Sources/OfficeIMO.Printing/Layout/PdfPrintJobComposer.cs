@@ -19,7 +19,7 @@ internal static class PdfPrintJobComposer {
         // The shared decoder bounds every raster that preview or delivery decodes.
         _ = new OfficeRasterDecodeOptions { MaxDecodedPixels = maximumPixels };
         PrintPlan plan = PrintPlan.Create(document, layout, token);
-        if (plan.Sheets.Count > maximumSheets) throw new InvalidOperationException($"Print jobs are limited to {maximumSheets} sheets.");
+        if (plan.Sheets.Count > maximumSheets) throw new OfficeLimitExceededException("printing", "MaxSheets", maximumSheets, message: $"Print jobs are limited to {maximumSheets} sheets.");
         token.ThrowIfCancellationRequested();
 
         var diagnostics = new List<string>();
@@ -127,9 +127,13 @@ internal static class PdfPrintJobComposer {
                 });
             }
         }
-        byte[] output = OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The print job exceeds its content byte limit.",
-            () => PdfStamper.StampPages(sheets, source, overlays, maximumBytes, token));
-        if (output.LongLength > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
+        byte[] output;
+        try {
+            output = PdfStamper.StampPages(sheets, source, overlays, maximumBytes, token);
+        } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+            throw new OfficeLimitExceededException("printing", "MaxContentBytes", maximumBytes, exception.Actual, "The print job exceeds its content byte limit.", exception);
+        }
+        if (output.LongLength > maximumBytes) throw new OfficeLimitExceededException("printing", "MaxContentBytes", maximumBytes, message: "The print job exceeds its content byte limit.");
         return output;
     }
 
@@ -168,15 +172,15 @@ internal static class PdfPrintJobComposer {
         foreach (PrintSheet sheet in sheets) {
             token.ThrowIfCancellationRequested();
             byte[] encoded = renderPng(sheet);
-            if (retained + encoded.LongLength > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
+            if (retained + encoded.LongLength > maximumBytes) throw new OfficeLimitExceededException("printing", "MaxContentBytes", maximumBytes, message: "The print job exceeds its content byte limit.");
             byte[] page = PdfDocument.CreateFromImages([new PdfImageDocumentSource(encoded)],
                 new ImagePdfExportOptions { FixedPageSize = sheet.PaperSize, Margin = OfficeLength.Zero, Fit = OfficeImageFit.Stretch }, token).ToBytes(save, token);
             retained = checked(retained + page.LongLength);
-            if (retained > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
+            if (retained > maximumBytes) throw new OfficeLimitExceededException("printing", "MaxContentBytes", maximumBytes, message: "The print job exceeds its content byte limit.");
             pages.Add(page);
         }
         byte[] bytes = pages.Count == 1 ? pages[0] : PdfDocument.MergeBytes(new PdfMergeOptions(), pages, token).ToBytes(save, token);
-        if (bytes.LongLength > maximumBytes) throw new InvalidOperationException("The print job exceeds its content byte limit.");
+        if (bytes.LongLength > maximumBytes) throw new OfficeLimitExceededException("printing", "MaxContentBytes", maximumBytes, message: "The print job exceeds its content byte limit.");
         return bytes;
     }
 }

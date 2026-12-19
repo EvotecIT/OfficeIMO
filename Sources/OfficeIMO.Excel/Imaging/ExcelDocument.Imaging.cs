@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
             } else {
                 if (allSheets.Count == 0) throw new ArgumentException("The workbook has no worksheets to select.", nameof(resolved));
                 string[] names = allSheets.Select(sheet => sheet.Name).ToArray();
-                sheets = resolved.PageSelector.Resolve(names, resolved.MaxOutputs).Select(number => allSheets[number - 1]);
+                sheets = resolved.PageSelector.ResolveOutputs(names, resolved.MaxOutputs).Select(number => allSheets[number - 1]);
             }
 
             ExcelImageExportOptions sheetOptions = resolved.Clone();

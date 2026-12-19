@@ -95,11 +95,18 @@ public static partial class HtmlResourcePipeline {
             replacements.Add((start, end, value));
         }
 
-        static InvalidDataException OutputLimit() =>
-            new InvalidDataException("Rewritten stylesheet exceeds the output character limit.");
+        Exception OutputLimit() => maximumOutputCharacters < int.MaxValue
+            ? StylesheetOutputLimit(maximumOutputCharacters)
+            : new InvalidDataException("Rewritten stylesheet exceeds the output character limit.");
 
         static string Quote(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "\\d ").Replace("\n", "\\a ").Replace("\f", "\\c ") + "\"";
     }
+
+    /// <summary>A caller passed a lower output limit; the caller names its own option for it.</summary>
+    internal static OfficeLimitExceededException StylesheetOutputLimit(long maximumOutputCharacters) =>
+        new(OfficeLimitOwners.Html, StylesheetOutputLimitName, maximumOutputCharacters, message: "Rewritten stylesheet exceeds the output character limit.");
+
+    internal const string StylesheetOutputLimitName = "maximumOutputCharacters";
 
     internal static HtmlResourceManifest BuildArchiveManifest(IHtmlDocument document, HtmlResourcePipelineOptions options) {
         HtmlResourceManifest manifest = BuildManifest(document, options);

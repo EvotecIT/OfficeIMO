@@ -149,7 +149,7 @@ foreach ($sample in $samples | Sort-Object Id) {
             '.pptx' { $picture.Page = 1; $picture.Scale = 1 }
             default { $picture.Page = 1 }
         }
-        $null = Export-OfficeDocumentImage @picture
+        Export-OfficeDocumentImage @picture
     }
 
     $destination = Join-Path $pictureRoot "$($sample.Id).webp"

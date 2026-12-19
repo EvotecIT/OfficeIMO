@@ -14,7 +14,7 @@ internal static partial class PdfPageContentVisualParser {
             }
             _projectedStrokeDashEntries += count;
             if (_projectedStrokeDashEntries > _maxOperands) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentOperands, _maxOperands, _projectedStrokeDashEntries);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxContentOperands), _maxOperands, _projectedStrokeDashEntries);
             }
         }
 

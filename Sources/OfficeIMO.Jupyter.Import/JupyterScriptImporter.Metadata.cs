@@ -82,7 +82,7 @@ internal static partial class JupyterScriptImporter {
             }
             return JsonDocument.Parse(yaml.ToJsonData().ToString(), JsonOptions(context));
         } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Yaml) {
-            throw new InvalidDataException("The Jupytext metadata exceeds a YAML resource limit.", error);
+            throw context.YamlLimit(error, "The Jupytext metadata exceeds a YAML resource limit.");
         } catch (Exception error) when (error is YamlException or JsonException) {
             throw new InvalidDataException("The Jupytext metadata must contain valid YAML within the notebook limits.", error);
         }

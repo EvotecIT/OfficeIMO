@@ -123,7 +123,7 @@ public static partial class EmailImageExportExtensions {
 
         internal OfficeConversionException Wrap(OfficeConversionException error, OfficeConversionReport failed) =>
             new OfficeConversionException(error.Message, new OfficeConversionReport("Email", failed.Target, failed.OutputPath,
-                failed.ItemsWritten, Timer.Elapsed, BodyFindings.Concat(failed.Diagnostics)), error);
+                failed.ItemsWritten, Timer.Elapsed, BodyFindings.Concat(failed.Diagnostics)), OfficeConversionFailures.Cause(error));
     }
 
     private static OfficeDiagnostic MapBodyPdfDiagnostic(EmailDiagnostic diagnostic) => new(

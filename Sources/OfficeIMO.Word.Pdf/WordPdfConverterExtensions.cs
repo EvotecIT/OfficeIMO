@@ -82,7 +82,7 @@ namespace OfficeIMO.Word.Pdf {
             long count = 0;
             foreach (OfficeXmlNode _ in document.DocumentNode().Descendants(WordXml.W, "p")) {
                 if (++count > limit) {
-                    throw new InvalidDataException("The main document has more than " +
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxParagraphs", limit, message: "The main document has more than " +
                         limit.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
                         " paragraphs, the PDF export limit set by WordPdfExportOptions.MaxParagraphs.");
                 }

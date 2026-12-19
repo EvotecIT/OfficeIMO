@@ -7,7 +7,7 @@ internal static partial class PdfDocumentReadEngine {
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(options.Pipeline);
         if (selected.Length > pipelineOptions.MaxPages) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, pipelineOptions.MaxPages, selected.Length);
+            throw PdfReadLimit.Exceeded(nameof(pipelineOptions.MaxPages), pipelineOptions.MaxPages, selected.Length);
         }
         var pipeline = new PdfUnderstandingPipeline(options.LayoutOptions, pipelineOptions, options.IncludeImages, collectImagePlacements);
         var numbers = new List<int>();

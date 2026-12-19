@@ -67,7 +67,7 @@ namespace OfficeIMO.Visio {
                 var visited = new HashSet<uint> { entry.Id };
                 while (current != 0 && current != uint.MaxValue) {
                     if (!visited.Add(current)) throw new InvalidDataException("Binary Visio shape hierarchy contains a cycle.");
-                    if (++depth > _options.MaxDepth) throw new InvalidDataException("Binary Visio shape nesting budget exceeded.");
+                    if (++depth > _options.MaxDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDepth", _options.MaxDepth, message: "Binary Visio shape nesting budget exceeded.");
                     if (!byId.TryGetValue(current, out ShapeEntry? parent)) throw new InvalidDataException("Binary Visio shape parent is missing.");
                     if ((string?)parent.Xml.Attribute("Type") != "Group") throw new InvalidDataException("Binary Visio shape parent is not a group.");
                     current = parent.Parent;

@@ -14,7 +14,7 @@ internal sealed class EmailStoreExportPathBuilder {
     internal EmailStoreExportPathBuilder(string root, IEnumerable<EmailStoreFolderInfo> folders,
         bool preserveHierarchy) {
         _root = root;
-        _folders = folders.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        _folders = folders.ToDictionary(item => item.Id.Value, StringComparer.Ordinal);
         _preserveHierarchy = preserveHierarchy;
     }
 
@@ -24,11 +24,11 @@ internal sealed class EmailStoreExportPathBuilder {
 
     internal string GetItemPath(EmailStoreItemReference reference, string? subject, string extension) {
         string directory = GetItemDirectory(reference);
-        string fixedSuffix = string.Concat(".", GetStableHash(reference.Id), extension);
+        string fixedSuffix = string.Concat(".", GetStableHash(reference.Id.Value), extension);
         int availableBytes = MaximumPortableComponentBytes - AtomicTemporarySuffixBytes -
             Encoding.UTF8.GetByteCount("__") - Encoding.UTF8.GetByteCount(fixedSuffix);
         int stableIdBytes = Math.Min(96, availableBytes - Encoding.UTF8.GetByteCount("item"));
-        string stableId = SanitizeSegmentByUtf8Bytes(reference.Id, 48, stableIdBytes, "id");
+        string stableId = SanitizeSegmentByUtf8Bytes(reference.Id.Value, 48, stableIdBytes, "id");
         int baseNameBytes = availableBytes - Encoding.UTF8.GetByteCount(stableId);
         string baseName = SanitizeSegmentByUtf8Bytes(subject, 96, baseNameBytes, "item");
         return Path.Combine(directory,
@@ -36,7 +36,7 @@ internal sealed class EmailStoreExportPathBuilder {
     }
 
     internal string GetItemDirectory(EmailStoreItemReference reference) {
-        string directory = _preserveHierarchy ? GetFolderPath(reference.FolderId) : _root;
+        string directory = _preserveHierarchy ? GetFolderPath(reference.FolderId.Value) : _root;
         if (reference.IsAssociated) directory = Path.Combine(directory, "_associated");
         if (reference.IsOrphaned) directory = Path.Combine(directory, "_recovered");
         return directory;
@@ -63,12 +63,12 @@ internal sealed class EmailStoreExportPathBuilder {
                 basePath = _root;
                 break;
             }
-            string fixedSuffix = string.Concat("__", GetStableHash(folder.Id));
+            string fixedSuffix = string.Concat("__", GetStableHash(folder.Id.Value));
             int nameBytes = MaximumPortableComponentBytes - Encoding.UTF8.GetByteCount(fixedSuffix);
             segments.Push(string.Concat(
                 SanitizeSegmentByUtf8Bytes(folder.Name, 80, nameBytes, "folder"),
                 fixedSuffix));
-            currentId = folder.ParentId;
+            currentId = folder.ParentId?.Value;
         }
         while (segments.Count > 0) basePath = Path.Combine(basePath, segments.Pop());
         _paths[folderId] = basePath;

@@ -9,7 +9,7 @@ public static partial class ExcelIWorkConverter {
             if (cell.Comment is not { } comment) continue;
             yield return new ExcelThreadedCommentOptions {
                 Address = ExcelA1.CellReference(cell.Row, cell.Column), Text = comment.Text,
-                Author = comment.Author, Date = comment.CreationDateUtc
+                Author = comment.Author, Created = comment.CreationDateUtc
             };
         }
     }

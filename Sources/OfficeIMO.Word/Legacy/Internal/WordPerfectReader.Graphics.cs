@@ -38,8 +38,8 @@ internal sealed partial class WordPerfectReader {
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = 96d / 72d, MaxRasterPixels = _budget.Limits.MaxImagePixels, CancellationToken = _budget.Cancellation
             });
-            if (_budget.RemainingResourceBytes == 0) throw new InvalidDataException("WordPerfect exceeds the configured resource-byte limit.");
-            using var encoded = new OfficeBoundedContentStream(_budget.RemainingResourceBytes);
+            if (_budget.RemainingResourceBytes == 0) throw new OfficeLimitExceededException("legacy-import", "MaxResourceBytes", _budget.Limits.MaxResourceBytes, message: "WordPerfect exceeds the configured resource-byte limit.");
+            using var encoded = new OfficeBoundedContentStream(_budget.RemainingResourceBytes, "legacy-import", "MaxResourceBytes");
             OfficePngWriter.EncodeTo(raster, encoded, cancellationToken: _budget.Cancellation);
             byte[] png = encoded.ToArray();
             _budget.Resource(png.Length); _budget.Item();

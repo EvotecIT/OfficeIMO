@@ -50,7 +50,7 @@ internal static class NativeNumbersWriterSmoke {
         try {
             document.Save(destination, new() { MaxTableCells = 25 });
             throw new InvalidOperationException("Numbers dense-grid limit was not enforced.");
-        } catch (InvalidDataException) {
+        } catch (OfficeLimitExceededException) {
             Require(before.SequenceEqual(destination.ToArray()), "Numbers budget rejection mutated its destination.");
         }
         Console.WriteLine($"PASS | native Numbers scalar creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic sheets/tables, Decimal128, Unicode, booleans, empty grid, caller stream, saved/reopened XLSX, reported padding approximation and dense-grid bounds");

@@ -9,7 +9,7 @@ public sealed partial class HtmlResourceSession {
 
     internal void AcceptDecodedFontBytes(int bytes) {
         if (bytes < 0 || bytes > RemainingFontBytes)
-            throw new InvalidOperationException("Decoded font data exceeds the operation-wide resource budget.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxTotalResourceBytes", null, message: "Decoded font data exceeds the operation-wide resource budget.");
         DecodedFontBytes += bytes;
     }
 }

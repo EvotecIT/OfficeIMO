@@ -4,24 +4,18 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreItemReference {
     internal EmailStoreItemReference(string id, string folderId, bool isAssociated, bool isOrphaned,
         EmailStoreItemSummary? summary = null) {
-        Id = id ?? throw new ArgumentNullException(nameof(id));
-        FolderId = folderId ?? throw new ArgumentNullException(nameof(folderId));
+        Id = new EmailStoreItemId(id);
+        FolderId = new EmailStoreFolderId(folderId);
         IsAssociated = isAssociated;
         IsOrphaned = isOrphaned;
         Summary = summary;
     }
 
     /// <summary>Stable source identifier.</summary>
-    public string Id { get; }
-
-    /// <summary>Typed stable source identifier.</summary>
-    public EmailStoreItemId Key => new EmailStoreItemId(Id);
+    public EmailStoreItemId Id { get; }
 
     /// <summary>Containing folder identifier.</summary>
-    public string FolderId { get; }
-
-    /// <summary>Typed containing-folder identifier.</summary>
-    public EmailStoreFolderId FolderKey => new EmailStoreFolderId(FolderId);
+    public EmailStoreFolderId FolderId { get; }
 
     /// <summary>True for folder-associated information such as views and folder settings.</summary>
     public bool IsAssociated { get; }

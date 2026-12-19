@@ -15,7 +15,7 @@ internal sealed partial class PstStoreWriterCore {
     private void ValidateFastTransferItem(FastTransferMessage message, int depth, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxNestedMessageDepth) {
-            throw new InvalidDataException("The embedded-message depth exceeds the configured PST limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.EmailStore, "MaxNestedMessageDepth", _options.MaxNestedMessageDepth, message: "The embedded-message depth exceeds the configured PST limit.");
         }
         ValidateFastTransferProperties(message.Properties);
         ValidateRequiredFastTransferTypes(message.Properties, RequiredFastTransferMessageProperties);

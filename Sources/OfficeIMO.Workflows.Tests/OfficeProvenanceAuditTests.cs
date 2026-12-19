@@ -69,7 +69,7 @@ public sealed class OfficeProvenanceAuditTests : IDisposable {
         string first = Write("first.txt", "ok"); Write("sub/second.txt", "\u202E"); Write("bin/generated.txt", "\u202E"); Write("skip.txt", "\u202E"); Write("unknown.zzz", "unsupported");
         var selected = new OfficeProvenanceAuditRequest { Inputs = [_root, first], Include = ["*.txt"], Exclude = ["skip.txt"] };
         Assert.Equal(2, OfficeProvenanceAudit.Discover(selected).Count);
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceAudit.Discover(new() { Inputs = [_root], MaxItems = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceAudit.Discover(new() { Inputs = [_root], MaxItems = 1 }));
         Assert.Throws<InvalidDataException>(() => OfficeProvenanceAudit.Discover(new() { Inputs = [_root], Include = ["*.not-there"] }));
         var result = Assert.Single(await OfficeProvenanceAudit.RunAsync(new() { Inputs = [Path.Combine(_root, "missing.txt")] }));
         Assert.Equal(OfficeWorkflowFailureKind.InputNotFound, result.FailureKind);

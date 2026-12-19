@@ -8,7 +8,7 @@ internal sealed partial class PstStoreWriterCore {
         int depth, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxNestedMessageDepth) {
-            throw new InvalidOperationException("The embedded-message depth exceeds the configured PST limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.EmailStore, "MaxNestedMessageDepth", _options.MaxNestedMessageDepth, message: "The embedded-message depth exceeds the configured PST limit.");
         }
 
         var emailDiagnostics = new List<EmailDiagnostic>();

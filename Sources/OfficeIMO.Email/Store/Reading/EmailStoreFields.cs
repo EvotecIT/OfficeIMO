@@ -6,11 +6,11 @@ namespace OfficeIMO.Email.Store;
 public static class EmailStoreFields {
     /// <summary>Stable item identifier.</summary>
     public static EmailStoreField<EmailStoreItemId> ItemId { get; } =
-        new EmailStoreField<EmailStoreItemId>("item.id", "Item ID", row => row.Reference.Key);
+        new EmailStoreField<EmailStoreItemId>("item.id", "Item ID", row => row.Reference.Id);
 
     /// <summary>Containing folder identifier.</summary>
     public static EmailStoreField<EmailStoreFolderId> FolderId { get; } =
-        new EmailStoreField<EmailStoreFolderId>("folder.id", "Folder ID", row => row.Reference.FolderKey);
+        new EmailStoreField<EmailStoreFolderId>("folder.id", "Folder ID", row => row.Reference.FolderId);
 
     /// <summary>Whether the item is folder-associated information.</summary>
     public static EmailStoreField<bool> IsAssociated { get; } =

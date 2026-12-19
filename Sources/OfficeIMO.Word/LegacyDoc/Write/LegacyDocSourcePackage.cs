@@ -117,7 +117,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private void ThrowIfOverCharacterLimit(string partName) {
             using var content = _package.ReadPart(partName);
             if (content.Length > MaxCharactersInPart && OfficeXmlPullReader.CountCharacters(content.Array, content.Length) > MaxCharactersInPart) {
-                throw new InvalidDataException($"The part '{partName}' holds more characters than the package's MaxCharactersInPart limit of {MaxCharactersInPart}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxCharactersInPart", MaxCharactersInPart, message: $"The part '{partName}' holds more characters than the package's MaxCharactersInPart limit of {MaxCharactersInPart}.");
             }
         }
 

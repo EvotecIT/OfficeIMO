@@ -173,7 +173,7 @@ public sealed class ReaderXmlModularTests {
             "<catalog><book id=\"b1\"><title>One</title></book><book id=\"b2\"><title>Two</title></book></catalog>";
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(xml));
 
-        var ex = Assert.Throws<IOException>(() => XmlReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => XmlReaderAdapter.Read(
             stream,
             sourceName: "books.xml",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },

@@ -226,7 +226,7 @@ internal sealed class TableLayout {
         // A root holding only positional items is a table without headers.
         Positional = Root.Named.Count == 0 && Root.Indexed.Count > 0 && !Root.HasScalar;
         if (Columns.Count > context.Options.MaxColumns) {
-            throw new InvalidDataException("The table '" + Name + "' would have " + Columns.Count.ToString(CultureInfo.InvariantCulture)
+            throw new OfficeLimitExceededException("data-conversions", "MaxColumns", context.Options.MaxColumns, message: "The table '" + Name + "' would have " + Columns.Count.ToString(CultureInfo.InvariantCulture)
                 + " columns, more than MaxColumns (" + context.Options.MaxColumns.ToString(CultureInfo.InvariantCulture)
                 + "). Choose the rows with Select, or join arrays into cells with ArrayColumns = Join.");
         }

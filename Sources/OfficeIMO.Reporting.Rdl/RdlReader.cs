@@ -37,7 +37,10 @@ internal sealed partial class RdlReader {
             NamespaceRoot + "2008/01/reportdefinition" => "2008",
             NamespaceRoot + "2010/01/reportdefinition" => "2010",
             NamespaceRoot + "2016/01/reportdefinition" => "2016",
-            _ => throw Error(_root, "RDL_PROFILE", "The report definition namespace is unsupported."),
+            // Another version of the schema is a valid report; any other namespace is a file of another format.
+            string other when other.StartsWith(NamespaceRoot, StringComparison.Ordinal) && other.EndsWith("/reportdefinition", StringComparison.Ordinal) =>
+                throw Error(_root, "RDL_PROFILE", "This version of the report definition schema is not supported.", new NotSupportedException()),
+            _ => throw Error(_root, "RDL_PROFILE", "The file is not a report definition."),
         };
         if (_root.Name.LocalName != "Report") {
             throw Error(_root, "RDL_PROFILE", "The root element must be Report.");
@@ -303,8 +306,8 @@ internal sealed partial class RdlReader {
     private static ReportException Unsupported(XElement element) =>
         Error(element, "RDL_UNSUPPORTED", $"'{element.Name.LocalName}' is outside the supported RDL profile.");
 
-    private static ReportException Error(XElement element, string code, string message) {
+    private static ReportException Error(XElement element, string code, string message, Exception? inner = null) {
         var line = (IXmlLineInfo)element;
-        return new ReportException(code, $"{element.Name.LocalName} ({line.LineNumber}:{line.LinePosition})", message);
+        return new ReportException(code, $"{element.Name.LocalName} ({line.LineNumber}:{line.LinePosition})", message, inner);
     }
 }

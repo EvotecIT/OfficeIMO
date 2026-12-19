@@ -11,7 +11,7 @@ public sealed partial class ProvenanceDocumentContracts {
     public void VisioSignatureRelationshipPartHonorsTheXmlNodeBudget() {
         string relationships = string.Concat(Enumerable.Range(0, 32).Select(index =>
             "<Relationship Id=\"rId" + index + "\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/signature\" Target=\"sig1.xml\"/>"));
-        byte[] package = ReplaceWave38Entry(
+        byte[] package = CopyVisioPackageReplacingEntry(
             CreateSignedVisioProvenancePackage(0),
             "_xmlsignatures/_rels/origin.sigs.rels",
             "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
@@ -21,7 +21,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
         options.Limits.MaxContainerEntries = 16;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             VisioDocument.RemoveProvenance(package, options: options));
     }
 }

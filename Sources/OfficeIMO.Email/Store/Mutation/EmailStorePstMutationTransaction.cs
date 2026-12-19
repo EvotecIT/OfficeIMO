@@ -1,4 +1,5 @@
 using OfficeIMO.Email;
+using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Email.Store;
@@ -31,7 +32,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         _sourceLength = sourceLength;
         _sourceLastWriteTimeUtc = sourceLastWriteTimeUtc;
         _sourceIdentity = transactionLock.Identity;
-        _folders = source.Folders.ToDictionary(folder => folder.Id,
+        _folders = source.Folders.ToDictionary(folder => folder.Id.Value,
             folder => new FolderState(folder, source.IsOfficeImoWriterStore), StringComparer.Ordinal);
         _diagnostics = new List<EmailStoreDiagnostic>(source.Diagnostics);
         _transactionLock = transactionLock;
@@ -131,7 +132,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
     public string SourcePath { get { ThrowIfUnavailable(); return _sourcePath; } }
 
     /// <summary>Source folder identifier used when a new folder omits its parent.</summary>
-    public string RootFolderId { get; }
+    public EmailStoreFolderId RootFolderId { get; }
 
     /// <summary>Current staged folder view. Transaction-local identifiers remain stable until commit.</summary>
     public IReadOnlyList<EmailStorePstMutationFolder> Folders {
@@ -139,7 +140,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             ThrowIfUnavailable();
             return _folders.Values.Where(folder => !folder.Deleted)
                 .Select(folder => folder.ToPublic())
-                .OrderBy(folder => folder.Id, StringComparer.Ordinal)
+                .OrderBy(folder => folder.Id.Value, StringComparer.Ordinal)
                 .ToArray();
         }
     }
@@ -155,8 +156,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
     }
 
     /// <summary>Reads one source item by its stable source identifier.</summary>
-    public EmailStoreItem ReadItem(string itemId, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(itemId);
+    public EmailStoreItem ReadItem(EmailStoreItemId itemId, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ItemState item = GetItem(itemId, cancellationToken);
         if (item.Source == null) {
@@ -188,7 +188,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
                     : FileOptions.SequentialScan);
     }
 
-    private static string ResolveRootFolderId(IReadOnlyList<EmailStoreFolderInfo> folders) {
+    private static EmailStoreFolderId ResolveRootFolderId(IReadOnlyList<EmailStoreFolderInfo> folders) {
         EmailStoreFolderInfo? root = folders.FirstOrDefault(folder =>
             folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree) ??
             folders.FirstOrDefault(folder =>
@@ -217,32 +217,39 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
                     nameof(EmailStorePstMutationOptions.MaxItemCount),
                     items.Count + 1L, _options.MaxItemCount);
             }
-            if (!_folders.ContainsKey(reference.FolderId)) {
+            if (!_folders.ContainsKey(reference.FolderId.Value)) {
                 throw new InvalidDataException("A source PST item references an unknown folder.");
             }
-            if (items.ContainsKey(reference.Id)) {
+            if (items.ContainsKey(reference.Id.Value)) {
                 throw new InvalidDataException("The PST exposed a duplicate item identifier.");
             }
-            items.Add(reference.Id, new ItemState(reference));
+            items.Add(reference.Id.Value, new ItemState(reference));
         }
         _items = items;
     }
 
-    private FolderState GetFolder(string folderId) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(folderId);
-        if (!_folders.TryGetValue(folderId, out FolderState? folder) || folder.Deleted) {
+    private FolderState GetFolder(EmailStoreFolderId folderId) {
+        if (!_folders.TryGetValue(folderId.Value, out FolderState? folder) || folder.Deleted) {
             throw new KeyNotFoundException("The folder does not exist in the active transaction.");
         }
         return folder;
     }
 
-    private ItemState GetItem(string itemId, CancellationToken cancellationToken) {
+    private ItemState GetItem(EmailStoreItemId itemId, CancellationToken cancellationToken) {
         EnsureItemsIndexed(cancellationToken);
-        if (!_items!.TryGetValue(itemId, out ItemState? item) || item.Deleted) {
+        if (!_items!.TryGetValue(itemId.Value, out ItemState? item) || item.Deleted) {
             throw new KeyNotFoundException("The item does not exist in the active transaction.");
         }
         return item;
     }
+
+    private static ReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> ToFolderIdMap(
+        IReadOnlyDictionary<string, string> map) => new ReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId>(
+        map.ToDictionary(static pair => new EmailStoreFolderId(pair.Key), static pair => new EmailStoreFolderId(pair.Value)));
+
+    private static ReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> ToItemIdMap(
+        IReadOnlyDictionary<string, string> map) => new ReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId>(
+        map.ToDictionary(static pair => new EmailStoreItemId(pair.Key), static pair => new EmailStoreItemId(pair.Value)));
 
     private bool HasChanges() {
         if (_folders.Values.Any(folder => folder.HasChanges)) return true;
@@ -256,10 +263,10 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
 
     private sealed class FolderState {
         internal FolderState(EmailStoreFolderInfo folder, bool isOfficeImoWriterStore) {
-            Id = folder.Id;
-            SourceId = folder.Id;
-            ParentId = folder.ParentId;
-            OriginalParentId = folder.ParentId;
+            Id = folder.Id.Value;
+            SourceId = folder.Id.Value;
+            ParentId = folder.ParentId?.Value;
+            OriginalParentId = folder.ParentId?.Value;
             Name = folder.Name;
             OriginalName = folder.Name;
             ContainerClass = folder.ContainerClass;
@@ -267,7 +274,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             ClassificationSource = folder.ClassificationSource;
             IsSearchFolder = folder.IsSearchFolder;
             IsMappedSystemFolder = isOfficeImoWriterStore && folder.IsSearchFolder &&
-                PstStoreWriterCore.IsWriterOwnedSearchFolderId(folder.Id);
+                PstStoreWriterCore.IsWriterOwnedSearchFolderId(folder.Id.Value);
         }
 
         internal FolderState(string id, string parentId, string name, string? containerClass) {
@@ -307,10 +314,10 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
 
     private sealed class ItemState {
         internal ItemState(EmailStoreItemReference source) {
-            Id = source.Id;
+            Id = source.Id.Value;
             Source = source;
-            FolderId = source.FolderId;
-            OriginalFolderId = source.FolderId;
+            FolderId = source.FolderId.Value;
+            OriginalFolderId = source.FolderId.Value;
             IsAssociated = source.IsAssociated;
             OriginalIsAssociated = source.IsAssociated;
         }
@@ -349,8 +356,8 @@ public sealed class EmailStorePstMutationFolder {
     internal EmailStorePstMutationFolder(string id, string? parentId, string name,
         string? containerClass, EmailStoreSpecialFolderKind specialFolderKind,
         bool isSearchFolder, bool isCreated) {
-        Id = id;
-        ParentId = parentId;
+        Id = new EmailStoreFolderId(id);
+        ParentId = parentId == null ? null : new EmailStoreFolderId(parentId);
         Name = name;
         ContainerClass = containerClass;
         SpecialFolderKind = specialFolderKind;
@@ -359,10 +366,10 @@ public sealed class EmailStorePstMutationFolder {
     }
 
     /// <summary>Stable source or transaction-local identifier.</summary>
-    public string Id { get; }
+    public EmailStoreFolderId Id { get; }
 
     /// <summary>Current staged parent identifier.</summary>
-    public string? ParentId { get; }
+    public EmailStoreFolderId? ParentId { get; }
 
     /// <summary>Current staged display name.</summary>
     public string Name { get; }

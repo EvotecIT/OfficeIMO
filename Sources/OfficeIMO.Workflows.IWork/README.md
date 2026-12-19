@@ -65,6 +65,7 @@ Supply a shared `OfficeRenderingProfile` when the source needs glyphs outside th
 ```csharp
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.Workflows.IWork;
 
 var fonts = new OfficeFontFaceCollection();
 foreach (var (name, style) in new[] {

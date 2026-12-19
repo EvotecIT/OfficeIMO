@@ -106,11 +106,11 @@ internal sealed class DifAdapter : TextSpreadsheetAdapterBase {
         while (!HasClosingQuote(text)) {
             string continuation = reader.RequiredLine();
             if ((long)text.Length + continuation.Length + 1 > (long)reader.Limits.MaxTextCharacters + 2)
-                throw new InvalidDataException("DIF text exceeds the configured text limit.");
+                throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", reader.Limits.MaxTextCharacters, message: "DIF text exceeds the configured text limit.");
             text.Append('\n').Append(continuation);
         }
         string value = text.ToString(1, text.Length - 2).Replace("\"\"", "\"");
-        if (value.Length > reader.Limits.MaxTextCharacters) throw new InvalidDataException("DIF text exceeds the configured text limit.");
+        if (value.Length > reader.Limits.MaxTextCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", reader.Limits.MaxTextCharacters, message: "DIF text exceeds the configured text limit.");
         return value;
     }
 

@@ -43,7 +43,7 @@ internal static partial class PdfJavaScriptNameTreeEditor {
         }
 
         if (entries.Count > limits.MaxJavaScripts) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, limits.MaxJavaScripts, entries.Count);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxJavaScripts), limits.MaxJavaScripts, entries.Count);
         }
         if (entries.Count == 0) {
             if (names is not null) {
@@ -126,7 +126,7 @@ internal static partial class PdfJavaScriptNameTreeEditor {
         ref int traversedNodes,
         PdfReadLimits limits) {
         if (depth > limits.MaxNameTreeDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeDepth, limits.MaxNameTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxNameTreeDepth), limits.MaxNameTreeDepth, depth);
         }
         if (treeObject is PdfReference reference) {
             if (!visited.Add((reference.ObjectNumber, reference.Generation))) {
@@ -134,7 +134,7 @@ internal static partial class PdfJavaScriptNameTreeEditor {
             }
             traversedNodes++;
             if (traversedNodes > limits.MaxNameTreeNodes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeNodes, limits.MaxNameTreeNodes, traversedNodes);
+                throw PdfReadLimit.Exceeded(nameof(limits.MaxNameTreeNodes), limits.MaxNameTreeNodes, traversedNodes);
             }
             if (!PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect)) {
                 throw new InvalidDataException("The PDF JavaScript name tree contains an unresolved reference.");
@@ -165,7 +165,7 @@ internal static partial class PdfJavaScriptNameTreeEditor {
                 string? name = PdfJavaScriptStringEncoding.TryDecode(key.RawBytes, out string decoded) ? decoded : null;
                 entries.Add(new NameTreeEntry(key.RawBytes, name, values.Items[i + 1], entries.Count));
                 if (entries.Count > limits.MaxJavaScripts) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, limits.MaxJavaScripts, entries.Count);
+                    throw PdfReadLimit.Exceeded(nameof(limits.MaxJavaScripts), limits.MaxJavaScripts, entries.Count);
                 }
             }
         }

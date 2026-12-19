@@ -65,8 +65,8 @@ internal sealed class PstConversionMappingJournal : IDisposable {
         if (source.IsAssociated) flags |= 1;
         if (source.IsOrphaned) flags |= 2;
         _writer.Write(flags);
-        _writer.Write(source.Id);
-        _writer.Write(source.FolderId);
+        _writer.Write(source.Id.Value);
+        _writer.Write(source.FolderId.Value);
         _writer.Write(destinationFolderId);
         _writer.Write(destinationItemId);
         if (sourceFingerprint != null) _writer.Write(sourceFingerprint);

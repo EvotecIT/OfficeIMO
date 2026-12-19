@@ -98,8 +98,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (string.IsNullOrWhiteSpace(OutputDirectory))
             throw new PSArgumentException("Specify OutputDirectory for this batch.");
         string output = OfficePath.ResolveOutput(SessionState, OutputDirectory!, directory: true);
-        string target = OfficeFormatSelection.Parse(To)!.Extension;
         string[] directories = _inputs.Where(Directory.Exists).ToArray();
+        string target = OfficeFormatSelection.Parse(To)!.For(directories.Length == 0 ? _inputs
+            : Extension?.Select(NormalizeExtension) ?? Array.Empty<string>()).Extension;
         if (directories.Length > 1 || directories.Length == 1 && _inputs.Count != 1)
             throw new PSArgumentException("Select one directory or a set of files for a portable batch.");
         string? checkpoint = CheckpointPath == null ? Resume

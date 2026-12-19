@@ -227,7 +227,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Line color of the connector.
         /// </summary>
-        internal Color LineColor { get; set; }
+        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        private Color _lineColor;
         
         /// <summary>
         /// Line weight (thickness) of the connector.

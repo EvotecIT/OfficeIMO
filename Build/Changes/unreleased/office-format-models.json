@@ -41,6 +41,7 @@
     "office-formats/add-hyperlink-and-hyperlink",
     "office-formats/add-with-index",
     "office-formats/payload-names",
+    "office-formats/mhtml-max-redirects-argument",
     "office-formats/paragraph-indent-names",
     "office-formats/paragraph-spacing-names",
     "office-formats/page-margins-object",

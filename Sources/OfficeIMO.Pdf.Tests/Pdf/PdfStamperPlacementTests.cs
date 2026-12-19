@@ -36,11 +36,11 @@ public partial class PdfStamperTests {
     [Fact]
     public void StampText_WritesExpectedPlacementOperators() {
         byte[] stamped = PdfStamper.StampText(BuildTwoPagePdf(), "VISUAL", new PdfTextStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(100),
             Y = global::OfficeIMO.OfficeLength.Points(620),
             FontSize = global::OfficeIMO.OfficeLength.Points(18),
-            RotationDegrees = 30,
+            Rotation = -30,
             Color = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)
         });
 
@@ -51,11 +51,11 @@ public partial class PdfStamperTests {
         Assert.Contains("<56495355414C> Tj", stampContent);
 
         byte[] physical = PdfStamper.StampText(BuildUserUnitStampPdf(), "VISUAL", new PdfTextStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = OfficeLength.Centimeters(100D * 2.54D / 72D),
             Y = OfficeLength.Millimeters(620D * 25.4D / 72D),
             FontSize = OfficeLength.Inches(0.25D),
-            RotationDegrees = 30,
+            Rotation = -30,
             Color = OfficeColor.FromRgb(255, 0, 0)
         });
         IReadOnlyList<string> physicalStreams = GetPageContentStreams(physical, 1);
@@ -93,12 +93,12 @@ public partial class PdfStamperTests {
     [Fact]
     public void StampImage_WritesExpectedPlacementOperators() {
         byte[] stamped = PdfStamper.StampImage(BuildTwoPagePdf(), CreateMinimalRgbPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
             Height = global::OfficeIMO.OfficeLength.Points(16),
-            RotationDegrees = 90
+            Rotation = -90
         });
 
         string stampContent = FindContentStreamContaining(stamped, "/OIMOStampIm1 Do");
@@ -106,12 +106,12 @@ public partial class PdfStamperTests {
         Assert.Contains("/OIMOStampIm1 Do", stampContent);
 
         byte[] physical = PdfStamper.StampImage(BuildUserUnitStampPdf(), CreateMinimalRgbPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = OfficeLength.Inches(1),
             Y = OfficeLength.Millimeters(650D * 25.4D / 72D),
             Width = OfficeLength.Centimeters(24D * 2.54D / 72D),
             Height = OfficeLength.Points(16),
-            RotationDegrees = 90
+            Rotation = -90
         });
         IReadOnlyList<string> physicalStreams = GetPageContentStreams(physical, 1);
         string physicalContent = physicalStreams[physicalStreams.Count - 1];
@@ -131,7 +131,7 @@ public partial class PdfStamperTests {
     [Fact]
     public void StampAndWatermark_RespectContentLayeringOrder() {
         byte[] stamped = PdfStamper.StampImage(BuildTwoPagePdf(), CreateMinimalRgbPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             Width = global::OfficeIMO.OfficeLength.Points(24),
             Height = global::OfficeIMO.OfficeLength.Points(24)
         });

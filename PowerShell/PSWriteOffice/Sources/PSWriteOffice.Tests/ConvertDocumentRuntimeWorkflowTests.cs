@@ -205,7 +205,7 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         shell.AddScript("@('1234567890123456', '1234567890123456') | Convert-OfficeDocument -Text { $_ } -From Text -To Pdf -OutputPath $output -Options $settings" + limit + " -ErrorAction Stop");
         Assert.Empty(shell.Invoke());
         var failure = Assert.Single(shell.Streams.Error);
-        Assert.IsType<PSArgumentException>(failure.Exception);
+        Assert.Equal("MaxInputBytes", Assert.IsType<OfficeIMO.OfficeLimitExceededException>(failure.Exception).LimitName);
         Assert.Contains("MaxInputBytes", failure.Exception.Message);
         Assert.False(Directory.Exists(Path.GetDirectoryName(output)));
     }

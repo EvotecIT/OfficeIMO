@@ -675,7 +675,7 @@
         {
           "title": "Build an offline documentation site",
           "description": "Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.",
-          "code": "$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank\nGet-ChildItem .\\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\\Site -Options $html"
+          "code": "$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GitHubLike -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank\nGet-ChildItem .\\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\\Site -Options $html"
         }
       ]
     },
@@ -6202,7 +6202,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Gets the primary title, author and language of an EPUB publication.",
-      "outputType": "PSCustomObject",
+      "outputType": "PSWriteOffice.Models.OfficeEpubDocumentPropertyInfo",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -7323,7 +7323,7 @@
           ]
         }
       ],
-      "notes": "Read-only model; OneNote output goes through Convert-OfficeDocument. -Options takes New-OfficeOneNoteLoadOptions and, for notebooks, New-OfficeOneNoteNotebookOptions in the same list (-NotebookOptions is merged into -Options; objects are routed by type).",
+      "notes": "Read-only model; OneNote output goes through Convert-OfficeDocument. -LoadOptions takes New-OfficeOneNoteLoadOptions for sections and notebooks.",
       "examples": [
         {
           "title": "Open a OneNote section",
@@ -7341,7 +7341,7 @@
       "name": "New-OfficeOneNoteLoadOptions",
       "alias": null,
       "status": "new",
-      "synopsis": "Creates the section read options for Open-OfficeOneNote.",
+      "synopsis": "Creates the section and notebook read options for Open-OfficeOneNote.",
       "outputType": "OfficeIMO.OneNote.OneNoteLoadOptions",
       "parameterSets": [
         {
@@ -7389,35 +7389,7 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Header and transaction checksum validation and unknown-data preservation are on by default; the -No switches turn them off (G19).",
-      "examples": [
-        {
-          "title": "Read a damaged section",
-          "description": "Relax validation to recover what can be read.",
-          "code": "$options = New-OfficeOneNoteLoadOptions -NoStrictHeaderValidation -NoChecksumValidation\n$section = Open-OfficeOneNote -Path .\\Recovered\\Projects.one -LoadOptions $options"
-        },
-        {
-          "title": "Limit embedded files",
-          "description": "Cap embedded asset sizes when reading sections from a shared drive.",
-          "code": "$options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200\nOpen-OfficeOneNote -Path \\\\files\\Team\\Notebook\\Meetings.one -LoadOptions $options"
-        }
-      ]
-    },
-    {
-      "name": "New-OfficeOneNoteNotebookOptions",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Creates the notebook read options for Open-OfficeOneNote.",
-      "outputType": "OfficeIMO.OneNote.OneNoteLoadOptions",
-      "parameterSets": [
-        {
-          "name": "Default",
-          "default": true,
-          "parameters": [
+            },
             {
               "name": "NoSectionContent",
               "type": "switch",
@@ -7457,17 +7429,27 @@
           ]
         }
       ],
-      "notes": "Section content is loaded, section groups are recursed and a failing section is skipped by default; -NoSectionContent, -NoSectionGroupRecursion and -StopOnSectionError change that (G19). Section-level limits come from New-OfficeOneNoteLoadOptions in the same -Options list.",
+      "notes": "Header and transaction checksum validation and unknown-data preservation are on by default; the -No switches turn them off (G19). For notebooks, section content is loaded, section groups are recursed and a failing section is skipped by default; -NoSectionContent, -NoSectionGroupRecursion and -StopOnSectionError change that.",
       "examples": [
+        {
+          "title": "Read a damaged section",
+          "description": "Relax validation to recover what can be read.",
+          "code": "$options = New-OfficeOneNoteLoadOptions -NoStrictHeaderValidation -NoChecksumValidation\n$section = Open-OfficeOneNote -Path .\\Recovered\\Projects.one -LoadOptions $options"
+        },
+        {
+          "title": "Limit embedded files",
+          "description": "Cap embedded asset sizes when reading sections from a shared drive.",
+          "code": "$options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200\nOpen-OfficeOneNote -Path \\\\files\\Team\\Notebook\\Meetings.one -LoadOptions $options"
+        },
         {
           "title": "List the sections of a notebook",
           "description": "Read the notebook structure without loading page content.",
-          "code": "$options = New-OfficeOneNoteNotebookOptions -NoSectionContent\n$notebook = Open-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options"
+          "code": "$options = New-OfficeOneNoteLoadOptions -NoSectionContent\n$notebook = Open-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options"
         },
         {
           "title": "Read a whole notebook strictly",
           "description": "Stop at the first unreadable section and include the recycle bin.",
-          "code": "$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin\nOpen-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)"
+          "code": "$options = New-OfficeOneNoteLoadOptions -StopOnSectionError -IncludeRecycleBin -MaxObjects 2000000\nOpen-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options"
         }
       ]
     },
@@ -14166,6 +14148,14 @@
       "new": "New-OfficeOneNoteLoadOptions",
       "hint": "$options = New-OfficeOneNoteLoadOptions",
       "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeOneNoteNotebookOptions",
+      "kind": "cmdlet",
+      "action": "merge",
+      "new": "New-OfficeOneNoteLoadOptions",
+      "hint": "$options = New-OfficeOneNoteLoadOptions -NoSectionContent",
+      "reason": "One command creates the options for sections and notebooks."
     }
   ]
 }

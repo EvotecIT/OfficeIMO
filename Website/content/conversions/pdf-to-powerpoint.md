@@ -32,6 +32,7 @@ A PDF contains final page presentation, not the PowerPoint theme, slide master, 
 ## Convert from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.PowerPoint;
 

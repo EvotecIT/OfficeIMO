@@ -363,8 +363,8 @@ internal static partial class PdfStamper {
         if (!IsIdentity(targetVisualToUser)) {
             content.TransformMatrix(targetVisualToUser.A, targetVisualToUser.B, targetVisualToUser.C, targetVisualToUser.D, targetVisualToUser.E, targetVisualToUser.F);
         }
-        if (options.RotationDegrees != 0D) {
-            OfficeTransform rotation = OfficeTransform.RotateDegrees(options.RotationDegrees, frameX, frameY);
+        if (options.Rotation != 0D) {
+            OfficeTransform rotation = OfficeTransform.RotateDegrees(-options.Rotation, frameX, frameY);
             content.TransformMatrix(rotation.M11, rotation.M12, rotation.M21, rotation.M22, rotation.OffsetX, rotation.OffsetY, preciseCoordinates: true);
         }
         if (options.Fit == PdfPageOverlayFit.Cover) content.Rectangle(frameX, frameY, frameWidth, frameHeight).ClipPath().EndPath();
@@ -453,7 +453,7 @@ internal static partial class PdfStamper {
         void AppendStream(PdfObject value, int depth) {
             if (depth > maximumObjectNestingDepth) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.ObjectNestingDepth,
+                    nameof(PdfReadLimits.MaxObjectNestingDepth),
                     maximumObjectNestingDepth,
                     depth);
             }

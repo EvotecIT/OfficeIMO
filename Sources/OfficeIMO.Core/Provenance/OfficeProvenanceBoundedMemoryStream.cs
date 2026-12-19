@@ -7,6 +7,6 @@ internal sealed class OfficeProvenanceBoundedMemoryStream(long maximumBytes, int
     : OfficeBoundedMemoryStream(maximumBytes, capacityHint) {
     protected override Exception CreateLimitException(long maximumBytes) =>
         forAsset
-            ? OfficeProvenanceLimitException.Create($"The rewritten asset exceeds the configured asset limit of {maximumBytes} bytes.")
+            ? OfficeProvenanceLimitException.Create("MaxAssetBytes", null, $"The rewritten asset exceeds the configured asset limit of {maximumBytes} bytes.")
             : OfficeOutputLimit.Create($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.", maximumBytes);
 }

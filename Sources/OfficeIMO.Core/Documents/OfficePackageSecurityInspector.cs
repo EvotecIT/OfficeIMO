@@ -122,7 +122,7 @@ namespace OfficeIMO {
         internal static void ValidateSourceSize(long sourceBytes, OfficePackageSecurityOptions options) {
             ValidateOptions(options);
             if (sourceBytes > options.MaxPackageBytes) {
-                throw new OfficePackageSecurityException(OfficePackageSecurityRule.PackageSize,
+                throw LimitExceeded(OfficePackageSecurityRule.PackageSize,
                     $"Package size {sourceBytes} bytes exceeds the configured maximum of {options.MaxPackageBytes} bytes.",
                     sourceBytes, options.MaxPackageBytes);
             }
@@ -140,14 +140,38 @@ namespace OfficeIMO {
             }
         }
 
-        private static OfficePackageSecurityException CreateSourceSizeException(Stream source,
+        private static OfficeLimitExceededException CreateSourceSizeException(Stream source,
             OfficePackageSecurityOptions options, InvalidDataException inner) {
             long limit = OfficeStreamReader.GetExceededSizeLimit(inner) ?? options.MaxPackageBytes;
             double observed = source != null && source.CanSeek ? source.Length : limit + 1D;
-            return new OfficePackageSecurityException(OfficePackageSecurityRule.PackageSize,
+            return LimitExceeded(OfficePackageSecurityRule.PackageSize,
                 $"Package source exceeds the configured maximum of {limit} bytes. {inner.Message}",
-                observed, limit);
+                observed, limit, innerException: inner);
         }
+
+        /// <summary>
+        /// The failure of a package over one of the resource limits. <c>Code</c> is the code a validation report uses for the same rule,
+        /// and <c>Detail</c> is the part. The inner exception of an input limit is the stream reader's.
+        /// </summary>
+        internal static OfficeLimitExceededException LimitExceeded(OfficePackageSecurityRule rule, string message,
+            double? observedValue, double? limit, string? partName = null, string owner = OfficeLimitOwners.Office, Exception? innerException = null) =>
+            new(owner, LimitName(rule) ?? throw new ArgumentOutOfRangeException(nameof(rule)), Whole(limit), Whole(observedValue), message,
+                innerException, LimitCodePrefix + rule, partName);
+
+        internal const string LimitCodePrefix = "Security.";
+
+        // MaxCompressionRatio can be a fraction; the message has the exact value.
+        private static long? Whole(double? value) => value is double number ? (long)Math.Ceiling(Math.Min(number, 1e18)) : null;
+
+        private static string? LimitName(OfficePackageSecurityRule rule) => rule switch {
+            OfficePackageSecurityRule.PackageSize => nameof(OfficePackageSecurityOptions.MaxPackageBytes),
+            OfficePackageSecurityRule.PartCount => nameof(OfficePackageSecurityOptions.MaxPartCount),
+            OfficePackageSecurityRule.RelationshipCount => nameof(OfficePackageSecurityOptions.MaxRelationships),
+            OfficePackageSecurityRule.PartSize => nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes),
+            OfficePackageSecurityRule.TotalUncompressedSize => nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes),
+            OfficePackageSecurityRule.CompressionRatio => nameof(OfficePackageSecurityOptions.MaxCompressionRatio),
+            _ => null
+        };
 
         private static OfficePackageSecurityReport InspectZip(byte[] bytes,
             OfficePackageSecurityOptions options, List<OfficePackageSecurityFinding> findings) {
@@ -480,6 +504,8 @@ namespace OfficeIMO {
                         or OfficePackageSecurityRule.DuplicatePartName) {
                         throw OfficeInvalidFile.Package(finding.Message, partName: finding.PartName);
                     }
+                    if (LimitName(finding.Rule) != null)
+                        throw LimitExceeded(finding.Rule, finding.Message, finding.ObservedValue, finding.Limit, finding.PartName);
                     throw new OfficePackageSecurityException(finding);
                 }
             }

@@ -11,7 +11,8 @@ internal static class PdfPlainTextConverter {
         CancellationToken cancellationToken = default) {
         Guard.NotNull(source, nameof(source));
         Guard.Positive(maximumInputBytes, nameof(maximumInputBytes));
-        return ToPdfDocumentResult(OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximumInputBytes), options, cancellationToken);
+        return ToPdfDocumentResult(OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Pdf,
+            () => OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximumInputBytes)), options, cancellationToken);
     }
     /// <summary>Decodes bounded bytes using an explicit encoding or a Unicode BOM and strict UTF-8 fallback.</summary>
     internal static PdfDocumentConversionResult ToPdfDocumentResult(byte[] bytes,
@@ -21,7 +22,7 @@ internal static class PdfPlainTextConverter {
         cancellationToken.ThrowIfCancellationRequested();
         Encoding encoding = ResolveEncoding(bytes, settings.EncodingName, out int offset);
         int characters = encoding.GetCharCount(bytes, offset, bytes.Length - offset);
-        if (characters > settings.MaxCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
+        if (characters > settings.MaxCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCharacters", settings.MaxCharacters, message: "Plain text exceeds the decoded character limit.");
         return ToPdfDocumentResult(encoding.GetString(bytes, offset, bytes.Length - offset), settings, cancellationToken);
     }
 
@@ -30,7 +31,7 @@ internal static class PdfPlainTextConverter {
         PdfTextImportOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(text, nameof(text));
         PdfTextImportOptions settings = (options ?? new PdfTextImportOptions()).Snapshot();
-        if (text.Length > settings.MaxCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
+        if (text.Length > settings.MaxCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCharacters", settings.MaxCharacters, message: "Plain text exceeds the decoded character limit.");
         cancellationToken.ThrowIfCancellationRequested();
         var normalized = new StringBuilder(Math.Min(text.Length, settings.MaxCharacters));
         int column = 0;
@@ -43,10 +44,10 @@ internal static class PdfPlainTextConverter {
                 value = '\n';
             }
             if (value == '\f' && ++pageCount > settings.MaxPages)
-                throw new InvalidDataException("Plain text exceeds the explicit page limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxPages", settings.MaxPages, message: "Plain text exceeds the explicit page limit.");
             int count = value == '\t' ? settings.TabSize - column % settings.TabSize : 1;
             if (normalized.Length > settings.MaxCharacters - count)
-                throw new InvalidDataException("Plain text exceeds the expanded character limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCharacters", settings.MaxCharacters, message: "Plain text exceeds the expanded character limit.");
             if (value == '\t') normalized.Append(' ', count);
             else normalized.Append(value);
             if (value is '\n' or '\f') column = 0;
@@ -59,7 +60,7 @@ internal static class PdfPlainTextConverter {
         pdfOptions.ReportDiagnosticsTo(report);
         PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions);
         string[] pages = normalized.ToString().Split('\f');
-        if (pages.Length > settings.MaxPages) throw new InvalidDataException("Plain text exceeds the explicit page limit.");
+        if (pages.Length > settings.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxPages", settings.MaxPages, message: "Plain text exceeds the explicit page limit.");
         var style = new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineHeight = 1.2 };
         for (int index = 0; index < pages.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();

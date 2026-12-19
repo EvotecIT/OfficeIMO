@@ -15,8 +15,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ArgumentOutOfRangeException.ThrowIfNegative(bytes);
             _decodedBytes = checked(_decodedBytes + bytes);
             if (_decodedBytes > _maximumBytes) {
-                throw new InvalidDataException(
-                    $"The legacy XLS decoded-image payload exceeds the configured limit of {_maximumBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDecodedImageBytes", _maximumBytes, message: $"The legacy XLS decoded-image payload exceeds the configured limit of {_maximumBytes} bytes.");
             }
         }
     }

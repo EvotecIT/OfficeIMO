@@ -13,7 +13,7 @@ public sealed partial class ProjectDocument {
         var input = tables.Take(5).ToArray();
         if (input.Length > 4 || input.Any(t => t == null) || input.Select(t => t.Kind).Distinct().Count() != input.Length)
             throw new ArgumentException("Supply at most one table per entity kind.", nameof(tables));
-        if (input.Sum(t => (long)t.Table.Rows.Count) > settings.MaxRows) throw new InvalidDataException("Import exceeds MaxRows.");
+        if (input.Sum(t => (long)t.Table.Rows.Count) > settings.MaxRows) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectDataImportOptions.MaxRows), settings.MaxRows, message: "Import exceeds MaxRows.");
         cancellationToken.ThrowIfCancellationRequested();
         var notices = new List<OfficeDiagnostic>();
         var rows = input.ToDictionary(t => t.Kind, t => ProjectDataSchema.Read(t, settings, notices));

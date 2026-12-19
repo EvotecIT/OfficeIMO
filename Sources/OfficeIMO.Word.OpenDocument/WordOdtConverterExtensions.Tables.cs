@@ -119,23 +119,23 @@ public static partial class WordOdtConverterExtensions {
         }
 
         void Inspect(XElement table, long copies, int depth) {
-            if (depth > options.MaxTableDepth) throw new InvalidDataException("ODT table nesting exceeds MaxTableDepth.");
+            if (depth > options.MaxTableDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableDepth", options.MaxTableDepth, message: "ODT table nesting exceeds MaxTableDepth.");
             long rows = 0, columns = 1;
             foreach (XElement row in OdfTableRowElements.Enumerate(table)) {
                 long repeats = OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated");
-                if (repeats > options.MaxTableRows - rows) throw new InvalidDataException("ODT table exceeds MaxTableRows.");
+                if (repeats > options.MaxTableRows - rows) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableRows", options.MaxTableRows, message: "ODT table exceeds MaxTableRows.");
                 rows += repeats;
                 long width = 0;
                 foreach (XElement cell in Cells(row)) {
                     long cellRepeats = OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated");
-                    if (cellRepeats > options.MaxTableColumns - width) throw new InvalidDataException("ODT table exceeds MaxTableColumns.");
+                    if (cellRepeats > options.MaxTableColumns - width) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableColumns", options.MaxTableColumns, message: "ODT table exceeds MaxTableColumns.");
                     width += cellRepeats;
                 }
                 columns = Math.Max(columns, width);
             }
             rows = Math.Max(1, rows);
             long perCopy = rows * columns;
-            if (copies > remaining / perCopy) throw new InvalidDataException("ODT tables exceed MaxTableCells.");
+            if (copies > remaining / perCopy) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableCells", null, message: "ODT tables exceed MaxTableCells.");
             remaining -= copies * perCopy;
             foreach (XElement row in OdfTableRowElements.Enumerate(table)) foreach (XElement cell in Cells(row)) {
                 long rowRepeats = OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated");
@@ -146,14 +146,14 @@ public static partial class WordOdtConverterExtensions {
                     element.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault() == table)) {
                     int characters = new OdtParagraph(source, paragraph).Text.Length;
                     if (characters != 0 && occurrences > remainingCharacters / characters) {
-                        throw new InvalidDataException("ODT table text exceeds MaxTableTextCharacters.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableTextCharacters", null, message: "ODT table text exceeds MaxTableTextCharacters.");
                     }
                     remainingCharacters -= occurrences * characters;
                 }
                 foreach (XElement nested in cell.Descendants(OdfNamespaces.Table + "table")
                     .Where(candidate => candidate.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault() == table)) {
                     // A nested table allocates at least one cell per copy.
-                    if (copies > remaining / rowRepeats / cellRepeats) throw new InvalidDataException("ODT tables exceed MaxTableCells.");
+                    if (copies > remaining / rowRepeats / cellRepeats) throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableCells", null, message: "ODT tables exceed MaxTableCells.");
                     Inspect(nested, copies * rowRepeats * cellRepeats, depth + 1);
                 }
             }

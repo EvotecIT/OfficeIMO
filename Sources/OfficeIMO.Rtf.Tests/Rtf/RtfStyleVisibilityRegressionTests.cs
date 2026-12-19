@@ -25,10 +25,10 @@ public class RtfStyleVisibilityRegressionTests {
     [Fact]
     public void ContentSafetyFindsInheritedHiddenTextAndCleansOnlyTheSelectedRun() {
         byte[] input = Encoding.ASCII.GetBytes(Input);
-        var inspected = RtfDocument.InspectContentSafety(input);
+        var inspected = RtfDocument.Load(input).InspectContentSafety();
         var hidden = Assert.Single(inspected.Findings, item => item.Kind == OfficeContentConcealmentKind.HiddenByProperty);
         Assert.Contains("Secret marker", hidden.TextPreview, StringComparison.Ordinal);
-        var cleaned = RtfDocument.RemoveSelectedContent(input, new OfficeContentCleanupSelection(new[] { hidden.Id }));
+        var cleaned = RtfDocument.Load(input).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { hidden.Id }));
         string text = string.Join("\n", RtfDocument.Load(cleaned.Output).Paragraphs.Select(paragraph => paragraph.ToPlainText()));
         Assert.DoesNotContain("Secret marker", text, StringComparison.Ordinal);
         Assert.Contains("Visible marker", text, StringComparison.Ordinal);
@@ -39,7 +39,7 @@ public class RtfStyleVisibilityRegressionTests {
     [Fact]
     public void ContentSafetyUsesInheritedHighlightAndHonorsDirectAutomaticColor() {
         const string input = @"{\rtf1\ansi{\colortbl;\red0\green0\blue0;}{\stylesheet{\s1\cf1\highlight1 Concealed;}}\pard\s1 Concealed {\highlight0 Visible}\par}";
-        var inspected = RtfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(input));
+        var inspected = RtfDocument.Load(Encoding.ASCII.GetBytes(input)).InspectContentSafety();
         var concealed = Assert.Single(inspected.Findings, item => item.Kind == OfficeContentConcealmentKind.LowContrastText);
         Assert.Contains("Concealed", concealed.TextPreview, StringComparison.Ordinal);
         Assert.DoesNotContain(inspected.Findings, item => item.TextPreview.Contains("Visible"));

@@ -124,6 +124,7 @@ presentation.Save("summary.odp");
 Nest text styles and links when their formatting changes within a sentence:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 
 OdtDocument document = OdtDocument.Create();
@@ -159,6 +160,7 @@ dotnet add package OfficeIMO.PowerPoint.OpenDocument
 `OdgDocument` uses the same package, style, image, security, and preservation engine as the other OpenDocument models. It reads packaged `.odg` and flat `.fodg` drawings.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 
 OdgDocument drawing = OdgDocument.Create();
@@ -227,7 +229,7 @@ var image = page.Shapes.AddImage(imageBytes,
 var caption = image.AddParagraph("Application server");
 caption.FontFamily = "Arial";
 caption.FontSize = OfficeLength.Points(10);
-caption.TextAlign = "center";
+caption.Alignment = OfficeAlignment.Center;
 ```
 
 Drawing and PDF projection use the existing paragraph layout over the original
@@ -380,8 +382,7 @@ An explicit data-style binding is required in both evaluation modes.
 `Styles.CreateDateStyle` creates a common Gregorian ISO date style;
 `CreateTimeStyle` creates a common 24-hour hours/minutes/seconds style.
 `FindDataStyle(name, partPath)` resolves that part's automatic definition before
-common styles and rejects duplicate names. `OdfDataStyle.ToXml()` returns a detached
-inspection copy. ODS Excel number-format APIs continue to use the same native
+common styles and rejects duplicate names. ODS Excel number-format APIs continue to use the same native
 definitions. Flat serialization keeps common and part-local bindings distinct.
 The date/time lexical properties retain offset spelling; null removes an attribute.
 Editing accepts Gregorian years 1–9999, clocks through 24:00:00 and at most seven
@@ -488,7 +489,7 @@ Label sizes resolve native percentages and bullet-relative sizing. Percentage `f
 
 ```csharp
 OdfTextParagraph prices = box.AddParagraph("Item\t123,45");
-prices.TextAlign = "right";
+prices.Alignment = OfficeAlignment.Right;
 prices.TabStops(new[] {
     new OdfTabStop(OfficeLength.Centimeters(6), "char", ",").WithLeader(".")
 });
@@ -552,6 +553,7 @@ Create a free curve and provide its route in points:
 
 ```csharp
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenDocument;
 
 OdgShape routed = page.Shapes.AddConnector(
     new OfficePoint(50, 80), new OfficePoint(250, 140), OdgConnectorKind.Curve);
@@ -852,7 +854,7 @@ OdgShape connector = page.Shapes.AddConnector(new OfficePoint(40, 80), new Offic
 OdfTextParagraph caption = connector.AddParagraph("Approved");
 caption.FontFamily = "Arial";
 caption.FontSize = OfficeLength.Points(12);
-caption.TextAlign = "center";
+caption.Alignment = OfficeAlignment.Center;
 caption.Color = OfficeColor.Parse("#000000");
 OfficeDrawing projected = page.ToDrawing();
 byte[] svg = projected.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes;
@@ -997,7 +999,7 @@ Distinct first-page master-page headers and footers require ODF 1.4. Saving thos
 
 Set `OdfLoadOptions.DeferBinaryPayloads` to retain unencrypted non-XML package entries in a bounded, immutable compressed snapshot. XML and RDF control parts still load normally. ZIP path, entry count, declared expansion, ratio and XML limits apply during load. The caller can close or change its input stream after loading.
 
-Configured package-byte, entry-count, entry-byte, total-byte, path-depth and XML-depth ceilings throw `OfficeLimitExceededException` with owner `opendocument`, the native limit name and effective maximum. Native text getters use the same classification for decoded-character, traversal and repeated-table-item safety ceilings. Malformed ZIP/XML, unsafe paths, inconsistent lengths and CRC failures retain their malformed-input contract. Compression-ratio refusal uses `OfficePackageSecurityException` with `Rule = CompressionRatio`, the entry path and exact numeric policy values. Encrypted-package resource failures retain `OdfEncryptedPackageException.Reason = ResourceLimitExceeded`.
+Configured package-byte, entry-count, entry-byte, total-byte, path-depth and XML-depth ceilings throw `OfficeLimitExceededException` with owner `opendocument`, the native limit name and effective maximum. Native text getters use the same classification for decoded-character, traversal and repeated-table-item safety ceilings. Malformed ZIP/XML, unsafe paths, inconsistent lengths and CRC failures retain their malformed-input contract. An entry over the compression ratio throws the same exception with the `LimitName` `MaxCompressionRatio`, and so do the limits for encrypted packages, such as `MaxTotalKdfIterations`.
 
 `MaxXmlCharacters` is enforced by System.Xml. Its `XmlException` shares the malformed-XML boundary and is reported as `OfficeInvalidFileException`; it has no separate native resource identity. A bounded ingestion profile can make that character ceiling unreachable by keeping each admitted XML entry's byte ceiling, including decrypted XML, at or below `MaxXmlCharacters`. For flat XML, also keep `MaxInputBytes` at or below that character ceiling. DTD processing is prohibited. This profile does not remove the independent native text-expansion and traversal ceilings.
 
@@ -1085,12 +1087,12 @@ document.Save("Report-shared.odt");
 ## Content provenance
 
 
-`OdfDocument.InspectProvenance("input.odt")` reports C2PA and AI-specific IPTC metadata in ODF packages and supported embedded images. `OdfDocument.RemoveProvenance("input.odt", "clean.odt")` performs a bounded package rewrite while preserving the required uncompressed, first `mimetype` entry. Signed-package mutation is blocked unless removal of invalidated ODF signature entries is requested explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
+`OfficeProvenanceInspector.InspectFile("input.odt")` reports C2PA and AI-specific IPTC metadata in ODF packages and supported embedded images. `OdfDocument.RemoveProvenance("input.odt", "clean.odt")` performs a bounded package rewrite while preserving the required uncompressed, first `mimetype` entry. Signed-package mutation is blocked unless removal of invalidated ODF signature entries is requested explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
 
 ## Concealed-content inspection and cleanup
 
 
-`OdfDocument.InspectContentSafety(...)` covers ODT, ODS, and ODP native hidden fields and containers, concealed stored values/formulas, resolved tiny/transparent/low-contrast styles, zero geometry, notes, annotations, alternative descriptions, and Unicode evidence. `OdfDocument.RemoveSelectedContent(...)` removes exact reviewed text segments or exact Unicode ranges inside stored attributes through the preservation-aware package writer. Encrypted-source cleanup and implicit signature invalidation are rejected.
+`document.InspectContentSafety(...)` covers ODT, ODS, and ODP native hidden fields and containers, concealed stored values/formulas, resolved tiny/transparent/low-contrast styles, zero geometry, notes, annotations, alternative descriptions, and Unicode evidence. `document.RemoveSelectedContent(...)` removes exact reviewed text segments or exact Unicode ranges inside stored attributes through the preservation-aware package writer. Encrypted-source cleanup and implicit signature invalidation are rejected.
 
 ## Explicit boundaries
 
@@ -1105,7 +1107,7 @@ document.Save("Report-shared.odt");
 - The bounded OfficeIMO XML package-manifest signature profile can be created and validated through an explicit `IOfficeSecurityProvider`. Arbitrary producer-specific signature profiles remain inspection or preservation oriented.
 - ODS exposes embedded chart names, types, titles, source ranges, frame positions, and supported per-point styles through `OdsSheet.Charts`. `OdsSheet.AddChart` creates column, bar, line, pie, or doughnut charts linked to existing one-dimensional ODS cell ranges of up to 4,096 points; pie uses one series, while the other forms accept up to sixteen. `OdsChartSeries.WithPointStyles` applies solid fills, hatches, and outlines to individual column, bar, pie, and doughnut points. Styled line points require visible symbols, which native authoring does not yet emit; that combination is rejected. Unsupported imported styling remains in package XML; editing imported charts remains outside the current surface. Data pilot tables expose their source and target ranges and field orientations; advanced imported pivot settings remain preservation-oriented.
 - Flat XML variants (`.fodt`, `.fods`, `.fodp`, `.fodg`) open with `Load` and are written by `Save` and `SaveCopy` for those extensions, or by `OdfSaveOptions.Format = OdfFileFormat.FlatXml` for streams and bytes, including embedded raster images. Exotic embedded objects and package-only features may not project losslessly; a flat save refuses that loss unless `LossPolicy` is `Report`.
-- `OdsSheet.Merge` rejects merges above its default 100,000-cell materialization limit. Use the overload with an explicit lower limit when processing untrusted dimensions.
+- `OdsSheet.MergeCells` rejects merges above its default 100,000-cell materialization limit. Use the overload with an explicit lower limit when processing untrusted dimensions.
 - Unknown package entries and extension XML are always preserved by package editing. Explicit format conversion and flat XML projection report content they cannot carry through `OdfConversionReport` and `OdfSaveReport.LossyEntries`.
 
 The package targets `netstandard2.0` and `net10.0`, plus `net472` on Windows. CI checks generated ODF 1.3 and 1.4 XML against pinned OASIS Relax NG schemas, then opens and resaves the generated packages with the runner's reported LibreOffice version.

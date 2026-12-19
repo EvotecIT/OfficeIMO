@@ -437,7 +437,7 @@ internal static class PdfInspector {
         try {
             CollectRewriteObjectGraph(document, cancellationToken);
             return null;
-        } catch (Exception ex) when (ex is InvalidOperationException || ex is NotSupportedException || ex is ArgumentException) {
+        } catch (Exception ex) when (ex is OfficeLimitExceededException or InvalidOperationException || ex is NotSupportedException || ex is ArgumentException) {
             return "PDF object graph is not safe for rewriting by OfficeIMO.Pdf yet: " + ex.Message;
         }
     }

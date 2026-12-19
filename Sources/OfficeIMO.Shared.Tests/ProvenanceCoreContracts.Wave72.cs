@@ -14,7 +14,7 @@ public sealed partial class ProvenanceCoreContracts {
         var options = new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false };
         options.Limits.MaxManifestBytes = 1;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(svg, "fixture.svg", options));
     }
 }

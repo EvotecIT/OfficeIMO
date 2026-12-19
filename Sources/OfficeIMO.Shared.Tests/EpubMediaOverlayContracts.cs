@@ -99,10 +99,10 @@ public sealed class EpubMediaOverlayContracts {
         var book = Book(); byte[] input = book.Write().Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = zip.Entries.Sum(e => e.Length) + 50 });
-        Assert.Throws<InvalidDataException>(() => limited.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first"))));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first"))));
         Assert.Equal(input, limited.Write().Bytes);
         var packageLimited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxMetadataBytes = zip.GetEntry("EPUB/package.opf")!.Length + 10 });
-        Assert.Throws<InvalidDataException>(() => packageLimited.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first"))));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => packageLimited.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first"))));
         Assert.Equal(input, packageLimited.Write().Bytes);
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         Assert.Throws<OperationCanceledException>(() => book.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first")), cancel.Token));
@@ -120,7 +120,7 @@ public sealed class EpubMediaOverlayContracts {
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxEntryBytes = 4096 });
         var cues = Enumerable.Range(0, 24).Select(i => Cue("p" + i)).ToArray();
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             limited.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(cues)));
         Assert.Contains("references", error.Message);
         Assert.Equal(input, limited.Write().Bytes);

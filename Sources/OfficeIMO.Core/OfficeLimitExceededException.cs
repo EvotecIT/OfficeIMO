@@ -6,7 +6,7 @@ namespace OfficeIMO;
 /// <summary>
 /// Thrown when an operation stops because it reached a configured resource limit. The input may be valid; the limit
 /// protects the caller from using too much memory or time. Every save and conversion throws this type when its output reaches
-/// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Some input limits throw <see cref="InvalidDataException"/> instead.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/>, and every load throws it when the input is larger than <c>MaxInputBytes</c>.
 /// </summary>
 /// <remarks>
 /// <see cref="Owner"/> and <see cref="LimitName"/> identify the limit. To accept larger input you trust, raise the option

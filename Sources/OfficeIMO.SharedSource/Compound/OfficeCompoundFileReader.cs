@@ -135,12 +135,13 @@ namespace OfficeIMO.Core.Internal {
                     ValidateRegularStreamPhysicalBounds(path, entry.Size, miniCutoff, maximumPhysicalStreamBytes);
                     CheckConfiguredSize(entry.Size, options.MaxStreamBytes, "MaxStreamBytes", options.PreserveResourceLimits,
                         $"Compound stream '{entry.Name}' has unsupported size {entry.Size}.", buffered: true);
+                    // The caller's own limits come first: they name the option, and the total is often derived from them.
+                    options.StreamSizeValidator?.Invoke(path, entry.Size);
                     totalStreamBytes = checked(totalStreamBytes + entry.Size);
                     if (totalStreamBytes > options.MaxTotalStreamBytes) {
                         throw AdmissionFailure("MaxTotalStreamBytes", totalStreamBytes, options.MaxTotalStreamBytes, options.PreserveResourceLimits,
                             $"Compound stream bytes exceed {options.MaxTotalStreamBytes}.");
                     }
-                    options.StreamSizeValidator?.Invoke(path, entry.Size);
                 }
 
                 byte[] miniStream = root == null || root.StartSector == EndOfChain

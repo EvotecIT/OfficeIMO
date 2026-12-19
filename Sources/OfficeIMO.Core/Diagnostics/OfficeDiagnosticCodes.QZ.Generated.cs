@@ -852,8 +852,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string XlsUnsupportedSheet = "xls-unsupported-sheet";
     /// <summary>Stable code: <c>xls-workbook-stream-missing</c>.</summary>
     public const string XlsWorkbookStreamMissing = "xls-workbook-stream-missing";
-    /// <summary>Stable code: <c>xls-workbook-stream-too-large</c>.</summary>
-    public const string XlsWorkbookStreamTooLarge = "xls-workbook-stream-too-large";
     /// <summary>Stable code: <c>xlsb-autofilter-partial</c>.</summary>
     public const string XlsbAutofilterPartial = "xlsb-autofilter-partial";
     /// <summary>Stable code: <c>xlsb-defined-name-preserved</c>.</summary>

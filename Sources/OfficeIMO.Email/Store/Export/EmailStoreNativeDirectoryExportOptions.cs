@@ -13,14 +13,14 @@ public enum EmailStoreNativeDirectoryFormat {
 
 /// <summary>Settings for exporting selected items to a Maildir or EMLX directory tree.</summary>
 /// <remarks>
-/// A message that would lose content is not written under <see cref="OfficeLossPolicy.Fail"/>; its entry in the report says why.
+/// By default every message is written and the report lists what its format could not hold. Under <see cref="OfficeLossPolicy.Fail"/>
+/// a message that would lose content is not written, and the export ends with an <see cref="OfficeConversionException"/> that carries the report.
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole export and has no limit by default.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailStoreNativeDirectoryExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
     public EmailStoreNativeDirectoryExportOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }
 

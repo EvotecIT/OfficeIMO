@@ -378,7 +378,7 @@ public sealed class ReaderEmailStoreModularTests {
                 .Build();
 
             ReaderEmailStoreItemResult result = reader.ReadEmailStoreItem(
-                folder, selected.Id);
+                folder, selected.Id.Value);
 
             Assert.Equal(selected.Id, result.Reference.Id);
             Assert.Contains(result.Chunks,
@@ -386,7 +386,7 @@ public sealed class ReaderEmailStoreModularTests {
             Assert.DoesNotContain(result.Chunks,
                 chunk => chunk.Text.Contains("Second unrelated body", StringComparison.Ordinal));
 
-            ReaderEmailStoreItemResult second = reader.ReadEmailStoreItem(folder, other.Id);
+            ReaderEmailStoreItemResult second = reader.ReadEmailStoreItem(folder, other.Id.Value);
             Assert.NotEqual(result.LogicalPath, second.LogicalPath);
             ReaderEmailStoreItemResult[] streamed = reader.ReadEmailStoreItems(folder).ToArray();
             Assert.Equal(result.LogicalPath, streamed.Single(item => item.Reference.Id == selected.Id).LogicalPath);

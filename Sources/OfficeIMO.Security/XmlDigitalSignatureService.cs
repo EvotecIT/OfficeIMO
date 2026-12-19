@@ -21,7 +21,7 @@ internal static class XmlDigitalSignatureService {
         EnsureXmlDsigAlgorithmRoots();
         ValidateCreationRequest(request);
 
-        XmlDocument objectDocument = LoadXml(request.ObjectXml, request.MaxObjectBytes);
+        XmlDocument objectDocument = LoadXml(request.ObjectXml, request.MaxObjectBytes, nameof(request.MaxObjectBytes));
         using RSA? signingKey = request.SigningCertificate.GetRSAPrivateKey();
         if (signingKey == null) {
             throw new CryptographicException("XML signature creation requires an RSA certificate with an accessible private key.");
@@ -79,7 +79,7 @@ internal static class XmlDigitalSignatureService {
         var findings = new List<SecurityFinding>();
         XmlDocument document;
         try {
-            document = LoadXml(request.SignatureXml, request.MaxSignatureBytes);
+            document = LoadXml(request.SignatureXml, request.MaxSignatureBytes, nameof(request.MaxSignatureBytes));
         } catch (Exception exception) when (exception is XmlException or IOException or InvalidDataException) {
             findings.Add(Finding(OfficeDiagnosticSeverity.Error, "XmlSignatureMalformed",
                 "The XML signature document is invalid: " + exception.Message));
@@ -133,8 +133,7 @@ internal static class XmlDigitalSignatureService {
                 element.NamespaceURI == XmlDigitalSignatureAlgorithms.Namespace)
             .ToArray() ?? Array.Empty<XmlElement>();
         if (references.Length > request.MaxReferences) {
-            throw new InvalidDataException(
-                "The XML signature contains more than " + request.MaxReferences + " SignedInfo references.");
+            throw new OfficeLimitExceededException("security", "MaxReferences", request.MaxReferences, message: "The XML signature contains more than " + request.MaxReferences + " SignedInfo references.");
         }
         foreach (XmlElement reference in references) {
             XmlElement? digestMethodElement = reference.ChildNodes
@@ -227,7 +226,7 @@ internal static class XmlDigitalSignatureService {
 #endif
         ArgumentException.ThrowIfNullOrWhiteSpace(algorithm);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);
-        XmlDocument document = LoadXml(xml, maxOutputBytes);
+        XmlDocument document = LoadXml(xml, maxOutputBytes, nameof(maxOutputBytes));
         Transform transform;
         switch (algorithm) {
             case XmlDigitalSignatureAlgorithms.CanonicalXml:
@@ -260,7 +259,7 @@ internal static class XmlDigitalSignatureService {
         if (request.MaxObjectBytes <= 0) throw new ArgumentOutOfRangeException(nameof(request), "MaxObjectBytes must be positive.");
         if (request.MaxOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(request), "MaxOutputBytes must be positive.");
         if (request.ObjectXml.LongLength > request.MaxObjectBytes) {
-            throw new InvalidDataException("The XML signature object exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException("security", "MaxObjectBytes", request.MaxObjectBytes, message: "The XML signature object exceeds the configured byte limit.");
         }
         if (!request.SigningCertificate.HasPrivateKey) {
             throw new CryptographicException("The XML signing certificate must include a private key.");
@@ -281,7 +280,7 @@ internal static class XmlDigitalSignatureService {
         if (request.MaxReferences <= 0) throw new ArgumentOutOfRangeException(nameof(request), "MaxReferences must be positive.");
         if (request.MaxTotalDigestWorkBytes <= 0) throw new ArgumentOutOfRangeException(nameof(request), "MaxTotalDigestWorkBytes must be positive.");
         if (request.SignatureXml.LongLength > request.MaxSignatureBytes) {
-            throw new InvalidDataException("The XML signature exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException("security", "MaxSignatureBytes", request.MaxSignatureBytes, message: "The XML signature exceeds the configured byte limit.");
         }
         if (request.AllowedCanonicalizationMethods == null) throw new ArgumentException("AllowedCanonicalizationMethods cannot be null.", nameof(request));
         if (request.AllowedReferenceTransforms == null) throw new ArgumentException("AllowedReferenceTransforms cannot be null.", nameof(request));
@@ -311,8 +310,8 @@ internal static class XmlDigitalSignatureService {
         XmlDigitalSignatureAlgorithms.Sha384 or
         XmlDigitalSignatureAlgorithms.Sha512;
 
-    private static XmlDocument LoadXml(byte[] xml, long maxBytes) {
-        if (xml.LongLength > maxBytes) throw new InvalidDataException("The XML document exceeds the configured byte limit.");
+    private static XmlDocument LoadXml(byte[] xml, long maxBytes, string limitName) {
+        if (xml.LongLength > maxBytes) throw new OfficeLimitExceededException("security", limitName, maxBytes, xml.LongLength, "The XML document exceeds the configured byte limit.");
         using var input = new MemoryStream(xml, writable: false);
         using XmlReader reader = XmlReader.Create(input, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -371,7 +370,7 @@ internal static class XmlDigitalSignatureService {
             int read = source.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
             total = checked(total + read);
-            if (total > maxBytes) throw new InvalidDataException("Canonical XML exceeds the configured byte limit.");
+            if (total > maxBytes) throw new OfficeLimitExceededException("security", "maxOutputBytes", maxBytes, message: "Canonical XML exceeds the configured byte limit.");
             destination.Write(buffer, 0, read);
         }
     }

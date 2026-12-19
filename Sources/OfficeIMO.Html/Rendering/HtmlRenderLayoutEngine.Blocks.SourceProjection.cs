@@ -210,7 +210,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             available += pageOffset * context.PageHeight;
         }
         if (pageOffset < 0D || pageOffset >= _options.MaxPages) {
-            throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
         }
         int pageNumber = context.PageNumber + (int)pageOffset;
         HtmlRenderFlowBlock projected = source;
@@ -220,7 +220,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperation("constrained ordinary source fragment");
             if (pageNumber > _options.MaxPages)
-                throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", _options.MaxPages, message: "HTML rendering exceeded the configured maximum page count.");
             HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(pageNumber, context.PageName, _options);
             if (!SamePageGeometry(context.Geometry, geometry)
                 || Math.Abs(context.PageHeight - ResolvePageBodyContentHeight(pageNumber, geometry)) > 0.0001D) {

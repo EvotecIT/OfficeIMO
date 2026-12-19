@@ -25,7 +25,7 @@ public partial class Excel {
         second.Cell(2, 2).Value("D");
 
         var options = new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 7 };
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(options));
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(options));
         Assert.Contains("MaxMaterializedWorksheetCells", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 0 }));
 

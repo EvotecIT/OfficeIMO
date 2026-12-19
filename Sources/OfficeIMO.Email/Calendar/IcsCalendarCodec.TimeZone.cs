@@ -9,7 +9,7 @@ internal static partial class IcsCalendarCodec {
             IcsTemporalValue? start = master?.GetTemporalValue("DTSTART");
             if (master == null || !start.HasValue) return null;
             return ResolveEmbeddedRecurrenceTimeZone(calendar, master, start.Value, diagnostics, location, document);
-        } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException || exception is FormatException ||
             exception is ArgumentException || exception is OverflowException) {
             ReportTimeZoneProjectionFailure(exception.Message, diagnostics, location, document);
             return null;

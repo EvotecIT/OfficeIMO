@@ -41,7 +41,7 @@ internal static partial class OfficeC2paManifestStore {
         int visitedBoxes = 0;
         if (offset < 0 || availableLength < 0 || offset > data.Length - availableLength) return false;
         if (availableLength > maximumBytes) {
-            throw OfficeProvenanceLimitException.Create("C2PA manifest store exceeds the configured manifest limit.");
+            throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "C2PA manifest store exceeds the configured manifest limit.");
         }
         if (availableLength < 38) return false;
         if (!TryReserveBox(ref visitedBoxes, maximumEntries)) return false;
@@ -335,7 +335,7 @@ internal static partial class OfficeC2paManifestStore {
 
     private static bool TryReserveBox(ref int visitedBoxes, int maximumEntries) {
         if (visitedBoxes >= maximumEntries) {
-            throw OfficeProvenanceLimitException.Create("C2PA manifest store exceeds the configured container-entry limit.");
+            throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "C2PA manifest store exceeds the configured container-entry limit.");
         }
         visitedBoxes++;
         return true;

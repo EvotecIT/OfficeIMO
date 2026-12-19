@@ -15,6 +15,7 @@ dotnet add package OfficeIMO.Data.Conversions
 ```csharp
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using OfficeIMO;
 using OfficeIMO.Csv;
 using OfficeIMO.Data.Conversions;
 using OfficeIMO.Toml;
@@ -43,6 +44,7 @@ response.SaveAsCsv("items.csv", new DataConversionOptions { Select = "data.items
 `DataConversion.Convert` converts a stream or a file without opening a document model. Paths take both formats from their extensions; streams name them with `DataFormat`. CSV to TSV and back copies fields as text, so nothing is retyped.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Data.Conversions;
 
 DataConversion.Convert("orders.yaml", "orders.json");

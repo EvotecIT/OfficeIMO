@@ -48,7 +48,7 @@ public sealed class OfficeDocumentProcessorPipeline {
                 steps[index] = Completed(processor, index);
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
                 throw;
-            } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }) {
+            } catch (Exception exception) when (!ReaderLimit.IsTerminal(exception)) {
                 if (failureBehavior == OfficeDocumentProcessorFailureBehavior.Throw) {
                     throw new OfficeDocumentProcessorException(processor.Id, index, exception);
                 }
@@ -98,7 +98,7 @@ public sealed class OfficeDocumentProcessorPipeline {
                 steps[index] = Completed(processor, index);
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
                 throw;
-            } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }) {
+            } catch (Exception exception) when (!ReaderLimit.IsTerminal(exception)) {
                 if (failureBehavior == OfficeDocumentProcessorFailureBehavior.Throw) {
                     throw new OfficeDocumentProcessorException(processor.Id, index, exception);
                 }

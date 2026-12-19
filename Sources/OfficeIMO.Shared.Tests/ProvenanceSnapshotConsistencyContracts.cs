@@ -15,8 +15,9 @@ public sealed class ProvenanceSnapshotConsistencyContracts {
             OfficeProvenanceFileSnapshot.CopyStableSource(
                 source,
                 destination,
-                maximumBytes: first.Length,
-                limitMessage: "limit",
+                first.Length,
+                "maximumBytes",
+                "limit",
                 CancellationToken.None,
                 out _));
 

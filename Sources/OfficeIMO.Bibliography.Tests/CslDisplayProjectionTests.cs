@@ -104,7 +104,7 @@ public sealed class CslDisplayProjectionTests {
         const string body = "<layout font-style=\"italic\"><text variable=\"citation-number\"/><text variable=\"title\"/></layout>";
         CslStyle style = CslStyle.Parse(Header + "<bibliography second-field-align=\"flush\">" + body + "</bibliography></style>");
         var processor = new CslProcessor(Data, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html, MaxIntermediateCharacters = 90 });
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => processor.RenderBibliography());
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.RenderBibliography());
         Assert.Contains("MaxIntermediateCharacters", error.Message);
     }
 

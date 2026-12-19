@@ -24,7 +24,7 @@ internal sealed class ReaderBatchReadPolicy {
             token.ThrowIfCancellationRequested();
             if (_remaining.Value == 0 &&
                 (!DocumentReaderEngine.TryGetKnownFileLength(path, out long fileLength) || fileLength != 0)) {
-                throw new IOException("Batch MaxTotalBytes is exhausted; the source was not opened.");
+                throw ReaderLimit.Document("MaxTotalBytes", BatchOptions?.MaxTotalBytes, "Batch MaxTotalBytes is exhausted; the source was not opened.");
             }
             options = DocumentReaderEngine.ApplyFolderInputBudget(_options, _remaining.Value);
         }

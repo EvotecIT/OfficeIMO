@@ -8,6 +8,10 @@ public sealed partial class EmailStoreSession {
     /// Saves selected messages as one mbox file through the OfficeIMO.Email mbox writer into a same-directory temporary file,
     /// then commits the completed mailbox. The source store is never modified.
     /// </summary>
+    /// <exception cref="OfficeConversionException">No selected message could be written, or one lost content while
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>. The destination is unchanged.</exception>
+    /// <exception cref="OfficeLimitExceededException">The mailbox exceeds <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The destination is unchanged.</exception>
+    /// <exception cref="IOException">The destination exists and <see cref="OfficeOutputOptions.FileConflict"/> is Fail, or it cannot be written.</exception>
     public EmailStoreMboxExportReport SaveAsMbox(string destinationPath,
         EmailStoreMboxExportOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -15,13 +19,16 @@ public sealed partial class EmailStoreSession {
         ThrowIfDisposed();
         EmailStoreMboxExportOptions effective = EmailStoreMboxExportOptions.Snapshot(options);
         return SaveAsMbox(destinationPath, effective, new EmailStoreExportBudget(effective.MaxOutputBytes),
-            effective.LossPolicy == OfficeLossPolicy.Fail, cancellationToken);
+            throwOnFailure: true, cancellationToken);
     }
 
+    // throwOnFailure is false for one folder of a mailbox conversion, which decides about loss and failure once, over all folders.
+
     private EmailStoreMboxExportReport SaveAsMbox(string destinationPath, EmailStoreMboxExportOptions effective,
-        EmailStoreExportBudget budget, bool rejectLoss, CancellationToken cancellationToken) {
+        EmailStoreExportBudget budget, bool throwOnFailure, CancellationToken cancellationToken) {
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "Mbox export");
+        if (throwOnFailure) OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), destination);
         string directory = Path.GetDirectoryName(destination) ?? Path.GetFullPath(".");
         Directory.CreateDirectory(directory);
         var reportDiagnostics = new List<EmailStoreDiagnostic>();
@@ -40,6 +47,7 @@ public sealed partial class EmailStoreSession {
         var entries = new List<EmailStoreMboxExportEntry>();
         bool truncated = false;
         bool commit = false;
+        string? refusal = null;
         try {
             using (var output = new FileStream(
                 temporary, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 64 * 1024)) {
@@ -69,13 +77,15 @@ public sealed partial class EmailStoreSession {
                 }
                 output.Flush();
             }
+            if (throwOnFailure) budget.ThrowIfExceeded();
 
             IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics =
                 Diagnostics.Concat(reportDiagnostics).ToArray();
             var candidateReport = new EmailStoreMboxExportReport(
                 destination, truncated, entries, candidateDiagnostics);
-            if (rejectLoss &&
-                candidateReport.HasLoss) {
+            if (throwOnFailure && effective.LossPolicy == OfficeLossPolicy.Fail && candidateReport.HasLoss) {
+                refusal = EmailStoreFidelityProjection.BlockedMessage("Mbox export",
+                    candidateDiagnostics.Concat(entries.SelectMany(static entry => entry.Diagnostics)));
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_MBOX_STRICT_REJECTED",
                     "The staged mailbox reported fidelity loss and was not committed because LossPolicy is Fail.",
@@ -87,6 +97,7 @@ public sealed partial class EmailStoreSession {
                 commit = true;
                 budget.ReportCompleted(effective, entries.Count, destination);
             } else {
+                refusal = EmailStoreFidelityProjection.NothingWrittenMessage(entries.SelectMany(static entry => entry.Diagnostics));
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
                     "Every selected item failed, so no mailbox was committed.",
@@ -94,7 +105,7 @@ public sealed partial class EmailStoreSession {
                     destination));
             }
         } catch (Exception exception) when (
-            exception is IOException || exception is UnauthorizedAccessException) {
+            !throwOnFailure && (exception is IOException || exception is UnauthorizedAccessException)) {
             reportDiagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_COMMIT_FAILED",
                 exception.Message,
@@ -115,17 +126,25 @@ public sealed partial class EmailStoreSession {
             }
         }
 
-        return new EmailStoreMboxExportReport(
+        var report = new EmailStoreMboxExportReport(
             commit ? destination : null,
             truncated,
             entries,
             Diagnostics.Concat(reportDiagnostics).ToArray());
+        if (throwOnFailure && refusal != null) throw new OfficeConversionException(refusal, report);
+        return report;
     }
 
     /// <summary>
     /// Saves selected items one file per item through OfficeIMO.Email writers and records preservation diagnostics.
-    /// The source store is never modified. Use <see cref="SaveAsMailDirectory"/> for a Maildir or EMLX tree.
+    /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreNativeDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
     /// </summary>
+    /// <remarks>A message that cannot be read or written stays in the report as a failed entry, and the export goes on when
+    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set.</remarks>
+    /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
+    /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
+    /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
+    /// messages before the limit are written.</exception>
     public EmailStoreExportReport SaveAsMessages(string destinationDirectory,
         EmailStoreExportOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -186,13 +205,21 @@ public sealed partial class EmailStoreSession {
             }
         }
 
+        budget.ThrowIfExceeded();
         budget.ReportCompleted(effective, entries.Count, root);
-        return new EmailStoreExportReport(
+        return AcceptDirectoryExport(new EmailStoreExportReport(
             root,
             truncated,
             manifestPath,
             entries,
-            Diagnostics.Concat(exportDiagnostics).ToArray());
+            Diagnostics.Concat(exportDiagnostics).ToArray()), effective.LossPolicy);
+    }
+
+    /// <summary>Returns the report, or throws it when the caller asked for a loss to be an error.</summary>
+    private static EmailStoreExportReport AcceptDirectoryExport(EmailStoreExportReport report, OfficeLossPolicy lossPolicy) {
+        if (lossPolicy != OfficeLossPolicy.Fail || !report.HasLoss) return report;
+        throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(report.SucceededCount, report.Entries.Count,
+            report.Entries.SelectMany(static entry => entry.Diagnostics).Concat(report.NativeDiagnostics)), report);
     }
 
     private void ThrowIfStoreSourceDestination(string destinationPath, string operation) {
@@ -220,7 +247,7 @@ public sealed partial class EmailStoreSession {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, format, writesManifest,
-                reference.Id, diagnostics);
+                reference.Id.Value, diagnostics);
             string path = paths.GetItemPath(reference, item.Document.Subject, format);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             if (File.Exists(path) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
@@ -239,9 +266,9 @@ public sealed partial class EmailStoreSession {
                 stream.Flush();
             }
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
-                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
+                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
             }
-            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
+            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id.Value, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);
                 OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, conflict);
                 temporaryPath = null;
@@ -256,7 +283,7 @@ public sealed partial class EmailStoreSession {
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
-                string.Concat("item/", reference.Id)));
+                string.Concat("item/", reference.Id.Value)));
         } catch (Exception exception) when (
             exception is InvalidDataException ||
             exception is NotSupportedException ||
@@ -266,7 +293,7 @@ public sealed partial class EmailStoreSession {
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
-                string.Concat("item/", reference.Id)));
+                string.Concat("item/", reference.Id.Value)));
         } finally {
             OfficeFileCommit.DeleteIfExists(temporaryPath);
         }
@@ -289,7 +316,7 @@ public sealed partial class EmailStoreSession {
             EmailSaveReport result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
-                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
+                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
             }
             if (!result.HasErrors) {
                 budget.EnsureFits(result.BytesWritten);
@@ -306,7 +333,7 @@ public sealed partial class EmailStoreSession {
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
-                string.Concat("item/", reference.Id)));
+                string.Concat("item/", reference.Id.Value)));
         } catch (Exception exception) when (
             exception is InvalidDataException ||
             exception is NotSupportedException ||
@@ -317,7 +344,7 @@ public sealed partial class EmailStoreSession {
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
                 OfficeDiagnosticSeverity.Error,
-                string.Concat("item/", reference.Id)));
+                string.Concat("item/", reference.Id.Value)));
         }
         return new EmailStoreMboxExportEntry(reference, bytesWritten, diagnostics);
     }
@@ -405,9 +432,9 @@ public sealed partial class EmailStoreSession {
                     string relativePath = entry.DestinationPath == null
                         ? string.Empty
                         : GetRelativePath(root, entry.DestinationPath);
-                    writer.Write(EscapeManifest(entry.Reference.Id));
+                    writer.Write(EscapeManifest(entry.Reference.Id.Value));
                     writer.Write('\t');
-                    writer.Write(EscapeManifest(entry.Reference.FolderId));
+                    writer.Write(EscapeManifest(entry.Reference.FolderId.Value));
                     writer.Write('\t');
                     writer.Write(entry.Reference.IsAssociated ? "true" : "false");
                     writer.Write('\t');
@@ -459,14 +486,14 @@ public sealed partial class EmailStoreSession {
         if (availability.IsHeaderOnly == true) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_HEADER_ONLY",
                 "Outlook marked this item as header-only. The conversion can include only the contents cached in the OST.",
-                OfficeDiagnosticSeverity.Warning, item.Id, operation,
+                OfficeDiagnosticSeverity.Warning, item.Id.Value, operation,
                 byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
                 EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
                 "Download the full item in Outlook and retry with an updated copy of the OST."));
         } else if (availability.IsMarkedForDownload && availability.IndeterminateParts != EmailStoreItemReadParts.None) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_DOWNLOAD_PENDING",
                 "Outlook marked this item for download. Completeness of the cached content could not be established.",
-                OfficeDiagnosticSeverity.Information, item.Id, operation,
+                OfficeDiagnosticSeverity.Information, item.Id.Value, operation,
                 byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
                 EmailDiagnosticDisposition.Observed, EmailDataLossRisk.None,
                 "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));

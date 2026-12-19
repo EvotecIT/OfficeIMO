@@ -475,7 +475,7 @@ using var workbook = ExcelDocument.Load("review.xlsx", new ExcelLoadOptions {
 });
 Console.WriteLine(workbook.SourcePackageSecurityReport?.ContainerKind);
 Console.WriteLine(workbook.SourcePackageSecurityScope);
-var loadedSafety = workbook.InspectLoadedContentSafety();
+var loadedSafety = workbook.InspectContentSafety();
 ```
 
 Capture uses the loader's source bytes and retains their physical scope, including
@@ -631,7 +631,7 @@ XF and FONT records retain font family, size, colour and face flags, horizontal 
 
 BIFF4 workbook import reads the named, embedded worksheets in source order. Chart sheets, embedded charts, Excel 4 macro sheets, executable objects, external workbook paths and unprojected records carry loss diagnostics. The importer keeps those records inert. Defined names and workbook links remain outside the supported editable profile.
 
-The importer bounds source bytes, cells, records, and text. Truncated or inconsistent workbook boundaries fail before a result is returned. When the early BIFF byte ceiling is stricter than `PackageSecurity.MaxPackageBytes`, a load retains its native `InvalidDataException`; a binding package ceiling, including a tie, retains `OfficePackageSecurityException` with the `PackageSize` rule. Save to a separate XLSX path or a separate stream using the XLSX format. Set `ExcelSaveOptions.LossPolicy = OfficeLossPolicy.Report` only after reviewing any reported loss. Password-encrypted XLSX uses the same destination and loss rules. The source stays detached and `SaveOnDispose` is unavailable.
+The importer bounds source bytes, cells, records, and text. Truncated or inconsistent workbook boundaries fail before a result is returned. When the early BIFF byte ceiling is stricter than `PackageSecurity.MaxPackageBytes`, a load throws `OfficeLimitExceededException` with the `LimitName` `MaxLegacyInputBytes`; when the package ceiling is the tighter one, or both are equal, the name is `MaxPackageBytes`. Save to a separate XLSX path or a separate stream using the XLSX format. Set `ExcelSaveOptions.LossPolicy = OfficeLossPolicy.Report` only after reviewing any reported loss. Password-encrypted XLSX uses the same destination and loss rules. The source stays detached and `SaveOnDispose` is unavailable.
 
 ### XML Spreadsheet 2003 data interchange
 
@@ -708,6 +708,7 @@ leading zeroes and formula-looking strings are kept as text. The data is read
 and converted before the worksheet changes.
 
 ```csharp
+using System.Xml.Linq;
 using OfficeIMO.Data.Conversions;
 
 XDocument xml = source.ToXml(new DataConversionOptions { Range = "A1:B20" });
@@ -2374,6 +2375,7 @@ document.Save("report-strict.xlsx", new ExcelSaveOptions { StrictOpenXml = true 
 `InspectSignatures()` and `OfficeDocument.Inspect(path, options).PackageSignatures` remain provider-free. Pass an optional security provider only when creating a package signature or validating its cryptography, package digests, certificate chain, and revocation. OPC timestamp elements are reported as structural evidence; this shared result surface does not claim timestamp-token validation:
 
 ```csharp
+using OfficeIMO.Excel;
 using OfficeIMO.Security;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
@@ -2390,7 +2392,9 @@ JSON, JSON Lines, YAML and XML conversions live in [`OfficeIMO.Data.Conversions.
 
 ```csharp
 using System.Data;
+using System.Text.Json.Nodes;
 using OfficeIMO.Data.Conversions;
+using OfficeIMO.Excel;
 
 using var document = ExcelDocument.Load("data.xlsx");
 var sheet = document["Data"];
@@ -2510,8 +2514,8 @@ other formatting:
 
 ```csharp
 sheet.Batch(batch => {
-    batch.Cell(1, 1).WrapText();
-    batch.Cell(3, 2).WrapText();
+    batch.Cell(1, 1).WrapText = true;
+    batch.Cell(3, 2).WrapText = true;
 });
 ```
 Pass `wrapText: false` to clear wrapping for the selected cells.
@@ -2699,6 +2703,7 @@ Ranges, worksheets, and workbook batches can be exported as PNG, JPEG, TIFF, los
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel;
 
 byte[] tiff = sheet.Range("A1:F20").ToImage(new ExcelImageExportOptions {
     Format = OfficeImageExportFormat.Tiff,

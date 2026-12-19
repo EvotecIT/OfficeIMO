@@ -93,7 +93,7 @@ public sealed class ReaderIncrementalTests {
     public void IncrementalInputEnforcesBoundBeforeReadingBeyondLimitPlusOne() {
         using var input = new CountingStream(new byte[100_000]);
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
-        Assert.Throws<IOException>(() => reader.Enumerate(input, "large.txt",
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(input, "large.txt",
             new ReaderOptions { ComputeHashes = false, MaxInputBytes = 128 }).ToArray());
         Assert.InRange(input.BytesRead, 1, 129);
     }

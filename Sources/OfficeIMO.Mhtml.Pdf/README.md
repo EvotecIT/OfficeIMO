@@ -7,6 +7,7 @@ dotnet add package OfficeIMO.Mhtml.Pdf
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Mhtml;
 using OfficeIMO.Pdf;
@@ -21,7 +22,10 @@ The report combines MIME, HTML-rendering, and PDF diagnostics. MHTML conversion 
 For a screen-media or screen-snapshot PDF, set `Profile` on the options. The archive's embedded stylesheets and images remain available to both intents:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
+using OfficeIMO.Mhtml;
 
 var options = new HtmlPdfExportOptions {
     Profile = HtmlRenderIntentProfile.ScreenSnapshotPaged,

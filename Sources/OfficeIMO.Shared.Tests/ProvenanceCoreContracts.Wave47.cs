@@ -23,7 +23,7 @@ public sealed partial class ProvenanceCoreContracts {
     public void XmpNodeBudgetFailuresAreNotReportedAsParseMisses() {
         var options = new OfficeProvenanceOptions { MaxContainerEntries = 1 };
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceXml.TryLoadDocument(CreateXmpPacket(), options, out _));
     }
 

@@ -74,8 +74,8 @@ public sealed class LatexAuditRegressionTests {
     public void ParserAndTokenizerEnforceInputLimitsAndPreCancellation() {
         const string source = "\n\n";
         var options = new LatexLoadOptions { MaxInputCharacters = 1 };
-        Assert.Throws<ArgumentException>(() => LatexDocument.Parse(source, options));
-        Assert.Throws<ArgumentException>(() => LatexTokenizer.Tokenize(source, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => LatexDocument.Parse(source, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => LatexTokenizer.Tokenize(source, options));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => LatexDocument.Parse(source, options, cancellation.Token));
@@ -89,7 +89,7 @@ public sealed class LatexAuditRegressionTests {
         LatexDocument document = LatexDocument.Parse("\\newcommand{\\repeat}[1]{#1#1#1#1#1#1#1#1#1}", options);
         options.MaxExpansionLength = 1000;
         options.VerbatimEnvironmentNames.Clear();
-        Assert.Throws<System.IO.InvalidDataException>(() => document.ExpandSimpleMacros("\\repeat{long argument}"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ExpandSimpleMacros("\\repeat{long argument}"));
         Assert.Equal("\\begin{opaque}\\repeat{x}\\end{opaque}", document.ExpandSimpleMacros("\\begin{opaque}\\repeat{x}\\end{opaque}").Value);
     }
 }

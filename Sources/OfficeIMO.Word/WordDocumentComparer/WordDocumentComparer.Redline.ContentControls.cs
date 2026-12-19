@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> children = source.Children().ToList();
             int split = children.IndexOf(source.Child(W, "sdt"));
             void InsertRemoved(IEnumerable<OfficeXmlNode> nodes, OfficeXmlNode before) {
-                foreach (OfficeXmlNode copy in CreateDeletedCopies(nodes.Where(node => node.Is(W, "r")), source, target, options, options.RevisionDate ?? DateTime.Now)) {
+                foreach (OfficeXmlNode copy in CreateDeletedCopies(nodes.Where(node => node.Is(W, "r")), source, target, options, options.RevisionDate ?? DateTimeOffset.UtcNow)) {
                     target.InsertBefore(copy, before);
                 }
             }
@@ -95,7 +95,7 @@ namespace OfficeIMO.Word {
                     string.Concat(newRuns.Select(run => GetRunText(run))), options)) return;
                 // Keep removed runs against their control on either side.
                 InsertRemoved(oldRuns, before);
-                WrapUntrackedRuns(target, "ins", options, options.RevisionDate ?? DateTime.Now, newRuns.Contains);
+                WrapUntrackedRuns(target, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow, newRuns.Contains);
             }
             TrackSide(children.Take(split), edited.Take(editedSplit), control);
             TrackSide(children.Skip(split + 1), edited.Skip(editedSplit + 1), control.NextSibling);
@@ -466,7 +466,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode content = contentControl.Child(W, "sdtContent");
             if (content.IsNone) return false;
 
-            DateTime date = options.RevisionDate ?? DateTime.Now;
+            DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             // A simple field only tracks its result, so it becomes a complex field whose instruction is tracked with it.
             ExpandSimpleFields(content);
             // Rows of its new tables are marked inserted too, so rejecting removes those tables rather than leaving them
@@ -494,7 +494,7 @@ namespace OfficeIMO.Word {
             // Runs the wrapping leaves untracked that the image pass doesn't compare either, such as a shape or text
             // watermark without a picture, are tracked here so rejecting removes them with the rest of the control.
             // Pictures stay with the image pass, which also writes back a picture they replaced.
-            static void TrackRemainingRuns(OfficeXmlNode content, WordComparisonOptions options, DateTime date) {
+            static void TrackRemainingRuns(OfficeXmlNode content, WordComparisonOptions options, DateTimeOffset date) {
                 foreach (OfficeXmlNode run in content.DescendantElements(W, "r").ToList()) {
                     if (HasRunAncestor(run, content) || IsInRevision(run, content) ||
                         run.DescendantElements(excludeUnknownContent: false).Any(IsRedlineImageElement)) {

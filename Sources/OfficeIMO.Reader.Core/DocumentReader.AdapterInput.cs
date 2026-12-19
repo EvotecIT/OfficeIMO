@@ -101,7 +101,7 @@ internal static partial class DocumentReaderEngine {
             throw new IOException("Adapter input stream position exceeds its length.");
         }
         if (maxInputBytes.HasValue && remaining > maxInputBytes.Value) {
-            throw new IOException(
+            throw ReaderLimit.Document("MaxInputBytes", maxInputBytes.Value,
                 "Input exceeds MaxInputBytes (" +
                 remaining.ToString(CultureInfo.InvariantCulture) + " > " +
                 maxInputBytes.Value.ToString(CultureInfo.InvariantCulture) + ").");

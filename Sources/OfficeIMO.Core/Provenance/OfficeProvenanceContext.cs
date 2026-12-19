@@ -17,7 +17,7 @@ internal sealed class OfficeProvenanceContext {
 
     internal void Add(OfficeProvenanceEvidence evidence) {
         if (Evidence.Count >= _options.MaxCarriers) {
-            throw OfficeProvenanceLimitException.Create($"The asset exceeds the configured carrier limit of {_options.MaxCarriers}.");
+            throw OfficeProvenanceLimitException.Create("MaxCarriers", _options.MaxCarriers, $"The asset exceeds the configured carrier limit of {_options.MaxCarriers}.");
         }
         Evidence.Add(evidence);
     }
@@ -30,7 +30,7 @@ internal sealed class OfficeProvenanceContext {
 
     internal void ReserveExpandedBytes(long additionalBytes, string limitMessage) {
         if (additionalBytes < 0 || ExpandedInspectionBytes > _options.MaxExpandedContainerBytes - additionalBytes) {
-            throw OfficeProvenanceLimitException.Create(limitMessage);
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", _options.MaxExpandedContainerBytes, limitMessage);
         }
         ExpandedInspectionBytes += additionalBytes;
     }

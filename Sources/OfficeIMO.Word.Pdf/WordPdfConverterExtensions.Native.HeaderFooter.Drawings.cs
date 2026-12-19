@@ -77,7 +77,7 @@ namespace OfficeIMO.Word.Pdf {
             void AddImage(WordImage image) {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 if (++imageCount > imageLimit)
-                    throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                    throw ImageLimit(options);
                 AddNativeHeaderFooterImage(images, image, align, options, source);
             }
             foreach (WordImage image in EnumerateNativeParagraphImages(paragraph, options?.CancellationToken ?? default))

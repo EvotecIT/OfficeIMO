@@ -79,7 +79,7 @@ internal static partial class PdfWriter {
                 ? ContentStreamBuilder.SyntheticBoldStrokeWidth(size) / 2D : 0D;
             double penY = frameTopY + Math.Min(0D, inkTop - syntheticWeightPadding);
             string fontResource = GetFontResourceName(font, namedFont, ChooseNormal(currentOpts.DefaultFont));
-            OfficeColor paintColor = text.Color ?? OfficeColor.Black;
+            OfficeColor paintColor = PdfThemeColors.Literal(text.Color ?? OfficeColor.Black);
             bool groupWeight = currentOpts.NeedsSyntheticBold(font, namedFont) && paintColor.A < 255;
             string? opacityState = groupWeight ? null : EnsureGraphicsState(paintColor.A / 255D, 1D);
             void Paint() {
@@ -141,7 +141,7 @@ internal static partial class PdfWriter {
                 throw;
             } catch (ArgumentException) {
                 return false;
-            } catch (InvalidOperationException) {
+            } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException) {
                 return false;
             } catch (NotSupportedException) {
                 return false;

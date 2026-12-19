@@ -20,7 +20,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         try {
             mathMlSource = HtmlMathMlSource.Create(element, Math.Min(_options.MaxLayoutDepth, OfficeMathMarkup.DefaultMaxParseDepth),
                 _options.MaxHtmlNodes, _cancellationToken, out mathLayoutRoot);
-        } catch (Exception exception) when (exception is XmlException || exception is ArgumentException || exception is InvalidDataException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or XmlException || exception is ArgumentException || exception is InvalidDataException) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MathMlSourceUnavailable,
                 "The formula was painted, but its DOM could not be retained as bounded MathML XML.",
                 OfficeDiagnosticSeverity.Warning, source, exception.GetType().Name, OfficeConversionLossKind.Approximation);

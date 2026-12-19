@@ -17,7 +17,7 @@ internal static class SecurityEncoding {
 #else
         ArgumentNullException.ThrowIfNull(encoded);
 #endif
-        SecurityLimits.EnsureBufferWithinLimit(encoded, maxEncodedBytes, nameof(encoded));
+        SecurityLimits.EnsureBufferWithinLimit(encoded, maxEncodedBytes, nameof(maxEncodedBytes));
         using var stream = new MemoryStream(encoded, writable: false);
         using var input = new Asn1InputStream(stream, checked((int)Math.Min(encoded.LongLength, int.MaxValue)));
         Asn1Object? value = input.ReadObject();

@@ -300,7 +300,7 @@ public sealed class BrowserConversionServiceTests {
         byte[] bytes = CreateHighlyCompressedPackage();
         var document = new SelectedDocument("unsafe.docx", ".docx", "DOCX", bytes.LongLength, bytes);
 
-        Assert.Throws<OfficePackageSecurityException>(() => _service.ConvertFile(route, document, limitExcelRows: false));
+        Assert.Throws<OfficeLimitExceededException>(() => _service.ConvertFile(route, document, limitExcelRows: false));
     }
 
     [Fact]
@@ -308,13 +308,13 @@ public sealed class BrowserConversionServiceTests {
         byte[] bytes = CreateExpandedWorksheetPackage();
         OfficePackageSecurityOptions options = BrowserConversionService.CreateBrowserPackageSecurity();
 
-        OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficePackageSecurityInspector.Validate(bytes, options));
 
         Assert.True(bytes.LongLength < BrowserConversionService.MaxPackageBytes);
         Assert.Equal(32L * 1024L * 1024L, options.MaxPartUncompressedBytes);
         Assert.Equal(128L * 1024L * 1024L, options.MaxTotalUncompressedBytes);
-        Assert.Equal(OfficePackageSecurityRule.PartSize, exception.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes), exception.LimitName);
     }
 
     [Fact]

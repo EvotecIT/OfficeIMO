@@ -149,22 +149,15 @@ internal static partial class PdfAnnotationFlattener {
 
     private static global::OfficeIMO.OfficeColor? TryReadColor(Dictionary<int, PdfIndirectObject> objects, PdfDictionary dictionary, string key) {
         if (!dictionary.Items.TryGetValue(key, out var value) ||
-            ResolveObject(objects, value) is not PdfArray color ||
-            color.Items.Count < 3 ||
-            ResolveObject(objects, color.Items[0]) is not PdfNumber r ||
-            ResolveObject(objects, color.Items[1]) is not PdfNumber g ||
-            ResolveObject(objects, color.Items[2]) is not PdfNumber b) {
+            ResolveObject(objects, value) is not PdfArray color) {
             return null;
         }
 
-        return global::OfficeIMO.OfficeColor.FromNormalizedRgb(ClampColor(r.Value), ClampColor(g.Value), ClampColor(b.Value));
-    }
-
-    private static double ClampColor(double value) {
-        if (value < 0D) {
-            return 0D;
+        var components = new double[color.Items.Count];
+        for (int i = 0; i < components.Length; i++) {
+            if (ResolveObject(objects, color.Items[i]) is not PdfNumber component) return null;
+            components[i] = component.Value;
         }
-
-        return value > 1D ? 1D : value;
+        return PdfAnnotationColors.FromComponents(components);
     }
 }

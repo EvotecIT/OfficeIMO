@@ -24,9 +24,9 @@ public sealed class ExcelZipPackageAdmissionTests {
     public void Zip64PackageAboveEntryLimitIsRejectedBeforeOpening(string entryPoint) {
         byte[] package = AddEmptyEntries(CreateWorkbook(), ushort.MaxValue + 2);
 
-        OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() => Open(entryPoint, package));
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => Open(entryPoint, package));
 
-        Assert.Equal(OfficePackageSecurityRule.PartCount, exception.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPartCount), exception.LimitName);
     }
 
     [Theory]

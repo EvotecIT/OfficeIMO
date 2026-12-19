@@ -21,7 +21,7 @@ internal sealed class ReaderImageAssets {
 
     internal void CheckPlacementCount(int count, string relationshipId) {
         if (_options.MaxOpenXmlImagePlacementsPerRelationship is int max && count > max) {
-            throw new IOException(FormattableString.Invariant(
+            throw ReaderLimit.Document("MaxOpenXmlImagePlacementsPerRelationship", _options.MaxOpenXmlImagePlacementsPerRelationship, FormattableString.Invariant(
                 $"OpenXML image relationship '{relationshipId}' exceeds MaxOpenXmlImagePlacementsPerRelationship ({count} > {max})."));
         }
     }
@@ -29,7 +29,7 @@ internal sealed class ReaderImageAssets {
     internal void Add(Uri partName, string contentType, string relationshipId, Func<Stream> openRead,
         string? altText, string? title, int? slideNumber = null, int? sheetNumber = null, string? sheetName = null) {
         if (_options.MaxOpenXmlImageAssets is int max && _assets.Count >= max) {
-            throw new IOException(FormattableString.Invariant(
+            throw ReaderLimit.Document("MaxOpenXmlImageAssets", _options.MaxOpenXmlImageAssets, FormattableString.Invariant(
                 $"OpenXML image asset extraction exceeds MaxOpenXmlImageAssets ({_assets.Count + 1} > {max})."));
         }
 
@@ -66,7 +66,7 @@ internal sealed class ReaderImageAssets {
         byte[] bytes = CopyPayload(source, _options.MaxOpenXmlImageAssetBytes);
         long nextTotal = checked(_totalBytes + bytes.LongLength);
         if (_options.MaxOpenXmlImageTotalAssetBytes is long max && nextTotal > max) {
-            throw new IOException(FormattableString.Invariant(
+            throw ReaderLimit.Document("MaxOpenXmlImageTotalAssetBytes", _options.MaxOpenXmlImageTotalAssetBytes, FormattableString.Invariant(
                 $"OpenXML image asset extraction exceeds MaxOpenXmlImageTotalAssetBytes ({nextTotal} > {max})."));
         }
         _totalBytes = nextTotal;
@@ -80,7 +80,7 @@ internal sealed class ReaderImageAssets {
     private static byte[] CopyPayload(Stream source, long? maximum) {
         void Check(long length) {
             if (maximum.HasValue && length > maximum.Value) {
-                throw new IOException(FormattableString.Invariant(
+                throw ReaderLimit.Document("MaxOpenXmlImageAssetBytes", maximum.Value, FormattableString.Invariant(
                     $"OpenXML image asset exceeds MaxOpenXmlImageAssetBytes ({length} > {maximum.Value})."));
             }
         }

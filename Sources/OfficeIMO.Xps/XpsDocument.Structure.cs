@@ -146,7 +146,7 @@ public sealed partial class XpsDocument {
         if (changes != null) foreach (var change in changes) replacementTypes[change.Key.PartName] = XpsPackage.Type("fixeddocument");
         if (pending != null) replacementTypes[pending.PartName] = XpsPackage.Type("fixedpage");
         foreach (var item in replacements) {
-            if (item.Value.Length > _limits.MaxPartBytes) throw new InvalidDataException("XPS part byte limit exceeded.");
+            if (item.Value.Length > _limits.MaxPartBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Xps, "MaxPartBytes", _limits.MaxPartBytes, message: "XPS part byte limit exceeded.");
             _ = XpsPackage.Xml(item.Value, _limits, default);
         }
         _ = PrepareOutput(default, replacements, replacementTypes, pending);
@@ -161,7 +161,7 @@ public sealed partial class XpsDocument {
     }
     internal XElement ValidatePageMarkup(XElement markup) {
         byte[] bytes = XpsPackage.Serialize(markup);
-        if (bytes.Length > _limits.MaxPartBytes) throw new InvalidDataException("XPS part byte limit exceeded.");
+        if (bytes.Length > _limits.MaxPartBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Xps, "MaxPartBytes", _limits.MaxPartBytes, message: "XPS part byte limit exceeded.");
         return XpsPackage.Xml(bytes, _limits, default);
     }
     internal void CommitDocument(XpsFixedDocument document, XElement markup, XpsPage? pending = null, bool attach = false) {

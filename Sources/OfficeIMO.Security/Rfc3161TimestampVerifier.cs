@@ -23,7 +23,7 @@ internal static class Rfc3161TimestampVerifier {
         ArgumentNullException.ThrowIfNull(encodedToken);
         ArgumentNullException.ThrowIfNull(timestampedData);
 #endif
-        SecurityLimits.EnsureBufferWithinLimit(encodedToken, maxEncodedBytes, nameof(encodedToken));
+        SecurityLimits.EnsureBufferWithinLimit(encodedToken, maxEncodedBytes, nameof(maxEncodedBytes));
         var findings = new SecurityFindingCollection();
         CertificateValidationResult emptyValidation = EmptyCertificateValidation();
 

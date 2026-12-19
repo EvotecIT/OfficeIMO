@@ -58,7 +58,7 @@ internal static class JsonReaderAdapter {
                     CommentHandling = JsonCommentHandling.Skip,
                     MaxDepth = options.MaxDepth
                 });
-            } catch (Exception ex) when (ex is not OperationCanceledException and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
+            } catch (Exception ex) when (ex is not OperationCanceledException && !ReaderLimit.IsTerminal(ex)) {
                 parseError = "JSON parse error: " + ex.GetType().Name + ".";
             }
 

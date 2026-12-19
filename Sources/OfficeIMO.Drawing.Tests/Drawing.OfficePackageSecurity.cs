@@ -96,12 +96,12 @@ public sealed class DrawingOfficePackageSecurityTests {
         var options = OfficePackageSecurityOptions.SecureDefaults;
         options.MaxCompressionRatio = 10;
 
-        OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficePackageSecurityInspector.Validate(package, options));
 
-        Assert.Equal(OfficePackageSecurityRule.CompressionRatio, exception.Rule);
-        Assert.Equal("/xl/worksheets/sheet1.xml", exception.PartName);
-        Assert.True(exception.ObservedValue > exception.Limit);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxCompressionRatio), exception.LimitName);
+        Assert.Equal("/xl/worksheets/sheet1.xml", exception.Detail);
+        Assert.True(exception.Actual > exception.Limit);
     }
 
     [Fact]
@@ -204,10 +204,10 @@ public sealed class DrawingOfficePackageSecurityTests {
         var options = OfficePackageSecurityOptions.SecureDefaults;
         options.MaxPackageBytes = 32;
 
-        OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficePackageSecurityInspector.Inspect(source, options));
 
-        Assert.Equal(OfficePackageSecurityRule.PackageSize, exception.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes), exception.LimitName);
         Assert.Equal(17, source.Position);
     }
 
@@ -229,9 +229,9 @@ public sealed class DrawingOfficePackageSecurityTests {
 
         var sizeLimit = OfficePackageSecurityOptions.SecureDefaults;
         sizeLimit.MaxPackageBytes = package.LongLength - 1;
-        OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficePackageSecurityInspector.Validate(source, sizeLimit));
-        Assert.Equal(OfficePackageSecurityRule.PackageSize, exception.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes), exception.LimitName);
         Assert.Equal(7, source.Position);
     }
 
@@ -329,16 +329,16 @@ public sealed class DrawingOfficePackageSecurityTests {
 
         using var workbookStream = new MemoryStream(workbook);
         workbookStream.Position = 3;
-        OfficePackageSecurityException excelException = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException excelException = Assert.Throws<OfficeLimitExceededException>(() =>
             ExcelDocument.Load(workbookStream, new ExcelLoadOptions { PackageSecurity = options }));
-        Assert.Equal(OfficePackageSecurityRule.PartCount, excelException.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPartCount), excelException.LimitName);
         Assert.Equal(3, workbookStream.Position);
 
         using var documentStream = new MemoryStream(document);
         documentStream.Position = 5;
-        OfficePackageSecurityException wordException = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException wordException = Assert.Throws<OfficeLimitExceededException>(() =>
             WordDocument.Load(documentStream, new WordLoadOptions { PackageSecurity = options }));
-        Assert.Equal(OfficePackageSecurityRule.PartCount, wordException.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPartCount), wordException.LimitName);
         Assert.Equal(5, documentStream.Position);
     }
 
@@ -382,14 +382,14 @@ public sealed class DrawingOfficePackageSecurityTests {
         options.MaxPackageBytes = 128;
 
         using var workbookStream = new MemoryStream(workbook);
-        OfficePackageSecurityException excelException = await Assert.ThrowsAsync<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException excelException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             ExcelDocument.LoadAsync(workbookStream, new ExcelLoadOptions { PackageSecurity = options }));
-        Assert.Equal(OfficePackageSecurityRule.PackageSize, excelException.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes), excelException.LimitName);
 
         using var documentStream = new MemoryStream(document);
-        OfficePackageSecurityException wordException = await Assert.ThrowsAsync<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException wordException = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             WordDocument.LoadAsync(documentStream, new WordLoadOptions { PackageSecurity = options }));
-        Assert.Equal(OfficePackageSecurityRule.PackageSize, wordException.Rule);
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes), wordException.LimitName);
     }
 
     private static byte[] CreateWorkbook() {

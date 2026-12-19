@@ -94,7 +94,7 @@ Updates comment metadata on links whose existing target matches the URI pattern.
 ## PARAMETERS
 
 ### -Color
-Replacement annotation RGB color.
+Replacement annotation color. It must be opaque; use -Opacity for transparency.
 
 ```yaml
 Type: OfficeColor

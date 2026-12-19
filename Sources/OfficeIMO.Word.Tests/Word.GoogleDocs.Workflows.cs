@@ -434,12 +434,12 @@ namespace OfficeIMO.Tests {
                     : Task.FromResult(CreateJsonResponse(nativeJson))));
             var session = GoogleTestSession(new FakeGoogleWorkspaceCredentialSource(), new GoogleWorkspaceSessionOptions { HttpClient = httpClient });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-large", session, new GoogleDocsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxInputBytes = 32,
                 }));
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-large", session, new GoogleDocsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxTextCharacters = 4,
@@ -456,7 +456,7 @@ namespace OfficeIMO.Tests {
             var session = GoogleTestSession(new FakeGoogleWorkspaceCredentialSource(),
                 new GoogleWorkspaceSessionOptions { HttpClient = httpClient });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-sparse-table", session, new GoogleDocsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxTableCells = 1,
@@ -473,7 +473,7 @@ namespace OfficeIMO.Tests {
             var session = GoogleTestSession(new FakeGoogleWorkspaceCredentialSource(),
                 new GoogleWorkspaceSessionOptions { HttpClient = httpClient });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-ragged-table", session, new GoogleDocsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
                     MaxTableCells = 4,

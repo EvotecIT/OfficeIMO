@@ -49,11 +49,11 @@ public static partial class HtmlResourcePipeline {
                 try {
                     decodedByteCount = dataUri.EstimateDecodedByteCount();
                     if (decodedByteCount > maximumStylesheetBytes) {
-                        throw new InvalidDataException("An embedded HTML stylesheet exceeds the configured asset limit.");
+                        throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumStylesheetBytes, message: "An embedded HTML stylesheet exceeds the configured asset limit.");
                     }
                     expandedBytes = checked(expandedBytes + decodedByteCount);
                     if (expandedBytes > maximumExpandedBytes) {
-                        throw new InvalidDataException("Embedded HTML stylesheets exceed the configured expanded-container limit.");
+                        throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", maximumExpandedBytes, message: "Embedded HTML stylesheets exceed the configured expanded-container limit.");
                     }
                     css = dataUri.DecodeText();
                     decodedStylesheetBytes = expandedBytes;

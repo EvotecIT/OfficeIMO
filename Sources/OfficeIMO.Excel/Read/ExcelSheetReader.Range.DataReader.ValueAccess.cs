@@ -109,24 +109,24 @@ namespace OfficeIMO.Excel {
 
             /// <inheritdoc />
             public override short GetInt16(int ordinal) => TryGetPrimitiveDouble(ordinal, out double value)
-                ? Convert.ToInt16(value)
-                : TryGetCachedDecimal(ordinal, out decimal decimalValue) ? Convert.ToInt16(decimalValue)
-                : Convert.ToInt16(GetNonDbNullValue(ordinal), _culture);
+                ? ConvertDataReaderInt16(value, _culture)
+                : TryGetCachedDecimal(ordinal, out decimal decimalValue) ? ConvertDataReaderInt16(decimalValue, _culture)
+                : ConvertDataReaderInt16(GetNonDbNullValue(ordinal), _culture);
 
             /// <inheritdoc />
             public override int GetInt32(int ordinal) {
                 if (TryGetUnloadedInt32(ordinal, out int integer)) return integer;
                 return TryGetPrimitiveDouble(ordinal, out double value)
-                    ? ConvertDataReaderInt32(value)
-                    : TryGetCachedDecimal(ordinal, out decimal decimalValue) ? Convert.ToInt32(decimalValue)
+                    ? OfficeDecimalConversion.ToInt32(value)
+                    : TryGetCachedDecimal(ordinal, out decimal decimalValue) ? ConvertDataReaderInt32(decimalValue, _culture)
                     : ConvertDataReaderInt32(GetNonDbNullValue(ordinal), _culture);
             }
 
             /// <inheritdoc />
             public override long GetInt64(int ordinal) => TryGetPrimitiveDouble(ordinal, out double value)
-                ? Convert.ToInt64(value)
-                : TryGetCachedDecimal(ordinal, out decimal decimalValue) ? Convert.ToInt64(decimalValue)
-                : Convert.ToInt64(GetNonDbNullValue(ordinal), _culture);
+                ? OfficeDecimalConversion.ToInt64(value)
+                : TryGetCachedDecimal(ordinal, out decimal decimalValue) ? ConvertDataReaderInt64(decimalValue, _culture)
+                : ConvertDataReaderInt64(GetNonDbNullValue(ordinal), _culture);
 
             /// <inheritdoc />
             public override string GetName(int ordinal) => _columnNames[ordinal];

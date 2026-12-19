@@ -30,10 +30,10 @@ namespace OfficeIMO.Tests.Pdf {
         [InlineData("last..1,!1..last-3")]
         [InlineData("!1..last-3")]
         public void BoundedResolutionEnforcesTheAcceptedPageLimitAfterSkippingExcludedRuns(string expression) {
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 OfficePageSelector.Parse(expression).Resolve(int.MaxValue, 2));
 
-            Assert.Equal("Page selection exceeds the configured page limit.", error.Message);
+            Assert.Equal("maxPages", error.LimitName);
         }
 
         [Fact]
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests.Pdf {
             OfficePageSelector selector = OfficePageSelector.Parse("last..1,1..last,last,3,!6..5,!4..2,!3");
 
             Assert.Equal(new[] { 8, 7, 1, 1, 7, 8, 8 }, selector.Resolve(8, 7));
-            Assert.Throws<InvalidOperationException>(() => selector.Resolve(8, 6));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => selector.Resolve(8, 6));
         }
 
         [Theory]

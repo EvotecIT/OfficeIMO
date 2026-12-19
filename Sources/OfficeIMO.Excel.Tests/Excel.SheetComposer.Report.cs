@@ -201,10 +201,10 @@ namespace OfficeIMO.Tests
                     var reportBuilder6 = doc.AddSheet("Report", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report();
                     (reportBuilder6).AddTable(rows, title: "Scores", visuals: options =>
                     {
-                        options.ShowFirstColumn = true;
-                        options.ShowLastColumn = true;
-                        options.ShowRowStripes = false;
-                        options.ShowColumnStripes = true;
+                        options.FirstColumn = true;
+                        options.LastColumn = true;
+                        options.BandedRows = false;
+                        options.BandedColumns = true;
                     });
                     (reportBuilder6).Finish(autoFitColumns: false);
                 }

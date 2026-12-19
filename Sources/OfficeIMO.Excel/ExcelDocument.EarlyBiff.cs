@@ -42,6 +42,10 @@ public partial class ExcelDocument {
 
     private static ExcelDocument LoadEarlyBiff(byte[] bytes, bool readOnly, string? path,
         LegacyXlsImportOptions options, OfficePackageSecurityOptions? securityPolicy) {
+        if (bytes.Length > options.MaxInputBytes) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, options.InputLimitName, options.MaxInputBytes, bytes.Length,
+                "Early BIFF input exceeds the configured byte limit.");
+        }
         var limits = new LegacyImportLimits();
         limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, options.MaxInputBytes);
         (LegacySpreadsheetModel model, string profile) = EarlyBiffWorkbook.Parse(bytes, limits, options.CancellationToken);

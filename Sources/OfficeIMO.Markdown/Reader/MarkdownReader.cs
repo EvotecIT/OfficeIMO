@@ -425,7 +425,7 @@ internal static partial class MarkdownReader {
             markdown = markdown.Substring(1);
         }
 
-        ValidateInputLength(markdown, options.MaxInputCharacters, nameof(markdown));
+        ValidateInputLength(markdown, options.MaxInputCharacters);
 
         // This specific repair must happen before block parsing: once a collapsed heading marker
         // is swallowed into a table cell, the AST no longer knows the table boundary was malformed.
@@ -589,7 +589,7 @@ internal static partial class MarkdownReader {
         return current == lineEnd;
     }
 
-    private static void ValidateInputLength(string input, int? maxInputCharacters, string paramName) {
+    private static void ValidateInputLength(string input, int? maxInputCharacters) {
         if (!maxInputCharacters.HasValue) {
             return;
         }
@@ -599,7 +599,7 @@ internal static partial class MarkdownReader {
         }
 
         if (input.Length > maxInputCharacters.Value) {
-            throw new ArgumentOutOfRangeException(paramName, input.Length, $"Input exceeds MaxInputCharacters ({maxInputCharacters.Value}).");
+            throw new OfficeLimitExceededException("markdown", "MaxInputCharacters", maxInputCharacters.Value, input.Length, $"Input exceeds MaxInputCharacters ({maxInputCharacters.Value}).");
         }
     }
 }

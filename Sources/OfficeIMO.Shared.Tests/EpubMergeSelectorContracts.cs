@@ -123,7 +123,7 @@ public sealed class EpubMergeSelectorContracts {
         using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(original));
         var limited = EpubPublication.Load(new MemoryStream(original), new EpubPublicationLoadOptions { MaxEntries = archive.Entries.Count });
         byte[] before = limited.Write().Bytes;
-        Assert.Throws<InvalidDataException>(() => limited.MergeChapters("one", "two", "boundary", Options()));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.MergeChapters("one", "two", "boundary", Options()));
         Assert.Equal(before, limited.Write().Bytes);
         book.MergeChapters("one", "two", "boundary", Options());
         Assert.Contains("merge-style-2.css", book.GetContentXml("one").Descendants(Html + "style").Single().Value);

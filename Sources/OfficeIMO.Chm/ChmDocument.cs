@@ -146,8 +146,15 @@ public sealed partial class ChmDocument : IDisposable {
         options.ResourceUrlPolicy.AllowedUrlSchemes.Add("chm");
         return options;
     }
-    internal HtmlDocument ParseSitemap(ChmEntry entry, CancellationToken token) => new HtmlDocumentEngine(_options.ParserProvider).ParseDocument(ReadHtml(entry, token),
-        new HtmlParseOptions { MaxInputCharacters = _options.MaxEntryBytes, MaxNodes = _options.MaxHtmlNodes, MaxDepth = _options.MaxHtmlDepth }, token);
+    internal HtmlDocument ParseSitemap(ChmEntry entry, CancellationToken token) {
+        var parsing = new HtmlParseOptions { MaxInputCharacters = _options.MaxEntryBytes, MaxNodes = _options.MaxHtmlNodes, MaxDepth = _options.MaxHtmlDepth };
+        try {
+            return new HtmlDocumentEngine(_options.ParserProvider).ParseDocument(ReadHtml(entry, token), parsing, token);
+        } catch (OfficeLimitExceededException exception) when (exception.LimitName is nameof(parsing.MaxNodes) or nameof(parsing.MaxDepth)) {
+            string limitName = exception.LimitName == nameof(parsing.MaxNodes) ? nameof(_options.MaxHtmlNodes) : nameof(_options.MaxHtmlDepth);
+            throw ChmBinary.Limit("NAVIGATION_LIMIT", limitName, exception.Limit ?? 0, $"The navigation sitemap exceeds {limitName}.", exception);
+        }
+    }
     internal void Diagnostic(string code, string message, string? path = null) => _diagnostics.Add(new ChmDiagnostic(code, message, path));
     internal static bool IsTopic(ChmEntry entry) => !entry.IsSystem &&
         (entry.Path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase) || entry.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || entry.Path.EndsWith(".xhtml", StringComparison.OrdinalIgnoreCase));

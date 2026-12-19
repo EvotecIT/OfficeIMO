@@ -22,7 +22,8 @@ public sealed partial class EmailStoreSession {
             effective.FolderId, effective.IncludeDescendants, enumerationLimit);
         var readOptions = new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem,
+            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytesPerItem)
         };
 
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
@@ -38,7 +39,7 @@ public sealed partial class EmailStoreSession {
             scanned++;
             try {
                 EmailStoreItem item = ReadItem(reference, readOptions, cancellationToken);
-                EmailStoreFolderInfo folder = FolderCatalog.Get(reference.FolderKey);
+                EmailStoreFolderInfo folder = FolderCatalog.Get(reference.FolderId);
                 EmailStoreAssociatedItem projected = ProjectAssociatedItem(
                     reference, folder, item.Document, effective.MaxXmlBytes);
                 items.Add(projected);
@@ -61,7 +62,7 @@ public sealed partial class EmailStoreSession {
 
         foreach (IGrouping<string, EmailStoreAssociatedItem> group in items
             .Where(item => item.Configuration != null && !string.IsNullOrWhiteSpace(item.Document.MessageClass))
-            .GroupBy(item => string.Concat(item.Folder.Id, "\0", item.Document.MessageClass),
+            .GroupBy(item => string.Concat(item.Folder.Id.Value, "\0", item.Document.MessageClass),
                 StringComparer.OrdinalIgnoreCase)
             .Where(group => group.Count() > 1)) {
             complete = false;
@@ -72,7 +73,7 @@ public sealed partial class EmailStoreSession {
                     group.Count().ToString(CultureInfo.InvariantCulture), " configuration messages of class '",
                     first.Document.MessageClass, "'. The newest modified item is effective; all candidates are retained."),
                 OfficeDiagnosticSeverity.Warning,
-                string.Concat("folder/", first.Folder.Id)));
+                string.Concat("folder/", first.Folder.Id.Value)));
         }
 
         return new EmailStoreAssociatedDataCatalog(items.AsReadOnly(), folders,
@@ -161,7 +162,7 @@ public sealed partial class EmailStoreSession {
 
         EmailStoreFolderUserPropertyCatalog? folderFields = null;
         if (document.Mapi.FindRaw(MapiKnownProperties.PidLid.PropertyDefinitionStream) != null) {
-            folderFields = new EmailStoreFolderUserPropertyCatalog(folder.Key, messageClass, document.UserProperties);
+            folderFields = new EmailStoreFolderUserPropertyCatalog(folder.Id, messageClass, document.UserProperties);
             if (folderFields.State != OutlookUserPropertyDefinitionState.Valid) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_FOLDER_FIELDS_INVALID",
                     folderFields.Error ?? "The associated PropertyDefinition stream is not valid.",
@@ -185,5 +186,5 @@ public sealed partial class EmailStoreSession {
     }
 
     private static string Location(EmailStoreItemReference reference) =>
-        string.Concat("folder/", reference.FolderId, "/associated/", reference.Id);
+        string.Concat("folder/", reference.FolderId.Value, "/associated/", reference.Id.Value);
 }

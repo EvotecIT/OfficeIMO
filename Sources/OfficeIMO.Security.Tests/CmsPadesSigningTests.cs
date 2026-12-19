@@ -76,7 +76,7 @@ public sealed class CmsPadesSigningTests {
             new CertificateValidationOptions { ChainEvaluator = (_, _) => false });
         await Assert.ThrowsAsync<CryptographicException>(() => untrusted.GetTimestampAsync(new byte[1]));
         var oversized = new Rfc3161TimestampClient((_, _) => Task.FromResult(new byte[33]), trust, maxResponseBytes: 32);
-        await Assert.ThrowsAsync<ArgumentException>(() => oversized.GetTimestampAsync(new byte[1]));
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => oversized.GetTimestampAsync(new byte[1]));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.GetTimestampAsync(new byte[1], cancellation.Token));

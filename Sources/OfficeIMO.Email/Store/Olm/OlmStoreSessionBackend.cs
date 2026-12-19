@@ -24,17 +24,17 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
         try {
             EmailStoreReadResult catalog = _reader.ReadArchive(_archive, sourceName, SourceLength, cancellationToken,
                 (item, path, index, kind) => {
-                    var reference = new EmailStoreItemReference(item.Id, item.FolderId, false, false,
+                    var reference = new EmailStoreItemReference(item.Id.Value, item.FolderId.Value, false, false,
                         EmailStoreItemSummary.FromItem(item));
                     var indexed = new IndexedItem(reference, path, index, kind);
                     _items.Add(indexed);
-                    _byId.Add(reference.Id, indexed);
+                    _byId.Add(reference.Id.Value, indexed);
                 });
             DisplayName = catalog.Store.DisplayName;
-            var counts = _items.GroupBy(item => item.Reference.FolderId)
+            var counts = _items.GroupBy(item => item.Reference.FolderId.Value)
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-            Folders = catalog.Store.Folders.Select(folder => new EmailStoreFolderInfo(folder.Id,
-                folder.ParentId, folder.Name, counts.TryGetValue(folder.Id, out int count) ? count : 0, 0)).ToArray();
+            Folders = catalog.Store.Folders.Select(folder => new EmailStoreFolderInfo(folder.Id.Value,
+                folder.ParentId?.Value, folder.Name, counts.TryGetValue(folder.Id.Value, out int count) ? count : 0, 0)).ToArray();
             _sourceGuard.Validate(source, cancellationToken);
         } catch {
             _archive.Dispose();
@@ -52,21 +52,21 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
         HashSet<string>? scope = null;
-        if (options.FolderId != null) {
-            if (!Folders.Any(folder => folder.Id == options.FolderId))
+        if (options.FolderId?.Value is { } requested) {
+            if (!Folders.Any(folder => folder.Id.Value == requested))
                 throw new KeyNotFoundException("The folder does not belong to this OLM session.");
-            scope = new HashSet<string>(StringComparer.Ordinal) { options.FolderId };
+            scope = new HashSet<string>(StringComparer.Ordinal) { requested };
             if (options.IncludeDescendants) {
                 // Folder catalogs are created in parent-before-child order.
                 foreach (EmailStoreFolderInfo folder in Folders)
-                    if (folder.ParentId != null && scope.Contains(folder.ParentId)) scope.Add(folder.Id);
+                    if (folder.ParentId is { } parentId && scope.Contains(parentId.Value)) scope.Add(folder.Id.Value);
             }
         }
         if (!options.IncludeRegularItems) yield break;
         int count = 0;
         foreach (IndexedItem item in _items) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (scope != null && !scope.Contains(item.Reference.FolderId)) continue;
+            if (scope != null && !scope.Contains(item.Reference.FolderId.Value)) continue;
             if (++count > options.MaxItems) yield break;
             yield return item.Reference;
         }
@@ -82,8 +82,8 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
         EmailReadWorkspace? workspace = options.PreferStreamingAttachmentContent &&
             options.Includes(EmailStoreItemReadParts.AttachmentContent) ? new EmailReadWorkspace() : null;
         try {
-            EmailStoreItem result = _reader.ReadSelected(item.Path, item.Index, item.Kind, reference.Id,
-                reference.FolderId, options, workspace, cancellationToken);
+            EmailStoreItem result = _reader.ReadSelected(item.Path, item.Index, item.Kind, reference.Id.Value,
+                reference.FolderId.Value, options, workspace, cancellationToken);
             _sourceGuard.Validate(_source, cancellationToken);
             if (workspace != null) {
                 using (var content = new EmailReadResult(result.Document, Array.Empty<EmailDiagnostic>(), 0, workspace)) {
@@ -99,7 +99,7 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
 
     private IndexedItem GetItem(EmailStoreItemReference reference, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!_byId.TryGetValue(reference.Id, out IndexedItem? item) ||
+        if (!_byId.TryGetValue(reference.Id.Value, out IndexedItem? item) ||
             item.Reference.FolderId != reference.FolderId || reference.IsAssociated || reference.IsOrphaned)
             throw new KeyNotFoundException("The item reference does not belong to this OLM session.");
         _sourceGuard.Validate(_source, cancellationToken);

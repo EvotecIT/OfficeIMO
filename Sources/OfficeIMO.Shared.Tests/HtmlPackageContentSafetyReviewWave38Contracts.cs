@@ -15,7 +15,7 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
     public void Mhtml_RejectsAdditionalNestedRenderingContexts(string embeddedDocument) {
         byte[] input = MhtmlDocument.Create("<html><body>" + embeddedDocument + "</body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
             "<text style='opacity:0'>Declaratively revealed." +
             "<" + animationElement + " attributeName='opacity' to='1' dur='1s' /></text></svg></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Declaratively revealed", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -42,13 +42,11 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
     public void Mhtml_HiddenUntilFoundContentIsReportOnly(string hiddenValue) {
         byte[] input = MhtmlDocument.Create("<html><body><section hidden='" + hiddenValue + "'>Search-revealable content.</section></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Search-revealable content", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
@@ -62,14 +60,11 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
             MaxInputBytes = input.LongLength,
             MaxExpandedPackageBytes = input.LongLength * 8
         };
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input, inspection).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety(inspection).Findings, item =>
             item.TextPreview.Contains("x", StringComparison.Ordinal));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            MhtmlDocument.RemoveSelectedContent(
-                input,
-                new OfficeContentCleanupSelection(new[] { finding.Id }),
-                new OfficeContentCleanupOptions { Inspection = inspection }));
+            MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }), new OfficeContentCleanupOptions { Inspection = inspection }));
 
         Assert.Equal(nameof(EmailSaveOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(input.LongLength, exception.Limit);

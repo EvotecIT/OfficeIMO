@@ -175,7 +175,7 @@ public sealed class PdfVisualPageImportTests {
     public void PageLimitAppliesToEveryImportMode(WordPdfImportMode mode) {
         PdfCore.PdfDocument source = Create();
 
-        Assert.Throws<InvalidOperationException>(() => source.ToWord(new PdfWordExportOptions { Mode = mode, MaxPages = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ToWord(new PdfWordExportOptions { Mode = mode, MaxPages = 1 }));
         using OfficeWordDocument word = source.ToWord(new PdfWordExportOptions {
             Mode = mode, MaxPages = 1,
             ReadOptions = new PdfCore.PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }

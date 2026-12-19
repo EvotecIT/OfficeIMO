@@ -23,7 +23,7 @@ internal sealed partial class ReportDocxWriter {
         token.ThrowIfCancellationRequested();
         byte[] bytes = document.ToBytes();
         if (bytes.LongLength > source.WorkLimit) {
-            throw new ReportException("REPORT_WORK_LIMIT", "DOCX", "The serialized DOCX exceeds the run work limit.");
+            throw ReportLimit.Work(source.WorkLimit, "DOCX", "The serialized DOCX exceeds the run work limit.");
         }
         token.ThrowIfCancellationRequested();
         destination.Write(bytes, 0, bytes.Length);
@@ -97,7 +97,7 @@ internal sealed partial class ReportDocxWriter {
     private void Charge(long work) {
         _token.ThrowIfCancellationRequested();
         _remainingWork -= work;
-        if (_remainingWork < 0) throw new ReportException("REPORT_WORK_LIMIT", "DOCX", "The editable DOCX exceeds the run work limit.");
+        if (_remainingWork < 0) throw ReportLimit.Work(null, "DOCX", "The editable DOCX exceeds the run work limit.");
     }
 
     private static int Twips(double points, string location, int minimum = 0) {

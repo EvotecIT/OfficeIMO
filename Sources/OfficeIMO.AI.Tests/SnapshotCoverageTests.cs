@@ -31,7 +31,7 @@ public sealed class SnapshotCoverageTests {
             Assert.Equal(document.Evidence.Select(item => item.Id), result.ProcessedEvidenceIds);
         }
         source.Pages = source.Pages.Concat(new[] { new OfficeDocumentPage { Number = 502 } }).ToArray();
-        Assert.Throws<InvalidDataException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, images, new() { MaxPages = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, images, new() { MaxPages = 1 }));
         var larger = OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, images, new() { MaxPages = 2 });
         await Assert.ThrowsAsync<ArgumentException>(() => new OfficeAIEngine(new Capture()).RunAsync(larger,
             new() { Instruction = "Read", Limits = new() { MaxPages = 1 } }));
@@ -221,7 +221,7 @@ public sealed class SnapshotCoverageTests {
         source.Tables[0].Title = "changed";
         Assert.StartsWith("North\n", document.Evidence[0].Text);
         Assert.NotEqual(document.SnapshotHash, OfficeAIDocument.FromReadResult(new byte[] { 1 }, source).SnapshotHash);
-        Assert.Throws<InvalidDataException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, limits: new() { MaxDocumentBlocks = 4 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, limits: new() { MaxDocumentBlocks = 4 }));
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public sealed class SnapshotCoverageTests {
         var selected = await engine.RunAsync(document, new() { Instruction = "Read", Pages = new[] { 2 } });
         Assert.Equal(2, Assert.Single(selected.EmptyPages));
         Assert.Single(executor.Requests);
-        Assert.Throws<InvalidDataException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, limits: new() { MaxPages = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source, limits: new() { MaxPages = 1 }));
         source.Pages = source.Pages.Take(1).ToArray();
         Assert.NotEqual(document.SnapshotHash, OfficeAIDocument.FromReadResult(new byte[] { 1 }, source).SnapshotHash);
     }
@@ -272,7 +272,7 @@ public sealed class SnapshotCoverageTests {
         pageOnly.Text = "changed";
         Assert.Contains(document.Evidence, item => item.Text == "page");
         Assert.NotEqual(document.SnapshotHash, OfficeAIDocument.FromReadResult(new byte[] { 1 }, source).SnapshotHash);
-        Assert.Throws<InvalidDataException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeAIDocument.FromReadResult(new byte[] { 1 }, source,
             limits: new() { MaxDocumentBlocks = 4 }));
     }
 

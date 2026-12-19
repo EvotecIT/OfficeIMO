@@ -177,10 +177,10 @@ namespace OfficeIMO.GoogleWorkspace.Sync {
                             .Select(change => new GoogleWorkspaceTrackedChange(source, change))
                             .ToArray();
                         if (materializedPage.Length > options.MaxChangesPerSource - sourceChanges.Count) {
-                            throw new InvalidDataException($"Google Drive change pagination for {source.Key} exceeded the configured {options.MaxChangesPerSource} change limit.");
+                            throw new OfficeLimitExceededException("google-workspace", "MaxChangesPerSource", options.MaxChangesPerSource, message: $"Google Drive change pagination for {source.Key} exceeded the configured {options.MaxChangesPerSource} change limit.");
                         }
                         if (materializedPage.Length > options.MaxTotalChanges - changes.Count - sourceChanges.Count) {
-                            throw new InvalidDataException($"Google Drive change pagination exceeded the configured {options.MaxTotalChanges} total change limit.");
+                            throw new OfficeLimitExceededException("google-workspace", "MaxTotalChanges", options.MaxTotalChanges, message: $"Google Drive change pagination exceeded the configured {options.MaxTotalChanges} total change limit.");
                         }
                         sourceChanges.AddRange(materializedPage);
                         if (!string.IsNullOrWhiteSpace(response.NextPageToken)) {
@@ -191,7 +191,7 @@ namespace OfficeIMO.GoogleWorkspace.Sync {
                         if (string.IsNullOrWhiteSpace(completedToken)) throw new InvalidOperationException($"Google Drive completed the {source.Key} change feed without returning a new start page token.");
                         break;
                     }
-                    if (string.IsNullOrWhiteSpace(completedToken)) throw new InvalidOperationException($"Google Drive change pagination for {source.Key} exceeded the configured {options.MaxPagesPerSource} page limit.");
+                    if (string.IsNullOrWhiteSpace(completedToken)) throw new OfficeLimitExceededException("google-workspace", "MaxPagesPerSource", options.MaxPagesPerSource, message: $"Google Drive change pagination for {source.Key} exceeded the configured {options.MaxPagesPerSource} page limit.");
                     changes.AddRange(sourceChanges);
                     SetToken(next, source, completedToken!);
                     outcomes.Add(new GoogleWorkspaceChangeSourceResult(source, GoogleWorkspaceChangeReadStatus.Completed, sourceChanges.Count, completedToken, null));

@@ -88,11 +88,7 @@ internal static class OfficeProtectionDispatch {
                 break;
             case PdfDocument pdf:
                 if (!changes) break;
-                PdfDocumentSecurityInfo security;
-                try { security = pdf.InspectForViewing().Security; }
-                catch (OfficePasswordException error) {
-                    throw new PSArgumentException("Encrypted PDF input requires an input-password path unavailable on Protect-OfficeDocument.", error);
-                }
+                PdfDocumentSecurityInfo security = pdf.InspectForViewing().Security;
                 if (security.HasEncryption)
                     throw new PSArgumentException("Encrypted PDF input requires current owner authentication and Reencrypt; this input-password path is unavailable on Protect-OfficeDocument.");
                 if (security.HasSignatures) RejectSigned();

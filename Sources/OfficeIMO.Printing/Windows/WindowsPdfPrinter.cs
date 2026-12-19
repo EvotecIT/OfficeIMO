@@ -178,7 +178,7 @@ internal static partial class WindowsPdfPrinter {
                     try {
                         ticket = tickets.DevModeToTicket(current);
                         package = job.ComposeXps(options.MaxRasterDpi, token);
-                    } catch (Exception error) when (error is COMException or System.Xml.XmlException or InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException) {
+                    } catch (Exception error) when (error is OfficeLimitExceededException or COMException or System.Xml.XmlException or InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException) {
                         // Only preparation failed. No native job exists yet.
                         package = null;
                     }

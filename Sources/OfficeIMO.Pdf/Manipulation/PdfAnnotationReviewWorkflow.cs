@@ -23,8 +23,8 @@ public sealed class PdfAnnotationReplyOptions : IPdfOperationCancellation {
     /// <summary>Optional 18-point reply icon rectangle. Defaults to the lower-left corner of the parent.</summary>
     public IReadOnlyList<double>? Rectangle { get; set; }
 
-    /// <summary>Optional RGB annotation color.</summary>
-    public IReadOnlyList<double>? Color { get; set; }
+    /// <summary>Optional opaque annotation color.</summary>
+    public OfficeColor? Color { get; set; }
 
     /// <summary>Text annotation icon name.</summary>
     public string IconName { get; set; } = "Comment";
@@ -153,7 +153,7 @@ public sealed class PdfAnnotationReviewCatalog {
             if (review?.InReplyToObjectNumber.HasValue == true) {
                 relationshipCount++;
                 if (relationshipCount > effectiveOptions.MaxRelationships) {
-                    throw new InvalidOperationException("Annotation review catalog exceeded the configured relationship limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxRelationships", effectiveOptions.MaxRelationships, message: "Annotation review catalog exceeded the configured relationship limit.");
                 }
             }
             if (review?.IsReply != true) continue;
@@ -210,7 +210,7 @@ public sealed class PdfAnnotationReviewCatalog {
         var replies = new List<PdfAnnotationReviewEntry>();
         if (children.TryGetValue(annotation.ObjectNumber.Value, out List<PdfAnnotation>? candidates)) {
             if (path.Count >= maximumThreadDepth && candidates.Count > 0) {
-                throw new InvalidOperationException("Annotation review thread exceeded the configured depth limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxThreadDepth", maximumThreadDepth, message: "Annotation review thread exceeded the configured depth limit.");
             }
             foreach (PdfAnnotation candidate in candidates) {
                 if (candidate.ObjectNumber.HasValue && path.Contains(candidate.ObjectNumber.Value)) continue;

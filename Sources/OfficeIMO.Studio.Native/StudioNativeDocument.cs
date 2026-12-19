@@ -362,7 +362,7 @@ internal sealed partial class StudioNativeDocument : IDisposable {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (region.Kind != PdfInteractionKind.Annotation || region.ObjectNumber is not { } number) continue;
                 metadata.TryGetValue(number, out PdfAnnotation? annotation);
-                StudioNativeColor? color = annotation?.Color is { Count: 3 } rgb ? new StudioNativeColor(rgb[0], rgb[1], rgb[2]) : null;
+                StudioNativeColor? color = annotation?.Color is { } stored ? StudioNativeColor.From(stored) : null;
                 annotations.Add(new StudioNativeAnnotation(number, pageNumber, region.Subtype ?? annotation?.Subtype ?? string.Empty,
                     new StudioNativeRectangle(region.Quad.Left, region.Quad.Top, region.Quad.Width, region.Quad.Height),
                     annotation?.Contents, annotation?.Title, color));
@@ -646,7 +646,12 @@ internal sealed record StudioNativeRectangle(double X, double Y, double Width, d
 
 internal sealed record StudioNativePoint(double X, double Y);
 
-internal sealed record StudioNativeColor(double Red, double Green, double Blue);
+internal sealed record StudioNativeColor(double Red, double Green, double Blue) {
+    internal static StudioNativeColor From(OfficeColor color) {
+        (double red, double green, double blue) = color.ToNormalizedRgb();
+        return new StudioNativeColor(red, green, blue);
+    }
+}
 
 internal sealed record StudioNativeAnnotationRequest(string Tool, int Page, StudioNativeRectangle? Bounds = null,
     IReadOnlyList<IReadOnlyList<StudioNativePoint>>? Strokes = null, IReadOnlyList<StudioNativeRectangle>? Quads = null,

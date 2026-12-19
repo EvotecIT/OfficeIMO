@@ -30,7 +30,7 @@ public sealed class CslNarrativeCitationTests {
         string data = "[" + string.Join(",", Enumerable.Range(0, 100).Select(index => "{\"id\":\"" + index + "\",\"type\":\"book\",\"title\":\"Title " + (100 - index) + "\"}")) + "]";
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation><bibliography><sort><key variable=\"title\"/></sort><layout><text variable=\"title\"/></layout></bibliography></style>");
         var processor = new CslProcessor(BibliographyDocument.Parse(data, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style, new CslRenderOptions { MaxRenderingOperations = 20 });
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => processor.Render(Array.Empty<CslCitation>(), includeUncitedItems: true));
+        OfficeIMO.OfficeLimitExceededException failure = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.Render(Array.Empty<CslCitation>(), includeUncitedItems: true));
         Assert.Contains("MaxRenderingOperations", failure.Message);
     }
 }

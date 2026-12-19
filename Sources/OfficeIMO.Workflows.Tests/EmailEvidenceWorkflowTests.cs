@@ -16,7 +16,7 @@ public sealed class EmailEvidenceWorkflowTests {
         var next = Message("next@example.test", 2); next.Body.Text = new string('x', 1000);
         scope.Write("a.eml", first); scope.Write("b.eml", next);
         using var session = EmailStoreSession.Open(scope.Root);
-        var exceeded = Assert.Throws<ArgumentException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Key,
+        var exceeded = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Id,
             new EmailEvidenceOptions { IncludePdf = false, MaxBodySourceCharacters = 4,
                 ReaderOptions = new EmailLoadOptions { MaxDecodedPropertyBytes = 10 } }));
         Assert.Contains("MaxSourceChars", exceeded.Message);
@@ -38,7 +38,7 @@ public sealed class EmailEvidenceWorkflowTests {
         var reference = Assert.Single(session.EnumerateItems());
         var metadata = session.ReadItem(reference, new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata });
         Assert.Null(Assert.Single(metadata.Document.Attachments).EmbeddedDocument);
-        var result = EmailEvidenceWorkflow.CreateConversation(session, reference.Key, new EmailEvidenceOptions { IncludePdf = false });
+        var result = EmailEvidenceWorkflow.CreateConversation(session, reference.Id, new EmailEvidenceOptions { IncludePdf = false });
         Assert.True(Assert.Single(result.Manifest.Messages[0].Attachments).EmbeddedMessage);
         Assert.Contains("Embedded message: True", result.Html);
     }
@@ -80,7 +80,7 @@ public sealed class EmailEvidenceWorkflowTests {
         if (!duplicateParent) other.MessageMetadata.InReplyToId = "missing@example.test";
         scope.Write("a.eml", root); scope.Write("b.eml", reply); scope.Write("c.eml", other);
         using var session = EmailStoreSession.Open(scope.Root);
-        var selected = session.EnumerateItems().First().Key;
+        var selected = session.EnumerateItems().First().Id;
         var result = EmailEvidenceWorkflow.CreateConversation(session, selected, new EmailEvidenceOptions { IncludePdf = false });
         Assert.True(result.Manifest.GraphComplete);
         Assert.Equal(duplicateParent ? 3 : 2, result.Manifest.Messages.Count);
@@ -90,12 +90,12 @@ public sealed class EmailEvidenceWorkflowTests {
             Assert.Contains("AmbiguousParent", result.Html);
         } else {
             Assert.Contains(result.Manifest.ThreadLinks, link => !link.IsHeuristic && link.Reasons.Contains("InReplyTo"));
-            var orphan = EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().Last().Key,
+            var orphan = EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().Last().Id,
                 new EmailEvidenceOptions { IncludePdf = false });
             Assert.Contains(orphan.Manifest.MissingParents, parent => parent.Reason == "MissingParent");
             Assert.Contains("MissingParent", orphan.Html);
         }
-        Assert.Throws<InvalidDataException>(() => EmailEvidenceWorkflow.CreateConversation(session, selected,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailEvidenceWorkflow.CreateConversation(session, selected,
             new EmailEvidenceOptions { IncludePdf = false, MaxMessages = 1 }));
     }
 
@@ -104,7 +104,7 @@ public sealed class EmailEvidenceWorkflowTests {
         using var scope = new MailScope();
         scope.Write("a.eml", Message("first@example.test", 1)); scope.Write("b.eml", Message("second@example.test", 2));
         using var session = EmailStoreSession.Open(scope.Root);
-        var result = EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Key,
+        var result = EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Id,
             new EmailEvidenceOptions { IncludePdf = false, MaxItemsScanned = 1, MaxBodyTextCharacters = 3 });
         Assert.False(result.Manifest.GraphComplete); Assert.True(result.Manifest.Messages[0].BodyTextTruncated);
         Assert.Contains("Incomplete", result.Html);

@@ -14,7 +14,7 @@ internal static partial class OfficeBatchExecutor {
         if (receipt.OutputSha256 == null) throw new InvalidDataException("Completed batch output has no recorded hash.");
         EnsureNoLinks(output);
         if (File.Exists(output)) {
-            if (await HashFileAsync(output, settings.OutputDirectory, settings.MaxOutputBytes, token).ConfigureAwait(false) != receipt.OutputSha256)
+            if (await HashFileAsync(output, settings.OutputDirectory, "MaxOutputBytes", settings.MaxOutputBytes, token).ConfigureAwait(false) != receipt.OutputSha256)
                 throw new InvalidDataException("Completed batch output changed; no automatic replacement is allowed.");
         } else {
             if (receipt.PendingStageId == null)
@@ -23,11 +23,11 @@ internal static partial class OfficeBatchExecutor {
             if (hostGuard != null && !await hostGuard.CanPublishAsync(output, false, token).ConfigureAwait(false))
                 throw new UnauthorizedAccessException("Batch output is protected by the host publication policy.");
             await VerifyResourcesAsync(resourceRoot, input, resourceIdentity, settings.MaxInputBytes, token).ConfigureAwait(false);
-            if (await HashFileAsync(input, settings.InputDirectory ?? Path.GetDirectoryName(input)!, settings.MaxInputBytes, token).ConfigureAwait(false) != receipt.InputSha256)
+            if (await HashFileAsync(input, settings.InputDirectory ?? Path.GetDirectoryName(input)!, "MaxInputBytes", settings.MaxInputBytes, token).ConfigureAwait(false) != receipt.InputSha256)
                 throw new InvalidDataException("Batch source changed before publication; no output was replaced.");
             EnsureNoLinks(staged);
             if (!File.Exists(staged) ||
-                await HashFileAsync(staged, settings.OutputDirectory, settings.MaxOutputBytes, token).ConfigureAwait(false) != receipt.OutputSha256)
+                await HashFileAsync(staged, settings.OutputDirectory, "MaxOutputBytes", settings.MaxOutputBytes, token).ConfigureAwait(false) != receipt.OutputSha256)
                 throw new InvalidDataException("Pending batch PDF is missing or changed; no output was replaced.");
             EnsureNoLinks(staged);
             EnsureNoLinks(output);
@@ -37,7 +37,7 @@ internal static partial class OfficeBatchExecutor {
             // Confirm the published path before clearing the intent, including replacement
             // races after the last stage check. A mismatch retains the recovery record.
             EnsureNoLinks(output);
-            if (await HashFileAsync(output, settings.OutputDirectory, settings.MaxOutputBytes, CancellationToken.None).ConfigureAwait(false) != receipt.OutputSha256)
+            if (await HashFileAsync(output, settings.OutputDirectory, "MaxOutputBytes", settings.MaxOutputBytes, CancellationToken.None).ConfigureAwait(false) != receipt.OutputSha256)
                 throw new InvalidDataException("Published batch PDF differs from its recorded artifact; completion was not recorded.");
         }
         await VerifyResourcesAsync(resourceRoot, input, resourceIdentity, settings.MaxInputBytes, token).ConfigureAwait(false);

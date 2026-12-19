@@ -16,9 +16,9 @@ public enum EmailStoreMailboxFormat {
 
 /// <summary>Settings for <see cref="EmailStoreConverter.ConvertMailbox(string, string, EmailStoreMailboxFormat, EmailStoreReaderOptions?, EmailStoreMailboxConversionOptions?, CancellationToken)"/>.</summary>
 /// <remarks>
-/// <see cref="OfficeLossPolicy.Fail"/> refuses messages that would lose content and discards the staged output when any loss is
-/// reported. <see cref="OfficeLossPolicy.Report"/> writes what the destination can hold, removes DKIM and ARC signatures that the
-/// regenerated message would invalidate, commits the output and keeps every loss in the report. The destination directory must be
+/// <see cref="OfficeLossPolicy.Report"/>, the default, writes what the destination can hold, removes DKIM and ARC signatures that the
+/// regenerated message would invalidate and keeps every loss in the report. Under <see cref="OfficeLossPolicy.Fail"/> any loss throws
+/// an <see cref="OfficeConversionException"/> that carries the report, and nothing is written. The destination directory must be
 /// new or empty whatever <see cref="OfficeOutputOptions.FileConflict"/> says.
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole conversion and has no limit by default.
 /// </remarks>
@@ -26,7 +26,6 @@ public enum EmailStoreMailboxFormat {
 public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
     public EmailStoreMailboxConversionOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }
 

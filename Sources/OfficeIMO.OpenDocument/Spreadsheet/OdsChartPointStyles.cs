@@ -284,17 +284,17 @@ internal static class OdsChartPointStyles {
                     graphic.SetAttributeValue(OdfNamespaces.Draw + "fill", "hatch");
                     graphic.SetAttributeValue(OdfNamespaces.Draw + "fill-hatch-name", hatchName);
                     graphic.SetAttributeValue(OdfNamespaces.Draw + "fill-hatch-solid", "true");
-                    graphic.SetAttributeValue(OdfNamespaces.Draw + "fill-color", point.FillColor!.Value.ToString());
+                    graphic.SetAttributeValue(OdfNamespaces.Draw + "fill-color", OdfColor.Format(point.FillColor));
                     hatchDefinitions.Add(CreateHatch(hatchName, point));
                 } else if (point.FillColor.HasValue) {
                     graphic.SetAttributeValue(OdfNamespaces.Draw + "fill", "solid");
-                    graphic.SetAttributeValue(OdfNamespaces.Draw + "fill-color", point.FillColor.Value.ToString());
+                    graphic.SetAttributeValue(OdfNamespaces.Draw + "fill-color", OdfColor.Format(point.FillColor));
                 }
                 if (point.ShowOutline == false) graphic.SetAttributeValue(OdfNamespaces.Draw + "stroke", "none");
                 else if (point.ShowOutline == true || point.OutlineColor.HasValue || point.OutlineWidth.HasValue || point.OutlineJoin.HasValue)
                     graphic.SetAttributeValue(OdfNamespaces.Draw + "stroke", "solid");
                 if (point.OutlineColor.HasValue)
-                    graphic.SetAttributeValue(OdfNamespaces.Svg + "stroke-color", point.OutlineColor.Value.ToString());
+                    graphic.SetAttributeValue(OdfNamespaces.Svg + "stroke-color", OdfColor.Format(point.OutlineColor));
                 if (point.OutlineWidth.HasValue)
                     graphic.SetAttributeValue(OdfNamespaces.Svg + "stroke-width", OdfLength.Points(point.OutlineWidth.Value.ToPoints()).ToString());
                 if (point.OutlineJoin.HasValue)
@@ -314,7 +314,7 @@ internal static class OdsChartPointStyles {
         foreach (OfficeChartPointStyle? style in styles) {
             if (style == null) continue;
             foreach (OfficeColor? color in new[] { style.FillColor, style.HatchColor, style.OutlineColor })
-                if (color.HasValue && color.Value.A != 255)
+                if (color.HasValue && color.Value.Resolve(OfficeTheme.Default).A != 255)
                     throw new NotSupportedException("ODF chart point colors require opaque RGB values.");
             if (style.OutlineWidth.HasValue &&
                 (!OdfLength.Points(style.OutlineWidth.Value.ToPoints()).TryToPoints(out double emittedWidth) || emittedWidth <= 0))
@@ -339,7 +339,7 @@ internal static class OdsChartPointStyles {
         return new XElement(OdfNamespaces.Draw + "hatch",
             new XAttribute(OdfNamespaces.Draw + "name", name),
             new XAttribute(OdfNamespaces.Draw + "style", crossed ? "double" : "single"),
-            new XAttribute(OdfNamespaces.Draw + "color", point.HatchColor!.Value.ToString()),
+            new XAttribute(OdfNamespaces.Draw + "color", OdfColor.Format(point.HatchColor)!),
             new XAttribute(OdfNamespaces.Draw + "distance", pattern == OfficeChartHatchPattern.WideForwardDiagonal ? "0.3cm" : "0.15cm"),
             new XAttribute(OdfNamespaces.Draw + "rotation", rotation));
     }

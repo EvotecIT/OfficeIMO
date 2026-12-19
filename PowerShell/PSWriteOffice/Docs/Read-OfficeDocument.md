@@ -30,8 +30,8 @@ the decoded TAR passes 8 MiB, and a stream input is copied to one when it is ove
 files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
 archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
 above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), the read ends once the selected documents reach
-512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
-with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.
+512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass a ReaderArchiveOptions
+object with its OperationBudget and Traversal limits set to -Options to raise these limits for archives you trust.
 
 ## EXAMPLES
 
@@ -51,9 +51,9 @@ $document | Read-OfficeDocument -As Tables
 ### EXAMPLE 3
 ```powershell
 $limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
-$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
 $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
-Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text
+$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits); Traversal = $traversal }
+Read-OfficeDocument ./exports.zip -Options $archive -As Text
 ```
 
 

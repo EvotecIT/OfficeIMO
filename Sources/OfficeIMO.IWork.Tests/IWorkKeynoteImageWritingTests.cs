@@ -158,12 +158,12 @@ public sealed class IWorkKeynoteImageWritingTests {
         }
         byte[] sentinel = { 9, 8, 7 };
         using var stream = new MemoryStream(); stream.Write(sentinel);
-        Assert.Throws<InvalidDataException>(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-KeynoteImages-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "existing.key"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }
     }

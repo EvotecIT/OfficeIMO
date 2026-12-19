@@ -86,7 +86,7 @@ internal sealed class ParquetWriter {
     internal bool GroupOpen => _chunks != null;
 
     internal void BeginGroup() {
-        if (_groups.Count == _options.MaxRowGroups) throw new InvalidOperationException("The Parquet row-group limit was exceeded.");
+        if (_groups.Count == _options.MaxRowGroups) throw new OfficeLimitExceededException(OfficeLimitOwners.Parquet, "MaxRowGroups", _options.MaxRowGroups, message: "The Parquet row-group limit was exceeded.");
         _chunks = new Compact[Leaves.Length];
         _groupStart = _position;
         _groupUncompressed = 0;
@@ -247,7 +247,7 @@ internal sealed class ParquetWriter {
     }
 
     private long WritePage(int kind, byte[] raw, int length, int headerField, Compact details) {
-        if (length > _options.MaxPageBytes) throw new InvalidOperationException("A Parquet page exceeds the configured write limit.");
+        if (length > _options.MaxPageBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Parquet, "MaxPageBytes", _options.MaxPageBytes, message: "A Parquet page exceeds the configured write limit.");
         byte[] stored = raw;
         int storedLength = length;
         if (_options.Compression != ParquetCompression.Uncompressed) {
@@ -302,7 +302,7 @@ internal sealed class ParquetWriter {
         }
 
         private void CheckLength(int count) {
-            if (count > _limit - Position) throw new InvalidOperationException("The Parquet metadata byte limit is exceeded.");
+            if (count > _limit - Position) throw new OfficeLimitExceededException(OfficeLimitOwners.Parquet, "MaxFooterBytes", _limit, message: "The Parquet metadata byte limit is exceeded.");
         }
     }
 

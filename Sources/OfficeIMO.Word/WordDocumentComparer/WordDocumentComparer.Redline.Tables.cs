@@ -302,7 +302,7 @@ namespace OfficeIMO.Word {
             }
             foreach (string name in new[] { "ins", "del", "trPrChange" }) properties.RemoveChildren(W, name);
             OfficeXmlNode revision = properties.CreateElement(W, kind);
-            SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             properties.Append(revision);
         }
 

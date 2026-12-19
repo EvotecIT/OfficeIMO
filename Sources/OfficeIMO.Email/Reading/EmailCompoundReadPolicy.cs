@@ -39,9 +39,11 @@ internal static class EmailCompoundReadPolicy {
                         options.MaxTotalAttachmentBytes);
                 }
                 attachmentTotals[attachmentPath] = attachmentBytes;
-            });
+            }, preserveResourceLimits: true);
     }
 
+    // An embedded object over the entry limit keeps its raw bytes and gets a diagnostic, so this policy does not report that
+    // limit as a failure of the whole message.
     internal static OfficeCompoundReadOptions CreateForAttachment(EmailLoadOptions options,
         long existingTotalAttachmentBytes) {
         long attachmentBytes = 0;
@@ -66,6 +68,26 @@ internal static class EmailCompoundReadPolicy {
                         options.MaxTotalAttachmentBytes);
                 }
             });
+    }
+
+    /// <summary>
+    /// Names the option behind a container limit. Returns null when no option stopped the reader: the input is already within
+    /// its byte limit, so a container whose streams add up to more declares damaged sizes.
+    /// </summary>
+    internal static OfficeLimitExceededException? CreateLimit(OfficeCompoundStreamLimitExceededException exception,
+        EmailLoadOptions options) {
+        // The total is lower than the input limit only when the decoded-content options made it so. It is checked against the
+        // storage of small streams before any stream is known, and those hold message properties.
+        if (exception.LimitName == nameof(OfficeCompoundReadOptions.MaxTotalStreamBytes) && exception.MaximumValue < options.MaxInputBytes)
+            return EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxDecodedPropertyBytes), exception.ActualValue, options.MaxDecodedPropertyBytes);
+        string? name = exception.LimitName switch {
+            nameof(OfficeCompoundReadOptions.MaxDirectoryEntries) or nameof(OfficeCompoundReadOptions.MaxStreamCount)
+                => nameof(EmailLoadOptions.MaxCompoundDirectoryEntries),
+            nameof(EmailLoadOptions.MaxDecodedPropertyBytes) or nameof(EmailLoadOptions.MaxAttachmentBytes)
+                or nameof(EmailLoadOptions.MaxTotalAttachmentBytes) => exception.LimitName,
+            _ => null
+        };
+        return name == null ? null : EmailLimit.Exceeded(name, exception.ActualValue, exception.MaximumValue);
     }
 
     private static long GetCompoundByteLimit(EmailLoadOptions options, long propertyBytes,

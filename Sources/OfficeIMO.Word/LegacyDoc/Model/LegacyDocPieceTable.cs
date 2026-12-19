@@ -19,9 +19,15 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             if (totalCharacterCountLong == 0) {
                 return true;
             }
-            if (totalCharacterCountLong < 0 || totalCharacterCountLong > maxDecodedCharacters || totalCharacterCountLong > int.MaxValue) {
-                error = "The FIB decoded character count exceeds MaxDecodedCharacters.";
+            // Every character takes at least one byte of the stream, so a larger count is damaged whatever the limit is.
+            if (totalCharacterCountLong < 0 || totalCharacterCountLong > wordDocumentStream.Length) {
+                error = "The FIB decoded character count is larger than the WordDocument stream.";
                 return false;
+            }
+            if (totalCharacterCountLong > maxDecodedCharacters) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(WordLoadOptions.MaxDecodedCharacters),
+                    maxDecodedCharacters, totalCharacterCountLong,
+                    $"The legacy DOC text has {totalCharacterCountLong} characters, exceeding the configured limit of {maxDecodedCharacters}.");
             }
             int totalCharacterCount = (int)totalCharacterCountLong;
 
@@ -81,8 +87,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     break;
                 }
                 appendedCharacterCount += decodedCharacterCount;
-                if (appendedCharacterCount > maxDecodedCharacters || appendedCharacterCount > totalCharacterCount) {
-                    error = "The PLCFPCD decoded character count exceeds MaxDecodedCharacters.";
+                if (appendedCharacterCount > totalCharacterCount) {
+                    error = "The PLCFPCD decoded character count exceeds the FIB character count.";
                     return false;
                 }
 

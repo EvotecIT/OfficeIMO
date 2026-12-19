@@ -11,7 +11,7 @@ public sealed partial class ProvenanceDocumentContracts {
     [MemberData(nameof(HtmlPreflightEnforcesConfiguredStructuralBudgetsCases))]
     public void HtmlPreflightEnforcesConfiguredStructuralBudgets(string caseName, string html, int maximumEntries, string expectedDiagnostic) {
         _ = caseName;
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlProvenance.Inspect(html, new OfficeProvenanceOptions { MaxContainerEntries = maximumEntries }));
 
         Assert.Contains(expectedDiagnostic, exception.Message, StringComparison.OrdinalIgnoreCase);

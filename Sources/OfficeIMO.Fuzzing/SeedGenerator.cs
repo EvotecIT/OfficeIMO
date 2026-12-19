@@ -33,7 +33,7 @@ internal static class SeedGenerator {
                 string path = Path.Combine(directory, "seed-" + take + ".pst");
                 byte[]? data = TryWrite(() => {
                     using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions())) {
-                        string folder = writer.AddFolder("Inbox");
+                        EmailStoreFolderId folder = writer.AddFolder("Inbox");
                         foreach ((_, EmailDocument document) in messages.Take(take == 3 ? messages.Count : take)) {
                             writer.AddItem(folder, document);
                         }

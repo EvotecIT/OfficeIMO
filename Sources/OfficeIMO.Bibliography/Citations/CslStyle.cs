@@ -78,7 +78,7 @@ public sealed class CslStyle {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         string? locale = null;
         for (int depth = 0; depth < options.MaxNestingDepth; depth++) {
-            XElement root = ReadXml(xml, options.MaxCharacters, options.MaxNestingDepth, cancellationToken);
+            XElement root = ReadXml(xml, options.MaxCharacters, options.MaxNestingDepth, cancellationToken, nameof(options.MaxCharacters));
             if (root.Name != Namespace + "style" || (string?)root.Attribute("version") != "1.0")
                 throw new InvalidDataException("A CSL 1.0 style in the CSL XML namespace is required.");
             if (root.Element(Namespace + "citation") != null) {
@@ -92,19 +92,19 @@ public sealed class CslStyle {
             if (parent == null || !seen.Add(parent)) throw new InvalidDataException("CSL parent style is missing or cyclic.");
             xml = options.IndependentStyleResolver?.Invoke(parent) ?? throw new InvalidDataException("Supply IndependentStyleResolver for CSL parent '" + parent + "'.");
         }
-        throw new InvalidDataException("CSL parent resolution exceeds MaxNestingDepth.");
+        throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(options.MaxNestingDepth), options.MaxNestingDepth, message: "CSL parent resolution exceeds MaxNestingDepth.");
     });
 
-    internal static XElement ReadXml(string xml, int maximumCharacters, int maximumDepth, CancellationToken token) {
+    internal static XElement ReadXml(string xml, int maximumCharacters, int maximumDepth, CancellationToken token, string limitName = "MaxIntermediateCharacters") {
         ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length > maximumCharacters) throw new InvalidDataException("CSL XML exceeds MaxCharacters.");
+        if (xml.Length > maximumCharacters) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, limitName, maximumCharacters, message: "CSL XML exceeds " + limitName + ".");
         token.ThrowIfCancellationRequested();
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumCharacters };
         using var input = new StringReader(xml);
         using XmlReader reader = XmlReader.Create(input, settings);
         while (reader.Read()) {
             token.ThrowIfCancellationRequested();
-            if (reader.Depth > maximumDepth) throw new InvalidDataException("CSL XML exceeds MaxNestingDepth.");
+            if (reader.Depth > maximumDepth) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxNestingDepth", maximumDepth, message: "CSL XML exceeds MaxNestingDepth.");
         }
         using var secondInput = new StringReader(xml);
         using XmlReader second = XmlReader.Create(secondInput, settings);
@@ -125,13 +125,17 @@ public sealed class CslStyle {
         return suffixes;
     }
 
+    private OfficeLimitExceededException MacroDepthLimit(string name) => new(BibliographyDocument.LimitOwner,
+        nameof(CslStyleLoadOptions.MaxNestingDepth), MaxDepth, message: "Excessively nested CSL macro '" + name + "'.");
+
     private int Visit(string name, HashSet<string> active, IDictionary<string, int> lengths, IDictionary<string, bool> suffixes, int depth, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (lengths.TryGetValue(name, out int cached)) {
-            if (depth + cached > MaxDepth) throw new InvalidDataException("Excessively nested CSL macro '" + name + "'.");
+            if (depth + cached > MaxDepth) throw MacroDepthLimit(name);
             return cached;
         }
-        if (depth >= MaxDepth || !active.Add(name)) throw new InvalidDataException("Recursive or excessively nested CSL macro '" + name + "'.");
+        if (!active.Add(name)) throw new InvalidDataException("Recursive CSL macro '" + name + "'.");
+        if (depth >= MaxDepth) throw MacroDepthLimit(name);
         int length = 1;
         bool hasSuffix = false;
         foreach (XElement child in Macros[name].DescendantsAndSelf()) {

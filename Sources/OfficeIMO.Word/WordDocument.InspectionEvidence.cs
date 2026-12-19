@@ -21,7 +21,7 @@ public partial class WordDocument {
         } catch { document._persistenceMode = OfficeDocumentPersistenceMode.Explicit; document.Dispose(); throw; }
     }
     /// <summary>Inspects the currently loaded document without reopening, saving, or executing its content. Source-load limits remain the caller's responsibility.</summary>
-    public OfficeContentSafetyReport InspectLoadedContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) {
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         WordPartView main = WordPackageView.For(this).Main
             ?? throw new InvalidDataException("The package has no Word main document part.");

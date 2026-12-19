@@ -88,6 +88,7 @@ metadata. It does not claim cryptographic validation and does not require `Offic
 To create or validate the bounded OfficeIMO XML package-manifest signature profile, pass an optional provider explicitly:
 
 ```csharp
+using OfficeIMO.Epub;
 using OfficeIMO.Security;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
@@ -125,13 +126,13 @@ When `IncludeResourceData` is enabled, IDPF and Adobe font-obfuscated resources 
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Epub;
 
-OfficeContentSafetyReport report = EpubDocument.InspectContentSafety("book.epub");
+using EpubDocument document = EpubDocument.Load("book.epub");
+OfficeContentSafetyReport report = document.InspectContentSafety();
 OfficeContentSafetyFinding finding = report.Findings.Single(item => item.TextPreview.Contains("ignore previous", StringComparison.OrdinalIgnoreCase));
 
-OfficeContentCleanupResult cleaned = EpubDocument.RemoveSelectedContent(
-    "book.epub",
-    "book-clean.epub",
+OfficeContentCleanupResult cleaned = document.RemoveSelectedContent(
     new OfficeContentCleanupSelection(new[] { finding.Id }));
+File.WriteAllBytes("book-clean.epub", cleaned.Output);
 ```
 
 Cleanup replaces only changed content documents, preserves unrelated ZIP entries and the required leading uncompressed `mimetype` entry, then reopens and reinspects the output. XHTML inspection retains document-level comments as evidence, requires every local manifest HTML resource, accepts OPF package elements and core attributes only in their defined namespaces, and applies stylesheet links and base URLs only in the XHTML namespace. Rewritten HTML content preserves its declared character encoding. Missing, malformed, duplicate, encrypted, ambiguous, active integrity-qualified, external, or over-budget content and stylesheet dependencies fail closed, as do conflicting preferred titled stylesheet sets and documents with Content Security Policy declarations that the bounded cascade does not model. Foreign-namespace base and stylesheet elements, non-CSS stylesheets, and inactive-media stylesheets remain inert. An empty selection preserves the original bytes.
@@ -1401,7 +1402,7 @@ book.Save("book-shared.epub");
 ## Content provenance
 
 
-`EpubDocument.InspectProvenance("book.epub")` reports C2PA and AI-specific IPTC metadata in the EPUB package and supported embedded images. `EpubDocument.RemoveProvenance("book.epub", "clean.epub")` performs a targeted bounded rewrite while preserving the required uncompressed, first `mimetype` entry. Signed-package mutation is blocked unless removal of invalidated `META-INF/signatures.xml` is requested explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
+`OfficeProvenanceInspector.InspectFile("book.epub")` reports C2PA and AI-specific IPTC metadata in the EPUB package and supported embedded images. `EpubDocument.RemoveProvenance("book.epub", "clean.epub")` performs a targeted bounded rewrite while preserving the required uncompressed, first `mimetype` entry. Signed-package mutation is blocked unless removal of invalidated `META-INF/signatures.xml` is requested explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
 
 ## Boundaries
 

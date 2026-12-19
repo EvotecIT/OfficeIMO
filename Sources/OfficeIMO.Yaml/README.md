@@ -297,13 +297,13 @@ Serialization reads from `YamlReader` and writes to `YamlWriter` directly, witho
 A type the built-in mapping does not fit gets a converter. `Read` receives the value's node, detached and with aliases expanded, and `Write` writes one node:
 
 ```csharp
+var options = new YamlSerializerOptions();
+options.Converters.Add(new VersionConverter());
+
 sealed class VersionConverter : YamlConverter<Version> {
     public override Version Read(YamlNode node, YamlSerializerOptions options) => Version.Parse(node.AsString());
     public override void Write(YamlWriter writer, Version value, YamlSerializerOptions options) => writer.WriteScalar(value.ToString());
 }
-
-var options = new YamlSerializerOptions();
-options.Converters.Add(new VersionConverter());
 ```
 
 The first converter for a type wins over the built-in mapping and the metadata source. A null scalar reads as the default without asking the converter.

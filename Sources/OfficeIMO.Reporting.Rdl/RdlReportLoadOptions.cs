@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Settings for loading RDL and RDLC files.</summary>
@@ -20,6 +22,33 @@ public sealed class RdlReportLoadOptions {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxXmlCharacters, 1);
     }
 
+    internal RdlReportLoadOptions Clone() => (RdlReportLoadOptions)MemberwiseClone();
+
+    internal byte[] ReadBytes(Stream stream, CancellationToken cancellationToken) {
+        try {
+            return OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, ReadLimit);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw SizeLimit(exception);
+        }
+    }
+
+    internal async Task<byte[]> ReadBytesAsync(Stream stream, CancellationToken cancellationToken) {
+        try {
+            return await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, ReadLimit).ConfigureAwait(false);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw SizeLimit(exception);
+        }
+    }
+
+    internal static OfficeLimitExceededException CharacterLimit(long maximum, Exception exception) =>
+        new(Owner, nameof(MaxXmlCharacters), maximum, innerException: exception);
+
+    private OfficeLimitExceededException SizeLimit(Exception exception) => ReadLimit < MaxInputBytes
+        ? CharacterLimit(MaxXmlCharacters, exception)
+        : new(Owner, nameof(MaxInputBytes), MaxInputBytes, innerException: exception);
+
+    internal const string Owner = "rdl";
+
     /// <summary>The bytes to read: no supported encoding needs more than four bytes per character or a longer byte order mark.</summary>
-    internal long ReadLimit => Math.Min(MaxInputBytes, MaxXmlCharacters > (long.MaxValue - 4) / 4 ? long.MaxValue : 4 * MaxXmlCharacters + 4);
+    private long ReadLimit => Math.Min(MaxInputBytes, MaxXmlCharacters > (long.MaxValue - 4) / 4 ? long.MaxValue : 4 * MaxXmlCharacters + 4);
 }

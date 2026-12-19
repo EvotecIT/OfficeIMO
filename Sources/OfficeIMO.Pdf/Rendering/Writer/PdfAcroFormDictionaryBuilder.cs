@@ -348,7 +348,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             CheckCancellation();
             _measuredCharacters = checked(_measuredCharacters + characters);
             if (_measuredCharacters > _maximumCharacters)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, _maximumCharacters, _measuredCharacters);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), _maximumCharacters, _measuredCharacters);
         }
     }
 
@@ -540,7 +540,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
     }
 
     internal static string FormatColor(global::OfficeIMO.OfficeColor color) =>
-        Format(color.ToNormalizedRgb().R) + " " + Format(color.ToNormalizedRgb().G) + " " + Format(color.ToNormalizedRgb().B);
+        Format(PdfThemeColors.Rgb(color).R) + " " + Format(PdfThemeColors.Rgb(color).G) + " " + Format(PdfThemeColors.Rgb(color).B);
 
     internal static string BuildRectangularBorderAppearanceContent(double width, double height, PdfFormFieldStyle style) {
         if (style.BorderColor == null || style.BorderWidth.ToPoints() <= 0D) {
@@ -637,11 +637,11 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             Format(right) + " " + Format(top) + " l S\n";
     }
 
-    private static global::OfficeIMO.OfficeColor Lighten(global::OfficeIMO.OfficeColor color) => global::OfficeIMO.OfficeColor.FromNormalizedRgb(Lighten(color.ToNormalizedRgb().R), Lighten(color.ToNormalizedRgb().G), Lighten(color.ToNormalizedRgb().B));
+    private static global::OfficeIMO.OfficeColor Lighten(global::OfficeIMO.OfficeColor color) => global::OfficeIMO.OfficeColor.FromNormalizedRgb(Lighten(PdfThemeColors.Rgb(color).R), Lighten(PdfThemeColors.Rgb(color).G), Lighten(PdfThemeColors.Rgb(color).B));
 
     private static double Lighten(double component) => component + (1D - component) * 0.55D;
 
-    private static global::OfficeIMO.OfficeColor Darken(global::OfficeIMO.OfficeColor color) => global::OfficeIMO.OfficeColor.FromNormalizedRgb(color.ToNormalizedRgb().R * 0.45D, color.ToNormalizedRgb().G * 0.45D, color.ToNormalizedRgb().B * 0.45D);
+    private static global::OfficeIMO.OfficeColor Darken(global::OfficeIMO.OfficeColor color) => global::OfficeIMO.OfficeColor.FromNormalizedRgb(PdfThemeColors.Rgb(color).R * 0.45D, PdfThemeColors.Rgb(color).G * 0.45D, PdfThemeColors.Rgb(color).B * 0.45D);
 
     private static double[]? GetEffectiveBorderDashPattern(PdfFormFieldStyle style) {
         if (style.BorderDashPattern != null && style.BorderDashPattern.Count > 0) {

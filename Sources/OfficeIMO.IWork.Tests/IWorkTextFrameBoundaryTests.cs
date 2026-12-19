@@ -34,7 +34,7 @@ public sealed partial class IWorkBoundaryTests {
         using var limited = NativeTextFramePackage(Message());
         var source = IWorkDocument.Load(limited, IWorkDocumentKind.Keynote,
             new IWorkLoadOptions { MaxTextStyleInheritanceDepth = 1 });
-        Assert.Contains("inheritance", Assert.Throws<InvalidDataException>(() => source.ReadKeynote()).Message);
+        Assert.Contains("inheritance", Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ReadKeynote()).Message);
         using var cyclic = NativeTextFramePackage(Message(), cyclicParent: true);
         Assert.False(IWorkDocument.Load(cyclic, IWorkDocumentKind.Keynote).ReadKeynote().HasEditableContent);
     }

@@ -33,7 +33,7 @@ internal static class OfficeTablePagination {
             if (row > availableHeight - headerHeight) throw new InvalidOperationException("A table row cannot fit with its repeated header. Increase the page height or column width.");
             if (row > availableHeight - height && count > 0) {
                 pages.Add(new OfficeTablePage(offset, count, height));
-                if (pages.Count >= maximumPages) throw new InvalidOperationException("Table pagination exceeds its page limit.");
+                if (pages.Count >= maximumPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maximumPages", maximumPages, message: "Table pagination exceeds its page limit.");
                 offset = i; count = 0; height = headerHeight;
             }
             count++; height += row;

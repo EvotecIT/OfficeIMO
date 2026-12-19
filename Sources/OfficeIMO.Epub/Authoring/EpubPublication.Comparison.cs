@@ -11,8 +11,8 @@ public sealed partial class EpubPublication {
         var changes = new List<EpubEditionResourceChange>();
         var textChanges = new List<EpubEditionTextChange>();
         // Materialize implicit namespace declarations as XML serialization does, without writing a ZIP.
-        var oldPackage = ParseXml(SerializeXml(_package, _maximumMetadataBytes), _maximumMetadataBytes);
-        var newPackage = ParseXml(SerializeXml(revised._package, revised._maximumMetadataBytes), revised._maximumMetadataBytes);
+        var oldPackage = ParseXml(SerializeXml(_package, _maximumMetadataBytes), _maximumMetadataBytes, nameof(EpubPublicationLoadOptions.MaxMetadataBytes));
+        var newPackage = ParseXml(SerializeXml(revised._package, revised._maximumMetadataBytes, nameof(EpubPublicationLoadOptions.MaxMetadataBytes)), revised._maximumMetadataBytes, nameof(EpubPublicationLoadOptions.MaxMetadataBytes));
         var oldItems = Manifest.ToDictionary(item => item.Id, StringComparer.Ordinal);
         var newItems = revised.Manifest.ToDictionary(item => item.Id, StringComparer.Ordinal);
         var oldDeclarations = oldPackage.Root!.Element(Opf + "manifest")!.Elements(Opf + "item").ToDictionary(item => (string)item.Attribute("id")!, StringComparer.Ordinal);

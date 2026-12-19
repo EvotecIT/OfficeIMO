@@ -53,7 +53,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkWireMessage formula = IWorkProtobuf.Parse(
             Message(BytesField(1, nodeArray)), new IWorkLoadOptions());
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             IWorkFormulaReader.Render(formula, 0, 0, maximumNodes: 1, maximumCharacters: 32));
 
         Assert.Contains("syntax-node limit", exception.Message, StringComparison.OrdinalIgnoreCase);

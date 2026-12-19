@@ -123,10 +123,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
 
     [Fact]
     public void RIS_type_tag_observes_the_value_length_limit() {
-        BibliographyDocument read = BibliographyDocument.Parse("TY  - BOOK\nER  -\n", new BibliographyLoadOptions { MaxValueLength = 3, Format = BibliographyFormat.Ris });
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse("TY  - BOOK\nER  -\n", new BibliographyLoadOptions { MaxValueLength = 3, Format = BibliographyFormat.Ris }));
     }
 
     [Theory]
@@ -134,10 +131,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("[{\"id\":\"x\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"extension\":{\"a\":\"1234567890\",\"b\":\"1234567890\"}}]}]")]
     [InlineData("[{\"id\":\"x\",\"type\":\"book\",\"issued\":{\"literal\":\"2024\",\"extension\":{\"a\":\"1234567890\",\"b\":\"1234567890\"}}}]")]
     public void Aggregate_native_CSL_values_observe_the_value_length_limit(string source) {
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 30, Format = BibliographyFormat.CslJson });
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 30, Format = BibliographyFormat.CslJson }));
     }
 
 

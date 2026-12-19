@@ -14,7 +14,7 @@ internal sealed partial class BibliographyReferenceResolver {
         _options = options; _cancellationToken = cancellationToken;
         _copy = new BibliographyModelCopy(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (source.ItemList.Count > options.MaxItems) throw new InvalidOperationException("Bibliography reference resolution exceeds its item limit.");
+        if (source.ItemList.Count > options.MaxItems) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxItems", options.MaxItems, message: "Bibliography reference resolution exceeds its item limit.");
         _references = new List<Reference>[source.ItemList.Count];
         _provenance = new Dictionary<string, BibliographyFieldProvenance>[source.ItemList.Count];
         for (int index = 0; index < source.ItemList.Count; index++) {
@@ -91,7 +91,7 @@ internal sealed partial class BibliographyReferenceResolver {
         for (int position = 0; position <= value.Length; position++) {
             if ((position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested();
             if (position < value.Length && (!multiple || value[position] != ',')) continue;
-            if (_referenceCount >= _options.MaxReferences) throw new InvalidOperationException("Bibliography reference resolution exceeds its reference limit.");
+            if (_referenceCount >= _options.MaxReferences) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxReferences", _options.MaxReferences, message: "Bibliography reference resolution exceeds its reference limit.");
             _referenceCount++;
             string key = value.Substring(start, position - start).Trim();
             start = position + 1;
@@ -161,7 +161,7 @@ internal sealed partial class BibliographyReferenceResolver {
 
     private void Diagnose(string code, OfficeDiagnosticSeverity severity, string message, int itemIndex, string? field = null) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (_diagnostics.Count >= _options.MaxDiagnostics) throw new InvalidOperationException("Bibliography reference resolution exceeds its diagnostic limit.");
+        if (_diagnostics.Count >= _options.MaxDiagnostics) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxDiagnostics", _options.MaxDiagnostics, message: "Bibliography reference resolution exceeds its diagnostic limit.");
         _diagnostics.Add(new BibliographyDiagnostic(code, severity, message, itemKey: _items[itemIndex].Key, field: field));
     }
 

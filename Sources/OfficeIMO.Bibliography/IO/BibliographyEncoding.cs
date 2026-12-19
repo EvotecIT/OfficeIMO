@@ -112,7 +112,8 @@ internal static class BibliographyEncoding {
             cancellationToken.ThrowIfCancellationRequested();
             decoder.Convert(bytes, offset, end - offset, characters, 0, characters.Length, true, out int bytesUsed, out int charactersUsed, out completed);
             if (charactersUsed > maximumCharacters - builder.Length)
-                throw new InvalidDataException($"Bibliography input exceeds the configured {maximumCharacters} character limit.");
+                throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(BibliographyLoadOptions.MaxInputCharacters), maximumCharacters,
+                    message: $"Bibliography input exceeds the configured {maximumCharacters} character limit.");
             builder.Append(characters, 0, charactersUsed);
             offset += bytesUsed;
             if (!completed && bytesUsed == 0 && charactersUsed == 0) throw new InvalidDataException("Bibliography input could not be decoded within the configured character limit.");

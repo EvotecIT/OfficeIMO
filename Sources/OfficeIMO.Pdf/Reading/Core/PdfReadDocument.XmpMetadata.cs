@@ -33,11 +33,10 @@ internal sealed partial class PdfReadDocument {
         byte[] decoded;
         bool decodedWithinLimit;
         try {
-            decoded = _decodedStreamBudget.DecodeRequired(stream, _objects, MaxXmpMetadataBytes, cancellationToken);
+            decoded = _decodedStreamBudget.DecodeRequired(stream, _objects, MaxXmpMetadataBytes, nameof(MaxXmpMetadataBytes), cancellationToken);
             decodedWithinLimit = true;
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
-            exception.LimitName == nameof(PdfReadLimitKind.DecodedStreamBytes) &&
-            exception.Limit == MaxXmpMetadataBytes) {
+            exception.LimitName == nameof(MaxXmpMetadataBytes)) {
             decoded = Array.Empty<byte>();
             decodedWithinLimit = false;
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Pdf) {

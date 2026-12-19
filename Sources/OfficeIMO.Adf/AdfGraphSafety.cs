@@ -49,7 +49,15 @@ internal static class AdfGraphSafety {
 
     internal static void EnsureSafe(AdfDocument document, AdfProcessingOptions? options = null) {
         AdfValidationIssue? issue = Inspect(document, options);
-        if (issue != null) throw new InvalidDataException(issue.Code + " at " + issue.Path + ": " + issue.Message);
+        if (issue == null) return;
+        string message = issue.Code + " at " + issue.Path + ": " + issue.Message;
+        options ??= new AdfProcessingOptions();
+        throw issue.Code switch {
+            "ADF_TEXT_LIMIT_EXCEEDED" => AdfGraphGuard.Limit(nameof(options.MaxTextCharacters), options.MaxTextCharacters, message),
+            "ADF_CONTENT_DEPTH_EXCEEDED" => AdfGraphGuard.Limit(nameof(options.MaxDepth), options.MaxDepth, message),
+            "ADF_NODE_LIMIT_EXCEEDED" => AdfGraphGuard.Limit(nameof(options.MaxNodes), options.MaxNodes, message),
+            _ => new InvalidDataException(message)
+        };
     }
     private static long JsonTextLength(IEnumerable<JsonElement> values, AdfProcessingOptions options) {
         var pending = new Stack<JsonElement>(values);

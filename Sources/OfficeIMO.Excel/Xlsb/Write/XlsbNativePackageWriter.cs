@@ -335,8 +335,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         output.Write(replacement, 0, replacement.Length);
                     } else {
                         if (sourceEntry.Length > maxPartBytes) {
-                            throw new InvalidDataException(
-                                $"The XLSB package part '{normalizedName}' declares {sourceEntry.Length} decompressed bytes, exceeding the configured rewrite limit of {maxPartBytes} bytes.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", maxPartBytes, message: $"The XLSB package part '{normalizedName}' declares {sourceEntry.Length} decompressed bytes, exceeding the configured rewrite limit of {maxPartBytes} bytes.");
                         }
                         using Stream input = sourceEntry.Open();
                         int partBytes = 0;
@@ -415,12 +414,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ref long decompressedBytes,
             ref int partBytes) {
             if (bytes < 0 || partBytes > maxPartBytes - bytes) {
-                throw new InvalidDataException(
-                    $"The XLSB package part '{partName}' exceeds the configured rewrite limit of {maxPartBytes} bytes while decompressing.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", maxPartBytes, message: $"The XLSB package part '{partName}' exceeds the configured rewrite limit of {maxPartBytes} bytes while decompressing.");
             }
             if (decompressedBytes > maxPackageBytes - bytes) {
-                throw new InvalidDataException(
-                    $"The XLSB package exceeds the configured aggregate rewrite limit of {maxPackageBytes} bytes while decompressing.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPackageBytes", maxPackageBytes, message: $"The XLSB package exceeds the configured aggregate rewrite limit of {maxPackageBytes} bytes while decompressing.");
             }
 
             partBytes += bytes;
@@ -429,7 +426,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static byte[] ReadEntry(ZipArchiveEntry entry, int maxBytes) {
             if (entry.Length > maxBytes) {
-                throw new InvalidDataException($"The XLSB worksheet part '{entry.FullName}' exceeds the supported rewrite limit of {maxBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", maxBytes, message: $"The XLSB worksheet part '{entry.FullName}' exceeds the supported rewrite limit of {maxBytes} bytes.");
             }
 
             using Stream input = entry.Open();
@@ -439,7 +436,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 int read = input.Read(buffer, 0, buffer.Length);
                 if (read == 0) break;
                 if (output.Length + read > maxBytes) {
-                    throw new InvalidDataException($"The XLSB worksheet part '{entry.FullName}' exceeds the supported rewrite limit of {maxBytes} bytes while decompressing.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxPartBytes", maxBytes, message: $"The XLSB worksheet part '{entry.FullName}' exceeds the supported rewrite limit of {maxBytes} bytes while decompressing.");
                 }
                 output.Write(buffer, 0, read);
             }

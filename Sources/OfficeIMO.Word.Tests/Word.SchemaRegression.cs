@@ -25,7 +25,7 @@ public partial class Word {
         document.Settings.UpdateFieldsOnOpen = true;
         document.Settings.MirrorMargins = true;
         document.Settings.GutterAtTop = true;
-        document.Settings.DefaultTabStop = 720;
+        document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(720 / 20D);
         document.Settings.CharacterSpacingControl = WordCharacterSpacing.DoNotCompress;
         document.Settings.TrackRevisions = true;
         document.Settings.TrackFormatting = false;
@@ -39,7 +39,7 @@ public partial class Word {
         Assert.True(reopened.Settings.UpdateFieldsOnOpen);
         Assert.True(reopened.Settings.MirrorMargins);
         Assert.True(reopened.Settings.GutterAtTop);
-        Assert.Equal(720, reopened.Settings.DefaultTabStop);
+        Assert.Equal(OfficeIMO.OfficeLength.Points(720 / 20D), reopened.Settings.DefaultTabStop);
         Assert.Equal(WordCharacterSpacing.DoNotCompress, reopened.Settings.CharacterSpacingControl);
         Assert.True(reopened.Settings.TrackRevisions);
         Assert.False(reopened.Settings.TrackFormatting);

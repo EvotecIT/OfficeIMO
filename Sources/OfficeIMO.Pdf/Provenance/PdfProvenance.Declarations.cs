@@ -22,7 +22,7 @@ public static partial class PdfProvenance {
         var context = new OfficeProvenanceContext(OfficeProvenanceAssetFormat.Pdf, options);
         WalkDeclarations(document, options, context, removal: null, changes: null, edits: null);
         if (evidence.Count + context.Evidence.Count > options.MaxCarriers) {
-            throw OfficeProvenanceLimitException.Create($"The asset exceeds the configured carrier limit of {options.MaxCarriers}.");
+            throw OfficeProvenanceLimitException.Create("MaxCarriers", options.MaxCarriers, $"The asset exceeds the configured carrier limit of {options.MaxCarriers}.");
         }
         evidence.AddRange(context.Evidence);
         return context.Diagnostics.ToArray();
@@ -98,7 +98,7 @@ public static partial class PdfProvenance {
             bool isJpeg = IsJpegStream(objects, image);
             if (!hasMetadata && !isJpeg) continue;
             // Each image with a carrier counts once against the embedded-asset limit, before any of it is read.
-            if (++images > maximumImages) throw new InvalidDataException("The PDF exceeds the configured embedded-asset limit.");
+            if (++images > maximumImages) throw new OfficeLimitExceededException("provenance", "MaxEmbeddedAssets", maximumImages, message: "The PDF exceeds the configured embedded-asset limit.");
             if (hasMetadata && imageMetadata != null &&
                 (imageMetadata is not PdfReference metadataReference || visitedMetadata.Add(metadataReference.ObjectNumber))) {
                 WalkXmp(document, options, imageMetadata, $"PDF/Object[{objectNumber}]/Metadata", context,
@@ -128,7 +128,7 @@ public static partial class PdfProvenance {
         if (PdfObjectLookup.Resolve(document.Objects, metadata) is not PdfStream stream) return;
         byte[] packet;
         try {
-            packet = document.DecodedStreamBudget.DecodeRequired(stream, document.Objects, PdfReadDocument.MaxXmpMetadataBytes, options.CancellationToken);
+            packet = document.DecodedStreamBudget.DecodeRequired(stream, document.Objects, PdfReadDocument.MaxXmpMetadataBytes, nameof(PdfReadDocument.MaxXmpMetadataBytes), options.CancellationToken);
         } catch (InvalidDataException) {
             return;
         }
@@ -183,7 +183,7 @@ public static partial class PdfProvenance {
                 return;
             }
         }
-        if (jpeg.LongLength > options.MaxAssetBytes) throw new InvalidDataException("A PDF image exceeds the configured asset limit.");
+        if (jpeg.LongLength > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "A PDF image exceeds the configured asset limit.");
         string name = $"object-{objectNumber}.jpg";
         try {
             if (context != null) {

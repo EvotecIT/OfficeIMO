@@ -160,7 +160,7 @@ The PowerPoint adapter maps slide size and order, hidden slides, text boxes and 
 
 ```powershell
 $options = New-OfficePowerPointOdpOptions -NoSpeakerNotes
-Convert-OfficeDocument -Path ./deck.pptx -To OpenDocument -Options $options
+Convert-OfficeDocument -Path ./deck.pptx -OutputPath ./deck.odp -Options $options
 ```
 
 ### CLI

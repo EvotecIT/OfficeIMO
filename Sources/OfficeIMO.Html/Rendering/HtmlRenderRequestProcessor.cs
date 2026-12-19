@@ -76,8 +76,7 @@ internal static class HtmlRenderRequestProcessor {
         ValidateSurface(width, height, options);
         int pageCount = Math.Max(1, checked((int)Math.Ceiling(source.Height / height)));
         if (pageCount > options.MaxPages) {
-            throw new InvalidOperationException(
-                $"Fixed-canvas slicing produced {pageCount} pages, exceeding MaxPages {options.MaxPages}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxPages", options.MaxPages, message: $"Fixed-canvas slicing produced {pageCount} pages, exceeding MaxPages {options.MaxPages}.");
         }
 
         IReadOnlyList<int> selectedIndices = pageSet.SelectIndices(pageCount);
@@ -163,10 +162,15 @@ internal static class HtmlRenderRequestProcessor {
         double pixelWidth = Math.Ceiling(width * scale);
         double pixelHeight = Math.Ceiling(height * scale);
         if (width <= 0D || height <= 0D
-            || double.IsNaN(pixelWidth) || double.IsInfinity(pixelWidth)
-            || double.IsNaN(pixelHeight) || double.IsInfinity(pixelHeight)
-            || pixelWidth > options.MaxSurfaceWidth || pixelHeight > options.MaxSurfaceHeight) {
-            throw new InvalidOperationException("HTML render projection exceeded the configured maximum image surface dimensions.");
+            || double.IsNaN(pixelWidth) || double.IsNaN(pixelHeight)) {
+            throw new InvalidOperationException("HTML render projection has no usable image surface.");
+        }
+        bool widthExceeded = pixelWidth > options.MaxSurfaceWidth;
+        if (widthExceeded || pixelHeight > options.MaxSurfaceHeight) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html,
+                widthExceeded ? nameof(options.MaxSurfaceWidth) : nameof(options.MaxSurfaceHeight),
+                widthExceeded ? options.MaxSurfaceWidth : options.MaxSurfaceHeight,
+                message: "HTML render projection exceeded the configured maximum image surface dimensions.");
         }
     }
 }

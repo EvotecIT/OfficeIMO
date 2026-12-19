@@ -215,7 +215,7 @@ internal sealed partial class WordPackageView {
         while (pending.Count > 0) {
             WordPartView part = pending.Pop();
             if (!visited.Add(part)) continue;
-            if (visited.Count > maximum) throw new InvalidDataException("The OPC package contains more than " + maximum + " parts.");
+            if (visited.Count > maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxPackageParts", maximum, message: "The OPC package contains more than " + maximum + " parts.");
             yield return part;
             foreach (WordPartView child in part.ChildParts()) pending.Push(child);
         }

@@ -94,7 +94,7 @@ namespace OfficeIMO.Word {
         /// <code><![CDATA[
         /// WordList list = document.AddCustomList();
         /// list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal));
-        /// list.SetStartNumberingValue(3);
+        /// list.StartNumberingValue(3);
         /// list.AddItem("Starts at three");
         /// ]]></code>
         /// </example>
@@ -271,7 +271,7 @@ namespace OfficeIMO.Word {
 
             var list = document.AddList(WordListStyle.Custom);
 
-            list.Numbering.AddLevel(CreateBulletLevel(symbol, fontFamily, color, fontSize));
+            list.Numbering.AddLevel(list.CreateBulletLevel(symbol, fontFamily, color, fontSize));
 
             return list;
         }

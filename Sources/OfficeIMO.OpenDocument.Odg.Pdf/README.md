@@ -4,6 +4,7 @@
 Draw scene projection, the shared Drawing model, and the first-party PDF writer.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenDocument.Odg.Pdf;
 

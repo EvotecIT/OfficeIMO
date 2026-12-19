@@ -139,7 +139,7 @@ public sealed partial class EpubPublication {
 
     private static EpubPublication LoadBytes(byte[] bytes, EpubPublicationLoadOptions options, CancellationToken token) {
         var source = EpubReader.ReadEditablePackage(bytes, options, token);
-        return new EpubPublication(source.OpfPath, ParseXml(source.Entries[source.OpfPath], options.MaxMetadataBytes),
+        return new EpubPublication(source.OpfPath, ParseXml(source.Entries[source.OpfPath], options.MaxMetadataBytes, nameof(options.MaxMetadataBytes)),
             source.Entries, bytes, source.Encryption, options, source.Rootfiles, source.EntryCount, source.ExpandedBytes);
     }
 
@@ -168,7 +168,7 @@ public sealed partial class EpubPublication {
     private void EnsureEntryBudget(int additionalEntries = 0) {
         int current = _entries.Count + (_entries.ContainsKey(PackagePath) ? 0 : 1);
         if (additionalEntries > _maximumEntries - current)
-            throw new InvalidDataException("Publication exceeds the retained entry-count limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntries", _maximumEntries, message: "Publication exceeds the retained entry-count limit.");
     }
     private void MarkChanged() {
         if (!_changed) _modifiedAt = DateTimeOffset.UtcNow;
@@ -186,16 +186,29 @@ public sealed partial class EpubPublication {
             throw new ArgumentOutOfRangeException(nameof(options), "All input bounds must be positive.");
         return result;
     }
-    internal static XDocument ParseXml(byte[] data, long maximumBytes) {
-        if (data.LongLength > maximumBytes) throw new InvalidDataException("XML exceeds the configured byte limit.");
+    internal static XDocument ParseXml(byte[] data, long maximumBytes, string limitName = nameof(EpubPublicationLoadOptions.MaxEntryBytes)) {
+        if (data.LongLength > maximumBytes) throw Limit(limitName, maximumBytes, "XML exceeds the configured byte limit.");
         using var stream = new MemoryStream(data, false);
         using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Ignore, XmlResolver = null, MaxCharactersInDocument = maximumBytes
         });
         return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
     }
-    internal static byte[] SerializeXml(XDocument document, long maximumBytes = 128L * 1024 * 1024) {
-        using var output = new OfficeBoundedContentStream(maximumBytes);
+    internal static OfficeLimitExceededException Limit(string limitName, long limit, string message) =>
+        new(OfficeLimitOwners.Epub, limitName, limit, message: message);
+    /// <summary>Names the option that leaves the least room for one retained entry.</summary>
+    private string RetainedLimitName(long available, bool metadata = false) =>
+        metadata && _maximumMetadataBytes <= _maximumEntryBytes && _maximumMetadataBytes <= available ? nameof(EpubPublicationLoadOptions.MaxMetadataBytes)
+        : _maximumEntryBytes <= available ? nameof(EpubPublicationLoadOptions.MaxEntryBytes) : nameof(EpubPublicationLoadOptions.MaxExpandedBytes);
+    private long RetainedLimit(string limitName) => limitName switch {
+        nameof(EpubPublicationLoadOptions.MaxMetadataBytes) => _maximumMetadataBytes,
+        nameof(EpubPublicationLoadOptions.MaxEntryBytes) => _maximumEntryBytes,
+        _ => _maximumRetainedBytes
+    };
+    private OfficeLimitExceededException RetainedLimitExceeded(string limitName, string message) => Limit(limitName, RetainedLimit(limitName), message);
+    internal static byte[] SerializeXml(XDocument document, long maximumBytes = 128L * 1024 * 1024,
+        string limitName = nameof(EpubPublicationLoadOptions.MaxEntryBytes)) {
+        using var output = new OfficeBoundedContentStream(maximumBytes, OfficeLimitOwners.Epub, limitName);
         using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings {
             Encoding = new UTF8Encoding(false, true), Indent = false, NewLineHandling = NewLineHandling.Entitize
         })) document.Save(writer);

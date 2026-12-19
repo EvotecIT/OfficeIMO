@@ -18,7 +18,7 @@ public sealed class EmailStoreSalvageEntry {
         long? sourceOffset, long recoveredBytes, long? declaredBytes, bool? isInActiveIndex,
         long? damageOffset, string? damageCode, OutlookItemKind? kind, string? subject,
         string? destinationPath, long bytesWritten, IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
-        ItemId = itemId;
+        ItemId = new EmailStoreItemId(itemId);
         Status = status;
         SourceLocation = sourceLocation;
         SourceOffset = sourceOffset;
@@ -38,7 +38,7 @@ public sealed class EmailStoreSalvageEntry {
     /// Stable source identity: <c>dbx:item:&lt;record&gt;</c> and <c>dbx:chain:&lt;fragment&gt;</c> for DBX,
     /// the store item id for OLM records, and <c>olm:entry:&lt;path&gt;</c> for an unreadable OLM XML entry.
     /// </summary>
-    public string ItemId { get; }
+    public EmailStoreItemId ItemId { get; }
     /// <summary>Whether the item was recovered fully, partially, or not at all.</summary>
     public EmailStoreSalvageStatus Status { get; }
     /// <summary>Human-readable source structure, such as a DBX record address or an OLM entry path and index.</summary>

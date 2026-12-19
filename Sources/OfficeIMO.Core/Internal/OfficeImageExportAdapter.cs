@@ -15,9 +15,9 @@ internal static class OfficeImageExportAdapter {
         where TOptions : OfficeImageExportOptions {
         void RenderEach(TOptions effective, OfficeImageExportConsumer consumer, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            IReadOnlyList<int> selected = effective.PageSelector?.Resolve(surfaces.Count, effective.MaxOutputs)
+            IReadOnlyList<int> selected = effective.PageSelector?.ResolveOutputs(surfaces.Count, effective.MaxOutputs)
                 ?? Enumerable.Range(1, surfaces.Count).ToArray();
-            if (selected.Count > effective.MaxOutputs) throw new InvalidOperationException("Surface selection exceeds the configured output limit.");
+            if (selected.Count > effective.MaxOutputs) throw new OfficeLimitExceededException(OfficeLimitOwners.ImageExportBatch, "MaxOutputs", effective.MaxOutputs, message: "Surface selection exceeds the configured output limit.");
             // Surfaces render concurrently up to MaxDegreeOfParallelism; results still reach the consumer in selector order.
             OfficeImageExportBatchProcessor.ForEachOrdered(selected, effective.MaxDegreeOfParallelism,
                 (number, index, renderToken) => render(surfaces[number - 1], number, effective, renderToken).WithSequence(index, selected.Count),

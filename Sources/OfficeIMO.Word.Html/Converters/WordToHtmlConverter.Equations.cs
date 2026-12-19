@@ -58,7 +58,7 @@ namespace OfficeIMO.Word.Html {
                     GetCumulativeOutputCharacters(options, exception),
                     options.MaxOutputCharacters);
                 return null;
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { LimitName: not nameof(WordHtmlExportOptions.MaxOutputCharacters) }) {
                 ThrowExportLimitExceeded(
                     options,
                     "word-equation-depth-limit-exceeded",

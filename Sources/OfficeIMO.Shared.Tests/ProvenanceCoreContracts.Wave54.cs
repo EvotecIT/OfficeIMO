@@ -18,7 +18,7 @@ public sealed partial class ProvenanceCoreContracts {
             MaxManifestBytes = 1024
         };
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(svg, "fixture.svg", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(svg, "fixture.svg", options));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed partial class ProvenanceCoreContracts {
             new byte[] { 1, 0, 1, 0, 0, 0, 0 },
             CreateGifXmpExtension(alignedXmp), CreateMinimalGifImage(), new byte[] { 0x3B });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             gif, "fixture.gif", new OfficeProvenanceOptions { MaxContainerEntries = 10 }));
 
         Assert.Contains("XML node limit", exception.Message, StringComparison.Ordinal);
@@ -94,7 +94,7 @@ public sealed partial class ProvenanceCoreContracts {
             CreatePngChunk("IEND", Array.Empty<byte>()));
         var options = new OfficeProvenanceOptions { MaxManifestBytes = 1024 };
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(png, "fixture.png", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(png, "fixture.png", options));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed partial class ProvenanceCoreContracts {
             extension, CreateMinimalGifImage(), new byte[] { 0x3B });
         var options = new OfficeProvenanceOptions { MaxContainerEntries = 2 };
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(gif, "fixture.gif", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(gif, "fixture.gif", options));
     }
 
     [Fact]

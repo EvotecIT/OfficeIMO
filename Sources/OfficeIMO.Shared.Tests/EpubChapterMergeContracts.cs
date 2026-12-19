@@ -116,7 +116,7 @@ public sealed class EpubChapterMergeContracts {
         byte[] bytes = book.Write().Bytes;
         using var archive = new ZipArchive(new MemoryStream(bytes));
         book = EpubPublication.Load(new MemoryStream(bytes), new EpubPublicationLoadOptions { MaxEntryBytes = archive.Entries.Max(entry => entry.Length) });
-        Assert.Throws<InvalidDataException>(() => book.MergeChapters("one", "two", "second-start"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.MergeChapters("one", "two", "second-start"));
         Assert.Equal(bytes, book.Write().Bytes);
     }
 

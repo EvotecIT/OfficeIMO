@@ -66,7 +66,7 @@ public sealed partial class EpubPublication {
         long referenceCharacters = 0;
         void ReserveReference(long characters) {
             if (characters > _maximumEntryBytes - referenceCharacters)
-                throw new InvalidDataException("Media overlay references exceed the retained entry-byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Media overlay references exceed the retained entry-byte limit.");
             referenceCharacters += characters;
         }
         ReserveReference(contentHref.Length);

@@ -618,7 +618,7 @@ internal static partial class PdfSyntax {
         while (TryReadNextStartXrefOffset(pdf, ref cursor, out int offset, cancellationToken)) {
             offsets.Add(offset);
             if (offsets.Count > maxRevisions) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Revisions, maxRevisions, offsets.Count);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxRevisions), maxRevisions, offsets.Count);
             }
         }
 
@@ -678,7 +678,7 @@ internal static partial class PdfSyntax {
             if (IsReferenceTail(pdf, nextIndex, cancellationToken)) continue;
             values.Add(value);
             if (values.Count > maxValues) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Revisions, maxValues, values.Count);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxRevisions), maxValues, values.Count);
             }
         }
 

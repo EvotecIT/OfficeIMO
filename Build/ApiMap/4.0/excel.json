@@ -4,8 +4,7 @@
   "id": "excel",
   "title": "OfficeIMO.Excel",
   "packages": [
-    "OfficeIMO.Excel",
-    "OfficeIMO.Markup.Excel"
+    "OfficeIMO.Excel"
   ],
   "entries": [
     {
@@ -53,7 +52,7 @@
         "ExcelSheet.SetDefaultRowHeight",
         "ExcelSheet.SetOutlineSummary"
       ],
-      "replacement": "Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. `cell.Value(...)` also takes nullable values such as `int?` and `DateTime?`, which replaces the generic `SetValue<T>`; null clears the value. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.",
+      "replacement": "Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. `cell.Value(...)` also takes nullable values such as `int?` and `DateTime?`, which replaces the generic `SetValue<T>`; null clears the value. Sheet methods that write to an address keep their name: `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.",
       "renames": [
         {
           "old": "cell.SetValue(...)",
@@ -933,24 +932,6 @@
       "replacement": "Remove a sheet with `RemoveSheet(name)`, the counterpart of `AddSheet`, `GetSheet` and `TryGetSheet`. The `AddSheet` overloads name their first argument `name` instead of `worksheetName`, so a named argument reads `AddSheet(name: \"Summary\")`."
     },
     {
-      "id": "markup-excel-save-options",
-      "title": "Markup to Excel saves read the save options from `MarkupExcelExportOptions.Save`",
-      "action": "change",
-      "old": [
-        "OfficeMarkupExcelConverterExtensions.SaveAsExcel",
-        "OfficeMarkupExcelConverterExtensions.SaveAsExcelAsync"
-      ],
-      "new": [
-        "MarkupExcelExportOptions.Save"
-      ],
-      "replacement": "`SaveAsExcel` and `SaveAsExcelAsync` on an `OfficeMarkupDocument` lose their `saveOptions` parameter. Put the `ExcelSaveOptions` in `MarkupExcelExportOptions.Save`.",
-      "example": {
-        "language": "csharp",
-        "before": "markup.SaveAsExcel(path, options, saveOptions: new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
-        "after": "options.Save = new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsExcel(path, options);"
-      }
-    },
-    {
       "id": "xml-spreadsheet-2003-load-and-save",
       "title": "XML Spreadsheet 2003 through Load and Save",
       "action": "change",
@@ -1046,12 +1027,12 @@
       ],
       "new": [
         "ExcelDocument.HasVbaProject",
-        "ExcelDocument.AddVbaProject(...)",
+        "ExcelDocument.SetVbaProjectBytes(...)",
         "ExcelDocument.GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)",
         "ExcelDocument.RemoveVbaProject()",
         "ExcelDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)"
       ],
-      "replacement": "Use `HasVbaProject` and `AddVbaProject`. For named arguments, use `path` or `bytes`. Read with `GetVbaProjectBytes()`, which returns null when the project is absent. Inspection and reading default to 64 MiB and require a positive byte limit. `RemoveVbaProject()` reports whether a project was removed.",
+      "replacement": "Use `HasVbaProject`, and write a project with `SetVbaProjectBytes(bytes or stream)`. Read with `GetVbaProjectBytes()`, which returns null when the project is absent. Inspection and reading default to 64 MiB and require a positive byte limit. `RemoveVbaProject()` reports whether a project was removed.",
       "example": {
         "language": "csharp",
         "before": "workbook.SaveMacros(path);",
@@ -1756,13 +1737,32 @@
         "ExcelSheet.RenameTable",
         "ExcelSheet.SetTableSchema",
         "ExcelSheet.ResizeTable",
-        "ExcelRange.CreateTable"
+        "ExcelRange.CreateTable",
+        "ExcelSheet.SetTableTotalsByName"
       ],
       "new": [
         "ExcelTable.Style",
-        "ExcelTable.Remove"
+        "ExcelTable.Remove",
+        "ExcelTable.FirstColumn",
+        "ExcelTable.BandedRows",
+        "ExcelTable.Totals",
+        "ExcelTable.ClearTotals"
       ],
-      "replacement": "`ExcelTable` has settable `Style`, `ShowFirstColumn`, `ShowLastColumn`, `ShowRowStripes` and `ShowColumnStripes`, reads `Name`, `HasHeaderRow`, `HasTotalsRow` and `Columns`, and `Remove()` deletes the table. The sheet methods that took a table name (`SetTableTotals`, `ClearTableTotals`, `GetTableRange`, `RenameTable`, `SetTableSchema`, `ResizeTable`) and `ExcelRange.CreateTable` are removed; add tables with `ExcelSheet.AddTable`."
+      "replacement": "`ExcelTable` has settable `Style`, `FirstColumn`, `LastColumn`, `BandedRows` and `BandedColumns`, reads `Name`, `HasHeaderRow`, `HasTotalsRow` and `Columns`, `Totals(byHeader)` and `ClearTotals()` edit the totals row, and `Remove()` deletes the table. The sheet methods that took a table name (`SetTableTotals`, `SetTableTotalsByName`, `ClearTableTotals`, `GetTableRange`, `RenameTable`, `SetTableSchema`, `ResizeTable`) and `ExcelRange.CreateTable` are removed; add tables with `ExcelSheet.AddTable`.",
+      "renames": [
+        {
+          "old": "sheet.SetTableTotalsByName(\"Sales\", byHeader)",
+          "new": "table.Totals(byHeader)"
+        },
+        {
+          "old": "sheet.SetTableTotals(\"A1:D10\", byHeader)",
+          "new": "table.Totals(byHeader)"
+        },
+        {
+          "old": "sheet.ClearTableTotals(\"Sales\")",
+          "new": "table.ClearTotals()"
+        }
+      ]
     },
     {
       "id": "excel-default-table-style",
@@ -1826,15 +1826,16 @@
         "ExcelSheet.LinkCellsToInternalSheets"
       ],
       "new": [
-        "ExcelSheet.SetHyperlink(string, Uri, ExcelHyperlinkOptions?)",
+        "ExcelSheet.AddHyperlink(string, Uri, ExcelHyperlinkOptions?)",
+        "ExcelSheet.AddHyperlink(string, string, string, ExcelHyperlinkOptions?)",
         "ExcelSheet.RemoveHyperlink",
         "ExcelHyperlinkOptions"
       ],
-      "replacement": "`SetHyperlink(cell, Uri, ExcelHyperlinkOptions?)` and `SetInternalLink(cell, targetSheet, targetA1, options?)` replace the string overloads; `Display`, `Tooltip`, `Style` and `KeepCellValue` move into `ExcelHyperlinkOptions`. `RemoveHyperlink` removes a link. `SetHyperlinkReference`, `SetHyperlinkSmart`, `SetHyperlinkHost` and `LinkCellsToInternalSheets` are removed.",
+      "replacement": "`AddHyperlink(cell, Uri, ExcelHyperlinkOptions?)` and `AddHyperlink(cell, targetSheet, targetA1, options?)` replace the string overloads; `Display`, `Tooltip`, `Style` and `KeepCellValue` move into `ExcelHyperlinkOptions`. `RemoveHyperlink` removes a link. `SetHyperlinkReference`, `SetHyperlinkSmart`, `SetHyperlinkHost` and `LinkCellsToInternalSheets` are removed.",
       "example": {
         "language": "csharp",
         "before": "sheet.SetHyperlink(\"A1\", \"https://example.com\", \"Docs\");",
-        "after": "sheet.SetHyperlink(\"A1\", new Uri(\"https://example.com\"), new ExcelHyperlinkOptions { Display = \"Docs\" });"
+        "after": "sheet.AddHyperlink(\"A1\", new Uri(\"https://example.com\"), new ExcelHyperlinkOptions { Display = \"Docs\" });"
       }
     },
     {
@@ -2140,6 +2141,78 @@
         "language": "csharp",
         "before": "using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leaveOpen: true);",
         "after": "using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });"
+      }
+    },
+    {
+      "id": "excel-table-banding-names",
+      "title": "Table style options use the names Word and PowerPoint use",
+      "action": "rename",
+      "old": [
+        "ExcelTableInfo.ShowRowStripes"
+      ],
+      "new": [
+        "BandedRows",
+        "BandedColumns",
+        "FirstColumn",
+        "LastColumn"
+      ],
+      "replacement": "The four table style switches have one name on tables, writer options, inspection results and the methods that take them as arguments.",
+      "renames": [
+        {
+          "old": "ShowFirstColumn, showFirstColumn",
+          "new": "FirstColumn, firstColumn"
+        },
+        {
+          "old": "ShowLastColumn, showLastColumn",
+          "new": "LastColumn, lastColumn"
+        },
+        {
+          "old": "ShowRowStripes, showRowStripes",
+          "new": "BandedRows, bandedRows"
+        },
+        {
+          "old": "ShowColumnStripes, showColumnStripes",
+          "new": "BandedColumns, bandedColumns"
+        }
+      ]
+    },
+    {
+      "id": "excel-comment-created",
+      "title": "Threaded comment dates are `Created`",
+      "action": "rename",
+      "old": [
+        "ExcelThreadedCommentInfo.Date",
+        "ExcelThreadedCommentOptions.Date",
+        "ExcelThreadedCommentUpdateOptions.Date"
+      ],
+      "new": [
+        "Created"
+      ],
+      "replacement": "The date of a threaded comment is `Created`, a `DateTimeOffset?`, as on Word and PowerPoint comments."
+    },
+    {
+      "id": "excel-charts-groups-read-only",
+      "title": "`ExcelSheet.Charts` and `Groups` are read-only lists",
+      "action": "readonly",
+      "old": [
+        "ExcelSheet.Charts",
+        "ExcelSheet.Groups"
+      ],
+      "new": [
+        "IReadOnlyList<ExcelChart>",
+        "IReadOnlyList<ExcelShapeGroup>"
+      ],
+      "replacement": "Both return `IReadOnlyList<T>`, like `Images` and `Shapes`, so they have `Count` and an indexer. Code that enumerates them does not change."
+    },
+    {
+      "id": "excel-whole-number-and-text-date-reads",
+      "title": "Cell reads no longer round numbers or move dates",
+      "action": "behavior",
+      "replacement": "Reading a number with a fraction as `int`, `long` or another integer type fails instead of rounding: `GetValue<int>()` and the data reader's `GetInt32` throw `InvalidCastException`, and row mapping treats the cell as a failed conversion. A value that is whole at the 15 digits Excel shows, such as 3.0000000000000004, is still 3. A date in a text cell reads the way row mapping reads it: text without a zone has `DateTimeKind.Unspecified`, like a date cell, and text ending in `Z` is the same time with `DateTimeKind.Utc`. Before, the first had `DateTimeKind.Local` and the second moved to the time zone of the computer.",
+      "example": {
+        "language": "csharp",
+        "before": "int rounded = cell.GetValue<int>();",
+        "after": "int rounded = (int)Math.Round(cell.GetValue<double>());"
       }
     }
   ]

@@ -18,7 +18,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Drop last year's monthly sheets</summary>
 /// <code>$book = Open-OfficeExcel -Path .\Reports\Tickets.xlsx
 /// $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }
-/// Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</code>
+/// Save-OfficeExcel -Document $book
+/// Close-OfficeExcel -Document $book</code>
 /// <para>Removes every sheet whose name starts with 2025- from a workbook kept open.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeExcelSheet", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]

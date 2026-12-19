@@ -329,8 +329,7 @@ internal static partial class IWorkFormulaReader {
             return 1;
         }
         if (totalFieldCount > maximumNodes) {
-            throw new InvalidDataException(
-                $"An iWork formula exceeds the configured syntax-node limit of {maximumNodes}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxFormulaNodes", maximumNodes, message: $"An iWork formula exceeds the configured syntax-node limit of {maximumNodes}.");
         }
         long nodeCount = Math.Max(1, totalFieldCount);
         return checked(nodeCount * nodeCount);
@@ -410,8 +409,7 @@ internal static partial class IWorkFormulaReader {
             return false;
         }
         if (totalFieldCount > maximumNodes) {
-            throw new InvalidDataException(
-                $"An iWork formula exceeds the configured syntax-node limit of {maximumNodes}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxFormulaNodes", maximumNodes, message: $"An iWork formula exceeds the configured syntax-node limit of {maximumNodes}.");
         }
         IWorkWireMessage nodeArray;
         try {
@@ -575,7 +573,7 @@ internal static partial class IWorkFormulaReader {
     private static int BoundedCount(ulong? raw, int maximum) {
         ulong value = raw ?? 0;
         if (value > (ulong)maximum || value > int.MaxValue) {
-            throw new InvalidDataException($"An iWork formula declares an argument count above the configured limit of {maximum}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxFormulaNodes", null, message: $"An iWork formula declares an argument count above the configured limit of {maximum}.");
         }
         return (int)value;
     }

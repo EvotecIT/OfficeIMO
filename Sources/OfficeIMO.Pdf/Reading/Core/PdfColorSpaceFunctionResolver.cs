@@ -320,7 +320,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
             long minimumRetainedBytes = checked(retainedFunctionBytes + expectedBytes + derivativeBytes);
             long peakFunctionBytes = checked(minimumRetainedBytes + splineWorkspaceBytes);
             if (peakFunctionBytes > maxDecodedStreamBytes || expectedBytes > int.MaxValue) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maxDecodedStreamBytes, peakFunctionBytes);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maxDecodedStreamBytes, peakFunctionBytes);
             }
 
             byte[] decoded;
@@ -339,7 +339,7 @@ internal static partial class PdfColorSpaceFunctionResolver {
                 retainedFunctionBytes + decoded.LongLength + copiedSampleBytes + derivativeBytes + splineWorkspaceBytes);
             if (peakFunctionBytes > maxDecodedStreamBytes) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.DecodedStreamBytes,
+                    nameof(PdfReadLimits.MaxDecodedStreamBytes),
                     maxDecodedStreamBytes,
                     peakFunctionBytes);
             }

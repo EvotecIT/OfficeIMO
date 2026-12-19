@@ -28,6 +28,27 @@ internal static class OfficeInvalidFile {
     }
 
     /// <summary>
+    /// Reads content under a byte limit and reports only an exceeded limit as <paramref name="owner"/>'s, named after the
+    /// <paramref name="limitName"/> the caller set. Other failures stay as they are.
+    /// </summary>
+    internal static T ReadLimited<T>(string owner, Func<T> read, string limitName = "MaxInputBytes") {
+        try {
+            return read();
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw ContentLimit(owner, limitName, exception);
+        }
+    }
+
+    /// <inheritdoc cref="ReadLimited{T}"/>
+    internal static async Task<T> ReadLimitedAsync<T>(string owner, Func<Task<T>> read, string limitName = "MaxInputBytes") {
+        try {
+            return await read().ConfigureAwait(false);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw ContentLimit(owner, limitName, exception);
+        }
+    }
+
+    /// <summary>
     /// Whether the content caused the failure. A wrong password has its own exception, so a <see cref="CryptographicException"/>
     /// here is encrypted content that does not match its own checksum.
     /// </summary>
@@ -44,7 +65,9 @@ internal static class OfficeInvalidFile {
     // Open XML formats limit each part through OfficeOpenXmlPackageOptions.MaxCharactersInPart; other formats through the reader setting.
     private static string XmlCharacterLimitName(string owner) => owner switch {
         OfficeLimitOwners.Office or OfficeLimitOwners.Word or OfficeLimitOwners.Excel or OfficeLimitOwners.PowerPoint
-            or OfficeLimitOwners.Visio => "MaxCharactersInPart",
+            => "MaxCharactersInPart",
+        OfficeLimitOwners.Visio => "MaxPackageXmlCharacters",
+        OfficeLimitOwners.Opml or OfficeLimitOwners.DocBook or OfficeLimitOwners.Project => "MaxXmlCharacters",
         _ => nameof(XmlReaderSettings.MaxCharactersInDocument)
     };
 
@@ -52,13 +75,16 @@ internal static class OfficeInvalidFile {
     internal static OfficeInvalidFileException Package(string message, Exception? innerException = null, string? partName = null) =>
         new(OfficeLimitOwners.Office, message, innerException, item: partName);
 
+    private static OfficeLimitExceededException ContentLimit(string owner, string limitName, InvalidDataException exception) =>
+        new(owner, limitName, OfficeStreamReader.GetExceededSizeLimit(exception), message: exception.Message, innerException: exception);
+
     /// <summary>Creates the exception a load throws for <paramref name="exception"/>.</summary>
     internal static IOException Translate(string owner, Exception exception) {
         if (exception is OfficeLimitExceededException limit) return limit.WithOwner(owner);
         if (exception is OfficeInvalidFileException shared)
             return new OfficeInvalidFileException(owner, shared.Message, shared, shared.Code, shared.Offset, shared.Item);
-        if (exception is InvalidDataException invalid && OfficeStreamReader.GetExceededSizeLimit(invalid) is long inputLimit)
-            return new OfficeLimitExceededException(owner, "MaxInputBytes", inputLimit, message: invalid.Message, innerException: invalid);
+        if (exception is InvalidDataException invalid && OfficeStreamReader.GetExceededSizeLimit(invalid) is not null)
+            return ContentLimit(owner, "MaxInputBytes", invalid);
         if (exception is XmlException xml && IsXmlCharacterLimit(xml))
             return new OfficeLimitExceededException(owner, XmlCharacterLimitName(owner), null, message: xml.Message, innerException: xml);
         long? offset = exception.Data[OfficeCorruptData.OffsetKey] is long position ? position : null;

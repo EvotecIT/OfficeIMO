@@ -121,10 +121,10 @@ public sealed class BibliographyReviewWave32RegressionTests {
         var options = new BibliographyLoadOptions { MaxValueCount = 4 };
 
         BibliographyDocument baseline = BibliographyDocument.Parse(clean, BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
-        BibliographyDocument mixed = BibliographyDocument.Parse(CreateMixedTextSource(elementName, "orphan"), BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
 
-        Assert.DoesNotContain(baseline.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
-        Assert.Contains(mixed.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001" && diagnostic.Message.Contains("value count", StringComparison.Ordinal));
+        Assert.False(baseline.HasErrors);
+        BibliographyTestOptions.AssertLimit(nameof(options.MaxValueCount), () => BibliographyDocument.Parse(
+            CreateMixedTextSource(elementName, "orphan"), BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml)));
     }
 
     private static string CreateMixedTextSource(string elementName, string text) {

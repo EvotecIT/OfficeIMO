@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.Pdf {
                     foreach (IReadOnlyList<int> rowIndexes in rowSegments) {
                         long cells = (long)rowIndexes.Count * (columnCount + repeatedColumns);
                         if (cells > options.MaxMaterializedWorksheetCells - projectedCells)
-                            throw new NotSupportedException("Worksheet page projection exceeds the supported cell budget.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet page projection exceeds the supported cell budget.");
                         projectedCells += cells;
                         chunks.Add(new TableChunk(rowIndexes, GetChunkHeaderRowCount(plan, rowIndexes),
                             startColumn, columnCount, CreateChunkColumnIndexes(plan, startColumn, columnCount)));
@@ -120,7 +120,7 @@ namespace OfficeIMO.Excel.Pdf {
                 if (currentBody.Count > 0 && currentHeight + height > bodyCapacity) {
                     projectedIndexes += headerIndexes.Count + currentBody.Count;
                     if (projectedIndexes > maximumProjectedCells)
-                        throw new NotSupportedException("Worksheet repeated rows exceed the supported page projection budget.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet repeated rows exceed the supported page projection budget.");
                     result.Add(headerIndexes.Concat(currentBody).ToList());
                     currentBody.Clear();
                     currentHeight = 0D;
@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel.Pdf {
                 if (currentBody.Count == 0) {
                     while (visitedTitleCount < repeating.Count && repeating[visitedTitleCount] < row) visitedTitleCount++;
                     if (projectedIndexes + visitedTitleCount + initialHeaderIndexes.Length > maximumProjectedCells)
-                        throw new NotSupportedException("Worksheet repeated rows exceed the supported page projection budget.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet repeated rows exceed the supported page projection budget.");
                     // Automatic page breaks can newly reach part or all of a middle title
                     // block, so repeat its visited rows and reserve their height on this page.
                     headerIndexes = initialHeaderIndexes.Concat(repeating.Take(visitedTitleCount))
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
             if (currentBody.Count > 0 || result.Count == 0) {
                 if (headerIndexes.Count + currentBody.Count > maximumProjectedCells - projectedIndexes)
-                    throw new NotSupportedException("Worksheet repeated rows exceed the supported page projection budget.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet repeated rows exceed the supported page projection budget.");
                 result.Add(headerIndexes.Concat(currentBody).ToList());
             }
             return result;

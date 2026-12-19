@@ -63,7 +63,7 @@ public static partial class ProjectReportExtensions {
         var typography = new OfficeRenderingProfile("project-images", effective.Fonts, effective.TextShapingProvider,
             effective.TextShapingLanguage, effective.ImageCodec);
         var pages = view.Render(typography, token);
-        IReadOnlyList<int> selected = effective.PageSelector?.Resolve(pages.Count, effective.MaxOutputs)
+        IReadOnlyList<int> selected = effective.PageSelector?.ResolveOutputs(pages.Count, effective.MaxOutputs)
             ?? Enumerable.Range(1, pages.Count).ToArray();
         if (selected.Count > effective.MaxOutputs) throw OfficeImageBatchLimit.Exceeded(nameof(effective.MaxOutputs), selected.Count, effective.MaxOutputs);
         // Each page owns a detached drawing, so pages can render concurrently up to MaxDegreeOfParallelism.

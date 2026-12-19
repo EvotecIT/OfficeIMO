@@ -49,7 +49,7 @@ internal static class PdfOcrTableEvidenceDetector {
             List<(int RowIndex, IReadOnlyList<VisualCell> Cells)> group = groups[groupIndex];
             if (group.Count < MinimumAlignedRows || !HasConservativeTableEvidence(group, rows)) continue;
             if (result.Count >= maximumTables) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, maximumTables, result.Count + 1L);
+                throw PdfReadLimit.Exceeded(nameof(PdfUnderstandingPipelineOptions.MaxTableCandidatesPerPage), maximumTables, result.Count + 1L);
             }
 
             int columnCount = group[0].Cells.Count;

@@ -19,7 +19,7 @@ internal sealed partial class PdfReadDocument {
         int nextDirectValueOwnerKey = -1;
         PdfFormFieldInheritedState inherited = PdfFormFieldInheritedState.FromAcroForm(_acroFormDefaultAppearance, _acroFormQuadding);
         if (fields.Items.Count > _options.Limits.MaxFormFields) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, _options.Limits.MaxFormFields, fields.Items.Count);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxFormFields), _options.Limits.MaxFormFields, fields.Items.Count);
         }
 
         for (int i = 0; i < fields.Items.Count; i++) {
@@ -208,7 +208,7 @@ internal sealed partial class PdfReadDocument {
     private void ReadFormField(PdfObject fieldObject, string? parentName, PdfFormFieldInheritedState inherited, List<PdfFormField> result, HashSet<int> visited, IReadOnlyDictionary<int, int> widgetPageNumbers, PdfFormWidgetActionReadBudget actionBudget, ref int nextDirectValueOwnerKey, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.Limits.MaxFormFieldDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFieldDepth, _options.Limits.MaxFormFieldDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxFormFieldDepth), _options.Limits.MaxFormFieldDepth, depth);
         }
 
         PdfObject? resolved = ResolveObject(fieldObject);
@@ -233,7 +233,7 @@ internal sealed partial class PdfReadDocument {
         }
 
         if (visited.Count > _options.Limits.MaxFormFields) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, _options.Limits.MaxFormFields, visited.Count);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxFormFields), _options.Limits.MaxFormFields, visited.Count);
         }
 
         string? partialName = TryReadText(field, "T");
@@ -294,7 +294,7 @@ internal sealed partial class PdfReadDocument {
         bool hasTerminalShape = isWidget || fieldKids.Count == 0;
         if (hasTerminalShape && (fullName != null || hasReadableFieldState || defaultValues.Count > 0 || alternateName != null || mappingName != null || maxLength.HasValue || defaultAppearance != null || quadding.HasValue || options.Count > 0)) {
             if (result.Count >= _options.Limits.MaxFormFields) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, _options.Limits.MaxFormFields, result.Count + 1L);
+                throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxFormFields), _options.Limits.MaxFormFields, result.Count + 1L);
             }
 
             result.Add(new PdfFormField(
@@ -471,7 +471,7 @@ internal sealed partial class PdfReadDocument {
     private void AddWidgetAction(string triggerName, PdfObject actionObject, List<PdfFormWidgetAction> actions, PdfFormWidgetActionReadBudget budget, HashSet<int> visitedReferences, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.Limits.MaxObjectNestingDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectNestingDepth, _options.Limits.MaxObjectNestingDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxObjectNestingDepth), _options.Limits.MaxObjectNestingDepth, depth);
         }
 
         HashSet<int> pathReferences = visitedReferences;
@@ -488,7 +488,7 @@ internal sealed partial class PdfReadDocument {
 
         budget.ActionCount++;
         if (budget.ActionCount > _options.Limits.MaxWidgetActions) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.WidgetActions, _options.Limits.MaxWidgetActions, budget.ActionCount);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxWidgetActions), _options.Limits.MaxWidgetActions, budget.ActionCount);
         }
 
         string? javaScript = null;
@@ -496,13 +496,13 @@ internal sealed partial class PdfReadDocument {
         if (string.Equals(actionType, "JavaScript", StringComparison.Ordinal)) {
             budget.Count++;
             if (budget.Count > _options.Limits.MaxJavaScripts) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, _options.Limits.MaxJavaScripts, budget.Count);
+                throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxJavaScripts), _options.Limits.MaxJavaScripts, budget.Count);
             }
 
             bool hasReadableSource = TryReadWidgetJavaScript(action, out javaScript, out sourceBytes, cancellationToken);
             budget.TotalBytes = checked(budget.TotalBytes + sourceBytes);
             if (budget.TotalBytes > _options.Limits.MaxTotalJavaScriptBytes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScriptBytes, _options.Limits.MaxTotalJavaScriptBytes, budget.TotalBytes);
+                throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxTotalJavaScriptBytes), _options.Limits.MaxTotalJavaScriptBytes, budget.TotalBytes);
             }
             if (!hasReadableSource) javaScript = null;
         }
@@ -525,7 +525,7 @@ internal sealed partial class PdfReadDocument {
     private void AddWidgetNextActions(string actionPath, PdfObject actionObject, List<PdfFormWidgetAction> actions, PdfFormWidgetActionReadBudget budget, HashSet<int> visitedReferences, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.Limits.MaxObjectNestingDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectNestingDepth, _options.Limits.MaxObjectNestingDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxObjectNestingDepth), _options.Limits.MaxObjectNestingDepth, depth);
         }
 
         HashSet<int> pathReferences = visitedReferences;
@@ -562,11 +562,11 @@ internal sealed partial class PdfReadDocument {
             return false;
         }
 
-        int maximumBytes = Math.Min(_options.Limits.MaxJavaScriptBytes, _options.Limits.MaxDecodedStreamBytes);
+        int maximumBytes = _options.Limits.EffectiveJavaScriptBytes;
         PdfObject? source = ResolveObject(sourceObject);
         if (source is PdfStringObj text) {
             if (text.RawBytes.Length > maximumBytes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximumBytes, text.RawBytes.Length);
+                throw PdfReadLimit.Exceeded(_options.Limits.EffectiveJavaScriptBytesName, maximumBytes, text.RawBytes.Length);
             }
 
             sourceBytes = text.RawBytes.LongLength;
@@ -577,7 +577,7 @@ internal sealed partial class PdfReadDocument {
 
         if (source is PdfStream stream) {
             try {
-                byte[] decoded = _decodedStreamBudget.DecodeRequired(stream, _objects, maximumBytes, cancellationToken);
+                byte[] decoded = _decodedStreamBudget.DecodeRequired(stream, _objects, maximumBytes, _options.Limits.EffectiveJavaScriptBytesName, cancellationToken);
                 sourceBytes = decoded.LongLength;
                 bool readable = PdfJavaScriptStringEncoding.TryDecode(decoded, out javaScript!, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -613,7 +613,7 @@ internal sealed partial class PdfReadDocument {
 
         if (normalAppearances.Items.Count > _options.Limits.MaxFormFieldAppearanceStates) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.FormAppearanceStates,
+                nameof(_options.Limits.MaxFormFieldAppearanceStates),
                 _options.Limits.MaxFormFieldAppearanceStates,
                 normalAppearances.Items.Count);
         }

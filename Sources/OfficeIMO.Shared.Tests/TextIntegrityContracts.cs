@@ -122,7 +122,7 @@ public sealed class TextIntegrityContracts {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".txt");
         File.WriteAllBytes(path, new byte[] { 0x61, 0x62 });
         try {
-            Assert.Throws<InvalidDataException>(() => OfficeTextIntegrityInspector.InspectFile(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeTextIntegrityInspector.InspectFile(
                 path,
                 new OfficeTextIntegrityOptions { MaxEncodedBytes = 1 }));
         } finally {

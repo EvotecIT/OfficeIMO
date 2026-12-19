@@ -28,7 +28,7 @@ Merge-OfficeDocument -Path $first, $second -OutputPath $joined
 Split-OfficeDocument -Path $joined -OutputDirectory $splitDirectory -Prefix 'part'
 Set-OfficePdfPage -Path $joined -Rotation 90 -Page '2' -OutputPath $rotated
 Set-OfficePdfDocumentProperty -Path $rotated -OutputPath $metadata -Title 'PDF Operations Example' -Author 'PSWriteOffice' -Subject 'Existing PDF operations'
-Add-OfficePdfStamp -Path $metadata -OutputPath $stamped -Text 'REVIEWED' -Color '#0F766E' -Size 22 -Rotation 12 -Page '1'
+Add-OfficePdfStamp -Path $metadata -OutputPath $stamped -Text 'REVIEWED' -Color '#0F766E' -Size 22 -Rotation -12 -Page '1'
 
 $markdown = Convert-OfficeDocument -To Markdown -Path $stamped -AsString
 $info = (Get-OfficeDocumentInfo -Detailed -Path $stamped).Details

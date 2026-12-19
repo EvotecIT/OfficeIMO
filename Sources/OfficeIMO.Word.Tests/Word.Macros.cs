@@ -343,10 +343,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Module1", "Module2" }, info.ModuleNames);
                 Assert.Equal(new FileInfo(vbaPath).Length, info.Length);
                 Assert.Equal(64, info.Sha256!.Length);
-                Assert.Throws<InvalidDataException>(() =>
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     document.InspectVbaProject(includeSha256: false,
                         maxBytes: info.Length - 1));
-                Assert.Throws<InvalidDataException>(() => document.GetVbaProjectBytes(info.Length - 1));
+                Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.GetVbaProjectBytes(info.Length - 1));
                 Assert.Equal(File.ReadAllBytes(vbaPath), document.GetVbaProjectBytes(info.Length));
                 document.Save();
             }

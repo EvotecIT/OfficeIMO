@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
                 VbaProject = new LegacyPptVbaProject(persistId, compressed,
                     projectBytes);
-            } catch (Exception exception) when (exception is InvalidDataException
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException
                                                 or NotSupportedException) {
                 AddDiagnostic("ppt-vba-storage-malformed",
                     OfficeDiagnosticSeverity.Warning,

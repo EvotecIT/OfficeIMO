@@ -24,10 +24,10 @@ public sealed partial class PowerPointDocument {
     public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-        if (TryReadPackageVbaProject(maxBytes, inspectSignature: true, out var project, out byte[]? bytes)) {
-            return project?.Describe(bytes, includeSha256);
-        }
-        return InspectPackageVbaSnapshot(maxBytes, includeSha256);
+        return OfficeInvalidFile.ReadLimited(OfficeLimitOwners.PowerPoint, () =>
+            TryReadPackageVbaProject(maxBytes, inspectSignature: true, out var project, out byte[]? bytes)
+                ? project?.Describe(bytes, includeSha256)
+                : InspectPackageVbaSnapshot(maxBytes, includeSha256), nameof(maxBytes));
     }
 
     private OfficeVbaProjectInfo? InspectPackageVbaSnapshot(long? maximumBytes, bool includeSha256) =>

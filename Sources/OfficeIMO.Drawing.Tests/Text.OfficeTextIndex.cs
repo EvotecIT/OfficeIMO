@@ -126,7 +126,7 @@ public class TextOfficeTextIndexTests {
         terms.Add("t", "alpha alpine altitude alto");
         OfficeTextIndexSearchResult limited = terms.Search("al*", new OfficeTextIndexSearchOptions { MaxPrefixExpansions = 2 });
         Assert.True(limited.PrefixExpansionLimited);
-        Assert.Throws<ArgumentException>(() => terms.Search("a b c", new OfficeTextIndexSearchOptions { MaxClauses = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => terms.Search("a b c", new OfficeTextIndexSearchOptions { MaxClauses = 2 }));
         OfficeTextIndexSearchResult work = terms.Search("alpha", new OfficeTextIndexSearchOptions { MaxPostingsVisited = 1 });
         Assert.False(work.WorkLimitReached);
         Assert.True(TinyCorpus().Search("apple", new OfficeTextIndexSearchOptions { MaxPostingsVisited = 1 }).WorkLimitReached);

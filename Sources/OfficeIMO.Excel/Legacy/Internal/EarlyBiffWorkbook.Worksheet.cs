@@ -208,7 +208,7 @@ internal sealed partial class EarlyBiffWorkbook {
             outOfOrder |= coordinate < previousCell;
             previousCell = coordinate;
             if (_model.RecoveredCellCount >= _limits.MaxItems) {
-                throw new InvalidDataException("Early BIFF input exceeds the configured cell limit.");
+                throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: "Early BIFF input exceeds the configured cell limit.");
             }
             if (value is double number && (double.IsNaN(number) || double.IsInfinity(number))) {
                 throw new InvalidDataException("The early BIFF worksheet contains a non-finite numeric value.");
@@ -239,7 +239,7 @@ internal sealed partial class EarlyBiffWorkbook {
                         "The formula uses unsupported tokens or function semantics. Its original typed result was retained.",
                         name, row, column);
                 } else if (formula != null) {
-                    if (formula.Length > _limits.MaxTextCharacters - _textCharacters) throw new InvalidDataException("Early BIFF input exceeds the configured formula text limit.");
+                    if (formula.Length > _limits.MaxTextCharacters - _textCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "Early BIFF input exceeds the configured formula text limit.");
                     _textCharacters += formula.Length;
                 }
             }

@@ -45,7 +45,7 @@ public sealed class EpubIncrementalAuthoringContracts {
         byte[] navigation = book.GetResourceBytes("navigation");
         byte[] before = book.Write(Stamp).Bytes;
 
-        Assert.Throws<InvalidDataException>(() => book.AddChapter(LongId, "EPUB/text/" + LongId + ".xhtml", "Too large", "<p>No room.</p>"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddChapter(LongId, "EPUB/text/" + LongId + ".xhtml", "Too large", "<p>No room.</p>"));
 
         Assert.Equal(package, book.GetPackageXml().ToString());
         Assert.Equal(navigation, book.GetResourceBytes("navigation"));
@@ -142,7 +142,7 @@ public sealed class EpubIncrementalAuthoringContracts {
         XDocument content = MathChapter("Zero");
 
         // Write would declare properties="mathml", which doesn't fit in ten bytes.
-        Assert.Throws<InvalidDataException>(() => limited.SetContentXml(new Dictionary<string, XDocument> { ["c0"] = content }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.SetContentXml(new Dictionary<string, XDocument> { ["c0"] = content }));
         Assert.Equal(input, limited.Write(Stamp).Bytes);
     }
 
@@ -157,7 +157,7 @@ public sealed class EpubIncrementalAuthoringContracts {
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxMetadataBytes = zip.GetEntry("EPUB/package.opf")!.Length + 25 });
 
         limited.SetContentXml(new Dictionary<string, XDocument> { ["c0"] = MathChapter("Zero") });
-        Assert.Throws<InvalidDataException>(() => limited.SetContentXml(new Dictionary<string, XDocument> { ["c1"] = MathChapter("One") }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.SetContentXml(new Dictionary<string, XDocument> { ["c1"] = MathChapter("One") }));
         limited.Write(Stamp);
     }
 
@@ -218,7 +218,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
         // Write measures the package before dropping properties="mathml", so the live package must fit on its own.
         limited.SetContentXml(new Dictionary<string, XDocument> { ["c0"] = PlainChapter("Zero") });
-        Assert.Throws<InvalidDataException>(() => limited.Title = "Math!");
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.Title = "Math!");
         limited.Write(Stamp);
     }
 
@@ -232,7 +232,7 @@ public sealed class EpubIncrementalAuthoringContracts {
         limited.AddDublinCoreMetadata("subject", "warm");
 
         // Each carriage return is written as &#xD;, so 500 of them need about 2,500 bytes.
-        Assert.Throws<InvalidDataException>(() => limited.AddDublinCoreMetadata("description", "a" + new string('\r', 500) + "b"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.AddDublinCoreMetadata("description", "a" + new string('\r', 500) + "b"));
         limited.Write(Stamp);
     }
 
@@ -249,7 +249,7 @@ public sealed class EpubIncrementalAuthoringContracts {
             new EpubPublicationLoadOptions { MaxMetadataBytes = Encoding.UTF8.GetByteCount(package) + 8 });
         string before = imported.GetPackageXml().ToString(SaveOptions.DisableFormatting);
 
-        Assert.Throws<InvalidDataException>(() => imported.AddSpineItem("c0"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => imported.AddSpineItem("c0"));
 
         Assert.Equal(before, imported.GetPackageXml().ToString(SaveOptions.DisableFormatting));
         Assert.Contains("<spine></spine>", before);

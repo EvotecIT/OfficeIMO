@@ -90,9 +90,9 @@ document.Save("mail.eml", new EmailSaveOptions {
 ## Email store exports use the shared output options
 
 - The directory, mbox, Maildir, EMLX, recovery and mailbox conversion options derive from `OfficeOutputOptions` and are set through properties. The folder, associated, orphaned and item limit settings are under `Selection`; the folder hierarchy, manifest and error handling settings are under `Output`.
-- Every export now fails on loss by default: a message that would lose content is not written, and an mbox file or converted mailbox with a loss is not published. Set `LossPolicy` to `Report` for the earlier behaviour. `EmailStoreMboxExportFidelityPolicy` is gone.
+- Every export writes what it can and reports each loss by default, mailbox conversion included. With `LossPolicy` set to `Fail` it throws `OfficeConversionException`, whose `Report` lists the losses: an mbox file or converted mailbox is not published, and a directory export keeps the messages that lost nothing. An existing mbox file under `FileConflict = Fail` and a conversion directory that is not empty throw `IOException` instead of returning a report without output. `EmailStoreMboxExportFidelityPolicy` is gone.
 - Existing files are replaced by default. Set `FileConflict` to `Fail` to keep them, which was the default before.
-- `MaxOutputBytes` limits the whole export and `Progress` reports each message. There is no item limit by default (was 100,000).
+- `MaxOutputBytes` limits the whole export, exceeding it throws `OfficeLimitExceededException`, and `Progress` reports each message. There is no item limit by default (was 100,000).
 - `ToCalendar`, `ToCalendars`, `ToVCard` and `ToVCards` return their report as `Report`, and a blocked export throws `OfficeConversionException` instead of `InvalidOperationException`.
 
 | Before | After |
@@ -111,7 +111,6 @@ session.ExportToDirectory("mail", new EmailStoreExportOptions(
 
 // After
 session.SaveAsMessages("mail", new EmailStoreExportOptions {
-    LossPolicy = OfficeLossPolicy.Report,
     Selection = { MaxItems = 500 }
 });
 ```
@@ -219,6 +218,11 @@ The package that renders email messages to PDF and images is now `OfficeIMO.Emai
 ## Email options are settable
 
 Every Email options class has a parameterless constructor and settable properties, like options in the other packages. Set the limits you change with an object initializer: `new EmailLoadOptions { MaxInputBytes = limit, IncludeAttachmentContent = false }` instead of `new EmailLoadOptions(maxInputBytes: limit, includeAttachmentContent: false)`. Values are checked when the options are used, so an out-of-range limit throws from `Load`, `Open` or the operation rather than from the constructor. The static `Default` instances are removed; pass null or `new …Options()` for the defaults. This covers the load, mailbox, iCalendar and vCard, store reader, enumeration, item read, inspection, salvage, recovery, validation, split, compaction, merge, migration, reminder, conversation, archive analysis, address book, data, attachment extraction, contact review and semantic comparison options.
+
+| Before | After |
+| --- | --- |
+| `new EmailAttachmentExtractionOptions(recurseEmbeddedMessages: true)` | `new EmailAttachmentExtractionOptions { RecurseEmbeddedMessages = true }` |
+| `new EmailArchiveAnalysisOptions(maxLargeAttachments: 50)` | `new EmailArchiveAnalysisOptions { MaxLargeAttachments = 50 }` |
 
 ```csharp
 // Before
@@ -378,3 +382,44 @@ Store exports use the same `SaveAs{Target}` verb as other formats and return the
 | `session.ExportToMbox(path, options)` | `session.SaveAsMbox(path, options)` |
 | `session.ExportToPst(path, options)` | `session.SaveAsPst(path, options)` |
 | `session.ExportRecoverableItemsToDirectory(path, options)` | `session.SaveRecoverableItemsAsDirectory(path, options)` |
+
+## Folder filters take an `EmailStoreFolderId`
+
+`FolderId` on the enumeration, recovery, validation and selection options is `EmailStoreFolderId?`, the type the store reports on its folders, so a folder name or path can no longer be passed by mistake. Null selects the whole mailbox.
+
+```csharp
+// Before
+options.FolderId = folder.Id.Value;
+
+// After
+options.FolderId = folder.Id;
+```
+
+## `EmailStoreFolderInfo.MapiProperties` is read-only
+
+Folder information is a snapshot, so its property list can be read but not changed.
+
+## Typed store identifiers
+
+Folder and item identifiers are `EmailStoreFolderId` and `EmailStoreItemId` everywhere in `OfficeIMO.Email.Store`, so a folder identifier can no longer be passed where an item is expected. `Id`, `ParentId` and `FolderId` on folders and items have these types and replace the second set of properties in the table. `EmailStorePstWriter` and `EmailStorePstMutationTransaction` take and return them, and the maps in `EmailStorePstMutationReport` and `EmailStorePstFolderCopyResult` use them. There is no conversion from or to `string`: use `new EmailStoreItemId(text)` to create one and `.Value` for the text, which is the same as before. `EmailStorePstMutationPlanOperation.EntityId` stays text because it names a folder or an item.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `EmailStoreFolderInfo.Key` | `EmailStoreFolderInfo.Id` |  |
+| `EmailStoreItem.Key` | `EmailStoreItem.Id` |  |
+| `EmailStoreItemReference.Key` | `EmailStoreItemReference.Id` |  |
+| `EmailStoreFolderInfo.ParentKey` | `EmailStoreFolderInfo.ParentId` | Null for a root folder. |
+| `EmailStoreItem.FolderKey` | `EmailStoreItem.FolderId` |  |
+| `EmailStoreItemReference.FolderKey` | `EmailStoreItemReference.FolderId` |  |
+
+```csharp
+// Before
+string inbox = writer.AddFolder("Inbox");
+writer.AddItem(inbox, message);
+Console.WriteLine(reference.Id);
+
+// After
+EmailStoreFolderId inbox = writer.AddFolder("Inbox");
+writer.AddItem(inbox, message);
+Console.WriteLine(reference.Id.Value);
+```

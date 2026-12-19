@@ -337,7 +337,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             bytes => Edit(bytes, document => document.Stamp.Watermark(new PdfWatermarkOptions {
                 Text = text.Trim(),
                 FontSize = global::OfficeIMO.OfficeLength.Points(42D),
-                RotationDegrees = -35D,
+                Rotation = -35D,
                 Color = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
                 BehindContent = true
             })),
@@ -380,7 +380,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             bytes => LoadDocument(bytes).Annotations.Update(objectNumber, new PdfAnnotationUpdateOptions {
                 Contents = contents,
                 Title = author,
-                Color = color is { } value ? new[] { value.ToNormalizedRgb().R, value.ToNormalizedRgb().G, value.ToNormalizedRgb().B } : null,
+                Color = color,
                 RegenerateAppearance = true
             }),
             cancellationToken,
@@ -400,7 +400,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             Array.Empty<int>(),
             bytes => LoadDocument(bytes).Annotations.AddReply(objectNumber, contents.Trim(), new PdfAnnotationReplyOptions {
                 Author = author,
-                Color = new[] { color.ToNormalizedRgb().R, color.ToNormalizedRgb().G, color.ToNormalizedRgb().B },
+                Color = color,
                 CreatePopup = true
             }),
             cancellationToken,

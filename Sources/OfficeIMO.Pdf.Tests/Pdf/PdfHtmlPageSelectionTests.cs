@@ -421,7 +421,7 @@ public sealed class PdfHtmlPageSelectionTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Pages[0].HasOptionalContentUsage());
 
-        Assert.Equal(nameof(PdfReadLimitKind.Type3GlyphInvocations), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxType3GlyphInvocationsPerPage), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 

@@ -59,7 +59,7 @@ internal static class OneNoteMarkdownModelValidator {
 
         internal void ValidateGroup(OneNoteSectionGroup group, int depth) {
             if (group == null) throw Error("ONENOTE_PROJECTION_NULL_GROUP", "A projected notebook hierarchy cannot contain a null section group.");
-            if (depth > _options.MaxSectionGroupDepth) throw Error("ONENOTE_PROJECTION_GROUP_DEPTH", "The projected section-group nesting depth limit was exceeded.");
+            if (depth > _options.MaxSectionGroupDepth) throw OneNoteInput.Limit("ONENOTE_PROJECTION_GROUP_DEPTH", nameof(_options.MaxSectionGroupDepth), _options.MaxSectionGroupDepth, "The projected section-group nesting depth limit was exceeded.");
             if (_activeGroups.Contains(group)) throw Error("ONENOTE_PROJECTION_GROUP_CYCLE", "Projected section-group relationships must not contain cycles.");
             if (!_visitedGroups.Add(group)) throw Error("ONENOTE_PROJECTION_SHARED_GROUP", "A OneNote section-group instance can appear in only one projected notebook location.");
 
@@ -79,7 +79,7 @@ internal static class OneNoteMarkdownModelValidator {
 
         private void ValidatePage(OneNotePage page, int depth) {
             if (page == null) throw Error("ONENOTE_PROJECTION_NULL_PAGE", "A projected OneNote page relationship cannot contain null.");
-            if (depth > _options.MaxPageRelationshipDepth) throw Error("ONENOTE_PROJECTION_PAGE_DEPTH", "The projected conflict and version-history page depth limit was exceeded.");
+            if (depth > _options.MaxPageRelationshipDepth) throw OneNoteInput.Limit("ONENOTE_PROJECTION_PAGE_DEPTH", nameof(_options.MaxPageRelationshipDepth), _options.MaxPageRelationshipDepth, "The projected conflict and version-history page depth limit was exceeded.");
             if (_activePages.Contains(page)) throw Error("ONENOTE_PROJECTION_PAGE_CYCLE", "Projected conflict and version-history page relationships must not contain cycles.");
             if (!_visitedPages.Add(page)) throw Error("ONENOTE_PROJECTION_SHARED_PAGE", "A OneNote page instance can appear in only one projected location.");
 
@@ -104,7 +104,7 @@ internal static class OneNoteMarkdownModelValidator {
 
         internal void ValidateElement(OneNoteElement element, int depth) {
             if (element == null) throw Error("ONENOTE_PROJECTION_NULL_CONTENT", "Projected OneNote content collections cannot contain null.");
-            if (depth > _options.MaxContentDepth) throw Error("ONENOTE_PROJECTION_CONTENT_DEPTH", "The projected OneNote content depth limit was exceeded.");
+            if (depth > _options.MaxContentDepth) throw OneNoteInput.Limit("ONENOTE_PROJECTION_CONTENT_DEPTH", nameof(_options.MaxContentDepth), _options.MaxContentDepth, "The projected OneNote content depth limit was exceeded.");
             if (_activeElements.Contains(element)) throw Error("ONENOTE_PROJECTION_CONTENT_CYCLE", "Projected outlines, paragraphs, and table cells must not contain cyclic content relationships.");
             if (!_visitedElements.Add(element)) throw Error("ONENOTE_PROJECTION_SHARED_CONTENT", "A OneNote content element instance can appear in only one projected location.");
 

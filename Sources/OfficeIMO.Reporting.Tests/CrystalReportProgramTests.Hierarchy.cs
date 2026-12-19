@@ -110,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
         var options = new ReportData { MaxWork = 5000 };
         options.Tables["Records"] = rows;
         var plan = definition.Compile(ReportOutputs.Pdf);
-        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run()).Code);
         // Keep the byte length unchanged but change 80 x 20 into a 40 x 40 source.
         BitConverter.GetBytes(40).CopyTo(image, 18);
         BitConverter.GetBytes(40).CopyTo(image, 22);

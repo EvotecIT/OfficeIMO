@@ -20,7 +20,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (OfficeArgumentValue.Unwrap(Document) is OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview review) { await ConvertOcrReviewAsync(review); return; }
         if (HasOcrRequest) throw new PSArgumentException("OCR requires an original image/PDF path or an existing OCR review.");
         var source = OfficeLiveDocumentSource.Create(Document);
-        var target = OfficeFormatSelection.Parse(To ?? System.IO.Path.GetExtension(OutputPath))!;
+        var target = OfficeFormatSelection.Parse(To ?? System.IO.Path.GetExtension(OutputPath))!.For(new[] { source.Name }, OutputPath);
         bool outputText = AsString.IsPresent || OutputPath == null;
         if (outputText && !IsTextExtension(target.Extension)) throw new PSArgumentException("A binary target requires OutputPath.");
         if (AsString && OutputPath != null) throw new PSArgumentException("AsString and OutputPath cannot be combined.");
@@ -42,7 +42,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
         }
         if (!ShouldProcess(outputPath ?? "in-memory " + target.Extension + " output", "Convert live document")) return;
         byte[] bytes = source.Capture(CancelToken);
-        if (bytes.LongLength > options.MaxInputBytes) throw new PSArgumentException("The live document exceeds MaxInputBytes.");
+        if (bytes.LongLength > options.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxInputBytes), options.MaxInputBytes, bytes.LongLength, "The live document exceeds MaxInputBytes.");
         using var input = new MemoryStream(bytes, writable: false);
         OfficeConversionReport report;
         if (outputText) {

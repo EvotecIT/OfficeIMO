@@ -15,10 +15,10 @@ public static partial class MarkdownRenderer {
             int max = options.MaxMarkdownChars.Value;
             switch (options.MarkdownOverflowHandling) {
                 case OverflowHandling.Throw:
-                    throw new ArgumentOutOfRangeException(nameof(markdown), $"Markdown length {markdown.Length} exceeds MaxMarkdownChars {max}.");
+                    throw new OfficeLimitExceededException("markdown", nameof(options.MaxMarkdownChars), max, markdown.Length, $"Markdown length {markdown.Length} exceeds MaxMarkdownChars {max}.");
                 case OverflowHandling.RenderError:
                     if (renderErrorAsException || htmlOptions == null) {
-                        throw new InvalidOperationException($"Content exceeded the maximum allowed Markdown length ({max} chars) and cannot be converted into a document.");
+                        throw new OfficeLimitExceededException("markdown", nameof(options.MaxMarkdownChars), max, markdown.Length, $"Content exceeded the maximum allowed Markdown length ({max} chars) and cannot be converted into a document.");
                     }
 
                     throw new MarkdownPreparationOverflowException(BuildOverflowBodyHtml(htmlOptions, $"Content exceeded the maximum allowed Markdown length ({max} chars)."));

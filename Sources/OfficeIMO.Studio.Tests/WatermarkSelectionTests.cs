@@ -17,14 +17,14 @@ public sealed class WatermarkSelectionTests {
     public async Task ClickingManagedContentOpensThatWatermarkInsteadOfInlineEditing(bool image) {
         using var files = new TextEditingReviewTests.Files();
         var settings = new PdfWatermarkOptions {
-            Text = "CHOOSE THIS", X = global::OfficeIMO.OfficeLength.Points(80), Y = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(70), FontSize = global::OfficeIMO.OfficeLength.Points(24), RotationDegrees = 0,
+            Text = "CHOOSE THIS", X = global::OfficeIMO.OfficeLength.Points(80), Y = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(70), FontSize = global::OfficeIMO.OfficeLength.Points(24), Rotation = 0,
             ImageBytes = image ? Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=") : null,
             BehindContent = true
         };
         var document = PdfDocument.Create(builder => builder.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800))
             .Canvas(canvas => canvas.Text("FOREGROUND CONTENT", global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(70), fontSize: global::OfficeIMO.OfficeLength.Points(24)))));
         document.Stamp.Watermark(settings);
-        document.Stamp.Watermark(new PdfWatermarkOptions { Text = "OTHER MARK", X = global::OfficeIMO.OfficeLength.Points(80), Y = global::OfficeIMO.OfficeLength.Points(320), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(70), FontSize = global::OfficeIMO.OfficeLength.Points(24), RotationDegrees = 0 });
+        document.Stamp.Watermark(new PdfWatermarkOptions { Text = "OTHER MARK", X = global::OfficeIMO.OfficeLength.Points(80), Y = global::OfficeIMO.OfficeLength.Points(320), Width = global::OfficeIMO.OfficeLength.Points(200), Height = global::OfficeIMO.OfficeLength.Points(70), FontSize = global::OfficeIMO.OfficeLength.Points(24), Rotation = 0 });
         document.Save(files.Source);
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {

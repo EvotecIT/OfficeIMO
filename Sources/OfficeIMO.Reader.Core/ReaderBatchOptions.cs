@@ -89,7 +89,7 @@ internal static class ReaderBatchExecutor {
         foreach (string path in paths) {
             cancellationToken.ThrowIfCancellationRequested();
             if (inputs.Count >= maxDocuments) {
-                throw new InvalidOperationException($"Batch input exceeds MaxDocuments ({maxDocuments}).");
+                throw ReaderLimit.Document("MaxDocuments", maxDocuments, $"Batch input exceeds MaxDocuments ({maxDocuments}).");
             }
             if (string.IsNullOrWhiteSpace(path)) {
                 throw new ArgumentException("Batch paths cannot contain null or empty values.", nameof(paths));

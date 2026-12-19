@@ -65,7 +65,7 @@ internal static class TaggedCodec {
     private static IList<BibliographyItem> Parse(string source, BibliographyFormat format, BibliographyLoadOptions options, List<BibliographyDiagnostic> diagnostics, CancellationToken cancellationToken) {
         var items = new List<BibliographyItem>();
         var limits = new BibliographyLimitGuard(options);
-        var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics, items);
+        var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics);
         BibliographyItem? current = null;
         string? previousTag = null;
         BibliographyNativeField? previousNativeField = null;
@@ -82,7 +82,7 @@ internal static class TaggedCodec {
                 if (format == BibliographyFormat.Nbib) current = null;
                 previousTag = null; previousNativeField = null; previousIdentifier = null; previousIdentifierControlsKey = false; continue;
             }
-            if (TrySplitLine(source, contentStart, lineEnd, items, limits, lineOffset, cancellationToken, out string tag, out string value)) {
+            if (TrySplitLine(source, contentStart, lineEnd, limits, lineOffset, cancellationToken, out string tag, out string value)) {
                 if (format == BibliographyFormat.Ris && string.Equals(tag, "TY", StringComparison.OrdinalIgnoreCase)) {
                     current = NewItem(items, limits, lineOffset); current.NativeType = value; current.Type = CodecMappings.ParseRisType(value);
                     previousTag = tag;
@@ -112,10 +112,10 @@ internal static class TaggedCodec {
                 previousTag = tag;
             } else if (current != null && previousTag != null && (char.IsWhiteSpace(source[contentStart]) || format == BibliographyFormat.Ris)) {
                 GetTrimmedRange(source, contentStart, lineEnd, out int continuationStart, out int continuationLength);
-                limits.AddValue(items, continuationLength, lineOffset);
+                limits.AddValue(continuationLength, lineOffset);
                 string continuation = source.Substring(continuationStart, continuationLength);
                 if (previousNativeField != null) {
-                    previousNativeField.Value = AppendChecked(previousNativeField.Value, continuation, items, limits, lineOffset);
+                    previousNativeField.Value = AppendChecked(previousNativeField.Value, continuation, limits, lineOffset);
                     if (format == BibliographyFormat.Nbib && string.Equals(previousTag, "PT", StringComparison.OrdinalIgnoreCase)) UpdateNbibPublicationTypeAfterContinuation(current, previousNativeField, cancellationToken);
                     else if (CanPromoteContinuedIdentifier(format, previousTag, previousNativeField.Value)) {
                         int identifierCount = current.IdentifierList.Count;
@@ -127,7 +127,7 @@ internal static class TaggedCodec {
                         previousIdentifierControlsKey = identifierControlsKey && previousIdentifier != null;
                     }
                 }
-                else AppendContinuation(current, format, previousTag, continuation, previousIdentifier, previousIdentifierControlsKey, diagnosticGuard, lineIndex + 1, lineOffset, items, limits, cancellationToken);
+                else AppendContinuation(current, format, previousTag, continuation, previousIdentifier, previousIdentifierControlsKey, diagnosticGuard, lineIndex + 1, lineOffset, limits, cancellationToken);
             } else diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG001", OfficeDiagnosticSeverity.Warning, $"Ignored malformed {format} line.", offset: lineOffset, line: lineIndex + 1, column: 1));
         }
         if (format == BibliographyFormat.Nbib) NormalizeNbibAuthors(items, cancellationToken);
@@ -135,7 +135,7 @@ internal static class TaggedCodec {
         return items;
     }
 
-    private static BibliographyItem NewItem(IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) { limits.AddItem(items, offset); var item = new BibliographyItem(); items.Add(item); return item; }
+    private static BibliographyItem NewItem(IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) { limits.AddItem(offset); var item = new BibliographyItem(); items.Add(item); return item; }
 
     private static int FindLineEnd(string source, int start, CancellationToken cancellationToken) {
         int position = start;
@@ -146,7 +146,7 @@ internal static class TaggedCodec {
         return position;
     }
 
-    private static bool TrySplitLine(string source, int start, int end, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset, CancellationToken cancellationToken, out string tag, out string value) {
+    private static bool TrySplitLine(string source, int start, int end, BibliographyLimitGuard limits, int offset, CancellationToken cancellationToken, out string tag, out string value) {
         tag = string.Empty; value = string.Empty;
         if (start >= end || char.IsWhiteSpace(source[start])) return false;
         int dashPosition = start;
@@ -165,7 +165,7 @@ internal static class TaggedCodec {
         int valueStart = dashPosition + 1;
         while (valueStart < end && char.IsWhiteSpace(source[valueStart])) valueStart++;
         int valueLength = end - valueStart;
-        limits.AddValue(items, valueLength, offset);
+        limits.AddValue(valueLength, offset);
         tag = source.Substring(tagStart, tagLength);
         value = source.Substring(valueStart, valueLength);
         return true;
@@ -351,52 +351,52 @@ internal static class TaggedCodec {
         item.Pages = hasStart && hasEnd ? item.RisPageStart + "-" + item.RisPageEnd : hasStart ? item.RisPageStart : hasEnd ? item.RisPageEnd : null;
     }
 
-    private static void AppendContinuation(BibliographyItem item, BibliographyFormat format, string tag, string value, BibliographyIdentifier? identifierBinding, bool identifierControlsKey, BibliographyDiagnosticGuard diagnostics, int line, int offset, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static void AppendContinuation(BibliographyItem item, BibliographyFormat format, string tag, string value, BibliographyIdentifier? identifierBinding, bool identifierControlsKey, BibliographyDiagnosticGuard diagnostics, int line, int offset, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         string field = tag.ToUpperInvariant();
         if (format == BibliographyFormat.Ris) {
             switch (field) {
-                case "TI": case "T1": item.Title = AppendChecked(item.Title, value, items, limits, offset); return;
-                case "T2": case "JF": case "JO": case "JA": item.ContainerTitle = AppendChecked(item.ContainerTitle, value, items, limits, offset); return;
-                case "ID": item.Key = AppendChecked(item.Key, value, items, limits, offset); return;
-                case "PB": item.Publisher = AppendChecked(item.Publisher, value, items, limits, offset); return;
-                case "CY": item.PublisherPlace = AppendChecked(item.PublisherPlace, value, items, limits, offset); return;
-                case "ET": item.Edition = AppendChecked(item.Edition, value, items, limits, offset); return;
-                case "VL": item.Volume = AppendChecked(item.Volume, value, items, limits, offset); return;
-                case "IS": item.Issue = AppendChecked(item.Issue, value, items, limits, offset); return;
-                case "SP": item.RisPageStart = AppendChecked(item.RisPageStart, value, items, limits, offset); UpdateRisPages(item); return;
-                case "EP": item.RisPageEnd = AppendChecked(item.RisPageEnd, value, items, limits, offset); UpdateRisPages(item); return;
-                case "AB": case "N2": item.Abstract = AppendChecked(item.Abstract, value, items, limits, offset); return;
-                case "LA": item.Language = AppendChecked(item.Language, value, items, limits, offset); return;
-                case "UR": case "L1": item.Url = AppendChecked(item.Url, value, items, limits, offset); return;
-                case "PY": case "Y1": case "DA": AppendDate(item, BibliographyDateRole.Issued, field, value, items, limits, offset); return;
-                case "Y2": AppendDate(item, BibliographyDateRole.Accessed, field, value, items, limits, offset); return;
-                case "DO": AppendIdentifier(identifierBinding, value, items, limits, offset); return;
-                case "SN": AppendIdentifier(identifierBinding, value, items, limits, offset); return;
-                case "AN": if (identifierControlsKey) item.Key = AppendChecked(item.Key, value, items, limits, offset); AppendIdentifier(identifierBinding, value, items, limits, offset); return;
-                case "N1": AppendLast(item.NoteList, value, items, limits, offset); return;
-                case "KW": AppendLast(item.KeywordList, value, items, limits, offset); return;
-                case "AU": case "A1": AppendContributor(item, BibliographyContributorRole.Author, value, items, limits, offset); return;
-                case "ED": case "A2": AppendContributor(item, BibliographyContributorRole.Editor, value, items, limits, offset); return;
+                case "TI": case "T1": item.Title = AppendChecked(item.Title, value, limits, offset); return;
+                case "T2": case "JF": case "JO": case "JA": item.ContainerTitle = AppendChecked(item.ContainerTitle, value, limits, offset); return;
+                case "ID": item.Key = AppendChecked(item.Key, value, limits, offset); return;
+                case "PB": item.Publisher = AppendChecked(item.Publisher, value, limits, offset); return;
+                case "CY": item.PublisherPlace = AppendChecked(item.PublisherPlace, value, limits, offset); return;
+                case "ET": item.Edition = AppendChecked(item.Edition, value, limits, offset); return;
+                case "VL": item.Volume = AppendChecked(item.Volume, value, limits, offset); return;
+                case "IS": item.Issue = AppendChecked(item.Issue, value, limits, offset); return;
+                case "SP": item.RisPageStart = AppendChecked(item.RisPageStart, value, limits, offset); UpdateRisPages(item); return;
+                case "EP": item.RisPageEnd = AppendChecked(item.RisPageEnd, value, limits, offset); UpdateRisPages(item); return;
+                case "AB": case "N2": item.Abstract = AppendChecked(item.Abstract, value, limits, offset); return;
+                case "LA": item.Language = AppendChecked(item.Language, value, limits, offset); return;
+                case "UR": case "L1": item.Url = AppendChecked(item.Url, value, limits, offset); return;
+                case "PY": case "Y1": case "DA": AppendDate(item, BibliographyDateRole.Issued, field, value, limits, offset); return;
+                case "Y2": AppendDate(item, BibliographyDateRole.Accessed, field, value, limits, offset); return;
+                case "DO": AppendIdentifier(identifierBinding, value, limits, offset); return;
+                case "SN": AppendIdentifier(identifierBinding, value, limits, offset); return;
+                case "AN": if (identifierControlsKey) item.Key = AppendChecked(item.Key, value, limits, offset); AppendIdentifier(identifierBinding, value, limits, offset); return;
+                case "N1": AppendLast(item.NoteList, value, limits, offset); return;
+                case "KW": AppendLast(item.KeywordList, value, limits, offset); return;
+                case "AU": case "A1": AppendContributor(item, BibliographyContributorRole.Author, value, limits, offset); return;
+                case "ED": case "A2": AppendContributor(item, BibliographyContributorRole.Editor, value, limits, offset); return;
             }
         } else {
             switch (field) {
-                case "TI": item.Title = AppendChecked(item.Title, value, items, limits, offset); return;
-                case "JT": case "TA": item.ContainerTitle = AppendChecked(item.ContainerTitle, value, items, limits, offset); return;
-                case "PMID": item.Key = AppendChecked(item.Key, value, items, limits, offset); AppendTaggedIdentifier(item, field, value, items, limits, offset); return;
-                case "DP": AppendDate(item, BibliographyDateRole.Issued, field, value, items, limits, offset); return;
-                case "VI": item.Volume = AppendChecked(item.Volume, value, items, limits, offset); return;
-                case "IP": item.Issue = AppendChecked(item.Issue, value, items, limits, offset); return;
-                case "PG": item.Pages = AppendChecked(item.Pages, value, items, limits, offset); return;
-                case "AB": item.Abstract = AppendChecked(item.Abstract, value, items, limits, offset); return;
-                case "LA": item.Language = AppendChecked(item.Language, value, items, limits, offset); return;
-                case "IS": case "LID": case "AID": AppendTaggedIdentifier(item, field, value, items, limits, offset); return;
-                case "GN": AppendLast(item.NoteList, value, items, limits, offset); return;
-                case "OT": AppendLast(item.KeywordList, value, items, limits, offset); return;
-                case "FAU": case "AU": case "CN": AppendNbibContributor(item, field, value, items, limits, offset, cancellationToken); return;
+                case "TI": item.Title = AppendChecked(item.Title, value, limits, offset); return;
+                case "JT": case "TA": item.ContainerTitle = AppendChecked(item.ContainerTitle, value, limits, offset); return;
+                case "PMID": item.Key = AppendChecked(item.Key, value, limits, offset); AppendTaggedIdentifier(item, field, value, limits, offset); return;
+                case "DP": AppendDate(item, BibliographyDateRole.Issued, field, value, limits, offset); return;
+                case "VI": item.Volume = AppendChecked(item.Volume, value, limits, offset); return;
+                case "IP": item.Issue = AppendChecked(item.Issue, value, limits, offset); return;
+                case "PG": item.Pages = AppendChecked(item.Pages, value, limits, offset); return;
+                case "AB": item.Abstract = AppendChecked(item.Abstract, value, limits, offset); return;
+                case "LA": item.Language = AppendChecked(item.Language, value, limits, offset); return;
+                case "IS": case "LID": case "AID": AppendTaggedIdentifier(item, field, value, limits, offset); return;
+                case "GN": AppendLast(item.NoteList, value, limits, offset); return;
+                case "OT": AppendLast(item.KeywordList, value, limits, offset); return;
+                case "FAU": case "AU": case "CN": AppendNbibContributor(item, field, value, limits, offset, cancellationToken); return;
             }
         }
         if (item.NativeFieldList.LastOrDefault(nativeField => nativeField.Format == format && string.Equals(nativeField.Name, tag, StringComparison.OrdinalIgnoreCase)) is BibliographyNativeField native) {
-            native.Value = AppendChecked(native.Value, value, items, limits, offset);
+            native.Value = AppendChecked(native.Value, value, limits, offset);
         } else {
             item.NativeFieldList.Add(new BibliographyNativeField(format, tag, value));
             diagnostics.Add(new BibliographyDiagnostic("BIBTAG002", OfficeDiagnosticSeverity.Information, $"Continuation for '{tag}' was retained as a native field.", offset: offset, line: line, column: 1, itemKey: item.Key, field: tag));
@@ -404,18 +404,18 @@ internal static class TaggedCodec {
     }
 
     private static string Append(string? current, string value) => string.IsNullOrEmpty(current) ? value : current + " " + value;
-    private static string AppendChecked(string? current, string value, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
+    private static string AppendChecked(string? current, string value, BibliographyLimitGuard limits, int offset) {
         int currentLength = current?.Length ?? 0;
         int separatorLength = string.IsNullOrEmpty(current) ? 0 : 1;
-        limits.CheckAdditionalValueLength(items, currentLength, checked(separatorLength + value.Length), offset);
+        limits.CheckAdditionalValueLength(currentLength, checked(separatorLength + value.Length), offset);
         return Append(current, value);
     }
-    private static void AppendLast(IList<string> values, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) { if (values.Count == 0) values.Add(continuation); else values[values.Count - 1] = AppendChecked(values[values.Count - 1], continuation, items, limits, offset); }
-    private static void AppendContributor(BibliographyItem item, BibliographyContributorRole role, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
+    private static void AppendLast(IList<string> values, string continuation, BibliographyLimitGuard limits, int offset) { if (values.Count == 0) values.Add(continuation); else values[values.Count - 1] = AppendChecked(values[values.Count - 1], continuation, limits, offset); }
+    private static void AppendContributor(BibliographyItem item, BibliographyContributorRole role, string continuation, BibliographyLimitGuard limits, int offset) {
         BibliographyContributor? contributor = item.ContributorList.LastOrDefault(value => value.Role == role);
         if (contributor == null) { item.ContributorList.Add(new BibliographyContributor(role, CodecMappings.ParseCommaName(continuation))); return; }
-        if (!string.IsNullOrWhiteSpace(contributor.Name.Literal)) { contributor.Name.Literal = AppendChecked(contributor.Name.Literal, continuation, items, limits, offset); return; }
-        string combined = AppendChecked(CodecMappings.FormatName(contributor.Name), continuation, items, limits, offset);
+        if (!string.IsNullOrWhiteSpace(contributor.Name.Literal)) { contributor.Name.Literal = AppendChecked(contributor.Name.Literal, continuation, limits, offset); return; }
+        string combined = AppendChecked(CodecMappings.FormatName(contributor.Name), continuation, limits, offset);
         BibliographyName parsed = CodecMappings.ParseCommaName(combined);
         contributor.Name.Given = parsed.Given; contributor.Name.Family = parsed.Family; contributor.Name.Literal = parsed.Literal; contributor.Name.Suffix = parsed.Suffix;
         contributor.Name.DroppingParticle = parsed.DroppingParticle; contributor.Name.NonDroppingParticle = parsed.NonDroppingParticle;
@@ -427,30 +427,30 @@ internal static class TaggedCodec {
         item.TaggedContributorTags[contributor] = tag;
     }
 
-    private static void AppendNbibContributor(BibliographyItem item, string tag, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset, CancellationToken cancellationToken) {
+    private static void AppendNbibContributor(BibliographyItem item, string tag, string continuation, BibliographyLimitGuard limits, int offset, CancellationToken cancellationToken) {
         BibliographyContributor? contributor = item.ContributorList.LastOrDefault(candidate => item.TaggedContributorTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
         if (contributor == null) return;
         string original = string.Equals(tag, "AU", StringComparison.OrdinalIgnoreCase) ? CompactName(contributor.Name, cancellationToken) : string.Equals(tag, "CN", StringComparison.OrdinalIgnoreCase) ? contributor.Name.Literal ?? string.Empty : CodecMappings.FormatName(contributor.Name);
-        BibliographyName parsed = string.Equals(tag, "AU", StringComparison.OrdinalIgnoreCase) ? ParseCompactNbibName(AppendChecked(original, continuation, items, limits, offset), cancellationToken) : string.Equals(tag, "CN", StringComparison.OrdinalIgnoreCase) ? new BibliographyName { Literal = AppendChecked(original, continuation, items, limits, offset) } : CodecMappings.ParseCommaName(AppendChecked(original, continuation, items, limits, offset));
+        BibliographyName parsed = string.Equals(tag, "AU", StringComparison.OrdinalIgnoreCase) ? ParseCompactNbibName(AppendChecked(original, continuation, limits, offset), cancellationToken) : string.Equals(tag, "CN", StringComparison.OrdinalIgnoreCase) ? new BibliographyName { Literal = AppendChecked(original, continuation, limits, offset) } : CodecMappings.ParseCommaName(AppendChecked(original, continuation, limits, offset));
         contributor.Name.Given = parsed.Given; contributor.Name.Family = parsed.Family; contributor.Name.Literal = parsed.Literal; contributor.Name.Suffix = parsed.Suffix;
         contributor.Name.DroppingParticle = parsed.DroppingParticle; contributor.Name.NonDroppingParticle = parsed.NonDroppingParticle;
     }
 
-    private static void AppendDate(BibliographyItem item, BibliographyDateRole role, string tag, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
+    private static void AppendDate(BibliographyItem item, BibliographyDateRole role, string tag, string continuation, BibliographyLimitGuard limits, int offset) {
         BibliographyDate? date = item.DateList.LastOrDefault(candidate => candidate.Role == role && item.TaggedDateTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
         if (date == null) return;
-        string combined = AppendChecked(CodecMappings.FormatDate(date), continuation, items, limits, offset);
+        string combined = AppendChecked(CodecMappings.FormatDate(date), continuation, limits, offset);
         BibliographyDate parsed = CodecMappings.ParseDate(role, combined);
         date.Year = parsed.Year; date.Month = parsed.Month; date.Day = parsed.Day; date.EndYear = parsed.EndYear; date.EndMonth = parsed.EndMonth; date.EndDay = parsed.EndDay; date.Literal = parsed.Literal;
     }
 
-    private static void AppendIdentifier(BibliographyIdentifier? identifier, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
-        if (identifier != null) identifier.Value = AppendChecked(identifier.Value, continuation, items, limits, offset);
+    private static void AppendIdentifier(BibliographyIdentifier? identifier, string continuation, BibliographyLimitGuard limits, int offset) {
+        if (identifier != null) identifier.Value = AppendChecked(identifier.Value, continuation, limits, offset);
     }
 
-    private static void AppendTaggedIdentifier(BibliographyItem item, string tag, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
+    private static void AppendTaggedIdentifier(BibliographyItem item, string tag, string continuation, BibliographyLimitGuard limits, int offset) {
         BibliographyIdentifier? identifier = item.IdentifierList.LastOrDefault(candidate => item.TaggedIdentifierTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
-        if (identifier != null) identifier.Value = AppendChecked(identifier.Value, continuation, items, limits, offset);
+        if (identifier != null) identifier.Value = AppendChecked(identifier.Value, continuation, limits, offset);
     }
 
     internal static void NormalizeNbibAuthors(IEnumerable<BibliographyItem> items, CancellationToken cancellationToken) {

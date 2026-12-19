@@ -25,7 +25,7 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
         try {
             document.Save(output, new() { MaxTextRuns = 1 });
             throw new InvalidOperationException("Rich-list run budget was not enforced.");
-        } catch (InvalidDataException) { }
+        } catch (OfficeLimitExceededException) { }
         Require(output.ToArray().SequenceEqual(new byte[] { 9 }), "Run-budget rejection changed the caller stream.");
         Console.WriteLine("PASS | native Pages rich decimal-list creation | deterministic native bytes, Apple edit/save/reopen, independent marker/body styles, strict saved DOCX and atomic bounds");
     }

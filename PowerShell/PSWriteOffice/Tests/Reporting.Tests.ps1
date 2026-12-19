@@ -16,7 +16,7 @@ Describe 'Report readiness' {
         Export-OfficeReport $source -OutputPath $target -DataPath $rows -WhatIf
         Test-Path -LiteralPath $target | Should -BeFalse
         { Export-OfficeReport $source -OutputPath (Join-Path $TestDrive 'new.txt') -DataPath $rows -ErrorAction Stop } | Should -Throw
-        $result = Export-OfficeReport $source -OutputPath $target -DataPath $rows -ErrorAction Stop
+        Export-OfficeReport $source -OutputPath $target -DataPath $rows -ReportVariable result -ErrorAction Stop | Should -BeNullOrEmpty
         $result.OutputPath | Should -Be $target
         $hash = (Get-FileHash -LiteralPath $target).Hash
         { Export-OfficeReport $source -OutputPath $target -DataPath $rows -NoClobber -ErrorAction Stop } | Should -Throw
@@ -27,15 +27,15 @@ Describe 'Report readiness' {
         $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc'
         $sales = [pscustomobject]@{ region = 'North'; Amount = 10.5; Note = 'ignored' }, @{ Region = 'South'; Amount = 7 }
         $csv = Join-Path $TestDrive 'sales.csv'
-        $null = Export-OfficeReport -Path $source -OutputPath $csv -Data $sales -ErrorAction Stop
+        Export-OfficeReport -Path $source -OutputPath $csv -Data $sales -ErrorAction Stop
         (Import-Csv -LiteralPath $csv).Region | Should -Be 'North', 'South'
-        $null = Export-OfficeReport -Path $source -OutputPath $csv -Data @{ Sales = $sales[0] } -ErrorAction Stop
+        Export-OfficeReport -Path $source -OutputPath $csv -Data @{ Sales = $sales[0] } -ErrorAction Stop
         @(Import-Csv -LiteralPath $csv).Count | Should -Be 1
 
         $folder = Join-Path $TestDrive 'Pdf'
         $first = Copy-Item -LiteralPath $source -Destination (Join-Path $TestDrive 'first.rdlc') -PassThru
         $second = Copy-Item -LiteralPath $source -Destination (Join-Path $TestDrive 'second.rdlc') -PassThru
-        $saved = @($first, $second | Export-OfficeReport -OutputDirectory $folder -Data $sales -ErrorAction Stop)
+        $saved = @($first, $second | Export-OfficeReport -PassThru -OutputDirectory $folder -Data $sales -ErrorAction Stop)
         $saved.Count | Should -Be 2
         (Get-ChildItem -LiteralPath $folder).Name | Should -Be 'first.pdf', 'second.pdf'
     }

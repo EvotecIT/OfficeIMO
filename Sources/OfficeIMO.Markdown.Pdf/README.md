@@ -112,6 +112,7 @@ OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).SaveAsPdf("incident-review.p
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Pdf;
 
@@ -174,6 +175,7 @@ document.SaveAsPdf(stream);
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Pdf;
 

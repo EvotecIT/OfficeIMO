@@ -639,7 +639,7 @@ public sealed class CsvDataReaderApiTests {
         try {
             File.WriteAllText(path, "Id,Name\n1,Ada\n");
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 CsvDocument.OpenReader(path,
             options: new CsvLoadOptions {
                         Mode = CsvLoadMode.Stream,
@@ -657,7 +657,7 @@ public sealed class CsvDataReaderApiTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Name\n1,Ada\n"));
         stream.Position = 3;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             CsvDocument.OpenReader(stream,
             options: new CsvLoadOptions {
                     Mode = CsvLoadMode.Stream,

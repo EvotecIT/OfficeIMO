@@ -183,8 +183,8 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            Assert.Throws<InvalidOperationException>(() => Copy(3, 10_000));
-            Assert.Throws<InvalidOperationException>(() => Copy(10, 40));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Copy(3, 10_000));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Copy(10, 40));
             Assert.Equal(new[] { "Existing" }, targetDocument.Sheets.Select(sheet => sheet.Name));
 
             Copy(4, 10_000);

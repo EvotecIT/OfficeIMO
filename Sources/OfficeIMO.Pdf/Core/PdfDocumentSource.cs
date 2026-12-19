@@ -381,6 +381,24 @@ internal sealed class PdfDocumentSource : IDisposable {
     }
 
     /// <summary>
+    /// Throws when the opened input cannot be read: its password or certificate is missing or wrong, it exceeds a read
+    /// limit, or it holds no readable PDF. <see cref="PdfDocument.Preflight(byte[], PdfLoadOptions?)"/> examines such input.
+    /// </summary>
+    internal void ThrowIfUnreadable() {
+        _readFailure?.Throw();
+        PdfReadDocument document = Read();
+        if (document.Pages.Count > 0) return;
+        if (document.CatalogDictionary is null)
+            throw PdfInvalidFile.Create("no-document-catalog", "The PDF contains neither a document catalog nor any page and cannot be opened.");
+        // An intact PDF may hold no pages. One whose page tree is broken or cut off has lost them.
+        if (document.RepairReport.HasLostPages)
+            throw PdfInvalidFile.Create("no-readable-page", "The PDF is damaged or incomplete and no page could be recovered from it.");
+    }
+
+    /// <summary>What the lenient reader repaired.</summary>
+    internal IReadOnlyList<PdfRepairDiagnostic> ReadRepairs() => Read().RepairReport.Diagnostics;
+
+    /// <summary>
     /// Captures the opened artifact while priming and reusing the source's canonical parse.
     /// Invalid input still produces size and on-demand hash evidence and caches the parse failure.
     /// </summary>

@@ -543,7 +543,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         private void Add(OfficePoint point) {
             _cancellationToken.ThrowIfCancellationRequested();
             EnsureFinitePoint(point);
-            if (PointCount >= _maximumPointCount) throw new InvalidOperationException("Font outline expansion exceeded the configured point budget.");
+            if (PointCount >= _maximumPointCount) throw OfficeFontOutlineLimit.Exceeded(_maximumPointCount);
             EnsureCurrent();
             _current!.Add(point);
             _currentPoint = point;

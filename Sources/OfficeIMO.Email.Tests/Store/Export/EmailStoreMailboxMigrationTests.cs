@@ -528,7 +528,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         private static void WriteArchive(string path, bool partialMessage, IReadOnlyList<string> additionalFolders,
             bool unresolvedAddresses, bool withTask, Action<EmailDocument>? configureFirst) {
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
-            string folder = writer.AddFolder(MailboxName);
+            EmailStoreFolderId folder = writer.AddFolder(MailboxName);
             writer.AddFolder(EmptyFolderName, folder);
             foreach (string name in additionalFolders) writer.AddFolder(name);
 

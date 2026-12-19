@@ -93,8 +93,12 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                 int positionsEnd = (count + 1) * 4;
                 int indexEnd = positionsEnd + count * stride;
-                if (indexEnd > PageSize - 1 || count > maximumWork / PageSize) {
-                    throw new InvalidDataException("A Word 6/95 formatting page exceeds its layout or work budget.");
+                if (indexEnd > PageSize - 1) {
+                    throw new InvalidDataException("A Word 6/95 formatting page exceeds its layout.");
+                }
+                if (count > maximumWork / PageSize) {
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(LegacyDocImportOptions.MaxParagraphPropertyWorkBytes), null,
+                        message: "Word 6/95 formatting exceeds the configured property work limit.");
                 }
 
                 maximumWork -= count * PageSize;

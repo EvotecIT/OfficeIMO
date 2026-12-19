@@ -120,7 +120,7 @@ internal static partial class OfficeProvenanceTiff {
             } else {
                 decodedBytes += length;
                 if (decodedBytes > options.MaxExpandedContainerBytes) {
-                    throw OfficeProvenanceLimitException.Create("TIFF generator fields exceed the configured expanded-byte limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, "TIFF generator fields exceed the configured expanded-byte limit.");
                 }
             }
             text = comment

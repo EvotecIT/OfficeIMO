@@ -7,7 +7,8 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         token.ThrowIfCancellationRequested();
         var document = PdfDocument.Load(input, request.PdfLoadOptions);
-        int[] pages = request.PageSelector!.Resolve(document.Inspect(request.PdfLoadOptions, token).PageCount, request.MaxExtractedPages).ToArray();
+        int[] pages = request.PageSelector!.Resolve(document.Inspect(request.PdfLoadOptions, token).PageCount, request.MaxExtractedPages,
+            "workflow", nameof(request.MaxExtractedPages)).ToArray();
         var extracted = document.Pages.Extract(pages, request.Limits.MaxOutputBytes);
         token.ThrowIfCancellationRequested();
         using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaxOutputBytes);

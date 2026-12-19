@@ -137,7 +137,7 @@ namespace OfficeIMO.Excel {
                             transform.New(A, "ext").Attr("cx", cx).Attr("cy", cy)),
                         geometry.With(geometry.New(A, "avLst"))));
                 SetDrawingFill(properties, drawingPart, options.Fill);
-                ExcelDrawingShapeWriter.SetOutlineColor(properties, options.StrokeColor);
+                ExcelDrawingShapeWriter.SetOutlineColor(properties, options.StrokeColor, DrawingTheme);
                 if (options.StrokeColor.HasValue) {
                     ExcelDrawingShapeWriter.SetOutlineWidth(properties, outlineWidth);
                     if (options.StrokeDashStyle != OfficeStrokeDashStyle.Solid) {
@@ -145,7 +145,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 if (runs.Count > 0 || options.TextBox) {
-                    ExcelDrawingShapeWriter.SetText(shape, runs, options.TextAlignment);
+                    ExcelDrawingShapeWriter.SetText(shape, runs, options.TextAlignment, DrawingTheme);
                     ExcelDrawingShapeWriter.SetVerticalAlignment(shape, options.TextVerticalAlignment);
                     if (options.TextDirection.HasValue) ExcelDrawingShapeWriter.SetTextDirection(shape, options.TextDirection);
                 }

@@ -78,7 +78,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.Equal(bytes, OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options).ToBytes());
         options.Limits.MaxExpandedContainerBytes--;
         var limit = Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options));
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), limit.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), limit.LimitName);
         var request = new OfficeProvenanceWorkflowRequest {
             Operation = OfficeProvenanceWorkflowOperation.Remove, InputPath = path,
             OutputPath = Path.Combine(scope.Path, "copy.pdf")
@@ -143,12 +143,12 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.True(ownerBytes > 0);
         Assert.True(reopenBytes > 0);
         var ownerLimits = new OfficeProvenanceRemovalOptions { Limits = { MaxExpandedContainerBytes = ownerBytes - 1 } };
-        Assert.Throws<InvalidDataException>(() => WordDocument.RemoveProvenance(bytes, "budget.docx", ownerLimits));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => WordDocument.RemoveProvenance(bytes, "budget.docx", ownerLimits));
         Assert.Equal(ownerBytes - 1, ownerLimits.Limits.MaxExpandedContainerBytes);
         ownerLimits.Limits.MaxExpandedContainerBytes++;
         Assert.Equal(ownerResult.ToBytes(), WordDocument.RemoveProvenance(bytes, "budget.docx", ownerLimits).ToBytes());
         var limits = new OfficeProvenanceRemovalOptions { Limits = { MaxExpandedContainerBytes = ownerBytes + reopenBytes - 1 } };
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, "budget.docx", limits));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, "budget.docx", limits));
         Assert.Equal(ownerBytes + reopenBytes - 1, limits.Limits.MaxExpandedContainerBytes);
         limits.Limits.MaxExpandedContainerBytes++;
         var result = OfficeProvenanceBufferWorkflow.Remove(bytes, "budget.docx", limits);

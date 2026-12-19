@@ -6,19 +6,15 @@
     "OfficeIMO.Confluence",
     "OfficeIMO.DocBook",
     "OfficeIMO.Opml",
-    "OfficeIMO.Markup.Word",
-    "OfficeIMO.Markup.Excel",
     "OfficeIMO.Mhtml.Pdf",
     "OfficeIMO.Rtf.Pdf",
     "PSWriteOffice"
   ],
-  "description": "ADF and Confluence content convert with `ToMarkdown`, `ToHtml`, `ToAdf` and `ToConfluence` on the documents instead of static converter classes, and DocBook and OPML convert to and from `OfficeDocumentModel` with `ToOfficeDocumentModel`, `ToDocBook` and `ToOpml`. Each returns the converted value and delivers its report through `OnReport`. Markup saves to Word and Excel read the save options from the export options' `Save`, and MHTML and RTF image exports take one `MhtmlImageExportOptions` or `RtfImageExportOptions`.",
+  "description": "ADF and Confluence content convert with `ToMarkdown`, `ToHtml`, `ToAdf` and `ToConfluence` on the documents instead of static converter classes, and DocBook and OPML convert to and from `OfficeDocumentModel` with `ToOfficeDocumentModel`, `ToDocBook` and `ToOpml`. Each returns the converted value and delivers its report through `OnReport`. MHTML and RTF image exports take one `MhtmlImageExportOptions` or `RtfImageExportOptions`.",
   "breaking": [
     "markdown/adf-conversion-options-base",
     "other-formats/confluence-content-conversions",
     "other-formats/docbook-opml-model-conversions",
-    "word/markup-word-save-options",
-    "excel/markup-excel-save-options",
     "html/mhtml-image-options",
     "rtf-asciidoc-latex/rtf-image-options"
   ]

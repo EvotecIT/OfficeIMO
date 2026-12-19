@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
                         transform.New(A, "ext").Attr("cx", route.Width).Attr("cy", route.Height)),
                     geometry.With(geometry.New(A, "avLst"))),
                 NewConnectorStyle(connector));
-            if (options.StrokeColor.HasValue) ExcelDrawingShapeWriter.SetOutlineColor(properties, options.StrokeColor);
+            if (options.StrokeColor.HasValue) ExcelDrawingShapeWriter.SetOutlineColor(properties, options.StrokeColor, DrawingTheme);
             ExcelDrawingShapeWriter.SetOutlineWidth(properties, lineWidth);
             if (options.StrokeDashStyle != OfficeStrokeDashStyle.Solid) ExcelDrawingShapeWriter.SetOutlineDash(properties, options.StrokeDashStyle);
             if (options.StartArrow != OfficeLineMarkerKind.None || options.EndArrow != OfficeLineMarkerKind.None) {
