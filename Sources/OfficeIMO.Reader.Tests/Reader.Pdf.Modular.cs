@@ -1075,7 +1075,7 @@ public sealed class ReaderPdfModularTests {
                 readerOptions: new ReaderOptions { MaxInputBytes = pdf.Length })
             .ToList());
         Assert.Equal(prefix.Length, stream.Position);
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
         Assert.Equal(pdf.Length, error.Limit);
         Assert.Equal(prefix.Length + pdf.Length, error.Actual);
     }
@@ -2186,7 +2186,7 @@ public sealed class ReaderPdfModularTests {
             sourceName: "nonseekable.pdf",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 }).ToList());
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(ex.InnerException).LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), Assert.IsType<OfficeLimitExceededException>(ex.InnerException).LimitName);
         Assert.Equal(16, ex.Limit);
         Assert.True(ex.Actual > ex.Limit);
     }

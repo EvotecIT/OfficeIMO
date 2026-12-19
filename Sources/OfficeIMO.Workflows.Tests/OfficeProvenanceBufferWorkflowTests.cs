@@ -78,7 +78,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.Equal(bytes, OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options).ToBytes());
         options.Limits.MaxExpandedContainerBytes--;
         var limit = Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options));
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), limit.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), limit.LimitName);
         var request = new OfficeProvenanceWorkflowRequest {
             Operation = OfficeProvenanceWorkflowOperation.Remove, InputPath = path,
             OutputPath = Path.Combine(scope.Path, "copy.pdf")

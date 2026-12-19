@@ -1294,6 +1294,63 @@ OfficeIMO.Pdf.PdfProductionSplitOptions.MaxPagesPerPart.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException.Actual.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException.Kind.get -> OfficeIMO.Pdf.PdfReadLimitKind
 *REMOVED*OfficeIMO.Pdf.PdfReadLimitException.Limit.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ActualTextCharacters = 26 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.AnnotationsPerPage = 14 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.AttachmentBytes = 31 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.Attachments = 30 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ClippedTextFontCopyWork = 46 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ClippingIntersectionWork = 40 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ContentNestingDepth = 17 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ContentOperands = 16 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ContentOperations = 15 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.DecodedStreamBytes = 3 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.DecodedTextCharacters = 29 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.FontInspectionDiagnostics = 50 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.FormAppearanceStates = 24 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.FormFieldDepth = 13 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.FormFields = 12 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.FunctionShadingEvaluationWork = 54 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.FunctionShadingPixels = 53 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.GraphicsStateDepth = 55 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.IndirectObjects = 1 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.InputBytes = 0 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.InteractionRegions = 20 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.JavaScriptBytes = 33 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.JavaScripts = 32 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.NameTreeDepth = 28 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.NameTreeNodes = 27 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ObjectCharacters = 4 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ObjectNestingDepth = 6 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ObjectParsingTime = 7 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.ObjectTokens = 5 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.OcrArtifacts = 22 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PageContentBytes = 25 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PageTreeDepth = 10 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PageTreeNodes = 9 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.Pages = 11 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PositionedTextCharacters = 43 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PositionedTextProjectionCharacters = 45 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PositionedTextWorkCharacters = 44 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PrintProductionContexts = 47 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.PrintProductionOperations = 48 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.RawStreamBytes = 2 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.RenderBytes = 23 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.RenderDiagnostics = 49 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.RenderPages = 18 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.RenderPixels = 19 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.RetainedContentBytes = 36 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.Revisions = 8 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.TextClippingIntersectionWork = 39 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.TextClippingPaths = 38 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.TextSearchFlowComparisons = 51 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.TextSearchMatches = 37 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.TextSearchTableDetectionWork = 52 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.TotalDecodedStreamBytes = 41 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.Type3GlyphInvocations = 34 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.UnderstandingArtifacts = 21 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.UnderstandingWork = 42 -> OfficeIMO.Pdf.PdfReadLimitKind
+*REMOVED*OfficeIMO.Pdf.PdfReadLimitKind.WidgetActions = 35 -> OfficeIMO.Pdf.PdfReadLimitKind
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxActualTextCharacters.init -> void
 OfficeIMO.Pdf.PdfReadLimits.MaxActualTextCharacters.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxAnnotationsPerPage.init -> void

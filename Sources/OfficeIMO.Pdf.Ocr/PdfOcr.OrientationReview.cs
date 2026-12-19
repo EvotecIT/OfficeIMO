@@ -55,8 +55,8 @@ internal static partial class PdfOcr {
             var projected = ProjectResult(result, request, execution.Id, options, token);
             var diagnostics = render.Diagnostics.Concat(projected.Diagnostics).ToArray();
             if (diagnostics.Length > options.MaxDiagnosticsPerPage)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, diagnostics.Length);
-            EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage);
+                throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, diagnostics.Length);
+            EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
             var evidence = result.Orientation;
             bool valid = evidence != null && evidence.ClockwiseRotationDegrees is 0 or 90 or 180 or 270 &&
                 IsFinite(evidence.Confidence) && evidence.Confidence >= 0 && evidence.Confidence <= 1;

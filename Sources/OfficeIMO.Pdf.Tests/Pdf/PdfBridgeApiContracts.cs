@@ -37,7 +37,7 @@ public sealed class PdfBridgeApiContracts {
         using var stream = new MemoryStream(pdf, writable: false);
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReaderAdapter.ReadDocument(stream, pdfOptions: new ReaderPdfOptions { LoadOptions = readOptions }));
-        Assert.Equal(nameof(PdfReadLimitKind.Pages), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPages), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
         Assert.Equal(1, error.Limit); Assert.Equal(2, error.Actual);
     }
 

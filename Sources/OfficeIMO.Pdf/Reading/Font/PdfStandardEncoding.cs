@@ -13,7 +13,7 @@ internal static class PdfStandardEncoding {
         for (int i = 0; i < bytes.Length; i++) {
             decodedLength += Map[bytes[i]].Length;
             if (decodedLength > maxOutputCharacters) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, decodedLength);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), maxOutputCharacters, decodedLength);
             }
         }
 

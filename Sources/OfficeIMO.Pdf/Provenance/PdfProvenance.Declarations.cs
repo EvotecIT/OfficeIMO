@@ -128,7 +128,7 @@ public static partial class PdfProvenance {
         if (PdfObjectLookup.Resolve(document.Objects, metadata) is not PdfStream stream) return;
         byte[] packet;
         try {
-            packet = document.DecodedStreamBudget.DecodeRequired(stream, document.Objects, PdfReadDocument.MaxXmpMetadataBytes, options.CancellationToken);
+            packet = document.DecodedStreamBudget.DecodeRequired(stream, document.Objects, PdfReadDocument.MaxXmpMetadataBytes, nameof(PdfReadDocument.MaxXmpMetadataBytes), options.CancellationToken);
         } catch (InvalidDataException) {
             return;
         }

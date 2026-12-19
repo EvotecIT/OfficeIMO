@@ -293,7 +293,7 @@ using PdfDocument pdf = document.ToPdf(options);
 
 ## One exception for resource limits
 
-The exceptions in the table are replaced by `OfficeIMO.OfficeLimitExceededException`, which every format also throws when a save or conversion reaches `MaxOutputBytes`. A conversion that has already produced a report throws `OfficeConversionException` with that report, and the limit exception is its `InnerException`. Some input limits without their own exception type still throw `InvalidDataException`, such as those for reading provenance data, and the OCR engine packages throw `IOException` when an engine returns too much output. `OfficeIMO.Html.Core` has no dependencies and keeps its own type: its HTML and CSS parsers throw `OfficeIMO.Html.HtmlLimitExceededException`, with the same `Owner`, `LimitName`, `Limit` and `Actual`. OfficeIMO.Html and the packages built on it convert that to the shared type. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.
+The exceptions in the table are replaced by `OfficeIMO.OfficeLimitExceededException`, which every format also throws when a save or conversion reaches `MaxOutputBytes`. A conversion that has already produced a report throws `OfficeConversionException` with that report, and the limit exception is its `InnerException`. `OfficeIMO.Html.Core` has no dependencies and keeps its own type: its HTML and CSS parsers throw `OfficeIMO.Html.HtmlLimitExceededException`, with the same `Owner`, `LimitName`, `Limit` and `Actual`. OfficeIMO.Html and the packages built on it convert that to the shared type. `Owner` names the component and `LimitName` the limit, usually the option that sets it. `Limit` and `Actual` hold the configured and reached values, and are null when the component does not report them; `Code`, `Detail` and `Position` are set where the old type had them. `OfficeLimitOwners` lists the owners.
 Both types derive from `IOException`. The image, scan, HTML, CSS and RTF limits derived from `InvalidOperationException`, and the TOML and YAML limits from `TomlException` and `YamlException`, so check `catch` blocks for those types. A save or conversion that reaches `MaxOutputBytes` threw `IOException`, `InvalidDataException`, `InvalidOperationException` or, for CHM, `ChmReadException`, depending on the format. Now `LimitName` is `MaxOutputBytes` and `Owner` is `OfficeLimitOwners.Output`, or `Email` for vCard and iCalendar. `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` in `ExcelSaveOptions` throw it too, with the owner `Excel`. Saving an oversized Access database throws it as well, where a new or converted one threw `AccessOperationNotSupportedException`. `AccessDocument.AssessSave` reports the blocking finding `access.save.output-limit` for every database over the limit; for an unchanged or edited one it used to throw. The table gives the owner that replaces each type. Diagnostic codes are unchanged.
 
 | Before | After | Notes |
@@ -315,7 +315,7 @@ Both types derive from `IOException`. The image, scan, HTML, CSS and RTF limits 
 | `HtmlRenderArchiveLimitException` | `OfficeLimitExceededException` | Owner `HtmlRenderArchive`. |
 | `HtmlRtfConversionLimitException` | `OfficeLimitExceededException` | Owner `HtmlRtf`; `LimitSource` is `LimitName`. |
 | `HtmlConversionLimitException` | `OfficeLimitExceededException` | Owner `HtmlWord`; `LimitSource` is `LimitName`. |
-| `PdfReadLimitException` | `OfficeLimitExceededException` | Owner `Pdf`; `LimitName` is the name of the `PdfReadLimitKind` value. |
+| `PdfReadLimitException` | `OfficeLimitExceededException` | Owner `Pdf`; `Kind` is `LimitName`, which is now the name of the option to raise. See `PdfReadLimitKind` in the OfficeIMO.Pdf guide. |
 | `ReaderResourceLimitException` | `OfficeLimitExceededException` | Owner `Reader`; `Maximum` is `Limit`. |
 | `ReaderAdmissionLimitException` | `OfficeLimitExceededException` | Owner `ReaderAdmission`; `Maximum` is `Limit`, and a measured ratio is rounded up. |
 | `RtfReadLimitException` | `OfficeLimitExceededException` | Owner `RtfRead`; `LimitSource` is `LimitName`, and `Position` is an `OfficeTextPosition` whose `Offset` is the old value. |
@@ -795,3 +795,34 @@ using var writer = CsvDocument.CreateWriter(output);
 ## Disposed Word and Excel documents say so
 
 Reading `WordDocument.Paragraphs` or `Sections`, or `ExcelDocument.Sheets`, after `Dispose` throws `ObjectDisposedException`, as PowerPoint does. Word returned an empty list and Excel reported that the sheet was not found.
+
+## Package size limits are limit exceptions
+
+A package over a size, count or expansion limit of `OfficePackageSecurityOptions` throws `OfficeLimitExceededException`. `LimitName` is the option: `MaxPackageBytes`, `MaxPartCount`, `MaxRelationships`, `MaxPartUncompressedBytes`, `MaxTotalUncompressedBytes` or `MaxCompressionRatio`. `Limit` and `Actual` hold the values, with a ratio rounded up, `Detail` holds the part and `Code` is the rule, such as `Security.PartSize`. `OfficePackageSecurityException` remains for content the options refuse, such as macros or external relationships, and for unsafe part names, so it no longer has `ObservedValue` and `Limit`. The findings of `OfficePackageSecurityInspector.Inspect` are unchanged.
+
+```csharp
+// Before
+catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.PackageSize) {
+    Report(exception.ObservedValue, exception.Limit);
+}
+
+// After
+catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(OfficePackageSecurityOptions.MaxPackageBytes)) {
+    Report(exception.Actual, exception.Limit);
+}
+```
+
+## Every limit you can set throws the limit exception
+
+`OfficeLimitExceededException` is thrown for every limit that an option or a method parameter sets, when loading, editing, converting, exporting and writing. Many of these threw `InvalidDataException`, `InvalidOperationException`, `ArgumentException` or `NotSupportedException` before. Report runs threw `ReportException` and OneNote writing threw `OneNoteFormatException`; the `Code` is the same and the report location is in `Detail`. `LimitName` is the name of the option or parameter to raise and `Owner` is the component. The exception derives from `IOException`, so a `catch` for one of the earlier types no longer handles these limits. Limits that cannot be changed and limits of a file format keep their exception, usually `InvalidDataException`.
+
+```csharp
+// Before
+try { document = EpubDocument.Load(path, options); }
+catch (InvalidDataException exception) { Report(exception.Message); }
+
+// After
+try { document = EpubDocument.Load(path, options); }
+catch (OfficeLimitExceededException exception) { Report($"{exception.LimitName}: {exception.Limit}"); }
+catch (InvalidDataException exception) { Report(exception.Message); }
+```

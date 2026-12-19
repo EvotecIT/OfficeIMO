@@ -87,7 +87,7 @@ public class PdfJavaScriptEditorTests {
         };
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).Reader.JavaScripts());
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScriptBytes), exception.LimitName);
         Assert.Equal(8, exception.Limit);
     }
 
@@ -172,18 +172,18 @@ public class PdfJavaScriptEditorTests {
         };
         OfficeLimitExceededException countException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(BuildTwoScriptPdf(), countOptions));
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScripts), countException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScripts), countException.LimitName);
 
         var totalOptions = new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTotalJavaScriptBytes = 1 }
         };
         OfficeLimitExceededException totalException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(BuildTwoScriptPdf(), totalOptions));
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScriptBytes), totalException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalJavaScriptBytes), totalException.LimitName);
 
         OfficeLimitExceededException invalidTextException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(BuildTwoInvalidTextStreamPdf(), totalOptions));
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScriptBytes), invalidTextException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalJavaScriptBytes), invalidTextException.LimitName);
     }
 
     [Fact]

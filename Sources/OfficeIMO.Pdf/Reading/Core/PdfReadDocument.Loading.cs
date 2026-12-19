@@ -178,6 +178,7 @@ internal sealed partial class PdfReadDocument {
             static _ => true,
             _options.Limits.MaxTotalAttachmentBytes,
             _options.Limits.MaxDecodedStreamBytes,
+            maxDecodedBytesName: nameof(_options.Limits.MaxTotalAttachmentBytes),
             cancellationToken: cancellationToken);
     }
 

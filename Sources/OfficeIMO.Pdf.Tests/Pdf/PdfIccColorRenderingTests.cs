@@ -1371,7 +1371,7 @@ public class PdfIccColorRenderingTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.ExtractImages());
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(50, exception.Limit);
         Assert.Equal(60, exception.Actual);
     }
@@ -2447,7 +2447,7 @@ public class PdfIccColorRenderingTests {
                 new Dictionary<int, PdfIndirectObject>(),
                 maxDecodedStreamBytes: 100));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(100, exception.Limit);
     }
 
@@ -2655,7 +2655,7 @@ public class PdfIccColorRenderingTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfImageExtractor.ExtractImages(document));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(profile.Length - 1, exception.Limit);
     }
 
@@ -2939,7 +2939,7 @@ public class PdfIccColorRenderingTests {
                 objects,
                 maxDecodedStreamBytes: 7));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 
@@ -3014,7 +3014,7 @@ public class PdfIccColorRenderingTests {
                 maxDecodedStreamBytes: 7,
                 out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 
@@ -3057,7 +3057,7 @@ public class PdfIccColorRenderingTests {
                 maxDecodedStreamBytes: 7,
                 out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(7, exception.Limit);
     }
 

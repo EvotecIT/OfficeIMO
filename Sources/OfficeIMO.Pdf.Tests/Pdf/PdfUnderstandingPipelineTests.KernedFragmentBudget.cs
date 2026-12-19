@@ -18,7 +18,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAdvancedUnderstandingStages.WordGrouping.GroupWords(context, runs));
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), error.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), error.LimitName);
         Assert.Equal(10_000, error.Limit);
 
         var permissive = new PdfUnderstandingPageContext(page, 1, new PdfTextLayoutOptions(),

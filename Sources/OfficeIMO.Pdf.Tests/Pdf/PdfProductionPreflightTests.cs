@@ -21,7 +21,7 @@ public sealed class PdfProductionPreflightTests {
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).Proof.PreflightProduction());
-        Assert.Equal(nameof(PdfReadLimitKind.PrintProductionOperations), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPrintProductionOperations), error.LimitName);
     }
 
     [Fact]

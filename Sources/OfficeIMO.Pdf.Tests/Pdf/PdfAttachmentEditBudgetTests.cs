@@ -12,7 +12,7 @@ public sealed class PdfAttachmentEditBudgetTests {
         PdfAttachmentEditResult result = document.Attachments.Edit(session => {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 session.Add(new PdfEmbeddedFile("too-large.bin", new byte[5])));
-            Assert.Equal(nameof(PdfReadLimitKind.AttachmentBytes), error.LimitName);
+            Assert.Equal(nameof(PdfReadLimits.MaxTotalAttachmentBytes), error.LimitName);
             Assert.Equal(4, error.Limit);
             Assert.Equal(5, error.Actual);
             Assert.Empty(session.Attachments);

@@ -63,7 +63,7 @@ internal static partial class PdfReaderAdapter {
         // Each extraction has its own native budget, so the PDF's aggregate attachment limit is carried across them here.
         long remainingAttachmentBytes = attachmentBudget.Remaining(attachment);
         if (remainingAttachmentBytes <= 0) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.AttachmentBytes, attachmentBudget.Maximum, attachmentBudget.Maximum + 1L);
+            throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxTotalAttachmentBytes), attachmentBudget.Maximum, attachmentBudget.Maximum + 1L);
         }
         // On a tie the native decoded-stream limit wins, so an over-limit stream stays a terminal native quota.
         bool streamLimited = attachmentBudget.MaxDecodedStreamBytes <= Math.Min(maximum, remainingAttachmentBytes);
@@ -73,12 +73,14 @@ internal static partial class PdfReaderAdapter {
         byte[] payload;
         try {
             payload = pdf.Attachments.Extract(attachment, Math.Max(1L, maximum), cancellationToken).PayloadWithoutCopy;
-        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Pdf && error.LimitName == nameof(PdfReadLimitKind.AttachmentBytes) && error.Limit == maximum) {
+        } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Pdf &&
+            error.LimitName is PdfAttachmentExtractor.MaxDecodedBytesParameter or nameof(PdfReadLimits.MaxTotalAttachmentBytes) &&
+            error.Limit == maximum) {
             if (streamLimited) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, attachmentBudget.MaxDecodedStreamBytes, error.Actual);
+                throw PdfReadLimit.Exceeded(nameof(attachmentBudget.MaxDecodedStreamBytes), attachmentBudget.MaxDecodedStreamBytes, error.Actual);
             }
             if (aggregateLimited) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.AttachmentBytes, attachmentBudget.Maximum,
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxTotalAttachmentBytes), attachmentBudget.Maximum,
                     attachmentBudget.Maximum - remainingAttachmentBytes + error.Actual);
             }
             if (remainingNestedBytes == maximum) {

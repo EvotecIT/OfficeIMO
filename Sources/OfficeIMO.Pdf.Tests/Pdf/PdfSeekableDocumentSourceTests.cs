@@ -81,7 +81,7 @@ public sealed class PdfSeekableDocumentSourceTests {
         OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(input, new PdfLoadOptions { Limits = options.Limits, InputMode = PdfInputMode.Seekable, InputLength = pdf.Length }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.Revisions), actual.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxRevisions), actual.LimitName);
         Assert.Equal(expected.Limit, actual.Limit);
         Assert.Equal(expected.Actual, actual.Actual);
         Assert.Equal(43, input.Position);
@@ -100,7 +100,7 @@ public sealed class PdfSeekableDocumentSourceTests {
 
             OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(path, options));
 
-            Assert.Equal(nameof(PdfReadLimitKind.Revisions), actual.LimitName);
+            Assert.Equal(nameof(PdfReadLimits.MaxRevisions), actual.LimitName);
             Assert.Equal(1, actual.Limit);
         } finally {
             File.Delete(path);

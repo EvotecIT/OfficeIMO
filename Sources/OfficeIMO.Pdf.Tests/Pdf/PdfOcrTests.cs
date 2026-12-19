@@ -265,7 +265,7 @@ public class PdfOcrTests {
                 }
             }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.Pages), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPages), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(0, provider.CallCount);
     }
@@ -303,7 +303,7 @@ public class PdfOcrTests {
                 MaxOcrWordsPerPage = 1
             }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxOcrWordsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -322,7 +322,7 @@ public class PdfOcrTests {
                 MaxProviderMetadataCharactersPerPage = 16
             }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxProviderMetadataCharactersPerPage), exception.LimitName);
         Assert.Equal(16, exception.Limit);
     }
 
@@ -341,7 +341,7 @@ public class PdfOcrTests {
                 MaxNativeTextOverlapComparisonsPerPage = 1
             }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -519,11 +519,6 @@ public class PdfOcrTests {
         Assert.Equal(map.Height, provider.LastRequest.Region.Height, 3);
         Assert.Empty(page.Words);
         Assert.Equal(1, page.RejectedNativeOverlapCount);
-    }
-
-    [Fact]
-    public void PdfReadLimitKind_PreservesExistingInteractionRegionsValue() {
-        Assert.Equal(20, (int)PdfReadLimitKind.InteractionRegions);
     }
 
     [Theory]
@@ -1360,7 +1355,7 @@ public class PdfOcrTests {
                 provider,
                 new PdfOcrMergeOptions { MaxOcrHierarchyCharactersPerPage = 2 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxOcrHierarchyCharactersPerPage), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }

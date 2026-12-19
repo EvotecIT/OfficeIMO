@@ -95,7 +95,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
 
-        Assert.Equal("Pdf.AttachmentBytes", error.LimitName);
+        Assert.Equal("Pdf.MaxTotalAttachmentBytes", error.LimitName);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             reader.ReadDocument(outer, "outer.pdf", new ReaderOptions { MaxInputBytes = limit }));
 
-        Assert.Equal("Pdf.DecodedStreamBytes", error.LimitName);
+        Assert.Equal("Pdf.MaxDecodedStreamBytes", error.LimitName);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
 
-        Assert.Equal("Pdf.DecodedStreamBytes", error.LimitName);
+        Assert.Equal("Pdf.MaxDecodedStreamBytes", error.LimitName);
     }
 
     [Fact]

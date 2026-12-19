@@ -18,7 +18,7 @@ public partial class PdfPageImageRendererTests {
         });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public partial class PdfPageImageRendererTests {
         var options = new PdfImageExportOptions { TextShapingProvider = provider };
         options.Fonts.Add("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont('A', 'B'));
         var error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToImage(options));
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextWorkCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextWorkCharactersPerPage), error.LimitName);
         Assert.Equal(glyphCount * 2, error.Actual);
         if (glyphCount == 1) Assert.Empty(provider.Requests);
         else Assert.NotEmpty(provider.Requests);
@@ -101,7 +101,7 @@ public partial class PdfPageImageRendererTests {
         var options = new PdfImageExportOptions();
         options.Fonts.Add("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B'));
         var error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToImage(options));
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextCharactersPerPage), error.LimitName);
         Assert.Equal(3, error.Actual);
     }
 
@@ -125,7 +125,7 @@ public partial class PdfPageImageRendererTests {
         var options = new PdfImageExportOptions { TextShapingProvider = provider };
         options.Fonts.Add("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont('A', 'B', 'C'));
         var error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToImage(options));
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextWorkCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextWorkCharactersPerPage), error.LimitName);
         Assert.Equal(2, error.Limit);
         Assert.Equal(3, error.Actual);
         Assert.NotEmpty(provider.Requests);
@@ -155,7 +155,7 @@ public partial class PdfPageImageRendererTests {
         });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextProjectionCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextProjectionCharactersPerPage), error.LimitName);
         Assert.Equal(4, error.Actual);
     }
 
@@ -185,7 +185,7 @@ public partial class PdfPageImageRendererTests {
         });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing(faces));
-        Assert.Equal(nameof(PdfReadLimitKind.ClippedTextFontCopyWork), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxClippedTextFontCopyWorkPerPage), error.LimitName);
         Assert.Equal(2, error.Actual);
     }
 
@@ -418,7 +418,7 @@ public partial class PdfPageImageRendererTests {
             Limits = new PdfReadLimits { MaxPositionedTextCharactersPerPage = visibleGlyphs - 1 }
         });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => limited.Pages[0].ToDrawing());
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextCharacters), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextCharactersPerPage), error.LimitName);
         Assert.Equal(visibleGlyphs, error.Actual);
     }
 
@@ -553,7 +553,7 @@ public partial class PdfPageImageRendererTests {
             Limits = new PdfReadLimits { MaxPositionedTextCharactersPerPage = exactCost - 1 }
         });
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => limited.Pages[0].ToDrawing());
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextCharactersPerPage), exception.LimitName);
         Assert.Equal(exactCost - 1, exception.Limit);
         Assert.Equal(exactCost, exception.Actual);
 
@@ -571,7 +571,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf("BT /F1 10 Tf -6 Tc 20 100 Td (" + text + ") Tj ET",
             "<< /Font << /F1 5 0 R >> >>", font);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfPageImageRenderer.RenderPage(pdf));
-        Assert.Equal(nameof(PdfReadLimitKind.PositionedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPositionedTextCharactersPerPage), exception.LimitName);
         Assert.Equal(text.Length, exception.Actual);
     }
 

@@ -20,7 +20,7 @@ public sealed class PdfTextSearchLineWrapTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf, options).TextEditor.Find("alpha"));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(1, exception.Limit);
         Assert.Equal(2, exception.Actual);
     }
@@ -204,7 +204,7 @@ public sealed class PdfTextSearchLineWrapTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf, limits).TextEditor.Find("needle marker"));
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchTableDetectionWork), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchTableDetectionWork), exception.LimitName);
         Assert.Single(PdfDocument.Load(pdf, new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTextSearchFlowComparisons = 1 }
         }).TextEditor.Find("needle marker"));
@@ -356,7 +356,7 @@ public sealed class PdfTextSearchLineWrapTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfRedactionPlanner.MatchLiteralsAcrossBlocks(blocks, new[] { "alpha beta" },
                 StringComparison.Ordinal, budget, static _ => true, CancellationToken.None, maxFlowComparisons: 1));
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -374,7 +374,7 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.NotEmpty(document.Redactions.Search(new PdfRedactionSearchOptions().AddRegex("alpha")).Areas);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("alpha beta")));
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -394,7 +394,7 @@ public sealed class PdfTextSearchLineWrapTests {
             PdfRedactionPlanner.MatchLiteralsAcrossBlocks(blocks, new[] { "alpha beta" },
                 StringComparison.Ordinal, new PdfRedactionSearchWorkBudget("test"), static _ => true,
                 CancellationToken.None, maxFlowComparisons: 1));
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 

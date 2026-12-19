@@ -14,7 +14,7 @@ public class PdfBoundedStreamDiagnosticTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => PdfDocumentSource.FromRemainingStream(stream, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), exception.LimitName);
         Assert.Equal(4, exception.Limit);
         Assert.Equal(5, exception.Actual);
     }

@@ -161,7 +161,7 @@ internal static partial class ResourceResolver {
         long expectedDecodedBytes = (long)width * height * expectedColorCount;
         if (expectedDecodedBytes > maxDecodedStreamBytes) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.DecodedStreamBytes,
+                nameof(PdfReadLimits.MaxDecodedStreamBytes),
                 maxDecodedStreamBytes,
                 expectedDecodedBytes);
         }

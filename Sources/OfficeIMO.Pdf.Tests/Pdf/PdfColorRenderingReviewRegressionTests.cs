@@ -115,7 +115,7 @@ public class PdfColorRenderingReviewRegressionTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             TryResolve(secondColorSpace, objects, context, out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(retainedLimit, exception.Limit);
         Assert.Equal(retainedProfileBytes * 2L, exception.Actual);
     }
@@ -138,7 +138,7 @@ public class PdfColorRenderingReviewRegressionTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             TryResolve(colorSpace, new Dictionary<int, PdfIndirectObject>(), context, out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(retainedLimit, exception.Limit);
         Assert.True(exception.Actual > retainedLimit);
     }
@@ -163,7 +163,7 @@ public class PdfColorRenderingReviewRegressionTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfIccProfileCache.TryReadBytes(profileStream, objects, retainedLimit, budget, out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(retainedLimit, exception.Limit);
         Assert.Equal(retainedProfileBytes + profileBytes.LongLength, exception.Actual);
     }

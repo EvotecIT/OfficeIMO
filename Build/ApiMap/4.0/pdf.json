@@ -2838,6 +2838,252 @@
       ]
     },
     {
+      "id": "pdf-read-limit-kind",
+      "title": "`PdfReadLimitKind`",
+      "action": "remove",
+      "old": [
+        "PdfReadLimitKind"
+      ],
+      "new": [
+        "OfficeLimitExceededException.LimitName"
+      ],
+      "replacement": "A PDF limit is reported like every other limit: `OfficeLimitExceededException.Owner` is `OfficeLimitOwners.Pdf` and `LimitName` is the name of the option or parameter to raise, such as `MaxInputBytes`. The enum is gone, so compare `LimitName` with `nameof` of the option. Some values covered several options, and each of those now has its own name. A fixed limit that no option changes, such as `TextClippingPaths`, has a name that matches no option.",
+      "renames": [
+        {
+          "old": "PdfReadLimitKind.InputBytes",
+          "new": "PdfLoadOptions.MaxInputBytes",
+          "note": "`PdfExternalSignatureOptions.MaxInputBytes` when signing."
+        },
+        {
+          "old": "PdfReadLimitKind.Pages",
+          "new": "PdfReadLimits.MaxPages",
+          "note": "`PdfUnderstandingPipelineOptions.MaxPages` while reading."
+        },
+        {
+          "old": "PdfReadLimitKind.IndirectObjects",
+          "new": "PdfReadLimits.MaxIndirectObjects"
+        },
+        {
+          "old": "PdfReadLimitKind.RawStreamBytes",
+          "new": "PdfReadLimits.MaxRawStreamBytes"
+        },
+        {
+          "old": "PdfReadLimitKind.DecodedStreamBytes",
+          "new": "PdfReadLimits.MaxDecodedStreamBytes"
+        },
+        {
+          "old": "PdfReadLimitKind.TotalDecodedStreamBytes",
+          "new": "PdfReadLimits.MaxTotalDecodedStreamBytes"
+        },
+        {
+          "old": "PdfReadLimitKind.PageContentBytes",
+          "new": "PdfReadLimits.MaxPageContentBytes"
+        },
+        {
+          "old": "PdfReadLimitKind.RetainedContentBytes",
+          "new": "PdfReadLimits.MaxRetainedContentBytes"
+        },
+        {
+          "old": "PdfReadLimitKind.ObjectCharacters",
+          "new": "PdfReadLimits.MaxObjectCharacters"
+        },
+        {
+          "old": "PdfReadLimitKind.ObjectNestingDepth",
+          "new": "PdfReadLimits.MaxObjectNestingDepth"
+        },
+        {
+          "old": "PdfReadLimitKind.ObjectParsingTime",
+          "new": "PdfReadLimits.MaxObjectParsingTime"
+        },
+        {
+          "old": "PdfReadLimitKind.Revisions",
+          "new": "PdfReadLimits.MaxRevisions"
+        },
+        {
+          "old": "PdfReadLimitKind.PageTreeNodes",
+          "new": "PdfReadLimits.MaxPageTreeNodes"
+        },
+        {
+          "old": "PdfReadLimitKind.PageTreeDepth",
+          "new": "PdfReadLimits.MaxPageTreeDepth"
+        },
+        {
+          "old": "PdfReadLimitKind.FormFields",
+          "new": "PdfReadLimits.MaxFormFields"
+        },
+        {
+          "old": "PdfReadLimitKind.FormFieldDepth",
+          "new": "PdfReadLimits.MaxFormFieldDepth"
+        },
+        {
+          "old": "PdfReadLimitKind.WidgetActions",
+          "new": "PdfReadLimits.MaxWidgetActions"
+        },
+        {
+          "old": "PdfReadLimitKind.AnnotationsPerPage",
+          "new": "PdfReadLimits.MaxAnnotationsPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.NameTreeNodes",
+          "new": "PdfReadLimits.MaxNameTreeNodes"
+        },
+        {
+          "old": "PdfReadLimitKind.NameTreeDepth",
+          "new": "PdfReadLimits.MaxNameTreeDepth"
+        },
+        {
+          "old": "PdfReadLimitKind.Attachments",
+          "new": "PdfReadLimits.MaxAttachments"
+        },
+        {
+          "old": "PdfReadLimitKind.JavaScripts",
+          "new": "PdfReadLimits.MaxJavaScripts"
+        },
+        {
+          "old": "PdfReadLimitKind.ContentOperations",
+          "new": "PdfReadLimits.MaxContentOperations"
+        },
+        {
+          "old": "PdfReadLimitKind.ContentOperands",
+          "new": "PdfReadLimits.MaxContentOperands"
+        },
+        {
+          "old": "PdfReadLimitKind.ContentNestingDepth",
+          "new": "PdfReadLimits.MaxContentNestingDepth"
+        },
+        {
+          "old": "PdfReadLimitKind.GraphicsStateDepth",
+          "new": "PdfReadLimits.MaxGraphicsStateDepth"
+        },
+        {
+          "old": "PdfReadLimitKind.ActualTextCharacters",
+          "new": "PdfReadLimits.MaxActualTextCharacters"
+        },
+        {
+          "old": "PdfReadLimitKind.DecodedTextCharacters",
+          "new": "PdfReadLimits.MaxDecodedTextCharacters"
+        },
+        {
+          "old": "PdfReadLimitKind.TextSearchMatches",
+          "new": "PdfReadLimits.MaxTextSearchMatches"
+        },
+        {
+          "old": "PdfReadLimitKind.TextSearchFlowComparisons",
+          "new": "PdfReadLimits.MaxTextSearchFlowComparisons"
+        },
+        {
+          "old": "PdfReadLimitKind.TextSearchTableDetectionWork",
+          "new": "PdfReadLimits.MaxTextSearchTableDetectionWork"
+        },
+        {
+          "old": "PdfReadLimitKind.FunctionShadingEvaluationWork",
+          "new": "PdfReadLimits.MaxFunctionShadingEvaluationWork"
+        },
+        {
+          "old": "PdfReadLimitKind.PrintProductionContexts",
+          "new": "PdfReadLimits.MaxPrintProductionContexts"
+        },
+        {
+          "old": "PdfReadLimitKind.PrintProductionOperations",
+          "new": "PdfReadLimits.MaxPrintProductionOperations"
+        },
+        {
+          "old": "PdfReadLimitKind.ObjectTokens",
+          "new": "PdfReadLimits.MaxTokensPerObject"
+        },
+        {
+          "old": "PdfReadLimitKind.FormAppearanceStates",
+          "new": "PdfReadLimits.MaxFormFieldAppearanceStates"
+        },
+        {
+          "old": "PdfReadLimitKind.AttachmentBytes",
+          "new": "PdfReadLimits.MaxTotalAttachmentBytes",
+          "note": "`maxDecodedBytes` when the argument of `Attachments.Extract` is the tighter limit."
+        },
+        {
+          "old": "PdfReadLimitKind.JavaScriptBytes",
+          "new": "PdfReadLimits.MaxTotalJavaScriptBytes",
+          "note": "One script over its limit reports `MaxJavaScriptBytes`, which was `DecodedStreamBytes`."
+        },
+        {
+          "old": "PdfReadLimitKind.Type3GlyphInvocations",
+          "new": "PdfReadLimits.MaxType3GlyphInvocationsPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.PositionedTextCharacters",
+          "new": "PdfReadLimits.MaxPositionedTextCharactersPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.PositionedTextWorkCharacters",
+          "new": "PdfReadLimits.MaxPositionedTextWorkCharactersPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.PositionedTextProjectionCharacters",
+          "new": "PdfReadLimits.MaxPositionedTextProjectionCharactersPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.ClippedTextFontCopyWork",
+          "new": "PdfReadLimits.MaxClippedTextFontCopyWorkPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.ClippingIntersectionWork",
+          "new": "PdfReadLimits.MaxClippingIntersectionWorkPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.TextClippingIntersectionWork",
+          "new": "PdfReadLimits.MaxClippingIntersectionWorkPerPage"
+        },
+        {
+          "old": "PdfReadLimitKind.FunctionShadingPixels",
+          "new": "PdfReadLimits.MaxFunctionShadingPixels",
+          "note": "`PdfImageExportOptions.MaxRasterPixels` when the raster budget is the tighter limit."
+        },
+        {
+          "old": "PdfReadLimitKind.FontInspectionDiagnostics",
+          "new": "PdfFontInspectionOptions.MaxDiagnostics"
+        },
+        {
+          "old": "PdfReadLimitKind.RenderBytes",
+          "new": "PdfImageExportOptions.MaxOutputBytesPerPage",
+          "note": "`MaxTotalOutputBytes` for visual and review comparison."
+        },
+        {
+          "old": "PdfReadLimitKind.RenderPixels",
+          "new": "PdfVisualComparisonOptions.MaxPixelsPerImage"
+        },
+        {
+          "old": "PdfReadLimitKind.RenderPages",
+          "new": "PdfVisualComparisonOptions.MaxPages",
+          "note": "`PdfReviewComparisonOptions.MaxChangedPagePairs` when it is the tighter limit."
+        },
+        {
+          "old": "PdfReadLimitKind.RenderDiagnostics",
+          "new": "PdfImageExportOptions.MaxDiagnosticsPerPage",
+          "note": "`MaxDiagnosticCharactersPerPage` for their text."
+        },
+        {
+          "old": "PdfReadLimitKind.InteractionRegions",
+          "new": "PdfPageInteractionOptions.MaxTextRegions",
+          "note": "Or the option for the region that was counted, such as `MaxImageRegions`; `PdfLayoutDebugOverlayOptions.MaxElements` for the debug overlay."
+        },
+        {
+          "old": "PdfReadLimitKind.UnderstandingArtifacts",
+          "new": "PdfUnderstandingPipelineOptions.MaxWordsPerPage",
+          "note": "Or the option for what was counted, such as `MaxRunsPerPage`, `MaxLinesPerPage` or `MaxRegionsPerPage`. `MaxInspectionWork` for asset extraction and `MaxCandidateScanWork` for static forms."
+        },
+        {
+          "old": "PdfReadLimitKind.UnderstandingWork",
+          "new": "PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage",
+          "note": "`MaxDocumentWorkUnits` for the whole document."
+        },
+        {
+          "old": "PdfReadLimitKind.OcrArtifacts",
+          "new": "PdfOcrMergeOptions.MaxOcrWordsPerPage",
+          "note": "Or the option for what was counted, such as `MaxOcrTextCharactersPerPage` or `MaxDiagnosticsPerPage`."
+        }
+      ]
+    },
+    {
       "id": "pdf-load-max-input-bytes",
       "title": "PDF input size limit",
       "action": "move",

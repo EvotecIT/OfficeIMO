@@ -64,7 +64,7 @@ public partial class PdfPageImageRendererTests {
 
         OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf,
             new PdfLoadOptions { Limits = new PdfReadLimits { MaxActualTextCharacters = 14 } }).Pages[0].ToDrawing());
-        Assert.Equal(nameof(PdfReadLimitKind.ActualTextCharacters), limit.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxActualTextCharacters), limit.LimitName);
         Assert.Equal(15, limit.Actual);
     }
 

@@ -157,7 +157,8 @@ public sealed partial class PdfReadPage {
         var drawing = new OfficeDrawing(size.Width, size.Height);
         var textOutputBudget = CreateTextOutputBudget();
         var pageContentBudget = new PageContentBudget(this, configureDrawing, cancellationToken) {
-            FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels, SkipsFormsBeyondStack = true
+            FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
+            FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true
         };
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         var invocationTextClippingBudget = new PdfTextClippingBudget(_limits);
@@ -3221,7 +3222,7 @@ public sealed partial class PdfReadPage {
 
         if (stateDictionary.Items.Count > _limits.MaxFormFieldAppearanceStates) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.FormAppearanceStates,
+                nameof(_limits.MaxFormFieldAppearanceStates),
                 _limits.MaxFormFieldAppearanceStates,
                 stateDictionary.Items.Count);
         }

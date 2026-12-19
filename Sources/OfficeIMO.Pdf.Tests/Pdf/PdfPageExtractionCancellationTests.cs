@@ -126,7 +126,7 @@ public class PdfPageExtractionCancellationTests {
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageExtractor.ExtractPages(input, output, new[] { 1 }, options, CancellationToken.None));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
         Assert.Equal(pdf.Length - 1, error.Limit);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }

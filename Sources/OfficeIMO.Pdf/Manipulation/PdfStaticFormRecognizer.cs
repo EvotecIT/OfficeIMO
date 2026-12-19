@@ -23,11 +23,11 @@ internal static partial class PdfStaticFormRecognizer {
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         pageNumbers = pageNumbers.Distinct().ToArray();
         if (pageNumbers.Length > effective.MaxPages) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, effective.MaxPages, pageNumbers.Length);
+            throw PdfReadLimit.Exceeded(nameof(effective.MaxPages), effective.MaxPages, pageNumbers.Length);
         }
         IReadOnlyList<PdfStaticFormTextEvidence> suppliedText = ocrText ?? Array.Empty<PdfStaticFormTextEvidence>();
         if (suppliedText.Count > effective.MaxOcrTextItems) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, effective.MaxOcrTextItems, suppliedText.Count);
+            throw PdfReadLimit.Exceeded(nameof(effective.MaxOcrTextItems), effective.MaxOcrTextItems, suppliedText.Count);
         }
         foreach (PdfStaticFormTextEvidence item in suppliedText) {
             Guard.NotNull(item, nameof(ocrText));
@@ -100,7 +100,7 @@ internal static partial class PdfStaticFormRecognizer {
                     effects.Count + labels.Count * 2L + nativeTextBounds.Count + proposed.Count + page.FormWidgets.Count +
                     page.Annotations.Count + page.LinkAnnotations.Count + tableBounds.Count);
                 if (candidateScanWork > effective.MaxCandidateScanWork) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
+                    throw PdfReadLimit.Exceeded(nameof(effective.MaxCandidateScanWork),
                         effective.MaxCandidateScanWork, candidateScanWork);
                 }
                 if (OverlapsDetectedTable(tableBounds, visual)) {
@@ -182,7 +182,7 @@ internal static partial class PdfStaticFormRecognizer {
 
         proposed = AssignLabels(proposed, pageDirections, AddDiagnostic, ref candidateScanWork, effective.MaxCandidateScanWork, cancellationToken);
         if (proposed.Count > effective.MaxProposals) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, effective.MaxProposals, proposed.Count);
+            throw PdfReadLimit.Exceeded(nameof(effective.MaxProposals), effective.MaxProposals, proposed.Count);
         }
         var usedNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (PdfFormField field in document.FormFields) {

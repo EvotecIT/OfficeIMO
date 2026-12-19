@@ -4,14 +4,23 @@ using OfficeIMO.Ocr;
 namespace OfficeIMO.Pdf.Ocr;
 
 internal static partial class PdfOcr {
+    private static OfficeLimitExceededException PreparationLimit(string limitName, long limit, long actual) =>
+        new("ocr", limitName, limit, actual, "The selected OCR preparation exceeds its raster budget. Reduce the render DPI.");
+
     private static void PrepareRegionAndPerspective(OcrRequest request, PdfOcrMergeOptions options, PreparedPage prepared, CancellationToken token) {
         PdfOcrPageRegion? region = options.Regions.FirstOrDefault(item => item.PageNumber == request.PageNumber);
         if (region == null && options.Perspective == null) return;
-        long maximumPixels = Math.Min(options.MaxPixelsPerPage, options.Perspective?.MaxPixels ?? options.ScanProcessing?.MaxPixels ?? 20_000_000L);
+        long preparationPixels = options.Perspective?.MaxPixels ?? options.ScanProcessing?.MaxPixels ?? 20_000_000L;
+        long maximumPixels = Math.Min(options.MaxPixelsPerPage, preparationPixels);
         long maximumBytes = options.Perspective?.MaxWorkingBytes ?? options.ScanProcessing?.MaxWorkingBytes ?? 256L * 1024 * 1024;
         long sourcePixels = (long)request.PixelWidth!.Value * request.PixelHeight!.Value;
-        if (sourcePixels > maximumPixels || sourcePixels * 8L > maximumBytes)
-            throw new OfficeLimitExceededException("ocr", "MaxPixelsPerPage", maximumPixels, message: "The selected OCR preparation exceeds its raster budget. Reduce the render DPI.");
+        // Regions alone are prepared within fixed limits; perspective and scan processing bring their own.
+        bool configured = options.Perspective != null || options.ScanProcessing != null;
+        if (sourcePixels > maximumPixels)
+            throw PreparationLimit(options.MaxPixelsPerPage <= preparationPixels ? nameof(options.MaxPixelsPerPage)
+                : configured ? nameof(OfficeScanPerspectiveOptions.MaxPixels) : "RegionPixels", maximumPixels, sourcePixels);
+        if (sourcePixels * 8L > maximumBytes)
+            throw PreparationLimit(configured ? nameof(OfficeScanPerspectiveOptions.MaxWorkingBytes) : "RegionWorkingBytes", maximumBytes, sourcePixels * 8L);
         if (!OfficeRasterImageDecoder.TryDecode(request.Payload, new OfficeRasterDecodeOptions {
             MaxDecodedPixels = maximumPixels,
             CancellationToken = token

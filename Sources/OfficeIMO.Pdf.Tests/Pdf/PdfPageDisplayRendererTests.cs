@@ -108,6 +108,6 @@ public sealed class PdfPageDisplayRendererTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => renderer.RenderRegion(99, 1D, 0, 0, 10, 10, Limits, default));
         OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() => renderer.RenderRegion(1, 1D, 0, 0, 300, 200,
             new PdfPageRegionLimits { MaximumRegionPixels = 1_000 }, default));
-        Assert.Equal(nameof(PdfReadLimitKind.RenderPixels), limit.LimitName);
+        Assert.Equal(nameof(PdfPageRegionLimits.MaximumRegionPixels), limit.LimitName);
     }
 }

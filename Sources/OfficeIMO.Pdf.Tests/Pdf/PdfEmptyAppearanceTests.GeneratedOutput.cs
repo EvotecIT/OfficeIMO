@@ -21,7 +21,7 @@ public sealed partial class PdfEmptyAppearanceTests {
             if (form) document.Forms.Flatten(); else document.Annotations.Flatten();
         });
 
-        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalDecodedStreamBytes), exception.LimitName);
         Assert.Equal(totalLimit, exception.Limit);
         // A bounded decoder reports the first byte beyond its allowance, without inflating the whole AP.
         Assert.Equal(totalLimit + 1, exception.Actual);
@@ -70,7 +70,7 @@ public sealed partial class PdfEmptyAppearanceTests {
         var document = PdfDocument.Load(source, new PdfLoadOptions { Limits = new PdfReadLimits {
             MaxRawStreamBytes = maximum, MaxDecodedStreamBytes = maximum
         }});
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), Assert.Throws<OfficeLimitExceededException>(() => document.Read()).LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), Assert.Throws<OfficeLimitExceededException>(() => document.Read()).LimitName);
         const string value = "Delivery contact: service@example.test";
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => {
@@ -80,7 +80,7 @@ public sealed partial class PdfEmptyAppearanceTests {
             _ = filled.Read();
         });
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(maximum, exception.Limit);
         Assert.Equal(source, document.ToBytes());
     }
@@ -234,7 +234,7 @@ public sealed partial class PdfEmptyAppearanceTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.Forms.Edit(edit => edit.SetDefaultValue("agree", "Yes")));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(64, exception.Limit);
         Assert.Equal(source, document.ToBytes());
     }

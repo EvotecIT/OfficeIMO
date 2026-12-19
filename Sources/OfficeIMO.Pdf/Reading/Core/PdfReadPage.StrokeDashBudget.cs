@@ -8,7 +8,7 @@ public sealed partial class PdfReadPage {
             CancellationToken.ThrowIfCancellationRequested();
             _projectedStrokeDashEntries += count;
             if (_projectedStrokeDashEntries > _page._limits.MaxContentOperands) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ContentOperands,
+                throw PdfReadLimit.Exceeded(nameof(_page._limits.MaxContentOperands),
                     _page._limits.MaxContentOperands, _projectedStrokeDashEntries);
             }
         }

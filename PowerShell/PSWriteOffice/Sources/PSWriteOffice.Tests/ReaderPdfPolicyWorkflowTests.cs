@@ -109,7 +109,7 @@ public sealed class ReaderPdfPolicyWorkflowTests {
             var errors = shell.Streams.Error.Select(error => error.Exception).ToList();
             if (failure != null) errors.Add(failure);
             Assert.Contains(errors.SelectMany(ExceptionChain), error => error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
-                limit.LimitName == nameof(PdfReadLimitKind.InputBytes) && limit.Limit == 1);
+                limit.LimitName == nameof(PdfLoadOptions.MaxInputBytes) && limit.Limit == 1);
         } finally { Directory.Delete(root, true); }
     }
 

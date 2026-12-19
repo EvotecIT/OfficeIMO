@@ -18,11 +18,12 @@ internal static class PdfReviewComparer {
             effective.Visual.IgnoredRegions.ToArray(), cancellationToken);
         PdfPageChange[] pairs = alignment.Changes.Where(static change => change.ExpectedPageNumber.HasValue && change.ActualPageNumber.HasValue).ToArray();
         if (pairs.Length > effective.MaxAlignedPagePairs) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxAlignedPagePairs, pairs.Length);
+            throw PdfReadLimit.Exceeded(nameof(effective.MaxAlignedPagePairs), effective.MaxAlignedPagePairs, pairs.Length);
         }
         int changedPairCount = pairs.Count(static pair => pair.Kind == PdfPageChangeKind.ModifiedCandidate);
         int maximumVisualPairs = Math.Min(effective.MaxChangedPagePairs, effective.Visual.MaxPages);
-        if (changedPairCount > maximumVisualPairs) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, maximumVisualPairs, changedPairCount);
+        if (changedPairCount > maximumVisualPairs) throw PdfReadLimit.Exceeded(
+            effective.Visual.MaxPages < effective.MaxChangedPagePairs ? nameof(effective.Visual.MaxPages) : nameof(effective.MaxChangedPagePairs), maximumVisualPairs, changedPairCount);
         if (pairs.Length == 0) return new PdfReviewComparisonReport(alignment, Array.Empty<PdfReviewPageComparison>());
 
         IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>> expectedWidgets =
@@ -53,11 +54,11 @@ internal static class PdfReviewComparer {
                 if (visual is not null) {
                     totalOutputBytes = checked(totalOutputBytes + visual.OutputByteLength);
                     if (totalOutputBytes > effective.Visual.MaxTotalOutputBytes) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, effective.Visual.MaxTotalOutputBytes, totalOutputBytes);
+                        throw PdfReadLimit.RenderOutputExceeded(nameof(effective.Visual.MaxTotalOutputBytes), effective.Visual.MaxTotalOutputBytes, totalOutputBytes);
                     }
                 }
                 if (pair.Kind != PdfPageChangeKind.ModifiedCandidate && ++changedPairCount > effective.MaxChangedPagePairs) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, effective.MaxChangedPagePairs, changedPairCount);
+                    throw PdfReadLimit.Exceeded(nameof(effective.MaxChangedPagePairs), effective.MaxChangedPagePairs, changedPairCount);
                 }
                 pages.Add(page);
             }

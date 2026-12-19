@@ -291,13 +291,20 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             ActualPages = request.ComparisonActualPages,
             MaxTotalOutputBytes = request.Limits.MaxOutputBytes
         };
-        PdfVisualComparisonReport comparison = PdfVisualComparer.Compare(
-            expected,
-            actual,
-            options: comparisonOptions,
-            expectedReadOptions: request.PdfLoadOptions,
-            actualReadOptions: request.ComparisonPdfLoadOptions,
-            cancellationToken: cancellationToken);
+        PdfVisualComparisonReport comparison;
+        try {
+            comparison = PdfVisualComparer.Compare(
+                expected,
+                actual,
+                options: comparisonOptions,
+                expectedReadOptions: request.PdfLoadOptions,
+                actualReadOptions: request.ComparisonPdfLoadOptions,
+                cancellationToken: cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsRenderOutput(exception) &&
+            exception.LimitName == nameof(comparisonOptions.MaxTotalOutputBytes)) {
+            // The request sets this limit as its output limit.
+            throw PdfReadLimit.RenderOutputExceeded(nameof(request.Limits.MaxOutputBytes), exception.Limit, exception.Actual);
+        }
         var metrics = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["expectedTotalPages"] = comparison.ExpectedPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["actualTotalPages"] = comparison.ActualPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),

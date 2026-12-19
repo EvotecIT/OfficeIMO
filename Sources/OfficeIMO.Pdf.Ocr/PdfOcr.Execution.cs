@@ -43,11 +43,11 @@ internal static partial class PdfOcr {
                 PdfPageRenderResult render = RenderOcrPage(
                     document, pageNumber, renderOptions, workCancellation.Token);
                 if (render.Diagnostics.Count > options.MaxDiagnosticsPerPage)
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
-                EnsureCharacters(render.Diagnostics, options.MaxDiagnosticCharactersPerPage);
+                    throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, render.Diagnostics.Count);
+                EnsureCharacters(render.Diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
                 IReadOnlyList<PdfSelectionQuad> nativeBounds = PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(
-                    overlapDocument.Pages[pageNumber - 1], options.MaxNativeTextBlocksPerPage,
-                    options.MaxNativeTextCharactersPerPage, workCancellation.Token);
+                    overlapDocument.Pages[pageNumber - 1], options.MaxNativeTextBlocksPerPage, nameof(options.MaxNativeTextBlocksPerPage),
+                    options.MaxNativeTextCharactersPerPage, nameof(options.MaxNativeTextCharactersPerPage), workCancellation.Token);
                 (double width, double height) = document.Pages[pageNumber - 1].GetInteractionPageSize();
                 string candidateId = "pdf-page-" + pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 var request = new OcrRequest {
@@ -93,9 +93,9 @@ internal static partial class PdfOcr {
                     diagnostics.AddRange(prepared.Diagnostics);
                     diagnostics.AddRange(projected.Diagnostics);
                     if (diagnostics.Count > options.MaxDiagnosticsPerPage) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, diagnostics.Count);
+                        throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, diagnostics.Count);
                     }
-                    EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage);
+                    EnsureCharacters(diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
                     projected = new ProjectedOcrResult(projected.Words, diagnostics.AsReadOnly(),
                         projected.Provider, projected.Model, projected.Language,
                         Array.AsReadOnly(prepared.ProviderDiagnostics.Concat(projected.ProviderDiagnostics).ToArray()));
@@ -122,8 +122,12 @@ internal static partial class PdfOcr {
         PdfImageExportOptions options, CancellationToken cancellationToken) {
         try {
             return PdfImageExportEngine.RenderPage(document, pageNumber, options, cancellationToken);
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimitKind.RenderDiagnostics)) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, exception.Limit, exception.Actual);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfImageExportOptions.MaxOutputBytesPerPage)) {
+            // OCR callers set this limit under its own name. The diagnostic limits have the same name in both options.
+            throw PdfReadLimit.RenderOutputExceeded(nameof(PdfOcrMergeOptions.MaxRenderedBytesPerPage), exception.Limit, exception.Actual);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExport && exception.LimitName == nameof(PdfImageExportOptions.MaxRasterPixels)) {
+            throw new OfficeLimitExceededException(exception.Owner, nameof(PdfOcrMergeOptions.MaxPixelsPerPage), exception.Limit, exception.Actual,
+                exception.Message, exception, exception.Code, exception.Detail);
         }
     }
 }

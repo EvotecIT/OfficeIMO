@@ -244,29 +244,29 @@ internal static partial class TextContentParser {
     internal sealed class TextOutputBudget {
         private readonly int _maxActualTextCharacters;
         private readonly int _maxDecodedTextCharacters;
-        private readonly PdfReadLimitKind _actualTextLimitKind;
-        private readonly PdfReadLimitKind _decodedTextLimitKind;
+        private readonly string _actualTextLimitName;
+        private readonly string _decodedTextLimitName;
         private long _actualTextCharacters;
         private long _decodedTextCharacters;
 
         internal TextOutputBudget(int maxActualTextCharacters, int maxDecodedTextCharacters,
-            PdfReadLimitKind actualTextLimitKind = PdfReadLimitKind.ActualTextCharacters,
-            PdfReadLimitKind decodedTextLimitKind = PdfReadLimitKind.DecodedTextCharacters) {
+            string actualTextLimitName = nameof(PdfReadLimits.MaxActualTextCharacters),
+            string decodedTextLimitName = nameof(PdfReadLimits.MaxDecodedTextCharacters)) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDecodedTextCharacters);
             _maxActualTextCharacters = maxActualTextCharacters;
             _maxDecodedTextCharacters = maxDecodedTextCharacters;
-            _actualTextLimitKind = actualTextLimitKind;
-            _decodedTextLimitKind = decodedTextLimitKind;
+            _actualTextLimitName = actualTextLimitName;
+            _decodedTextLimitName = decodedTextLimitName;
         }
 
-        internal PdfReadLimitKind DecodedTextLimitKind => _decodedTextLimitKind;
+        internal string DecodedTextLimitName => _decodedTextLimitName;
         internal int MaxDecodedTextCharacters => _maxDecodedTextCharacters;
 
         internal void ChargeActualText(int characters) {
             long next = _actualTextCharacters + characters;
             if (next > _maxActualTextCharacters) {
-                throw PdfReadLimit.Exceeded(_actualTextLimitKind, _maxActualTextCharacters, next);
+                throw PdfReadLimit.Exceeded(_actualTextLimitName, _maxActualTextCharacters, next);
             }
 
             _actualTextCharacters = next;
@@ -275,14 +275,14 @@ internal static partial class TextContentParser {
         internal void EnsureActualTextMayFit(int characters) {
             long next = _actualTextCharacters + characters;
             if (next > _maxActualTextCharacters) {
-                throw PdfReadLimit.Exceeded(_actualTextLimitKind, _maxActualTextCharacters, next);
+                throw PdfReadLimit.Exceeded(_actualTextLimitName, _maxActualTextCharacters, next);
             }
         }
 
         internal void ChargeDecodedText(int characters) {
             long next = _decodedTextCharacters + characters;
             if (next > _maxDecodedTextCharacters) {
-                throw PdfReadLimit.Exceeded(_decodedTextLimitKind, _maxDecodedTextCharacters, next);
+                throw PdfReadLimit.Exceeded(_decodedTextLimitName, _maxDecodedTextCharacters, next);
             }
 
             _decodedTextCharacters = next;
@@ -290,7 +290,7 @@ internal static partial class TextContentParser {
 
         internal void ThrowDecodedTextLimitExceeded() =>
             throw PdfReadLimit.Exceeded(
-                _decodedTextLimitKind,
+                _decodedTextLimitName,
                 _maxDecodedTextCharacters,
                 (long)_maxDecodedTextCharacters + 1L);
 

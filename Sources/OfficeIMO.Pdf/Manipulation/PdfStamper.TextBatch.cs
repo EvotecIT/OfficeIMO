@@ -108,7 +108,7 @@ internal static partial class PdfStamper {
             AppendBatchTextStampRequest(fixedContent, request, ResolveBatchFont(request, fontResources), string.Empty);
             totalBytes += fixedContent.Length + (encodedByteLength * 2L);
             if (totalBytes > maximumDecodedStreamBytes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximumDecodedStreamBytes, totalBytes);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maximumDecodedStreamBytes, totalBytes);
             }
         }
     }

@@ -99,7 +99,7 @@ public sealed partial class PdfProvenanceTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfProvenance.Inspect(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalDecodedStreamBytes), exception.LimitName);
     }
 
     private static byte[] RewriteCandidateAssociation(Action<Dictionary<int, PdfIndirectObject>, PdfDictionary, PdfReference> mutate) {

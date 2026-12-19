@@ -22,7 +22,7 @@ public sealed class PdfUnderstandingTableCandidateReconcilerTests {
                 budget.Consume,
                 budget.ThrowIfCancellationRequested));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingWork), exception.LimitName);
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), exception.LimitName);
         Assert.Equal(12, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }

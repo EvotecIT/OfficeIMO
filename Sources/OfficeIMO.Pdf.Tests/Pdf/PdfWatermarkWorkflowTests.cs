@@ -310,7 +310,7 @@ public sealed class PdfWatermarkWorkflowTests {
                 }
             }).Stamp.ReadWatermarks());
 
-        Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]
@@ -375,7 +375,7 @@ public sealed class PdfWatermarkWorkflowTests {
                 Limits = new PdfReadLimits { MaxObjectNestingDepth = 2 }
             }).Stamp.ReadWatermarks());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxObjectNestingDepth), exception.LimitName);
     }
 
     [Fact]

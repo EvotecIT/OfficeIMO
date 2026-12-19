@@ -273,7 +273,7 @@ public sealed partial class PdfColorFunctionTests {
                 16,
                 out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(100, exception.Actual);
     }
@@ -298,7 +298,7 @@ public sealed partial class PdfColorFunctionTests {
                 16,
                 out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(20, exception.Actual);
     }
 
@@ -322,7 +322,7 @@ public sealed partial class PdfColorFunctionTests {
                 11,
                 out _));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(12, exception.Actual);
     }
 

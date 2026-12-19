@@ -714,7 +714,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
-        Assert.Contains("RenderBytes", result.Summary, StringComparison.Ordinal);
+        Assert.Contains(nameof(OfficeOperationLimits.MaxOutputBytes), result.Summary, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
     }
 

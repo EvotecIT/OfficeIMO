@@ -228,7 +228,7 @@ namespace OfficeIMO.Pdf {
                 int cid = Lookup(length, value);
                 if (cid == 0 || !_unicode.TryAppend(cid, text)) return false;
                 if (text.Length > maximumCharacters) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maximumCharacters, text.Length);
+                    throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), maximumCharacters, text.Length);
                 }
                 index += length;
             }

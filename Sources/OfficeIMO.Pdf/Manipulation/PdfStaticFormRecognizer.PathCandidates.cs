@@ -22,7 +22,7 @@ internal static partial class PdfStaticFormRecognizer {
             }
             candidateScanWork = checked(candidateScanWork + primitive.PathCommands.Count);
             if (candidateScanWork > maxCandidateScanWork) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts,
+                throw PdfReadLimit.Exceeded(nameof(PdfStaticFormRecognitionOptions.MaxCandidateScanWork),
                     maxCandidateScanWork, candidateScanWork);
             }
             var parts = new List<PdfPageVisualPrimitive>();

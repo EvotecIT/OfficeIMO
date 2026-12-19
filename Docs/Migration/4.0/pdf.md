@@ -1170,6 +1170,68 @@ These findings can also be `Review` or `Indeterminate`, so they are outcomes rat
 | `finding.Severity == PdfProductionFindingSeverity.Error` | `finding.Outcome == PdfProductionFindingOutcome.Error` |
 | `finding.Severity == PdfAccessibilityFindingSeverity.Review` | `finding.Outcome == PdfAccessibilityFindingOutcome.Review` |
 
+## `PdfReadLimitKind`
+
+A PDF limit is reported like every other limit: `OfficeLimitExceededException.Owner` is `OfficeLimitOwners.Pdf` and `LimitName` is the name of the option or parameter to raise, such as `MaxInputBytes`. The enum is gone, so compare `LimitName` with `nameof` of the option. Some values covered several options, and each of those now has its own name. A fixed limit that no option changes, such as `TextClippingPaths`, has a name that matches no option.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `PdfReadLimitKind.InputBytes` | `PdfLoadOptions.MaxInputBytes` | `PdfExternalSignatureOptions.MaxInputBytes` when signing. |
+| `PdfReadLimitKind.Pages` | `PdfReadLimits.MaxPages` | `PdfUnderstandingPipelineOptions.MaxPages` while reading. |
+| `PdfReadLimitKind.IndirectObjects` | `PdfReadLimits.MaxIndirectObjects` |  |
+| `PdfReadLimitKind.RawStreamBytes` | `PdfReadLimits.MaxRawStreamBytes` |  |
+| `PdfReadLimitKind.DecodedStreamBytes` | `PdfReadLimits.MaxDecodedStreamBytes` |  |
+| `PdfReadLimitKind.TotalDecodedStreamBytes` | `PdfReadLimits.MaxTotalDecodedStreamBytes` |  |
+| `PdfReadLimitKind.PageContentBytes` | `PdfReadLimits.MaxPageContentBytes` |  |
+| `PdfReadLimitKind.RetainedContentBytes` | `PdfReadLimits.MaxRetainedContentBytes` |  |
+| `PdfReadLimitKind.ObjectCharacters` | `PdfReadLimits.MaxObjectCharacters` |  |
+| `PdfReadLimitKind.ObjectNestingDepth` | `PdfReadLimits.MaxObjectNestingDepth` |  |
+| `PdfReadLimitKind.ObjectParsingTime` | `PdfReadLimits.MaxObjectParsingTime` |  |
+| `PdfReadLimitKind.Revisions` | `PdfReadLimits.MaxRevisions` |  |
+| `PdfReadLimitKind.PageTreeNodes` | `PdfReadLimits.MaxPageTreeNodes` |  |
+| `PdfReadLimitKind.PageTreeDepth` | `PdfReadLimits.MaxPageTreeDepth` |  |
+| `PdfReadLimitKind.FormFields` | `PdfReadLimits.MaxFormFields` |  |
+| `PdfReadLimitKind.FormFieldDepth` | `PdfReadLimits.MaxFormFieldDepth` |  |
+| `PdfReadLimitKind.WidgetActions` | `PdfReadLimits.MaxWidgetActions` |  |
+| `PdfReadLimitKind.AnnotationsPerPage` | `PdfReadLimits.MaxAnnotationsPerPage` |  |
+| `PdfReadLimitKind.NameTreeNodes` | `PdfReadLimits.MaxNameTreeNodes` |  |
+| `PdfReadLimitKind.NameTreeDepth` | `PdfReadLimits.MaxNameTreeDepth` |  |
+| `PdfReadLimitKind.Attachments` | `PdfReadLimits.MaxAttachments` |  |
+| `PdfReadLimitKind.JavaScripts` | `PdfReadLimits.MaxJavaScripts` |  |
+| `PdfReadLimitKind.ContentOperations` | `PdfReadLimits.MaxContentOperations` |  |
+| `PdfReadLimitKind.ContentOperands` | `PdfReadLimits.MaxContentOperands` |  |
+| `PdfReadLimitKind.ContentNestingDepth` | `PdfReadLimits.MaxContentNestingDepth` |  |
+| `PdfReadLimitKind.GraphicsStateDepth` | `PdfReadLimits.MaxGraphicsStateDepth` |  |
+| `PdfReadLimitKind.ActualTextCharacters` | `PdfReadLimits.MaxActualTextCharacters` |  |
+| `PdfReadLimitKind.DecodedTextCharacters` | `PdfReadLimits.MaxDecodedTextCharacters` |  |
+| `PdfReadLimitKind.TextSearchMatches` | `PdfReadLimits.MaxTextSearchMatches` |  |
+| `PdfReadLimitKind.TextSearchFlowComparisons` | `PdfReadLimits.MaxTextSearchFlowComparisons` |  |
+| `PdfReadLimitKind.TextSearchTableDetectionWork` | `PdfReadLimits.MaxTextSearchTableDetectionWork` |  |
+| `PdfReadLimitKind.FunctionShadingEvaluationWork` | `PdfReadLimits.MaxFunctionShadingEvaluationWork` |  |
+| `PdfReadLimitKind.PrintProductionContexts` | `PdfReadLimits.MaxPrintProductionContexts` |  |
+| `PdfReadLimitKind.PrintProductionOperations` | `PdfReadLimits.MaxPrintProductionOperations` |  |
+| `PdfReadLimitKind.ObjectTokens` | `PdfReadLimits.MaxTokensPerObject` |  |
+| `PdfReadLimitKind.FormAppearanceStates` | `PdfReadLimits.MaxFormFieldAppearanceStates` |  |
+| `PdfReadLimitKind.AttachmentBytes` | `PdfReadLimits.MaxTotalAttachmentBytes` | `maxDecodedBytes` when the argument of `Attachments.Extract` is the tighter limit. |
+| `PdfReadLimitKind.JavaScriptBytes` | `PdfReadLimits.MaxTotalJavaScriptBytes` | One script over its limit reports `MaxJavaScriptBytes`, which was `DecodedStreamBytes`. |
+| `PdfReadLimitKind.Type3GlyphInvocations` | `PdfReadLimits.MaxType3GlyphInvocationsPerPage` |  |
+| `PdfReadLimitKind.PositionedTextCharacters` | `PdfReadLimits.MaxPositionedTextCharactersPerPage` |  |
+| `PdfReadLimitKind.PositionedTextWorkCharacters` | `PdfReadLimits.MaxPositionedTextWorkCharactersPerPage` |  |
+| `PdfReadLimitKind.PositionedTextProjectionCharacters` | `PdfReadLimits.MaxPositionedTextProjectionCharactersPerPage` |  |
+| `PdfReadLimitKind.ClippedTextFontCopyWork` | `PdfReadLimits.MaxClippedTextFontCopyWorkPerPage` |  |
+| `PdfReadLimitKind.ClippingIntersectionWork` | `PdfReadLimits.MaxClippingIntersectionWorkPerPage` |  |
+| `PdfReadLimitKind.TextClippingIntersectionWork` | `PdfReadLimits.MaxClippingIntersectionWorkPerPage` |  |
+| `PdfReadLimitKind.FunctionShadingPixels` | `PdfReadLimits.MaxFunctionShadingPixels` | `PdfImageExportOptions.MaxRasterPixels` when the raster budget is the tighter limit. |
+| `PdfReadLimitKind.FontInspectionDiagnostics` | `PdfFontInspectionOptions.MaxDiagnostics` |  |
+| `PdfReadLimitKind.RenderBytes` | `PdfImageExportOptions.MaxOutputBytesPerPage` | `MaxTotalOutputBytes` for visual and review comparison. |
+| `PdfReadLimitKind.RenderPixels` | `PdfVisualComparisonOptions.MaxPixelsPerImage` |  |
+| `PdfReadLimitKind.RenderPages` | `PdfVisualComparisonOptions.MaxPages` | `PdfReviewComparisonOptions.MaxChangedPagePairs` when it is the tighter limit. |
+| `PdfReadLimitKind.RenderDiagnostics` | `PdfImageExportOptions.MaxDiagnosticsPerPage` | `MaxDiagnosticCharactersPerPage` for their text. |
+| `PdfReadLimitKind.InteractionRegions` | `PdfPageInteractionOptions.MaxTextRegions` | Or the option for the region that was counted, such as `MaxImageRegions`; `PdfLayoutDebugOverlayOptions.MaxElements` for the debug overlay. |
+| `PdfReadLimitKind.UnderstandingArtifacts` | `PdfUnderstandingPipelineOptions.MaxWordsPerPage` | Or the option for what was counted, such as `MaxRunsPerPage`, `MaxLinesPerPage` or `MaxRegionsPerPage`. `MaxInspectionWork` for asset extraction and `MaxCandidateScanWork` for static forms. |
+| `PdfReadLimitKind.UnderstandingWork` | `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` | `MaxDocumentWorkUnits` for the whole document. |
+| `PdfReadLimitKind.OcrArtifacts` | `PdfOcrMergeOptions.MaxOcrWordsPerPage` | Or the option for what was counted, such as `MaxOcrTextCharactersPerPage` or `MaxDiagnosticsPerPage`. |
+
 ## PDF input size limit
 
 The input size limit sits directly on `PdfLoadOptions`, like the other formats' load options. The other limits stay on `PdfReadLimits`. A value set on `MaxInputBytes` also applies to limits you assign to `Limits` later.

@@ -681,7 +681,7 @@
         {
           "old": "PdfReadLimitException",
           "new": "OfficeLimitExceededException",
-          "note": "Owner `Pdf`; `LimitName` is the name of the `PdfReadLimitKind` value."
+          "note": "Owner `Pdf`; `Kind` is `LimitName`, which is now the name of the option to raise. See `PdfReadLimitKind` in the OfficeIMO.Pdf guide."
         },
         {
           "old": "ReaderResourceLimitException",
@@ -1944,6 +1944,7 @@
       ],
       "replacement": "A package over a size, count or expansion limit of `OfficePackageSecurityOptions` throws `OfficeLimitExceededException`. `LimitName` is the option: `MaxPackageBytes`, `MaxPartCount`, `MaxRelationships`, `MaxPartUncompressedBytes`, `MaxTotalUncompressedBytes` or `MaxCompressionRatio`. `Limit` and `Actual` hold the values, with a ratio rounded up, `Detail` holds the part and `Code` is the rule, such as `Security.PartSize`. `OfficePackageSecurityException` remains for content the options refuse, such as macros or external relationships, and for unsafe part names, so it no longer has `ObservedValue` and `Limit`. The findings of `OfficePackageSecurityInspector.Inspect` are unchanged.",
       "example": {
+        "language": "csharp",
         "before": "catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.PackageSize) {\n    Report(exception.ObservedValue, exception.Limit);\n}",
         "after": "catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(OfficePackageSecurityOptions.MaxPackageBytes)) {\n    Report(exception.Actual, exception.Limit);\n}"
       }
@@ -1954,6 +1955,7 @@
       "action": "behavior",
       "replacement": "`OfficeLimitExceededException` is thrown for every limit that an option or a method parameter sets, when loading, editing, converting, exporting and writing. Many of these threw `InvalidDataException`, `InvalidOperationException`, `ArgumentException` or `NotSupportedException` before. Report runs threw `ReportException` and OneNote writing threw `OneNoteFormatException`; the `Code` is the same and the report location is in `Detail`. `LimitName` is the name of the option or parameter to raise and `Owner` is the component. The exception derives from `IOException`, so a `catch` for one of the earlier types no longer handles these limits. Limits that cannot be changed and limits of a file format keep their exception, usually `InvalidDataException`.",
       "example": {
+        "language": "csharp",
         "before": "try { document = EpubDocument.Load(path, options); }\ncatch (InvalidDataException exception) { Report(exception.Message); }",
         "after": "try { document = EpubDocument.Load(path, options); }\ncatch (OfficeLimitExceededException exception) { Report($\"{exception.LimitName}: {exception.Limit}\"); }\ncatch (InvalidDataException exception) { Report(exception.Message); }"
       }

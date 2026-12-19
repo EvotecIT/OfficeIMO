@@ -15,7 +15,7 @@ internal static class PdfSymbolicFontEncoding {
         for (int i = 0; i < bytes.Length; i++) {
             decodedLength += map[bytes[i]].Length;
             if (decodedLength > maxOutputCharacters) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, maxOutputCharacters, decodedLength);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), maxOutputCharacters, decodedLength);
             }
         }
         if (bytes.Length == 1) return map[bytes[0]];

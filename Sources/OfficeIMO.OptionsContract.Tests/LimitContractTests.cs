@@ -8,7 +8,9 @@ using OfficeIMO.Epub;
 using OfficeIMO.Excel;
 using OfficeIMO.Html;
 using OfficeIMO.Markdown;
+using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Ocr;
 using OfficeIMO.Project;
 using OfficeIMO.Provenance;
 using OfficeIMO.Word;
@@ -121,6 +123,66 @@ public sealed class LimitContractTests {
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
+    [Fact]
+    public void EveryLimitOfPdfReadingNamesTheOption() {
+        byte[] pdf = PdfWithText();
+        var failures = new List<string>();
+        HashSet<string> reached = Check(typeof(PdfLoadOptions), "Pdf read", failures, options => {
+            using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf), (PdfLoadOptions)options);
+            document.Read();
+            document.ToImages();
+        });
+        reached.UnionWith(Check(typeof(PdfImageExportOptions), "Pdf render", failures, options => {
+            using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf));
+            document.ToImages((PdfImageExportOptions)options);
+        }));
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.Superset(new HashSet<string> {
+            nameof(PdfLoadOptions.MaxInputBytes), nameof(PdfReadLimits.MaxDecodedStreamBytes), nameof(PdfReadLimits.MaxContentOperations),
+            nameof(PdfUnderstandingPipelineOptions.MaxWordsPerPage), nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits),
+            nameof(PdfImageExportOptions.MaxOutputBytesPerPage)
+        }, reached);
+    }
+
+    [Fact]
+    public void EveryLimitOfPdfOcrNamesTheOption() {
+        byte[] pdf = PdfWithText();
+        var failures = new List<string>();
+        HashSet<string> reached = Check(typeof(PdfOcrMergeOptions), "Pdf OCR", failures, options => {
+            using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf));
+            document.ReadWithOcrAsync(new TwoWordEngine(), (PdfOcrMergeOptions)options).GetAwaiter().GetResult();
+        });
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+        Assert.Superset(new HashSet<string> {
+            nameof(PdfOcrMergeOptions.MaxOcrWordsPerPage), nameof(PdfOcrMergeOptions.MaxOcrTextCharactersPerPage),
+            nameof(PdfOcrMergeOptions.MaxOcrHierarchyCharactersPerPage), nameof(PdfOcrMergeOptions.MaxDiagnosticsPerPage),
+            nameof(PdfOcrMergeOptions.MaxDiagnosticCharactersPerPage), nameof(PdfOcrMergeOptions.MaxProviderMetadataCharactersPerPage),
+            nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage), nameof(PdfOcrMergeOptions.MaxNativeTextCharactersPerPage),
+            nameof(PdfOcrMergeOptions.MaxRenderedBytesPerPage)
+        }, reached);
+    }
+
+    private static byte[] PdfWithText() {
+        using PdfDocument document = PdfDocument.Create();
+        document.Content.Table(new[] { new[] { "Name", "Value" }, new[] { "First", "1" }, new[] { "Second", "2" } });
+        return document.ToBytes();
+    }
+
+    private sealed class TwoWordEngine : IOcrEngine {
+        public string Id => "two-words";
+        public OcrEngineCapabilities Capabilities { get; } = new() { SupportedMediaTypes = new[] { "image/png" } };
+        public Task<OcrResult> RecognizeAsync(OcrRequest request, CancellationToken cancellationToken = default) => Task.FromResult(new OcrResult {
+            Spans = new[] { Word("Scanned", 10), Word("words", 200) },
+            Diagnostics = new[] { new OcrDiagnostic { Code = "a", Message = "First finding" }, new OcrDiagnostic { Code = "b", Message = "Second finding" } },
+            Provider = "provider", Model = "model", Language = "en"
+        });
+        private static OcrTextSpan Word(string text, double x) => new() {
+            Level = OcrTextSpanLevel.Word, Text = text, Confidence = 1, CoordinateUnit = OcrCoordinateUnit.Pixels,
+            BlockId = "block", ParagraphId = "paragraph", LineId = "line",
+            Region = new OcrRegion { X = x, Y = 700, Width = 60, Height = 12 }
+        };
+    }
+
     private static bool TakesStreamAndOptions(ParameterInfo[] parameters, int stream) =>
         parameters.Length > stream + 1 && parameters[stream].ParameterType == typeof(Stream) && CanCreate(parameters[stream + 1].ParameterType)
         && Limits(parameters[stream + 1].ParameterType).Any() && parameters.Skip(stream + 2).All(parameter => parameter.HasDefaultValue);
@@ -142,8 +204,18 @@ public sealed class LimitContractTests {
     private static void Check(MethodInfo method, string name, List<string> failures, Action<object?[]> use) {
         ParameterInfo[] parameters = method.GetParameters();
         int position = Array.FindIndex(parameters, parameter => parameter.ParameterType == typeof(Stream)) + 1;
-        foreach (PropertyInfo[] path in Limits(parameters[position].ParameterType)) {
-            object options = Activator.CreateInstance(parameters[position].ParameterType)!, holder = options;
+        Check(parameters[position].ParameterType, name + " " + method.Name, failures, options => {
+            object?[] arguments = parameters.Select(parameter => parameter.DefaultValue).ToArray();
+            arguments[position] = options;
+            use(arguments);
+        });
+    }
+
+    /// <summary>Sets each limit to one in turn and returns the names of those that stopped the work.</summary>
+    private static HashSet<string> Check(Type optionsType, string name, List<string> failures, Action<object> use) {
+        var reached = new HashSet<string>(StringComparer.Ordinal);
+        foreach (PropertyInfo[] path in Limits(optionsType)) {
+            object options = Activator.CreateInstance(optionsType)!, holder = options;
             PropertyInfo limit = path[^1];
             Exception? failure = Record.Exception(() => {
                 foreach (PropertyInfo step in path[..^1]) {
@@ -155,23 +227,21 @@ public sealed class LimitContractTests {
                     holder = next!;
                 }
                 limit.SetValue(holder, Convert.ChangeType(1, Nullable.GetUnderlyingType(limit.PropertyType) ?? limit.PropertyType), BindingFlags.DoNotWrapExceptions, null, null, null);
-                object?[] arguments = parameters.Select(parameter => parameter.DefaultValue).ToArray();
-                arguments[position] = options;
-                use(arguments);
+                use(options);
             });
             // One can be below the smallest value an option accepts, or enough for a small document.
             if (failure is null or ArgumentException) continue;
             // A conversion that already has a report throws it with the limit inside.
             if (failure is OfficeConversionException { InnerException: OfficeLimitExceededException inner }) failure = inner;
-            if (failure is OfficeLimitExceededException exceeded && Names(exceeded, limit.Name)) continue;
-            failures.Add($"{name} {method.Name} {string.Join(".", path.Select(step => step.Name))}: {failure.GetType().Name} "
+            if (failure is OfficeLimitExceededException exceeded && exceeded.LimitName == limit.Name) {
+                reached.Add(limit.Name);
+                continue;
+            }
+            failures.Add($"{name} {string.Join(".", path.Select(step => step.Name))}: {failure.GetType().Name} "
                 + $"{(failure as OfficeLimitExceededException)?.LimitName} {failure.Message.Split('\n')[0]}");
         }
+        return reached;
     }
-
-    // PDF reading names its limits by PdfReadLimitKind.
-    private static bool Names(OfficeLimitExceededException failure, string limit) => failure.LimitName == limit
-        || failure.Owner == OfficeLimitOwners.Pdf && Enum.TryParse(failure.LimitName, out PdfReadLimitKind _);
 
     private static CslCitation Cite(params string[] keys) {
         var citation = new CslCitation("cluster");

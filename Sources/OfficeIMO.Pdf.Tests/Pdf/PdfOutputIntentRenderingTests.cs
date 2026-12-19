@@ -438,7 +438,7 @@ public partial class PdfOutputIntentRenderingTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             _ = document.OutputIntents[1].DestinationOutputProfileSizeBytes);
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(profileBytes.Length + 16, exception.Limit);
         Assert.Equal(profileBytes.Length * 2L, exception.Actual);
     }

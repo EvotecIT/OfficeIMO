@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests.Pdf
                     [name] = new string('N', 31),
                     [review.Proposals.Single(proposal => proposal.Field.Name == "SerialCode")] = "ABC123"
                 }));
-            Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), limit.LimitName);
+            Assert.Equal(nameof(PdfOcrMergeOptions.MaxOcrTextCharactersPerPage), limit.LimitName);
             Assert.Equal(36, limit.Limit);
             Assert.Equal(37, limit.Actual);
             Assert.Equal(original, source.ToBytes());

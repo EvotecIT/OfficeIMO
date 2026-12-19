@@ -935,7 +935,7 @@ PdfDocumentReadResult selected = pdf.Read(new PdfLoadOptions {
 });
 ```
 
-Every built-in semantic stage observes the supplied cancellation token while it works, not only between pages. Custom pipeline stages receive the same token and work-budget context. `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` and `MaxDocumentWorkUnits` bound geometry comparisons, recursive partitioning, and document-wide evidence; over-complex input fails with `PdfReadLimitKind.UnderstandingWork` instead of continuing unbounded work.
+Every built-in semantic stage observes the supplied cancellation token while it works, not only between pages. Custom pipeline stages receive the same token and work-budget context. `PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage` and `MaxDocumentWorkUnits` bound geometry comparisons, recursive partitioning, and document-wide evidence; over-complex input fails with `OfficeLimitExceededException`, whose `LimitName` is `MaxWorkUnitsPerPage` or `MaxDocumentWorkUnits`, instead of continuing unbounded work.
 
 Structured reads associate tagged list bodies with their nearest `LI`, including text inside paragraph and link descendants. A `Lbl` supplies the marker; item text excludes it. Nested items keep separate bodies and nesting levels, and an item spanning pages has one fragment per page. Paragraph, heading, and table classifications remain available. Text exports preserve headings, tables, and unrelated content on shared lines instead of repeating them inside a flattened list item.
 
@@ -2645,7 +2645,7 @@ Content streams have their own budgets in `PdfReadLimits`: operations and operan
 | `MaxContentOperations` | 16,000,000 | 1,000,000 |
 | `MaxContentOperands` | 16,000,000 | 1,000,000 |
 
-Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` (a `PdfReadLimitKind` name), `Limit` and `Actual` identify the budget. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
+Other limits share the default value in both profiles. `MaxClippingIntersectionWorkPerPage` (1,000,000) bounds clip-path intersection work per page; some dense papers need a few million for text extraction, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` is the name of the option to raise, with the configured value in `Limit` and the value reached in `Actual`. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
 
 ### Choose a deployment path
 

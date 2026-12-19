@@ -31,13 +31,13 @@ public class PdfReadLimitConfigurationTests {
 
         OfficeLimitExceededException error = Assert.ThrowsAny<OfficeLimitExceededException>(
             () => PdfDocument.Load(pdf, WithLimits(new PdfReadLimits { MaxPages = 4 })).Inspect());
-        Assert.Equal(nameof(PdfReadLimitKind.Pages), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPages), error.LimitName);
         Assert.Equal(4, error.Limit);
         Assert.Contains("PdfReadLimits.MaxPages", error.Message, StringComparison.Ordinal);
     }
 
     private static void AssertInputLimit(OfficeLimitExceededException error, int actual) {
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
         Assert.Equal(actual - 1, error.Limit);
         Assert.Equal(actual, error.Actual);
         Assert.Contains("PdfLoadOptions.MaxInputBytes", error.Message, StringComparison.Ordinal);

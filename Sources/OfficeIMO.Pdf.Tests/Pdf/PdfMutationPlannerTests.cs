@@ -349,7 +349,7 @@ public class PdfMutationPlannerTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfMutationPlanner.Plan(stream, PdfMutationOperation.UpdateMetadata, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), exception.LimitName);
         Assert.InRange(stream.BytesRead, 1025, 1280);
     }
 

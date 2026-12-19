@@ -100,10 +100,10 @@ public sealed class PdfContentStreamInterpreterTests {
     }
 
     [Theory]
-    [InlineData(PdfReadLimitKind.ContentOperations, 5, 30, 3, 6)]
-    [InlineData(PdfReadLimitKind.ContentOperands, 20, 6, 3, 7)]
-    [InlineData(PdfReadLimitKind.GraphicsStateDepth, 20, 30, 1, 2)]
-    public void SharedGeometryChargesWrapAndTextOperatorsToReadLimits(PdfReadLimitKind kind,
+    [InlineData(nameof(PdfReadLimits.MaxContentOperations), 5, 30, 3, 6)]
+    [InlineData(nameof(PdfReadLimits.MaxContentOperands), 20, 6, 3, 7)]
+    [InlineData(nameof(PdfReadLimits.MaxGraphicsStateDepth), 20, 30, 1, 2)]
+    public void SharedGeometryChargesWrapAndTextOperatorsToReadLimits(string limitName,
         int maxOperations, int maxOperands, int maxGraphicsDepth, int actual) {
         const string content = "q (text) Tj Q\n";
         const string prefix = "q 1 0 0 1 0 0 cm ";
@@ -117,7 +117,7 @@ public sealed class PdfContentStreamInterpreterTests {
         PdfContentSource wrapped = PdfContentSource.FromBytes(PdfEncoding.Latin1GetBytes(prefix + content + " Q"))
             .WithOperationReplay(replay, prefix);
         var exceeded = Assert.Throws<OfficeLimitExceededException>(() => Read(wrapped, replayGeometry: true));
-        Assert.Equal(kind.ToString(), exceeded.LimitName);
+        Assert.Equal(limitName, exceeded.LimitName);
         Assert.Equal(actual, exceeded.Actual);
 
         void Read(PdfContentSource input, bool replayGeometry) =>
@@ -411,7 +411,7 @@ public sealed class PdfContentStreamInterpreterTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfContentStreamInterpreter.Interpret("q Q q", 2, _ => { }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentOperations), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -425,7 +425,7 @@ public sealed class PdfContentStreamInterpreterTests {
                 _ => { },
                 maxNestingDepth: 2));
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentNestingDepth), exception.LimitName);
         Assert.Equal(2, exception.Limit);
         Assert.Equal(3, exception.Actual);
     }
@@ -439,7 +439,7 @@ public sealed class PdfContentStreamInterpreterTests {
                 _ => { },
                 maxOperands: 4));
 
-        Assert.Equal(nameof(PdfReadLimitKind.ContentOperands), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxContentOperands), exception.LimitName);
         Assert.Equal(4, exception.Limit);
         Assert.Equal(5, exception.Actual);
     }

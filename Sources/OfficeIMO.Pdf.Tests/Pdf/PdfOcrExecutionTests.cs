@@ -89,7 +89,7 @@ public class PdfOcrExecutionTests {
             : await Assert.ThrowsAsync<OfficeLimitExceededException>(() => document.ReadWithOcrAsync(
                 new ControlledEngine(false, completeImmediately: true), options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxDiagnosticCharactersPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -106,10 +106,10 @@ public class PdfOcrExecutionTests {
             onTextSpan: characters => {
                 Assert.Equal(1, characters);
                 if (++observedSpans > 1)
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, 1, observedSpans);
+                    throw PdfReadLimit.Exceeded(nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage), 1, observedSpans);
             }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), exception.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage), exception.LimitName);
         Assert.Equal(2, observedSpans);
     }
 
@@ -122,13 +122,15 @@ public class PdfOcrExecutionTests {
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
 
         OfficeLimitExceededException blocks = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 1, 100, CancellationToken.None));
+            PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 1, nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage),
+                100, nameof(PdfOcrMergeOptions.MaxNativeTextCharactersPerPage), CancellationToken.None));
         OfficeLimitExceededException characters = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 100, 1, CancellationToken.None));
+            PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 100, nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage),
+                1, nameof(PdfOcrMergeOptions.MaxNativeTextCharactersPerPage), CancellationToken.None));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), blocks.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage), blocks.LimitName);
         Assert.Equal(1, blocks.Limit);
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), characters.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxNativeTextCharactersPerPage), characters.LimitName);
         Assert.Equal(1, characters.Limit);
     }
 
@@ -142,9 +144,10 @@ public class PdfOcrExecutionTests {
         }).Pages[0];
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 100, 10, CancellationToken.None));
+            PdfPageInteractionMap.GetOcrOverlapTextSpanBounds(page, 100, nameof(PdfOcrMergeOptions.MaxNativeTextBlocksPerPage),
+                10, nameof(PdfOcrMergeOptions.MaxNativeTextCharactersPerPage), CancellationToken.None));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), error.LimitName);
+        Assert.Equal(nameof(PdfOcrMergeOptions.MaxNativeTextCharactersPerPage), error.LimitName);
         Assert.Equal(10, error.Limit);
     }
 

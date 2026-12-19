@@ -272,7 +272,7 @@ public class PdfPageInteractionMapTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.Create(source, 1, new PdfPageInteractionOptions { MaxTextRegions = 1 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), exception.LimitName);
+        Assert.Equal(nameof(PdfPageInteractionOptions.MaxTextRegions), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -291,7 +291,7 @@ public class PdfPageInteractionMapTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.Create(second, 1, new PdfPageInteractionOptions { MaxImageRegions = 1 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), exception.LimitName);
+        Assert.Equal(nameof(PdfPageInteractionOptions.MaxImageRegions), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 
@@ -351,7 +351,7 @@ public class PdfPageInteractionMapTests {
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageInteractionMap.Create(source, 1, new PdfPageInteractionOptions { MaxImageRegions = 1 }));
-        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), error.LimitName);
+        Assert.Equal(nameof(PdfPageInteractionOptions.MaxImageRegions), error.LimitName);
         Assert.Equal(32, error.Limit);
     }
 

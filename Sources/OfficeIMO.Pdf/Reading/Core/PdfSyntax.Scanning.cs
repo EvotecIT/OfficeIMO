@@ -243,7 +243,7 @@ internal static partial class PdfSyntax {
         if (dictionaryCharacters > maximumDictionaryCharacters) {
             if (limits != null) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.ObjectCharacters,
+                    nameof(PdfReadLimits.MaxObjectCharacters),
                     maximumDictionaryCharacters,
                     dictionaryCharacters);
             }
@@ -675,7 +675,7 @@ internal static partial class PdfSyntax {
             headers.Add(header);
             if (headers.Count > limits.MaxIndirectObjects) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.IndirectObjects,
+                    nameof(limits.MaxIndirectObjects),
                     limits.MaxIndirectObjects,
                     headers.Count);
             }

@@ -58,7 +58,7 @@ public class PdfRepairArtifactTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfRepairArtifact.Create(PdfDocument.Load(source, readOptions)));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), exception.LimitName);
     }
 
     [Fact]

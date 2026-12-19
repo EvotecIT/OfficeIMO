@@ -19,7 +19,7 @@ public sealed class ReaderPdfPasswordTests {
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             readerOptions: new ReaderOptions { MaxInputBytes = encrypted.Length - 1 },
             pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "owner" } }));
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), Assert.IsType<OfficeLimitExceededException>(error.InnerException).LimitName);
         Assert.Equal(encrypted.Length - 1, error.Limit);
         Assert.Equal(encrypted.Length, error.Actual);
     }

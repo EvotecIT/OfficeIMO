@@ -115,14 +115,14 @@ internal sealed partial class PdfReadDocument {
                 cancellationToken.ThrowIfCancellationRequested();
                 discoveredJavaScripts++;
                 if (discoveredJavaScripts > _options.Limits.MaxJavaScripts) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, _options.Limits.MaxJavaScripts, discoveredJavaScripts);
+                    throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxJavaScripts), _options.Limits.MaxJavaScripts, discoveredJavaScripts);
                 }
                 if (TryReadCatalogActionName(actionNames.Items[i], out string? name, cancellationToken)) {
                     AddCatalogAction(name!, "Names/JavaScript", null, actionNames.Items[i + 1], result, new HashSet<int>(), cancellationToken);
                     bool hasReadableSource = TryReadJavaScriptSource(actionNames.Items[i + 1], out string? script, out long sourceBytes, cancellationToken);
                     totalJavaScriptBytes = checked(totalJavaScriptBytes + sourceBytes);
                     if (totalJavaScriptBytes > _options.Limits.MaxTotalJavaScriptBytes) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScriptBytes, _options.Limits.MaxTotalJavaScriptBytes, totalJavaScriptBytes);
+                        throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxTotalJavaScriptBytes), _options.Limits.MaxTotalJavaScriptBytes, totalJavaScriptBytes);
                     }
                     if (hasReadableSource) {
                         scripts.Add(new PdfJavaScript(name!, script!));
@@ -163,9 +163,9 @@ internal sealed partial class PdfReadDocument {
         PdfObject? source = ResolveObject(sourceObject);
         if (source is PdfStringObj text) {
             int byteCount = text.RawBytes.Length;
-            int maximumBytes = Math.Min(_options.Limits.MaxJavaScriptBytes, _options.Limits.MaxDecodedStreamBytes);
+            int maximumBytes = _options.Limits.EffectiveJavaScriptBytes;
             if (byteCount > maximumBytes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximumBytes, byteCount);
+                throw PdfReadLimit.Exceeded(_options.Limits.EffectiveJavaScriptBytesName, maximumBytes, byteCount);
             }
             sourceBytes = byteCount;
             bool decoded = PdfJavaScriptStringEncoding.TryDecode(text.RawBytes, out script!, cancellationToken);
@@ -178,7 +178,8 @@ internal sealed partial class PdfReadDocument {
                 byte[] decoded = _decodedStreamBudget.DecodeRequired(
                     stream,
                     _objects,
-                    Math.Min(_options.Limits.MaxJavaScriptBytes, _options.Limits.MaxDecodedStreamBytes),
+                    _options.Limits.EffectiveJavaScriptBytes,
+                    _options.Limits.EffectiveJavaScriptBytesName,
                     cancellationToken);
                 sourceBytes = decoded.LongLength;
                 bool readable = PdfJavaScriptStringEncoding.TryDecode(decoded, out script!, cancellationToken);

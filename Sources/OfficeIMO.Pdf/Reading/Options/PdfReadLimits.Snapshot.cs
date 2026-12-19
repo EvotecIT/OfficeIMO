@@ -5,6 +5,13 @@ public sealed partial class PdfReadLimits {
     /// <summary>Copies every parser and content resource budget without checking it; loading checks the limits.</summary>
     public PdfReadLimits Clone() => (PdfReadLimits)MemberwiseClone();
 
+    /// <summary>One script is bounded by its own limit and by the limit for one decoded stream, whichever is smaller.</summary>
+    internal int EffectiveJavaScriptBytes => Math.Min(MaxJavaScriptBytes, MaxDecodedStreamBytes);
+
+    /// <summary>The option behind <see cref="EffectiveJavaScriptBytes"/>.</summary>
+    internal string EffectiveJavaScriptBytesName =>
+        MaxJavaScriptBytes <= MaxDecodedStreamBytes ? nameof(MaxJavaScriptBytes) : nameof(MaxDecodedStreamBytes);
+
     internal PdfReadLimits CloneWithMaximumInputBytes(long? maximumInputBytes) {
         var snapshot = new PdfReadLimits {
             MaxInputBytes = maximumInputBytes ?? MaxInputBytes,

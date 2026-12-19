@@ -77,7 +77,7 @@ public partial class PdfRedactionApplierTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => source.Redactions.Apply(plan));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
     }
 
     [Theory]

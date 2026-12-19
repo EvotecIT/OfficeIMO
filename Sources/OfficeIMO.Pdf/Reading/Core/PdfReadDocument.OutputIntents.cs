@@ -31,7 +31,7 @@ internal sealed partial class PdfReadDocument {
         // Bound the extra owned encoded data per document. Decoding has its own
         // per-stream and aggregate ICC metadata budgets at property access time.
         PdfIccProfileRetentionBudget? encodedBudget = detachOutputIntentProfiles
-            ? new PdfIccProfileRetentionBudget((int)Math.Min(_options.Limits.MaxInputBytes, int.MaxValue), PdfReadLimitKind.RawStreamBytes)
+            ? new PdfIccProfileRetentionBudget((int)Math.Min(_options.Limits.MaxInputBytes, int.MaxValue), nameof(_options.Limits.MaxInputBytes))
             : null;
         var result = new List<PdfOutputIntentInfo>();
         for (int i = 0; i < outputIntentsArray.Items.Count; i++) {

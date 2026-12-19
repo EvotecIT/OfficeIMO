@@ -42,7 +42,7 @@ internal static partial class PdfFormFiller {
                 cancellationToken.ThrowIfCancellationRequested();
                 characters += Labels[i].Length;
                 if (characters > _maximumCharacters)
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, _maximumCharacters, characters);
+                    throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), _maximumCharacters, characters);
             }
             var text = new StringBuilder((int)characters);
             for (int i = first; i < first + visible; i++) {

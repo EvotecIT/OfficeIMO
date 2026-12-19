@@ -399,3 +399,28 @@ options.FolderId = folder.Id;
 ## `EmailStoreFolderInfo.MapiProperties` is read-only
 
 Folder information is a snapshot, so its property list can be read but not changed.
+
+## Typed store identifiers
+
+Folder and item identifiers are `EmailStoreFolderId` and `EmailStoreItemId` everywhere in `OfficeIMO.Email.Store`, so a folder identifier can no longer be passed where an item is expected. `Id`, `ParentId` and `FolderId` on folders and items have these types and replace the second set of properties in the table. `EmailStorePstWriter` and `EmailStorePstMutationTransaction` take and return them, and the maps in `EmailStorePstMutationReport` and `EmailStorePstFolderCopyResult` use them. There is no conversion from or to `string`: use `new EmailStoreItemId(text)` to create one and `.Value` for the text, which is the same as before. `EmailStorePstMutationPlanOperation.EntityId` stays text because it names a folder or an item.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `EmailStoreFolderInfo.Key` | `EmailStoreFolderInfo.Id` |  |
+| `EmailStoreItem.Key` | `EmailStoreItem.Id` |  |
+| `EmailStoreItemReference.Key` | `EmailStoreItemReference.Id` |  |
+| `EmailStoreFolderInfo.ParentKey` | `EmailStoreFolderInfo.ParentId` | Null for a root folder. |
+| `EmailStoreItem.FolderKey` | `EmailStoreItem.FolderId` |  |
+| `EmailStoreItemReference.FolderKey` | `EmailStoreItemReference.FolderId` |  |
+
+```csharp
+// Before
+string inbox = writer.AddFolder("Inbox");
+writer.AddItem(inbox, message);
+Console.WriteLine(reference.Id);
+
+// After
+EmailStoreFolderId inbox = writer.AddFolder("Inbox");
+writer.AddItem(inbox, message);
+Console.WriteLine(reference.Id.Value);
+```

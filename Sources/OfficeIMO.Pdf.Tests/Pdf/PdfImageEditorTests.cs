@@ -569,7 +569,7 @@ public class PdfImageEditorTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]
@@ -587,7 +587,7 @@ public class PdfImageEditorTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
     }
 
     [Fact]
@@ -638,7 +638,7 @@ public class PdfImageEditorTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
-        Assert.Equal(nameof(PdfReadLimitKind.RetainedContentBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxRetainedContentBytes), exception.LimitName);
         Assert.Equal(40, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }

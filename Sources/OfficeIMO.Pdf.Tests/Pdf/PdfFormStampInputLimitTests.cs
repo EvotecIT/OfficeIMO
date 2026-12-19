@@ -24,7 +24,7 @@ public class PdfFormStampInputLimitTests {
             input.Position = 3;
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -52,7 +52,7 @@ public class PdfFormStampInputLimitTests {
                 input => PdfStamper.WatermarkImageToBytes(input, Array.Empty<byte>())
             };
             foreach (Action<string> route in routes) {
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes),
                     Assert.Throws<OfficeLimitExceededException>(() => route(inputPath)).LimitName);
             }
 
@@ -89,7 +89,7 @@ public class PdfFormStampInputLimitTests {
             ? PdfStamper.UnderlayPage(targetStream, sourceStream, options)
             : PdfStamper.OverlayPage(targetStream, sourceStream, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
         Assert.InRange(sourceStream.BytesRead, 17, 19);
     }
 

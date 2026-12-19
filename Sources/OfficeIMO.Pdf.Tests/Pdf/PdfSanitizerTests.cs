@@ -513,7 +513,7 @@ public partial class PdfSanitizerTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).InspectSanitization());
 
-        Assert.Equal(nameof(PdfReadLimitKind.NameTreeDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxNameTreeDepth), exception.LimitName);
     }
 
     [Fact]
@@ -533,7 +533,7 @@ public partial class PdfSanitizerTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).InspectSanitization());
 
-        Assert.Equal(nameof(PdfReadLimitKind.NameTreeNodes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxNameTreeNodes), exception.LimitName);
     }
 
     [Fact]
@@ -835,7 +835,7 @@ public partial class PdfSanitizerTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, readOptions).Sanitize());
 
-        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxIndirectObjects), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(17, exception.Actual);
     }

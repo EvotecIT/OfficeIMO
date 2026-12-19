@@ -190,12 +190,12 @@ public sealed class PdfMalformedInputHardeningTests {
     }
 
     [Theory]
-    [InlineData(PdfReadLimitKind.ObjectCharacters)]
-    [InlineData(PdfReadLimitKind.ObjectTokens)]
-    public void ReadLimits_DefaultsAcceptLargeObjectsThatTheUntrustedProfileRejects(PdfReadLimitKind kind) {
+    [InlineData(nameof(PdfReadLimits.MaxObjectCharacters))]
+    [InlineData(nameof(PdfReadLimits.MaxTokensPerObject))]
+    public void ReadLimits_DefaultsAcceptLargeObjectsThatTheUntrustedProfileRejects(string limitName) {
         // One 1.5 million character token, like a large inline image or font program written as a string, or a
         // structure parent tree with 40,000 entries in one /Nums array (120,000 tokens).
-        string largeObject = kind == PdfReadLimitKind.ObjectCharacters
+        string largeObject = limitName == nameof(PdfReadLimits.MaxObjectCharacters)
             ? "(" + new string('A', 1_500_000) + ")"
             : "<< /Nums [" + string.Concat(Enumerable.Range(0, 40_000).Select(static index =>
                 index.ToString(CultureInfo.InvariantCulture) + " 4 0 R ")) + "] >>";
@@ -209,7 +209,7 @@ public sealed class PdfMalformedInputHardeningTests {
         Assert.Contains("Large", PdfDocument.Load(new MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(new MemoryStream(pdf), PdfLoadOptions.UntrustedDefaults).Pages.Count);
-        Assert.Equal(kind.ToString(), exception.LimitName);
+        Assert.Equal(limitName, exception.LimitName);
     }
 
     // Lenient plain extraction leaves out a page content stream it cannot decode and keeps the page's other streams.

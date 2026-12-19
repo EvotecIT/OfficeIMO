@@ -684,3 +684,11 @@ These parameters use the name their counterparts in other commands already had.
 ## EPUB document properties are a typed object
 
 `Get-OfficeEpubDocumentProperty` returns an `OfficeEpubDocumentPropertyInfo` in place of a custom object. `Title`, `Author` and `Language` keep their names.
+
+## One OneNote options command
+
+`New-OfficeOneNoteNotebookOptions` and `New-OfficeOneNoteLoadOptions` created the same options object with different parameters. `New-OfficeOneNoteLoadOptions` now has all of them, so section and notebook settings fit in one command.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `New-OfficeOneNoteNotebookOptions -StopOnSectionError` | `New-OfficeOneNoteLoadOptions -StopOnSectionError` | The same for `-NoSectionContent`, `-NoSectionGroupRecursion`, `-IncludeRecycleBin`, `-MaxSectionGroupDepth` and `-MaxNotebookEntries`. |

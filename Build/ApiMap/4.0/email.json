@@ -1088,6 +1088,7 @@
         }
       ],
       "example": {
+        "language": "csharp",
         "before": "string inbox = writer.AddFolder(\"Inbox\");\nwriter.AddItem(inbox, message);\nConsole.WriteLine(reference.Id);",
         "after": "EmailStoreFolderId inbox = writer.AddFolder(\"Inbox\");\nwriter.AddItem(inbox, message);\nConsole.WriteLine(reference.Id.Value);"
       }

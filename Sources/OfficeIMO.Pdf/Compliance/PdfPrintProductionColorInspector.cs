@@ -598,8 +598,8 @@ internal static partial class PdfPrintProductionColorInspector {
             } catch (Exception exception) when (
                 exception is InvalidDataException ||
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
-                    limit.LimitName != nameof(PdfReadLimitKind.PrintProductionOperations) &&
-                    limit.LimitName != nameof(PdfReadLimitKind.PrintProductionContexts) ||
+                    limit.LimitName != nameof(PdfReadLimits.MaxPrintProductionOperations) &&
+                    limit.LimitName != nameof(PdfReadLimits.MaxPrintProductionContexts) ||
                 exception is FormatException) {
                 colorState.IsIncomplete = true;
                 uninspectable++;
@@ -1330,7 +1330,7 @@ internal static partial class PdfPrintProductionColorInspector {
     private static void ThrowIfObjectDepthExceeded(int depth, int maximumObjectDepth) {
         if (depth > maximumObjectDepth) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.ObjectNestingDepth,
+                nameof(PdfReadLimits.MaxObjectNestingDepth),
                 maximumObjectDepth,
                 depth);
         }
@@ -1494,12 +1494,12 @@ internal static partial class PdfPrintProductionColorInspector {
 
         internal void ChargeContext() {
             if (++_contexts > _maximumContexts)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionContexts, _maximumContexts, _contexts);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxPrintProductionContexts), _maximumContexts, _contexts);
         }
 
         internal void ChargeOperation() {
             if (++_operations > _maximumOperations)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PrintProductionOperations, _maximumOperations, _operations);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxPrintProductionOperations), _maximumOperations, _operations);
         }
     }
 

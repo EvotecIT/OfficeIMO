@@ -44,7 +44,7 @@ public sealed partial class PdfUnderstandingPipelineTests {
             Pipeline = new PdfUnderstandingPipelineOptions { MaxRunsPerPage = 18, MaxWordsPerPage = 13 }
         }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), failure.LimitName);
+        Assert.Equal(expectedLimit == 18 ? nameof(PdfUnderstandingPipelineOptions.MaxRunsPerPage) : nameof(PdfUnderstandingPipelineOptions.MaxWordsPerPage), failure.LimitName);
         Assert.Equal(expectedLimit, failure.Limit);
         Assert.Equal(expectedActual, failure.Actual);
 

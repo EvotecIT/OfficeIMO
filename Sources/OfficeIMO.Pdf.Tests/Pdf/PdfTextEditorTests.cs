@@ -86,8 +86,8 @@ public partial class PdfTextEditorTests {
         OfficeLimitExceededException replaceException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(source, options).TextEditor.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), findException.LimitName);
-        Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), replaceException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchMatches), findException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTextSearchMatches), replaceException.LimitName);
         Assert.Equal(2, findException.Limit);
     }
 
@@ -755,7 +755,7 @@ public partial class PdfTextEditorTests {
                 new string('x', 300),
                 new PdfTextSearchOptions { MatchCase = true }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
     }
 

@@ -19,7 +19,8 @@ public sealed partial class OfficeWorkflowRunner {
         // Output limits were sorted out above. Other limits are the input being larger than the caller allows, except a
         // render budget, which the operation's own pages use up.
         if (exception is NotSupportedException or InvalidDataException or OfficeIMO.Pdf.PdfAConversionException
-            || exception is OfficeLimitExceededException { LimitName: not nameof(OfficeIMO.Pdf.PdfReadLimitKind.RenderBytes) }
+            || exception is OfficeLimitExceededException
+                && !OfficeIMO.Pdf.PdfReadLimit.IsRenderOutput(exception)
                 && !OfficeIMO.Core.Internal.OfficeContentLimit.Is(exception)
             || OfficeIMO.Core.Internal.OfficeInputFailure.Is(exception)) {
             return OfficeWorkflowFailureKind.UnsupportedInput;

@@ -250,7 +250,7 @@ public class PdfAcroFormAuthoringTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(source, options).HasOnlyFormOwnedActiveContent());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxObjectNestingDepth), exception.LimitName);
         Assert.Equal(8, exception.Limit);
         Assert.True(exception.Actual > exception.Limit);
     }
@@ -326,7 +326,7 @@ public class PdfAcroFormAuthoringTests {
                 Kind = PdfFormFieldCreationKind.PushButton,
                 JavaScript = "app.alert('too large');"
             })));
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScriptBytes), exception.LimitName);
     }
 
     [Fact]
@@ -340,7 +340,7 @@ public class PdfAcroFormAuthoringTests {
 
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxJavaScriptBytes = 8 } };
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(source, options).Inspect());
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScriptBytes), exception.LimitName);
     }
 
     [Fact]
@@ -365,7 +365,7 @@ public class PdfAcroFormAuthoringTests {
 
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxJavaScripts = 1 } };
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(source, options).Inspect());
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScripts), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScripts), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 
@@ -376,7 +376,7 @@ public class PdfAcroFormAuthoringTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(source, options).Inspect());
 
-        Assert.Equal(nameof(PdfReadLimitKind.WidgetActions), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxWidgetActions), exception.LimitName);
         Assert.Equal(16, exception.Limit);
         Assert.Equal(17, exception.Actual);
     }
@@ -493,7 +493,7 @@ public class PdfAcroFormAuthoringTests {
                 Kind = PdfFormFieldCreationKind.PushButton,
                 JavaScript = newScript
             })));
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScripts), countException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScripts), countException.LimitName);
         Assert.Equal(2, countException.Actual);
 
         long existingBytes = PdfJavaScriptStringEncoding.EncodeUnicode(existingScript, nameof(existingScript)).LongLength;
@@ -510,7 +510,7 @@ public class PdfAcroFormAuthoringTests {
                 Kind = PdfFormFieldCreationKind.PushButton,
                 JavaScript = newScript
             })));
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScriptBytes), byteException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalJavaScriptBytes), byteException.LimitName);
         Assert.Equal(existingBytes + newBytes, byteException.Actual);
     }
 
@@ -533,7 +533,7 @@ public class PdfAcroFormAuthoringTests {
                 JavaScript = script
             })));
 
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScriptBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxTotalJavaScriptBytes), exception.LimitName);
         Assert.Equal(scriptBytes * 3L, exception.Actual);
     }
 
@@ -584,7 +584,7 @@ public class PdfAcroFormAuthoringTests {
                 JavaScript = script
             })));
 
-        Assert.Equal(nameof(PdfReadLimitKind.WidgetActions), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxWidgetActions), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 
@@ -999,7 +999,7 @@ public class PdfAcroFormAuthoringTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(source, options).Inspect());
 
-        Assert.Equal(nameof(PdfReadLimitKind.JavaScripts), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxJavaScripts), exception.LimitName);
         Assert.Equal(2, exception.Actual);
     }
 

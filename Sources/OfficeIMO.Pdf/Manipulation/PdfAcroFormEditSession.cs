@@ -57,8 +57,8 @@ public sealed class PdfAcroFormEditSession {
         if (source is null) return null;
         if (source.Length == 0) throw new ArgumentException("PDF widget JavaScript cannot be empty.", nameof(source));
         byte[] encoded = PdfJavaScriptStringEncoding.EncodeUnicode(source, nameof(source));
-        int maximumBytes = Math.Min(_limits.MaxJavaScriptBytes, _limits.MaxDecodedStreamBytes);
-        if (encoded.Length > maximumBytes) throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximumBytes, encoded.Length);
+        int maximumBytes = _limits.EffectiveJavaScriptBytes;
+        if (encoded.Length > maximumBytes) throw PdfReadLimit.Exceeded(_limits.EffectiveJavaScriptBytesName, maximumBytes, encoded.Length);
         return encoded;
     }
     private void TrackCreatedJavaScript(PdfFormFieldCreateOptions options, byte[]? encodedJavaScript) {
@@ -87,9 +87,9 @@ public sealed class PdfAcroFormEditSession {
     }
     private void ValidateCreatedJavaScriptBudget() {
         int count = _createdJavaScripts.Values.Sum(static contribution => contribution.Count);
-        if (count > _limits.MaxJavaScripts) throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScripts, _limits.MaxJavaScripts, count);
+        if (count > _limits.MaxJavaScripts) throw PdfReadLimit.Exceeded(nameof(_limits.MaxJavaScripts), _limits.MaxJavaScripts, count);
         long bytes = _createdJavaScripts.Values.Sum(static contribution => contribution.Bytes);
-        if (bytes > _limits.MaxTotalJavaScriptBytes) throw PdfReadLimit.Exceeded(PdfReadLimitKind.JavaScriptBytes, _limits.MaxTotalJavaScriptBytes, bytes);
+        if (bytes > _limits.MaxTotalJavaScriptBytes) throw PdfReadLimit.Exceeded(nameof(_limits.MaxTotalJavaScriptBytes), _limits.MaxTotalJavaScriptBytes, bytes);
     }
     private static void ValidateRectangle(double x, double y, double width, double height) {
         if (!IsFinite(x)) throw new ArgumentOutOfRangeException(nameof(x), "Field X must be finite.");

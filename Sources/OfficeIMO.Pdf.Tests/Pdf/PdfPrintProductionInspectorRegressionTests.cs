@@ -15,7 +15,7 @@ public sealed class PdfPrintProductionInspectorRegressionTests {
         });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.InspectPrintProductionColors());
-        Assert.Equal(nameof(PdfReadLimitKind.PrintProductionOperations), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPrintProductionOperations), error.LimitName);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class PdfPrintProductionInspectorRegressionTests {
         });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.InspectPrintProductionColors());
-        Assert.Equal(nameof(PdfReadLimitKind.PrintProductionOperations), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPrintProductionOperations), error.LimitName);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class PdfPrintProductionInspectorRegressionTests {
         });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => document.InspectPrintProductionColors());
-        Assert.Equal(nameof(PdfReadLimitKind.PrintProductionContexts), error.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPrintProductionContexts), error.LimitName);
     }
 
     [Fact]
@@ -1418,7 +1418,7 @@ public sealed class PdfPrintProductionInspectorRegressionTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             document.InspectPrintProductionStructure());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxObjectNestingDepth), exception.LimitName);
         Assert.Equal(8, exception.Limit);
         Assert.Equal(9, exception.Actual);
     }

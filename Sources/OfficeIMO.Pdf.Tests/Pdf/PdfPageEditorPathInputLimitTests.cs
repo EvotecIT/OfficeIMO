@@ -25,11 +25,11 @@ public class PdfPageEditorPathInputLimitTests {
                 input => PdfPageEditor.SetPageBox(input, "TrimBox", 0, 0, 612, 792, 1)
             };
             foreach (Action<string> route in routes) {
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes),
                     Assert.Throws<OfficeLimitExceededException>(() => route(inputPath)).LimitName);
             }
 
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes),
                 Assert.Throws<OfficeLimitExceededException>(() => PdfPageEditor.ReversePages(inputPath, outputPath)).LimitName);
             Assert.False(File.Exists(outputPath));
         } finally {

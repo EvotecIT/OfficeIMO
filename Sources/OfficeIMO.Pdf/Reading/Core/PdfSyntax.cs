@@ -166,7 +166,7 @@ internal static partial class PdfSyntax {
 
             if (firstBodyCharacter + 1 >= preliminaryBodyEnd || text[firstBodyCharacter] != '<' || text[firstBodyCharacter + 1] != '<') {
                 if (preliminaryBodyCharacters > limits.MaxObjectCharacters) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, limits.MaxObjectCharacters, preliminaryBodyCharacters);
+                    throw PdfReadLimit.Exceeded(nameof(limits.MaxObjectCharacters), limits.MaxObjectCharacters, preliminaryBodyCharacters);
                 }
 
                 int arrayStart = bodyStart;
@@ -194,7 +194,7 @@ internal static partial class PdfSyntax {
                 if (dictEnd > dictStart) {
                     int dictionaryCharacters = dictEnd - (dictStart + 2);
                     if (dictionaryCharacters > limits.MaxObjectCharacters) {
-                        throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, limits.MaxObjectCharacters, dictionaryCharacters);
+                        throw PdfReadLimit.Exceeded(nameof(limits.MaxObjectCharacters), limits.MaxObjectCharacters, dictionaryCharacters);
                     }
 
                     if (classicDeferredSource is not null &&
@@ -264,7 +264,7 @@ internal static partial class PdfSyntax {
                         }
                         if (byteLen >= 0) {
                             if (byteLen > limits.MaxRawStreamBytes) {
-                                throw PdfReadLimit.Exceeded(PdfReadLimitKind.RawStreamBytes, limits.MaxRawStreamBytes, byteLen);
+                                throw PdfReadLimit.Exceeded(nameof(limits.MaxRawStreamBytes), limits.MaxRawStreamBytes, byteLen);
                             }
 
                             if (byteStart >= 0 && byteLen >= 0 && byteStart + byteLen <= text.Length) {
@@ -284,7 +284,7 @@ internal static partial class PdfSyntax {
 
             if (!parsedOffsets.TryGetValue(id, out int parsedOffset) || parsedOffset != start) {
                 if (preliminaryBodyCharacters > limits.MaxObjectCharacters) {
-                    throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, limits.MaxObjectCharacters, preliminaryBodyCharacters);
+                    throw PdfReadLimit.Exceeded(nameof(limits.MaxObjectCharacters), limits.MaxObjectCharacters, preliminaryBodyCharacters);
                 }
 
                 int valueStart = bodyStart;
@@ -370,7 +370,7 @@ internal static partial class PdfSyntax {
         }
 
         if (map.Count > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.IndirectObjects, limits.MaxIndirectObjects, map.Count);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, map.Count);
         }
 
         ThrowIfParsingTimeExceeded(parseTimer, limits);
@@ -412,7 +412,7 @@ internal static partial class PdfSyntax {
         // Compare raw timer ticks with the limit converted once per check; Elapsed is built only to report a failure.
         if (timer.ElapsedTicks > ToStopwatchTicks(limits.MaxObjectParsingTime) && timer.Elapsed > limits.MaxObjectParsingTime) {
             throw PdfReadLimit.Exceeded(
-                PdfReadLimitKind.ObjectParsingTime,
+                nameof(limits.MaxObjectParsingTime),
                 (long)limits.MaxObjectParsingTime.TotalMilliseconds,
                 (long)timer.Elapsed.TotalMilliseconds);
         }

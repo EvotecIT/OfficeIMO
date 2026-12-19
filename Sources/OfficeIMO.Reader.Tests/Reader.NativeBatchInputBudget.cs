@@ -48,7 +48,7 @@ public sealed class ReaderNativeBatchInputBudgetTests {
             Assert.NotNull(error);
             if (extension == ".pdf") {
                 var limit = Assert.IsType<OfficeLimitExceededException>(error);
-                Assert.Equal("Pdf.InputBytes", limit.LimitName);
+                Assert.Equal("Pdf.MaxInputBytes", limit.LimitName);
                 Assert.Equal(256, limit.Limit);
                 Assert.IsType<OfficeLimitExceededException>(limit.InnerException);
             } else {

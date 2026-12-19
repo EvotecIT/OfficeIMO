@@ -252,19 +252,19 @@ internal static partial class PdfAcroFormEditor {
         cancellationToken.ThrowIfCancellationRequested();
         string[] components = fullName.Split('.');
         if (components.Length > limits.MaxFormFieldDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFieldDepth, limits.MaxFormFieldDepth, components.Length);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFieldDepth), limits.MaxFormFieldDepth, components.Length);
         }
 
         int missingParents = CountMissingCreatedFieldParents(objects, fields, components, cancellationToken);
         int addedFieldNodes = missingParents + 1;
         long finalFieldNodeCount = (long)currentFieldNodeCount + addedFieldNodes;
         if (finalFieldNodeCount > limits.MaxFormFields) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, limits.MaxFormFields, finalFieldNodeCount);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFields), limits.MaxFormFields, finalFieldNodeCount);
         }
 
         long minimumFinalObjectCount = (long)objects.Count + addedFieldNodes;
         if (minimumFinalObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.IndirectObjects, limits.MaxIndirectObjects, minimumFinalObjectCount);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, minimumFinalObjectCount);
         }
         return addedFieldNodes;
     }
@@ -324,7 +324,7 @@ internal static partial class PdfAcroFormEditor {
         ref int count, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > limits.MaxFormFieldDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFieldDepth, limits.MaxFormFieldDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFieldDepth), limits.MaxFormFieldDepth, depth);
         }
         if (fieldObject is PdfReference reference &&
             !visitedReferences.Add((reference.ObjectNumber, reference.Generation))) return;
@@ -332,7 +332,7 @@ internal static partial class PdfAcroFormEditor {
             !visitedDictionaries.Add(field)) return;
         count++;
         if (count > limits.MaxFormFields) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, limits.MaxFormFields, count);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFields), limits.MaxFormFields, count);
         }
         if (!field.Items.TryGetValue("Kids", out PdfObject? kidsObject) ||
             ResolveArray(objects, kidsObject) is not PdfArray kids) return;

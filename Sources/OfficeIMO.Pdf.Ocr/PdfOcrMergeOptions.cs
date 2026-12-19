@@ -140,7 +140,7 @@ public sealed class PdfOcrMergeOptions {
                 throw new ArgumentException("Each OCR region must refer to an existing selected page.", nameof(Regions));
             pages = pages.Where(regionPages.Contains).ToArray();
         }
-        if (pages.Length > MaxPages) throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, MaxPages, pages.Length);
+        if (pages.Length > MaxPages) throw PdfReadLimit.Exceeded(nameof(MaxPages), MaxPages, pages.Length);
         return pages;
     }
 

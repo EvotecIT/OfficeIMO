@@ -28,7 +28,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             cmap.MapBytes(new byte[] { 2, 2, 2 }, maxOutputCharacters: 10));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class PdfResourceBudgetSecurityTests {
                 actualTextForProperty: static _ => Encoding.ASCII.GetBytes("123456"),
                 maxActualTextCharacters: 10));
 
-        Assert.Equal(nameof(PdfReadLimitKind.ActualTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxActualTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class PdfResourceBudgetSecurityTests {
             static (_, bytes) => bytes.Length * 500D,
             maxActualTextCharacters: 2);
 
-        Assert.Equal(nameof(PdfReadLimitKind.ActualTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxActualTextCharacters), exception.LimitName);
         Assert.Equal("AB", Assert.Single(spans).Text);
     }
 
@@ -80,7 +80,7 @@ public sealed class PdfResourceBudgetSecurityTests {
                 static (_, bytes) => bytes.Length * 500D,
                 maxDecodedTextCharacters: 1));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class PdfResourceBudgetSecurityTests {
                 static (_, bytes) => bytes.Length * 500D,
                 maxDecodedTextCharacters: 1));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class PdfResourceBudgetSecurityTests {
                 static (_, bytes) => bytes[0] == (byte)'B' ? 0D : bytes.Length * 500D,
                 maxDecodedTextCharacters: 6));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class PdfResourceBudgetSecurityTests {
                     return PdfWinAnsiEncoding.Decode(bytes, maximumCharacters);
                 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
         Assert.Contains(1, decoderLimits);
     }
 
@@ -157,7 +157,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ExtractText());
 
-        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exception.LimitName);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ExtractText());
 
-        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exception.LimitName);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ExtractText());
 
-        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exception.LimitName);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exception.LimitName);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ExtractText());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ActualTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxActualTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ExtractText());
 
-        Assert.Equal(nameof(PdfReadLimitKind.ActualTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxActualTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -274,7 +274,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ToDrawing());
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             StreamDecoder.Decode(dictionary, encoded, maxOutputBytes: 64));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
         Assert.Equal(64, exception.Limit);
     }
 
@@ -317,7 +317,7 @@ public sealed class PdfResourceBudgetSecurityTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfReadDocument.Open(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.NameTreeDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxNameTreeDepth), exception.LimitName);
     }
 
     [Fact]
@@ -468,7 +468,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAttachmentExtractor.ExtractAttachments(objects, trailer, limits));
 
-        Assert.Equal(nameof(PdfReadLimitKind.NameTreeDepth), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxNameTreeDepth), exception.LimitName);
     }
 
     [Fact]
@@ -509,8 +509,8 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException fallbackException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(fallbackFontPdf, options).Pages[0].ExtractText());
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), baseException.LimitName);
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), fallbackException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), baseException.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), fallbackException.LimitName);
     }
 
     [Fact]
@@ -518,7 +518,7 @@ public sealed class PdfResourceBudgetSecurityTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfStandardEncoding.Decode(new byte[] { 174 }, maxOutputCharacters: 1));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedTextCharacters), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedTextCharacters), exception.LimitName);
     }
 
     [Fact]

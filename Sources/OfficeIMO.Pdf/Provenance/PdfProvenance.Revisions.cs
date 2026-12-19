@@ -35,7 +35,11 @@ public static partial class PdfProvenance {
         var associations = CollectAssociationProfile(document, pageTree, options.MaxContainerEntries, out var reachable);
         var attachments = PdfAttachmentExtractor.ExtractAttachments(document, IsCandidate, maximumManifestBytes,
             options.MaxManifestBytes, options.MaxCarriers, options.MaxContainerEntries, requireSuccessfulDecoding: true,
-            allowedObjectNumbers: reachable, cancellationToken: options.CancellationToken);
+            allowedObjectNumbers: reachable,
+            // The total is the expanded-data limit, or the manifest limit times the carrier count when that is smaller.
+            maxDecodedBytesName: maximumManifestBytes < options.MaxExpandedContainerBytes
+                ? nameof(options.MaxManifestBytes) : nameof(options.MaxExpandedContainerBytes),
+            maxDecodedBytesPerAttachmentName: nameof(options.MaxManifestBytes), cancellationToken: options.CancellationToken);
         foreach (var attachment in attachments) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (!IsCandidate(attachment)) continue;
@@ -148,7 +152,7 @@ public static partial class PdfProvenance {
             if (additional > options.MaxExpandedContainerBytes - used)
                 throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, message: "PDF revision inspection exceeds the cumulative expanded-data limit.");
             if (timer.Elapsed > readOptions.Limits.MaxObjectParsingTime)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectParsingTime,
+                throw PdfReadLimit.Exceeded(nameof(readOptions.Limits.MaxObjectParsingTime),
                     (long)readOptions.Limits.MaxObjectParsingTime.TotalMilliseconds, (long)timer.Elapsed.TotalMilliseconds);
         }
     }

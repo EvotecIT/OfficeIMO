@@ -22,7 +22,7 @@ public class PdfExtractionInputLimitTests {
             input.Position = 3;
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -43,7 +43,7 @@ public class PdfExtractionInputLimitTests {
                 input => PdfAttachmentExtractor.ExtractAttachments(input)
             };
             foreach (Action<string> route in routes) {
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes),
                     Assert.Throws<OfficeLimitExceededException>(() => route(path)).LimitName);
             }
 
@@ -67,7 +67,7 @@ public class PdfExtractionInputLimitTests {
         using var input = new OversizedLengthStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1);
         using var output = new MemoryStream();
 
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes),
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes),
             Assert.Throws<OfficeLimitExceededException>(() => PdfTextExtractor.ExtractAllText(input, output)).LimitName);
         Assert.Equal(0, output.Length);
         Assert.False(input.WasRead);

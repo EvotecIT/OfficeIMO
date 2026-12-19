@@ -592,7 +592,7 @@ internal static partial class StreamDecoder {
     }
 
     private static OfficeLimitExceededException CreateDecodedLimitException(int maximum, long actual) =>
-        PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedStreamBytes, maximum, actual);
+        PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedStreamBytes), maximum, actual);
 
     private static byte[] ReturnWithinDecodedLimit(byte[] data, int maximum) {
         ThrowIfDecodedLimitExceeded(data.LongLength, maximum);

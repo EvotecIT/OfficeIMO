@@ -49,7 +49,7 @@ public class PdfUtilityAdmissionCancellationTests {
                 using var output = new MemoryStream();
                 output.WriteByte(42);
                 OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input, output));
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
                 Assert.Equal(pdf.Length - 1, error.Limit);
                 Assert.Equal(new byte[] { 42 }, output.ToArray());
                 Assert.True(input.CanRead);

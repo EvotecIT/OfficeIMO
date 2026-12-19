@@ -453,7 +453,7 @@ internal static partial class PdfStamper {
         void AppendStream(PdfObject value, int depth) {
             if (depth > maximumObjectNestingDepth) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.ObjectNestingDepth,
+                    nameof(PdfReadLimits.MaxObjectNestingDepth),
                     maximumObjectNestingDepth,
                     depth);
             }

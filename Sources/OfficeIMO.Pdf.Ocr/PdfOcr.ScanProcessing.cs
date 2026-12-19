@@ -103,8 +103,8 @@ internal static partial class PdfOcr {
         }
         EnsurePreparedMediaSupport(request, engine);
         if (prepared.Diagnostics.Count > options.MaxDiagnosticsPerPage)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, prepared.Diagnostics.Count);
-        EnsureCharacters(prepared.Diagnostics, options.MaxDiagnosticCharactersPerPage);
+            throw PdfReadLimit.Exceeded(nameof(options.MaxDiagnosticsPerPage), options.MaxDiagnosticsPerPage, prepared.Diagnostics.Count);
+        EnsureCharacters(prepared.Diagnostics, options.MaxDiagnosticCharactersPerPage, nameof(options.MaxDiagnosticCharactersPerPage));
         return prepared;
     }
 

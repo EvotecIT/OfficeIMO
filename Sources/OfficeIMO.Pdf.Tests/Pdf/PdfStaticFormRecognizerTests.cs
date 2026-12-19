@@ -389,7 +389,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
             PdfDocument.Load(source).Forms.RecognizeStaticLayout(
                 new PdfStaticFormRecognitionOptions { MaxCandidateScanWork = 1 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), limit.LimitName);
+        Assert.Equal(nameof(PdfStaticFormRecognitionOptions.MaxCandidateScanWork), limit.LimitName);
     }
 
     [Fact]

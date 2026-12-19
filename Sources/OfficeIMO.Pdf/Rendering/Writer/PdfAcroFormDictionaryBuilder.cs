@@ -348,7 +348,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             CheckCancellation();
             _measuredCharacters = checked(_measuredCharacters + characters);
             if (_measuredCharacters > _maximumCharacters)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.DecodedTextCharacters, _maximumCharacters, _measuredCharacters);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), _maximumCharacters, _measuredCharacters);
         }
     }
 

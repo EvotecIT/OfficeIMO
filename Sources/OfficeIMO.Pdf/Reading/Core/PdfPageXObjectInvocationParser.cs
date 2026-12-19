@@ -629,7 +629,7 @@ internal static partial class PdfPageXObjectInvocationParser {
             }
             if (glyphCount > int.MaxValue) {
                 _type3GlyphBudgetConsumer?.Invoke(int.MaxValue);
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Type3GlyphInvocations, int.MaxValue, glyphCount);
+                throw PdfReadLimit.Exceeded("Type3GlyphInvocations", int.MaxValue, glyphCount);
             }
             List<PdfPageType3GlyphInvocation>? glyphs = CreateType3GlyphBatch(usesType3GlyphProgram, isVisible, (int)glyphCount);
             PdfType3PaintChannels ordinaryTextPaintChannels = ResolveTextPaintChannels(_textRenderingMode);

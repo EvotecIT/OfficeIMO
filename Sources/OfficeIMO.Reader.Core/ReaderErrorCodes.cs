@@ -137,8 +137,9 @@ internal static partial class DocumentReaderEngine {
         InvalidDataException or EndOfStreamException or FormatException or XmlException or JsonException
             or CryptographicException or OfficeInvalidFileException => ReaderErrorCodes.InvalidContent,
         NotSupportedException => ReaderErrorCodes.UnsupportedFormat,
-        // A content limit is not an I/O failure, although the exception derives from IOException. An input over its byte limit keeps that code.
-        OfficeLimitExceededException { LimitName: not "MaxInputBytes" } => null,
+        // A content limit is not an I/O failure, although the exception derives from IOException. An input over its byte limit keeps
+        // that code, except for a PDF, whose limits the PDF reader reports as admission failures.
+        OfficeLimitExceededException { LimitName: not "MaxInputBytes" } or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } => null,
         IOException => ReaderErrorCodes.IoError,
         _ => null
     };

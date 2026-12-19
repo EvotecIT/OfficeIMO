@@ -64,14 +64,14 @@ public class PdfDebuggerTests {
         using var stream = new MemoryStream(source);
         OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDebugger.Dump(stream, readOptions: readOptions));
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
+        Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), streamException.LimitName);
 
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Pdf.Debugger." + Guid.NewGuid().ToString("N") + ".pdf");
         try {
             File.WriteAllBytes(path, source);
             OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
                 PdfDebugger.Dump(path, readOptions: readOptions));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), pathException.LimitName);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

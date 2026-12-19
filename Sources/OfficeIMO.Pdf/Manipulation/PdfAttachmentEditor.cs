@@ -15,29 +15,32 @@ internal static class PdfAttachmentEditor {
         PdfMutationPlan plan = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.ModifyAttachments, readOptions, cancellationToken: cancellationToken);
         PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
         IReadOnlyList<PdfExtractedAttachment> existing = maxDecodedAttachmentBytes.HasValue
-            ? PdfAttachmentExtractor.ExtractAttachments(document, static _ => true, maxDecodedAttachmentBytes.Value, cancellationToken: cancellationToken)
+            ? PdfAttachmentExtractor.ExtractAttachments(document, static _ => true, maxDecodedAttachmentBytes.Value,
+                maxDecodedBytesName: nameof(maxDecodedAttachmentBytes), cancellationToken: cancellationToken)
             : document.ExtractAttachments(cancellationToken);
         if (maxDecodedAttachmentBytes.HasValue) {
             long projectedBytes = 0;
             foreach (PdfExtractedAttachment attachment in existing) {
                 if (projectedBytes > maxDecodedAttachmentBytes.Value - attachment.ByteLength) {
                     throw PdfReadLimit.Exceeded(
-                        PdfReadLimitKind.AttachmentBytes,
+                        nameof(maxDecodedAttachmentBytes),
                         maxDecodedAttachmentBytes.Value,
                         projectedBytes + attachment.ByteLength);
                 }
                 projectedBytes += attachment.ByteLength;
             }
         }
-        long maximumTargetBytes = Math.Min(PdfLoadOptions.Resolve(readOptions).Limits.MaxTotalAttachmentBytes,
-            maxDecodedAttachmentBytes ?? long.MaxValue);
+        long readLimit = PdfLoadOptions.Resolve(readOptions).Limits.MaxTotalAttachmentBytes;
+        bool callLimited = maxDecodedAttachmentBytes <= readLimit;
         var session = new PdfAttachmentEditSession(existing.Select(static attachment =>
             new PdfAttachmentEditSource(
                 new PdfEmbeddedFile(attachment.FileName, attachment.Bytes, attachment.ContentType,
                     attachment.Relationship, attachment.Description, attachment.CreationDate,
                     attachment.ModificationDate),
                 attachment.FileSpecObjectNumber,
-                attachment.EmbeddedFileObjectNumber)), maximumTargetBytes);
+                attachment.EmbeddedFileObjectNumber)),
+            callLimited ? maxDecodedAttachmentBytes!.Value : readLimit,
+            callLimited ? nameof(maxDecodedAttachmentBytes) : nameof(PdfReadLimits.MaxTotalAttachmentBytes));
         cancellationToken.ThrowIfCancellationRequested();
         edit(session);
         cancellationToken.ThrowIfCancellationRequested();

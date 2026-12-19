@@ -13,18 +13,22 @@ public sealed partial class PdfReadPage {
         internal int MaximumCount { get; }
         internal int MaxCharacters { get; }
         internal bool SuppressRetention { get; }
+        /// <summary>The caller gave the limits through <see cref="PdfImageExportOptions"/>; otherwise they are fixed.</summary>
+        internal bool LimitedByOptions { get; set; }
+        internal string CountLimitName => LimitedByOptions ? nameof(PdfImageExportOptions.MaxDiagnosticsPerPage) : "RenderDiagnostics";
+        internal string CharacterLimitName => LimitedByOptions ? nameof(PdfImageExportOptions.MaxDiagnosticCharactersPerPage) : "RenderDiagnosticCharacters";
         internal long RetainedCharacters { get; set; }
         internal bool TrackUnsupportedPaint { get; set; }
         internal bool HasUnsupportedPaint { get; set; }
     }
 
     internal IReadOnlyList<PdfRenderCapabilityDiagnostic> GetRenderCapabilityDiagnostics(CancellationToken cancellationToken = default) =>
-        GetRenderCapabilityDiagnostics(1_000, 1 * 1024 * 1024, cancellationToken);
+        GetRenderCapabilityDiagnostics(1_000, 1 * 1024 * 1024, cancellationToken, limitedByOptions: false);
 
     internal IReadOnlyList<PdfRenderCapabilityDiagnostic> GetRenderCapabilityDiagnostics(
-        int maximumDiagnostics, int maximumDiagnosticCharacters, CancellationToken cancellationToken) {
+        int maximumDiagnostics, int maximumDiagnosticCharacters, CancellationToken cancellationToken, bool limitedByOptions = true) {
         BoundedRenderDiagnostics diagnostics = ScanRenderCapabilityDiagnostics(
-            maximumDiagnostics, maximumDiagnosticCharacters, trackUnsupportedPaint: false, cancellationToken);
+            maximumDiagnostics, maximumDiagnosticCharacters, trackUnsupportedPaint: false, cancellationToken, limitedByOptions);
         return diagnostics.Count == 0 ? Array.Empty<PdfRenderCapabilityDiagnostic>() : diagnostics.AsReadOnly();
     }
 
@@ -33,12 +37,12 @@ public sealed partial class PdfReadPage {
 
     private BoundedRenderDiagnostics ScanRenderCapabilityDiagnostics(
         int maximumDiagnostics, int maximumDiagnosticCharacters, bool trackUnsupportedPaint,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, bool limitedByOptions = false) {
         Guard.PositiveInteger(maximumDiagnostics, nameof(maximumDiagnostics));
         Guard.PositiveInteger(maximumDiagnosticCharacters, nameof(maximumDiagnosticCharacters));
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new BoundedRenderDiagnostics(maximumDiagnostics, maximumDiagnosticCharacters,
-            suppressRetention: trackUnsupportedPaint) { TrackUnsupportedPaint = trackUnsupportedPaint };
+            suppressRetention: trackUnsupportedPaint) { TrackUnsupportedPaint = trackUnsupportedPaint, LimitedByOptions = limitedByOptions };
         var seen = new HashSet<string>(StringComparer.Ordinal);
         PdfOutputIntentColorTransform? outputIntentColorTransform = _outputIntentColorTransform;
         if (outputIntentColorTransform != null) {
@@ -1649,15 +1653,15 @@ public sealed partial class PdfReadPage {
         // An oversized diagnostic cannot have been retained earlier. Reject it
         // before allocating a second copy of a potentially huge PDF token.
         if (characters > bounded.MaxCharacters)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaxCharacters,
+            throw PdfReadLimit.Exceeded(bounded.CharacterLimitName, bounded.MaxCharacters,
                 characters);
         string key = capabilityId + "\n" + subject + (standardFont.HasValue ? "\n" + standardFont.Value : "");
         if (seen.Contains(key)) return;
         if (characters > bounded.MaxCharacters - bounded.RetainedCharacters)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaxCharacters,
+            throw PdfReadLimit.Exceeded(bounded.CharacterLimitName, bounded.MaxCharacters,
                 bounded.RetainedCharacters + characters);
         if (diagnostics.Count >= bounded.MaximumCount)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCount, diagnostics.Count + 1L);
+            throw PdfReadLimit.Exceeded(bounded.CountLimitName, bounded.MaximumCount, diagnostics.Count + 1L);
         seen.Add(key);
         diagnostics.Add(new PdfRenderCapabilityDiagnostic(capability, subject, standardFont));
         bounded.RetainedCharacters += characters;

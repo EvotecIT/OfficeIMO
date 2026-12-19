@@ -345,7 +345,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 ocrCandidates);
         if (reconciled.Count > context.MaxTableCandidatesPerPage) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.UnderstandingArtifacts,
+                    nameof(context.MaxTableCandidatesPerPage),
                     context.MaxTableCandidatesPerPage,
                     reconciled.Count);
         }

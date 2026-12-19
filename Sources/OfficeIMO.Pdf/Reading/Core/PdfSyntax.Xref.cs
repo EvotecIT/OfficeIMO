@@ -18,7 +18,7 @@ internal static partial class PdfSyntax {
             if (characters <= 0) return;
             _used = checked(_used + characters);
             if (_used > _maximum) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectCharacters, _maximum, _used);
+                throw PdfReadLimit.Exceeded(nameof(PdfLoadOptions.MaxInputBytes), _maximum, _used);
             }
         }
     }
@@ -50,7 +50,7 @@ internal static partial class PdfSyntax {
             }
 
             if (byteLen > limits.MaxRawStreamBytes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.RawStreamBytes, limits.MaxRawStreamBytes, byteLen);
+                throw PdfReadLimit.Exceeded(nameof(limits.MaxRawStreamBytes), limits.MaxRawStreamBytes, byteLen);
             }
 
             PdfStream corrected = text.CreateStream(stream.Dictionary, byteStart, byteLen, retainSourceSlices,

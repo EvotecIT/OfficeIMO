@@ -11,7 +11,7 @@ internal static partial class PdfDocumentSemanticEnricher {
     internal static TaggedTableReads? PrepareTaggedTables(PdfReadDocument document, long maxWorkUnits, CancellationToken cancellationToken) {
         // Unmarked files never take tables from tags, so they skip the graph and its work charges.
         if (document.TaggedContent?.Marked != true) return null;
-        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken);
+        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken, nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits));
         TaggedStructureGraph? graph = BuildTaggedStructureGraph(document, workBudget);
         if (graph is null) return null;
         var pages = new HashSet<int>();
@@ -37,7 +37,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         TaggedTableReads reads,
         long maxWorkUnits,
         CancellationToken cancellationToken) {
-        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken);
+        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken, nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits));
         TaggedStructureGraph graph = reads.Graph;
         var selectedPageIndexes = new Dictionary<int, List<int>>(selectedPageNumbers.Length);
         for (int pageIndex = 0; pageIndex < selectedPageNumbers.Length; pageIndex++) {
@@ -93,7 +93,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfUnderstandingPageResult page,
         long maxWorkUnits,
         CancellationToken cancellationToken) {
-        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken);
+        var workBudget = new PdfUnderstandingWorkBudget(maxWorkUnits, cancellationToken, nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits));
         if (!reads.RolesBuilt) {
             long consumedBefore = workBudget.Consumed;
             reads.Roles = BuildTaggedContentRoleIndex(document, reads.Graph, workBudget);
@@ -290,7 +290,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     additions.Add(occurrence == 0 ? candidate : candidate.CopyForOccurrence(workBudget.Consume, workBudget.ThrowIfCancellationRequested));
                     if (additions.Count > maximumArtifactsPerPage) {
                         throw PdfReadLimit.Exceeded(
-                            PdfReadLimitKind.UnderstandingArtifacts,
+                            nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage),
                             maximumArtifactsPerPage,
                             additions.Count);
                     }
@@ -334,7 +334,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     workBudget.ThrowIfCancellationRequested);
             if (reconciled.Count > maximumArtifactsPerPage) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.UnderstandingArtifacts,
+                    nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage),
                     maximumArtifactsPerPage,
                     reconciled.Count);
             }

@@ -18,7 +18,7 @@ public class PdfAnnotationMetadataInputLimitTests {
             input.Position = 3;
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => route(input));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+            Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
             Assert.Equal(3, input.Position);
             Assert.False(input.WasRead);
         }
@@ -43,7 +43,7 @@ public class PdfAnnotationMetadataInputLimitTests {
             };
             foreach (Action route in byteRoutes) {
                 OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(route);
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
             }
 
             Action[] outputRoutes = {
@@ -56,7 +56,7 @@ public class PdfAnnotationMetadataInputLimitTests {
             };
             foreach (Action route in outputRoutes) {
                 OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(route);
-                Assert.Equal(nameof(PdfReadLimitKind.InputBytes), error.LimitName);
+                Assert.Equal(nameof(PdfLoadOptions.MaxInputBytes), error.LimitName);
                 Assert.False(Directory.Exists(outputDirectory));
             }
         } finally {

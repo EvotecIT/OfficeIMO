@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(PdfFontInspectionDiagnosticCode.UnmappableText, warning.Code);
             Assert.Equal(1, warning.PageNumber);
             Assert.EndsWith("/Font/F2", warning.ResourcePath);
-            Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts),
+            Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxRunsPerPage),
                 Assert.Throws<OfficeLimitExceededException>(() => pdf.ReadForInspection(new PdfLoadOptions {
                     RecoverDecodableTextForInspection = true,
                     Pipeline = new PdfUnderstandingPipelineOptions { MaxRunsPerPage = 1 }

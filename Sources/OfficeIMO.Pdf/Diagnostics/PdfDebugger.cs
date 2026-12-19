@@ -80,6 +80,15 @@ internal static class PdfDebugger {
             preview);
     }
 
+    private static byte[] DecodeContent(PdfStream stream, Dictionary<int, PdfIndirectObject> objects, PdfDebuggerOptions options) {
+        try {
+            return StreamDecoder.Decode(stream, objects, options.MaxDecodedStreamPreviewBytes * 256);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf &&
+            exception.LimitName == nameof(PdfReadLimits.MaxDecodedStreamBytes)) {
+            throw PdfReadLimit.Exceeded(nameof(options.MaxDecodedStreamPreviewBytes), exception.Limit, exception.Actual);
+        }
+    }
+
     private static PdfDebugPage BuildPage(
         int pageNumber,
         int objectNumber,
@@ -103,7 +112,7 @@ internal static class PdfDebugger {
                 }
 
                 if (Resolve(content, objects) is PdfStream contentStream && operators.Count < options.MaxContentOperatorsPerPage) {
-                    byte[] decoded = StreamDecoder.Decode(contentStream, objects, options.MaxDecodedStreamPreviewBytes * 256);
+                    byte[] decoded = DecodeContent(contentStream, objects, options);
                     PdfContentOperatorScanner.AppendOperators(
                         PdfEncoding.Latin1GetString(decoded),
                         operators,

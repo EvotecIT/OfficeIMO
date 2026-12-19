@@ -16,7 +16,7 @@ internal static partial class PdfOcr {
         if (selected.Count != 1 || selected[0] != 1)
             throw new ArgumentException("Standalone image recognition requires page 1 exactly once.", nameof(options));
         if (image.EncodedByteLength > effective.MaxRenderedBytesPerPage)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, effective.MaxRenderedBytesPerPage, image.EncodedByteLength);
+            throw PdfReadLimit.Exceeded(nameof(effective.MaxRenderedBytesPerPage), effective.MaxRenderedBytesPerPage, image.EncodedByteLength);
 
         byte[] bytes = image.ToBytes(cancellationToken);
         var decodeOptions = new OfficeRasterDecodeOptions {
@@ -72,8 +72,8 @@ internal static partial class PdfOcr {
         if (prepared.Diagnostics.Count > 0) {
             string[] diagnostics = prepared.Diagnostics.Concat(projected.Diagnostics).ToArray();
             if (diagnostics.Length > effective.MaxDiagnosticsPerPage)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, effective.MaxDiagnosticsPerPage, diagnostics.Length);
-            EnsureCharacters(diagnostics, effective.MaxDiagnosticCharactersPerPage);
+                throw PdfReadLimit.Exceeded(nameof(effective.MaxDiagnosticsPerPage), effective.MaxDiagnosticsPerPage, diagnostics.Length);
+            EnsureCharacters(diagnostics, effective.MaxDiagnosticCharactersPerPage, nameof(effective.MaxDiagnosticCharactersPerPage));
             projected = new ProjectedOcrResult(projected.Words, Array.AsReadOnly(diagnostics), projected.Provider,
                 projected.Model, projected.Language,
                 Array.AsReadOnly(prepared.ProviderDiagnostics.Concat(projected.ProviderDiagnostics).ToArray()));

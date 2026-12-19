@@ -65,7 +65,10 @@ internal static partial class PdfEpubConversion {
         private readonly List<OfficeDiagnostic> _diagnostics;
         private readonly PdfImageExportOptions _renderOptions;
         private readonly long _imageLimit;
+        private readonly string _imageLimitName;
         private readonly long _entryLimit;
+        // Publication limits for embedded images, which no conversion option changes.
+        private const string FixedImageLimitName = "EpubImageBytes";
         private long _remaining;
 
         internal FixedPageRenderer(PdfDocument document, PdfEpubOptions options, long maxOutputBytes,
@@ -75,6 +78,7 @@ internal static partial class PdfEpubConversion {
             var limits = new EpubPublicationLoadOptions();
             _entryLimit = limits.MaxEntryBytes;
             _remaining = _imageLimit = Math.Min(limits.MaxExpandedBytes, maxOutputBytes);
+            _imageLimitName = maxOutputBytes <= limits.MaxExpandedBytes ? nameof(OfficeConversionOptions.MaxOutputBytes) : FixedImageLimitName;
             _renderOptions = new PdfImageExportOptions {
                 Scale = options.RenderDpi / 96D,
                 Format = OfficeImageExportFormat.Png,
@@ -89,11 +93,17 @@ internal static partial class PdfEpubConversion {
             int index, string containerDirectory, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (_remaining <= 0)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderBytes, _imageLimit, _imageLimit + 1);
+                throw PdfReadLimit.RenderOutputExceeded(_imageLimitName, _imageLimit, _imageLimit + 1);
             _renderOptions.MaxOutputBytesPerPage = Math.Min(_remaining, _entryLimit);
             _renderOptions.MaxOutputBytes = _remaining;
             _renderOptions.PageSelector = OfficePageSelector.Parse(sourcePage.ToString(CultureInfo.InvariantCulture));
-            PdfPageRenderResult rendered = _document.Render.Pages(_renderOptions, token)[0];
+            PdfPageRenderResult rendered;
+            try {
+                rendered = _document.Render.Pages(_renderOptions, token)[0];
+            } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsRenderOutput(exception)) {
+                throw PdfReadLimit.RenderOutputExceeded(_remaining <= _entryLimit ? _imageLimitName : FixedImageLimitName,
+                    exception.Limit, exception.Actual);
+            }
             byte[] png = rendered.Bytes ?? throw new InvalidDataException($"PDF page {sourcePage} could not be rendered.");
             _remaining -= png.LongLength;
 

@@ -103,7 +103,7 @@ internal static partial class PdfPrintProductionStructureInspector {
             resolvedDepth++;
             if (resolvedDepth > maximumObjectDepth) {
                 throw PdfReadLimit.Exceeded(
-                    PdfReadLimitKind.ObjectNestingDepth,
+                    nameof(PdfReadLimits.MaxObjectNestingDepth),
                     maximumObjectDepth,
                     resolvedDepth);
             }

@@ -67,14 +67,14 @@ internal sealed partial class PdfReadDocument {
     private void TraversePagesNodeDeepLimited(PdfDictionary node, int nodeObjectNumber, HashSet<PdfDictionary> visitedNodes, HashSet<int> visitedPages, List<PdfReadPage> outList, int? limit, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.Limits.MaxPageTreeDepth) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeDepth, _options.Limits.MaxPageTreeDepth, depth);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxPageTreeDepth), _options.Limits.MaxPageTreeDepth, depth);
         }
 
         if (!visitedNodes.Add(node)) {
             return;
         }
         if (visitedNodes.Count > _options.Limits.MaxPageTreeNodes) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeNodes, _options.Limits.MaxPageTreeNodes, visitedNodes.Count);
+            throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxPageTreeNodes), _options.Limits.MaxPageTreeNodes, visitedNodes.Count);
         }
 
         var type = node.Get<PdfName>("Type")?.Name;
@@ -171,7 +171,7 @@ internal sealed partial class PdfReadDocument {
             cancellationToken.ThrowIfCancellationRequested();
             (PdfDictionary cur, int depth) = stack.Pop();
             if (depth > _options.Limits.MaxPageTreeDepth) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeDepth, _options.Limits.MaxPageTreeDepth, depth);
+                throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxPageTreeDepth), _options.Limits.MaxPageTreeDepth, depth);
             }
 
             if (!visited.Add(cur)) {
@@ -179,7 +179,7 @@ internal sealed partial class PdfReadDocument {
             }
 
             if (visited.Count > _options.Limits.MaxPageTreeNodes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.PageTreeNodes, _options.Limits.MaxPageTreeNodes, visited.Count);
+                throw PdfReadLimit.Exceeded(nameof(_options.Limits.MaxPageTreeNodes), _options.Limits.MaxPageTreeNodes, visited.Count);
             }
 
             var kids = ResolveArray(cur.Items.TryGetValue("Kids", out var kidsObj) ? kidsObj : null);

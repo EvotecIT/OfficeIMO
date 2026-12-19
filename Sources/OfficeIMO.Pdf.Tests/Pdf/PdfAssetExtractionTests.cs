@@ -170,7 +170,7 @@ public sealed class PdfAssetExtractionTests {
         Assert.Equal(pageCount, files.Count(file => file.StartsWith("pages/", StringComparison.Ordinal)));
         OfficeLimitExceededException limit = Assert.Throws<OfficeLimitExceededException>(() =>
             document.ExtractAssetsTo(_ => new MemoryStream(), new PdfAssetExtractionOptions { MaxInspectionWork = 1 }));
-        Assert.Equal(nameof(PdfReadLimitKind.UnderstandingArtifacts), limit.LimitName);
+        Assert.Equal(nameof(PdfAssetExtractionOptions.MaxInspectionWork), limit.LimitName);
     }
 
     [Fact]

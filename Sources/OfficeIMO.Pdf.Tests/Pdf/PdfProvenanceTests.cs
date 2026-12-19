@@ -785,7 +785,7 @@ public sealed partial class PdfProvenanceTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfAttachmentEditor.Edit(duplicated, _ => { }, maxDecodedAttachmentBytes: 64));
 
-        Assert.Equal(nameof(PdfReadLimitKind.AttachmentBytes), exception.LimitName);
+        Assert.Equal("maxDecodedAttachmentBytes", exception.LimitName);
     }
 
     [Fact]
@@ -833,7 +833,7 @@ public sealed partial class PdfProvenanceTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfProvenance.Inspect(pdf, options));
 
-        Assert.Equal(nameof(PdfReadLimitKind.AttachmentBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeIMO.Provenance.OfficeProvenanceOptions.MaxManifestBytes), exception.LimitName);
         Assert.Equal(64, exception.Limit);
     }
 
@@ -1180,7 +1180,7 @@ public sealed partial class PdfProvenanceTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfProvenance.Inspect(pdf, options, readOptions));
 
-        Assert.Equal(nameof(PdfReadLimitKind.IndirectObjects), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxIndirectObjects), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 

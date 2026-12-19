@@ -38,7 +38,7 @@ public class PdfLayoutDebugOverlayTests {
                 1,
                 new PdfLayoutDebugOverlayOptions { MaxElements = 1 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.InteractionRegions), exception.LimitName);
+        Assert.Equal(nameof(PdfLayoutDebugOverlayOptions.MaxElements), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }
 

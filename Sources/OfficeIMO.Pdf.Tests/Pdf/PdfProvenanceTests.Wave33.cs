@@ -52,6 +52,6 @@ public sealed partial class PdfProvenanceTests {
             output.ToArray(),
             new OfficeProvenanceOptions { MaxExpandedContainerBytes = 128 }));
 
-        Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
+        Assert.Equal(nameof(PdfReadLimits.MaxDecodedStreamBytes), exception.LimitName);
     }
 }

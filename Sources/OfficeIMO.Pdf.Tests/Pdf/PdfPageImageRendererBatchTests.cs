@@ -129,7 +129,7 @@ public class PdfPageImageRendererBatchTests {
                     MaxOutputBytesPerPage = 1,
                     ContinueOnError = false
                 }));
-        Assert.Equal(nameof(PdfReadLimitKind.RenderBytes), perPage.LimitName);
+        Assert.Equal(nameof(PdfImageExportOptions.MaxOutputBytesPerPage), perPage.LimitName);
 
         OfficeLimitExceededException aggregate = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfPageImageRenderer.RenderPages(

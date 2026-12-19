@@ -44,12 +44,14 @@ internal static class StudioPdfSecurityPolicy {
     /// Restates a PDF that is larger, or longer, than Studio opens in the interface's terms; the engine's message
     /// names the API setting, which Studio users can't change. Other read limits keep the engine's exception.
     /// </summary>
-    internal static Exception DescribeOpenLimit(OfficeLimitExceededException exception) => exception.LimitName switch {
-        nameof(PdfReadLimitKind.InputBytes) => StudioDocumentLimitException.TooLarge(exception.Limit ?? 0L, exception),
-        nameof(PdfReadLimitKind.Pages) => StudioDocumentLimitException.TooManyPages(exception.Limit ?? 0L, exception),
-        _ => exception
-    };
+    internal static Exception DescribeOpenLimit(OfficeLimitExceededException exception) =>
+        PdfReadLimit.IsInputTooLarge(exception) ? StudioDocumentLimitException.TooLarge(exception.Limit ?? 0L, exception)
+        : IsPageLimit(exception) ? StudioDocumentLimitException.TooManyPages(exception.Limit ?? 0L, exception)
+        : exception;
 
     internal static bool IsOpenLimit(OfficeLimitExceededException exception) =>
-        exception.LimitName is nameof(PdfReadLimitKind.InputBytes) or nameof(PdfReadLimitKind.Pages);
+        PdfReadLimit.IsInputTooLarge(exception) || IsPageLimit(exception);
+
+    private static bool IsPageLimit(OfficeLimitExceededException exception) =>
+        exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimits.MaxPages);
 }

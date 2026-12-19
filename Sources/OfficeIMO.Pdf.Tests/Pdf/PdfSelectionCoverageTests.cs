@@ -58,7 +58,7 @@ public class PdfSelectionCoverageTests {
             target, new[] { fragment, fragment, fragment }, 0.9D, _ => { }, default,
             maximumRetainedIntersections: 2));
 
-        Assert.Equal(nameof(PdfReadLimitKind.OcrArtifacts), error.LimitName);
+        Assert.Equal("RetainedIntersections", error.LimitName);
         Assert.Equal(3, error.Actual);
     }
 

@@ -82,16 +82,16 @@ internal static partial class PdfAcroFormEditor {
         PdfDictionary page = RequirePage(objects, pages, options.PageNumber);
         int optionCount = options.ChoiceOptions.Count;
         if (optionCount > limits.MaxFormFields) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.FormFields, limits.MaxFormFields, optionCount);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFields), limits.MaxFormFields, optionCount);
         }
         PdfArray existingAnnotations = EnsureAnnotationArray(objects, page);
         long finalAnnotationCount = (long)existingAnnotations.Items.Count + optionCount;
         if (finalAnnotationCount > limits.MaxAnnotationsPerPage) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.AnnotationsPerPage, limits.MaxAnnotationsPerPage, finalAnnotationCount);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxAnnotationsPerPage), limits.MaxAnnotationsPerPage, finalAnnotationCount);
         }
         long minimumFinalObjectCount = (long)objects.Count + 1L + (optionCount * 3L);
         if (minimumFinalObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.IndirectObjects, limits.MaxIndirectObjects, minimumFinalObjectCount);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, minimumFinalObjectCount);
         }
         int parentObjectNumber = nextObjectNumber++;
         string selectedValue = ResolveInitialValue(options);
@@ -123,7 +123,7 @@ internal static partial class PdfAcroFormEditor {
         long plannedFontObjectCount = nextObjectNumber - fontPlanObjectNumberStart;
         long finalObjectCount = (long)objects.Count + plannedFontObjectCount + (optionCount * 3L);
         if (finalObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.IndirectObjects, limits.MaxIndirectObjects, finalObjectCount);
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, finalObjectCount);
         }
         sharedLabelFontPlan?.Materialize(objects);
         double top = options.Y + options.Height;

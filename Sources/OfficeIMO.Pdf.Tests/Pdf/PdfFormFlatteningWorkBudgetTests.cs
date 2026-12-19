@@ -6,10 +6,10 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfFormFlatteningWorkBudgetTests {
     [Theory]
-    [InlineData(700, 2_000, PdfReadLimitKind.PageContentBytes)]
-    [InlineData(2_000, 700, PdfReadLimitKind.RetainedContentBytes)]
+    [InlineData(700, 2_000, nameof(PdfReadLimits.MaxPageContentBytes))]
+    [InlineData(2_000, 700, nameof(PdfReadLimits.MaxRetainedContentBytes))]
     public void SharedAppearanceInvocationsChargeInterpretationWork(
-        int pageLimit, long totalLimit, PdfReadLimitKind expectedLimit) {
+        int pageLimit, long totalLimit, string expectedLimit) {
         byte[] pdf = BuildFormWithRepeatedAppearanceChild();
         var options = new PdfLoadOptions {
             Limits = new PdfReadLimits {
@@ -20,7 +20,7 @@ public sealed class PdfFormFlatteningWorkBudgetTests {
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfDocument.Load(pdf, options).Forms.Flatten());
-        Assert.Equal(expectedLimit.ToString(), error.LimitName);
+        Assert.Equal(expectedLimit, error.LimitName);
     }
 
     [Fact]

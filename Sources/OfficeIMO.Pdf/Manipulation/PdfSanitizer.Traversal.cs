@@ -273,7 +273,7 @@ internal static partial class PdfSanitizer {
         HashSet<(int ObjectNumber, int Generation)> pathReferences,
         PdfSanitizerActionBudget actionBudget) {
         policy.CancellationToken.ThrowIfCancellationRequested();
-        if (depth > maximumDepth) throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectNestingDepth, maximumDepth, depth);
+        if (depth > maximumDepth) throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxObjectNestingDepth), maximumDepth, depth);
 
         if (actionObject is PdfReference reference) {
             var key = (reference.ObjectNumber, reference.Generation);
@@ -377,7 +377,7 @@ internal static partial class PdfSanitizer {
         internal void Consume() {
             _count++;
             if (_count > _limit) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.IndirectObjects, _limit, _count);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxIndirectObjects), _limit, _count);
             }
         }
 
@@ -687,21 +687,21 @@ internal static partial class PdfSanitizer {
 
         internal void EnsureDepth(int depth) {
             if (depth > _maximumDepth) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeDepth, _maximumDepth, depth);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxNameTreeDepth), _maximumDepth, depth);
             }
         }
 
         internal void ConsumeNameTreeNode() {
             _traversedNameTreeNodes++;
             if (_traversedNameTreeNodes > _maximumNameTreeNodes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.NameTreeNodes, _maximumNameTreeNodes, _traversedNameTreeNodes);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxNameTreeNodes), _maximumNameTreeNodes, _traversedNameTreeNodes);
             }
         }
 
         internal void ConsumeWorkNode() {
             _traversedWorkNodes++;
             if (_traversedWorkNodes > _maximumWorkNodes) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.IndirectObjects, _maximumWorkNodes, _traversedWorkNodes);
+                throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxIndirectObjects), _maximumWorkNodes, _traversedWorkNodes);
             }
         }
     }
