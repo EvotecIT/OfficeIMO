@@ -1692,6 +1692,25 @@
         "OfficeEpubDocumentPropertyInfo"
       ],
       "replacement": "`Get-OfficeEpubDocumentProperty` returns an `OfficeEpubDocumentPropertyInfo` in place of a custom object. `Title`, `Author` and `Language` keep their names."
+    },
+    {
+      "id": "onenote-load-options-command",
+      "title": "One OneNote options command",
+      "action": "merge",
+      "old": [
+        "New-OfficeOneNoteNotebookOptions"
+      ],
+      "new": [
+        "New-OfficeOneNoteLoadOptions"
+      ],
+      "replacement": "`New-OfficeOneNoteNotebookOptions` and `New-OfficeOneNoteLoadOptions` created the same options object with different parameters. `New-OfficeOneNoteLoadOptions` now has all of them, so section and notebook settings fit in one command.",
+      "renames": [
+        {
+          "old": "New-OfficeOneNoteNotebookOptions -StopOnSectionError",
+          "new": "New-OfficeOneNoteLoadOptions -StopOnSectionError",
+          "note": "The same for `-NoSectionContent`, `-NoSectionGroupRecursion`, `-IncludeRecycleBin`, `-MaxSectionGroupDepth` and `-MaxNotebookEntries`."
+        }
+      ]
     }
   ]
 }
