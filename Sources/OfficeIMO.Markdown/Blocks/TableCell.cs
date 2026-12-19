@@ -143,11 +143,12 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
     /// <summary>Adds a block to the cell, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added block.</returns>
     public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
-        ChildBlockList.AddChild(block, index, nameof(block));
+        MarkdownObjectTreeBinder.AddChildBlock(this, ChildBlockList, block, index);
 
     /// <summary>Removes a block from the cell.</summary>
     /// <returns><c>true</c> when the block was part of the cell.</returns>
-    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
+    public bool RemoveChildBlock(IMarkdownBlock block) =>
+        MarkdownObjectTreeBinder.RemoveChildBlock(this, ChildBlockList, block);
     IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => SyntaxChildren;
 
     IReadOnlyList<MarkdownSyntaxNode> IOwnedSyntaxChildrenMarkdownBlock.BuildOwnedSyntaxChildren() {

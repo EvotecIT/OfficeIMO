@@ -86,6 +86,12 @@ internal static class MarkdownObjectTreeBinder {
                 if (index >= list.ListItems.Count) return true;
                 item = list.ListItems[index];
                 break;
+            // ChildBlocks builds its list on every read.
+            case ListItem listItem:
+                if (!listItem.TryGetChildBlock(index, out IMarkdownBlock? itemBlock)) return false;
+                if (itemBlock == null) return true;
+                item = itemBlock;
+                break;
             case TableBlock table:
                 var header = table.HeaderRow;
                 int rowIndex = header == null ? index : index - 1;
@@ -337,6 +343,36 @@ internal static class MarkdownObjectTreeBinder {
 
         BindObject(block, document, index, visited: null);
         return true;
+    }
+
+    /// <summary>Adds a block to a container's list and places it and the blocks after it in the object tree.</summary>
+    internal static IMarkdownBlock AddChildBlock(MarkdownObject parent, List<IMarkdownBlock> blocks, IMarkdownBlock block, int? index) {
+        blocks.AddChild(block, index, nameof(block));
+        var node = block as MarkdownObject;
+        // Appending leaves every earlier position as it was.
+        if (blocks.Count > 1 && ReferenceEquals(blocks[blocks.Count - 1], block) &&
+            blocks[blocks.Count - 2] is MarkdownObject previous && ReferenceEquals(previous.Parent, parent) &&
+            previous.IndexInParent is int previousIndex) {
+            if (node != null) BindObject(node, parent, previousIndex + 1, visited: null);
+            return block;
+        }
+
+        PlaceChildren(parent);
+        if (node != null) BindObject(node, parent, node.IndexInParent, visited: null);
+        return block;
+    }
+
+    /// <summary>Removes a block from a container's list and places the blocks after it again.</summary>
+    internal static bool RemoveChildBlock(MarkdownObject parent, List<IMarkdownBlock> blocks, IMarkdownBlock block) {
+        if (!blocks.Remove(block)) return false;
+        if (block is MarkdownObject node && ReferenceEquals(node.Parent, parent)) node.SetTreePosition(null, null);
+        PlaceChildren(parent);
+        return true;
+    }
+
+    private static void PlaceChildren(MarkdownObject parent) {
+        IReadOnlyList<MarkdownObject> children = GetChildObjects(parent);
+        for (int i = 0; i < children.Count; i++) children[i].SetTreePosition(parent, i);
     }
 
     /// <summary>Places an inline just added to a sequence that is already part of a bound tree.</summary>

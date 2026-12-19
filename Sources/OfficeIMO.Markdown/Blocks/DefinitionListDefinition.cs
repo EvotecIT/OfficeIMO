@@ -17,11 +17,12 @@ public sealed class DefinitionListDefinition : MarkdownObject {
     /// <summary>Adds a block to the definition body, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added block.</returns>
     public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
-        _blocks.AddChild(block, index, nameof(block));
+        MarkdownObjectTreeBinder.AddChildBlock(this, _blocks, block, index);
 
     /// <summary>Removes a block from the definition body.</summary>
     /// <returns><c>true</c> when the block was part of the definition.</returns>
-    public bool RemoveChildBlock(IMarkdownBlock block) => _blocks.Remove(block);
+    public bool RemoveChildBlock(IMarkdownBlock block) =>
+        MarkdownObjectTreeBinder.RemoveChildBlock(this, _blocks, block);
     /// <summary>Source spans for blank separator lines that belong to this definition body.</summary>
     public IReadOnlyList<MarkdownSourceSpan> BlankLineSourceSpans {
         get {

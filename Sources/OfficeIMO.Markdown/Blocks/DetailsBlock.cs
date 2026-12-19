@@ -18,11 +18,12 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
     /// <summary>Adds a block to the details body, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added block.</returns>
     public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
-        ChildBlockList.AddChild(block, index, nameof(block));
+        MarkdownObjectTreeBinder.AddChildBlock(this, ChildBlockList, block, index);
 
     /// <summary>Removes a block from the details body.</summary>
     /// <returns><c>true</c> when the block was part of the details body.</returns>
-    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
+    public bool RemoveChildBlock(IMarkdownBlock block) =>
+        MarkdownObjectTreeBinder.RemoveChildBlock(this, ChildBlockList, block);
     /// <summary>Nested syntax nodes captured during parsing, when available.</summary>
     internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildren { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
 

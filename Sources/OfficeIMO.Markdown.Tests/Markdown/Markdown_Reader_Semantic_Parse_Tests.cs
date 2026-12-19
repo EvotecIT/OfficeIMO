@@ -357,13 +357,31 @@ public sealed class Markdown_Reader_Semantic_Parse_Tests {
         IMarkdownBlock inserted = quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("X")), 0);
 
         Assert.Same(inserted, first.PreviousSibling);
+        Assert.Same(first, ((MarkdownObject)inserted).NextSibling);
+        Assert.Equal(new int?[] { 1, 2, 3 }, new[] { first.IndexInParent, second.IndexInParent, third.IndexInParent });
         Assert.Same(second, first.NextSibling);
 
         quote.RemoveChildBlock(inserted);
+        Assert.Null(((MarkdownObject)inserted).Parent);
         quote.RemoveChildBlock(quote.ChildBlocks[0]);
 
         Assert.Null(second.PreviousSibling);
         Assert.Same(third, second.NextSibling);
         Assert.Null(third.NextSibling);
+
+        IMarkdownBlock appended = quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("Y")));
+        Assert.Same(appended, third.NextSibling);
+    }
+
+    [Fact]
+    public void Siblings_In_A_List_Item_Follow_Its_Paragraphs_And_Nested_Blocks() {
+        var list = Assert.IsType<UnorderedListBlock>(Assert.Single(MarkdownDocument.Parse("- A\n\n  B\n\n  C\n\n  - D\n").Blocks));
+        IReadOnlyList<MarkdownObject> children = list.Items[0].ChildObjects;
+        Assert.Equal(4, children.Count);
+
+        for (int i = 0; i < children.Count; i++) {
+            Assert.Same(i == 0 ? null : children[i - 1], children[i].PreviousSibling);
+            Assert.Same(i == children.Count - 1 ? null : children[i + 1], children[i].NextSibling);
+        }
     }
 }

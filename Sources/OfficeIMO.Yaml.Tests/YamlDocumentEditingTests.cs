@@ -270,5 +270,10 @@ public class YamlDocumentEditingTests {
         YamlDocument.Parse("items: []\n").Root!.AsMapping().Set("moved", detached);
 
         Assert.Equal(YamlScalarKind.String, flag.AsScalar().Kind);
+
+        detached.RemoveAt(0);
+        new YamlSequence().Add(flag);
+
+        Assert.Equal(YamlScalarKind.String, flag.AsScalar().Kind);
     }
 }

@@ -135,6 +135,29 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         return _nestedBlocks![index - additionalParagraphCount];
     }
 
+    /// <summary>
+    /// Reads one of <see cref="ChildBlocks"/> without building the list; <paramref name="block"/> is null past the end.
+    /// Returns false when the paragraphs changed since their blocks were made.
+    /// </summary>
+    internal bool TryGetChildBlock(int index, out IMarkdownBlock? block) {
+        block = null;
+        if (IncludesLeadParagraphBlock && index-- == 0) {
+            block = _leadParagraphBlock;
+            return true;
+        }
+
+        int additional = AdditionalParagraphCount;
+        if (index < additional) {
+            List<ParagraphBlock>? made = _rare!.AdditionalParagraphBlocks;
+            if (made == null || made.Count != additional || !ReferenceEquals(made[index].Inlines, _rare.AdditionalParagraphs![index])) return false;
+            block = made[index];
+            return true;
+        }
+
+        if (index - additional < NestedBlockCount) block = _nestedBlocks![index - additional];
+        return true;
+    }
+
     private bool IncludesLeadParagraphBlock =>
         Content.NodeCount > 0 || (!HasAdditionalParagraphs && NestedBlockCount == 0);
 

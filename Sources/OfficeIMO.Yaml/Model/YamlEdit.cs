@@ -355,6 +355,8 @@ internal static class YamlEdit {
         }
         foreach (YamlNode node in root.Descendants()) {
             node._part = part;
+            // The document now decides how the scalar reads, also if it is taken out again.
+            if (node is YamlScalar && node._properties is { DetachedSchema: not null } properties) properties.DetachedSchema = null;
             if (node is YamlAlias alias) alias.Target._state |= YamlNodeState.Aliased;
         }
         foreach (YamlNode node in root.Descendants()) {
