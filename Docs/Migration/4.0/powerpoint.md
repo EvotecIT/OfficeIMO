@@ -27,6 +27,7 @@ Configuration methods of charts, paragraphs, text runs, shapes, slides, tables a
 | `presentation.SlideSize.SetPreset(...)` | `presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` |
 | `table.SetRowHeight(...)` | `table.RowHeight(index, height)` |
 | `table.SetColumnWidth(...)` | `table.ColumnWidth(index, width)` |
+| `textBox.SetTextMargins(...)` | `textBox.TextMargins(left, top, right, bottom)` |
 
 ```csharp
 // Before
@@ -238,6 +239,7 @@ Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `St
 | `pattern.Foreground` | `fill.Color` |
 | `pattern.Background` | `fill.BackgroundColor` |
 | `picture.Tile` | `fill.Tile` |
+| `PowerPointLineDashStyle` | `OfficeStrokeDashStyle` |
 
 ```csharp
 // Before
@@ -651,3 +653,11 @@ Use `preflight.HasLoss` and inspect `preflight.Findings` for the omitted content
 ## Save a single slide with a report
 
 Use `var report = deck.ExportSlide(0, path: file, options: settings, cancellationToken: token)` or `await deck.ExportSlideAsync(0, stream: output)`. Replace named arguments `filePath` and `destination` with `path` and `stream`. Recompile positional calls and wrap void delegates in lambdas. The path extension selects the output format. Streams stay open.
+
+## `PowerPointLoadOptions.MaxInputBytes` is a number, not nullable
+
+The limit is a `long` with a default, as in the other formats. Replace null with `long.MaxValue` to read without a limit.
+
+## Comment dates are `DateTimeOffset`
+
+`Created` on classic and threaded comments is a `DateTimeOffset?`, matching Word, Excel and document properties. A value with an offset is stored as the same moment in UTC.

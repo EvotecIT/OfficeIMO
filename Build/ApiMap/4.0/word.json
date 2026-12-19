@@ -4,8 +4,7 @@
   "id": "word",
   "title": "OfficeIMO.Word",
   "packages": [
-    "OfficeIMO.Word",
-    "OfficeIMO.Markup.Word"
+    "OfficeIMO.Word"
   ],
   "entries": [
     {
@@ -46,7 +45,7 @@
         },
         {
           "old": "WordDocument.SetVbaProject(...)",
-          "new": "WordDocument.AddVbaProject(...)"
+          "new": "WordDocument.SetVbaProjectBytes(...)"
         }
       ]
     },
@@ -453,15 +452,15 @@
       ],
       "new": [
         "WordPdfExportOptions.PdfOptions",
-        "PdfCreateOptions.Metadata",
+        "PdfCreateOptions.Properties",
         "WordPdfExportOptions.DateTimeFields",
         "WordPdfExportOptions.CurrentDateTime"
       ],
-      "replacement": "- `FontFamily`, `ResourcePolicy`, `TextFallbacks`, `Title`, `Author`, `Subject` and `Keywords` → `PdfOptions.FontFamily`, `PdfOptions.ResourcePolicy`, `PdfOptions.TextFallbacks` and `PdfOptions.Metadata`.\n- `PdfOptions` is never null.\n- `DateTimeFieldUpdateOptions` → `DateTimeFields` (`WordDateTimeFieldMode`) and `CurrentDateTime`.",
+      "replacement": "- `FontFamily`, `ResourcePolicy`, `TextFallbacks`, `Title`, `Author`, `Subject` and `Keywords` → `PdfOptions.FontFamily`, `PdfOptions.ResourcePolicy`, `PdfOptions.TextFallbacks` and `PdfOptions.Properties`.\n- `PdfOptions` is never null.\n- `DateTimeFieldUpdateOptions` → `DateTimeFields` (`WordDateTimeFieldMode`) and `CurrentDateTime`.",
       "example": {
         "language": "csharp",
         "before": "document.SaveAsPdf(path, new WordPdfExportOptions { FontFamily = \"Arial\", Title = \"Report\" });",
-        "after": "document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = \"Arial\", Metadata = { Title = \"Report\" } } });"
+        "after": "document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = \"Arial\", Properties = { Title = \"Report\" } } });"
       }
     },
     {
@@ -768,7 +767,19 @@
         "LegacyWordImporter.Detect",
         "LegacyWordImportResult",
         "LegacyWordDetection",
-        "LegacyWordContent"
+        "LegacyWordContent",
+        "LegacyWordBlockContent",
+        "LegacyWordHeaderFooterContent",
+        "LegacyWordImageContent",
+        "LegacyWordNoteContent",
+        "LegacyWordParagraphContent",
+        "LegacyWordRunContent",
+        "LegacyWordSectionContent",
+        "LegacyWordStyleContent",
+        "LegacyWordTableCellContent",
+        "LegacyWordTableContent",
+        "LegacyWordTableRowContent",
+        "LegacyWordResourceReference"
       ],
       "new": [
         "WordDocument.Load",
@@ -874,24 +885,6 @@
         "WordImage.Save(Stream)"
       ],
       "replacement": "`ToStream` returned `new MemoryStream(ToBytes())`. Call `ToBytes()` for the bytes or `Save(stream)` to write into a stream you own."
-    },
-    {
-      "id": "markup-word-save-options",
-      "title": "Markup to Word saves read the save options from `MarkupWordExportOptions.Save`",
-      "action": "change",
-      "old": [
-        "OfficeMarkupWordConverterExtensions.SaveAsWord",
-        "OfficeMarkupWordConverterExtensions.SaveAsWordAsync"
-      ],
-      "new": [
-        "MarkupWordExportOptions.Save"
-      ],
-      "replacement": "`SaveAsWord` and `SaveAsWordAsync` on an `OfficeMarkupDocument` lose their `saveOptions` parameter. Put the `WordSaveOptions` in `MarkupWordExportOptions.Save`.",
-      "example": {
-        "language": "csharp",
-        "before": "markup.SaveAsWord(path, options, saveOptions: new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
-        "after": "options.Save = new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsWord(path, options);"
-      }
     },
     {
       "id": "word-save-macros",
@@ -1045,7 +1038,7 @@
         "IndentStart",
         "IndentEnd",
         "FirstLineIndent",
-        "WordListLevel.LeftIndent",
+        "WordListLevel.IndentStart",
         "HangingIndent",
         "CharacterSpacing",
         "RightToLeft",
@@ -1087,7 +1080,7 @@
         },
         {
           "old": "WordListLevel.IndentationLeft",
-          "new": "WordListLevel.LeftIndent"
+          "new": "WordListLevel.IndentStart"
         },
         {
           "old": "WordListLevel.IndentationHanging",
@@ -1603,18 +1596,14 @@
       ],
       "new": [
         "WordDocument.HasVbaProject",
-        "WordDocument.AddVbaProject(...)",
+        "WordDocument.SetVbaProjectBytes(...)",
         "WordDocument.GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)",
         "WordDocument.RemoveVbaProject()",
+        "WordDocument.RemoveVbaModule(string name)",
         "WordDocument.GetVbaProject()",
-        "WordVbaProject",
-        "WordVbaProject.Modules",
-        "WordVbaProject.RemoveModule(string name)",
-        "WordVbaProject.ToBytes(long maxBytes) / Save(path, long maxBytes)",
-        "WordDocument.ReadVbaProject",
         "WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)"
       ],
-      "replacement": "`GetVbaProjectBytes` returns null when there is no project. Both inspection and reading default to 64 MiB. Omit the limit to use that default or supply a positive limit. Zero is rejected. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.",
+      "replacement": "`GetVbaProjectBytes` returns null when there is no project. Both inspection and reading default to 64 MiB. Omit the limit to use that default or supply a positive limit. Zero is rejected. Write a project with `SetVbaProjectBytes(bytes or stream)`. `InspectVbaProject()?.ModuleNames` lists the modules. `RemoveMacro(name)` becomes `document.RemoveVbaModule(name)`, which returns false when the module is not there; `RemoveVbaProject()` removes the whole project. `GetVbaProject()` returns an editable `OfficeVbaProject`.",
       "example": {
         "language": "csharp",
         "before": "if (document.HasMacros) document.SaveMacros(\"vbaProject.bin\");",

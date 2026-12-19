@@ -59,13 +59,26 @@
       "title": "HTML images with a render request",
       "action": "change",
       "old": [
-        "HtmlImageExportExtensions.RenderImagesAsync"
+        "HtmlImageExportExtensions.RenderImagesAsync",
+        "HtmlRenderEngine.Execute",
+        "HtmlRenderEngine.ExecuteAsync"
       ],
       "new": [
         "ToImagesAsync",
-        "HtmlRenderEngine.Render"
+        "HtmlRenderEngine.Render",
+        "HtmlRenderEngine.RenderAsync"
       ],
-      "replacement": "Images take `HtmlRenderOptions`: `html.ToImages(options)` or `(await html.ToImagesAsync(options)).Value`, with `Profile`, `PageSet` and `DocumentState` on the options. For a request with custom axes, render it with `HtmlRenderEngine.Render(html, request)` and encode the retained surfaces with `ToImages()` on the result."
+      "replacement": "Images take `HtmlRenderOptions`: `html.ToImages(options)` or `(await html.ToImagesAsync(options)).Value`, with `Profile`, `PageSet` and `DocumentState` on the options. For a request with custom axes, render it with `HtmlRenderEngine.Render(html, request)` and encode the retained surfaces with `ToImages()` on the result.",
+      "renames": [
+        {
+          "old": "HtmlRenderEngine.Execute(html, request)",
+          "new": "HtmlRenderEngine.Render(html, request)"
+        },
+        {
+          "old": "await HtmlRenderEngine.ExecuteAsync(html, request)",
+          "new": "await HtmlRenderEngine.RenderAsync(html, request)"
+        }
+      ]
     },
     {
       "id": "browser-pdf-capture",

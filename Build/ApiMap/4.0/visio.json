@@ -573,7 +573,8 @@
         "VisioShapeListExtensions",
         "VisioConnectorListExtensions",
         "VisioShapeSelection(IEnumerable<VisioShape>)",
-        "VisioConnectorSelection(IEnumerable<VisioConnector>)"
+        "VisioConnectorSelection(IEnumerable<VisioConnector>)",
+        "VisioPage.ShapesIntersecting"
       ],
       "new": [
         "VisioPage.GetShape",
@@ -585,7 +586,8 @@
         "VisioPage.SelectConnectedConnectors",
         "VisioPage.SelectOutgoingConnectors",
         "VisioPage.SelectConnectorsInLayer",
-        "VisioPage.SelectConnectors"
+        "VisioPage.SelectConnectors",
+        "VisioPage.SelectIntersecting"
       ],
       "replacement": "Each query is one `Select...` method that returns a selection you edit directly; the callback forms that took shape ids are removed. `GetShape(id)` finds a shape anywhere on the page, including inside groups, and returns null when it is missing. Selections are created by the page, so their constructors are internal.",
       "renames": [
@@ -600,6 +602,14 @@
         {
           "old": "page.OutgoingConnectors(\"api\", s => ...)",
           "new": "page.SelectOutgoingConnectors(page.GetShape(\"api\")!)..."
+        },
+        {
+          "old": "page.ShapesIntersecting(bounds) / ShapesIntersecting(shape)",
+          "new": "page.SelectIntersecting(bounds) / SelectIntersecting(shape)"
+        },
+        {
+          "old": "page.ShapesContainingText(text)",
+          "new": "page.SelectContainingText(text)"
         }
       ],
       "example": {
@@ -1031,6 +1041,14 @@
         {
           "old": "LeaderKind = ConnectorKind.RightAngle",
           "new": "LeaderKind = OfficeConnectorKind.Elbow"
+        },
+        {
+          "old": "AddConnector(..., fromSide: side, toSide: side)",
+          "new": "AddConnector(..., new VisioConnectorOptions { StartSide = side, EndSide = side })"
+        },
+        {
+          "old": "connector.StartPoint / EndPoint",
+          "new": "connector.StartX, StartY / EndX, EndY"
         }
       ],
       "example": {

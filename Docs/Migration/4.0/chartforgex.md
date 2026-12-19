@@ -40,7 +40,7 @@ document.Save();
 
 ## ChartForgeX 5
 
-Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
+Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. Fluent calls that set alternative text change from `Accessibility.WithTextAlternative(text)` to `Accessibility.TextAlternative(text)`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
 
 Visio Shape Data for ChartForgeX flow diagrams uses the 5.x tone names in the `CFX.Status` field. Update matching rules for values such as `Warning` to `warning` and `Positive` to `success`.
 

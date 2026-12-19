@@ -10,7 +10,7 @@ Import the namespace of the options type and the namespace of its base type, inc
 
 ## `Set...` methods drop the prefix
 
-Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. Use positional arguments for single-value formatting calls when parameter names have changed. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Use the matching method on fluent authoring models. For overloads accepting both a value and a configuration callback, cast a null to the value type to clear it. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.
+Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. Use positional arguments for single-value formatting calls when parameter names have changed. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Use the matching method on fluent authoring models. For overloads accepting both a value and a configuration callback, cast a null to the value type to clear it. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetArrayFormula(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.
 
 ```csharp
 // Before
@@ -775,7 +775,7 @@ try { PdfReadDocument.Open(bytes); }
 catch (PdfRecipientCertificateRequiredException) { }
 
 // After
-try { PdfReadDocument.Open(bytes); }
+try { PdfDocument.Load(bytes); }
 catch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRequired) { }
 ```
 
@@ -791,3 +791,7 @@ using var writer = CsvDocument.CreateWriter(File.Create("out.csv"));
 using var output = File.Create("out.csv");
 using var writer = CsvDocument.CreateWriter(output);
 ```
+
+## Disposed Word and Excel documents say so
+
+Reading `WordDocument.Paragraphs` or `Sections`, or `ExcelDocument.Sheets`, after `Dispose` throws `ObjectDisposedException`, as PowerPoint does. Word returned an empty list and Excel reported that the sheet was not found.

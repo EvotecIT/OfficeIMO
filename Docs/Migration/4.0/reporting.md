@@ -60,3 +60,7 @@ await OfficeConverter.ConvertAsync("Sales.rdlc", "Sales.pdf", new OfficeConversi
     RouteOptions = new OfficeReportExportOptions { DataPath = "sales.json" }, FileConflict = OfficeFileConflictPolicy.Replace
 });
 ```
+
+## RDL load uses the shared file exceptions
+
+When calling `RdlReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for malformed XML or XML of another format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for an unsupported RDL version or report feature. `Code` keeps the RDL diagnostic code. Preview code may have caught `ReportException` for these.

@@ -500,7 +500,8 @@
         "EmailMailboxLoadOptions.Default",
         "ContentLineLoadOptions.Default",
         "EmailStoreReaderOptions.Default",
-        "OfflineAddressBookReaderOptions.Default"
+        "OfflineAddressBookReaderOptions.Default",
+        "EmailArchiveAnalysisOptions(...)"
       ],
       "new": [
         "EmailLoadOptions",
@@ -514,7 +515,17 @@
         "language": "csharp",
         "before": "var options = new EmailStoreReaderOptions(maxItemCount: 1000, retainAttachmentContent: false);",
         "after": "var options = new EmailStoreReaderOptions { MaxItemCount = 1000, RetainAttachmentContent = false };"
-      }
+      },
+      "renames": [
+        {
+          "old": "new EmailAttachmentExtractionOptions(recurseEmbeddedMessages: true)",
+          "new": "new EmailAttachmentExtractionOptions { RecurseEmbeddedMessages = true }"
+        },
+        {
+          "old": "new EmailArchiveAnalysisOptions(maxLargeAttachments: 50)",
+          "new": "new EmailArchiveAnalysisOptions { MaxLargeAttachments = 50 }"
+        }
+      ]
     },
     {
       "id": "email-options-value-changes",
