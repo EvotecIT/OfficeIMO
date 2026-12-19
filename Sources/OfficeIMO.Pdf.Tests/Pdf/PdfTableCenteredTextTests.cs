@@ -17,6 +17,7 @@ public sealed class PdfTableCenteredTextTests {
     [InlineData(2D, 40D, true, 1)]
     [InlineData(1.4D, 40D, false, 2)]
     [InlineData(2D, 40D, false, 2)]
+    [InlineData(2D, 15D, false, 2)]
     [InlineData(1.4D, 0D, false, 1)]
     [InlineData(2D, 0D, false, 1)]
     public void CenteredTextHasEqualSpaceAboveAndBelow(double lineHeight, double rowHeight, bool canvas, int rowSpan) {
@@ -37,12 +38,14 @@ public sealed class PdfTableCenteredTextTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextVerticalAlignment.Top)]
-    [InlineData(OfficeTextVerticalAlignment.Center)]
-    public void TextTallerThanItsRowStaysAtTheTop(OfficeTextVerticalAlignment alignment) {
-        PdfTableStyle style = CreateStyle(1.4D, 12D, alignment);
+    [InlineData(OfficeTextVerticalAlignment.Top, "H", 12D, true)]
+    [InlineData(OfficeTextVerticalAlignment.Center, "H", 12D, true)]
+    [InlineData(OfficeTextVerticalAlignment.Top, "H\nI", 26D, false)]
+    [InlineData(OfficeTextVerticalAlignment.Center, "H\nI", 26D, false)]
+    public void TextTallerThanItsRowStaysAtTheTop(OfficeTextVerticalAlignment alignment, string text, double rowHeight, bool canvas) {
+        PdfTableStyle style = CreateStyle(canvas ? 1.4D : 2D, rowHeight, alignment);
 
-        double baseline = ReadBaseline(new[] { new[] { PdfTableCell.TextCell("H") } }, style, canvas: true, 12D);
+        double baseline = ReadBaseline(new[] { new[] { PdfTableCell.TextCell(text) } }, style, canvas, rowHeight);
 
         Assert.Equal(PageHeight - Margin - 2D - FontSize * .74D, baseline, 1);
     }
@@ -71,9 +74,11 @@ public sealed class PdfTableCenteredTextTests {
             }
         };
         PdfDocument document = PdfDocument.Create(options);
+        // A row that cuts its text reports the loss.
+        var save = new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] bytes = canvas
-            ? document.Canvas(c => c.Table(rows, margin, margin, OfficeLength.Points(100D), OfficeLength.Points(height), style)).ToBytes()
-            : document.Table(rows, style: style).ToBytes();
+            ? document.Canvas(c => c.Table(rows, margin, margin, OfficeLength.Points(100D), OfficeLength.Points(height), style)).ToBytes(save)
+            : document.Table(rows, style: style).ToBytes(save);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         return Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "H").StartBaseLine.Y;
     }

@@ -27,15 +27,22 @@ internal static partial class PdfWriter {
                 visibleTextHeight = MeasureTableCellTextHeight(lines, sourceStartLine, visibleCount, rowLeading);
                 double contentHeight = MeasureTableCellContentHeight(cell, lines, sourceStartLine,
                     visibleCount, rowLeading, innerWidth);
+                // Text that does not fit as a whole keeps its place at the top.
+                double trailing = sourceStartLine == 0 && visibleCount == lines.LineCount
+                    ? GetTrailingLineSpacing(style, cell, lines, 0, visibleCount, rowLeading) : 0D;
                 if (!verticalOffsetOverride.HasValue) {
                     double unused = Math.Max(0D, availableHeight - contentHeight);
                     // Word aligns a cell within the fragment where its row starts; continued fragments start at the top.
                     OfficeTextVerticalAlignment alignment = sourceStartLine > 0 ? OfficeTextVerticalAlignment.Top
                         : GetTableCellVerticalAlignment(style, rowIndex, column);
                     if (alignment == OfficeTextVerticalAlignment.Center)
-                        verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight,
-                            GetTrailingLineSpacing(style, cell, lines, sourceStartLine, visibleCount, rowLeading));
+                        verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight, trailing);
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
+                } else if (trailing > verticalOffset && Math.Abs(availableHeight - contentHeight) <= .001D &&
+                    GetTableCellVerticalAlignment(style, rowIndex, column) == OfficeTextVerticalAlignment.Center) {
+                    // A merged cell reserves complete lines, so when they fill it the offset it was given is
+                    // too small to center the text. The spacing below the last line has room for the rest.
+                    verticalOffset += (trailing - verticalOffset) / 2D;
                 }
             }
             double contentTop = content.Top - padTop - verticalOffset;
