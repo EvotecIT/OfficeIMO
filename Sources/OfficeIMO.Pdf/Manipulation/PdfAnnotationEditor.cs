@@ -346,11 +346,11 @@ internal static partial class PdfAnnotationEditor {
             annotation.Items["F"] = new PdfNumber(options.Flags.Value);
         }
 
-        if (options.Color is not null) {
-            annotation.Items["C"] = CreateColorArray(options.Color);
+        if (options.Color is { } color) {
+            annotation.Items["C"] = PdfAnnotationColors.ToArray(color);
             invalidateAppearance = true;
         }
-        if (options.InteriorColor is not null) { annotation.Items["IC"] = CreateColorArray(options.InteriorColor); invalidateAppearance = true; }
+        if (options.InteriorColor is { } interiorColor) { annotation.Items["IC"] = PdfAnnotationColors.ToArray(interiorColor); invalidateAppearance = true; }
         if (options.Opacity.HasValue) { annotation.Items["CA"] = new PdfNumber(options.Opacity.Value); invalidateAppearance = true; }
         if (options.BorderWidth.HasValue || options.BorderStyle.HasValue || options.BorderDashPattern is not null) {
             var border = new PdfDictionary();
@@ -426,15 +426,6 @@ internal static partial class PdfAnnotationEditor {
         throw new InvalidOperationException("Annotation does not have a linked popup dictionary.");
     }
 
-    private static PdfArray CreateColorArray(IReadOnlyList<double> values) {
-        var color = new PdfArray();
-        for (int i = 0; i < values.Count; i++) {
-            color.Items.Add(new PdfNumber(ClampColor(values[i])));
-        }
-
-        return color;
-    }
-
     private static string GetAnnotationBorderStyleName(PdfBorderStyle style) => style switch {
         PdfBorderStyle.Solid => "S",
         PdfBorderStyle.Dashed => "D",
@@ -443,14 +434,6 @@ internal static partial class PdfAnnotationEditor {
         PdfBorderStyle.Underline => "U",
         _ => throw new ArgumentOutOfRangeException(nameof(style))
     };
-
-    private static double ClampColor(double value) {
-        if (value < 0D) {
-            return 0D;
-        }
-
-        return value > 1D ? 1D : value;
-    }
 
     private static void ValidateRemovalOptions(PdfAnnotationRemovalOptions options) {
         if (options.ObjectNumber.HasValue && options.ObjectNumber.Value <= 0) {
@@ -463,21 +446,8 @@ internal static partial class PdfAnnotationEditor {
     }
 
     private static void ValidateUpdateOptions(PdfAnnotationUpdateOptions options) {
-        if (options.Color is not null) {
-            if (options.Color.Count != 3) {
-                throw new ArgumentException("Color must contain exactly three RGB values.", nameof(options));
-            }
-
-            for (int i = 0; i < options.Color.Count; i++) {
-                double component = options.Color[i];
-                if (double.IsNaN(component) || double.IsInfinity(component)) {
-                    throw new ArgumentException("Color values must be finite RGB components.", nameof(options));
-                }
-            }
-        }
-        if (options.InteriorColor is not null) {
-            if (options.InteriorColor.Count is not (1 or 3 or 4) || options.InteriorColor.Any(static component => double.IsNaN(component) || double.IsInfinity(component))) throw new ArgumentException("InteriorColor must contain one gray, three RGB, or four CMYK finite color components.", nameof(options));
-        }
+        PdfAnnotationColors.RequireOpaque(options.Color, nameof(options.Color));
+        PdfAnnotationColors.RequireOpaque(options.InteriorColor, nameof(options.InteriorColor));
         if (options.Opacity.HasValue && (double.IsNaN(options.Opacity.Value) || double.IsInfinity(options.Opacity.Value) || options.Opacity.Value < 0D || options.Opacity.Value > 1D)) throw new ArgumentOutOfRangeException(nameof(options), "Opacity must be from 0 through 1.");
         if (options.BorderWidth.HasValue && (double.IsNaN(options.BorderWidth.Value) || double.IsInfinity(options.BorderWidth.Value) || options.BorderWidth.Value < 0D)) throw new ArgumentOutOfRangeException(nameof(options), "BorderWidth must be finite and non-negative.");
         if (options.BorderStyle.HasValue && options.BorderStyle.Value is < PdfBorderStyle.Solid or > PdfBorderStyle.Underline) throw new ArgumentOutOfRangeException(nameof(options), "BorderStyle is not defined.");

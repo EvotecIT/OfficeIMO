@@ -25,7 +25,6 @@ public sealed class PdfRedactionSearchOptions : IPdfOperationCancellation {
     private readonly List<string> _regularExpressions = new List<string>();
     private readonly List<string> _formFieldNames = new List<string>();
     private readonly HashSet<PdfLogicalElementKind> _logicalElementKinds = new HashSet<PdfLogicalElementKind>();
-    private readonly HashSet<int> _pageNumbers = new HashSet<int>();
 
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }
@@ -51,8 +50,18 @@ public sealed class PdfRedactionSearchOptions : IPdfOperationCancellation {
     /// <summary>Maximum candidate rectangles produced before planning stops fail-closed.</summary>
     public int MaxCandidates { get; set; } = 100_000;
 
-    /// <summary>One-based pages to search. An empty set searches every page. Candidate limits apply only to these pages.</summary>
-    public ISet<int> PageNumbers => _pageNumbers;
+    /// <summary>Pages to search; null searches every page. Candidate limits apply only to these pages.</summary>
+    public OfficePageSelector? PageSelector { get; set; }
+
+    /// <summary>The selected pages of the searched document. Empty when the search is not limited to pages.</summary>
+    internal IReadOnlyCollection<int> SearchedPages { get; private set; } = Array.Empty<int>();
+
+    /// <summary>Copies these options for one document and resolves the page selection against its page count.</summary>
+    internal PdfRedactionSearchOptions BindPages(int pageCount) {
+        var bound = (PdfRedactionSearchOptions)MemberwiseClone();
+        bound.SearchedPages = PageSelector is null ? Array.Empty<int>() : new HashSet<int>(PageSelector.Resolve(pageCount));
+        return bound;
+    }
 
     /// <summary>Regular-expression options. CultureInvariant is recommended for reproducible plans.</summary>
     public RegexOptions RegexOptions { get; set; } = RegexOptions.CultureInvariant;

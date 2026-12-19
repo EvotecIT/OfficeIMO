@@ -248,7 +248,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input);
         var search = new PdfRedactionSearchOptions();
         search.AddLiteral(ResidueHolderQuery);
-        search.PageNumbers.Add(1);
+        search.PageSelector = OfficePageSelector.From(1);
 
         PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(search));
 

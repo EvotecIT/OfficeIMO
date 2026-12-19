@@ -73,7 +73,7 @@ public class PdfColorEmojiTests {
         byte[] pdf = Save(sbix ? "sbix" : "cbdt", (content, _) => content.Paragraph(paragraph =>
             paragraph.AddRuns(new[] { PdfTextRun.Create("Body", standardFont: PdfStandardFont.Courier) })),
             options => options.Watermark = new PdfWatermarkOptions {
-                Text = "\U0001F600", Font = PdfStandardFont.Helvetica, Opacity = 1D, RotationDegrees = -45D, FontSize = OfficeLength.Points(FontSize)
+                Text = "\U0001F600", Font = PdfStandardFont.Helvetica, Opacity = 1D, Rotation = -45D, FontSize = OfficeLength.Points(FontSize)
             });
 
         Pixels pixels = CountPixels(pdf);

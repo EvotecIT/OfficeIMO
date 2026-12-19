@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.DjVu.Pdf",
+    "OfficeIMO.Reader.DjVu",
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.Invoicing.Pdf",
+    "PSWriteOffice"
+  ],
+  "description": "PDF options use the shared types: `OfficeColor` for annotation and redline colors, `OfficePageSelector` for page selection and `OfficeLength` for converter lengths. `Rotation` turns clockwise on stamps, overlays, watermarks and text edits, so text stamp, image stamp, overlay and text edit angles change sign, also for `Add-OfficePdfStamp -Rotation` with text, images and PDF pages. Content safety inspection and cleanup work on the open `PdfDocument`.",
+  "breaking": [
+    "pdf/pdf-option-rotation",
+    "pdf/pdf-option-page-selectors",
+    "pdf/pdf-annotation-colors",
+    "pdf/pdf-content-safety-instance",
+    "pdf/pdf-converter-lengths"
+  ]
+}

@@ -27,8 +27,8 @@ public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions();
     private OfficeDocumentOcrExecutionOptions _ocrOptions = new OfficeDocumentOcrExecutionOptions();
 
-    /// <summary>One-based source pages in output order. Null selects all pages; duplicates are rejected.</summary>
-    public IReadOnlyList<int>? PageNumbers { get; set; }
+    /// <summary>Source pages in output order. Null selects all pages; a page selected more than once is rejected.</summary>
+    public OfficePageSelector? PageSelector { get; set; }
     /// <summary>Whether stored or explicitly recognized text is embedded as a searchable layer.</summary>
     public bool IncludeText { get; set; } = true;
     /// <summary>Complete-page raster settings. Native source resolution is the default.</summary>
@@ -63,7 +63,7 @@ public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new DjVuPdfExportOptions {
-            PageNumbers = PageNumbers == null ? null : Array.AsReadOnly(PageNumbers.ToArray()),
+            PageSelector = PageSelector,
             IncludeText = IncludeText,
             RenderOptions = RenderOptions.Clone(),
             PdfOptions = PdfOptions.Clone(),

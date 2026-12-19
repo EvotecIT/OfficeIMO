@@ -57,7 +57,7 @@ public sealed class PdfStampOpacityAndRotationTests {
         byte[] target = CanvasPdf(220, 200, pageEntries: "/CropBox [10 20 210 170] /Rotate 90 /UserUnit 2");
         byte[] result = PdfStamper.OverlayPage(target, source, new PdfPageOverlayOptions {
             X = 60, Y = 80, Width = 40, Height = 20,
-            Fit = PdfPageOverlayFit.Cover, RotationDegrees = 90, Opacity = 0.5
+            Fit = PdfPageOverlayFit.Cover, Rotation = -90, Opacity = 0.5
         });
 
         Assert.True(OfficePngReader.TryDecode(PdfPageImageRenderer.RenderPageAsPng(result), out OfficeRasterImage? raster));
@@ -82,7 +82,7 @@ public sealed class PdfStampOpacityAndRotationTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { Opacity = value });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { Opacity = value });
         if (double.IsNaN(value) || double.IsInfinity(value)) {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PdfPageOverlayOptions { RotationDegrees = value });
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PdfPageOverlayOptions { Rotation = value });
         }
     }
 

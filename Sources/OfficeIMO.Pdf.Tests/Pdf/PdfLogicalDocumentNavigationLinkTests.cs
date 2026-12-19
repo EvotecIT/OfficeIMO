@@ -164,12 +164,12 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("remote-report.pdf", Assert.Single(remoteDocument.Reader.LinksByRemoteFile("remote-report.pdf")).RemoteFile);
         Assert.Equal("remote-report.pdf", Assert.Single(remoteDocument.Reader.LinksByRemoteFileResult("remote-report.pdf").RequireValue()).RemoteFile);
 
-        PdfDocument invalid = PdfDocument.Load(Encoding.ASCII.GetBytes("not a pdf"));
-        PdfOperationResult<IReadOnlyList<PdfLogicalLinkAnnotation>> blockedLinks = invalid.Reader.LinksResult();
+        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfOperationResult<IReadOnlyList<PdfLogicalLinkAnnotation>> blockedLinks = locked.Reader.LinksResult();
         Assert.False(blockedLinks.CanAttempt);
         Assert.NotEmpty(blockedLinks.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> blockedOutlines = invalid.Reader.OutlinesResult();
+        PdfOperationResult<IReadOnlyList<PdfBookmarkItem>> blockedOutlines = locked.Reader.OutlinesResult();
         Assert.False(blockedOutlines.CanAttempt);
         Assert.NotEmpty(blockedOutlines.Diagnostics);
     }

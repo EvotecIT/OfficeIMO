@@ -74,7 +74,7 @@ public sealed partial class PdfInvoiceDocument {
             BandedRowFill = null,
             BorderColor = theme.Border,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D),
-            CornerRadius = global::OfficeIMO.OfficeLength.Points(theme.CornerRadius),
+            CornerRadius = theme.CornerRadius,
             CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D),
             CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D),
             CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4D),

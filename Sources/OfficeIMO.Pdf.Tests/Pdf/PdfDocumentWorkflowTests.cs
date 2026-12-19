@@ -649,8 +649,8 @@ public class PdfDocumentWorkflowTests {
         Assert.NotNull(malformedSplit.Exception);
         Assert.Contains("Page number cannot be empty", string.Join(" ", malformedSplit.Diagnostics), StringComparison.Ordinal);
 
-        PdfDocument invalid = PdfDocument.Load(new System.IO.MemoryStream(Encoding.ASCII.GetBytes("not a pdf")));
-        PdfOperationResult<PdfDocument> blocked = invalid.Pages.ExtractResult(OfficePageSelector.From(1));
+        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfOperationResult<PdfDocument> blocked = locked.Pages.ExtractResult(OfficePageSelector.From(1));
 
         Assert.False(blocked.CanAttempt);
         Assert.False(blocked.Succeeded);
@@ -703,7 +703,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Contains(stringTextBlocks.RequireValue(), block => block.Text.Contains("Second page body", StringComparison.Ordinal));
 
         byte[] imagePdf = PdfStamper.StampImage(source, PdfPngTestImages.CreateRgbPng(255, 0, 0), new PdfImageStampOptions {
-            PageNumbers = new[] { 1, 3 },
+            TargetPages = OfficePageSelector.From(1, 3),
             Width = global::OfficeIMO.OfficeLength.Points(24),
             Height = global::OfficeIMO.OfficeLength.Points(24)
         });
@@ -789,40 +789,40 @@ public class PdfDocumentWorkflowTests {
         Assert.True(flattened.Succeeded);
         Assert.Empty(flattened.RequireValue().Inspect().FormFields);
 
-        PdfDocument invalid = PdfDocument.Load(new System.IO.MemoryStream(Encoding.ASCII.GetBytes("not a pdf")));
-        PdfOperationResult<string> blockedText = invalid.Reader.TextResult();
+        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfOperationResult<string> blockedText = locked.Reader.TextResult();
         Assert.False(blockedText.CanAttempt);
         Assert.NotEmpty(blockedText.Diagnostics);
 
-        PdfOperationResult<PdfDocument> blockedStamp = invalid.Stamp.TextResult("Reviewed");
+        PdfOperationResult<PdfDocument> blockedStamp = locked.Stamp.TextResult("Reviewed");
         Assert.False(blockedStamp.CanAttempt);
         Assert.NotEmpty(blockedStamp.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfFormField>> blockedFormFields = invalid.Reader.FormFieldsResult();
+        PdfOperationResult<IReadOnlyList<PdfFormField>> blockedFormFields = locked.Reader.FormFieldsResult();
         Assert.False(blockedFormFields.CanAttempt);
         Assert.NotEmpty(blockedFormFields.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfLogicalFormWidget>> blockedFormWidgets = invalid.Reader.FormWidgetsResult();
+        PdfOperationResult<IReadOnlyList<PdfLogicalFormWidget>> blockedFormWidgets = locked.Reader.FormWidgetsResult();
         Assert.False(blockedFormWidgets.CanAttempt);
         Assert.NotEmpty(blockedFormWidgets.Diagnostics);
 
-        PdfOperationResult<PdfDocumentInfo> blockedDocumentInfo = invalid.Reader.DocumentInfoResult();
+        PdfOperationResult<PdfDocumentInfo> blockedDocumentInfo = locked.Reader.DocumentInfoResult();
         Assert.False(blockedDocumentInfo.CanAttempt);
         Assert.NotEmpty(blockedDocumentInfo.Diagnostics);
 
-        PdfOperationResult<PdfDocumentSecurityInfo> blockedSecurity = invalid.Reader.SecurityResult();
+        PdfOperationResult<PdfDocumentSecurityInfo> blockedSecurity = locked.Reader.SecurityResult();
         Assert.False(blockedSecurity.CanAttempt);
         Assert.NotEmpty(blockedSecurity.Diagnostics);
 
-        PdfOperationResult<PdfXmpMetadataInfo> blockedXmp = invalid.Reader.XmpMetadataResult();
+        PdfOperationResult<PdfXmpMetadataInfo> blockedXmp = locked.Reader.XmpMetadataResult();
         Assert.False(blockedXmp.CanAttempt);
         Assert.NotEmpty(blockedXmp.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfOutputIntentInfo>> blockedOutputIntents = invalid.Reader.OutputIntentsResult();
+        PdfOperationResult<IReadOnlyList<PdfOutputIntentInfo>> blockedOutputIntents = locked.Reader.OutputIntentsResult();
         Assert.False(blockedOutputIntents.CanAttempt);
         Assert.NotEmpty(blockedOutputIntents.Diagnostics);
 
-        PdfOperationResult<IReadOnlyList<PdfAttachmentInfo>> blockedAttachmentMetadata = invalid.Reader.AttachmentMetadataResult();
+        PdfOperationResult<IReadOnlyList<PdfAttachmentInfo>> blockedAttachmentMetadata = locked.Reader.AttachmentMetadataResult();
         Assert.False(blockedAttachmentMetadata.CanAttempt);
         Assert.NotEmpty(blockedAttachmentMetadata.Diagnostics);
     }
@@ -849,7 +849,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Empty(result.Diagnostics);
 
         PdfOperationResult<IReadOnlyList<PdfExtractedAttachment>> blocked = PdfDocument
-            .Load(new System.IO.MemoryStream(Encoding.ASCII.GetBytes("not a pdf")))
+            .Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }))
             .Reader
             .AttachmentsResult();
 
@@ -895,7 +895,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Empty(safeActions.RequireValue());
 
         PdfOperationResult<IReadOnlyList<PdfAnnotation>> blocked = PdfDocument
-            .Load(new System.IO.MemoryStream(Encoding.ASCII.GetBytes("not a pdf")))
+            .Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }))
             .Reader
             .AnnotationsResult();
 
@@ -1087,8 +1087,8 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(PdfPreflightCapability.ManipulatePages, imported.Capability);
         Assert.Contains("First page body", imported.RequireValue().Reader.Text(), StringComparison.Ordinal);
 
-        PdfDocument invalid = PdfDocument.Load(new System.IO.MemoryStream(Encoding.ASCII.GetBytes("not a pdf")));
-        PdfOperationResult<PdfDocument> blocked = invalid.Pages.AppendResult(PdfDocument.Load(new System.IO.MemoryStream(source)));
+        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfOperationResult<PdfDocument> blocked = locked.Pages.AppendResult(PdfDocument.Load(new System.IO.MemoryStream(source)));
         Assert.False(blocked.CanAttempt);
         Assert.False(blocked.Succeeded);
         Assert.NotEmpty(blocked.Diagnostics);
@@ -1379,8 +1379,8 @@ public class PdfDocumentWorkflowTests {
 
     [Fact]
     public async System.Threading.Tasks.Task SaveResult_ReportsOutputWithoutRequiringReadablePdfContent() {
-        byte[] invalidPdf = Encoding.ASCII.GetBytes("not a pdf");
-        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(invalidPdf));
+        byte[] lockedPdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") });
+        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(lockedPdf));
         using var stream = new MemoryStream();
 
         Assert.Empty(document.AnalyzeTextEncoding());
@@ -1388,9 +1388,9 @@ public class PdfDocumentWorkflowTests {
         PdfBytesResult bytesResult = document.SerializeWithEvidence();
 
         Assert.True(bytesResult.Succeeded);
-        Assert.Equal(invalidPdf.LongLength, bytesResult.Length);
-        Assert.Equal(invalidPdf, bytesResult.Value);
-        Assert.Equal(invalidPdf, bytesResult.RequireValue());
+        Assert.Equal(lockedPdf.LongLength, bytesResult.Length);
+        Assert.Equal(lockedPdf, bytesResult.Value);
+        Assert.Equal(lockedPdf, bytesResult.RequireValue());
         Assert.Empty(bytesResult.Diagnostics);
         Assert.Empty(bytesResult.TextEncodingDiagnostics);
         Assert.Empty(bytesResult.Report.Warnings);
@@ -1399,17 +1399,17 @@ public class PdfDocumentWorkflowTests {
 
         Assert.True(streamResult.Succeeded);
         Assert.Null(streamResult.OutputPath);
-        Assert.Equal(invalidPdf.LongLength, streamResult.BytesWritten);
+        Assert.Equal(lockedPdf.LongLength, streamResult.BytesWritten);
         Assert.Empty(streamResult.Diagnostics);
         Assert.Same(streamResult, streamResult.RequireSuccess());
-        Assert.Equal(invalidPdf, stream.ToArray());
+        Assert.Equal(lockedPdf, stream.ToArray());
 
         using var asyncStream = new MemoryStream();
         PdfSaveResult asyncResult = await document.TrySaveWithEvidenceAsync(asyncStream);
 
         Assert.True(asyncResult.Succeeded);
-        Assert.Equal(invalidPdf.LongLength, asyncResult.BytesWritten);
-        Assert.Equal(invalidPdf, asyncStream.ToArray());
+        Assert.Equal(lockedPdf.LongLength, asyncResult.BytesWritten);
+        Assert.Equal(lockedPdf, asyncStream.ToArray());
 
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-pdf-save-result-" + Guid.NewGuid().ToString("N"));
         string path = Path.Combine(directory, "snapshot.pdf");
@@ -1418,8 +1418,8 @@ public class PdfDocumentWorkflowTests {
 
             Assert.True(pathResult.Succeeded);
             Assert.Equal(Path.GetFullPath(path), pathResult.OutputPath);
-            Assert.Equal(invalidPdf.LongLength, pathResult.BytesWritten);
-            Assert.Equal(invalidPdf, File.ReadAllBytes(path));
+            Assert.Equal(lockedPdf.LongLength, pathResult.BytesWritten);
+            Assert.Equal(lockedPdf, File.ReadAllBytes(path));
 
             PdfSaveResult directoryResult = document.TrySaveWithEvidence(directory);
 

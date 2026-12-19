@@ -1181,7 +1181,7 @@ public partial class PdfTextEditorTests {
             "cat",
             "fox",
             new PdfTextSearchOptions { MatchCase = true },
-            new PdfTextEditOptions { RotationDegrees = 90D });
+            new PdfTextEditOptions { Rotation = -90D });
         PdfTextMatch replacement = Assert.Single(result.Document.TextEditor.Find("fox", new PdfTextSearchOptions { MatchCase = true }));
         PdfTextMatch tail = Assert.Single(result.Document.TextEditor.Find("tail", new PdfTextSearchOptions { MatchCase = true }));
 
@@ -1376,14 +1376,7 @@ public partial class PdfTextEditorTests {
     }
 
     [Fact]
-    public void SearchOptionsSnapshotPagesAndRejectInvalidSelection() {
-        int[] pages = { 1 };
-        var options = new PdfTextSearchOptions { PageNumbers = pages };
-        pages[0] = 2;
-
-        Assert.Equal(1, Assert.Single(options.PageNumbers!));
-        Assert.Throws<ArgumentOutOfRangeException>(() => options.PageNumbers = new[] { 0 });
-        Assert.Throws<ArgumentException>(() => options.PageNumbers = new[] { 1, 1 });
+    public void RegionAndEditOptionsRejectInvalidValues() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfPageRegion(0, 0D, 0D, 10D, 10D));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextEditOptions { FontSize = 0D });
     }

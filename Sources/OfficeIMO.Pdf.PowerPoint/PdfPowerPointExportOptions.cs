@@ -155,24 +155,24 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     public bool AlignNumericColumns { get; set; } = true;
 
     /// <summary>
-    /// Left position of each imported table in EMUs.
+    /// Left position of each imported table.
     /// </summary>
-    public long TableLeft { get; set; } = 457200L;
+    public OfficeLength TableLeft { get; set; } = OfficeLength.Inches(0.5);
 
     /// <summary>
-    /// Top position of each imported table in EMUs.
+    /// Top position of each imported table.
     /// </summary>
-    public long TableTop { get; set; } = 1371600L;
+    public OfficeLength TableTop { get; set; } = OfficeLength.Inches(1.5);
 
     /// <summary>
-    /// Width of each imported table in EMUs.
+    /// Width of each imported table.
     /// </summary>
-    public long TableWidth { get; set; } = 11277600L;
+    public OfficeLength TableWidth { get; set; } = OfficeLength.Emus(11277600);
 
     /// <summary>
-    /// Height of each imported table in EMUs.
+    /// Height of each imported table.
     /// </summary>
-    public long TableHeight { get; set; } = 4876800L;
+    public OfficeLength TableHeight { get; set; } = OfficeLength.Emus(4876800);
 
     /// <summary>
     /// Slide title text written when no tables are detected, keeping the produced presentation meaningful.

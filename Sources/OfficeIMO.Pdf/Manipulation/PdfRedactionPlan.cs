@@ -714,9 +714,9 @@ public sealed partial class PdfRedactionPlan {
             return;
         }
         global::OfficeIMO.OfficeColor value = color.Value;
-        identity.Append(':').Append(FormatIdentityNumber(value.ToNormalizedRgb().R))
-            .Append(',').Append(FormatIdentityNumber(value.ToNormalizedRgb().G))
-            .Append(',').Append(FormatIdentityNumber(value.ToNormalizedRgb().B));
+        identity.Append(':').Append(FormatIdentityNumber(PdfThemeColors.Rgb(value).R))
+            .Append(',').Append(FormatIdentityNumber(PdfThemeColors.Rgb(value).G))
+            .Append(',').Append(FormatIdentityNumber(PdfThemeColors.Rgb(value).B));
     }
 
     private static void AppendIdentityGradient(System.Text.StringBuilder identity, OfficeIMO.Drawing.OfficeLinearGradient? gradient) {

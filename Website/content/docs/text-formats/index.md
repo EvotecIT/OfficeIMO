@@ -177,7 +177,7 @@ DjVuTextResult text = document.Pages[0].GetText();
 Console.WriteLine($"Page 1 text: {text.Status}");
 
 OfficeConversionReport report = document.SaveAsPdf("book.pdf", new DjVuPdfExportOptions {
-    PageNumbers = new[] { 1, 2 }
+    PageSelector = OfficePageSelector.From(1, 2)
 });
 ```
 

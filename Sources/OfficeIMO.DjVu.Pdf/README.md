@@ -19,7 +19,7 @@ using OfficeIMO.DjVu.Pdf;
 
 var document = DjVuDocument.Load("book.djvu");
 OfficeConversionReport report = document.SaveAsPdf("selected.pdf", new DjVuPdfExportOptions {
-    PageNumbers = new[] { 2, 1 }
+    PageSelector = OfficePageSelector.From(2, 1)
 });
 ```
 

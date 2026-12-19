@@ -6,47 +6,51 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
-    /// <summary>Inspects decoded PDF text for exact paint, clipping, geometry, contrast, and Unicode evidence.</summary>
-    internal static OfficeContentSafetyReport InspectContentSafety(
-        string filePath,
+    /// <summary>
+    /// Reports concealed and deceptive text in this document: paint, clipping, geometry, contrast and Unicode evidence.
+    /// Concealment is not treated as evidence of who or what wrote the text.
+    /// </summary>
+    /// <param name="options">Inspection limits and thresholds, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public OfficeContentSafetyReport InspectContentSafety(
         OfficeContentSafetyOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        CancellationToken cancellationToken = default) {
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective), effective, readOptions);
-    }
-
-    /// <summary>Inspects encoded PDF bytes without treating concealment as evidence of AI authorship.</summary>
-    internal static OfficeContentSafetyReport InspectContentSafety(
-        byte[] pdf,
-        OfficeContentSafetyOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
-        ArgumentNullException.ThrowIfNull(pdf);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
+        effective.Validate();
+        byte[] pdf = GetBytesForOperation(cancellationToken);
         OfficeContentSafetyInputGuard.ValidateBytes(pdf, effective);
-        return InspectPdfContentSafety(pdf, effective, readOptions, targets: null);
+        return InspectPdfContentSafety(pdf, effective, ReadOptions, targets: null, cancellationToken);
     }
 
-    /// <summary>Physically removes exact selected PDF text spans and verifies the rewritten artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        byte[] pdf,
+    /// <summary>
+    /// Removes the selected findings of <see cref="InspectContentSafety"/> from this document and verifies the result.
+    /// An empty selection, or a failed removal, leaves the document unchanged.
+    /// </summary>
+    /// <param name="selection">The findings to remove.</param>
+    /// <param name="options">Cleanup and inspection settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the cleanup before the document changes.</param>
+    /// <returns>The inspection before and after the cleanup, the changes made, and a copy of the cleaned PDF.</returns>
+    /// <remarks>Encrypted and signed documents are refused, because the rewrite would drop their protection.</remarks>
+    public OfficeContentCleanupResult RemoveSelectedContent(
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
-        ArgumentNullException.ThrowIfNull(pdf);
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(selection);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
-        OfficeContentSafetyReport before = InspectPdfContentSafety(pdf, options.Inspection, readOptions, targets: null);
+        byte[] pdf = GetBytesForOperation(cancellationToken);
+        OfficeContentSafetyInputGuard.ValidateBytes(pdf, options.Inspection);
+        PdfLoadOptions readOptions = ReadOptions;
+        OfficeContentSafetyReport before = InspectPdfContentSafety(pdf, options.Inspection, readOptions, targets: null, cancellationToken);
         IReadOnlyList<OfficeContentSafetyFinding> selected = OfficeContentSafetyBuilder.ResolveSelection(before, selection);
-        if (selected.Count == 0) return new OfficeContentCleanupResult((byte[])pdf.Clone(), before, before, Array.Empty<OfficeContentCleanupChange>());
+        if (selected.Count == 0) return new OfficeContentCleanupResult(pdf, before, before, Array.Empty<OfficeContentCleanupChange>());
 
-        PdfDocumentSecurityInfo security = PdfSyntax.ReadDocumentSecurityInfo(pdf, readOptions);
+        PdfDocumentSecurityInfo security = PdfSyntax.ReadDocumentSecurityInfo(pdf, readOptions, cancellationToken: cancellationToken);
         if (security.HasEncryption) throw new InvalidOperationException("PDF content cleanup does not remove or replace encryption. Decrypt the PDF through an explicit security workflow first.");
         if (security.HasSignatures) throw new InvalidOperationException("PDF content cleanup would invalidate existing signatures. OfficeIMO does not silently delete PDF signature revisions or fields; work from an explicitly unsigned copy.");
 
         var targets = new Dictionary<string, PdfContentSafetyTarget>(StringComparer.Ordinal);
-        OfficeContentSafetyReport current = InspectPdfContentSafety(pdf, options.Inspection, readOptions, targets);
+        OfficeContentSafetyReport current = InspectPdfContentSafety(pdf, options.Inspection, readOptions, targets, cancellationToken);
         IReadOnlyList<OfficeContentSafetyFinding> currentSelection = OfficeContentSafetyBuilder.ResolveSelection(current, selection);
         var exactTargets = currentSelection.Where(item => !item.SourceTextOffset.HasValue).Select(item => {
             PdfContentSafetyTarget target = targets[item.Id];
@@ -58,24 +62,11 @@ public sealed partial class PdfDocument {
         }).Where(item => !exactTargets.Any(exact => exact.PageNumber == item.PageNumber && ReferenceEquals(exact.Span, item.Span))).ToArray();
         byte[] output = PdfTextEditor.MutateExactContentSafetySpans(pdf, exactTargets, textEdits, readOptions);
         PdfLoadOptions outputOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, output.LongLength);
-        OfficeContentSafetyReport after = InspectPdfContentSafety(output, options.Inspection, outputOptions, targets: null);
+        OfficeContentSafetyReport after = InspectPdfContentSafety(output, options.Inspection, outputOptions, targets: null, cancellationToken);
         OfficeContentCleanupChange[] changes = selected.Select(item => new OfficeContentCleanupChange(item.Id, item.Location, item.CleanupCapability)).ToArray();
-        return new OfficeContentCleanupResult(output, before, after, changes);
-    }
-
-    /// <summary>Atomically writes an explicitly cleaned PDF artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        string inputPath,
-        string outputPath,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        options ??= new OfficeContentCleanupOptions();
-        options.Validate();
-        OfficeContentCleanupResult result = RemoveSelectedContent(OfficeContentSafetyInputGuard.ReadAllBytes(inputPath, options.Inspection), selection, options, readOptions);
-        OfficeFileCommit.WriteAllBytes(outputPath, result.Output);
+        var result = new OfficeContentCleanupResult(output, before, after, changes);
+        cancellationToken.ThrowIfCancellationRequested();
+        AdoptBytes(pdf, output, outputOptions, nameof(RemoveSelectedContent), cancellationToken);
         return result;
     }
 
@@ -83,12 +74,14 @@ public sealed partial class PdfDocument {
         byte[] pdf,
         OfficeContentSafetyOptions? options,
         PdfLoadOptions? readOptions,
-        IDictionary<string, PdfContentSafetyTarget>? targets) {
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions);
+        IDictionary<string, PdfContentSafetyTarget>? targets,
+        CancellationToken cancellationToken) {
+        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
         var builder = new OfficeContentSafetyBuilder("PDF", options);
         var concealedAnnotationObjectNumbers = new HashSet<int>();
         bool optionalContentInspectionInconclusive = false;
         for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
+            cancellationToken.ThrowIfCancellationRequested();
             PdfReadPage page = document.Pages[pageIndex];
             (double pageWidth, double pageHeight) = page.GetPageSizeInPoints();
             IReadOnlyList<PdfTextSpan> spans = page.GetTextSpans(includeArtifactText: true);

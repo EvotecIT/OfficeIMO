@@ -76,7 +76,7 @@ public class PdfTransformedPageEditTests {
         byte[] annotated = PdfDocument.Load(fixture.Bytes).Annotations.Add(new PdfAnnotationCreateOptions {
             PageNumber = 1, Subtype = "FreeText", Contents = "NOTEMARK",
             Rectangle = new[] { Math.Min(corner1.X, corner2.X), Math.Min(corner1.Y, corner2.Y), Math.Max(corner1.X, corner2.X), Math.Max(corner1.Y, corner2.Y) },
-            Color = new double[] { 1, 0, 0 }, GenerateAppearance = true
+            Color = OfficeColor.Red, GenerateAppearance = true
         }).Bytes;
         Box beforeFlatten = Find(Render(annotated), Ink.Dark, 55, 115, 265, 165);
 
@@ -262,7 +262,7 @@ public class PdfTransformedPageEditTests {
         var fixture = new Fixture(ContentShape.Balanced, 180, BoxShape.Origin);
 
         byte[] edited = PdfDocument.Load(fixture.Bytes).TextEditor.Add(new PdfPageRegion(1, 200, 100, 160, 40), "EDITMARK",
-            new PdfTextEditOptions { Color = Red, FontSize = 12, RotationDegrees = 0 }).Document.ToBytes();
+            new PdfTextEditOptions { Color = Red, FontSize = 12, Rotation = 0 }).Document.ToBytes();
 
         // User region [200 100 360 140] is displayed at x 40..200, y 100..140 on the half-turned page.
         Box red = Find(Render(edited), Ink.Red);
@@ -282,7 +282,7 @@ public class PdfTransformedPageEditTests {
         });
 
         byte[] edited = PdfDocument.Load(pdf).TextEditor.Add(new PdfPageRegion(1, 100, 100, 200, 200), "MMMM",
-            new PdfTextEditOptions { Font = PdfStandardFont.Courier, FontSize = 12, RotationDegrees = -60 }).Document.ToBytes();
+            new PdfTextEditOptions { Font = PdfStandardFont.Courier, FontSize = 12, Rotation = 60 }).Document.ToBytes();
 
         PdfTextSpan span = Assert.Single(PdfReadDocument.Open(edited).Pages[0].GetTextSpans(), item => item.Text.Contains("MM"));
         Assert.Equal(100D, span.X, 3);
@@ -297,7 +297,7 @@ public class PdfTransformedPageEditTests {
         // The square covers the right half of the blue mark: opaque hides it, translucent tints it.
         byte[] annotated = PdfDocument.Load(fixture.Bytes).Annotations.Add(new PdfAnnotationCreateOptions {
             PageNumber = 1, Subtype = "Square", Rectangle = new double[] { 60, 20, 120, 80 }, Opacity = opacity,
-            Color = new double[] { 1, 0, 0 }, InteriorColor = new double[] { 1, 0, 0 }, GenerateAppearance = true
+            Color = OfficeColor.Red, InteriorColor = OfficeColor.Red, GenerateAppearance = true
         }).Bytes;
         OfficeIMO.OfficeColor covered = Render(annotated).GetPixel(75, 250);
         OfficeIMO.OfficeColor uncovered = Render(annotated).GetPixel(40, 250);
@@ -315,7 +315,7 @@ public class PdfTransformedPageEditTests {
         var fixture = new Fixture(ContentShape.Balanced, 0, BoxShape.OffsetMediaBox);
         byte[] annotated = PdfDocument.Load(fixture.Bytes).Annotations.Add(new PdfAnnotationCreateOptions {
             PageNumber = 1, Subtype = "Square", Rectangle = new double[] { 300, 300, 340, 330 },
-            Color = new double[] { 1, 0, 0 }, GenerateAppearance = true
+            Color = OfficeColor.Red, GenerateAppearance = true
         }).Bytes;
         byte[] rotated = PdfPageEditor.RotatePagesByWithReadOptions(annotated, 90, null, 1);
         rotated = PdfPageEditor.RotatePagesByWithReadOptions(rotated, 90, null, 1);

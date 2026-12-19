@@ -121,6 +121,7 @@ internal static partial class PdfWriter {
         IEnumerable<PageBlock>? preparedPages = null, Action<int, string>? missingDestination = null,
         Func<string, string?>? resolveMissingDestination = null) {
         cancellationToken.ThrowIfCancellationRequested();
+        using var themeColors = PdfThemeColors.Use(opts.Theme);
         opts.Validate();
         PdfComplianceValidator.ValidateGenerationOptions(opts);
         if (preparedPages == null) ApplyDefaultFontEmbedding(blocks, opts);

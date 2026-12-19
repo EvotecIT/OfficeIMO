@@ -7,67 +7,21 @@ namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfStamperTests {
     [Fact]
-    public void TextStampOptions_SnapshotPageNumbersAndRejectInvalidValues() {
-        var pageNumbers = new[] { 1, 2 };
-        var options = new PdfTextStampOptions {
-            PageNumbers = pageNumbers
-        };
-
-        pageNumbers[0] = 99;
-        int[] readback = options.PageNumbers!;
-        readback[1] = 88;
-
-        Assert.Equal(new[] { 1, 2 }, options.PageNumbers);
-
-        var ranged = new PdfTextStampOptions();
-        Assert.Same(ranged, ranged.PageRange(2, 2));
-        Assert.Equal(new[] { 2 }, ranged.PageNumbers);
-        int[] rangedReadback = ranged.PageNumbers!;
-        rangedReadback[0] = 99;
-        Assert.Equal(new[] { 2 }, ranged.PageNumbers);
-
-
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { PageNumbers = new[] { 0 } });
-        Assert.Throws<ArgumentException>(() => new PdfTextStampOptions { PageNumbers = new[] { 1, 1 } });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions().PageRange(0, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions().PageRange(2, 1));
+    public void TextStampOptions_RejectInvalidValues() {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { TargetPages = OfficePageSelector.From(0) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { FontSize = global::OfficeIMO.OfficeLength.Points(0) });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { RotationDegrees = double.NegativeInfinity });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { Rotation = double.NegativeInfinity });
         var fontException = Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { Font = (PdfStandardFont)99 });
         Assert.Equal("Font", fontException.ParamName);
         Assert.Contains("Text stamp font must be one of the supported standard PDF fonts.", fontException.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ImageStampOptions_SnapshotPageNumbersAndRejectInvalidValues() {
-        var pageNumbers = new[] { 1, 2 };
-        var options = new PdfImageStampOptions {
-            PageNumbers = pageNumbers
-        };
-
-        pageNumbers[0] = 99;
-        int[] readback = options.PageNumbers!;
-        readback[1] = 88;
-
-        Assert.Equal(new[] { 1, 2 }, options.PageNumbers);
-
-        var ranged = new PdfImageStampOptions();
-        Assert.Same(ranged, ranged.PageRange(2, 2));
-        Assert.Equal(new[] { 2 }, ranged.PageNumbers);
-        int[] rangedReadback = ranged.PageNumbers!;
-        rangedReadback[0] = 99;
-        Assert.Equal(new[] { 2 }, ranged.PageNumbers);
-
-
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { PageNumbers = new[] { 0 } });
-        Assert.Throws<ArgumentException>(() => new PdfImageStampOptions { PageNumbers = new[] { 1, 1 } });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions().PageRange(0, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions().PageRange(2, 1));
+    public void ImageStampOptions_RejectInvalidValues() {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { TargetPages = OfficePageSelector.From(0) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { Width = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { Height = global::OfficeIMO.OfficeLength.Points(-1) });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { RotationDegrees = double.NegativeInfinity });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { Rotation = double.NegativeInfinity });
     }
 
     [Fact]
@@ -80,9 +34,8 @@ public partial class PdfStamperTests {
         Assert.Throws<ArgumentNullException>(() => PdfStamper.StampText(source, null!));
         Assert.Throws<ArgumentException>(() => PdfStamper.StampText(source, string.Empty));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampText(source, "x", new PdfTextStampOptions { FontSize = global::OfficeIMO.OfficeLength.Points(0) }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampText(source, "x", new PdfTextStampOptions { PageNumbers = new[] { 0 } }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampText(source, "x", new PdfTextStampOptions { PageNumbers = new[] { 3 } }));
-        Assert.Throws<ArgumentException>(() => PdfStamper.StampText(source, "x", new PdfTextStampOptions { PageNumbers = new[] { 1, 1 } }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampText(source, "x", new PdfTextStampOptions { TargetPages = OfficePageSelector.From(0) }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampText(source, "x", new PdfTextStampOptions { TargetPages = OfficePageSelector.From(3) }));
         Assert.Throws<ArgumentNullException>(() => PdfStamper.StampText(source, null!, "x"));
         Assert.Throws<ArgumentException>(() => PdfStamper.StampText(source, new ReadOnlyStream(), "x"));
         Assert.Throws<ArgumentNullException>(() => PdfStamper.StampText(new MemoryStream(source), (string)null!, "x"));
@@ -121,8 +74,7 @@ public partial class PdfStamperTests {
         Assert.Throws<ArgumentException>(() => PdfStamper.StampImage(source, Array.Empty<byte>()));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampImage(source, CreateMinimalRgbPng(), new PdfImageStampOptions { Width = global::OfficeIMO.OfficeLength.Points(0) }));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampImage(source, CreateMinimalRgbPng(), new PdfImageStampOptions { Height = global::OfficeIMO.OfficeLength.Points(0) }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampImage(source, CreateMinimalRgbPng(), new PdfImageStampOptions { PageNumbers = new[] { 0 } }));
-        Assert.Throws<ArgumentException>(() => PdfStamper.StampImage(source, CreateMinimalRgbPng(), new PdfImageStampOptions { PageNumbers = new[] { 1, 1 } }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfStamper.StampImage(source, CreateMinimalRgbPng(), new PdfImageStampOptions { TargetPages = OfficePageSelector.From(0) }));
         Assert.Throws<ArgumentNullException>(() => PdfStamper.StampImage(source, null!, CreateMinimalRgbPng()));
         Assert.Throws<ArgumentException>(() => PdfStamper.StampImage(source, new ReadOnlyStream(), CreateMinimalRgbPng()));
         Assert.Throws<ArgumentNullException>(() => PdfStamper.StampImage(new MemoryStream(source), (string)null!, CreateMinimalRgbPng()));

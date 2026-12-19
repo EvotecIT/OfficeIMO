@@ -63,7 +63,7 @@ namespace OfficeIMO.Examples.Pdf {
                 stamped.Stamp.Text(
                     "OfficeIMO.Pdf examples \u00B7 Page " + page + " of " + pageCount,
                     new PdfTextStampOptions {
-                        PageNumbers = new[] { page },
+                        TargetPages = OfficePageSelector.From(page),
                         X = pageGeometry.PageSetup.Size.Width - pageGeometry.PageSetup.Margins.Right,
                         Y = OfficeLength.Points(36),
                         Alignment = OfficeAlignment.Right,

@@ -46,9 +46,9 @@ public sealed class ReaderAdapterTests {
 
     [Fact]
     public void BuilderSnapsOptionsAndDetectsSignatureFromCallerStream() {
-        var options = new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } };
+        var options = new ReaderDjVuOptions { PageSelector = OfficePageSelector.From(2, 1) };
         var reader = new OfficeDocumentReaderBuilder().AddDjVuHandler(options).Build();
-        options.PageNumbers = new[] { 4 };
+        options.PageSelector = OfficePageSelector.From(4);
         byte[] bytes = File.ReadAllBytes(Fixture("reader-book.djvu"));
         using var stream = new MemoryStream(bytes); stream.Position = 7;
         var rich = reader.ReadDocument(stream, "unknown.bin", new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent, ComputeHashes = true, MaxChars = 3 });
@@ -78,7 +78,7 @@ public sealed class ReaderAdapterTests {
             components[id] = SharedComponentTests.AppendChunk(components[id], wordZones ? "TXTz" : "TXTa", wordZones ? nativeText : payload);
         }
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
-        var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } }, options: new ReaderOptions { MaxChars = 3 });
+        var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { PageSelector = OfficePageSelector.From(2, 1) }, options: new ReaderOptions { MaxChars = 3 });
         AssertOrder(rich);
         var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(rich));
         AssertOrder(restored);

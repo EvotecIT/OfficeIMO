@@ -107,7 +107,7 @@ public class PdfInvoiceDocumentTests {
 
         byte[] first = snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options(), EmbedInvoiceXml = false }).ToBytes();
         theme.Accent = global::OfficeIMO.OfficeColor.Black;
-        theme.CornerRadius = 0D;
+        theme.CornerRadius = OfficeLength.Zero;
         layout.Theme = null;
         layout.Approvals.Clear();
         byte[] second = snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options(), EmbedInvoiceXml = false }).ToBytes();
@@ -147,8 +147,8 @@ public class PdfInvoiceDocumentTests {
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
         layout.LogoBytes = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        layout.LogoWidth = 150D;
-        layout.LogoHeight = 30D;
+        layout.LogoWidth = OfficeLength.Points(150);
+        layout.LogoHeight = OfficeLength.Points(30);
 
         Assert.Equal(OfficeImageFit.Contain, layout.LogoFit);
         Assert.Throws<ArgumentOutOfRangeException>(() => layout.LogoFit = (OfficeImageFit)999);

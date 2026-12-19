@@ -330,7 +330,7 @@ internal static partial class PdfWriter {
                 ref hasBounds, ref boundsX, ref boundsY, ref boundsWidth, ref boundsHeight);
         }
 
-        OfficeShadow? shadow = shape.Shadow;
+        OfficeShadow? shadow = PdfThemeColors.WithLiteralEffects(shape).Shadow;
         if (shadow == null || shadow.Opacity <= 0D || shadow.Color.A == 0) {
             return hasBounds;
         }
@@ -469,7 +469,7 @@ internal static partial class PdfWriter {
     }
 
     private static global::OfficeIMO.OfficeColor? ToHeaderFooterPdfColor(OfficeColor? color) =>
-        color.HasValue ? (color.Value.A == 0 ? (global::OfficeIMO.OfficeColor?)null : color.Value) : null;
+        color.HasValue && PdfThemeColors.Literal(color.Value) is { A: > 0 } paint ? paint : null;
 
     private static string? EnsureHeaderFooterGraphicsState(LayoutResult.Page page, double fillOpacity, double strokeOpacity) {
         if (fillOpacity >= 1D && strokeOpacity >= 1D) {
@@ -555,6 +555,7 @@ internal static partial class PdfWriter {
     private static void DrawHeaderFooterShapeGeometryAt(StringBuilder sb, LayoutResult.Page page, OfficeShape shape, double xShape, double bottomY) {
         if (shape.ClipPath?.Kind == OfficeClipPathKind.Empty) return;
 
+        shape = PdfThemeColors.WithLiteralEffects(shape);
         DrawHeaderFooterShapeShadowAt(sb, page, shape, xShape, bottomY);
 
         if (shape.StrokeWidth > 0D && (shape.StrokeGradient != null || shape.StrokeRadialGradient != null)) {

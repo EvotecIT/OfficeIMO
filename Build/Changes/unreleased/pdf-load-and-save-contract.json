@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "`PdfDocument.Load` throws `OfficeInvalidFileException` for input that is not a PDF or has no recoverable page, and reports repairs of damaged files that still open. `Save()` writes a document loaded from a writable stream back to that stream.",
+  "breaking": [
+    "pdf/pdf-load-rejects-unreadable-input",
+    "pdf/pdf-save-to-source-stream"
+  ]
+}

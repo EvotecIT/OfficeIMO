@@ -137,14 +137,14 @@ internal static partial class PdfWriter {
     private static bool HasVisibleBoundsPaint(OfficeColor? color, OfficeLinearGradient? linear, OfficeRadialGradient? radial, double? opacity) {
         if ((opacity ?? 1D) <= 0D) return false;
         if (radial != null) {
-            if (radial.OutsideColor?.A > 0) return true;
-            foreach (OfficeGradientStop stop in radial.Stops) if (stop.Color.A > 0) return true;
+            if (radial.OutsideColor is { } outside && PdfThemeColors.Literal(outside).A > 0) return true;
+            foreach (OfficeGradientStop stop in radial.Stops) if (PdfThemeColors.Literal(stop.Color).A > 0) return true;
             return false;
         }
         if (linear != null) {
-            foreach (OfficeGradientStop stop in linear.Stops) if (stop.Color.A > 0) return true;
+            foreach (OfficeGradientStop stop in linear.Stops) if (PdfThemeColors.Literal(stop.Color).A > 0) return true;
             return false;
         }
-        return color.HasValue && color.Value.A > 0;
+        return color.HasValue && PdfThemeColors.Literal(color.Value).A > 0;
     }
 }

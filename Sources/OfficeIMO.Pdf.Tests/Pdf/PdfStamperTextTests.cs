@@ -11,7 +11,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampText(source, "APPROVED", new PdfTextStampOptions {
-            PageNumbers = new[] { 2 },
+            TargetPages = OfficePageSelector.From(2),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(700),
             FontSize = global::OfficeIMO.OfficeLength.Points(16),
@@ -35,8 +35,9 @@ public partial class PdfStamperTests {
     public void StampText_UsesInclusivePageRangeSelection() {
         byte[] source = BuildTwoPagePdf();
 
-        byte[] stamped = PdfStamper.StampText(source, "RANGE-STAMP", new PdfTextStampOptions()
-            .PageRange(2, 2));
+        byte[] stamped = PdfStamper.StampText(source, "RANGE-STAMP", new PdfTextStampOptions {
+            TargetPages = OfficePageSelector.Parse("2-2")
+        });
 
         var read = PdfReadDocument.Open(stamped);
         Assert.DoesNotContain("RANGE-STAMP", Normalize(read.Pages[0].ExtractText()));
@@ -87,7 +88,7 @@ public partial class PdfStamperTests {
         byte[] stamped = PdfStamper.WatermarkText(BuildTwoPagePdf(), "WWWW", new PdfTextStampOptions {
             Font = PdfStandardFont.TimesRoman,
             FontSize = global::OfficeIMO.OfficeLength.Points(10),
-            RotationDegrees = 0
+            Rotation = 0
         });
 
         string stampContent = FindContentStreamContaining(stamped, "<57575757> Tj");

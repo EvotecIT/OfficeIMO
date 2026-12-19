@@ -54,15 +54,15 @@ OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.ReadOptions.get -> OfficeIMO
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.ReadOptions.set -> void
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableContinuation.get -> OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableContinuation.set -> void
-OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableHeight.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableHeight.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableHeight.set -> void
-OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableLeft.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableLeft.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableLeft.set -> void
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableStyle.get -> OfficeIMO.PowerPoint.PowerPointTableStylePreset
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableStyle.set -> void
-OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableTop.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableTop.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableTop.set -> void
-OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableWidth.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableWidth.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableWidth.set -> void
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry
@@ -136,8 +136,8 @@ static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.ReadOptions(thi
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.ReadOptions(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableContinuation(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.Pdf.PdfLogicalTableContinuationOptions! value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableContinuation(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.Action<OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!>! configure) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
-static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableHeight(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
-static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableLeft(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableHeight(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableLeft(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableStyle(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.PowerPoint.PowerPointTableStylePreset value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
-static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableTop(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
-static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableWidth(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableTop(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableWidth(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!

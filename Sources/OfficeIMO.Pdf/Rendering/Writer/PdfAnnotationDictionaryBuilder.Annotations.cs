@@ -18,7 +18,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             PdfSyntaxEscaper.TextString(contents) +
             " /Name /" +
             PdfSyntaxEscaper.Name(GetTextAnnotationIconName(icon)) +
-            (color.HasValue ? " /C [" + FormatCoordinate(color.Value.ToNormalizedRgb().R) + " " + FormatCoordinate(color.Value.ToNormalizedRgb().G) + " " + FormatCoordinate(color.Value.ToNormalizedRgb().B) + "]" : string.Empty) +
+            (color.HasValue ? " /C [" + FormatCoordinate(PdfThemeColors.Rgb(color.Value).R) + " " + FormatCoordinate(PdfThemeColors.Rgb(color.Value).G) + " " + FormatCoordinate(PdfThemeColors.Rgb(color.Value).B) + "]" : string.Empty) +
             (open ? " /Open true" : string.Empty) +
             BuildStructParentEntry(structParentIndex) +
             " >>\n";
@@ -1010,7 +1010,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
     }
 
     private static string FormatColor(global::OfficeIMO.OfficeColor color) =>
-        FormatCoordinate(color.ToNormalizedRgb().R) + " " + FormatCoordinate(color.ToNormalizedRgb().G) + " " + FormatCoordinate(color.ToNormalizedRgb().B);
+        FormatCoordinate(PdfThemeColors.Rgb(color).R) + " " + FormatCoordinate(PdfThemeColors.Rgb(color).G) + " " + FormatCoordinate(PdfThemeColors.Rgb(color).B);
 
     private static string BuildBorderStrokeOperators(global::OfficeIMO.OfficeColor color, double borderWidth, IReadOnlyList<double>? dashPattern) {
         string operators = FormatColor(color) + " RG " + FormatCoordinate(borderWidth) + " w ";

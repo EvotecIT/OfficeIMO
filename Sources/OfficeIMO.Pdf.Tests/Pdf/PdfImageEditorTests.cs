@@ -104,12 +104,12 @@ public class PdfImageEditorTests {
             CreateTextPdf(),
             PdfPngTestImages.CreateRgbPng(255, 0, 0),
             new PdfImageStampOptions {
-                PageNumbers = new[] { 1 },
+                TargetPages = OfficePageSelector.From(1),
                 X = global::OfficeIMO.OfficeLength.Points(80D),
                 Y = global::OfficeIMO.OfficeLength.Points(140D),
                 Width = global::OfficeIMO.OfficeLength.Points(60D),
                 Height = global::OfficeIMO.OfficeLength.Points(30D),
-                RotationDegrees = 30D
+                Rotation = -30D
             });
         PdfDocument document = PdfDocument.Load(source);
         PdfImagePlacement original = Assert.Single(document.Images.GetPlacements());

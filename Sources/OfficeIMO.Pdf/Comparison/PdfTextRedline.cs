@@ -98,7 +98,7 @@ public static class PdfTextRedline {
                 PdfRedlineCaret? caret = newText.CaretAt(anchor.Start);
                 if (caret is { } point) annotations.Add(Caret(point, note, change, options));
             } else {
-                IReadOnlyList<double> color = change.Kind switch {
+                OfficeColor color = change.Kind switch {
                     OfficeChangeKind.Inserted => options.InsertionColor,
                     OfficeChangeKind.Moved => options.MoveColor,
                     _ => options.ReplacementColor
@@ -126,7 +126,7 @@ public static class PdfTextRedline {
     private static string Clip(string text, PdfTextRedlineOptions options) =>
         text.Length <= options.MaxNoteLength ? text : new StringBuilder(options.MaxNoteLength + 1).Append(text, 0, options.MaxNoteLength).Append('\u2026').ToString();
 
-    private static PdfAnnotationCreateOptions Highlight(int pageNumber, OfficeChangeRegion[] regions, IReadOnlyList<double> color, string note, OfficeChange change, PdfTextRedlineOptions options) {
+    private static PdfAnnotationCreateOptions Highlight(int pageNumber, OfficeChangeRegion[] regions, OfficeColor color, string note, OfficeChange change, PdfTextRedlineOptions options) {
         var quads = new List<double>(regions.Length * 8);
         double left = double.MaxValue, bottom = double.MaxValue, right = double.MinValue, top = double.MinValue;
         foreach (OfficeChangeRegion region in regions) {
@@ -225,17 +225,17 @@ public sealed class PdfTextRedlineOptions {
     /// <summary>Name of the new document in the change list.</summary>
     public string? NewName { get; set; }
 
-    /// <summary>Highlight colour for inserted text, as RGB components from 0 to 1. The default is green.</summary>
-    public IReadOnlyList<double> InsertionColor { get; set; } = new[] { 0.55D, 0.9D, 0.55D };
+    /// <summary>Highlight colour for inserted text. The default is green.</summary>
+    public OfficeColor InsertionColor { get; set; } = OfficeColor.FromNormalizedRgb(0.55D, 0.9D, 0.55D);
 
     /// <summary>Highlight colour for replacement text. The default is yellow.</summary>
-    public IReadOnlyList<double> ReplacementColor { get; set; } = new[] { 1D, 0.85D, 0.3D };
+    public OfficeColor ReplacementColor { get; set; } = OfficeColor.FromNormalizedRgb(1D, 0.85D, 0.3D);
 
     /// <summary>Highlight colour for moved text. The default is light blue.</summary>
-    public IReadOnlyList<double> MoveColor { get; set; } = new[] { 0.6D, 0.8D, 1D };
+    public OfficeColor MoveColor { get; set; } = OfficeColor.FromNormalizedRgb(0.6D, 0.8D, 1D);
 
     /// <summary>Caret colour for deletions. The default is red.</summary>
-    public IReadOnlyList<double> DeletionColor { get; set; } = new[] { 0.85D, 0.1D, 0.1D };
+    public OfficeColor DeletionColor { get; set; } = OfficeColor.FromNormalizedRgb(0.85D, 0.1D, 0.1D);
 
     internal PdfTextRedlineOptions Clone() => (PdfTextRedlineOptions)MemberwiseClone();
 
@@ -245,16 +245,10 @@ public sealed class PdfTextRedlineOptions {
         if (MaxNoteLength < 1) throw new ArgumentOutOfRangeException(nameof(MaxNoteLength));
         if (Timeout is TimeSpan timeout && timeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(Timeout));
         Guard.NotNull(Author, nameof(Author));
-        ValidateColor(InsertionColor, nameof(InsertionColor));
-        ValidateColor(ReplacementColor, nameof(ReplacementColor));
-        ValidateColor(MoveColor, nameof(MoveColor));
-        ValidateColor(DeletionColor, nameof(DeletionColor));
-    }
-
-    private static void ValidateColor(IReadOnlyList<double>? color, string name) {
-        if (color is null || color.Count != 3 || color.Any(static part => double.IsNaN(part) || part < 0D || part > 1D)) {
-            throw new ArgumentException("A colour needs three RGB components from 0 to 1.", name);
-        }
+        PdfAnnotationColors.RequireOpaque(InsertionColor, nameof(InsertionColor));
+        PdfAnnotationColors.RequireOpaque(ReplacementColor, nameof(ReplacementColor));
+        PdfAnnotationColors.RequireOpaque(MoveColor, nameof(MoveColor));
+        PdfAnnotationColors.RequireOpaque(DeletionColor, nameof(DeletionColor));
     }
 }
 

@@ -93,7 +93,7 @@ public sealed partial class PdfDocument {
     public OfficeConversionReport Save(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         _destinationStream is { } stream
             ? Save(stream, options, cancellationToken)
-            : Save(_filePath ?? throw new InvalidOperationException("The document has no associated path or stream."), options, cancellationToken);
+            : Save(_filePath ?? throw new InvalidOperationException("The document has no associated path or writable, seekable stream. Save to a path or stream instead."), options, cancellationToken);
 
     /// <summary>Atomically saves the native document to a file and associates that path.</summary>
     /// <param name="path">Destination path.</param>
@@ -131,7 +131,7 @@ public sealed partial class PdfDocument {
     public Task<OfficeConversionReport> SaveAsync(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         _destinationStream is { } stream
             ? SaveAsync(stream, options, cancellationToken)
-            : SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path or stream."), options, cancellationToken);
+            : SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path or writable, seekable stream. Save to a path or stream instead."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the native document to a file and associates that path.</summary>
     /// <param name="path">Destination path.</param>

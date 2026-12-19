@@ -718,10 +718,10 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options) {
         double slideWidth = Math.Max(1D, presentation.SlideSize.Width.ToPoints());
         double slideHeight = Math.Max(1D, presentation.SlideSize.Height.ToPoints());
-        double left = Math.Min(Math.Max(0D, options.TableLeft / 12700D), slideWidth - 1D);
-        double top = Math.Min(Math.Max(0D, options.TableTop / 12700D), slideHeight - 1D);
-        double width = Math.Min(Math.Max(1D, options.TableWidth / 12700D), slideWidth - left);
-        double height = Math.Min(Math.Max(1D, options.TableHeight / 12700D), slideHeight - top);
+        double left = Math.Min(Math.Max(0D, options.TableLeft.ToPoints()), slideWidth - 1D);
+        double top = Math.Min(Math.Max(0D, options.TableTop.ToPoints()), slideHeight - 1D);
+        double width = Math.Min(Math.Max(1D, options.TableWidth.ToPoints()), slideWidth - left);
+        double height = Math.Min(Math.Max(1D, options.TableHeight.ToPoints()), slideHeight - top);
         return new EditableBounds(left, top, width, height);
     }
 

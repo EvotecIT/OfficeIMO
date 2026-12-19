@@ -145,12 +145,12 @@ public sealed class ContentSafetyReviewContracts {
     [Fact]
     public void PdfPaintedLowContrastUnicodeCanBeCleanedWithoutDeletingTheSpan() {
         byte[] pdf = CreateLowContrastPdfWithSoftHyphen();
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
         OfficeContentSafetyFinding unicode = Assert.Single(report.Findings, item =>
             item.Kind == OfficeContentConcealmentKind.NonPrintingUnicode && item.TextPreview == "\\u00AD");
         Assert.Equal(OfficeContentCleanupCapability.RemoveText, unicode.CleanupCapability);
 
-        OfficeContentCleanupResult cleaned = PdfDocument.RemoveSelectedContent(pdf, new OfficeContentCleanupSelection(new[] { unicode.Id }));
+        OfficeContentCleanupResult cleaned = PdfDocument.Load(pdf).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { unicode.Id }));
 
         string text = string.Concat(PdfDocument.Load(new System.IO.MemoryStream(cleaned.Output)).Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
         Assert.Contains("payload", text, StringComparison.Ordinal);

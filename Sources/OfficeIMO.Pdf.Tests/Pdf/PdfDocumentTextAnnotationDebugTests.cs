@@ -503,7 +503,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(2D, underline.BorderWidth);
         Assert.Equal("Underline", underline.BorderStyle);
         Assert.Empty(underline.BorderDashPattern);
-        Assert.Equal(new[] { 0.95D, 0.98D, 1D }, underline.InteriorColor);
+        Assert.Equal(new[] { 0.95D, 0.98D, 1D }, underline.InteriorColorComponents);
 
         PdfAnnotation callout = Assert.Single(PdfInspector.Inspect(BuildFreeTextCalloutAnnotationPdfWithoutAppearance()).GetAnnotationsBySubtype("FreeText"));
         Assert.True(callout.HasVisualStyleMetadata);
@@ -521,7 +521,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal("Cloudy", annotation.BorderEffectStyle);
         Assert.Equal(1.5D, annotation.BorderEffectIntensity);
         Assert.Equal(new[] { 12D, 10D, 8D, 6D }, annotation.RectangleDifferences);
-        Assert.Equal(new[] { 0.95D, 0.98D, 1D }, annotation.InteriorColor);
+        Assert.Equal(new[] { 0.95D, 0.98D, 1D }, annotation.InteriorColorComponents);
     }
 
     [Fact]

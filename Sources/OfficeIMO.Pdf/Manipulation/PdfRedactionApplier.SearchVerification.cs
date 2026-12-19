@@ -54,7 +54,7 @@ internal static partial class PdfRedactionApplier {
                     var nativeOptions = new PdfTextSearchOptions {
                         MatchCase = plan.SearchMatchCase,
                         IncludeTextRenderingMode3 = true,
-                        PageNumbers = new[] { pageNumber }
+                        PageSelector = OfficePageSelector.From(pageNumber)
                     };
                     if (PdfTextEditor.Find(output, literal, nativeOptions, outputOptions, workBudget, cancellationToken).Count > 0)
                         ThrowSurvivingText(pageNumber);

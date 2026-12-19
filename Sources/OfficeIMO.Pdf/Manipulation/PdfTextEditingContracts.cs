@@ -63,7 +63,7 @@ public sealed class PdfTextEditOptions {
     private double? _fontSize;
     private double _minimumFontSize = 6D;
     private PdfTextRegionWidthPolicy _regionWidthPolicy;
-    private double? _rotationDegrees;
+    private double? _rotation;
 
     /// <summary>
     /// Explicit Standard 14 substitute. Null reuses a supported embedded source font when its
@@ -90,12 +90,12 @@ public sealed class PdfTextEditOptions {
     /// <summary>Text color. Null preserves the detected color or uses black for new text.</summary>
     public global::OfficeIMO.OfficeColor? Color { get; set; }
 
-    /// <summary>Baseline rotation in user-space degrees. Null preserves the detected rotation, or makes new text read upright on the displayed page.</summary>
-    public double? RotationDegrees {
-        get => _rotationDegrees;
+    /// <summary>Clockwise baseline rotation in degrees, measured in page user space before the page's own rotation is applied. Null preserves the detected rotation, or makes new text read upright on the displayed page.</summary>
+    public double? Rotation {
+        get => _rotation;
         set {
-            if (value.HasValue && (double.IsNaN(value.Value) || double.IsInfinity(value.Value))) throw new ArgumentOutOfRangeException(nameof(RotationDegrees), "Text edit rotation must be finite.");
-            _rotationDegrees = value;
+            if (value.HasValue && (double.IsNaN(value.Value) || double.IsInfinity(value.Value))) throw new ArgumentOutOfRangeException(nameof(Rotation), "Text edit rotation must be finite.");
+            _rotation = value;
         }
     }
 
@@ -130,7 +130,7 @@ public sealed class PdfTextEditOptions {
         Font = Font,
         FontSize = FontSize,
         Color = Color,
-        RotationDegrees = RotationDegrees,
+        Rotation = Rotation,
         AllowTextRenderingMode3 = AllowTextRenderingMode3,
         RegionWidthPolicy = RegionWidthPolicy,
         MinFontSize = MinFontSize
@@ -175,23 +175,14 @@ public sealed class PdfRegionText {
 /// <summary>Controls document text searching. <see cref="global::OfficeIMO.OfficeTextSearchOptions.MatchCase"/> and <see cref="global::OfficeIMO.OfficeTextSearchOptions.WholeWords"/> follow the shared defaults: case-insensitive, partial-word matching.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTextSearchOptions : global::OfficeIMO.OfficeTextSearchOptions {
-    private int[]? _pageNumbers;
-
     /// <summary>Includes non-Type3 invisible OCR-style text painted with PDF rendering mode 3.</summary>
     public bool IncludeTextRenderingMode3 { get; set; }
-    /// <summary>Optional one-based pages to search. Null or empty searches every page.</summary>
-    public int[]? PageNumbers {
-        get => _pageNumbers is null ? null : (int[])_pageNumbers.Clone();
-        set {
-            if (value != null && value.Any(static page => page < 1)) throw new ArgumentOutOfRangeException(nameof(PageNumbers), "Search page numbers must be greater than zero.");
-            if (value != null && value.Distinct().Count() != value.Length) throw new ArgumentException("Duplicate search pages are not supported.", nameof(PageNumbers));
-            _pageNumbers = value is null ? null : (int[])value.Clone();
-        }
-    }
+    /// <summary>Pages to search; null searches every page. A page selected more than once is searched once.</summary>
+    public OfficePageSelector? PageSelector { get; set; }
 
     internal PdfTextSearchOptions Snapshot() => global::OfficeIMO.OfficeTextSearch.IsRegularExpression(this)
         ? throw new NotSupportedException("PDF text search matches literal text only; OfficeTextMatchMode.RegularExpression is not supported here.")
-        : new PdfTextSearchOptions { MatchCase = MatchCase, WholeWords = WholeWords, IncludeTextRenderingMode3 = IncludeTextRenderingMode3, PageNumbers = PageNumbers };
+        : new PdfTextSearchOptions { MatchCase = MatchCase, WholeWords = WholeWords, IncludeTextRenderingMode3 = IncludeTextRenderingMode3, PageSelector = PageSelector };
 }
 
 /// <summary>One located text occurrence in PDF user space.</summary>

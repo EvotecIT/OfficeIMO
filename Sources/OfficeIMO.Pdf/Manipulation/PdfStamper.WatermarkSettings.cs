@@ -12,11 +12,11 @@ internal static partial class PdfStamper {
         result.Items["Height"] = new PdfNumber(options.Height.ToPoints());
         result.Items["FontSize"] = new PdfNumber(options.FontSize.ToPoints());
         result.Items["Font"] = new PdfNumber((int)options.Font);
-        result.Items["Rotation"] = new PdfNumber(options.RotationDegrees);
+        result.Items["Rotation"] = new PdfNumber(options.Rotation);
         result.Items["Opacity"] = new PdfNumber(options.Opacity);
-        result.Items["R"] = new PdfNumber(options.Color.ToNormalizedRgb().R);
-        result.Items["G"] = new PdfNumber(options.Color.ToNormalizedRgb().G);
-        result.Items["B"] = new PdfNumber(options.Color.ToNormalizedRgb().B);
+        result.Items["R"] = new PdfNumber(PdfThemeColors.Rgb(options.Color).R);
+        result.Items["G"] = new PdfNumber(PdfThemeColors.Rgb(options.Color).G);
+        result.Items["B"] = new PdfNumber(PdfThemeColors.Rgb(options.Color).B);
         if (options.X is { } x) result.Items["X"] = new PdfNumber(x.ToPoints());
         if (options.Y is { } y) result.Items["Y"] = new PdfNumber(y.ToPoints());
         if (options.ImageBytes is { } image) {
@@ -53,7 +53,7 @@ internal static partial class PdfStamper {
                         Width = global::OfficeIMO.OfficeLength.Points(Number("Width")),
                         Height = global::OfficeIMO.OfficeLength.Points(Number("Height")),
                         FontSize = global::OfficeIMO.OfficeLength.Points(Number("FontSize")),
-                        Font = (PdfStandardFont)(int)Number("Font"), RotationDegrees = Number("Rotation"),
+                        Font = (PdfStandardFont)(int)Number("Font"), Rotation = Number("Rotation"),
                         Opacity = Number("Opacity"), Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(Number("R"), Number("G"), Number("B")),
                         X = settings.Get<PdfNumber>("X") is { } x ? global::OfficeIMO.OfficeLength.Points(x.Value) : (global::OfficeIMO.OfficeLength?)null,
                         Y = settings.Get<PdfNumber>("Y") is { } y ? global::OfficeIMO.OfficeLength.Points(y.Value) : (global::OfficeIMO.OfficeLength?)null,

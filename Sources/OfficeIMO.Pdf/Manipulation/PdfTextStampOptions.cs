@@ -12,32 +12,16 @@ public sealed class PdfTextStampOptions : IPdfOperationCancellation {
 
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
-    private int[]? _pageNumbers;
     private OfficeAlignment _align = OfficeAlignment.Left;
     private PdfStandardFont _font = PdfStandardFont.HelveticaBold;
     private global::OfficeIMO.OfficeLength _fontSize = global::OfficeIMO.OfficeLength.Points(24);
-    private double _rotationDegrees;
+    private double _rotation;
     private double _opacity = 1D;
 
     /// <summary>
-    /// One-based page numbers to stamp. When null or empty, every page is stamped.
+    /// Pages to stamp; null selects every page. A page selected more than once is stamped once.
     /// </summary>
-    public int[]? PageNumbers {
-        get => _pageNumbers is null ? null : (int[])_pageNumbers.Clone();
-        set {
-            ValidatePageNumbers(value, nameof(PageNumbers));
-            _pageNumbers = value is null ? null : (int[])value.Clone();
-        }
-    }
-
-    /// <summary>
-    /// Selects an inclusive one-based page range to stamp.
-    /// </summary>
-    [PowerForge.Fluent.FluentMutator("PageRange")]
-    internal PdfTextStampOptions UsePageRange(int firstPage, int lastPage) {
-        PageNumbers = PdfStampPageSelection.BuildInclusivePageRange(firstPage, lastPage);
-        return this;
-    }
+    public OfficePageSelector? TargetPages { get; set; }
 
     /// <summary>
     /// Physical X coordinate of the text baseline origin from the unrotated PDF origin.
@@ -79,14 +63,14 @@ public sealed class PdfTextStampOptions : IPdfOperationCancellation {
     public global::OfficeIMO.OfficeColor Color { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
 
     /// <summary>
-    /// Counter-clockwise text rotation in degrees around the text origin, relative to the displayed page. On a page with
+    /// Clockwise text rotation in degrees around the text origin, relative to the displayed page. On a page with
     /// /Rotate, unrotated text reads upright as the page is viewed.
     /// </summary>
-    public double RotationDegrees {
-        get => _rotationDegrees;
+    public double Rotation {
+        get => _rotation;
         set {
-            ValidateFinite(value, nameof(RotationDegrees), "Text stamp rotation must be finite.");
-            _rotationDegrees = value;
+            ValidateFinite(value, nameof(Rotation), "Text stamp rotation must be finite.");
+            _rotation = value;
         }
     }
 
@@ -136,24 +120,6 @@ public sealed class PdfTextStampOptions : IPdfOperationCancellation {
     private static void ValidateFinite(double value, string paramName, string message) {
         if (double.IsNaN(value) || double.IsInfinity(value)) {
             throw new System.ArgumentOutOfRangeException(paramName, message);
-        }
-    }
-
-    private static void ValidatePageNumbers(int[]? pageNumbers, string paramName) {
-        if (pageNumbers is null) {
-            return;
-        }
-
-        var seen = new System.Collections.Generic.HashSet<int>();
-        for (int i = 0; i < pageNumbers.Length; i++) {
-            int pageNumber = pageNumbers[i];
-            if (pageNumber < 1) {
-                throw new System.ArgumentOutOfRangeException(paramName, "Stamp page numbers must be 1 or greater.");
-            }
-
-            if (!seen.Add(pageNumber)) {
-                throw new System.ArgumentException("Duplicate page selections are not supported.", paramName);
-            }
         }
     }
 }

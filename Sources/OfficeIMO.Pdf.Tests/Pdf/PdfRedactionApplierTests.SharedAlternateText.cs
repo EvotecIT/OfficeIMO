@@ -58,7 +58,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(BuildTwoPageSharedListPdf("/Alt (" + description + ")"));
         var search = new PdfRedactionSearchOptions();
         search.AddLiteral("MATCHME");
-        search.PageNumbers.Add(1);
+        search.PageSelector = OfficePageSelector.From(1);
 
         PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(search));
 
@@ -84,7 +84,7 @@ public partial class PdfRedactionApplierTests {
         PdfDocument source = PdfDocument.Load(input);
         var search = new PdfRedactionSearchOptions();
         search.AddLiteral("MATCHME");
-        search.PageNumbers.Add(1);
+        search.PageSelector = OfficePageSelector.From(1);
 
         PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(search));
 

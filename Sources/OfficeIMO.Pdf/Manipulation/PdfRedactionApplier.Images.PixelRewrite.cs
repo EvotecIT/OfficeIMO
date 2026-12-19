@@ -492,10 +492,10 @@ internal static partial class PdfRedactionApplier {
         }
 
         byte[] rewritten = (byte[])pixels.Clone();
-        byte red = imageEncoder.EncodeSample(0, options.FillColor.ToNormalizedRgb().R);
-        byte green = imageEncoder.EncodeSample(1, options.FillColor.ToNormalizedRgb().G);
-        byte blue = imageEncoder.EncodeSample(2, options.FillColor.ToNormalizedRgb().B);
-        byte gray = imageEncoder.EncodeSample(0, ToGray(options.FillColor.ToNormalizedRgb().R, options.FillColor.ToNormalizedRgb().G, options.FillColor.ToNormalizedRgb().B));
+        byte red = imageEncoder.EncodeSample(0, PdfThemeColors.Rgb(options.FillColor).R);
+        byte green = imageEncoder.EncodeSample(1, PdfThemeColors.Rgb(options.FillColor).G);
+        byte blue = imageEncoder.EncodeSample(2, PdfThemeColors.Rgb(options.FillColor).B);
+        byte gray = imageEncoder.EncodeSample(0, ToGray(PdfThemeColors.Rgb(options.FillColor).R, PdfThemeColors.Rgb(options.FillColor).G, PdfThemeColors.Rgb(options.FillColor).B));
 
         int rewrittenPixelCount = 0;
         for (int row = y0; row < y1; row++) {
@@ -555,9 +555,9 @@ internal static partial class PdfRedactionApplier {
             return false;
         }
 
-        byte red = ToColorByte(options.FillColor.ToNormalizedRgb().R);
-        byte green = ToColorByte(options.FillColor.ToNormalizedRgb().G);
-        byte blue = ToColorByte(options.FillColor.ToNormalizedRgb().B);
+        byte red = ToColorByte(PdfThemeColors.Rgb(options.FillColor).R);
+        byte green = ToColorByte(PdfThemeColors.Rgb(options.FillColor).G);
+        byte blue = ToColorByte(PdfThemeColors.Rgb(options.FillColor).B);
         int rewrittenPixelCount = 0;
         for (int row = y0; row < y1; row++) {
             int rowOffset = row * width * 4;

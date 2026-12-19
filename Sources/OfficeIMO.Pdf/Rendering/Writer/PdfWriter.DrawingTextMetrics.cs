@@ -245,7 +245,7 @@ internal static partial class PdfWriter {
         // cannot establish that a tight frame retains its supported paint.
         OfficeTextPaintBounds? MeasureSegmentPaint(OfficeRichTextSegment segment, double size) {
             double top = double.PositiveInfinity, bottom = double.NegativeInfinity;
-            if (segment.Color.A > 0 && !string.IsNullOrWhiteSpace(segment.Text)) {
+            if (PdfThemeColors.Literal(segment.Color).A > 0 && !string.IsNullOrWhiteSpace(segment.Text)) {
                 OfficeTextPaintBounds glyphs;
                 if (segment.PreparedShaping != null) {
                     var part = Resolve(segment.Text, size, segment.FontFamily, segment.FontStyle, segment.KerningFeatures).Single();
@@ -254,7 +254,7 @@ internal static partial class PdfWriter {
                 } else glyphs = MeasurePaintWithFeatures(segment.Text, size, segment.FontFamily, segment.FontStyle, segment.KerningFeatures);
                 Include(glyphs.Top, glyphs.Bottom);
             }
-            if (segment.BackgroundColor.HasValue && segment.BackgroundColor.Value.A > 0 && segment.Width > 0D) {
+            if (segment.BackgroundColor.HasValue && PdfThemeColors.Literal(segment.BackgroundColor.Value).A > 0 && segment.Width > 0D) {
                 foreach (var part in Resolve(segment.Text, size, segment.FontFamily, segment.FontStyle)) {
                     var selected = CreatePositionedTextSegment(part.Run, size, options);
                     double fontSize = (part.Run.FontSize?.ToPoints()) ?? size;
@@ -263,7 +263,7 @@ internal static partial class PdfWriter {
                         GetDescenderForOptions(selected.Font, selected.NamedFont, fontSize, options) + padding);
                 }
             }
-            if (segment.Color.A > 0 && segment.Width > 0D && segment.Text.Length > 0) {
+            if (PdfThemeColors.Literal(segment.Color).A > 0 && segment.Width > 0D && segment.Text.Length > 0) {
                 Decoration(segment.UnderlineStyle, -size * .15D);
                 Decoration(segment.StrikethroughStyle, size * .32D);
             }

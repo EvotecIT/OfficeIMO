@@ -11,7 +11,7 @@ public partial class PdfStamperTests {
         using var stream = CreatePrefixedStream(BuildTwoPagePdf());
 
         byte[] stamped = PdfStamper.StampText(stream, "STREAM-STAMP", new PdfTextStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(700),
             FontSize = global::OfficeIMO.OfficeLength.Points(14)
@@ -45,7 +45,7 @@ public partial class PdfStamperTests {
             File.WriteAllBytes(inputPath, BuildTwoPagePdf());
 
             PdfStamper.StampText(inputPath, outputPath, "PATH-STAMP", new PdfTextStampOptions {
-                PageNumbers = new[] { 1 },
+                TargetPages = OfficePageSelector.From(1),
                 X = global::OfficeIMO.OfficeLength.Points(80),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 FontSize = global::OfficeIMO.OfficeLength.Points(14)
@@ -73,7 +73,7 @@ public partial class PdfStamperTests {
             File.WriteAllBytes(inputPath, BuildTwoPagePdf());
 
             byte[] textStamped = PdfStamper.StampTextToBytes(inputPath, "PATH-BYTES-STAMP", new PdfTextStampOptions {
-                PageNumbers = new[] { 1 },
+                TargetPages = OfficePageSelector.From(1),
                 X = global::OfficeIMO.OfficeLength.Points(80),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 FontSize = global::OfficeIMO.OfficeLength.Points(14)
@@ -87,7 +87,7 @@ public partial class PdfStamperTests {
             Assert.Contains("PATH-BYTES-DRAFT", Normalize(PdfReadDocument.Open(textWatermarked).ExtractText()));
 
             byte[] imageStamped = PdfStamper.StampImageToBytes(inputPath, CreateMinimalRgbPng(), new PdfImageStampOptions {
-                PageNumbers = new[] { 2 },
+                TargetPages = OfficePageSelector.From(2),
                 X = global::OfficeIMO.OfficeLength.Points(72),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -126,7 +126,7 @@ public partial class PdfStamperTests {
 
             using var textOutput = CreateOutputStream(out int textPrefixLength);
             PdfStamper.StampText(inputPath, textOutput, "PATH-STREAM-STAMP", new PdfTextStampOptions {
-                PageNumbers = new[] { 1 },
+                TargetPages = OfficePageSelector.From(1),
                 X = global::OfficeIMO.OfficeLength.Points(80),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 FontSize = global::OfficeIMO.OfficeLength.Points(14)
@@ -145,7 +145,7 @@ public partial class PdfStamperTests {
 
             using var imageOutput = CreateOutputStream(out int imagePrefixLength);
             PdfStamper.StampImage(inputPath, imageOutput, CreateMinimalRgbPng(), new PdfImageStampOptions {
-                PageNumbers = new[] { 2 },
+                TargetPages = OfficePageSelector.From(2),
                 X = global::OfficeIMO.OfficeLength.Points(72),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -183,7 +183,7 @@ public partial class PdfStamperTests {
             using var stream = CreatePrefixedStream(BuildTwoPagePdf());
 
             PdfStamper.StampText(stream, outputPath, "STREAM-PATH-STAMP", new PdfTextStampOptions {
-                PageNumbers = new[] { 2 },
+                TargetPages = OfficePageSelector.From(2),
                 X = global::OfficeIMO.OfficeLength.Points(80),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 FontSize = global::OfficeIMO.OfficeLength.Points(14)
@@ -206,7 +206,7 @@ public partial class PdfStamperTests {
         using var output = CreateOutputStream(out int prefixLength);
 
         PdfStamper.StampText(source, output, "OUTPUT-STAMP", new PdfTextStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(700),
             FontSize = global::OfficeIMO.OfficeLength.Points(14)

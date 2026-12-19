@@ -203,7 +203,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
             Watermark = new PdfWatermarkOptions {
                 Text = "DRAFT",
                 Opacity = 0.12,
-                RotationDegrees = -35
+                Rotation = -35
             },
             Properties = { Title = "Draft report", Author = "OfficeIMO" }
         })
@@ -858,7 +858,9 @@ Console.WriteLine(result.ExtractMarkdown());
 ```
 <!-- /powerforge:code -->
 
-`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input with no readable objects fails with `OfficeInvalidFileException.Code == "NoIndirectObjects"`.
+`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input that is not a PDF, or is too damaged to recover any page, fails at `Load` with `OfficeInvalidFileException`. Damage the lenient reader can repair still opens: `RepairReport` lists what was repaired, and the same findings are the diagnostics of the `PdfLoadOptions.OnReport` report.
+
+`Save()` writes back to the path the document was loaded from. A document loaded from a writable, seekable stream replaces that stream's contents and leaves it open, as Word, Excel and PowerPoint do. A read-only or forward-only stream, and a stream read in place with `PdfInputMode.Seekable`, is only read; save that document to a path or another stream.
 
 ### Load once and build one semantic read result
 
@@ -1239,7 +1241,7 @@ Script names use exact, case-sensitive matching. Editing preserves untouched nam
 
 #### Concealed-content inspection and cleanup
 
-`PdfDocument.InspectContentSafety(...)` reports non-painting text render modes, effective transparency, clipping, tiny/zero/off-canvas geometry, paint-order-resolved low contrast, hidden annotation and form-widget values, text inside layers hidden by the default optional-content configuration, and Unicode evidence from decoded spans. `PdfDocument.RemoveSelectedContent(...)` physically removes exact selected spans and can rewrite reviewed Unicode ranges in ordinary painted or painted low-contrast spans while verifying neighboring text restoration. Hidden layer, annotation, and widget findings remain report-only because their container semantics cannot be safely converted into an exact text edit. Encrypted and signed PDFs are rejected.
+`pdf.InspectContentSafety()` inspects a loaded `PdfDocument` and reports non-painting text render modes, effective transparency, clipping, tiny/zero/off-canvas geometry, paint-order-resolved low contrast, hidden annotation and form-widget values, text inside layers hidden by the default optional-content configuration, and Unicode evidence from decoded spans. `pdf.RemoveSelectedContent(selection)` physically removes exact selected spans from that document and can rewrite reviewed Unicode ranges in ordinary painted or painted low-contrast spans while verifying neighboring text restoration. Hidden layer, annotation, and widget findings remain report-only because their container semantics cannot be safely converted into an exact text edit. Encrypted and signed PDFs are rejected.
 
 #### Inspect and remove content provenance
 
@@ -1503,7 +1505,7 @@ contract.Stamp.Watermark(new PdfWatermarkOptions {
     Text = "CONFIDENTIAL",
     FontSize = OfficeLength.Points(54),
     Color = OfficeColor.Gray,
-    RotationDegrees = -35
+    Rotation = -35
 });
 contract.Save("contract-reviewed.pdf");
 ```
@@ -1536,7 +1538,7 @@ using OfficeIMO.Pdf;
 
 var watermark = new PdfWatermarkOptions {
     Text = "DRAFT",
-    RotationDegrees = -30,
+    Rotation = -30,
     Opacity = 0.3,
     Color = OfficeColor.FromRgb(180, 30, 30),
     TargetPages = OfficePageSelector.Parse("1")
@@ -1549,7 +1551,7 @@ using (PdfDocument draft = PdfDocument.Load("contract.pdf")) {
 var reopened = PdfDocument.Load("contract-draft.pdf");
 var revision = reopened.Stamp.ReadWatermarks().Single(mark => mark.Id == watermark.Id);
 revision.Text = "APPROVED";
-revision.RotationDegrees = 0;
+revision.Rotation = 0;
 revision.TargetPages = null; // Apply the revised watermark to all pages.
 reopened.Stamp.Watermark(revision);
 reopened.Save("contract-approved.pdf");
@@ -2067,7 +2069,7 @@ Search also includes live bookmark titles. A matching title is cleared in full, 
 
 Redaction preserves local destination arrays, `/GoTo` actions and standard `/Named` navigation (`NextPage`, `PrevPage`, `FirstPage`, `LastPage`), including safe `/Next` chains and additional actions. The same action proof covers bookmarks, opening actions and link annotations; other named commands remain refused. A matching named-destination identifier or outline `/Dest` string blocks the plan because renaming it could break navigation bindings. URI opening and outline actions, and every other unsupported navigation action type, remain refused. Removing tagged annotations also repairs their OBJR kids and ParentTree entries and detaches reply relationships to removed annotations. Unexplained references still block the rewrite. Existing URI link-annotation handling remains available; its destination strings use the annotation search and residue checks. Presentation navigation (`/PresSteps`, `/NA`, `/PA`) remains refused. These navigation permissions apply only to Redact; other mutation operations keep their existing rules. If post-save search verification exhausts its bounded work budget, application throws `PdfMutationBlockedException` with `FullRewrite.ProofFailed.RedactionResidue`; it returns no verified output.
 
-Use `PdfRedactionSearchOptions.PageNumbers` to restrict candidate discovery to selected one-based pages. An empty set searches all pages. By default, search marks complete matching logical text blocks, so present the resulting areas for review rather than assuming that only the matched substring will be removed.
+Use `PdfRedactionSearchOptions.PageSelector` to restrict candidate discovery to selected pages, for example `OfficePageSelector.Parse("2-4")`. Null searches all pages. By default, search marks complete matching logical text blocks, so present the resulting areas for review rather than assuming that only the matched substring will be removed.
 
 Set `TextSelection` to `MatchedGlyphs` to select only the encoded glyphs belonging to literal or regular-expression occurrences. This uses the same native text flows, wrapped-line matching, and table boundaries as located text search. `ContentScope` controls the generated areas independently; choose `TextOnly` to preserve artwork and images beneath the selected text:
 

@@ -492,8 +492,8 @@ internal static partial class PdfReaderAdapter {
         AddAttribute(attributes, "name", annotation.Name);
         AddAttribute(attributes, "title", annotation.Title);
         AddAttribute(attributes, "modified", annotation.Modified);
-        AddAttribute(attributes, "color", FormatPdfColorComponents(annotation.Color));
-        AddAttribute(attributes, "interiorColor", FormatPdfColorComponents(annotation.InteriorColor));
+        AddAttribute(attributes, "color", FormatPdfColorComponents(annotation.ColorComponents));
+        AddAttribute(attributes, "interiorColor", FormatPdfColorComponents(annotation.InteriorColorComponents));
         AddAttribute(attributes, "opacity", annotation.Opacity);
         AddAttribute(attributes, "borderWidth", annotation.BorderWidth);
         AddAttribute(attributes, "borderStyle", annotation.BorderStyle);

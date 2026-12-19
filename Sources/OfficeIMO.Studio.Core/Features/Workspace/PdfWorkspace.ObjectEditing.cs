@@ -147,7 +147,7 @@ internal sealed partial class PdfWorkspace {
         PdfPageRegion region = CreatePageRegion(document, selection);
         PdfTextMatch[] candidates = document.TextEditor.Find(
                 text,
-                new PdfTextSearchOptions { MatchCase = true, PageNumbers = new[] { selection.PageNumber } })
+                new PdfTextSearchOptions { MatchCase = true, PageSelector = OfficePageSelector.From(selection.PageNumber) })
             .Where(match => Intersects(match, region))
             .OrderBy(match => DistanceSquared(match, region))
             .ToArray();

@@ -106,7 +106,7 @@ internal static class PdfEditorCommandExecutor {
             Rectangle = Rectangle(bounds),
             Contents = command.Properties.Text,
             Title = command.Properties.Author,
-            Color = Color(command.Properties.Color),
+            Color = command.Properties.Color,
             Opacity = command.Properties.Opacity,
             BorderWidth = command.Properties.StrokeWidth,
             IconName = iconName,
@@ -132,7 +132,7 @@ internal static class PdfEditorCommandExecutor {
                 }).ToArray(),
             Contents = command.Properties.Text,
             Title = command.Properties.Author,
-            Color = Color(command.Properties.Color),
+            Color = command.Properties.Color,
             Opacity = command.Properties.Opacity,
             GenerateAppearance = true
         });
@@ -154,7 +154,7 @@ internal static class PdfEditorCommandExecutor {
             LineEndEnding = command.Properties.LineEndEnding,
             Contents = command.Properties.Text,
             Title = command.Properties.Author,
-            Color = Color(command.Properties.Color),
+            Color = command.Properties.Color,
             Opacity = command.Properties.Opacity,
             BorderWidth = command.Properties.StrokeWidth,
             GenerateAppearance = true
@@ -174,7 +174,7 @@ internal static class PdfEditorCommandExecutor {
             Vertices = vertices,
             Contents = command.Properties.Text,
             Title = command.Properties.Author,
-            Color = Color(command.Properties.Color),
+            Color = command.Properties.Color,
             Opacity = command.Properties.Opacity,
             BorderWidth = command.Properties.StrokeWidth,
             GenerateAppearance = true
@@ -191,7 +191,7 @@ internal static class PdfEditorCommandExecutor {
                     .Select(stroke => (IReadOnlyList<double>)stroke.SelectMany(point => new[] { point.X, point.Y }).ToArray()).ToArray(),
                 Contents = command.Properties.Text,
                 Title = command.Properties.Author,
-                Color = Color(command.Properties.Color),
+                Color = command.Properties.Color,
                 Opacity = command.Properties.Opacity,
                 BorderWidth = command.Properties.StrokeWidth,
                 GenerateAppearance = true
@@ -205,7 +205,7 @@ internal static class PdfEditorCommandExecutor {
             InkPaths = new[] { (IReadOnlyList<double>)command.Path.SelectMany(point => new[] { point.X, point.Y }).ToArray() },
             Contents = command.Properties.Text,
             Title = command.Properties.Author,
-            Color = Color(command.Properties.Color),
+            Color = command.Properties.Color,
             Opacity = command.Properties.Opacity,
             BorderWidth = command.Properties.StrokeWidth,
             GenerateAppearance = true
@@ -218,7 +218,7 @@ internal static class PdfEditorCommandExecutor {
         double userUnit = page.UserUnit;
         (double x, double y, _, _) = DisplayedPlacement(command.Bounds, page.RotationDegrees);
         pdf.Stamp.Text(command.Properties.Text, new PdfTextStampOptions {
-            PageNumbers = new[] { command.PageNumber },
+            TargetPages = OfficePageSelector.From(command.PageNumber),
             X = global::OfficeIMO.OfficeLength.Points(x * userUnit),
             Y = global::OfficeIMO.OfficeLength.Points(y * userUnit),
             FontSize = global::OfficeIMO.OfficeLength.Points(command.Properties.FontSize * userUnit),
@@ -234,7 +234,7 @@ internal static class PdfEditorCommandExecutor {
         double userUnit = page.UserUnit;
         (double x, double y, double width, double height) = DisplayedPlacement(command.Bounds, page.RotationDegrees);
         pdf.Stamp.Image(image, new PdfImageStampOptions {
-            PageNumbers = new[] { command.PageNumber },
+            TargetPages = OfficePageSelector.From(command.PageNumber),
             X = global::OfficeIMO.OfficeLength.Points(x * userUnit),
             Y = global::OfficeIMO.OfficeLength.Points(y * userUnit),
             Width = global::OfficeIMO.OfficeLength.Points(width * userUnit),
@@ -270,6 +270,4 @@ internal static class PdfEditorCommandExecutor {
 
     private static double[] Rectangle(PdfPageRectangle bounds) =>
         new[] { bounds.Left, bounds.Bottom, bounds.Right, bounds.Top };
-
-    private static double[] Color(global::OfficeIMO.OfficeColor color) => new[] { color.ToNormalizedRgb().R, color.ToNormalizedRgb().G, color.ToNormalizedRgb().B };
 }

@@ -434,7 +434,7 @@ public sealed partial class MainWindowViewModel {
             SelectedAnnotationY = annotation.Y1;
             SelectedAnnotationWidth = annotation.Width;
             SelectedAnnotationHeight = annotation.Height;
-            if (annotation.Color.Count >= 3) EditorColorHex = FormatColor(annotation.Color);
+            if (annotation.Color is { } annotationColor) EditorColorHex = FormatColor(annotationColor);
         } else {
             SelectedAnnotationSummary = null;
             SelectedAnnotationContents = string.Empty;
@@ -760,9 +760,5 @@ public sealed partial class MainWindowViewModel {
         return global::OfficeIMO.OfficeColor.FromRgb(red, green, blue);
     }
 
-    private static string FormatColor(IReadOnlyList<double> color) => string.Create(
-        System.Globalization.CultureInfo.InvariantCulture,
-        $"#{ToColorByte(color[0]):X2}{ToColorByte(color[1]):X2}{ToColorByte(color[2]):X2}");
-
-    private static byte ToColorByte(double value) => (byte)Math.Round(Math.Clamp(value, 0D, 1D) * 255D);
+    private static string FormatColor(global::OfficeIMO.OfficeColor color) => "#" + color.ToRgbHex();
 }

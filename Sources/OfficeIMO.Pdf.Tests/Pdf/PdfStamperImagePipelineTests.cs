@@ -23,7 +23,7 @@ public partial class PdfStamperTests {
         });
 
         byte[] stamped = PdfStamper.StampImage(BuildTwoPagePdf(), jpeg,
-            new PdfImageStampOptions { PageNumbers = new[] { 1 }, X = global::OfficeIMO.OfficeLength.Points(72), Y = global::OfficeIMO.OfficeLength.Points(650) });
+            new PdfImageStampOptions { TargetPages = OfficePageSelector.From(1), X = global::OfficeIMO.OfficeLength.Points(72), Y = global::OfficeIMO.OfficeLength.Points(650) });
 
         Dictionary<int, PdfIndirectObject> objects = PdfSyntax.ParseObjects(stamped).Map;
         PdfStream image = Assert.Single(objects.Values.Select(static item => item.Value).OfType<PdfStream>(),
@@ -47,7 +47,7 @@ public partial class PdfStamperTests {
         using var stream = CreatePrefixedStream(BuildTwoPagePdf());
 
         byte[] stamped = PdfStamper.StampImage(stream, CreateMinimalRgbPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -69,7 +69,7 @@ public partial class PdfStamperTests {
         using var imageStream = CreatePrefixedStream(CreateMinimalRgbPng());
 
         byte[] stamped = PdfStamper.StampImage(source, imageStream, new PdfImageStampOptions {
-            PageNumbers = new[] { 2 },
+            TargetPages = OfficePageSelector.From(2),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -87,7 +87,7 @@ public partial class PdfStamperTests {
         using var imageStream = CreatePrefixedStream(CreateMinimalRgbPng());
 
         byte[] stamped = PdfStamper.StampImage(pdfStream, imageStream, new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -115,7 +115,7 @@ public partial class PdfStamperTests {
             using var imageStream = CreatePrefixedStream(CreateMinimalRgbPng());
 
             PdfStamper.StampImage(inputPath, outputPath, imageStream, new PdfImageStampOptions {
-                PageNumbers = new[] { 1 },
+                TargetPages = OfficePageSelector.From(1),
                 X = global::OfficeIMO.OfficeLength.Points(72),
                 Y = global::OfficeIMO.OfficeLength.Points(650),
                 Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -141,7 +141,7 @@ public partial class PdfStamperTests {
         using var output = CreateOutputStream(out int prefixLength);
 
         PdfStamper.StampImage(pdfStream, output, imageStream, new PdfImageStampOptions {
-            PageNumbers = new[] { 2 },
+            TargetPages = OfficePageSelector.From(2),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),

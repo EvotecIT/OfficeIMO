@@ -126,8 +126,8 @@ public sealed partial class PdfDocument : IOfficeDocument {
     /// <remarks>The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.</remarks>
     public static PdfDocument Load(ReadOnlyMemory<byte> bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         RejectInputWindow(options);
-        return new PdfDocument(PdfDocumentSource.FromBorrowedMemory(bytes, options), cancellationToken);
-    });
+        return Open(PdfDocumentSource.FromBorrowedMemory(bytes, options), filePath: null, cancellationToken);
+    }, LoadDiagnostics);
 
     /// <summary>
     /// Loads an existing PDF from bytes and snapshots the caller-owned input once.
@@ -175,8 +175,8 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfDocumentSource source = IsSeekable(options, allowWindow: false)
             ? PdfDocumentSource.FromSeekablePath(path, options, cancellationToken)
             : PdfDocumentSource.FromPath(path, options, cancellationToken);
-        return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-    });
+        return Open(source, System.IO.Path.GetFullPath(path), cancellationToken);
+    }, LoadDiagnostics);
 
     /// <summary>Loads a PDF from a readable stream.</summary>
     /// <param name="stream">The stream that holds the PDF.</param>
@@ -191,13 +191,16 @@ public sealed partial class PdfDocument : IOfficeDocument {
     /// be read in place. The initial admission scans the whole PDF with bounded reads and encoded streams are fetched
     /// as needed later. Keep the stream open and unchanged until the document is disposed; each operation preserves
     /// its position, and the caller still owns the stream. Use a separate stream for concurrent caller I/O.
+    /// A writable, seekable stream read with <see cref="PdfInputMode.Buffered"/> becomes the document's destination:
+    /// <see cref="Save(PdfSaveOptions?, CancellationToken)"/> replaces its contents and leaves it open, so keep the stream
+    /// open until then. Any other stream is only read; save that document to a path or another stream.
     /// </remarks>
     public static PdfDocument Load(Stream stream, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         PdfDocumentSource source = IsSeekable(options, allowWindow: true)
             ? PdfDocumentSource.FromSeekableStream(stream, options!.InputLength, options, cancellationToken)
             : PdfDocumentSource.FromStream(stream, options, cancellationToken);
-        return new PdfDocument(source, cancellationToken);
-    });
+        return Open(source, filePath: null, cancellationToken, stream);
+    }, LoadDiagnostics);
 #pragma warning restore RS0026, RS0027
 
     /// <summary>Loads a PDF file asynchronously.</summary>
@@ -212,13 +215,14 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfDocumentSource source = IsSeekable(options, allowWindow: false)
             ? PdfDocumentSource.FromSeekablePath(path, options, cancellationToken)
             : await PdfDocumentSource.FromPathAsync(path, options, cancellationToken).ConfigureAwait(false);
-        return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-    });
+        return Open(source, System.IO.Path.GetFullPath(path), cancellationToken);
+    }, LoadDiagnostics);
 
     /// <summary>Loads a PDF from a readable stream asynchronously.</summary>
     /// <remarks>
     /// With <see cref="PdfInputMode.Seekable"/> the initial admission reads with bounded synchronous reads, as
     /// <see cref="Load(Stream, PdfLoadOptions?, CancellationToken)"/> does, and the returned task is already complete.
+    /// A writable, seekable stream read with <see cref="PdfInputMode.Buffered"/> becomes the destination of a later save.
     /// </remarks>
     public static Task<PdfDocument> LoadAsync(
         Stream stream,
@@ -227,8 +231,29 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfDocumentSource source = IsSeekable(options, allowWindow: true)
             ? PdfDocumentSource.FromSeekableStream(stream, options!.InputLength, options, cancellationToken)
             : await PdfDocumentSource.FromStreamAsync(stream, options, cancellationToken).ConfigureAwait(false);
-        return new PdfDocument(source, cancellationToken);
-    });
+        return Open(source, filePath: null, cancellationToken, stream);
+    }, LoadDiagnostics);
+
+    private static PdfDocument Open(PdfDocumentSource source, string? filePath, CancellationToken cancellationToken, Stream? stream = null) {
+        var document = new PdfDocument(source, cancellationToken) {
+            _filePath = filePath,
+            // A document that still reads from the stream cannot replace its contents.
+            _destinationStream = source.IsSeekable ? null : OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, OfficeDocumentAccessMode.ReadWrite)
+        };
+        // The constructor has parsed the file and kept the result, so this costs no second read.
+        try {
+            source.ThrowIfNotPdf();
+        } catch {
+            document.Dispose();
+            throw;
+        }
+        return document;
+    }
+
+    private static IEnumerable<OfficeDiagnostic> LoadDiagnostics(PdfDocument document) =>
+        (document._source?.ReadRepairs() ?? Array.Empty<PdfRepairDiagnostic>()).Select(static repair => new OfficeDiagnostic(
+            repair.Code, OfficeDiagnosticSeverity.Warning, repair.Message,
+            repair.ObjectNumber is int number ? $"object {number}" : null, OfficeLimitOwners.Pdf));
 
     private static bool IsSeekable(PdfLoadOptions? loadOptions, bool allowWindow) {
         bool seekable = loadOptions?.InputMode == PdfInputMode.Seekable;
@@ -500,6 +525,9 @@ public sealed partial class PdfDocument : IOfficeDocument {
     /// <summary>
     /// Adopts an internal operation result while carrying the source document's read contract forward.
     /// </summary>
+    /// <summary>Resolves theme color roles against this document's theme while the returned scope is open.</summary>
+    internal PdfThemeColors.Scope UseThemeColors() => PdfThemeColors.Use(Volatile.Read(ref _optionsStorage)?.Theme);
+
     internal PdfDocument ApplyMutation(
         Func<byte[], byte[]> mutation,
         PdfLoadOptions? readOptions = null,
@@ -508,6 +536,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         Guard.NotNull(mutation, nameof(mutation));
         cancellationToken.ThrowIfCancellationRequested();
         byte[] inputBytes = GetBytesForOperation(cancellationToken);
+        using PdfThemeColors.Scope themeColors = UseThemeColors();
         byte[] outputBytes = mutation(inputBytes);
         cancellationToken.ThrowIfCancellationRequested();
         return WithBytes(inputBytes, outputBytes, readOptions, operationName, cancellationToken: cancellationToken);
