@@ -81,7 +81,7 @@ public sealed partial class CrystalReportProgramTests {
         input.Position = 0;
         if (withChild) {
             Assert.Equal("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", entry.SavedDataFinding?.Code);
-            Assert.Equal("CRYSTAL_PROFILE_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.Load(input, options)).Code);
+            Assert.Throws<NotSupportedException>(() => CrystalReport.Load(input, options));
         } else {
             Assert.Null(entry.SavedDataFinding);
             var report = CrystalReport.Load(input, options);

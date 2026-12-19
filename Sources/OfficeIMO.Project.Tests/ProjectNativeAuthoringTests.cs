@@ -2,6 +2,152 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeAuthoringTests {
     [Fact]
+    public void ImportedMpxAssignmentKeepsMissingRemainingWork() {
+        using var mpx = new MemoryStream();
+        using (var source = ProjectDocument.Create()) {
+            source.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            source.Calendar = source.Calendars.AddStandardWorkingWeek();
+            var task = source.Tasks.Add("Design");
+            task.Duration = ProjectDuration.WorkingDays(1);
+            task.Start = source.Settings.StartDate;
+            task.Finish = new DateTime(2026, 10, 5, 17, 0, 0);
+            var assignment = source.Assignments.Add(task, source.Resources.AddWork("Engineer"), ProjectUnits.Percent(100));
+            assignment.Work = ProjectWork.Hours(8);
+            assignment.Start = task.Start;
+            assignment.Finish = task.Finish;
+            source.Save(mpx, new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report });
+        }
+        mpx.Position = 0;
+        using var imported = ProjectDocument.Load(mpx);
+        Assert.Equal(ProjectWork.Hours(8), Assert.Single(imported.Assignments).Work);
+        using var mpp = new MemoryStream();
+
+        imported.Save(mpp, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report });
+
+        mpp.Position = 0;
+        using var reopened = ProjectDocument.Load(mpp);
+        Assert.NotEqual(ProjectWork.Hours(8), Assert.Single(reopened.Assignments).RemainingWork);
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp8)]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    public void LaterSavesFollowTheDerivedRemainingWork(ProjectFileFormat format) {
+        using var project = Create();
+        var assignment = project.Assignments.Single();
+        ProjectWork? Derived() => format == ProjectFileFormat.Mpp8 ? null : assignment.Work;
+        assignment.RemainingWork = null;
+        Assert.Equal(Derived(), RemainingAfterSave());
+        assignment.RemainingWork = ProjectWork.Hours(1);
+        Assert.Equal(ProjectWork.Hours(1), RemainingAfterSave());
+        assignment.RemainingWork = null;
+        Assert.Equal(Derived(), RemainingAfterSave());
+        assignment.Work = ProjectWork.Hours(4);
+        Assert.Equal(Derived(), RemainingAfterSave());
+        assignment.Work = null;
+        Assert.Null(RemainingAfterSave());
+
+        ProjectWork? RemainingAfterSave() {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
+            try {
+                project.Save(path, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
+                using var reopened = ProjectDocument.Load(path);
+                return Assert.Single(reopened.Assignments).RemainingWork;
+            } finally {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(2, false)]
+    public void DocumentedNativeAssignmentDefaultsOnlyOmittedRemainingWork(int actualHours, bool explicitRemainingWork) {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
+        try {
+            using var project = ProjectDocument.Create();
+            project.Name = "Delivery";
+            project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            project.Calendar = project.Calendars.AddStandardWorkingWeek();
+            var engineer = project.Resources.AddWork("Engineer");
+            engineer.DisplayId = 1;
+            engineer.IsNull = false;
+            engineer.Calendar = project.Calendars.Add("Engineer", project.Calendar);
+            var task = project.Tasks.Add("Design");
+            task.DisplayId = 1;
+            task.IsManual = false;
+            task.IsActive = true;
+            task.IsNull = false;
+            task.IsMilestone = false;
+            task.IsCritical = false;
+            task.EffortDriven = false;
+            task.Duration = ProjectDuration.WorkingDays(1);
+            task.Start = project.Settings.StartDate;
+            task.Finish = new DateTime(2026, 10, 5, 17, 0, 0);
+            var assignment = project.Assignments.Add(task, engineer, ProjectUnits.Percent(100));
+            assignment.Work = ProjectWork.Hours(8);
+            assignment.Start = task.Start;
+            assignment.Finish = task.Finish;
+            if (actualHours > 0) {
+                var start = task.Start!.Value;
+                var stop = start.AddHours(actualHours);
+                task.ActualStart = assignment.ActualStart = start;
+                task.Stop = assignment.Stop = stop;
+                task.Resume = assignment.Resume = stop;
+                task.PercentWorkComplete = assignment.PercentWorkComplete = 25;
+                assignment.ActualWork = ProjectWork.Hours(actualHours);
+                var actual = assignment.TimephasedData.Add();
+                actual.Type = ProjectTimephasedType.AssignmentActualWork;
+                actual.Uid = assignment.Uid;
+                actual.Start = start;
+                actual.Finish = stop;
+                actual.Value = "PT2H";
+                var remaining = assignment.TimephasedData.Add();
+                remaining.Type = ProjectTimephasedType.AssignmentRemainingWork;
+                remaining.Uid = assignment.Uid;
+                remaining.Start = stop;
+                remaining.Finish = task.Finish;
+                remaining.Value = "PT6H";
+            }
+            if (explicitRemainingWork) {
+                assignment.RemainingWork = ProjectWork.Hours(0);
+                var failure = Assert.Throws<OfficeConversionException>(() => project.Save(path));
+                Assert.Contains(failure.Report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_WORK_CURVE");
+                Assert.False(File.Exists(path));
+                return;
+            }
+
+            project.Save(path);
+
+            Assert.Null(assignment.RemainingWork);
+            using var reopened = ProjectDocument.Load(path);
+            var saved = Assert.Single(reopened.Assignments);
+            Assert.Equal(ProjectWork.Hours(8), saved.Work);
+            Assert.Equal(assignment.ActualWork, saved.ActualWork);
+            Assert.Equal(ProjectWork.Hours(8 - actualHours), saved.RemainingWork);
+            Assert.Equal(task.Duration, saved.Task?.Duration);
+
+            if (actualHours > 0) return;
+            assignment.RemainingWork = ProjectWork.Hours(1);
+            assignment.RemainingWork = null;
+            Assert.Equal(ProjectWork.Hours(8), RemainingAfterSave());
+            assignment.Work = ProjectWork.Hours(4);
+            task.Finish = assignment.Finish = new DateTime(2026, 10, 5, 12, 0, 0);
+            task.Duration = ProjectDuration.WorkingDays(0.5m);
+            Assert.Equal(ProjectWork.Hours(4), RemainingAfterSave());
+
+            ProjectWork? RemainingAfterSave() {
+                project.Save(path, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+                using var again = ProjectDocument.Load(path);
+                return Assert.Single(again.Assignments).RemainingWork;
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void GeneratedRowsSkipReservedTaskAndResourceIds() {
         using var plan = ProjectDocument.Create();
         plan.Tasks.Add("Reserved").DisplayId = 2;

@@ -8,7 +8,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void ParameterInventoryReadsTypedInputsEvenWhenSelectionCannotRun() {
         using var source = OptionalParameterReport("Unknown({?Transport})");
-        Assert.Throws<ReportException>(() => CrystalReport.Load(source));
+        Assert.Throws<NotSupportedException>(() => CrystalReport.Load(source));
         source.Position = 0;
         var parameters = CrystalReport.ReadParameters(source);
         Assert.True(source.CanRead);

@@ -3,7 +3,8 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectNativeSchedulingProfile {
     // MPP12 and MPP14 store flat work as one summary, even when the schedule contains a
     // separate interval for every shift. A zero interval must be nonworking time.
-    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, ProjectNativeProfile profile, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
+    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, ProjectWork? remainingWork, ProjectNativeProfile profile,
+        CancellationToken token, out byte[] bytes, out bool invalidDelay) {
         invalidDelay = false;
         bytes = Array.Empty<byte>();
         bool scalar = !assignment.TimephasedData.Any(t => t.Type is ProjectTimephasedType.AssignmentRemainingWork or ProjectTimephasedType.AssignmentActualWork);
@@ -15,7 +16,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         if (assignment.Task == null ||
             assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment, scalar) ||
             assignment.Work is not ProjectWork total || total.Minutes <= 0 ||
-            (!scalar || assignment.RemainingWork.HasValue) && total.Minutes != assignment.RemainingWork?.Minutes ||
+            (!scalar || remainingWork.HasValue) && total.Minutes != remainingWork?.Minutes ||
             assignment.Units?.Value is not decimal units || units <= 0 || units > 1 ||
             assignment.Start is not DateTime start || assignment.Finish is not DateTime finish ||
             finish <= start || (finish.Date - start.Date).Days >= 366) return false;

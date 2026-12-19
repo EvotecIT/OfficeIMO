@@ -44,8 +44,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(typeof(double), inputs[1].ValueType);
         Assert.All(inputs, input => Assert.False(input.IsOptional));
         source.Position = 0;
-        var error = Assert.Throws<ReportException>(() => CrystalReport.Load(source));
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        var error = Assert.Throws<NotSupportedException>(() => CrystalReport.Load(source));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.IsType<ReportException>(error.InnerException).Code);
     }
 
     [Theory]

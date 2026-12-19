@@ -53,7 +53,8 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         }
         require(count <= 1 && opening.Remaining == 0, "Printer settings count");
         if (count == 0) {
-            require(records.ReadRecord(0x0006, Schema).Remaining == 0, "Empty printer settings boundary");
+            if (records.ReadRecord(0x0006, Schema).Remaining != 0)
+                throw new InvalidDataException("The empty printer settings end record contains unexpected data.");
             return null;
         }
         var settings = records.ReadRecord(0x0007, Schema);

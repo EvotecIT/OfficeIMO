@@ -36,7 +36,9 @@ public sealed partial class ProjectAssignment : ProjectEntity, IProjectNoteOwner
     public ProjectWork? ActualWork { get => _actualWork; set => Set(ref _actualWork, value, true); }
 
     private ProjectWork? _remainingWork;
-    /// <summary>Work still to do.</summary>
+    // Assignments read from a file keep a missing amount as missing.
+    internal bool CanDefaultRemainingWork { get; init; }
+    /// <summary>Work still to do. When null on an assignment added in code, native files store <see cref="Work"/> minus <see cref="ActualWork"/>.</summary>
     public ProjectWork? RemainingWork { get => _remainingWork; set => Set(ref _remainingWork, value, true); }
 
     private ProjectWork? _overtimeWork;
