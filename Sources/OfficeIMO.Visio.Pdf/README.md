@@ -8,6 +8,7 @@ part of this conversion boundary.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Pdf;
 

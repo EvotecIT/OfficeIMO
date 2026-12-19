@@ -27,7 +27,7 @@ Columns:
 | Fills | Yes | Yes | Yes | Yes | Solid fills and all 19 pattern fills, with pattern and background colours, through `FillColor(color, pattern, patternColor)` and `ExcelStyleDefinition.FillPattern`/`PatternColor`; linear gradients through `GradientFill`. Path gradients are read and preserved but can't be authored. |
 | Borders | Yes | Yes | Yes | Yes | `SetBorder` and `SetDiagonalBorder` per edge. |
 | Alignment, wrap, shrink, rotation | Yes | Yes | Yes | Yes | Horizontal and vertical alignment, `SetWrapText`, `SetShrinkToFit`, `SetTextRotation` (0–180 and stacked). |
-| Indent | Yes | Yes | Yes | Yes | `Indent(0-250)` on cells and ranges and `ExcelStyleDefinition.Indent`; read through `ExcelCellStyleInfo.TextIndent`. Indenting text that has no horizontal alignment aligns it left, as Excel does. |
+| Indent | Yes | Yes | Yes | Yes | `Indent(0-250)` on cells and ranges and `ExcelStyleDefinition.Indent`; read through `ExcelCellStyleInfo.Indent`. Indenting text that has no horizontal alignment aligns it left, as Excel does. |
 | Named cell styles | Yes | Yes | Yes | Yes | `DefineNamedStyle`, `GetNamedStyles`, `RemoveNamedStyle`, `ApplyNamedStyle`. `ExcelStyleDefinition` covers font, fill colour and pattern, per-side and diagonal borders, alignment, indent, wrap, protection and number format. |
 | Cell locked and formula hidden | Yes | Yes | Yes | Yes | `Locked(bool)` and `FormulaHidden(bool)` on cells and ranges, and `ExcelStyleDefinition.Locked`/`FormulaHidden` for named and tabular styles; read through `ExcelCellStyleInfo.Locked`/`FormulaHidden`. They take effect once the sheet is protected. |
 

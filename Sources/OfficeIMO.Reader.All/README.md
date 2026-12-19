@@ -47,6 +47,7 @@ Configure a format through one options object:
 
 ```csharp
 using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers(new ReaderAllOptions {
         Csv = new OfficeIMO.Reader.Csv.ReaderCsvOptions {
@@ -82,6 +83,7 @@ Applications that already own one of the legacy extension families can disable t
 
 ```csharp
 using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers(new ReaderAllOptions {
         IncludeLegacyWord = false,

@@ -104,5 +104,5 @@ To export a Parquet reader, use `ExcelWorkbookWriter.WriteTable` or
 `CsvRowWriter.WriteDataReader`. These tabular formats work with scalar columns.
 Supply an explicit schema when a source exposes columns as `object`.
 
-See the [support matrix](SUPPORT.md) for value representations, limits and
+See the [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Data.Parquet/SUPPORT.md) for value representations, limits and
 format compatibility.

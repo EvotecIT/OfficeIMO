@@ -28,6 +28,7 @@ For multi-target workflows, prepare HTML once and reuse its normalized DOM:
 ```csharp
 using OfficeIMO.Markdown;
 using OfficeIMO.Html;
+using OfficeIMO.Markdown.Html;
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 using MarkdownDocument document = source.ToMarkdown();
@@ -61,6 +62,7 @@ string markdown = document.ToMarkdown();
 ```csharp
 using OfficeIMO.Html;
 using OfficeIMO.Markdown;
+using OfficeIMO.Markdown.Html;
 var options = new HtmlMarkdownExportOptions {
     SmartHref = true,
     UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,
@@ -105,6 +107,7 @@ EPUB footnote references are converted only when their target is an actual footn
 ```csharp
 using OfficeIMO.Html;
 using OfficeIMO.Markdown;
+using OfficeIMO.Markdown.Html;
 var github = HtmlMarkdownExportOptions.CreateGitHubFlavoredMarkdownProfile();
 string readme = HtmlConversionDocument
     .Parse("<p><a href=\"https://example.com\">https://example.com</a></p>")

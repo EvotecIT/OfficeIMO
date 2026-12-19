@@ -57,7 +57,7 @@ Columns:
 | Text boxes and runs | Yes | Yes | Yes | Yes | `AddTextBox`, paragraphs and runs with bold, italic, underline, strikethrough, colour, highlight, baseline, spacing and capitalization; Markdown input through `AddMarkdown`. |
 | Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indents, levels, line spacing, space before and after, tab stops, right-to-left. |
 | Bullets and numbering | Yes | Yes | Yes | Yes | Bullets, numbering schemes, start values, bullet size and font. Picture bullets aren't authored. |
-| Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `SetTextAutoFit`, `SetTextMargins`, `TextVerticalAlignment`. The engine doesn't compute the shrink-on-overflow scale; PowerPoint recalculates it. |
+| Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `TextAutoFit`, `TextMargins`, `TextVerticalAlignment`. The engine doesn't compute the shrink-on-overflow scale; PowerPoint recalculates it. |
 | Vertical text | Partial | Partial | Partial | Yes | `TextDirection` writes and reads every vertical mode. Only the legacy `.ppt` path has tests for it. |
 | Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. |
 | Find and replace | n/a | Yes | Yes | Yes | `ReplaceText` and `ReplaceAll` across text boxes, tables and runs, with match-case options. |

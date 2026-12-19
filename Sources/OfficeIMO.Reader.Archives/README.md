@@ -92,8 +92,8 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 | --- | --- | --- |
 | ZIP | `.zip` | Traversal warnings, duplicate names kept apart, verified members |
 | 7z | `.7z` | Members are listed first; only wanted members within the limits are decoded, once per solid folder |
-| RAR5 | `.rar` | Single-volume stored and [supported version-0 compressed members](../OfficeIMO.Archives/SUPPORT.md#rar5-reading), including solid groups. Required predecessors are verified even when only later documents are selected. Unsupported members produce diagnostics. |
-| Legacy RAR | `.rar` | Single-volume [stored members](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading). Unsupported members produce diagnostics. |
+| RAR5 | `.rar` | Single-volume stored and [supported version-0 compressed members](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#rar5-reading), including solid groups. Required predecessors are verified even when only later documents are selected. Unsupported members produce diagnostics. |
+| Legacy RAR | `.rar` | Single-volume [stored members](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading). Unsupported members produce diagnostics. |
 | Microsoft Cabinet | `.cab` | Stored, MSZIP and LZX folders |
 | TAR | `.tar`, `.tgz`, `.tzst`, `.txz`, `.tlz`, `.tar.Z`, `.taz` | Plain or compressed with gzip, Zstandard, xz, lzip or Unix compress, detected from content |
 | Brotli | `.br` (including `.tar.br`) | A `.br` contains one file named without the suffix. A `.tar.br` contains a TAR archive. |
@@ -216,7 +216,7 @@ Create a new `$archive` for each large read, because its budget keeps counting a
 - **External:** None beyond platform compression APIs.
 - **OfficeIMO:** `OfficeIMO.Reader.Core` and `OfficeIMO.Archives` own safe traversal, nested-archive limits, extraction projection, and warnings.
 
-See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 
 ## Verified payloads and cumulative archive limits
 

@@ -86,11 +86,11 @@ using OfficeIMO.Pdf;
 
 PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content
     .Paragraph(paragraph => {
-        paragraph.AddText("double").Underline(OfficeTextDecorationStyle.Double);
+        paragraph.AddText("double").UnderlineStyle(OfficeTextDecorationStyle.Double);
         paragraph.AddText(" H");
         paragraph.AddText("2").Subscript();
         paragraph.AddText("O ");
-        paragraph.AddText("retired").Strikethrough(OfficeTextDecorationStyle.Wavy);
+        paragraph.AddText("retired").StrikethroughStyle(OfficeTextDecorationStyle.Wavy);
     })));
 ```
 
@@ -101,7 +101,8 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
-VisioShape shape = page.AddRectangle(2, 4, 2.5, 1, "Release Status");
+VisioShape shape = page.AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(4),
+    OfficeLength.Inches(2.5), OfficeLength.Inches(1), "Release Status");
 shape.TextStyle = new VisioTextStyle {
     FontFamily = "Aptos",
     FontSize = OfficeLength.Points(14),

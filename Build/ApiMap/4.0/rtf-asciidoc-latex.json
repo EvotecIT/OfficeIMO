@@ -98,8 +98,8 @@
         },
         {
           "old": "RtfLosslessEditor.SetInfo(...)",
-          "new": "RtfLosslessEditor.Info(...)",
-          "note": "`editor.Info(RtfDocumentInfoField.Title, \"Report\")`"
+          "new": "RtfLosslessEditor.Property(...)",
+          "note": "`editor.Property(RtfDocumentPropertyField.Title, \"Report\")`"
         },
         {
           "old": "RtfLosslessEditor.SetDefaultLanguages(...)",
@@ -215,7 +215,7 @@
         },
         {
           "old": "RtfListLevel.LeftIndentTwips",
-          "new": "RtfListLevel.LeftIndent"
+          "new": "RtfListLevel.IndentStart"
         },
         {
           "old": "RtfListLevel.FirstLineIndentTwips",
@@ -231,19 +231,19 @@
         },
         {
           "old": "RtfPageSetup.MarginLeftTwips",
-          "new": "RtfPageSetup.MarginLeft"
+          "new": "RtfPageSetup.Margins.Left"
         },
         {
           "old": "RtfPageSetup.MarginRightTwips",
-          "new": "RtfPageSetup.MarginRight"
+          "new": "RtfPageSetup.Margins.Right"
         },
         {
           "old": "RtfPageSetup.MarginTopTwips",
-          "new": "RtfPageSetup.MarginTop"
+          "new": "RtfPageSetup.Margins.Top"
         },
         {
           "old": "RtfPageSetup.MarginBottomTwips",
-          "new": "RtfPageSetup.MarginBottom"
+          "new": "RtfPageSetup.Margins.Bottom"
         },
         {
           "old": "RtfPageSetup.GutterWidthTwips",
@@ -267,11 +267,11 @@
         },
         {
           "old": "RtfParagraph.LeftIndentTwips",
-          "new": "RtfParagraph.LeftIndent"
+          "new": "RtfParagraph.IndentStart"
         },
         {
           "old": "RtfParagraph.RightIndentTwips",
-          "new": "RtfParagraph.RightIndent"
+          "new": "RtfParagraph.IndentEnd"
         },
         {
           "old": "RtfParagraph.FirstLineIndentTwips",
@@ -339,11 +339,11 @@
         },
         {
           "old": "RtfStyle.LeftIndentTwips",
-          "new": "RtfStyle.LeftIndent"
+          "new": "RtfStyle.IndentStart"
         },
         {
           "old": "RtfStyle.RightIndentTwips",
-          "new": "RtfStyle.RightIndent"
+          "new": "RtfStyle.IndentEnd"
         },
         {
           "old": "RtfStyle.FirstLineIndentTwips",
@@ -529,7 +529,7 @@
       "example": {
         "language": "csharp",
         "before": "paragraph.LeftIndentTwips = 720;\nparagraph.LineSpacing(480, false);\nparagraph.AddText(\"Total\").FontSize(12).KerningHalfPoints(24);\nrow.AddCell(2880);\ndocument.PageSetup.Margins(1440, 1440, 1440, 1440);",
-        "after": "paragraph.LeftIndent = OfficeLength.Inches(0.5);\nparagraph.LineSpacing = RtfLineSpacing.AtLeast(OfficeLength.Points(24));\nparagraph.AddText(\"Total\").FontSize(OfficeLength.Points(12)).Kerning(OfficeLength.Points(12));\nrow.AddCell(OfficeLength.Inches(2));\ndocument.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));"
+        "after": "paragraph.IndentStart = OfficeLength.Inches(0.5);\nparagraph.LineSpacing = RtfLineSpacing.AtLeast(OfficeLength.Points(24));\nparagraph.AddText(\"Total\").FontSize(OfficeLength.Points(12)).Kerning(OfficeLength.Points(12));\nrow.AddCell(OfficeLength.Inches(2));\ndocument.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));"
       }
     },
     {
@@ -877,7 +877,7 @@
       "example": {
         "language": "csharp",
         "before": "document.SaveAsImages(\"pages\", new PdfImageExportOptions { Scale = 2 }, new RtfPdfExportOptions { Title = \"Report\" });",
-        "after": "document.SaveAsImages(\"pages\", new RtfImageExportOptions {\n    Scale = 2,\n    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Metadata = { Title = \"Report\" } } }\n});"
+        "after": "document.SaveAsImages(\"pages\", new RtfImageExportOptions {\n    Scale = 2,\n    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Properties = { Title = \"Report\" } } }\n});"
       }
     },
     {
@@ -1002,10 +1002,9 @@
         "RtfImageOptions",
         "RtfDocument.AddImage",
         "RtfParagraph.AddImage",
-        "RtfSection.AddImage",
-        "RtfDocument.InsertImage"
+        "RtfSection.AddImage"
       ],
-      "replacement": "`AddImage(path | Stream | byte[], OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null)` detects the format from the bytes (a BMP file is stored as a DIB); `RtfImageOptions.Format` names it when the bytes are already in an RTF picture format, and `AltText` sets the description. `RtfImage.Format` is an `OfficeImageFormat` (`Png`, `Jpeg`, `Dib`, `Wmf`, `Emf` or `Unknown`).",
+      "replacement": "`AddImage(path | Stream | byte[], OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null)` detects the format from the bytes (a BMP file is stored as a DIB); `RtfImageOptions.Format` names it when the bytes are already in an RTF picture format, and `AltText` sets the description. `RtfDocument.AddImage` also takes an `index`, which replaces `InsertImage`. `RtfImage.Format` is an `OfficeImageFormat` (`Png`, `Jpeg`, `Dib`, `Wmf`, `Emf` or `Unknown`).",
       "renames": [
         {
           "old": "document.AddImage(RtfImageFormat.Png, bytes)",
@@ -1014,6 +1013,10 @@
         {
           "old": "document.AddImage(RtfImageFormat.Wmf, metafile)",
           "new": "document.AddImage(metafile, options: new RtfImageOptions { Format = OfficeImageFormat.Wmf })"
+        },
+        {
+          "old": "document.InsertImage(index, RtfImageFormat.Png, bytes)",
+          "new": "document.AddImage(bytes, index: index)"
         }
       ]
     },

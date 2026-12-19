@@ -9,6 +9,7 @@ dotnet add package OfficeIMO.Chm.Pdf
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Chm;
 using OfficeIMO.Html.Pdf;
 

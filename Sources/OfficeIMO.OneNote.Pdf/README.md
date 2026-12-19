@@ -13,8 +13,10 @@ dotnet add package OfficeIMO.OneNote.Pdf
 The semantic path projects OneNote through `OfficeIMO.OneNote.Markdown`, then uses the first-party `OfficeIMO.Markdown.Pdf` and `OfficeIMO.Pdf` engines. It favors selectable text and normal document reflow:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OneNote;
 using OfficeIMO.OneNote.Pdf;
+using OfficeIMO.Pdf;
 
 OneNoteSection section = OneNoteSection.Load("Section.one");
 OfficeConversionReport report = section.SaveAsPdf("Section.pdf");
@@ -28,8 +30,10 @@ Pictures and ink drawings are embedded by default, and To Do tags appear as ☐/
 OneNote PDF export adds multilingual fallback candidates in addition to the normal document, monospace, and symbol candidates. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit. Conversion clones both projection and PDF options so reusable caller configuration is not mutated:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.OneNote.Markdown;
+using OfficeIMO.OneNote.Pdf;
 using OfficeIMO.Pdf;
 
 var options = new OneNotePdfExportOptions {
@@ -60,7 +64,7 @@ var visualOptions = new OneNotePdfExportOptions {
         // Optional: decoder for additional embedded source image formats.
         ImageCodec = applicationImageCodec
     },
-    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Project notebook" } } }
+    MarkdownOptions = { PdfOptions = { Properties = { Title = "Project notebook" } } }
 };
 
 OfficeConversionReport visual = section.SaveAsPdf("Section-visual.pdf", visualOptions);

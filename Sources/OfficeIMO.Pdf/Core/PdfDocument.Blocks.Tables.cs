@@ -18,9 +18,9 @@ public sealed partial class PdfDocument {
     /// <code>
     /// PdfDocument.Create(pdf => pdf.Content(content => content
     ///     .Row(row => row
-    ///         .Gap(16)
-    ///         .PercentColumn(35, column => column.H2("Signals").Bullets(new[] { "Healthy", "Watch", "Needs action" }))
-    ///         .PercentColumn(65, column => column.Panel("Right-side report callout.")))))
+    ///         .Gap(OfficeLength.Points(16))
+    ///         .PercentColumn(35, column => column.H2("Signals").List(new[] { "Healthy", "Watch", "Needs action" }))
+    ///         .PercentColumn(65, column => column.PanelParagraph(paragraph => paragraph.AddText("Right-side report callout."))))))
     ///     .Save("report.pdf");
     /// </code>
     /// </example>

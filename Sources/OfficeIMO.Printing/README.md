@@ -46,7 +46,7 @@ using OfficeIMO;
 using OfficeIMO.Printing;
 
 PrintRequest request = PrintRequest.FromFile("report.pdf", "Office printer");
-request.Layout.Pages = OfficePageSelector.Parse("1-8");
+request.Layout.PageSelector = OfficePageSelector.Parse("1-8");
 request.Layout.PagesPerSheet = 2;
 request.Delivery.Duplex = PrintDuplex.LongEdge;
 

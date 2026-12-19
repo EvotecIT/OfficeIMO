@@ -87,7 +87,7 @@ The `InjectToc...` options on `MarkdownHtmlExportOptions` are removed; no render
 - `ShowPageNumbers` → `PdfOptions.PageSetup.Footer`; `ApplyDefaultTheme` is removed (set `PdfOptions.Theme`).
 - `UseFrontMatterTheme` → `ThemeFromFrontMatter`, `UseFrontMatterMetadata` → `MetadataFromFrontMatter`, and the first-heading title switch → `TitleFromFirstHeading`.
 - Font, resource, fallback and metadata settings → `PdfOptions`.
-- AsciiDoc, LaTeX, Jupyter and OneNote PDF options use these through `MarkdownOptions`. A notebook still shows `MarkdownOptions.PdfOptions.Metadata.Title` and `Author` above the first cell; `JupyterPdfExportOptions.Title` and `Author` are removed.
+- AsciiDoc, LaTeX, Jupyter and OneNote PDF options use these through `MarkdownOptions`. A notebook still shows `MarkdownOptions.PdfOptions.Properties.Title` and `Author` above the first cell; `JupyterPdfExportOptions.Title` and `Author` are removed.
 
 ## `MarkdownSaveOptions`
 
@@ -314,6 +314,8 @@ The limit is a `long` with a 256 MiB default instead of `long?` with no limit. S
 | `MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal()` | `IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Minimal)` |
 | `IntelligenceXMarkdownRenderer.CreateTranscriptRelaxed()` | `IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Relaxed)` |
 | `IntelligenceXMarkdownRenderer.ParseTranscriptNativeMinimal(markdown)` | `IntelligenceXMarkdownRenderer.ParseTranscriptNative(markdown, IntelligenceXTranscriptVariant.Minimal)` |
+| `IntelligenceXMarkdownRenderer.CreateTranscriptDesktopShell()` | `IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.DesktopShell)` |
+| `IntelligenceXMarkdownRenderer.CreateTranscriptMinimal()` | `IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Minimal)` |
 
 ## Markdown renderer feature options carry the `Markdown` prefix
 

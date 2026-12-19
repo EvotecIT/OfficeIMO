@@ -26,6 +26,7 @@
     "pswriteoffice/excel-uri-parameters-removed",
     "other-formats/parquet-write-options-base",
     "other-formats/parquet-file",
+    "other-formats/arrow-reader-options",
     "email/email-store-save-verbs"
   ]
 }

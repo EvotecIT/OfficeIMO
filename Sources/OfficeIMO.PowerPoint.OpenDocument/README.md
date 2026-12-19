@@ -6,6 +6,7 @@ Explicit conversion between `OfficeIMO.PowerPoint` presentations and native `Off
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
 using OfficeIMO.OpenDocument;
+using OfficeIMO;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
 OfficeConversionReport report = null!;

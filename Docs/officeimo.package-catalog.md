@@ -1398,22 +1398,6 @@ _Dependency footprint:_ OfficeIMO MarkdownRenderer/Markdown.Html plus `System.Te
 
 _Dependency footprint:_ only OfficeIMO Markdown and Drawing; this package is currently outside the coordinated release set.
 
-#### [OfficeIMO.Markup.Word](../Sources/OfficeIMO.Markup.Word/README.md)
-
-- [x] Export markup headings, paragraphs, lists, tables, and images to editable `.docx`
-- [x] Page breaks, sections, headers, footers, TOC directives, and native chart output
-- [x] Relative asset resolution from the markup input path
-
-_Dependency footprint:_ only OfficeIMO Markup, Word, and Drawing; currently outside the coordinated release set.
-
-#### [OfficeIMO.Markup.Excel](../Sources/OfficeIMO.Markup.Excel/README.md)
-
-- [x] Export sheets, ranges, formulas, tables, and cell styles to editable `.xlsx`
-- [x] Create dashboard charts from inline CSV, ranges, or named tables
-- [x] Safe workbook defaults, defined-name repair, and validation controls
-
-_Dependency footprint:_ only OfficeIMO Markup and Excel; currently outside the coordinated release set.
-
 #### [OfficeIMO.Markup.PowerPoint](../Sources/OfficeIMO.Markup.PowerPoint/README.md)
 
 - [x] Export slides, real sections, text, lists, tables, images, and backgrounds to editable `.pptx`

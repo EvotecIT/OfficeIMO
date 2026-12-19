@@ -37,7 +37,7 @@ database.Save("Contacts.accdb");
 ```
 <!-- /powerforge:code -->
 
-`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing. When changing generation within the same file family, check the [application diagnostics](SUPPORT.md#mdb-and-accdb-feature-assessment) for table events, embedded macros and shared resources. `LossPolicy = OfficeLossPolicy.Report` does not authorize removal of these objects.
+`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing. When changing generation within the same file family, check the [application diagnostics](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) for table events, embedded macros and shared resources. `LossPolicy = OfficeLossPolicy.Report` does not authorize removal of these objects.
 
 ## What it does
 
@@ -88,13 +88,13 @@ loaded.Save("Updated.accdb");
 ```
 <!-- /powerforge:code -->
 
-In a supported Access 16 database that has no VBA project yet, you can replace existing local queries with definitions of the same kind. When building an application in one `BeginUpdate()` scope, replace the queries before adding forms, reports, macros or modules. Call `Commit()` after defining the application, then save the document. Adding, renaming and removing queries require a different [catalog layout](SUPPORT.md).
+In a supported Access 16 database that has no VBA project yet, you can replace existing local queries with definitions of the same kind. When building an application in one `BeginUpdate()` scope, replace the queries before adding forms, reports, macros or modules. Call `Commit()` after defining the application, then save the document. Adding, renaming and removing queries require a different [catalog layout](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md).
 
-The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. For a supported DAO parameter SELECT, `Rename` keeps the stored SQL and parameter spelling. `Replace` writes the new projection and its parameter names. Other saved queries retain their native records. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](SUPPORT.md).
+The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. For a supported DAO parameter SELECT, `Rename` keeps the stored SQL and parameter spelling. `Replace` writes the new projection and its parameter names. Other saved queries retain their native records. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md).
 
 Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records, default navigation entry and supported custom group shortcuts. Renaming preserves its identity, selection, custom shortcut aliases and integer icons. Deleting a query clears its selected shortcuts in the corresponding navigation categories. Clear direct query selections or conflicting category selections before deleting the query.
 
-All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
+All saved queries must match the [supported query record layouts](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 
 Use `As` on an explicit projection to name a field or replace it with a named calculation starting with Byte, Int16, Int32, Yes/No, Currency, Single or Double. For example, suppose `Items.Code` and `Archive.RefId` are Int32 fields. This query adds one to the current codes, leaves archived codes unchanged and orders the combined output by `Output Code`.
 
@@ -210,7 +210,7 @@ For `PrepareReport().Evaluate`, supply the already filtered and ordered rows for
 
 ## Create a bound form and report
 
-Add forms, reports, macros and modules directly to a new database or to a loaded Jet 4 or ACE 12 relational database. Define tables, rows, queries and relationships first. The first application object prepares the native application storage in memory, and later table changes follow the [loaded database rules](SUPPORT.md#offline-row-editing).
+Add forms, reports, macros and modules directly to a new database or to a loaded Jet 4 or ACE 12 relational database. Define tables, rows, queries and relationships first. The first application object prepares the native application storage in memory, and later table changes follow the [loaded database rules](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing).
 
 For an existing relational file, load the complete database with application decoding enabled, and save and reload pending changes before adding the first object. OfficeIMO keeps the existing table, relationship and query identifiers. This requires local tables, built-in permissions and supported local query definitions.
 
@@ -245,7 +245,7 @@ database.Save("Directory.accdb");
 
 Use `database.Forms.Remove("ItemsForm")` or `database.Reports.Remove("ItemsReport")` to remove a simple designer without code-behind in a qualified application created by OfficeIMO. The operation removes the controls and their event bindings. The record source, standalone macros and any same-named object in the other collection remain available. Save the document to persist the removal.
 
-For a designer with a class, `Remove` refuses to discard code. Pass `removeCodeBehind: true` to remove the designer, event bindings and class together. The application must contain only [qualified designer classes](SUPPORT.md#event-procedures-retained-by-layout-edits) with matching, reference-free handlers. The option is rejected for a designer without a class.
+For a designer with a class, `Remove` refuses to discard code. Pass `removeCodeBehind: true` to remove the designer, event bindings and class together. The application must contain only [qualified designer classes](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#event-procedures-retained-by-layout-edits) with matching, reference-free handlers. The option is rejected for a designer without a class.
 
 This example adds a separate review form to the saved directory, binds an inert Click handler and removes the form and its class from a second copy.
 
@@ -325,7 +325,7 @@ To change an existing total in a Jet 4 or ACE 12 database, set `database.Reports
 
 To move and resize an existing control on a simple Jet 4 or ACE 12 designer, set `database.Forms["ItemsForm"].Controls["ItemText"].Bounds = AccessBounds.Points(75, 8.5, 130, 19)` before saving. Bounds must fit within the owning section. To resize the form itself, set `form.Width` and `form.Sections[AccessSection.Detail].Height`. Enlarge a section before moving controls into the new space. Move controls inside the new bounds before shrinking it.
 
-For a [supported table-bound desktop report](SUPPORT.md#report-section-evaluation), setting `report.Controls["Product"].Bounds` can move a text box even when Access omitted a zero top coordinate. The editor checks the saved column and page dimensions. Set the section `Height` and the report `Width` to resize the layout.
+For a [supported table-bound desktop report](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#report-section-evaluation), setting `report.Controls["Product"].Bounds` can move a text box even when Access omitted a zero top coordinate. The editor checks the saved column and page dimensions. Set the section `Height` and the report `Width` to resize the layout.
 
 Omit the control name to bind the form or report itself. Pass `null` as the expression to clear a binding. Read `EventBindings` on a designer node and use `Kind` to identify the event without parsing its name.
 
@@ -348,7 +348,7 @@ var preview = form.CreateFormPreview(new[] { row });
 
 ### Read a report saved by Access
 
-For a supported table-bound report saved by Access 16, call `report.PrepareReport()` and `report.ReadPageSettings()`. Supply the table rows in group and detail order to `plan.Paginate`. For unordered input, use `var ordered = plan.SortRows(rows, maxRows: 10000);` and pass `ordered` to `Paginate` or `Evaluate`. This buffers a snapshot and fails if the input exceeds your limit. The [report layout profile](SUPPORT.md#report-section-evaluation) covers classless expanded reports with a text box template, including labels, calculated text boxes and grouped totals. Preparing the report leaves the saved printer and designer records unchanged.
+For a supported table-bound report saved by Access 16, call `report.PrepareReport()` and `report.ReadPageSettings()`. Supply the table rows in group and detail order to `plan.Paginate`. For unordered input, use `var ordered = plan.SortRows(rows, maxRows: 10000);` and pass `ordered` to `Paginate` or `Evaluate`. This buffers a snapshot and fails if the input exceeds your limit. The [report layout profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#report-section-evaluation) covers classless expanded reports with a text box template, including labels, calculated text boxes and grouped totals. Preparing the report leaves the saved printer and designer records unchanged.
 
 ### Preview forms and reports with event bindings
 
@@ -366,7 +366,7 @@ For a simple bound report with qualified event bindings, pass the same options t
 
 ## Change controls in an existing layout
 
-In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only [supported event procedures](SUPPORT.md#native-vba-persistence). You can also change the form view, report grouping and detail ordering. Use `form.EditLayout(layout => layout.Bind(database.Queries["SelectedItems"]))` to change the record source. Without a field map, an existing binding requires the current local table in the first projection and every field the layout needs. To return to the table, use `form.EditLayout(layout => layout.Bind(database.Tables["Items"]))`. Each procedure must match a form, report or control bound to `[Event Procedure]`, including its argument list. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to event procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only [supported event procedures](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence). You can also change the form view, report grouping and detail ordering. Use `form.EditLayout(layout => layout.Bind(database.Queries["SelectedItems"]))` to change the record source. Without a field map, an existing binding requires the current local table in the first projection and every field the layout needs. To return to the table, use `form.EditLayout(layout => layout.Bind(database.Tables["Items"]))`. Each procedure must match a form, report or control bound to `[Event Procedure]`, including its argument list. [Supported event bindings](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to event procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
 
 To change tables, map each referenced column to a distinct column of the same type. This example moves a form that uses two fields to a saved query whose first projection comes from `Archive`.
 
@@ -405,7 +405,7 @@ database.Reports["GroupedItems"].EditLayout(layout => layout
     .CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), AccessBounds.Points(160, 1, 120, 18)));
 ```
 
-Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](SUPPORT.md#native-vba-persistence) before editing a database from another producer.
+Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) before editing a database from another producer.
 
 ## Preview a form
 
@@ -451,7 +451,7 @@ var drawing = document.Forms["BoundForm2"].CreateFormPreview(
     new[] { record }, new AccessPreviewOptions { Lookups = new[] { lookup } });
 ```
 
-For an unbound form with labels, buttons or supported embedded images, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
+For an unbound form with labels, buttons or supported embedded images, use `form.CreateFormPreview()`. The [preview profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
 
 ### Preview several records
 
@@ -509,7 +509,7 @@ foreach (var section in listing.Evaluate(results))
     Console.WriteLine(section.Values["Product"]);
 ```
 
-When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. For example, a saved `SELECT Id, DisplayName FROM Contacts WHERE Id=[pId]` with a declared Long parameter accepts supplied results under `Id` and `DisplayName`. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
+When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. For example, a saved `SELECT Id, DisplayName FROM Contacts WHERE Id=[pId]` with a declared Long parameter accepts supplied results under `Id` and `DisplayName`. The same binding works for a form with one supplied result row. See [saved query bindings](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#saved-query-bindings).
 
 Table names, saved query names and field names may contain internal spaces. Use brackets around the full name in expressions, for example `=Sum([Units sold])`. If a column name contains non-ASCII characters, give it an ASCII output alias such as `new AccessSelect(count).As(count, "Units received")` for the column `Ilość`.
 
@@ -568,7 +568,7 @@ The plan snapshots the layout and does not open a database or execute saved quer
 
 To save margins on a new Jet 4 or ACE 12 report, add `.PageMargins(OfficeLength.Inches(0.25))` to its `AccessDesign`. For a report that supports structural editing, call the same method inside `report.EditLayout`. Supply the sheet when you paginate, for example with `report.ReadPageSettings(OfficePageSizes.A4)`.
 
-For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins from the file. It supports the 116 standard Windows paper codes from 1 through 118, excluding reserved values 48 and 49. Explicit dimensions take precedence over a paper code. See the [supported paper codes](SUPPORT.md#fixed-height-report-pages) for exact coverage. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(OfficePageSizes.A4)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
+For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins from the file. It supports the 116 standard Windows paper codes from 1 through 118, excluding reserved values 48 and 49. Explicit dimensions take precedence over a paper code. See the [supported paper codes](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#fixed-height-report-pages) for exact coverage. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(OfficePageSizes.A4)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
 
 Use the plan and records above. This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
 
@@ -587,7 +587,7 @@ foreach (var page in pages) {
 ```
 <!-- /powerforge:code -->
 
-`OfficeIMO.Workflows` adds `SaveAsPdf`, `SaveAsHtml` and `SaveAsImages` to the page sequence, along with `ToPdf`, `ToHtml` and `ToImages`. See [Export an Access report](../OfficeIMO.Workflows/README.md#export-an-access-report).
+`OfficeIMO.Workflows` adds `SaveAsPdf`, `SaveAsHtml` and `SaveAsImages` to the page sequence, along with `ToPdf`, `ToHtml` and `ToImages`. See [Export an Access report](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows/README.md#export-an-access-report).
 
 For direct PNG output from a drawing, supply the matching TrueType font bytes in `arialBytes`. The drawing uses points, so a scale of 96/72 produces a 96 dpi preview. Reuse the image options for each page.
 
@@ -605,7 +605,7 @@ foreach (var page in pages) {
 }
 ```
 
-Each `page.Sections` entry supplies `Left`, `Top` and visible `Height` and the evaluated `Content`. Add a control’s local coordinates to the placement’s left and top to get its position on paper. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](SUPPORT.md#fixed-height-report-pages).
+Each `page.Sections` entry supplies `Left`, `Top` and visible `Height` and the evaluated `Content`. Add a control’s local coordinates to the placement’s left and top to get its position on paper. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#fixed-height-report-pages).
 
 ### Print a report in columns
 
@@ -627,7 +627,7 @@ The parameterless `report.ReadPageSettings()` also reads the saved grid. The ove
 
 Use `report.PaperSize(AccessPaperSize.Letter)` to switch a supported desktop report to US Letter. This changes the paper code and any active standard printer form name together. It keeps the orientation, margins and column layout. The report must fit the new sheet. A custom printer form or explicit dimensions prevent the change.
 
-Use `PageOrientation` on an unbound Jet 4 or ACE 12 desktop label report or a supported table-bound report with an expanded text box template and both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
+Use `PageOrientation` on an unbound Jet 4 or ACE 12 desktop label report or a supported table-bound report with an expanded text box template and both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has [supported handlers](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence). The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
 
 ```csharp
 using var database = AccessDocument.Load("objects-ace12.accdb");
@@ -637,7 +637,7 @@ var page = report.CreateUnboundReportPage(report.ReadPageSettings());
 database.Save("landscape.accdb");
 ```
 
-On a supported Jet 4 or ACE 12 desktop report, `PageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. This includes [expanded table-bound layouts](SUPPORT.md#report-section-evaluation) with text boxes and grouped totals. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
+On a supported Jet 4 or ACE 12 desktop report, `PageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. This includes [expanded table-bound layouts](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#report-section-evaluation) with text boxes and grouped totals. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
 
 ```csharp
 using var database = AccessDocument.Load("designer-jet4.mdb");
@@ -668,7 +668,7 @@ var context = new AccessExpressionContext(
 var label = expression.Evaluate(context); // Paper (15)
 ```
 
-The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
+The [expression profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
 
 A report footer can summarize Date/Time components. For example, `=Min(Year([RecordedAt]))` gives the earliest recorded year and `=Avg(Hour([RecordedAt])*60+Minute([RecordedAt]))` averages the minutes past midnight. Each date function takes one bracketed Date/Time field. Both examples skip Null timestamps.
 
@@ -676,13 +676,13 @@ Use `=UCase(Left(Trim([Title]),3))` to show the first three characters of a Shor
 
 Use `=First(UCase(Trim([Title])))` for the first title in uppercase. Reports and continuous forms use their supplied culture for each row. When building a standalone scope, pass `AccessAggregateScope.ForExpressions(expressions, rows, culture)` to use the same casing rules. Omitting the culture uses invariant casing. Evaluating the resulting summary with a different display culture leaves the collected text unchanged.
 
-Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Use `=Format([InStock],"Yes/No")` for English or Polish availability labels. Named formats use the culture supplied to the evaluation context. The [expression support matrix](SUPPORT.md#scalar-control-expressions) lists the available masks.
+Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Use `=Format([InStock],"Yes/No")` for English or Polish availability labels. Named formats use the culture supplied to the evaluation context. The [expression support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#scalar-control-expressions) lists the available masks.
 
 Use `=DateValue([ReceivedOn])=Date()` to compare calendar days or `=TimeValue([ReceivedOn])<TimeSerial(9,0,0)` to identify arrivals before 9 AM. Supply typed `DateTime` values. When ordering historical report rows, use Access serial order. For example, on 29 December 1899, 08:00 sorts before 06:00. Extracting the time with `TimeValue` gives ordinary clock order.
 
 Use `=Format([Amount],"0.00;(0.00);""paid"";""unknown""")` to put negative balances in parentheses, show `paid` for amounts that round to zero and show `unknown` for Null. Double the quotes around literal labels inside the Access expression. Leave the negative section empty to keep the default minus sign.
 
-Use `=Format([ReceivedOn],"d mmmm yyyy")` for a day with a localized month name, or `=Format([ReceivedOn],"yyyy-mm-dd hh:nn:ss")` for a 24-hour timestamp. In `h:mm AM/PM` the `mm` after the hour means minutes. In `dd/mm/yyyy` it means the month. The supplied culture determines the separators for `/` and `:`. See the [supported masks](SUPPORT.md#scalar-control-expressions).
+Use `=Format([ReceivedOn],"d mmmm yyyy")` for a day with a localized month name, or `=Format([ReceivedOn],"yyyy-mm-dd hh:nn:ss")` for a 24-hour timestamp. In `h:mm AM/PM` the `mm` after the hour means minutes. In `dd/mm/yyyy` it means the month. The supplied culture determines the separators for `/` and `:`. See the [supported masks](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#scalar-control-expressions).
 
 To show a due date one month after receipt, supply an unspecified local `DateTime` for `ReceivedOn`. Adding a month to January 31 clips the result to the last day of February. `DateDiff` counts calendar boundaries, so two timestamps a minute apart can span a day. For weekly reports, `=DateDiff("ww",[Opened],[Closed],2)` counts Mondays crossed. Use `=DateDiff("w",[Opened],[Closed])` to count complete seven-day spans between dates. `=Weekday([Opened],2)` numbers Monday as day 1. To label calendar weeks, use `=DatePart("ww",[Opened],2,2)`. Weeks begin on Monday and the first week contains at least four days of the new year. A date at the end of December can therefore fall in week 1.
 
@@ -758,7 +758,7 @@ form.Controls["Brand"].ReplaceImage(alternate);
 app.Save("products.accdb");
 ```
 
-Use an opaque replacement of the same dimensions. The report keeps the original image. To move the form image, set `form.Controls["Brand"].Bounds`. Keep the original size and ensure the new position fits in the section. Embedded controls are independent of `Resources` and require no shared resource catalog. See [bitmap coverage and limits](SUPPORT.md#embedded-control-bitmaps).
+Use an opaque replacement of the same dimensions. The report keeps the original image. To move the form image, set `form.Controls["Brand"].Bounds`. Keep the original size and ensure the new position fits in the section. Embedded controls are independent of `Resources` and require no shared resource catalog. See [bitmap coverage and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#embedded-control-bitmaps).
 
 ## Read an embedded control image
 
@@ -775,7 +775,7 @@ if (photo.TryDecodeEmbeddedImage(out var image)) {
 }
 ```
 
-Unsupported or malformed pictures return `false` and retain their original property bytes. See [embedded bitmap coverage](SUPPORT.md#embedded-control-bitmaps).
+Unsupported or malformed pictures return `false` and retain their original property bytes. See [embedded bitmap coverage](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#embedded-control-bitmaps).
 
 ## Add or replace a shared PNG
 
@@ -805,7 +805,7 @@ logo.ReplacePng(File.ReadAllBytes("NewLogo.png"));
 database.Save("updated.accdb");
 ```
 
-The supported layout has one local, uncompressed PNG attachment. The bytes must fit both `MaxValueBytes` and `MaxMetadataBytes` with the 28-byte native wrapper. Replacing an image does not compact the file or erase old pages. For resource storage details see the [application support matrix](SUPPORT.md#application-and-vba-inspection).
+The supported layout has one local, uncompressed PNG attachment. The bytes must fit both `MaxValueBytes` and `MaxMetadataBytes` with the 28-byte native wrapper. Replacing an image does not compact the file or erase old pages. For resource storage details see the [application support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#application-and-vba-inspection).
 
 ## Define a table data macro
 
@@ -937,9 +937,9 @@ database.Save("contacts-with-binding.mdb");
 
 Call `ValidateDesignerEvents()` inside a `BeginUpdate()` scope to check staged bindings while you can still roll back. Each diagnostic identifies the affected designer or the document if the catalog is incomplete. You can repair a binding and check again in the same scope. Commit only when the list is empty, or dispose the scope without committing to discard the changes.
 
-To check bindings again after changing code or macros, set `AccessSaveOptions.RequireResolvedDesignerEvents` to `true`. Pass the options to `AssessSave` for diagnostics or directly to `Save`. The check runs before writing and covers recognized events on forms, reports and their controls. Load the complete database with application decoding enabled. See [designer event checks](SUPPORT.md#designer-event-checks) for the supported targets and limits.
+To check bindings again after changing code or macros, set `AccessSaveOptions.RequireResolvedDesignerEvents` to `true`. Pass the options to `AssessSave` for diagnostics or directly to `Save`. The check runs before writing and covers recognized events on forms, reports and their controls. Load the complete database with application decoding enabled. See [designer event checks](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#designer-event-checks) for the supported targets and limits.
 
-Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. For example, `Private Sub Form_Open(ByRef Cancel As Integer)` and `Private Sub Form_Open(Cancel As Integer)` both match `AccessEventKind.Open`. The class must use the [supported event procedure declarations and bodies](SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
+Attach the class first, then call `BindProcedure` to check the native class identity, receiver and private procedure signature before storing the binding. Omit the control name for a form or report event. For example, `Private Sub Form_Open(ByRef Cancel As Integer)` and `Private Sub Form_Open(Cancel As Integer)` both match `AccessEventKind.Open`. The class must use the [supported event procedure declarations and bodies](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#event-procedures-retained-by-layout-edits). OfficeIMO never compiles or runs the source.
 
 For other VBA source, `SetEventBinding` accepts the raw marker `"[Event Procedure]"` when the designer has code-behind. That operation leaves declaration matching to the caller. Pass `null` instead of the marker to clear an event without removing its procedure.
 

@@ -88,18 +88,20 @@ public sealed class DoubleBraceInline :
 
     public InlineSequence Inlines { get; }
 
-    public string RenderMarkdown() => "{{" + Inlines.RenderMarkdown() + "}}";
+    public string RenderMarkdown() => "{{" + ((IRenderableMarkdownInline)Inlines).RenderMarkdown() + "}}";
 
-    public string RenderHtml() => "<span data-inline=\"double-brace\">" + Inlines.RenderHtml() + "</span>";
+    public string RenderHtml() =>
+        "<span data-inline=\"double-brace\">" + ((IRenderableMarkdownInline)Inlines).RenderHtml() + "</span>";
 
     string IContextualHtmlMarkdownInline.RenderHtml(MarkdownHtmlExportOptions options) =>
         "<span data-inline=\"double-brace\" data-title=\""
-        + System.Net.WebUtility.HtmlEncode(options.Title)
+        + System.Net.WebUtility.HtmlEncode(options.DocumentOutput.Title)
         + "\">"
-        + Inlines.RenderHtml()
+        + ((IRenderableMarkdownInline)Inlines).RenderHtml()
         + "</span>";
 
-    public void AppendPlainText(StringBuilder sb) => InlinePlainText.AppendPlainText(sb, Inlines);
+    public void AppendPlainText(StringBuilder sb) =>
+        ((IPlainTextMarkdownInline)Inlines).AppendPlainText(sb);
 
     InlineSequence? IInlineContainerMarkdownInline.NestedInlines => Inlines;
 
@@ -169,6 +171,12 @@ For fenced blocks, prefer returning a custom block object from `MarkdownFencedBl
 ```csharp
 using OfficeIMO.Markdown;
 
+var options = new MarkdownLoadOptions();
+options.FencedBlockExtensions.Add(new MarkdownFencedBlockExtension(
+    "Vendor charts",
+    new[] { "vendor-chart" },
+    context => new VendorChartBlock(context.Language, context.Content)));
+
 public sealed class VendorChartBlock :
     MarkdownBlock,
     IMarkdownBlock,
@@ -210,12 +218,6 @@ public sealed class VendorChartBlock :
             customKind: "vendor-chart");
     }
 }
-
-var options = new MarkdownLoadOptions();
-options.FencedBlockExtensions.Add(new MarkdownFencedBlockExtension(
-    "Vendor charts",
-    new[] { "vendor-chart" },
-    context => new VendorChartBlock(context.Language, context.Content)));
 ```
 
 Use:

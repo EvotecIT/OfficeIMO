@@ -88,6 +88,7 @@ metadata. It does not claim cryptographic validation and does not require `Offic
 To create or validate the bounded OfficeIMO XML package-manifest signature profile, pass an optional provider explicitly:
 
 ```csharp
+using OfficeIMO.Epub;
 using OfficeIMO.Security;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
@@ -1401,7 +1402,7 @@ book.Save("book-shared.epub");
 ## Content provenance
 
 
-`EpubDocument.InspectProvenance("book.epub")` reports C2PA and AI-specific IPTC metadata in the EPUB package and supported embedded images. `EpubDocument.RemoveProvenance("book.epub", "clean.epub")` performs a targeted bounded rewrite while preserving the required uncompressed, first `mimetype` entry. Signed-package mutation is blocked unless removal of invalidated `META-INF/signatures.xml` is requested explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
+`OfficeProvenanceInspector.InspectFile("book.epub")` reports C2PA and AI-specific IPTC metadata in the EPUB package and supported embedded images. `EpubDocument.RemoveProvenance("book.epub", "clean.epub")` performs a targeted bounded rewrite while preserving the required uncompressed, first `mimetype` entry. Signed-package mutation is blocked unless removal of invalidated `META-INF/signatures.xml` is requested explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
 
 ## Boundaries
 

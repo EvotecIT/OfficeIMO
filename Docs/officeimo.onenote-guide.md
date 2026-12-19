@@ -119,6 +119,7 @@ Ink and math use reusable models from `OfficeIMO.Drawing`; this package only map
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.OneNote;
 
 var page = new OneNotePage { Title = "Ink and math" };
 var ink = new OneNoteInk {
@@ -130,10 +131,9 @@ var stroke = new OfficeInkStroke {
     Height = 0.04,
     Bias = OfficeInkBias.Handwriting,
     LanguageId = 1033,
-    RecognizedText = "approved"
+    RecognizedText = "approved",
+    RecognitionAlternatives = new[] { "approved", "approve" }
 };
-stroke.RecognitionAlternatives.Add("approved");
-stroke.RecognitionAlternatives.Add("approve");
 stroke.AddPoint(0.1, 0.2, 0.4)
       .AddPoint(0.8, 0.5, 1.0)
       .AddPoint(1.6, 0.25, 0.6);

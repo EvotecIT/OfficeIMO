@@ -27,6 +27,7 @@ Use the explicit visual profile when a page image is the intended result. Each i
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf.PowerPoint;
 var visual = PdfPowerPointExportOptions.CreateVisualPages();
 OfficeConversionReport visualReport = pdf.SaveAsPowerPoint(
     "handout-visual.pptx",
@@ -43,6 +44,7 @@ Use hybrid mode when the original page must remain visible while detected tables
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf.PowerPoint;
 var hybrid = PdfPowerPointExportOptions.CreateHybrid();
 hybrid.MaxRowsPerSlide = 18;
 hybrid.MaxColumnsPerSlide = 6;
@@ -59,6 +61,8 @@ Use editable-table mode when detected data is more important than page appearanc
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.PowerPoint;
 var options = PdfPowerPointExportOptions.CreateEditableTables();
 options.ReadOptions = new PdfLoadOptions {
     Profile = PdfReadProfile.Structured,

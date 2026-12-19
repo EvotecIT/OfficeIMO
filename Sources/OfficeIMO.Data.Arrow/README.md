@@ -67,6 +67,7 @@ caller-owned:
 
 ```csharp
 using Apache.Arrow.Ipc;
+using OfficeIMO.Data.Arrow;
 
 using IArrowArrayStream stream = reader.OpenArrowStream(
     new ArrowReaderOptions { BatchSize = 16_384 });

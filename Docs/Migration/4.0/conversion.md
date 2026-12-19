@@ -381,3 +381,7 @@ var imported = await BookManuscriptImporter.ImportBytesAsync(bytes, ".docx", new
 using var source = new MemoryStream(bytes, writable: false);
 var imported = await BookManuscriptImporter.LoadAsync(source, "manuscript.docx", new EpubManuscriptOptions { HtmlLoad = htmlOptions });
 ```
+
+## Missing inputs and existing outputs have their own errors
+
+`OfficeConverter` throws `FileNotFoundException` when the input does not exist; it threw a general `IOException`. When the output exists and `FileConflict` is `Fail`, the message says so and names the settings that replace or rename it.

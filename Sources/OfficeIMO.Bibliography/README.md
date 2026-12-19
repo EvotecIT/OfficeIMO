@@ -55,6 +55,7 @@ Every save returns a `BibliographyConversionReport`; `ToText` and `ToBytes` hand
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Bibliography;
 
 BibliographyConversionReport csl = read.Save("references.json",
     new BibliographySaveOptions {

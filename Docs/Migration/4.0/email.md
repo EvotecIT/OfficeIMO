@@ -220,6 +220,11 @@ The package that renders email messages to PDF and images is now `OfficeIMO.Emai
 
 Every Email options class has a parameterless constructor and settable properties, like options in the other packages. Set the limits you change with an object initializer: `new EmailLoadOptions { MaxInputBytes = limit, IncludeAttachmentContent = false }` instead of `new EmailLoadOptions(maxInputBytes: limit, includeAttachmentContent: false)`. Values are checked when the options are used, so an out-of-range limit throws from `Load`, `Open` or the operation rather than from the constructor. The static `Default` instances are removed; pass null or `new …Options()` for the defaults. This covers the load, mailbox, iCalendar and vCard, store reader, enumeration, item read, inspection, salvage, recovery, validation, split, compaction, merge, migration, reminder, conversation, archive analysis, address book, data, attachment extraction, contact review and semantic comparison options.
 
+| Before | After |
+| --- | --- |
+| `new EmailAttachmentExtractionOptions(recurseEmbeddedMessages: true)` | `new EmailAttachmentExtractionOptions { RecurseEmbeddedMessages = true }` |
+| `new EmailArchiveAnalysisOptions(maxLargeAttachments: 50)` | `new EmailArchiveAnalysisOptions { MaxLargeAttachments = 50 }` |
+
 ```csharp
 // Before
 var options = new EmailStoreReaderOptions(maxItemCount: 1000, retainAttachmentContent: false);
@@ -378,3 +383,19 @@ Store exports use the same `SaveAs{Target}` verb as other formats and return the
 | `session.ExportToMbox(path, options)` | `session.SaveAsMbox(path, options)` |
 | `session.ExportToPst(path, options)` | `session.SaveAsPst(path, options)` |
 | `session.ExportRecoverableItemsToDirectory(path, options)` | `session.SaveRecoverableItemsAsDirectory(path, options)` |
+
+## Folder filters take an `EmailStoreFolderId`
+
+`FolderId` on the enumeration, recovery, validation and selection options is `EmailStoreFolderId?`, the type the store reports on its folders, so a folder name or path can no longer be passed by mistake. Null selects the whole mailbox.
+
+```csharp
+// Before
+options.FolderId = folder.Id.Value;
+
+// After
+options.FolderId = folder.Id;
+```
+
+## `EmailStoreFolderInfo.MapiProperties` is read-only
+
+Folder information is a snapshot, so its property list can be read but not changed.

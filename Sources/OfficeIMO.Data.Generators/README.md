@@ -13,6 +13,8 @@ dotnet add package OfficeIMO.Data.Generators
 ```csharp
 using OfficeIMO.Data;
 
+IEnumerable<InvoiceRow> rows = reader.RowsAs<InvoiceRow>(InvoiceRowRowMapping.Configure);
+
 [GenerateRowMapper]
 public sealed class InvoiceRow {
     [DataColumn("Invoice Id", "Id")]
@@ -20,8 +22,6 @@ public sealed class InvoiceRow {
 
     public decimal Total { get; set; }
 }
-
-IEnumerable<InvoiceRow> rows = reader.RowsAs<InvoiceRow>(InvoiceRowRowMapping.Configure);
 ```
 
 The generated mapper is shared by Excel, CSV, and any other `DbDataReader`. No runtime

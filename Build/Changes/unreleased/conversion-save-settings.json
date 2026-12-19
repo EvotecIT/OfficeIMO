@@ -5,5 +5,5 @@
   "packages": [
     "*"
   ],
-  "description": "Conversions to Word, Excel, PowerPoint and OpenDocument files follow their own `LossPolicy` and `MaxOutputBytes` when the file is written, and their report lists what the file type can't hold. Markup to Excel also follows the settings of `MarkupExcelExportOptions` unless you pass `saveOptions`. Canceling a save stops the output to a stream that can't seek, such as a network response, in every format. Project XML to MPP writes the file and reports the loss with `LossPolicy = Report`. The Excel and Word row and document writers, and `ExtractMarkdownChunks`, call `OnReport` when they finish."
+  "description": "Conversions to Word, Excel, PowerPoint and OpenDocument files follow their own `LossPolicy` and `MaxOutputBytes` when the file is written, and their report lists what the file type can't hold. Canceling a save stops the output to a stream that can't seek, such as a network response, in every format. Project XML to MPP writes the file and reports the loss with `LossPolicy = Report`. The Excel and Word row and document writers, and `ExtractMarkdownChunks`, call `OnReport` when they finish."
 }

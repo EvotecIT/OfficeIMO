@@ -23,7 +23,7 @@ Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup,
 | `RtfTableCell.SetPadding(...)` | `RtfTableCell.Padding(...)` | `cell.Padding(left: OfficeLength.Points(5.4))` |
 | `RtfPageSetup.SetMargins(...)` | `RtfPageSetup.Margins(...)` | `document.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1))` |
 | `RtfPageSetup.SetLandscape()` | `RtfPageSetup.Landscape()` |  |
-| `RtfLosslessEditor.SetInfo(...)` | `RtfLosslessEditor.Info(...)` | `editor.Info(RtfDocumentInfoField.Title, "Report")` |
+| `RtfLosslessEditor.SetInfo(...)` | `RtfLosslessEditor.Property(...)` | `editor.Property(RtfDocumentPropertyField.Title, "Report")` |
 | `RtfLosslessEditor.SetDefaultLanguages(...)` | `RtfLosslessEditor.DefaultLanguages(...)` |  |
 
 ## RTF line numbering and page borders
@@ -55,21 +55,21 @@ Lengths in the RTF model are `OfficeLength` values with no unit in the name: ind
 | `RtfLineNumbering.DistanceFromTextTwips` | `RtfLineNumbering.DistanceFromText` |  |
 | `RtfListLevel.SpaceTwips` | `RtfListLevel.Space` |  |
 | `RtfListLevel.IndentTwips` | `RtfListLevel.Indent` |  |
-| `RtfListLevel.LeftIndentTwips` | `RtfListLevel.LeftIndent` |  |
+| `RtfListLevel.LeftIndentTwips` | `RtfListLevel.IndentStart` |  |
 | `RtfListLevel.FirstLineIndentTwips` | `RtfListLevel.FirstLineIndent` |  |
 | `RtfPageSetup.PaperWidthTwips` | `RtfPageSetup.PaperWidth` |  |
 | `RtfPageSetup.PaperHeightTwips` | `RtfPageSetup.PaperHeight` |  |
-| `RtfPageSetup.MarginLeftTwips` | `RtfPageSetup.MarginLeft` |  |
-| `RtfPageSetup.MarginRightTwips` | `RtfPageSetup.MarginRight` |  |
-| `RtfPageSetup.MarginTopTwips` | `RtfPageSetup.MarginTop` |  |
-| `RtfPageSetup.MarginBottomTwips` | `RtfPageSetup.MarginBottom` |  |
+| `RtfPageSetup.MarginLeftTwips` | `RtfPageSetup.Margins.Left` |  |
+| `RtfPageSetup.MarginRightTwips` | `RtfPageSetup.Margins.Right` |  |
+| `RtfPageSetup.MarginTopTwips` | `RtfPageSetup.Margins.Top` |  |
+| `RtfPageSetup.MarginBottomTwips` | `RtfPageSetup.Margins.Bottom` |  |
 | `RtfPageSetup.GutterWidthTwips` | `RtfPageSetup.GutterWidth` |  |
 | `RtfPageSetup.HeaderDistanceTwips` | `RtfPageSetup.HeaderDistance` |  |
 | `RtfPageSetup.FooterDistanceTwips` | `RtfPageSetup.FooterDistance` |  |
 | `RtfPageSetup.PageNumberPositionXTwips` | `RtfPageSetup.PageNumberPositionX` |  |
 | `RtfPageSetup.PageNumberPositionYTwips` | `RtfPageSetup.PageNumberPositionY` |  |
-| `RtfParagraph.LeftIndentTwips` | `RtfParagraph.LeftIndent` |  |
-| `RtfParagraph.RightIndentTwips` | `RtfParagraph.RightIndent` |  |
+| `RtfParagraph.LeftIndentTwips` | `RtfParagraph.IndentStart` |  |
+| `RtfParagraph.RightIndentTwips` | `RtfParagraph.IndentEnd` |  |
 | `RtfParagraph.FirstLineIndentTwips` | `RtfParagraph.FirstLineIndent` |  |
 | `RtfParagraph.SpaceBeforeTwips` | `RtfParagraph.SpacingBefore` |  |
 | `RtfParagraph.SpaceAfterTwips` | `RtfParagraph.SpacingAfter` |  |
@@ -86,8 +86,8 @@ Lengths in the RTF model are `OfficeLength` values with no unit in the name: ind
 | `RtfSection.ColumnSpaceTwips` | `RtfSection.ColumnSpace` |  |
 | `RtfSectionColumn.WidthTwips` | `RtfSectionColumn.Width` |  |
 | `RtfSectionColumn.SpaceAfterTwips` | `RtfSectionColumn.SpaceAfter` |  |
-| `RtfStyle.LeftIndentTwips` | `RtfStyle.LeftIndent` |  |
-| `RtfStyle.RightIndentTwips` | `RtfStyle.RightIndent` |  |
+| `RtfStyle.LeftIndentTwips` | `RtfStyle.IndentStart` |  |
+| `RtfStyle.RightIndentTwips` | `RtfStyle.IndentEnd` |  |
 | `RtfStyle.FirstLineIndentTwips` | `RtfStyle.FirstLineIndent` |  |
 | `RtfStyle.SpaceBeforeTwips` | `RtfStyle.SpacingBefore` |  |
 | `RtfStyle.SpaceAfterTwips` | `RtfStyle.SpacingAfter` |  |
@@ -142,7 +142,7 @@ row.AddCell(2880);
 document.PageSetup.Margins(1440, 1440, 1440, 1440);
 
 // After
-paragraph.LeftIndent = OfficeLength.Inches(0.5);
+paragraph.IndentStart = OfficeLength.Inches(0.5);
 paragraph.LineSpacing = RtfLineSpacing.AtLeast(OfficeLength.Points(24));
 paragraph.AddText("Total").FontSize(OfficeLength.Points(12)).Kerning(OfficeLength.Points(12));
 row.AddCell(OfficeLength.Inches(2));
@@ -320,7 +320,7 @@ document.SaveAsImages("pages", new PdfImageExportOptions { Scale = 2 }, new RtfP
 // After
 document.SaveAsImages("pages", new RtfImageExportOptions {
     Scale = 2,
-    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Metadata = { Title = "Report" } } }
+    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Properties = { Title = "Report" } } }
 });
 ```
 
@@ -361,12 +361,13 @@ The values are unchanged.
 
 ## RTF pictures use `OfficeImageFormat` and one `AddImage` shape
 
-`AddImage(path | Stream | byte[], OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null)` detects the format from the bytes (a BMP file is stored as a DIB); `RtfImageOptions.Format` names it when the bytes are already in an RTF picture format, and `AltText` sets the description. `RtfImage.Format` is an `OfficeImageFormat` (`Png`, `Jpeg`, `Dib`, `Wmf`, `Emf` or `Unknown`).
+`AddImage(path | Stream | byte[], OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null)` detects the format from the bytes (a BMP file is stored as a DIB); `RtfImageOptions.Format` names it when the bytes are already in an RTF picture format, and `AltText` sets the description. `RtfDocument.AddImage` also takes an `index`, which replaces `InsertImage`. `RtfImage.Format` is an `OfficeImageFormat` (`Png`, `Jpeg`, `Dib`, `Wmf`, `Emf` or `Unknown`).
 
 | Before | After |
 | --- | --- |
 | `document.AddImage(RtfImageFormat.Png, bytes)` | `document.AddImage(bytes)` |
 | `document.AddImage(RtfImageFormat.Wmf, metafile)` | `document.AddImage(metafile, options: new RtfImageOptions { Format = OfficeImageFormat.Wmf })` |
+| `document.InsertImage(index, RtfImageFormat.Png, bytes)` | `document.AddImage(bytes, index: index)` |
 
 ## RTF loads from `ReadOnlyMemory<byte>` and `MaxInputBytes` is on the load options
 

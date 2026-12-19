@@ -157,6 +157,7 @@ The 64-bit difference hash resizes to 9 by 8 with bicubic filtering in encoded s
 HEIC decoding is an opt-in .NET feature. Reference `OfficeIMO.Drawing.ImageIO` on macOS/iOS and register it explicitly in the application:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.ImageIO;
 

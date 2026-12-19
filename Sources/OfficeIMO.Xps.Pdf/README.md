@@ -25,6 +25,7 @@ and `LossPolicy`:
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Pdf;
+using OfficeIMO.Xps;
 
 using var output = File.Create("report.pdf");
 OfficeConversionReport saved = document.SaveAsPdf(output, new XpsPdfExportOptions {

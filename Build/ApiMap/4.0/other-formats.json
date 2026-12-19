@@ -24,7 +24,8 @@
     "OfficeIMO.Fb2",
     "OfficeIMO.Chm",
     "OfficeIMO.Project",
-    "OfficeIMO.Data.Parquet"
+    "OfficeIMO.Data.Parquet",
+    "OfficeIMO.Data.Arrow"
   ],
   "entries": [
     {
@@ -269,7 +270,13 @@
         "IWorkPagesDocument.SetHeader",
         "IWorkPagesDocument.SetFooter"
       ],
-      "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address."
+      "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`. The text overloads name their parameters `fontFamily`, `fontSize`, `color` and `distance` instead of `fontName`, `fontSizePoints`, `color` and `distancePoints`; sizes and distances are `OfficeLength` and the colour is an `OfficeColor`. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address.",
+      "renames": [
+        {
+          "old": "pages.SetHeader(\"Draft\", fontSizePoints: 9, distancePoints: 24)",
+          "new": "pages.Header(\"Draft\", fontSize: OfficeLength.Points(9), distance: OfficeLength.Points(24))"
+        }
+      ]
     },
     {
       "id": "iwork-lengths",
@@ -425,11 +432,11 @@
         },
         {
           "old": "IWorkParagraphStyle.LeftIndentPoints",
-          "new": "IWorkParagraphStyle.LeftIndent"
+          "new": "IWorkParagraphStyle.IndentStart"
         },
         {
           "old": "IWorkParagraphStyle.RightIndentPoints",
-          "new": "IWorkParagraphStyle.RightIndent"
+          "new": "IWorkParagraphStyle.IndentEnd"
         },
         {
           "old": "IWorkParagraphStyle.SpaceAfterPoints",
@@ -1665,7 +1672,7 @@
       "example": {
         "language": "csharp",
         "before": "section.SaveAsVisualPdf(\"Planning.pdf\", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = \"Planning\" } } });",
-        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
+        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Properties = { Title = \"Planning\" } } }\n});"
       }
     },
     {
@@ -1881,6 +1888,10 @@
         {
           "old": "EpubWriteReport",
           "new": "EpubSaveReport"
+        },
+        {
+          "old": "EpubWriteReport.PreservedEntries",
+          "new": "EpubSaveReport.PreservedEntries"
         }
       ]
     },
@@ -2527,7 +2538,8 @@
         "OfficeWorkflowRouteOptions.OneNoteNotebookLoad"
       ],
       "new": [
-        "OneNoteLoadOptions"
+        "OneNoteLoadOptions",
+        "ReaderOneNoteOptions.LoadOptions"
       ],
       "replacement": "One options type covers sections and notebooks. `LoadSectionContent`, `ContinueOnSectionError`, `RecurseSectionGroups`, `IncludeRecycleBin`, `MaxSectionGroupDepth`, `MaxNotebookEntries`, `MaxPackageEntries`, `MaxPackageExpandedBytes` and `MaxPackageEntryBytes` are now set on `OneNoteLoadOptions`, which also gains `SourceName` for notebooks read from a stream. `OneNoteLoadOptions.MaxInputBytes` is a `long` with a bounded default; set a larger value instead of null.",
       "renames": [
@@ -2538,6 +2550,10 @@
         {
           "old": "OneNoteLoadOptions.MaxInputBytes (long?)",
           "new": "OneNoteLoadOptions.MaxInputBytes (long)"
+        },
+        {
+          "old": "ReaderOneNoteOptions.NotebookOptions",
+          "new": "ReaderOneNoteOptions.LoadOptions"
         }
       ]
     },
@@ -3391,10 +3407,9 @@
       ],
       "new": [
         "OneNoteSection.AddPage",
-        "OneNoteSection.InsertPage",
         "OneNoteSection.RemovePage"
       ],
-      "replacement": "The collections are `IReadOnlyList<T>`, like the notebook and section-group collections. Add, insert and remove pages with `AddPage`, `InsertPage` and `RemovePage`; the add and insert methods return the page. Revisions, preserved objects and diagnostics are filled by loading.",
+      "replacement": "The collections are `IReadOnlyList<T>`, like the notebook and section-group collections. Add pages with `AddPage(page, index)`, which appends when the index is omitted and returns the page, and remove them with `RemovePage`. Revisions, preserved objects and diagnostics are filled by loading.",
       "renames": [
         {
           "old": "section.Pages.Add(page)",
@@ -3402,7 +3417,7 @@
         },
         {
           "old": "section.Pages.Insert(index, page)",
-          "new": "section.InsertPage(index, page)"
+          "new": "section.AddPage(page, index)"
         },
         {
           "old": "section.Pages.Remove(page)",
@@ -3446,6 +3461,24 @@
         {
           "old": "ParquetDocument.CreateColumns(destination, schema, options)",
           "new": "ParquetFile.CreateColumns(stream, schema, options)"
+        }
+      ]
+    },
+    {
+      "id": "arrow-reader-options",
+      "title": "`ArrowReadOptions` is `ArrowReaderOptions`",
+      "action": "rename",
+      "old": [
+        "ArrowReadOptions"
+      ],
+      "new": [
+        "ArrowReaderOptions"
+      ],
+      "replacement": "The options of `ReadArrowBatches`, `ReadArrowBatchesAsync`, `OpenArrowStream` and `ExportArrowCStream` are named `ArrowReaderOptions`, like `ParquetReaderOptions`. The settings are unchanged.",
+      "renames": [
+        {
+          "old": "new ArrowReadOptions { BatchSize = 65_536 }",
+          "new": "new ArrowReaderOptions { BatchSize = 65_536 }"
         }
       ]
     },

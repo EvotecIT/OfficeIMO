@@ -22,6 +22,7 @@ combinations from the same contract that `Validate()` checks. Use this catalog
 for format selection; projection rejects data loss by default.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Invoicing;
 
 var invoice = new Invoice {
@@ -38,14 +39,14 @@ var invoice = new Invoice {
         Address = new InvoiceAddress { CountryCode = "DE" }
     }
 };
-invoice.Seller.TaxRegistrations.Add(
+invoice.Seller.AddTaxRegistration(
     new InvoiceTaxRegistration("DE123456789", InvoiceTaxRegistration.VatScheme));
-invoice.Payments.Add(new InvoicePayment {
+invoice.AddPayment(new InvoicePayment {
     MeansCode = "58",
     Reference = invoice.Number,
     Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" }
 });
-invoice.Lines.Add(new InvoiceLine {
+invoice.AddLine(new InvoiceLine {
     Id = "1", Name = "Consulting", Quantity = 1m, UnitPrice = 100m,
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
 });
@@ -146,11 +147,11 @@ var polish = new Invoice {
     }
 };
 // Fictional example identities; supply the issuer's actual identifiers.
-polish.Seller.TaxRegistrations.Add(
+polish.Seller.AddTaxRegistration(
     new InvoiceTaxRegistration("9999999999", "NIP", InvoiceTaxRegistrationKind.Fiscal));
-polish.Buyer.TaxRegistrations.Add(
+polish.Buyer.AddTaxRegistration(
     new InvoiceTaxRegistration("1111111111", "NIP", InvoiceTaxRegistrationKind.Fiscal));
-polish.Lines.Add(new InvoiceLine {
+polish.AddLine(new InvoiceLine {
     Id = "1", Name = "Consulting", Quantity = 1, UnitPrice = 100, UnitCode = "HUR",
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 23 }
 });
@@ -484,6 +485,7 @@ identify all four JAR hashes. The configured Java executable remains supplied
 and managed by the caller.
 
 ```csharp
+using OfficeIMO.Invoicing;
 using OfficeIMO.Invoicing.Validation;
 
 var bundle = InvoiceRuleBundle.Load(

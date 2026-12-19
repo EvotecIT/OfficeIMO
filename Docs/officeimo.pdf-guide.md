@@ -367,7 +367,8 @@ using var images = new[] { "scan-1.png", "scan-2.png" }.ToPdf(
     new ImagePdfExportOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 
 using var imageStream = System.IO.File.OpenRead("stamp.png");
-var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
+using PdfDocument stamped = PdfDocument.Load("input.pdf");
+stamped.Stamp.Image(
     imageStream,
     new PdfImageStampOptions { MaxEncodedImageBytes = 256L * 1024 * 1024 });
 ```
@@ -646,7 +647,7 @@ The static multilingual profile declines device-dependent or variable anchors, f
 
 See the [PDF font support contract](../Docs/officeimo.pdf.current-state.md#resources-fonts-and-trust) for supported substitutions and limits, and the [shared managed shaping contract](officeimo.core-guide.md#managed-multilingual-shaping) for source-cluster and provider behavior.
 
-`PdfParagraph.FeatureSettings(...)` applies the same per-run policy to subsequent plain, styled, linked and fallback text. Use `ResetFeatureSettings()` to restore the default policy. Runs supplied through `Runs(...)` retain their own feature settings.
+`PdfParagraph.RunDefaults.FeatureSettings` applies the same per-run policy to subsequent plain, styled, linked and fallback text. Assign `OfficeTextFeatureSettings.Default` to restore the default policy. Runs supplied through `AddRuns(...)` retain their own feature settings.
 
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
@@ -670,7 +671,7 @@ Applications can supply a font family independently of the host's installed font
 ```csharp
 using OfficeIMO.Pdf;
 
-var fonts = new PdfOptions().RegisterNamedFontFamily(
+var fonts = new PdfCreateOptions().RegisterNamedFontFamily(
     PdfEmbeddedFontFamily.FromFiles("Carlito",
         "Fonts/Carlito-Regular.ttf",
         "Fonts/Carlito-Bold.ttf",
@@ -1084,6 +1085,7 @@ Image-only and mixed pages use the optional `OfficeIMO.Pdf.Ocr` integration with
 
 ```csharp
 using OfficeIMO.Ocr;
+using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
 
 static async Task<PdfDocumentReadResult> ReadWithOcrAsync(
@@ -1202,7 +1204,7 @@ foreach (OfficeHiddenDataFinding finding in preview.Findings) {
 OfficeHiddenDataResult result = incoming.RemoveHiddenData(new OfficeHiddenDataOptions {
     Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments | OfficeHiddenDataKinds.Bookmarks
 });
-File.WriteAllBytes("shared.pdf", result.ToArray());
+File.WriteAllBytes("shared.pdf", result.ToBytes());
 ```
 
 | Kind | PDF content |
@@ -1598,6 +1600,7 @@ Use a scoped canvas blend mode when foreground artwork must composite with the e
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
 
 var highlight = OfficeShape.Rectangle(180, 18);
 highlight.FillColor = OfficeColor.FromRgb(255, 230, 70);
@@ -1966,6 +1969,7 @@ PdfPageRenderResult page = protectedDocument.Render.Pages(display)[0];
 PDF signature discovery, byte-range inspection, mutation blocking, and caller-defined external signing do not require `OfficeIMO.Security`. For the built-in CMS adapter, install the optional package and pass its provider explicitly:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Security;
@@ -2204,6 +2208,7 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
+using OfficeIMO.Pdf;
 
 using var markdown = MarkdownDocument.Parse("# Page images");
 OfficeIMO.OfficeConversionReport report = null!;

@@ -137,7 +137,7 @@ Check that the schema validator returns no errors in your test or build. To chec
 
 ### Excel package access
 
-`ExcelDocument.OpenXmlDocument` is removed. Edit worksheets through `ExcelDocument.Sheets` and read workbook metadata with `ExcelDocument.Inspect()`. `ExcelDocument.Parts` gives raw access to the package: `List()` and `GetRelatedParts(...)` list parts and relationships, `ReadXml` and `ReadBytes` read a part, `Replace` replaces one the workbook model doesn't own, `Add` adds a part related from the workbook, a worksheet or the package, and `Remove` deletes one. `Parts.Add` replaces `AddWorkbookMetadataPart` and `AddWorksheetMetadataPart`; pass `Parts.WorkbookUri` or `Parts.GetWorksheetUri(sheet)` as the source.
+`ExcelDocument.OpenXmlDocument` is removed. Edit worksheets through `ExcelDocument.Sheets` and read workbook metadata with `ExcelDocument.Inspect()`. `ExcelDocument.Parts` gives raw access to the package: `List()` and `GetRelatedParts(...)` list parts and relationships, `ReadXml` and `ToBytes` read a part, `Replace` replaces one the workbook model doesn't own, `Add` adds a part related from the workbook, a worksheet or the package, and `Remove` deletes one. `Parts.Add` replaces `AddWorkbookMetadataPart` and `AddWorksheetMetadataPart`; pass `Parts.WorkbookUri` or `Parts.GetWorksheetUri(sheet)` as the source.
 
 ```csharp
 // Before

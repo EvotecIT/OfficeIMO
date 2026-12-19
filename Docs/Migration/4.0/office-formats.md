@@ -293,6 +293,7 @@ Payloads use one vocabulary: `ToBytes()` returns a copy, `OpenRead()` a read-onl
 | `embeddedObject.UpdateData(stream)` | `embeddedObject.ReplaceData(bytes)` |  |
 | `font.GetFontData()` | `font.ToBytes()` |  |
 | `part.ReadBytes()` | `part.ToBytes()` | Word and PowerPoint package parts. |
+| `workbook.Parts.ReadBytes(uri)` | `workbook.Parts.ToBytes(uri)` |  |
 | `shape.GetImageBytes()` | `shape.ToBytes()` | OpenDocument drawing shapes. |
 | `templateImage.Content` | `templateImage.Bytes` | The constructor parameter is `bytes`. |
 | `resource.Content` | `resource.Bytes` | MHTML. |

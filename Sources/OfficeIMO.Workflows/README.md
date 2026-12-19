@@ -14,6 +14,7 @@ dotnet add package OfficeIMO.Workflows
 ## Quick start
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Workflows;
 
 var runner = new OfficeWorkflowRunner();
@@ -35,7 +36,7 @@ Conversions run in process through the OfficeIMO format packages; no office suit
 - **Convert** single files and batches, with saved, versioned job definitions that Studio, the CLI and PSWriteOffice run the same way, run reports and optional checkpoints to resume.
 - **Print** Word, Excel, PowerPoint, HTML, Markdown and every other format OfficeIMO converts to PDF, through [OfficeIMO.Printing](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Printing/README.md).
 - **PDF jobs**: protected or unencrypted copies, PDF/A conversion, page extraction and splitting, certificate-signed copies, form value review and redaction with review.
-- **Book publishing**: import DOCX, Markdown, HTML, TXT, RTF and ODT into reflowable EPUB, or capture static web articles with `WebArticleEpubCapture`. Export EPUB to static HTML or editable DOCX with fidelity diagnostics. Book projects also support EPUB and PDF editions, delivery bundles, offline KDP delivery and ONIX bibliographic export. See the [web article capture guide](../../Docs/officeimo.workflows-guide.md#web-articles-to-epub).
+- **Book publishing**: import DOCX, Markdown, HTML, TXT, RTF and ODT into reflowable EPUB, or capture static web articles with `WebArticleEpubCapture`. Export EPUB to static HTML or editable DOCX with fidelity diagnostics. Book projects also support EPUB and PDF editions, delivery bundles, offline KDP delivery and ONIX bibliographic export. See the [web article capture guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#web-articles-to-epub).
 - **Evidence and dossiers** from email conversations, and invoice inspection, conversion and rendering.
 - **Project reports** and table exchange for Microsoft Project files.
 - **Scans and images**: review OCR before publication, save prepared scan copies, inspect concealed text in raster images and optimize embedded Word images.
@@ -68,7 +69,7 @@ The JSON file holds one array of rows per dataset, with the report's own field n
 }
 ```
 
-Write numbers with a decimal point and dates as `2026-01-31` or `2026-01-31T18:30:00`. A date keeps the time as written, whatever its offset. Set `Data` to pass rows from code, and `Parameters` for report parameters. For a Crystal report, `Crystal.UseSavedData` uses the rows stored in the file and `Crystal.FormatKey` decrypts it; [the Crystal README](../OfficeIMO.Reporting.Crystal/README.md#the-format-key) explains the key. No query ever runs.
+Write numbers with a decimal point and dates as `2026-01-31` or `2026-01-31T18:30:00`. A date keeps the time as written, whatever its offset. Set `Data` to pass rows from code, and `Parameters` for report parameters. For a Crystal report, `Crystal.UseSavedData` uses the rows stored in the file and `Crystal.FormatKey` decrypts it; [the Crystal README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting.Crystal/README.md#the-format-key) explains the key. No query ever runs.
 
 To preview a report or save it several times, load it with `CrystalReport.Load` or `RdlReport.Load` and attach the same rows with `report.WithData(options.ReadData(report))`.
 
@@ -79,11 +80,11 @@ var inspection = OfficeReportInspection.Inspect("RegionalSales.rdlc");
 Console.WriteLine(inspection.OutputCodes["Pdf"]); // REPORT_DEFINITION_SUPPORTED
 ```
 
-[OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md) has the typed API and says what renders today.
+[OfficeIMO.Reporting](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) has the typed API and says what renders today.
 
 ## Access databases
 
-Use the `mdb-accdb` and `accdb-mdb` conversion routes for [qualified Jet 4 and ACE 12 tables](../OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment).
+Use the `mdb-accdb` and `accdb-mdb` conversion routes for [qualified Jet 4 and ACE 12 tables](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment).
 Both routes require lossless conversion and a new file. The runner reopens the staged database and scans its rows before publishing.
 Use the native `AccessDocument.AssessSave` method to review rejected features or permitted omissions.
 
@@ -100,7 +101,7 @@ Use `SaveAsExcel` for an XLSX workbook. CSV escapes formula-like text and repres
 
 ### Export an Access report
 
-Prepare a report, supply its rows and save the [paginated pages](../OfficeIMO.Access/README.md#draw-report-pages) as PDF, HTML or images. Paper size, margins, clipping, page numbers and control positions stay the same in each format.
+Prepare a report, supply its rows and save the [paginated pages](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/README.md#draw-report-pages) as PDF, HTML or images. Paper size, margins, clipping, page numbers and control positions stay the same in each format.
 
 ```csharp
 using OfficeIMO;

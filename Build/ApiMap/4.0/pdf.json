@@ -707,10 +707,10 @@
         "PdfCreateOptions.FontFamily",
         "PdfCreateOptions.ResourcePolicy",
         "PdfCreateOptions.TextFallbacks",
-        "PdfCreateOptions.Metadata",
-        "PdfDocumentMetadata"
+        "PdfCreateOptions.Properties",
+        "PdfDocumentProperties"
       ],
-      "replacement": "Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Calling `TextFallbacks(...)` respects the system font policy. Switching groups or selecting `None` removes the previous automatic fallbacks and keeps your registered fonts. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character."
+      "replacement": "Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Properties` (`PdfDocumentProperties` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Calling `TextFallbacks(...)` respects the system font policy. Switching groups or selecting `None` removes the previous automatic fallbacks and keeps your registered fonts. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character."
     },
     {
       "id": "pdf-limit-renames",
@@ -734,18 +734,72 @@
       "action": "change",
       "old": [
         "PdfWordExportOptions.Dpi",
-        "PdfPowerPointExportOptions.Dpi"
+        "PdfPowerPointExportOptions.Dpi",
+        "PdfExcelExportOptions.UseFirstRowAsHeader",
+        "PdfPowerPointExportOptions.MergePageContinuations"
       ],
       "new": [
         "PdfWordExportOptions.PageImages",
-        "PdfPowerPointExportOptions.PageImages"
+        "PdfPowerPointExportOptions.PageImages",
+        "PdfExcelExportOptions.HeaderRow",
+        "PdfExcelExportOptions.TypedColumns",
+        "PdfExcelExportOptions.TableContinuation",
+        "PdfPowerPointExportOptions.TableContinuation",
+        "PdfWordExportOptions.ReadingOrder",
+        "PdfWordExportOptions.ImageImport",
+        "PdfWordExportOptions.ImagePlacement"
       ],
       "replacement": "- `Dpi` → `PageImages`, a `PdfImageExportOptions` whose `Scale` is DPI / 96 (default 1.5, 144 DPI).\n- `TableContinuation` is a `PdfLogicalTableContinuationOptions`; image import and placement, reading order, typed columns and header rows are enums.\n- Row and column limits are `int?`; `MaxPages` limits both the editable and the visual lanes.\n- `ReadOptions` stays nullable: null uses the opened document's own settings, including its password.",
       "example": {
         "language": "csharp",
         "before": "pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Dpi = 200 });",
         "after": "pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, PageImages = { Scale = 200 / 96D } });"
-      }
+      },
+      "renames": [
+        {
+          "old": "PdfExcelExportOptions.UseFirstRowAsHeader = true",
+          "new": "PdfExcelExportOptions.HeaderRow = PdfExcelHeaderRow.FirstRow"
+        },
+        {
+          "old": "PdfExcelExportOptions.ConvertNumericColumns / ConvertBooleanColumns / ConvertDateTimeColumns / ConvertPercentageColumns",
+          "new": "PdfExcelExportOptions.TypedColumns",
+          "note": "Combine `PdfExcelTypedColumns` flags."
+        },
+        {
+          "old": "MergePageContinuations",
+          "new": "TableContinuation.MergePageContinuations",
+          "note": "On the Excel and PowerPoint options, like the next three."
+        },
+        {
+          "old": "SuppressRepeatedBodyHeaderRows",
+          "new": "TableContinuation.SuppressRepeatedBodyHeaderRows"
+        },
+        {
+          "old": "MaximumContinuationSegments",
+          "new": "TableContinuation.MaxSegmentsPerTable"
+        },
+        {
+          "old": "ContinuationGeometryTolerancePoints",
+          "new": "TableContinuation.GeometryTolerance"
+        },
+        {
+          "old": "PdfWordExportOptions.UseSharedPageReadingOrder = false",
+          "new": "PdfWordExportOptions.ReadingOrder = PdfWordReadingOrder.TopToBottom"
+        },
+        {
+          "old": "PdfWordExportOptions.ImportImages / IncludeImagePlaceholders",
+          "new": "PdfWordExportOptions.ImageImport"
+        },
+        {
+          "old": "PdfWordExportOptions.PreserveImagePlacementSize / PreserveImagePlacementPosition",
+          "new": "PdfWordExportOptions.ImagePlacement"
+        },
+        {
+          "old": "PdfWordExportOptions.EditablePageMarginPoints",
+          "new": "PdfWordExportOptions.EditablePageMargin",
+          "note": "An `OfficeLength`."
+        }
+      ]
     },
     {
       "id": "pdf-to-office-read-options",
@@ -816,11 +870,11 @@
         "PdfDocumentRedactions.ApplyForSharing(PdfRedactionPlan, OfficeHiddenDataOptions, ...)",
         "PdfRedactionSharingResult.HiddenData"
       ],
-      "replacement": "PDF sanitization is part of hidden-data removal. `Sanitize()` with its default policy is `RemoveHiddenData` with `Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments`; the other content kinds map to `DocumentProperties`, `Comments`, `HiddenContent` and `Bookmarks`. `EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine` is `QuarantineAttachments = true`, and the removed files come back in `OfficeHiddenDataResult.Quarantined` with their name, media type and bytes (`ToArray()`) instead of `QuarantinedAttachments`, attached Content Credentials (`.c2pa`) included. The result returns the cleaned bytes with `ToArray()` and lists every finding in `Report`. The per-action and per-scheme allow-lists are gone: active-content removal always takes out JavaScript, launch, form-submission, remote go-to, import and media actions and links with schemes other than http, https, mailto and tel, and keeps those ordinary links. `ApplyForSharing` takes `OfficeHiddenDataOptions` and reports the removal in `HiddenData`.",
+      "replacement": "PDF sanitization is part of hidden-data removal. `Sanitize()` with its default policy is `RemoveHiddenData` with `Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments`; the other content kinds map to `DocumentProperties`, `Comments`, `HiddenContent` and `Bookmarks`. `EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine` is `QuarantineAttachments = true`, and the removed files come back in `OfficeHiddenDataResult.Quarantined` with their name, media type and bytes (`ToBytes()`) instead of `QuarantinedAttachments`, attached Content Credentials (`.c2pa`) included. The result returns the cleaned bytes with `ToBytes()` and lists every finding in `Report`. The per-action and per-scheme allow-lists are gone: active-content removal always takes out JavaScript, launch, form-submission, remote go-to, import and media actions and links with schemes other than http, https, mailto and tel, and keeps those ordinary links. `ApplyForSharing` takes `OfficeHiddenDataOptions` and reports the removal in `HiddenData`.",
       "example": {
         "language": "csharp",
         "before": "PdfSanitizationResult result = pdf.Sanitize(new PdfSanitizationOptions { EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine });\nbyte[] clean = result.ToBytes();\nforeach (PdfExtractedAttachment file in result.QuarantinedAttachments) Store(file.FileName, file.Bytes);",
-        "after": "OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {\n    Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,\n    QuarantineAttachments = true\n});\nbyte[] clean = result.ToArray();\nforeach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToArray());"
+        "after": "OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {\n    Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments,\n    QuarantineAttachments = true\n});\nbyte[] clean = result.ToBytes();\nforeach (OfficeQuarantinedAttachment file in result.Quarantined) Store(file.Name, file.ToBytes());"
       }
     },
     {
@@ -1255,7 +1309,7 @@
         "PdfDocument.UpdateProperties(PdfDocumentProperties, PdfMetadataUpdateOptions)",
         "PdfMetadataUpdateOptions"
       ],
-      "replacement": "One `UpdateProperties(changes, options = null, cancellationToken = default)` sets the title, author, subject and keywords of a created or loaded document in place. Properties left `null` keep their value and an empty string clears one. `PdfMetadataUpdateOptions.AppendRevision` writes the change as an incremental revision after the existing bytes (the old `AppendMetadataRevision`) and `SynchronizeXmp` updates the XMP packet too (the old `SynchronizeMetadata`). For a new document, `PdfCreateOptions.Metadata` sets the same values before any content.",
+      "replacement": "One `UpdateProperties(changes, options = null, cancellationToken = default)` sets the title, author, subject and keywords of a created or loaded document in place. Properties left `null` keep their value and an empty string clears one. `PdfMetadataUpdateOptions.AppendRevision` writes the change as an incremental revision after the existing bytes (the old `AppendMetadataRevision`) and `SynchronizeXmp` updates the XMP packet too (the old `SynchronizeMetadata`). For a new document, `PdfCreateOptions.Properties` sets the same values before any content.",
       "renames": [
         {
           "old": "PdfDocument.Create().Meta(title: \"Report\", author: \"Ops\")",
@@ -2848,12 +2902,11 @@
       ],
       "new": [
         "XpsDocument.AddPage(OfficePageSize?, string)",
-        "XpsFixedDocument.AddPage(OfficePageSize?, string)",
-        "XpsFixedDocument.InsertPage(int, OfficePageSize?, string)",
+        "XpsFixedDocument.AddPage(OfficePageSize?, string, int?)",
         "XpsPage.Width",
         "XpsPage.Height"
       ],
-      "replacement": "New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1/96-inch numbers, and `XpsPage.Width` and `Height` return `OfficeLength`.",
+      "replacement": "New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1/96-inch numbers. `AddPage` on a fixed document also takes the `index` that `InsertPage` had, and `XpsPage.Width` and `Height` return `OfficeLength`.",
       "renames": [
         {
           "old": "document.AddPage(816, 1056)",
@@ -2866,6 +2919,10 @@
         {
           "old": "page.Width",
           "new": "page.Width.ToPixels()"
+        },
+        {
+          "old": "fixedDocument.InsertPage(index, width, height)",
+          "new": "fixedDocument.AddPage(size, index: index)"
         }
       ]
     },

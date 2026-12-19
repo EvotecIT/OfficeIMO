@@ -9,6 +9,7 @@ dotnet add package OfficeIMO.Jupyter.Markdown
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Markdown;
 

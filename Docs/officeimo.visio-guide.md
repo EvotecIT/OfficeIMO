@@ -146,6 +146,7 @@ Connectors can have zero, one, or two attached shapes. `StartShape` and `EndShap
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.Visio;
 
 var route = page.AddConnector(OfficeLength.Inches(1), OfficeLength.Inches(2),
     OfficeLength.Inches(6), OfficeLength.Inches(4), new VisioConnectorOptions { Id = "route" });
@@ -698,7 +699,7 @@ drawing.Save("Network-shared.vsdx");
 ## Content provenance
 
 
-`VisioDocument.InspectProvenance("input.vsdx")` reports C2PA and AI-specific IPTC metadata in the drawing and its supported embedded images. `VisioDocument.RemoveProvenance("input.vsdx", "clean.vsdx")` removes the selected carriers. Signed-package mutation is blocked unless `OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures` is selected explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
+`OfficeProvenanceInspector.InspectFile("input.vsdx")` reports C2PA and AI-specific IPTC metadata in the drawing and its supported embedded images. `VisioDocument.RemoveProvenance("input.vsdx", "clean.vsdx")` removes the selected carriers. Signed-package mutation is blocked unless `OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures` is selected explicitly. Optional cryptographic C2PA verification remains in `OfficeIMO.Security`.
 
 ## Related packages and limits
 

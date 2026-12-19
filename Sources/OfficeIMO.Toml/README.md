@@ -107,6 +107,7 @@ RFC 6901 pointers address tables by key and arrays and arrays of tables by index
 
 ```csharp
 using OfficeIMO.Json;
+using OfficeIMO.Toml;
 
 JsonSchema schema = JsonSchema.Parse(File.ReadAllText("pyproject.schema.json"));
 using var project = TomlDocument.Load("pyproject.toml");
@@ -253,13 +254,13 @@ Reading accepts every form for every type: an array of tables or an array of inl
 A type the built-in mapping does not fit gets a converter. `Read` receives the value's node, and `Write` returns a value written in its place on the key's line:
 
 ```csharp
+var options = new TomlSerializerOptions();
+options.Converters.Add(new VersionConverter());
+
 sealed class VersionConverter : TomlConverter<Version> {
     public override Version Read(TomlNode node, TomlSerializerOptions options) => Version.Parse(node.AsString());
     public override object Write(Version value, TomlSerializerOptions options) => value.ToString();
 }
-
-var options = new TomlSerializerOptions();
-options.Converters.Add(new VersionConverter());
 ```
 
 Reading applies every TOML rule and the limits in `TomlSerializerOptions.ReaderOptions`, as `TomlDocument` does. A value that does not fit its type fails with `TomlException` code `TypeMismatch`, its line and column, and its path, such as `tool.ruff.lint.select[1]`. A missing required key fails with `MissingRequiredMember`, a key no property reads with `UnmappedMember` when those are disallowed, and an object that contains itself fails with `ReferenceCycle`.

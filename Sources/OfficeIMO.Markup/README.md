@@ -82,12 +82,11 @@ File.WriteAllText("document.generated.cs", csharp);
 
 ```csharp
 using OfficeIMO.Markup;
-using OfficeIMO.Markup.Word;
+using OfficeIMO.Markup.PowerPoint;
 
 OfficeMarkupParseResult result = OfficeMarkupParser.Parse(File.ReadAllText("status-brief.omd"));
 
-result.Document.SaveAsWord("status-brief.docx", new MarkupWordExportOptions {
-    });
+result.Document.SaveAsPowerPoint("status-brief.pptx");
 ```
 
 ## What it understands
@@ -101,9 +100,8 @@ result.Document.SaveAsWord("status-brief.docx", new MarkupWordExportOptions {
 ## Boundaries
 
 - `OfficeIMO.Markup` owns parsing, semantic AST, validation, and code emission.
-- Word export belongs in `OfficeIMO.Markup.Word`.
-- Excel export belongs in `OfficeIMO.Markup.Excel`.
 - PowerPoint export belongs in `OfficeIMO.Markup.PowerPoint`.
+- Word and Excel export are available through the `officeimo markup` commands. Their libraries are built from the repository and are not published as packages.
 - CLI workflows belong in the `officeimo markup` command area in `OfficeIMO.Tool`.
 - VS Code authoring support belongs in `OfficeIMO.Markup.VSCode`.
 
@@ -111,8 +109,6 @@ result.Document.SaveAsWord("status-brief.docx", new MarkupWordExportOptions {
 
 | Package | Use it for |
 | --- | --- |
-| [OfficeIMO.Markup.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup.Word/README.md) | Export markup documents to Word. |
-| [OfficeIMO.Markup.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup.Excel/README.md) | Export markup workbooks to Excel. |
 | [OfficeIMO.Markup.PowerPoint](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup.PowerPoint/README.md) | Export markup presentations to PowerPoint. |
 | [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md) | Parse, validate, emit, and export from the `officeimo markup` command area. |
 | [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown/README.md) | Markdown model used by the markup parser. |

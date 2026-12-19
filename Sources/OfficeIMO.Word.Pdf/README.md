@@ -3,7 +3,7 @@
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Word.Pdf)](https://www.nuget.org/packages/OfficeIMO.Word.Pdf)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Word.Pdf?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Word.Pdf)
 
-Word-to-PDF conversion and paginated page images live in this adapter. It references the Word and PDF engines. [PDF-to-Word reconstruction](../OfficeIMO.Pdf.Word/README.md) lives in `OfficeIMO.Pdf.Word`.
+Word-to-PDF conversion and paginated page images live in this adapter. It references the Word and PDF engines. [PDF-to-Word reconstruction](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Word/README.md) lives in `OfficeIMO.Pdf.Word`.
 
 Tables retain their source borders, fills, alignment, margins and header rules,
 including theme-backed colors. A familiar Word style ID does not select a PDF
@@ -102,7 +102,7 @@ using var document = WordDocument.Load("proposal.docx");
 var options = new WordPdfExportOptions {
     Orientation = OfficePageOrientation.Portrait,
     Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Centimeters(1.5)),
-    PdfOptions = { Metadata = { Title = "Customer proposal", Author = "Evotec" } },
+    PdfOptions = { Properties = { Title = "Customer proposal", Author = "Evotec" } },
     IncludePageNumbers = true,
     PageNumberFormat = "Page {current} of {total}"
 };
@@ -202,7 +202,7 @@ Balanced conversion embeds subsets of installed document fonts by default. Word,
 
 The Word font table can declare alternate names through `w:altName`. When the requested family is unavailable, conversion first tries the complete alternate value as a literal family name, as Word does, including commas or backslashes in that name. If that family is unavailable, parsed alternate candidates retain their declared order before the general substitution policy. Explicit caller mappings and an available primary family retain precedence. The report keeps the original requested family and identifies the selected replacement.
 
-For repeatable Windows/Linux typography, supply the same font files through [`PdfOptions` named families and substitutions](../../Docs/officeimo.pdf-guide.md#supply-document-font-families). Register every family needed by the document, including the required bold and italic faces, and pass those options through `WordPdfExportOptions.PdfOptions`. A missing font can change title widths, line wrapping, header clearance and page count even when an image anchor or right-aligned tab remains at the same position.
+For repeatable Windows/Linux typography, supply the same font files through [`PdfOptions` named families and substitutions](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.pdf-guide.md#supply-document-font-families). Register every family needed by the document, including the required bold and italic faces, and pass those options through `WordPdfExportOptions.PdfOptions`. A missing font can change title widths, line wrapping, header clearance and page count even when an image anchor or right-aligned tab remains at the same position.
 
 The conversion report's `font-embedding-cost` entries record each emitted font program's original, subset and compressed stream sizes. These are font-program payload bytes; PDF dictionaries and character maps add further overhead. No font files are bundled with this package.
 
@@ -210,6 +210,7 @@ For host-independent conversion, provide a fixed rendering profile or select the
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Word.Pdf;
 var options = new WordPdfExportOptions {
     PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
 };
@@ -265,7 +266,7 @@ conversion.Save("document.pdf", new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = 
 conversion.SaveAsImages("pages", new PdfImageExportOptions { Scale = 1.5 });
 ```
 
-Set `PdfImageExportOptions.Format` to select JPEG or SVG, or call `conversion.ToImages(options)` for in-memory `OfficeImageExportResult` pages, with the rendering findings passed to `OnReport`; each page exposes its encoded payload through `Bytes`. The shared PDF renderer projects the laid-out pages into Drawing scenes and reports rendering diagnostics; the earlier conversion report describes Word-to-PDF findings. It does not lay out the Word document again or shorten paragraphs with an ellipsis. Managed PDF rendering still has the [PDF renderer's supported-feature limits](../OfficeIMO.Pdf/README.md).
+Set `PdfImageExportOptions.Format` to select JPEG or SVG, or call `conversion.ToImages(options)` for in-memory `OfficeImageExportResult` pages, with the rendering findings passed to `OnReport`; each page exposes its encoded payload through `Bytes`. The shared PDF renderer projects the laid-out pages into Drawing scenes and reports rendering diagnostics; the earlier conversion report describes Word-to-PDF findings. It does not lay out the Word document again or shorten paragraphs with an ellipsis. Managed PDF rendering still has the [PDF renderer's supported-feature limits](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf/README.md).
 
 High-resolution nearest-neighbour pictures can exceed the SVG rectangle-vectorization budget. Use PNG or JPEG for those pages until bounded SVG image fallback is supported.
 
@@ -478,7 +479,7 @@ Use `WordPdfExportOptions` when callers need to override page geometry, metadata
 - Rectangular picture wrapping requires one `Square` or `TopAndBottom` primitive, explicit anchor text distances and unexpanded effect extents. Square currently qualifies `bothSides`; left, right and largest-side selection remain unqualified. Missing distances, wrap-child distances, tight/through contours, grouped or rotated pictures, expanded effects, table-cell/text-box wrapping and column-dependent anchors retain approximation paths. Native qualification of wrapped pictures inside notes and more complex object interactions remains open.
 - Unsupported picture wrapping reports `NativeAnchoredImageWrapApproximated` when preserved in document or table-cell flow, or in a bounded header/footer projection. Unresolved non-wrapping anchors retain `NativeAnchoredImageFlowed`. Mixed text-box stories and caller-configured running-story presentation retain their existing projection limits. Statically known picture bounds outside the physical page report `NativeAnchoredImageClipped` as an omission; paragraph-relative vertical clipping depends on resolved layout.
 - This package does not try to be a full Word renderer with perfect Microsoft Word parity or a fixed-layout PDF-to-DOCX recreation engine.
-- Editable PDF-to-Word import reconstructs parser-supported logical objects. Complex or unsupported PDF image streams, interactive controls, unresolved destinations, and remote or cross-document navigation actions are not reconstructed as native Word objects. Visual pages preserve rendered appearance as images within the managed renderer's support and configured limits. Open reconstruction work is tracked in the repository [roadmap](../../Docs/ROADMAP.md).
+- Editable PDF-to-Word import reconstructs parser-supported logical objects. Complex or unsupported PDF image streams, interactive controls, unresolved destinations, and remote or cross-document navigation actions are not reconstructed as native Word objects. Visual pages preserve rendered appearance as images within the managed renderer's support and configured limits. Open reconstruction work is tracked in the repository [roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/ROADMAP.md).
 
 Use `OfficeIMO.Pdf` for direct PDF layout and manipulation. PowerShell workflows are available through [PSWriteOffice](https://github.com/EvotecIT/PSWriteOffice).
 
@@ -501,9 +502,9 @@ compiled code either way.
 
 ## Related packages
 
-- [OfficeIMO.Word](../OfficeIMO.Word/README.md) - Word document model.
-- [OfficeIMO.Pdf](../OfficeIMO.Pdf/README.md) - PDF creation, reading, and manipulation engine.
-- [OfficeIMO.Html.Pdf](../OfficeIMO.Html.Pdf/README.md) - HTML/PDF bridge built on OfficeIMO converters.
+- [OfficeIMO.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word/README.md) - Word document model.
+- [OfficeIMO.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf/README.md) - PDF creation, reading, and manipulation engine.
+- [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Pdf/README.md) - HTML/PDF bridge built on OfficeIMO converters.
 
 ## Targets and license
 
@@ -516,7 +517,7 @@ compiled code either way.
 - **External:** None beyond the dependencies of its OfficeIMO format packages; no browser, native renderer, or commercial PDF SDK.
 - **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Pdf`, and `OfficeIMO.Core` own the source model, PDF engine, mapping, and reports.
 
-See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

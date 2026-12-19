@@ -20,7 +20,7 @@
       "new": [
         "YamlMapping.Set"
       ],
-      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. Use positional arguments for single-value formatting calls when parameter names have changed. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Use the matching method on fluent authoring models. For overloads accepting both a value and a configuration callback, cast a null to the value type to clear it. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
+      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. Use positional arguments for single-value formatting calls when parameter names have changed. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Use the matching method on fluent authoring models. For overloads accepting both a value and a configuration callback, cast a null to the value type to clear it. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetArrayFormula(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
       "example": {
         "language": "csharp",
         "before": "paragraph.SetBold().SetFontSize(OfficeLength.Points(12)).SetColor(red);\ncell.SetValue(\"Total\").SetBold();",
@@ -1899,7 +1899,7 @@
       "example": {
         "language": "csharp",
         "before": "try { PdfReadDocument.Open(bytes); }\ncatch (PdfRecipientCertificateRequiredException) { }",
-        "after": "try { PdfReadDocument.Open(bytes); }\ncatch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRequired) { }"
+        "after": "try { PdfDocument.Load(bytes); }\ncatch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRequired) { }"
       }
     },
     {

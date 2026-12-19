@@ -41,7 +41,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 foreach (var chunk in reader.Enumerate("architecture.vsdx")) {
-    Console.WriteLine($"Page {chunk.Location.Page}: {chunk.Id}");
+    Console.WriteLine($"Page {chunk.Location.PageNumber}: {chunk.Id}");
     Console.WriteLine(chunk.Markdown ?? chunk.Text);
 
     foreach (var table in chunk.Tables ?? Array.Empty<ReaderTable>()) {
@@ -82,7 +82,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 OfficeDocumentReadResult document = reader.ReadDocument("network.vsdx");
 
 foreach (ReaderVisual topology in document.Visuals) {
-    Console.WriteLine($"Page {topology.Location.Page}: {topology.Content}");
+    Console.WriteLine($"Page {topology.Location.PageNumber}: {topology.Content}");
 }
 
 foreach (OfficeDocumentPage page in document.Pages) {

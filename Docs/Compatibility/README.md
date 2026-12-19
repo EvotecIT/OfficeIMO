@@ -37,24 +37,21 @@ Classification and import do not imply that every extension is a writable destin
 
 The older family-specific `LossPolicy = Allow` setting maps to `BestEffort` when no compatibility mode was selected. New callers should prefer `CompatibilityMode` because it distinguishes editability from visual fidelity and preservation.
 
-Use `AnalyzeConversion` before writing when an application needs approval or workflow routing. `Convert` returns the same immutable assessment together with the committed path. `ThrowIfLoss()` rejects reports containing loss or blocked features.
+Use `OfficeConverter.Analyze` from the `OfficeIMO` package before writing when an application needs approval or workflow routing. It runs the conversion in private storage and returns the same `OfficeConversionReport` that `Convert` returns. `ThrowIfLoss()` rejects reports containing loss.
 
 ```csharp
-PowerPointDocumentConversionReport assessment =
-    PowerPointDocument.AnalyzeConversion(
-        "source.pptx",
-        "destination.ppt",
-        new PowerPointDocumentConversionOptions {
-            CompatibilityMode = OfficeCompatibilityMode.PreferVisual
-        });
+using OfficeIMO;
 
-PowerPointDocumentConversionResult result =
-    PowerPointDocument.Convert(
-        "source.pptx",
-        "destination.ppt",
-        new PowerPointDocumentConversionOptions {
-            CompatibilityMode = OfficeCompatibilityMode.PreferVisual
-        });
+var options = new OfficeConversionOptions {
+    CompatibilityMode = OfficeCompatibilityMode.PreferVisual
+};
+
+OfficeConversionReport assessment =
+    OfficeConverter.Analyze("source.pptx", "destination.ppt", options);
+assessment.ThrowIfLoss();
+
+OfficeConversionReport result =
+    OfficeConverter.Convert("source.pptx", "destination.ppt", options);
 ```
 
 Analysis does not create or replace an artifact. Conversion writes to a staging file and commits atomically after the selected policy succeeds.
@@ -71,7 +68,7 @@ Every fallback reports its state, affected fidelity dimensions, source location 
 
 ## Recovering an embedded source
 
-Set the family conversion option `EmbedSourceWhenLossy` when byte-level recovery is required. `PreservationOnly` enables source retention automatically.
+Set `OfficeConversionOptions.EmbedSourceWhenLossy` when byte-level recovery is required. `PreservationOnly` enables source retention automatically.
 
 After loading the converted file, call the family document's `TryGetCompatibilitySourcePayload` method:
 
@@ -82,7 +79,7 @@ using PowerPointDocument presentation =
 if (presentation.TryGetCompatibilitySourcePayload(
         out OfficeCompatibilitySourcePayload? source,
         out string? error)) {
-    byte[] originalBytes = source!.ToArray();
+    byte[] originalBytes = source!.ToBytes();
     string verifiedSha256 = source.Sha256;
 }
 ```

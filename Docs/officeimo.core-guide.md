@@ -140,10 +140,10 @@ the shared code catalog. For example, `OfficeDiagnosticCodes.ChartFlattened` is
 `OfficeDiff` (namespace `OfficeIMO.Diff`) computes edit scripts between any two sequences with an equality comparer, or between texts split into lines, words or user-perceived characters. The default Myers algorithm runs in linear space and returns a minimal script; `Patience` and `Histogram` align on unique or rare items first, which often reads better for moved blocks. `MaxWorkUnits` and `Timeout` bound the work: when a limit is reached the rest is reported as deleted and inserted, `LimitReached` is set, and the script still turns the old sequence into the new one.
 
 ```csharp
-OfficeDiffResult<OfficeTextToken> words = OfficeDiff.CompareWords(
+OfficeDiffResult<OfficeDiffToken> words = OfficeDiff.CompareWords(
     "The quick brown fox", "The slow red fox",
     new OfficeDiffOptions { SemanticCleanup = true });
-IReadOnlyList<OfficeTextToken> rebuilt = words.Apply(words.Old); // the new tokens
+IReadOnlyList<OfficeDiffToken> rebuilt = words.Apply(words.Old); // the new tokens
 
 string patch = OfficeUnifiedDiff.Create(oldText, newText, "a/notes.txt", "b/notes.txt");
 OfficeChangeSet changes = OfficeChangeSet.FromTextDiff(words);
@@ -238,14 +238,14 @@ project.AddModule("Counter", "Public Count As Long\r\n", OfficeVbaModuleKind.Cla
 OfficeVbaReference office = project.AddRegisteredReference("Office",
     new Guid("2DF8D04C-5BFA-101B-BDE5-00AA0044DE52"), 2, 8);
 Console.WriteLine(office.Name);
-File.WriteAllBytes("vbaProject.bin", project.Write().GetBytes());
+File.WriteAllBytes("vbaProject.bin", project.Write().ToBytes());
 
 var loaded = OfficeVbaProject.Load(File.ReadAllBytes("vbaProject.bin"));
 loaded.ExportSources("automation-source"); // Destination must be new.
 // Edit the numbered .bas/.cls files; vba-project.xml retains logical identities.
 loaded.ImportSources("automation-source");
 loaded.RenameModule("Helpers", "Tools");
-File.WriteAllBytes("edited-project.bin", loaded.Write().GetBytes());
+File.WriteAllBytes("edited-project.bin", loaded.Write().ToBytes());
 ```
 
 `Modules` exposes logical names, persistence kinds, and source including persisted
@@ -686,7 +686,7 @@ or sheared graphs, explicit primitive subregions, mixed filter color spaces,
 unsupported primitives and graphs containing text, logical `ActualText`, links or
 pattern cells report unsupported features and preserve source geometry. Links on
 the filtered container retain their original geometry. Pass
-`OfficeSvgDrawingReaderOptions.CancellationToken` to cancel import and filter work.
+a cancellation token to `OfficeSvgDrawingReader.TryRead` to cancel import and filter work.
 
 SVG import loads embedded `@font-face` data through the bounded font loader into the drawing's scoped font collection. Font weight, stretch, slant and Unicode ranges participate in text fallback; remote and local font sources report unsupported features. CSS `image-rendering` retains nearest-neighbor sampling when a drawing is exported and reopened.
 
@@ -705,6 +705,7 @@ safety checks require explicit symbol width and height in documents with nested
 viewports or symbol references whose viewport context cannot be resolved by that check.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 OfficeImageInfo info = OfficeImageReader.Identify("logo.png");
@@ -748,6 +749,7 @@ position.
 
 ```csharp
 using System.IO;
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] upload = File.ReadAllBytes("upload.png");
@@ -877,6 +879,7 @@ WordDocument.RemoveSelectedContent(
 SVG uses the same report and selection contracts through the native drawing owner. The inspection resolves presentation attributes and the bounded stylesheet cascade, then uses the drawing renderer for clipping, compositing, paint-order, and background evidence. Visual comparison findings are report-only: a bounded native render cannot prove browser-equivalent shaping and paint. Exact cleanup remains available for supported source-local structural findings and reviewed Unicode code points. Text in reusable definitions, `use` or `tref` targets, conditional branches, unrecognized elements, and documents with scripts, event handlers, executable links, or animation also remains report-only because removing one source node can alter a different visible instance, renderer-selected branch, or runtime state.
 
 ```csharp
+using OfficeIMO.ContentSafety;
 using OfficeIMO.Drawing;
 
 OfficeContentSafetyReport svgReport =
@@ -1177,6 +1180,7 @@ protects readers from partial output; it does not promise power-loss durability.
 `OfficeImageOptimizer` resizes and re-encodes a static raster image for the pixel bounds where it will be used:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] source = File.ReadAllBytes("photo.jpg");

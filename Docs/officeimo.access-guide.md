@@ -87,7 +87,7 @@ if (structured.Read()) {
     var files = (AccessComplexValue)structured["Files"];
     foreach (AccessAttachment attachment in files.EnumerateAttachments()) {
         Console.WriteLine($"{attachment.FileName}: {attachment.FileType}");
-        byte[] content = attachment.GetBytes(); // Bounded, checksum-validated decode
+        byte[] content = attachment.ToBytes(); // Bounded, checksum-validated decode
         byte[] native = attachment.GetEncodedBytes(); // Exact encoded payload copy
     }
 }
@@ -132,7 +132,7 @@ using AccessDocument source = AccessDocument.Load("application.accdb");
 foreach (AccessDesigner form in source.Forms) {
     Console.WriteLine($"{form.Name}: {form.Definition?.RecordSource}");
     foreach (AccessStorageStream stream in form.Streams)
-        Console.WriteLine($"{stream.Path}: {stream.Payload.GetBytes().Length} bytes");
+        Console.WriteLine($"{stream.Path}: {stream.Payload.ToBytes().Length} bytes");
 }
 foreach (AccessVbaModuleInfo module in source.VbaProject.Modules)
     Console.WriteLine(module.Source ?? module.SourceLimitation);
