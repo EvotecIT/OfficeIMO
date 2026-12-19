@@ -40,7 +40,7 @@ internal static class ExcelInspectionProjection {
                     new ReaderLocation { Path = path, Sheet = sheet.Name, A1Range = comment.CellReference, SourceBlockKind = "comment" }, comment.Id,
                     ReaderInspectionMetadataBuilder.Attributes(
                         ("author", comment.Author), ("personId", comment.PersonId), ("parentId", comment.ParentId),
-                        ("date", comment.Date?.ToString("O", CultureInfo.InvariantCulture)),
+                        ("date", comment.Created?.ToString("O", CultureInfo.InvariantCulture)),
                         ("isResolved", comment.Done ? "true" : "false"), ("technology", "threaded")));
             }
         }
@@ -57,7 +57,7 @@ internal static class ExcelInspectionProjection {
         }
         if (builder.Options.IncludeContentSafety)
             NativeInspectionProjection.InspectContentSafety(builder, safety =>
-                document.InspectLoadedContentSafety(safety, cancellationToken), path);
+                document.InspectContentSafety(safety, cancellationToken), path);
         return builder.Complete(result);
     }
 

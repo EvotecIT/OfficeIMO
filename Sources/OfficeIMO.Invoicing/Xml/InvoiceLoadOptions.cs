@@ -13,6 +13,7 @@ public sealed class InvoiceLoadOptions {
     public Action<OfficeConversionReport>? OnReport { get; set; }
 
     /// <summary>The largest invoice XML the readers accept: 16 MiB.</summary>
+    private const string LimitOwner = "invoice";
     internal const long MaxInputBytesCeiling = OfficeIMO.Internal.Invoicing.InvoiceProfileDeclaration.MaxXmlBytes;
 
     /// <summary>Maximum encoded input size, including a byte order mark. Defaults to 16 MiB, which is also the largest accepted value.</summary>
@@ -35,9 +36,12 @@ public sealed class InvoiceLoadOptions {
     }
 
     private void ValidateLength(int length) {
-        if (length == 0 || length > MaxInputBytes)
-            throw new InvalidDataException("Invoice XML must contain between 1 byte and " + MaxInputBytes + " bytes.");
+        if (length > MaxInputBytes) throw TooLarge();
+        if (length == 0) throw new InvalidDataException("Invoice XML is empty.");
     }
+
+    private OfficeLimitExceededException TooLarge() => new(LimitOwner, nameof(MaxInputBytes), MaxInputBytes,
+        message: "Invoice XML exceeds the maximum of " + MaxInputBytes + " bytes.");
 
     /// <summary>Reads the rest of a stream from its current position, consuming at most the limit plus one byte. The stream stays open.</summary>
     internal byte[] Capture(Stream stream, CancellationToken cancellationToken) {
@@ -50,7 +54,7 @@ public sealed class InvoiceLoadOptions {
             int count = stream.Read(chunk, 0, (int)Math.Min(chunk.Length, MaxInputBytes + 1L - buffer.Length));
             if (count == 0) break;
             buffer.Write(chunk, 0, count);
-            if (buffer.Length > MaxInputBytes) throw new InvalidDataException("Invoice XML exceeds the maximum byte length.");
+            if (buffer.Length > MaxInputBytes) throw TooLarge();
         }
         ValidateLength((int)buffer.Length);
         return buffer.ToArray();
@@ -60,7 +64,8 @@ public sealed class InvoiceLoadOptions {
     internal async Task<byte[]> CaptureAsync(Stream stream, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, MaxInputBytes).ConfigureAwait(false);
+        byte[] bytes = await OfficeInvalidFile.ReadLimitedAsync(LimitOwner,
+            () => OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, MaxInputBytes)).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         ValidateLength(bytes.Length);
         return bytes;
@@ -70,7 +75,7 @@ public sealed class InvoiceLoadOptions {
     internal byte[] Capture(string path, CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(Path.GetFullPath(path), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        if (stream.Length > MaxInputBytes) throw new InvalidDataException("Invoice XML exceeds the maximum byte length.");
+        if (stream.Length > MaxInputBytes) throw TooLarge();
         return Capture(stream, cancellationToken);
     }
 }

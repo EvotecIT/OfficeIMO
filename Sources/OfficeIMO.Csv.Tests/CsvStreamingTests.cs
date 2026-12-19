@@ -62,7 +62,7 @@ public class CsvStreamingTests
                 .AddRow(1, "Alice")
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() =>
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 CsvDocument.LoadAsync(path, new CsvLoadOptions { MaxDecompressedBytes = 4 }));
         }
         finally
@@ -80,23 +80,23 @@ public class CsvStreamingTests
             File.WriteAllText(path, "Id,Name\n1,Alice\n", Encoding.UTF8);
             var options = new CsvLoadOptions { MaxInputBytes = 8 };
 
-            Assert.Throws<InvalidDataException>(() => CsvDocument.Load(path, new CsvLoadOptions { MaxInputBytes = 8 }));
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() => CsvDocument.Load(path, new CsvLoadOptions { MaxInputBytes = 8 }));
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 CsvDocument.ReadRows(path, (_, _) => { }, options));
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
             {
                 options.InferSchema = true;
                 using var reader = CsvDocument.OpenReader(path, options);
                 reader.Read();
             });
 #if NET8_0_OR_GREATER
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
             {
                 var visitor = new CapturingRowFieldSpanVisitor(new List<string>());
                 CsvDocument.ReadRowFieldSpans(path, ref visitor, options);
             });
 #endif
-            await Assert.ThrowsAsync<InvalidDataException>(() => CsvDocument.LoadAsync(path, new CsvLoadOptions { MaxInputBytes = 8 }));
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => CsvDocument.LoadAsync(path, new CsvLoadOptions { MaxInputBytes = 8 }));
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 CsvDocument.OpenReader(path,
@@ -122,7 +122,7 @@ public class CsvStreamingTests
             Assert.Equal(2, rows);
         }
 
-        Assert.Throws<InvalidDataException>(() => CsvDocument.Load(Large()));
+        Assert.Throws<OfficeLimitExceededException>(() => CsvDocument.Load(Large()));
     }
 
     private sealed class ReportedLengthStream : MemoryStream
@@ -184,13 +184,13 @@ public class CsvStreamingTests
         byte[] bytes = Encoding.UTF8.GetBytes("Id,Name\n1,Alice\n");
         using var syncStream = new MemoryStream(bytes);
         syncStream.Position = 3;
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeLimitExceededException>(() =>
             CsvDocument.Load(syncStream, new CsvLoadOptions { MaxInputBytes = 8 }));
         Assert.Equal(3, syncStream.Position);
 
         using var asyncStream = new MemoryStream(bytes);
         asyncStream.Position = 4;
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             CsvDocument.LoadAsync(asyncStream, new CsvLoadOptions { MaxInputBytes = 8 }));
         Assert.Equal(4, asyncStream.Position);
     }

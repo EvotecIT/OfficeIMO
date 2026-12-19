@@ -83,18 +83,18 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="tableOrRange">Table range, name, or display name.</param>
         /// <param name="style">Table style to apply.</param>
-        /// <param name="showFirstColumn">Optional first-column emphasis flag.</param>
-        /// <param name="showLastColumn">Optional last-column emphasis flag.</param>
-        /// <param name="showRowStripes">Optional row stripe flag.</param>
-        /// <param name="showColumnStripes">Optional column stripe flag.</param>
+        /// <param name="firstColumn">Optional first-column emphasis flag.</param>
+        /// <param name="lastColumn">Optional last-column emphasis flag.</param>
+        /// <param name="bandedRows">Optional row stripe flag.</param>
+        /// <param name="bandedColumns">Optional column stripe flag.</param>
         [PowerForge.Fluent.FluentMutator]
         internal void SetTableStyle(
             string tableOrRange,
             ExcelTableStyle? style,
-            bool? showFirstColumn = null,
-            bool? showLastColumn = null,
-            bool? showRowStripes = null,
-            bool? showColumnStripes = null) {
+            bool? firstColumn = null,
+            bool? lastColumn = null,
+            bool? bandedRows = null,
+            bool? bandedColumns = null) {
             if (string.IsNullOrWhiteSpace(tableOrRange)) throw new System.ArgumentNullException(nameof(tableOrRange));
 
             WriteLock(() => {
@@ -102,10 +102,10 @@ namespace OfficeIMO.Excel {
                     this,
                     tableOrRange,
                     style.Value,
-                    showFirstColumn,
-                    showLastColumn,
-                    showRowStripes,
-                    showColumnStripes);
+                    firstColumn,
+                    lastColumn,
+                    bandedRows,
+                    bandedColumns);
 
                 ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
                 if (tablePart.IsNone) {
@@ -124,10 +124,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (style.HasValue) styleInfo.SetAttribute("name", style.Value == ExcelTableStyle.None ? null : style.Value.ToString());
-                if (showFirstColumn.HasValue) styleInfo.SetBooleanAttribute("showFirstColumn", showFirstColumn);
-                if (showLastColumn.HasValue) styleInfo.SetBooleanAttribute("showLastColumn", showLastColumn);
-                if (showRowStripes.HasValue) styleInfo.SetBooleanAttribute("showRowStripes", showRowStripes);
-                if (showColumnStripes.HasValue) styleInfo.SetBooleanAttribute("showColumnStripes", showColumnStripes);
+                if (firstColumn.HasValue) styleInfo.SetBooleanAttribute("showFirstColumn", firstColumn);
+                if (lastColumn.HasValue) styleInfo.SetBooleanAttribute("showLastColumn", lastColumn);
+                if (bandedRows.HasValue) styleInfo.SetBooleanAttribute("showRowStripes", bandedRows);
+                if (bandedColumns.HasValue) styleInfo.SetBooleanAttribute("showColumnStripes", bandedColumns);
 
                 DeferPartSave(tablePart);
             });

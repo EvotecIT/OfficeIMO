@@ -224,7 +224,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             Address = "A1",
             Text = "Root",
             Author = "Alice",
-            Date = timestamp,
+            Created = timestamp,
             Done = true
         });
         sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
@@ -232,7 +232,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             Text = "Reply",
             Author = "Bob",
             ParentId = root.Id,
-            Date = timestamp.AddMinutes(5)
+            Created = timestamp.AddMinutes(5)
         });
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
@@ -259,7 +259,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             Address = "A1",
             Text = "Modern discussion",
             Author = "Thread Author",
-            Date = timestamp
+            Created = timestamp
         });
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();

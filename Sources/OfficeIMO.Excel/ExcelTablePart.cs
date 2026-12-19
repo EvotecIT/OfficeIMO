@@ -28,10 +28,10 @@ namespace OfficeIMO.Excel {
         internal int AutoFilterColumnCount { get; set; }
         internal bool HasStyleInfo { get; set; }
         internal string? StyleName { get; set; }
-        internal bool ShowFirstColumn { get; set; }
-        internal bool ShowLastColumn { get; set; }
-        internal bool ShowRowStripes { get; set; }
-        internal bool ShowColumnStripes { get; set; }
+        internal bool FirstColumn { get; set; }
+        internal bool LastColumn { get; set; }
+        internal bool BandedRows { get; set; }
+        internal bool BandedColumns { get; set; }
         internal List<(string? Name, string? TotalsRowFunction, string? CalculatedColumnFormula)> Columns { get; } = new();
 
         /// <summary>The part the table was read from.</summary>
@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
             }
             return new ExcelTableInfo(name, DisplayName ?? name, Reference ?? string.Empty, sheetName, sheetIndex,
                 HasStyleInfo ? StyleName : null, (HeaderRowCount ?? 1U) > 0U, (TotalsRowCount ?? 0U) > 0U, HasAutoFilter,
-                ShowFirstColumn, ShowLastColumn, ShowRowStripes, ShowColumnStripes, columns);
+                FirstColumn, LastColumn, BandedRows, BandedColumns, columns);
         }
 
         /// <summary>Reads a table part's markup, or returns null when its root is not a table.</summary>
@@ -93,10 +93,10 @@ namespace OfficeIMO.Excel {
                     } else if (reader.LocalNameEquals("tableStyleInfo") && !styleSeen) {
                         styleSeen = table.HasStyleInfo = true;
                         table.StyleName = Attribute(reader, "name");
-                        table.ShowFirstColumn = IsTrue(reader, "showFirstColumn");
-                        table.ShowLastColumn = IsTrue(reader, "showLastColumn");
-                        table.ShowRowStripes = IsTrue(reader, "showRowStripes");
-                        table.ShowColumnStripes = IsTrue(reader, "showColumnStripes");
+                        table.FirstColumn = IsTrue(reader, "showFirstColumn");
+                        table.LastColumn = IsTrue(reader, "showLastColumn");
+                        table.BandedRows = IsTrue(reader, "showRowStripes");
+                        table.BandedColumns = IsTrue(reader, "showColumnStripes");
                     }
                     continue;
                 }

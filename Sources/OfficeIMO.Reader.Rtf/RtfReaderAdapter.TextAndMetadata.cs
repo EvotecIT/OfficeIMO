@@ -83,7 +83,7 @@ internal static partial class RtfReaderAdapter {
         var inspection = new ReaderInspectionMetadataBuilder(options, "rtf", token);
         if (inspection.Options.IncludeContentSafety)
             OfficeIMO.Reader.FormatInternals.NativeInspectionProjection.InspectContentSafety(inspection,
-                safety => document.InspectLoadedContentSafety(safety, token), source.Path);
+                safety => document.InspectContentSafety(safety, token), source.Path);
         inspection.Coverage("rich-content", "not-requested", "Text and native metadata were requested; secondary Markdown, image/object assets, visual and form projections were omitted.", new ReaderLocation { Path = source.Path });
         return inspection.Complete(result);
     }

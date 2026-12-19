@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Word;
@@ -145,4 +146,33 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
 
     private static XElement Revision(string name, string id, params object[] children) =>
         new(W + name, new XAttribute(W + "author", "Review test"), new XAttribute(W + "id", id), children);
+
+    [Fact]
+    public void CommentDatesAreTheSameInstantInEveryCulture() {
+        using var created = WordDocument.Create();
+        created.AddParagraph("Text").AddComment("Check", "Ann", "AN");
+        DateTimeOffset expected = Assert.Single(created.Comments).Created!.Value;
+        byte[] bytes = created.ToBytes();
+        CultureInfo previous = CultureInfo.CurrentCulture;
+        try {
+            foreach (string culture in new[] { "en-US", "ar-SA", "th-TH" }) {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+                using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
+                Assert.Equal(expected, Assert.Single(document.Comments).Created);
+                Assert.Equal(expected, Assert.Single(document.InspectReview().Comments).Created);
+            }
+        } finally {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Fact]
+    public void ADisposedDocumentSaysSoInsteadOfLookingEmpty() {
+        var document = WordDocument.Create();
+        document.AddParagraph("Text");
+        document.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => document.Paragraphs);
+        Assert.Throws<ObjectDisposedException>(() => document.Sections);
+    }
 }

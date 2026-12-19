@@ -11,7 +11,7 @@ internal static partial class Paragraphs {
         using (WordDocument document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("\tFirst Line");
 
-            document.Settings.DefaultTabStop = 2880;
+            document.Settings.DefaultTabStop = OfficeLength.Inches(2);
             document.Settings.CharacterSpacingControl = WordCharacterSpacing.DoNotCompress;
 
             Console.WriteLine("Tabs count: " + paragraph.TabStops.Count);

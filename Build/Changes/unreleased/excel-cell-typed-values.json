@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelCell.GetValue<T>` and `TryGetValue<T>` convert dates, times, nullable numbers, enums and GUIDs, with the workbook's 1900 or 1904 date system. They failed for dates and times the same workbook had written."
+}

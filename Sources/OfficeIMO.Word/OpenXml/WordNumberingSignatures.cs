@@ -28,9 +28,6 @@ internal static partial class WordNumberingSignatures {
     private static readonly XName NsidName = NumberingNamespace + "nsid";
     private static readonly XName TemplateName = NumberingNamespace + "tmpl";
 
-    /// <summary>A date and time as a <c>w:date</c> value is written.</summary>
-    internal static string FormatDateTime(DateTime value) => XmlConvert.ToString(value, XmlDateTimeSerializationMode.RoundtripKind);
-
     /// <summary>
     /// The numbering definition text of a list item as reports carry it: copies of its <c>w:num</c> and <c>w:abstractNum</c>
     /// with volatile and, unless they are compared, generated identifiers cleared, then the level and level override in

@@ -27,16 +27,16 @@ namespace OfficeIMO.Excel {
         public bool FreezeHeaderRow { get; set; } = true;
 
         /// <summary>Emphasize the first table column when the selected table style supports it.</summary>
-        public bool ShowFirstColumn { get; set; }
+        public bool FirstColumn { get; set; }
 
         /// <summary>Emphasize the last table column when the selected table style supports it.</summary>
-        public bool ShowLastColumn { get; set; }
+        public bool LastColumn { get; set; }
 
         /// <summary>Show alternating row stripes for the table.</summary>
-        public bool ShowRowStripes { get; set; } = true;
+        public bool BandedRows { get; set; } = true;
 
         /// <summary>Show alternating column stripes for the table.</summary>
-        public bool ShowColumnStripes { get; set; }
+        public bool BandedColumns { get; set; }
 
         /// <summary>
         /// Apply a numeric format with fixed decimals by header name.

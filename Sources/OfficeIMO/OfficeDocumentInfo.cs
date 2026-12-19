@@ -32,7 +32,7 @@ public sealed class OfficeDocumentInfo {
     /// <summary>Encryption evidence; null when the selected inspection cannot establish it.</summary>
     public bool? IsEncrypted { get; internal set; }
     /// <summary>Source filesystem modification time in UTC, when inspecting a path.</summary>
-    public DateTime? Modified { get; internal set; }
+    public DateTimeOffset? Modified { get; internal set; }
     /// <summary>Detached snapshot produced by the native format's inspection API, when requested.</summary>
     public object? Details { get; internal set; }
     /// <summary>Native content and metadata, when requested.</summary>

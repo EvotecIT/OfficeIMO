@@ -228,9 +228,9 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             Assert.Equal(1, sent.ItemCount);
 
             EmailStoreItemReference inboxReference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = inbox.Id }));
+                new EmailStoreEnumerationOptions { FolderId = inbox.Key }));
             EmailStoreItemReference sentReference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = sent.Id }));
+                new EmailStoreEnumerationOptions { FolderId = sent.Key }));
             Assert.Contains("123.emlx", inboxReference.Id);
             Assert.Contains("maildir-message", sentReference.Id);
             Assert.Equal("Apple directory message", session.ReadItem(inboxReference).Document.Subject);

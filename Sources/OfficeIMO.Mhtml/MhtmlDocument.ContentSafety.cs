@@ -6,46 +6,44 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Mhtml;
 
 public sealed partial class MhtmlDocument {
-    /// <summary>Inspects concealed machine-readable HTML in a bounded MHTML archive.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
+    /// <summary>Inspects the HTML root of the loaded document for text that readers do not see but software does. The document is not changed.</summary>
+    /// <param name="options">Inspection settings and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
+        InspectArchiveContentSafety(ArchiveBytes(cancellationToken), options ?? new OfficeContentSafetyOptions(), _mimeOptions, cancellationToken);
+
+    private static OfficeContentSafetyReport InspectArchiveContentSafety(
         byte[] archiveBytes,
-        OfficeContentSafetyOptions? options = null,
-        EmailLoadOptions? mimeOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(archiveBytes);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        OfficeContentSafetyInputGuard.ValidateBytes(archiveBytes, effective);
+        OfficeContentSafetyOptions options,
+        EmailLoadOptions? mimeOptions,
+        CancellationToken cancellationToken) {
+        OfficeContentSafetyInputGuard.ValidateBytes(archiveBytes, options);
         // An archive whose MIME structure cannot be read unambiguously is reported as a damaged MHTML file, whichever check
         // finds it. HTML the inspection cannot model still fails with InvalidDataException, as it does for other formats.
-        MhtmlDocument document = OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml,
-            () => LoadForContentSafety(archiveBytes, effective, mimeOptions, cancellationToken));
-        return InspectDocumentContentSafetyAsync(document, effective, cancellationToken).GetAwaiter().GetResult();
+        using MhtmlDocument document = OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml,
+            () => LoadForContentSafety(archiveBytes, options, mimeOptions, cancellationToken));
+        return InspectDocumentContentSafetyAsync(document, options, cancellationToken).GetAwaiter().GetResult();
     }
 
-    /// <summary>Inspects concealed machine-readable HTML in a bounded MHTML file.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
-        string path,
-        OfficeContentSafetyOptions? options = null,
-        EmailLoadOptions? mimeOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective), effective, mimeOptions, cancellationToken);
-    }
+    // The archive as it was loaded, or as it would be saved when it was created in memory.
+    private byte[] ArchiveBytes(CancellationToken cancellationToken) => _archiveBytes ?? ToBytes(cancellationToken: cancellationToken);
 
-    /// <summary>Removes exact selected concealed HTML findings, then reopens and reinspects the MHTML archive.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        byte[] archiveBytes,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        EmailLoadOptions? mimeOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(archiveBytes);
+    /// <summary>
+    /// Removes the selected findings from a copy of the loaded document and inspects the result again. The loaded document is
+    /// not changed: <see cref="OfficeContentCleanupResult.Output"/> holds the cleaned file.
+    /// </summary>
+    /// <param name="selection">Findings from <see cref="InspectContentSafety"/> to remove.</param>
+    /// <param name="options">Inspection limits and the signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the cleanup.</param>
+    public OfficeContentCleanupResult RemoveSelectedContent(OfficeContentCleanupSelection selection,
+        OfficeContentCleanupOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(selection);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
+        byte[] archiveBytes = ArchiveBytes(cancellationToken);
         OfficeContentSafetyInputGuard.ValidateBytes(archiveBytes, options.Inspection);
-        MhtmlDocument document = LoadForContentSafety(archiveBytes, options.Inspection, mimeOptions, cancellationToken);
+        // A second copy of the archive takes the change, so this document stays as it was loaded.
+        using MhtmlDocument document = LoadForContentSafety(archiveBytes, options.Inspection, _mimeOptions, cancellationToken);
         HtmlRenderOptions renderOptions = CreateContentSafetyRenderOptions(document, options.Inspection);
         var part = new HtmlContentSafetyPackagePart("root", document.Html, "MHTML/Root", renderOptions);
         HtmlContentSafetyPackageCleanupResult cleaned = HtmlContentSafety.RemoveSelectedPackagePartsAsync(
@@ -55,7 +53,7 @@ public sealed partial class MhtmlDocument {
             options.Inspection,
             cancellationToken).GetAwaiter().GetResult();
         if (cleaned.Changes.Count == 0) {
-            return new OfficeContentCleanupResult((byte[])archiveBytes.Clone(), cleaned.Before, cleaned.Before, cleaned.Changes);
+            return new OfficeContentCleanupResult(archiveBytes, cleaned.Before, cleaned.Before, cleaned.Changes);
         }
         if (document._mimeDocument.Protection.IsProtected) {
             throw new InvalidOperationException(
@@ -73,26 +71,8 @@ public sealed partial class MhtmlDocument {
             SignatureMutationPolicy = options.SignatureMutationPolicy,
             MaxOutputBytes = outputLimit
         });
-        OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection, mimeOptions, cancellationToken);
+        OfficeContentSafetyReport after = InspectArchiveContentSafety(output, options.Inspection, _mimeOptions, cancellationToken);
         return new OfficeContentCleanupResult(output, cleaned.Before, after, cleaned.Changes);
-    }
-
-    /// <summary>Atomically writes an explicitly cleaned MHTML artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        string inputPath,
-        string outputPath,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        EmailLoadOptions? mimeOptions = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        options ??= new OfficeContentCleanupOptions();
-        options.Validate();
-        byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(inputPath, options.Inspection);
-        OfficeContentCleanupResult result = RemoveSelectedContent(input, selection, options, mimeOptions, cancellationToken);
-        OfficeFileCommit.WriteAllBytes(outputPath, result.Output);
-        return result;
     }
 
     private static MhtmlDocument LoadForContentSafety(

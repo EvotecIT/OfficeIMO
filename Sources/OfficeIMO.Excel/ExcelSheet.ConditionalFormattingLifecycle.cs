@@ -145,8 +145,8 @@ namespace OfficeIMO.Excel {
             rule.SetAttribute("equalAverage", definition.AboveAverageEqual ? "1" : null);
             rule.SetInt32Attribute("stdDev", definition.AboveAverageStdDev);
             if (replaceFormulas) ReplaceRuleFormulas(rule, definition.Formulas, extended);
-            if (replaceVisual) SynchronizeRuleVisual(rule, definition, extended, _excelDocument.ColorTheme);
-            if (extended && replaceStyle) ApplyOffice2010ConditionalDifferentialFormat(rule, definition, _excelDocument.ColorTheme);
+            if (replaceVisual) SynchronizeRuleVisual(rule, definition, extended, _excelDocument.EffectiveCreationTheme);
+            if (extended && replaceStyle) ApplyOffice2010ConditionalDifferentialFormat(rule, definition, _excelDocument.EffectiveCreationTheme);
         }
 
         private static void ReplaceRuleFormulas(OfficeXmlNode rule, IReadOnlyList<string> formulas, bool extended) {
@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void SynchronizeRuleVisual(OfficeXmlNode rule, ExcelConditionalFormat definition, bool extended, OfficeTheme? theme) {
+        private static void SynchronizeRuleVisual(OfficeXmlNode rule, ExcelConditionalFormat definition, bool extended, OfficeTheme theme) {
             string? kind = definition.TypeToken;
             OfficeXmlNode visual = ConditionalChild(rule, kind ?? string.Empty, extended);
             foreach (OfficeXmlNode other in rule.Children().ToList()) {
@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void SynchronizeConditionalColors(OfficeXmlNode scale, IReadOnlyList<OfficeColor?> colors, bool extended, OfficeTheme? theme) {
+        private static void SynchronizeConditionalColors(OfficeXmlNode scale, IReadOnlyList<OfficeColor?> colors, bool extended, OfficeTheme theme) {
             if (colors.Count == 0) return;
             List<OfficeXmlNode> existing = ConditionalChildren(scale, "color", extended).ToList();
             if (existing.Count != colors.Count) {
@@ -269,7 +269,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void SetConditionalFormattingColor(OfficeXmlNode color, OfficeColor value, OfficeTheme? theme) {
+        private static void SetConditionalFormattingColor(OfficeXmlNode color, OfficeColor value, OfficeTheme theme) {
             ExcelStyleColor native = ExcelStyleColor.From(value, theme);
             // An unchanged RGB value reads back without its tint, so a matching RGB keeps the stored tint. Theme slots
             // read back as null, so a theme color here was set explicitly and replaces any tint on the same slot.
@@ -283,7 +283,7 @@ namespace OfficeIMO.Excel {
 
         private static readonly string[] Office2010DataBarColors = { "fillColor", "borderColor", "negativeFillColor", "negativeBorderColor", "axisColor" };
 
-        private static void SetOffice2010DataBarColor(OfficeXmlNode bar, string name, OfficeColor? value, OfficeTheme? theme) {
+        private static void SetOffice2010DataBarColor(OfficeXmlNode bar, string name, OfficeColor? value, OfficeTheme theme) {
             if (value is not OfficeColor literal) return;
             OfficeXmlNode color = bar.Child(Spreadsheet2010Namespace, name);
             if (color.IsNone) {

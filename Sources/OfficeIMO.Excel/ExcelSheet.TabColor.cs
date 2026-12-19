@@ -8,8 +8,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal void SetTabColor(OfficeColor color) {
             uint? theme = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
-            OfficeTheme? palette = _excelDocument.ColorTheme;
-            string? rgb = theme.HasValue ? null : (palette != null ? color.Resolve(palette) : color).ToArgbHex();
+            string? rgb = theme.HasValue ? null : color.Resolve(_excelDocument.EffectiveCreationTheme).ToArgbHex();
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;

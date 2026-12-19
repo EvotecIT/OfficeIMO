@@ -83,9 +83,9 @@ public sealed class ExcelPackageParts {
         return Execute(() => !IsPackageInfrastructure(Normalize(uri)) && _document.Package.Part(Normalize(uri)) != null);
     }
 
-    /// <summary>Reads a part's content as bytes.</summary>
+    /// <summary>Returns a part's content as bytes.</summary>
     /// <param name="uri">The part URI.</param>
-    public byte[] ReadBytes(string uri) {
+    public byte[] ToBytes(string uri) {
         ArgumentException.ThrowIfNullOrWhiteSpace(uri);
         (ExcelPartRef part, bool owned) = Execute(() => {
             ExcelPartRef found = new(RequirePart(_document.Package, uri));
@@ -98,7 +98,7 @@ public sealed class ExcelPackageParts {
     /// <summary>Reads a part's content as XML text.</summary>
     /// <param name="uri">The part URI.</param>
     public string ReadXml(string uri) {
-        byte[] bytes = ReadBytes(uri);
+        byte[] bytes = ToBytes(uri);
         using var reader = new StreamReader(new MemoryStream(bytes, writable: false), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return reader.ReadToEnd();
     }

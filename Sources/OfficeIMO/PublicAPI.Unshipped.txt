@@ -400,3 +400,5 @@ static OfficeIMO.OfficePdfValidationOptionsFluent.Rewrite(this OfficeIMO.OfficeP
 static OfficeIMO.OfficePdfValidationOptionsFluent.Rewrite(this OfficeIMO.OfficePdfValidationOptions! officePdfValidationOptions, System.Action<OfficeIMO.Pdf.PdfRewritePreservationOptions!>! configure) -> OfficeIMO.OfficePdfValidationOptions!
 OfficeIMO.OfficeBatchOptions.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.OfficeBatchReport.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*OfficeIMO.OfficeDocumentInfo.Modified.get -> System.DateTime?
+OfficeIMO.OfficeDocumentInfo.Modified.get -> System.DateTimeOffset?

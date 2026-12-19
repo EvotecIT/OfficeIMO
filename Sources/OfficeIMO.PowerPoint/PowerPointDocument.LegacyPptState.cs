@@ -364,7 +364,7 @@ namespace OfficeIMO.PowerPoint {
                 new PowerPointLoadOptions {
                     AccessMode = OfficeDocumentAccessMode.ReadOnly,
                     PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
-                    MaxInputBytes = null
+                    MaxInputBytes = long.MaxValue
                 },
                 captureSourcePackageSecurity: false);
         }

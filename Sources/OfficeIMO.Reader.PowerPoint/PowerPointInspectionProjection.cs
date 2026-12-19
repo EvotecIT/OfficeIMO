@@ -48,7 +48,7 @@ internal static class PowerPointInspectionProjection {
         }
         if (builder.Options.IncludeContentSafety)
             NativeInspectionProjection.InspectContentSafety(builder, safety =>
-                presentation.InspectLoadedContentSafety(safety, cancellationToken), path);
+                presentation.InspectContentSafety(safety, cancellationToken), path);
         return builder.Complete(result);
     }
 

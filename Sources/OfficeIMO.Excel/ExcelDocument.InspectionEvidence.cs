@@ -17,6 +17,6 @@ public partial class ExcelDocument {
         } catch { document.Dispose(); throw; }
     }
     /// <summary>Inspects the currently loaded workbook without reopening, calculating formulas, refreshing links, or saving. Source-load limits remain the caller's responsibility.</summary>
-    public OfficeContentSafetyReport InspectLoadedContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
         InspectContentSafetyDocument(this, options, targets: null, cancellationToken);
 }

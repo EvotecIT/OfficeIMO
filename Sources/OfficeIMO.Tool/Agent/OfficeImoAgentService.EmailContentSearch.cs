@@ -33,7 +33,7 @@ internal sealed partial class OfficeImoAgentService {
         var safety = new AgentContentSafetySummary();
         try {
             report = session.SearchContent(new EmailStoreContentQuery(new[] { query }, fields: selectedFields,
-                metadataFilter: new EmailStoreQuery(folderId: folderId, includeDescendants: includeDescendants,
+                metadataFilter: new EmailStoreQuery(folderId: FolderScope(folderId), includeDescendants: includeDescendants,
                     subjectContains: subject, senderContains: sender, since: since, before: before,
                     hasAttachments: hasAttachments, isRead: isRead),
                 maxItemsScanned: maxItemsScanned, maxResults: take,

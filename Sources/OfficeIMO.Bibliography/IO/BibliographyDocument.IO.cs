@@ -172,12 +172,15 @@ public sealed partial class BibliographyDocument {
         return document;
     }
 
+    internal const string LimitOwner = "bibliography";
+
     private static byte[] ReadAllBytes(Stream stream, long maximum, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         try {
             return OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, maximum);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException($"Bibliography input exceeds the configured {maximum} byte limit.", exception);
+            throw new OfficeLimitExceededException(LimitOwner, nameof(BibliographyLoadOptions.MaxInputBytes), maximum,
+                message: $"Bibliography input exceeds the configured {maximum} byte limit.", innerException: exception);
         }
     }
 
@@ -186,7 +189,8 @@ public sealed partial class BibliographyDocument {
         try {
             return await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, maximum).ConfigureAwait(false);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new InvalidDataException($"Bibliography input exceeds the configured {maximum} byte limit.", exception);
+            throw new OfficeLimitExceededException(LimitOwner, nameof(BibliographyLoadOptions.MaxInputBytes), maximum,
+                message: $"Bibliography input exceeds the configured {maximum} byte limit.", innerException: exception);
         }
     }
 

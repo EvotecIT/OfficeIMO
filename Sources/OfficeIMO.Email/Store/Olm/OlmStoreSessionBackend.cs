@@ -52,10 +52,10 @@ internal sealed class OlmStoreSessionBackend : IEmailStoreSessionBackend {
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
         HashSet<string>? scope = null;
-        if (options.FolderId != null) {
-            if (!Folders.Any(folder => folder.Id == options.FolderId))
+        if (options.FolderId?.Value is { } requested) {
+            if (!Folders.Any(folder => folder.Id == requested))
                 throw new KeyNotFoundException("The folder does not belong to this OLM session.");
-            scope = new HashSet<string>(StringComparer.Ordinal) { options.FolderId };
+            scope = new HashSet<string>(StringComparer.Ordinal) { requested };
             if (options.IncludeDescendants) {
                 // Folder catalogs are created in parent-before-child order.
                 foreach (EmailStoreFolderInfo folder in Folders)

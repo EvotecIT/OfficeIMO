@@ -712,7 +712,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SaveAsPdf_OfficeIMOEngine_Maps_Document_Default_Tab_Stop() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDocumentDefaultTabStop.docx"));
-            document.Settings.DefaultTabStop = 1440;
+            document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(1440 / 20D);
             WordParagraph paragraph = document.AddParagraph("Native document default tab stop");
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
@@ -736,7 +736,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, fileName + ".pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.Settings.DefaultTabStop = defaultTabStopTwips;
+                document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(defaultTabStopTwips / 20D);
                 document.AddParagraph("WWWWWWWWWWWW\tTabRight");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

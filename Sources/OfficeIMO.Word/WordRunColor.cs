@@ -1,6 +1,37 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word;
+
+/// <summary>The attributes a WordprocessingML color takes: a literal value and, for a theme color, the slot it follows.</summary>
+internal readonly struct WordNativeColor {
+    private WordNativeColor(string rgb, string? themeToken) {
+        Rgb = rgb;
+        ThemeToken = themeToken;
+    }
+
+    /// <summary>The literal value, or null when there is no color.</summary>
+    internal string? Rgb { get; }
+
+    /// <summary>The theme slot, or null for a literal or status color.</summary>
+    internal string? ThemeToken { get; }
+
+    /// <summary>Resolves <paramref name="color"/> against the document's theme. Call it before taking the node to write, because it reads the theme part.</summary>
+    internal static WordNativeColor From(OfficeColor? color, WordDocument? document) => color is OfficeColor value
+        ? new WordNativeColor(WordRunColor.Resolve(value, document).ToRgbHex(), WordRunColor.ThemeColorToken(value)) : default;
+
+    /// <summary>Writes the color to a border, background, shading or text color, replacing any earlier theme reference.</summary>
+    /// <param name="node">The element that carries the color.</param>
+    /// <param name="attribute"><c>fill</c> for a shading fill, <c>val</c> for a text color, otherwise <c>color</c>.</param>
+    internal void WriteTo(OfficeXmlNode node, string attribute) {
+        const int W = OfficeXmlNamespaces.WordprocessingML;
+        bool fill = attribute == "fill";
+        node.SetAttribute(W, attribute, Rgb);
+        node.SetAttribute(W, fill ? "themeFill" : "themeColor", ThemeToken);
+        node.SetAttribute(W, fill ? "themeFillTint" : "themeTint", null);
+        node.SetAttribute(W, fill ? "themeFillShade" : "themeShade", null);
+    }
+}
 
 /// <summary>Maps authoring colors to native Word theme references and their literal fallback.</summary>
 internal static class WordRunColor {

@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(definition);
             ExcelStyleDefinition snapshot = definition.Snapshot();
             return Locking.ExecuteWrite(EnsureLock(), () => {
-                ExcelNamedStyleInfo result = EditWorkbookStyles(styles => styles.DefineNamedStyle(normalizedName, snapshot, hidden, ColorTheme),
+                ExcelNamedStyleInfo result = EditWorkbookStyles(styles => styles.DefineNamedStyle(normalizedName, snapshot, hidden, EffectiveCreationTheme),
                     createDefaults: true);
                 MarkPackageDirty();
                 return result;

@@ -24,10 +24,10 @@ namespace OfficeIMO.Word {
         public WordReviewRevisionType? RevisionType { get; set; }
 
         /// <summary>Matches revisions at or after this timestamp.</summary>
-        public DateTime? DateFrom { get; set; }
+        public DateTimeOffset? DateFrom { get; set; }
 
         /// <summary>Matches revisions at or before this timestamp.</summary>
-        public DateTime? DateTo { get; set; }
+        public DateTimeOffset? DateTo { get; set; }
 
         /// <summary>Matches revisions in a specific document part kind.</summary>
         public WordReviewLocationKind? LocationKind { get; set; }

@@ -5,82 +5,52 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 public abstract partial class OdfDocument {
-    /// <summary>Inspects ODT, ODS, or ODP native visibility, geometry, contrast, notes, comments, and Unicode evidence.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
-        byte[] documentBytes,
-        OfficeContentSafetyOptions? options = null,
-        OdfLoadOptions? loadOptions = null) {
-        ArgumentNullException.ThrowIfNull(documentBytes);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        OfficeContentSafetyInputGuard.ValidateBytes(documentBytes, effective, inspectZipPackage: true);
-        using var stream = new MemoryStream(documentBytes, writable: false);
-        OdfDocument document = Load(stream, loadOptions);
-        return InspectOdfContentSafety(document, effective, targets: null);
-    }
+    /// <summary>Inspects text, spreadsheet, presentation or drawing content of the loaded document for text that readers do not see but software does. The document is not changed.</summary>
+    /// <param name="options">Inspection settings and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
+        InspectOdfContentSafety(this, options, targets: null, cancellationToken);
 
-    /// <summary>Inspects an OpenDocument package without treating concealment as evidence of AI authorship.</summary>
-    public static OfficeContentSafetyReport InspectContentSafety(
-        string path,
-        OfficeContentSafetyOptions? options = null,
-        OdfLoadOptions? loadOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective, inspectZipPackage: true), effective, loadOptions);
-    }
-
-    /// <summary>Removes exact selected OpenDocument text nodes and verifies the preservation-aware rewritten package.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        byte[] documentBytes,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        OdfLoadOptions? loadOptions = null) {
-        ArgumentNullException.ThrowIfNull(documentBytes);
+    /// <summary>
+    /// Removes the selected findings from a copy of the loaded document and inspects the result again. The loaded document is
+    /// not changed: <see cref="OfficeContentCleanupResult.Output"/> holds the cleaned file.
+    /// </summary>
+    /// <param name="selection">Findings from <see cref="InspectContentSafety"/> to remove.</param>
+    /// <param name="options">Inspection limits and the signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the cleanup.</param>
+    public OfficeContentCleanupResult RemoveSelectedContent(OfficeContentCleanupSelection selection,
+        OfficeContentCleanupOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(selection);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
-        OfficeContentSafetyReport before = InspectContentSafety(documentBytes, options.Inspection, loadOptions);
+        OfficeContentSafetyReport before = InspectContentSafety(options.Inspection, cancellationToken);
         IReadOnlyList<OfficeContentSafetyFinding> selected = OfficeContentSafetyBuilder.ResolveSelection(before, selection);
-        if (selected.Count == 0) return new OfficeContentCleanupResult((byte[])documentBytes.Clone(), before, before, Array.Empty<OfficeContentCleanupChange>());
-
-        using var stream = new MemoryStream(documentBytes, writable: false);
-        OdfDocument document = Load(stream, loadOptions);
-        if (document.Security.SourceIsEncrypted) {
+        if (selected.Count == 0) return new OfficeContentCleanupResult(ToBytes(cancellationToken: cancellationToken), before, before, Array.Empty<OfficeContentCleanupChange>());
+        if (Security.SourceIsEncrypted) {
             throw new InvalidOperationException("OpenDocument content cleanup does not silently remove or replace package encryption. Save an explicitly decrypted copy first.");
         }
-        var targets = new Dictionary<string, OdfContentSafetyTarget>(StringComparer.Ordinal);
-        OfficeContentSafetyReport current = InspectOdfContentSafety(document, options.Inspection, targets);
-        IReadOnlyList<OfficeContentSafetyFinding> currentSelection = OfficeContentSafetyBuilder.ResolveSelection(current, selection);
-        foreach (OfficeContentSafetyFinding finding in currentSelection.OrderByDescending(item => item.SourceTextOffset ?? -1)) targets[finding.Id].Remove();
-        document.MarkPartDirty("content.xml");
-
-        OdfSignatureHandling signatureHandling = options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
-            ? OdfSignatureHandling.RemoveInvalidated
-            : OdfSignatureHandling.RejectInvalidation;
-        if (document.Package.IsSigned && options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.PreserveSignatureMarkup) {
+        if (Package.IsSigned && options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.PreserveSignatureMarkup) {
             throw new InvalidOperationException("OpenDocument cleanup cannot preserve signature markup as valid evidence after mutation. Select BlockSave or RemoveInvalidatedSignatures explicitly.");
         }
-        byte[] output = document.Serialize(new OdfSaveOptions { SignatureHandling = signatureHandling }).RequireValue();
-        OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection, loadOptions);
+
+        OdfDocument copy = CreateForPackage(Package.CloneForEditing(), sourcePath: null);
+        var targets = new Dictionary<string, OdfContentSafetyTarget>(StringComparer.Ordinal);
+        OfficeContentSafetyReport current = InspectOdfContentSafety(copy, options.Inspection, targets, cancellationToken);
+        IReadOnlyList<OfficeContentSafetyFinding> currentSelection = OfficeContentSafetyBuilder.ResolveSelection(current, selection);
+        foreach (OfficeContentSafetyFinding finding in currentSelection.OrderByDescending(item => item.SourceTextOffset ?? -1)) targets[finding.Id].Remove();
+        copy.MarkPartDirty("content.xml");
+
+        byte[] output = copy.ToBytes(new OdfSaveOptions {
+            SignatureHandling = options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
+                ? OdfSignatureHandling.RemoveInvalidated
+                : OdfSignatureHandling.RejectInvalidation
+        }, cancellationToken);
+        OfficeContentSafetyReport after = CreateForPackage(Package.Reload(output, cancellationToken), sourcePath: null)
+            .InspectContentSafety(options.Inspection, cancellationToken);
         OfficeContentCleanupChange[] changes = selected
             .Select(item => new OfficeContentCleanupChange(item.Id, item.Location, item.CleanupCapability))
             .ToArray();
         return new OfficeContentCleanupResult(output, before, after, changes);
-    }
-
-    /// <summary>Atomically writes an explicitly cleaned OpenDocument artifact.</summary>
-    public static OfficeContentCleanupResult RemoveSelectedContent(
-        string inputPath,
-        string outputPath,
-        OfficeContentCleanupSelection selection,
-        OfficeContentCleanupOptions? options = null,
-        OdfLoadOptions? loadOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        options ??= new OfficeContentCleanupOptions();
-        options.Validate();
-        OfficeContentCleanupResult result = RemoveSelectedContent(OfficeContentSafetyInputGuard.ReadAllBytes(inputPath, options.Inspection, inspectZipPackage: true), selection, options, loadOptions);
-        OfficeFileCommit.WriteAllBytes(outputPath, result.Output);
-        return result;
     }
 
     private static OfficeContentSafetyReport InspectOdfContentSafety(

@@ -150,10 +150,7 @@ public static partial class ExcelOdsConverterExtensions {
                 if (cell.Annotation != null) {
                     cell.Annotation.Text = cell.Annotation.Text + "\n\nThreaded discussion:\n" + text;
                 } else {
-                    DateTimeOffset? date = first.Date.HasValue
-                        ? new DateTimeOffset(first.Date.Value.ToUniversalTime())
-                        : (DateTimeOffset?)null;
-                    cell.AddAnnotation(text, first.Author, date, first.Id);
+                    cell.AddAnnotation(text, first.Author, first.Created?.ToUniversalTime(), first.Id);
                 }
             }
 
@@ -1070,7 +1067,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (index > 0) builder.Append("\n\n");
             builder.Append(string.IsNullOrWhiteSpace(comment.ParentId) ? "Comment" : "Reply");
             if (!string.IsNullOrWhiteSpace(comment.Author)) builder.Append(" by ").Append(comment.Author);
-            if (comment.Date.HasValue) builder.Append(" — ").Append(comment.Date.Value.ToUniversalTime().ToString("u", CultureInfo.InvariantCulture));
+            if (comment.Created.HasValue) builder.Append(" — ").Append(comment.Created.Value.ToUniversalTime().ToString("u", CultureInfo.InvariantCulture));
             if (comment.Done) builder.Append(" — resolved");
             if (!string.IsNullOrWhiteSpace(comment.Id)) builder.Append("\nId: ").Append(comment.Id);
             if (!string.IsNullOrWhiteSpace(comment.ParentId)) builder.Append("\nParent: ").Append(comment.ParentId);

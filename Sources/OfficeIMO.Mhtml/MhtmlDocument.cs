@@ -18,6 +18,9 @@ public sealed partial class MhtmlDocument : IDisposable {
     private readonly IReadOnlyList<EmailDiagnostic> _mimeDiagnostics;
     private readonly HtmlUrlPolicy _imageResourceUrlPolicy;
     private readonly int? _editableSourceCharacterLimit;
+    // The archive this document was read from and the MIME options that read it; null for a document created in memory.
+    private byte[]? _archiveBytes;
+    private EmailLoadOptions? _mimeOptions;
 
     /// <summary>Creates an MHTML document from HTML and the related resources, root location and subject on the options.</summary>
     public static MhtmlDocument Create(string html, MhtmlCreateOptions? options = null) =>
@@ -149,35 +152,45 @@ public sealed partial class MhtmlDocument : IDisposable {
     public static MhtmlDocument Load(string path, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mhtml, options?.OnReport, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
-            .ReadDocument(path, cancellationToken);
-        return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return ReadArchive(EmailByteReader.ReadAll(stream, MimeInputLimit(options), cancellationToken), path, options, cancellationToken);
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
     public static MhtmlDocument Load(Stream stream, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mhtml, options?.OnReport, () => {
-        using EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
-            .ReadDocument(stream, cancellationToken);
-        return new MhtmlDocument(result, null, options?.HtmlOptions);
+        return ReadArchive(EmailByteReader.ReadAll(stream, MimeInputLimit(options), cancellationToken), null, options, cancellationToken);
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Asynchronously loads an MHTML archive from a file.</summary>
     public static Task<MhtmlDocument> LoadAsync(string path, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Mhtml, options?.OnReport, async () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
-            .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
-        return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        byte[] bytes = await EmailByteReader.ReadAllAsync(stream, MimeInputLimit(options), cancellationToken).ConfigureAwait(false);
+        return ReadArchive(bytes, path, options, cancellationToken);
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
     public static Task<MhtmlDocument> LoadAsync(Stream stream, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Mhtml, options?.OnReport, async () => {
-        using EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
-            .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
-        return new MhtmlDocument(result, null, options?.HtmlOptions);
+        byte[] bytes = await EmailByteReader.ReadAllAsync(stream, MimeInputLimit(options), cancellationToken).ConfigureAwait(false);
+        return ReadArchive(bytes, null, options, cancellationToken);
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
+
+    private static long MimeInputLimit(MhtmlLoadOptions? options) => (options?.MimeOptions ?? EmailLoadOptions.Defaults).MaxInputBytes;
+
+    // Takes ownership of the bytes.
+    private static MhtmlDocument ReadArchive(byte[] bytes, string? path, MhtmlLoadOptions? options, CancellationToken cancellationToken) {
+        EmailLoadOptions mimeOptions = options?.MimeOptions ?? EmailLoadOptions.Defaults;
+        using EmailReadResult result = new EmailDocumentReader(mimeOptions).ReadDocument(bytes, path, cancellationToken);
+        return new MhtmlDocument(result, path == null ? null : CreateFileBaseUri(path), options?.HtmlOptions) {
+            FilePath = path == null ? null : Path.GetFullPath(path),
+            _archiveBytes = bytes,
+            _mimeOptions = mimeOptions
+        };
+    }
 
     /// <summary>Creates a resolver that serves only resources embedded in this archive.</summary>
     public HtmlRenderResourceResolver CreateResourceResolver() => ResolveResourceAsync;

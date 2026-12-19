@@ -80,15 +80,14 @@ internal static partial class CsvFile
         long limit = options.EffectiveInputLimit;
         if (source.CanSeek && source.Length - source.Position > limit)
         {
-            throw new InvalidDataException(
-                $"CSV data exceeds the configured maximum size ({limit} bytes).");
+            throw SizeLimit(nameof(CsvLoadOptions.MaxInputBytes), limit);
         }
 
-        Stream boundedSource = new CsvBoundedReadStream(source, limit, leaveOpen);
+        Stream boundedSource = new CsvBoundedReadStream(source, limit, nameof(CsvLoadOptions.MaxInputBytes), leaveOpen);
         Stream input = WrapReadStream(boundedSource, compressionType, leaveOpen: false, options.CancellationToken);
         if (compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit)
         {
-            input = new CsvBoundedReadStream(input, maxBytesLimit, leaveOpen: false);
+            input = new CsvBoundedReadStream(input, maxBytesLimit, nameof(CsvLoadOptions.MaxDecompressedBytes), leaveOpen: false);
         }
 
         return input;
@@ -296,15 +295,20 @@ internal static partial class CsvFile
         }
 
         var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, fileOptions);
-        Stream stream = WrapReadStream(new CsvBoundedReadStream(fileStream, options.EffectiveInputLimit, leaveOpen: false),
+        Stream stream = WrapReadStream(new CsvBoundedReadStream(fileStream, options.EffectiveInputLimit, nameof(CsvLoadOptions.MaxInputBytes), leaveOpen: false),
             compressionType, leaveOpen: false, options.CancellationToken);
         if (compressionType != CsvCompressionType.None && options.MaxDecompressedBytes is { } maxBytesLimit)
         {
-            stream = new CsvBoundedReadStream(stream, maxBytesLimit, leaveOpen: false);
+            stream = new CsvBoundedReadStream(stream, maxBytesLimit, nameof(CsvLoadOptions.MaxDecompressedBytes), leaveOpen: false);
         }
 
         return stream;
     }
+
+    internal const string LimitOwner = "csv";
+
+    internal static OfficeLimitExceededException SizeLimit(string limitName, long limit) =>
+        new(LimitOwner, limitName, limit, message: $"CSV data exceeds the configured maximum size ({limit} bytes).");
 
     private static void ValidateMaxInputBytes(CsvParsingSettings options)
     {
@@ -432,13 +436,15 @@ internal static partial class CsvFile
     {
         private readonly Stream _inner;
         private readonly long _maxBytes;
+        private readonly string _limitName;
         private readonly bool _leaveOpen;
         private long _bytesRead;
 
-        public CsvBoundedReadStream(Stream inner, long maxBytes, bool leaveOpen)
+        public CsvBoundedReadStream(Stream inner, long maxBytes, string limitName, bool leaveOpen)
         {
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             _maxBytes = maxBytes;
+            _limitName = limitName;
             _leaveOpen = leaveOpen;
         }
 
@@ -486,7 +492,7 @@ internal static partial class CsvFile
             _bytesRead += count;
             if (_bytesRead > _maxBytes)
             {
-                throw new InvalidDataException($"CSV data exceeds the configured maximum size ({_maxBytes} bytes).");
+                throw SizeLimit(_limitName, _maxBytes);
             }
         }
 

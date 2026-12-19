@@ -25,7 +25,8 @@ namespace OfficeIMO.Visio {
             EndArrow = endArrow;
         }
 
-        internal Color LineColor { get; set; }
+        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        private Color _lineColor;
 
         internal double LineWeight { get; set; }
 

@@ -4,6 +4,10 @@ namespace OfficeIMO.Latex;
 
 public sealed partial class LatexDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
+    private const string LimitOwner = "latex";
+
+    /// <summary>Reports an input or parsing limit of this format.</summary>
+    internal static OfficeLimitExceededException Limit(string name, long? value, string message) => new(LimitOwner, name, value, message: message);
 
     /// <summary>Loads LaTeX from a caller-owned stream with byte and character limits and cooperative cancellation.</summary>
     /// <param name="stream">Readable source stream.</param>
@@ -17,7 +21,7 @@ public sealed partial class LatexDocument {
         options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
+        byte[] bytes = OfficeInvalidFile.ReadLimited(LimitOwner, () => OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes));
         cancellationToken.ThrowIfCancellationRequested();
         return LatexParser.Parse(Decode(bytes, options.Encoding, options), options, cancellationToken);
     }
@@ -47,7 +51,7 @@ public sealed partial class LatexDocument {
         options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
+        byte[] bytes = await OfficeInvalidFile.ReadLimitedAsync(LimitOwner, () => OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes)).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return LatexParser.Parse(Decode(bytes, options.Encoding, options), options, cancellationToken);
     }
@@ -69,7 +73,7 @@ public sealed partial class LatexDocument {
         int count = bytes.Length - offset;
         int characterCount = encoding.GetCharCount(bytes, offset, count);
         if (options.MaxInputCharacters.HasValue && characterCount > options.MaxInputCharacters.Value) {
-            throw new InvalidDataException(
+            throw Limit(nameof(LatexLoadOptions.MaxInputCharacters), options.MaxInputCharacters,
                 $"Decoded LaTeX source exceeds MaxInputCharacters ({options.MaxInputCharacters.Value} characters).");
         }
         return encoding.GetString(bytes, offset, count);

@@ -181,12 +181,14 @@ namespace OfficeIMO.Visio {
         public VisioTextStyle? TextStyle { get; set; }
         
         // Native LineColor cell; the public form is StrokeColor.
-        internal Color LineColor { get; set; }
+        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        private Color _lineColor;
         
         /// <summary>
         /// Fill color of the shape.
         /// </summary>
-        public Color FillColor { get; set; }
+        public Color FillColor { get => _fillColor; set => _fillColor = value.Resolve(OfficeTheme.Default); }
+        private Color _fillColor;
         
         // Native LinePattern cell (0 = no line); the public forms are StrokeDashStyle and NativeLinePattern.
         internal int LinePattern { get; set; }

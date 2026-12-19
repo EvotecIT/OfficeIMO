@@ -122,7 +122,7 @@ namespace OfficeIMO.Word {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, paras.Count);
             if (options == null) ReplaceParagraphText(paras[index], ns.a, text);
-            else ReplaceParagraphText(paras[index], ns.a, text, options.Bold, options.Italic, options.Underline, options.Color?.ToRgbHex(), nativeFontSize);
+            else ReplaceParagraphText(paras[index], ns.a, text, options.Bold, options.Italic, options.Underline, WordNativeColor.From(options.Color, _document).Rgb, nativeFontSize);
             SaveDiagramData(dataPart, xdoc);
         }
 
@@ -138,7 +138,7 @@ namespace OfficeIMO.Word {
                 return;
             }
             int? nativeFontSize = GetSmartArtFontSize(options.FontSize);
-            string? rgb = options.Color?.ToRgbHex();
+            string? rgb = WordNativeColor.From(options.Color, _document).Rgb;
             ReplaceTextsCore(texts, (paragraph, drawingNamespace, text) =>
                 ReplaceParagraphText(paragraph, drawingNamespace, text, options.Bold, options.Italic, options.Underline, rgb, nativeFontSize));
         }

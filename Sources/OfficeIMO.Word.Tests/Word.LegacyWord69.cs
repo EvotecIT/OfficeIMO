@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
         public void LegacyWord69_DocumentProperties_ProjectTabStopAndRefuseEditProtection() {
             using var unprotected = new MemoryStream(CreateWord69Fixture(104, tabStop: 900));
             using WordDocument imported = WordDocument.Load(unprotected);
-            Assert.Equal(900, imported.Settings.DefaultTabStop);
+            Assert.Equal(OfficeIMO.OfficeLength.Points(900 / 20D), imported.Settings.DefaultTabStop);
 
             using var protectedSource = new MemoryStream(CreateWord69Fixture(104, tabStop: 900, editProtection: true));
             var error = Assert.Throws<OfficeInvalidFileException>(() => WordDocument.Load(protectedSource));

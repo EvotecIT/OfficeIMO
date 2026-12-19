@@ -33,7 +33,7 @@ public partial class WordImage {
     /// <summary>Gets or sets the color used when inverting alpha.</summary>
     public OfficeColor? AlphaInversionColor {
         get => ReadEffectColor(_alphaInversionColorValue = Rgb(Effect("alphaInv")));
-        set => WriteEffectColor("alphaInv", _alphaInversionColorValue = value?.ToRgbHex());
+        set => WriteEffectColor("alphaInv", _alphaInversionColorValue = WordNativeColor.From(value, _document).Rgb);
     }
 
     /// <summary>Gets or sets the threshold for the black-and-white effect as a percentage.</summary>
@@ -80,13 +80,13 @@ public partial class WordImage {
     /// <summary>Gets or sets the source color to change.</summary>
     public OfficeColor? ColorChangeFrom {
         get => ReadEffectColor(Rgb(Effect("clrChange").Child(WordXml.A, "clrFrom")));
-        set => WriteColorChange("clrFrom", "clrTo", value?.ToRgbHex());
+        set => WriteColorChange("clrFrom", "clrTo", WordNativeColor.From(value, _document).Rgb);
     }
 
     /// <summary>Gets or sets the replacement color in the color-change effect.</summary>
     public OfficeColor? ColorChangeTo {
         get => ReadEffectColor(Rgb(Effect("clrChange").Child(WordXml.A, "clrTo")));
-        set => WriteColorChange("clrTo", "clrFrom", value?.ToRgbHex());
+        set => WriteColorChange("clrTo", "clrFrom", WordNativeColor.From(value, _document).Rgb);
     }
 
     private void WriteColorChange(string side, string peer, string? color) {
@@ -112,7 +112,7 @@ public partial class WordImage {
     /// <summary>Gets or sets the color used by the color-replacement effect.</summary>
     public OfficeColor? ColorReplacement {
         get => ReadEffectColor(_colorReplacementValue = Rgb(Effect("clrRepl")));
-        set => WriteEffectColor("clrRepl", _colorReplacementValue = value?.ToRgbHex());
+        set => WriteEffectColor("clrRepl", _colorReplacementValue = WordNativeColor.From(value, _document).Rgb);
     }
 
     /// <summary>Gets or sets the first duotone color.</summary>
@@ -144,6 +144,7 @@ public partial class WordImage {
             return;
         }
 
+        string rgb = WordRunColor.Resolve(value.Value, _document).ToRgbHex();
         if (_clearedDuotoneColor == index) _clearedDuotoneColor = null;
         OfficeXmlNode duotone = EditEffect("duotone", keep: true);
         if (duotone.IsNone) return;
@@ -155,7 +156,7 @@ public partial class WordImage {
         }
         OfficeXmlNode previous = colors[index];
         OfficeXmlNode replacement = duotone.InsertBefore(duotone.CreateElement(WordXml.A, "srgbClr"), previous);
-        replacement.SetAttribute("val", value.Value.ToRgbHex());
+        replacement.SetAttribute("val", rgb);
         previous.Remove();
     }
 

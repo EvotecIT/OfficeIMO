@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
             string? id,
             string? author,
             string? initials,
-            DateTime? dateTime,
+            DateTimeOffset? dateTime,
             string text,
             string? paraId,
             string? parentParaId,
@@ -101,7 +101,7 @@ namespace OfficeIMO.Word {
         public string? Initials { get; }
 
         /// <summary>Gets the comment timestamp when present.</summary>
-        public DateTime? Created { get; }
+        public DateTimeOffset? Created { get; }
 
         /// <summary>Gets the plain text stored in the comment body.</summary>
         public string Text { get; }
@@ -149,7 +149,7 @@ namespace OfficeIMO.Word {
             string elementName,
             string? id,
             string? author,
-            DateTime? dateTime,
+            DateTimeOffset? dateTime,
             string affectedText,
             string locationText,
             WordReviewLocationKind locationKind,
@@ -190,7 +190,7 @@ namespace OfficeIMO.Word {
         public string? Author { get; }
 
         /// <summary>Gets the revision timestamp when present.</summary>
-        public DateTime? DateTime { get; }
+        public DateTimeOffset? DateTime { get; }
 
         /// <summary>Gets the text directly affected by the revision when it can be represented as plain text.</summary>
         public string AffectedText { get; }

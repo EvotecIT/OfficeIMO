@@ -17,7 +17,7 @@ public partial class ExcelSheet {
     internal ExcelStyleOperation? BorderStyle(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color) {
         if ((borders & ~ExcelCellBorders.All) != 0) throw new ArgumentOutOfRangeException(nameof(borders));
         if (borders == ExcelCellBorders.None) return null;
-        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.EffectiveCreationTheme) : null;
         return ExcelStyleOperation.Border(borders, style, nativeColor, color);
     }
 }

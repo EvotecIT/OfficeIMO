@@ -64,7 +64,7 @@ namespace OfficeIMO.Word {
                 else anchor = pieces[index].Anchor = pieces[index].TargetRun;
             }
 
-            var revisionDate = options.RevisionDate ?? DateTime.Now;
+            var revisionDate = options.RevisionDate ?? DateTimeOffset.UtcNow;
             OfficeXmlNode trailingPlace = targetRuns.Count == 0 ? default : targetRuns[targetRuns.Count - 1].NextSibling;
             OfficeXmlNode trailingParent = targetRuns.Count == 0 ? targetParagraph : targetRuns[targetRuns.Count - 1].Parent;
             OfficeXmlNode wrapper = default;
@@ -157,7 +157,7 @@ namespace OfficeIMO.Word {
                 !TryRewriteParagraphWithWordDiff(sourceParagraph, paragraph, options)) {
                 List<OfficeXmlNode> content = sourceParagraph.IsNone
                     ? new List<OfficeXmlNode>()
-                    : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTime.Now, keepPictures: hasPictures);
+                    : CreateDeletedContent(sourceParagraph, paragraph, options, options.RevisionDate ?? DateTimeOffset.UtcNow, keepPictures: hasPictures);
                 if (content.Count == 0 && deletedText.Length > 0) content.Add(CreateDeletedRun(paragraph, deletedText, options));
                 foreach (OfficeXmlNode child in content) paragraph.Append(child);
             }
@@ -175,7 +175,7 @@ namespace OfficeIMO.Word {
         /// named move range, and its mark is tracked as moved.
         /// </summary>
         private static void TrackMovedToParagraph(OfficeXmlNode paragraph, string moveName, WordComparisonOptions options) {
-            DateTime date = options.RevisionDate ?? DateTime.Now;
+            DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             WrapTrackedContent(paragraph, "moveTo", options, date);
             AddMoveRange(paragraph, "moveTo", moveName, options, date);
             TrackParagraphMark(TrackedMarkParagraph(paragraph), "moveTo", options);
@@ -186,7 +186,7 @@ namespace OfficeIMO.Word {
         /// its mark tracked as moved, so accepting the move removes it and rejecting it keeps it.
         /// </summary>
         private static OfficeXmlNode CreateMovedFromParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, string moveName, WordComparisonOptions options) {
-            DateTime date = options.RevisionDate ?? DateTime.Now;
+            DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             OfficeXmlNode paragraph = context.CreateElement(W, "p");
             foreach (OfficeXmlNode child in CreateDeletedContent(sourceParagraph, paragraph, options, date, "moveFrom")) paragraph.Append(child);
             AddMoveRange(paragraph, "moveFrom", moveName, options, date);
@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
             return paragraph;
         }
 
-        private static void AddMoveRange(OfficeXmlNode paragraph, string kind, string moveName, WordComparisonOptions options, DateTime date) {
+        private static void AddMoveRange(OfficeXmlNode paragraph, string kind, string moveName, WordComparisonOptions options, DateTimeOffset date) {
             OfficeXmlNode start = paragraph.CreateElement(W, kind + "RangeStart");
             SetRevisionAttributes(start, options.RevisionAuthor, date);
             start.SetAttribute(W, "name", moveName);
@@ -260,7 +260,7 @@ namespace OfficeIMO.Word {
             if (markProperties.IsNone) markProperties = properties.InsertOrdered(properties.CreateElement(W, "rPr"), WPPrView.Order);
             if (HasParagraphMarkRevision(markProperties)) return;
             OfficeXmlNode revision = markProperties.CreateElement(W, revisionName);
-            SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             markProperties.InsertBefore(revision, markProperties.FirstChild);
         }
 

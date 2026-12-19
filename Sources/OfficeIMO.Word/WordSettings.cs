@@ -142,17 +142,25 @@ namespace OfficeIMO.Word {
             set => SetSettingAttribute("characterSpacingControl", "val", value?.ToOpenXmlToken());
         }
 
-        /// <summary>Gets or sets the default tab stop, in twentieths of a point.</summary>
-        public int DefaultTabStop {
-            get => ReadSetting("defaultTabStop").WVal() is { } value ? ParseDefaultTabStop(value) : 0;
-            set => SetSettingAttribute("defaultTabStop", "val", unchecked((short)value).ToString(CultureInfo.InvariantCulture));
+        /// <summary>
+        /// Gets or sets the distance between the default tab stops, or null when the document does not set one. Word then
+        /// uses half an inch. Setting null removes the setting.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">The distance is negative or more than 22.75 inches.</exception>
+        public OfficeLength? DefaultTabStop {
+            get => ReadSetting("defaultTabStop").WVal() is { } value && ParseDefaultTabStop(value) is { } twips ? OfficeLength.Points(twips / 20D) : null;
+            set {
+                long? twips = value?.ToTwips();
+                if (twips is < 0 or > short.MaxValue) throw new ArgumentOutOfRangeException(nameof(value), value, "The default tab stop must be between 0 and 22.75 inches.");
+                SetSettingAttribute("defaultTabStop", "val", twips?.ToString(CultureInfo.InvariantCulture));
+            }
         }
 
         // The stop is a twips measure: a bare number of twips, or a universal measure such as "36pt".
         // A value that is neither leaves the default stop to the reader, as Word does.
-        private static int ParseDefaultTabStop(string value) {
+        private static int? ParseDefaultTabStop(string value) {
             if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int twips))
-                return twips is >= short.MinValue and <= short.MaxValue ? twips : 0;
+                return twips is >= short.MinValue and <= short.MaxValue ? twips : null;
             string measure = value.Trim();
             long scale = 1L;
             if (measure.EndsWith("pi", StringComparison.OrdinalIgnoreCase) || measure.EndsWith("pc", StringComparison.OrdinalIgnoreCase)) {
@@ -160,10 +168,10 @@ namespace OfficeIMO.Word {
                 scale = 12L;
             }
             if (measure.Length == 0 || !char.IsLetter(measure[measure.Length - 1]) ||
-                !OfficeLength.TryParse(measure, out OfficeLength length)) return 0;
+                !OfficeLength.TryParse(measure, out OfficeLength length)) return null;
             // Scale before rounding to twips, so a fractional pica keeps its precision.
             long result = scale == 1L ? length.ToTwips() : OfficeLength.Points(length.ToPoints() * scale).ToTwips();
-            return result is >= short.MinValue and <= short.MaxValue ? (int)result : 0;
+            return result is >= short.MinValue and <= short.MaxValue ? (int)result : null;
         }
 
         /// <summary>Gets or sets the zoom percentage.</summary>

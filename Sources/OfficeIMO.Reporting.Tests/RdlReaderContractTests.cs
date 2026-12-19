@@ -84,9 +84,9 @@ public sealed class RdlReaderContractTests {
     [InlineData("<Variables><Variable Name=\"Rate\"><Value>=2</Value></Variable></Variables>")]
     [InlineData("<df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>")]
     public void UnsupportedReportDeclarationsAreRejectedAtLoad(string declaration) {
-        var failure = Assert.Throws<ReportException>(() => Load(Definition(declaration)));
+        var failure = Assert.Throws<NotSupportedException>(() => Load(Definition(declaration)));
 
-        Assert.Equal("RDL_UNSUPPORTED", failure.Code);
+        Assert.Equal("RDL_UNSUPPORTED", Assert.IsType<ReportException>(failure.InnerException).Code);
     }
 
     [Fact]
@@ -259,4 +259,21 @@ public sealed class RdlReaderContractTests {
           </ReportSections>
         </Report>
         """;
+
+    [Theory]
+    [InlineData("<Report", "RDL_INVALID_XML")]
+    [InlineData("", "RDL_INVALID_XML")]
+    [InlineData("<html xmlns=\"http://www.w3.org/1999/xhtml\" />", "RDL_PROFILE")]
+    public async Task ADamagedFileOrAnotherFormatIsAnInvalidFile(string content, string code) {
+        byte[] bytes = Encoding.UTF8.GetBytes(content);
+        var sync = Assert.Throws<OfficeInvalidFileException>(() => RdlReport.Load(new MemoryStream(bytes)));
+        var async = await Assert.ThrowsAsync<OfficeInvalidFileException>(() => RdlReport.LoadAsync(new MemoryStream(bytes)));
+
+        Assert.Equal(code, sync.Code);
+        Assert.Equal(code, async.Code);
+    }
+
+    [Fact]
+    public void AnUnreadSchemaVersionIsUnsupportedRatherThanDamaged() =>
+        Assert.Throws<NotSupportedException>(() => Load(Definition().Replace("/2016/01/reportdefinition\"", "/2099/01/reportdefinition\"")));
 }

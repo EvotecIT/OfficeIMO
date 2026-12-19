@@ -839,7 +839,7 @@ namespace OfficeIMO.Word {
             /// </summary>
             private OfficeXmlNode CreateDeletedStoryParagraph(OfficeXmlNode context, OfficeXmlNode sourceParagraph, bool keepPictures) {
                 OfficeXmlNode paragraph = context.CreateElement(W, "p");
-                List<OfficeXmlNode> content = CreateDeletedContent(sourceParagraph, context, _options, _options.RevisionDate ?? DateTime.Now, keepPictures: keepPictures);
+                List<OfficeXmlNode> content = CreateDeletedContent(sourceParagraph, context, _options, _options.RevisionDate ?? DateTimeOffset.UtcNow, keepPictures: keepPictures);
                 string text = GetParagraphText(sourceParagraph);
                 if (content.Count == 0 && text.Length > 0) content.Add(CreateDeletedRun(paragraph, text, _options));
                 foreach (OfficeXmlNode child in content) paragraph.Append(child);
@@ -879,14 +879,14 @@ namespace OfficeIMO.Word {
                         OfficeXmlNode copy = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(copy, originalPart, part);
                         SplitPictureRuns(copy);
-                        WrapUntrackedRuns(copy, "ins", _options, _options.RevisionDate ?? DateTime.Now, HasPicture);
+                        WrapUntrackedRuns(copy, "ins", _options, _options.RevisionDate ?? DateTimeOffset.UtcNow, HasPicture);
                     } else if (child.Is(W, "p")) {
                         OfficeXmlNode paragraph = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
                         CopyStoryRelationships(paragraph, originalPart, part);
                         // A picture the caller doesn't track stays out of the revision even when its run holds text too.
                         if (!_tracksImages) SplitPictureRuns(paragraph);
                         TrackInsertedParagraphContent(paragraph, _options);
-                        WrapUntrackedRuns(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now, TracksRun);
+                        WrapUntrackedRuns(paragraph, "ins", _options, _options.RevisionDate ?? DateTimeOffset.UtcNow, TracksRun);
                         TrackParagraphMark(paragraph, "ins", _options);
                     } else if (child.Is(W, "tbl")) {
                         OfficeXmlNode table = InsertRedlineCopy(container, child.Clone(preserveMarkup: true));
@@ -894,10 +894,10 @@ namespace OfficeIMO.Word {
                         if (!_tracksImages) SplitPictureRuns(table);
                         // The table's own markup stays: its paragraphs' content and marks are tracked as inserted where they are.
                         foreach (OfficeXmlNode paragraph in table.DescendantElements(W, "p").ToList()) {
-                            WrapTrackedContent(paragraph, "ins", _options, _options.RevisionDate ?? DateTime.Now);
+                            WrapTrackedContent(paragraph, "ins", _options, _options.RevisionDate ?? DateTimeOffset.UtcNow);
                             TrackParagraphMark(paragraph, "ins", _options);
                         }
-                        WrapUntrackedRuns(table, "ins", _options, _options.RevisionDate ?? DateTime.Now, TracksRun);
+                        WrapUntrackedRuns(table, "ins", _options, _options.RevisionDate ?? DateTimeOffset.UtcNow, TracksRun);
                         TrackTableRows(table, "ins");
                         RemoveEmptyWordColorAttributes(table);
                     } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
@@ -917,7 +917,7 @@ namespace OfficeIMO.Word {
             /// revisions removes the table itself and not only its text.
             /// </summary>
             private void TrackTableRows(OfficeXmlNode table, string revisionName) {
-                DateTime date = _options.RevisionDate ?? DateTime.Now;
+                DateTimeOffset date = _options.RevisionDate ?? DateTimeOffset.UtcNow;
                 foreach (OfficeXmlNode row in table.DescendantElements(W, "tr").ToList()) {
                     OfficeXmlNode properties = row.Child(W, "trPr");
                     if (properties.IsNone) {

@@ -39,9 +39,10 @@ namespace OfficeIMO.Word {
         internal WordBackground(WordDocument document, OfficeIMO.OfficeColor color) {
             _document = document;
 
+            WordNativeColor native = WordNativeColor.From(color, document);
             OfficeXmlNode body = document.SettingsDocumentRoot.WChild("body");
             OfficeXmlNode background = body.CreateElement(WordXml.W, "background");
-            background.SetAttribute(WordXml.W, "color", color.ToRgbHex());
+            native.WriteTo(background, "color");
             body.Append(background);
             document._ownedModel?.MarkChanged();
         }

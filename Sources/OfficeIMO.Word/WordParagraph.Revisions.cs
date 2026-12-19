@@ -9,7 +9,7 @@ namespace OfficeIMO.Word {
         /// <param name="author">Revision author.</param>
         /// <param name="date">Revision date. Uses current date when null.</param>
         /// <returns>The current paragraph.</returns>
-        public WordParagraph AddInsertedText(string text, string author, DateTime? date = null) =>
+        public WordParagraph AddInsertedText(string text, string author, DateTimeOffset? date = null) =>
             AppendTrackedText(text, author, date, "ins", "rsidR", "t");
 
         /// <summary>Inserts revision text marked as deleted.</summary>
@@ -17,16 +17,16 @@ namespace OfficeIMO.Word {
         /// <param name="author">Revision author.</param>
         /// <param name="date">Revision date. Uses current date when null.</param>
         /// <returns>The current paragraph.</returns>
-        public WordParagraph AddDeletedText(string text, string author, DateTime? date = null) =>
+        public WordParagraph AddDeletedText(string text, string author, DateTimeOffset? date = null) =>
             AppendTrackedText(text, author, date, "del", "rsidDel", "delText");
 
-        private WordParagraph AppendTrackedText(string text, string author, DateTime? date, string kind,
+        private WordParagraph AppendTrackedText(string text, string author, DateTimeOffset? date, string kind,
             string revisionAttribute, string textElementName) {
             EnsureInlineRun();
             OfficeXmlNode paragraph = EditParagraphForField();
             OfficeXmlNode revision = paragraph.CreateElement(W, kind);
             revision.SetAttribute(W, "author", author);
-            revision.SetAttribute(W, "date", XmlConvert.ToString(date ?? DateTime.Now, XmlDateTimeSerializationMode.Utc));
+            revision.SetAttribute(W, "date", OfficeIMO.Core.Internal.OfficeTimestamp.Format(date ?? DateTimeOffset.UtcNow));
             revision.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
             OfficeXmlNode run = revision.CreateElement(W, "r");
             run.SetAttribute(W, revisionAttribute, WordHeadersAndFooters.GenerateRsid());

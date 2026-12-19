@@ -75,7 +75,7 @@ internal sealed partial class OfficeImoAgentService {
             cancellationToken);
         int requested = checked(cursor + take + 1);
         var emailQuery = new EmailStoreQuery(
-            folderId: folderId,
+            folderId: FolderScope(folderId),
             includeDescendants: includeDescendants,
             subjectContains: subjectFilter,
             senderContains: sender,
@@ -202,4 +202,8 @@ internal sealed partial class OfficeImoAgentService {
             Value = AgentJson.Limit(value, 256)
         });
     }
+
+    // An omitted or blank folder searches the whole mailbox.
+    private static EmailStoreFolderId? FolderScope(string? folderId) =>
+        EmailStoreFolderId.TryParse(folderId, out EmailStoreFolderId id) ? id : null;
 }

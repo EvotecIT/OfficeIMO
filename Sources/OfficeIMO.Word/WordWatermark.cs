@@ -127,7 +127,7 @@ namespace OfficeIMO.Word {
         public OfficeColor? Color {
             get => ColorValue is { Length: > 0 } value ? OfficeColor.Parse(value) : null;
             set {
-                if (value.HasValue) ColorValue = value.Value.ToRgbHex();
+                if (value.HasValue) ColorValue = WordRunColor.Resolve(value.Value, _document).ToRgbHex();
             }
         }
 

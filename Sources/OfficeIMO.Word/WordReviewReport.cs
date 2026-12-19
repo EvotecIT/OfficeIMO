@@ -510,7 +510,7 @@ namespace OfficeIMO.Word {
             builder.AppendLine(comma ? "," : string.Empty);
         }
 
-        private static void AppendJsonProperty(StringBuilder builder, int depth, string name, DateTime? value, bool comma) {
+        private static void AppendJsonProperty(StringBuilder builder, int depth, string name, DateTimeOffset? value, bool comma) {
             AppendIndent(builder, depth);
             AppendJsonString(builder, name);
             builder.Append(": ");
@@ -567,7 +567,7 @@ namespace OfficeIMO.Word {
             builder.Append(' ', depth * 2);
         }
 
-        private static string FormatDate(DateTime? dateTime) =>
+        private static string FormatDate(DateTimeOffset? dateTime) =>
             dateTime?.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
 
         private static string FormatNullableBool(bool? value) =>

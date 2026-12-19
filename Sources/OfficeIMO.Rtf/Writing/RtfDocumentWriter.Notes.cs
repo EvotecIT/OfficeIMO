@@ -120,7 +120,7 @@ internal static partial class RtfDocumentWriter {
     private static void WriteAnnotationMetadata(StringBuilder builder, RtfNote note, int unicodeSkipCount) {
         WriteIgnorableTextDestination(builder, "atnid", note.Id, unicodeSkipCount);
         WriteIgnorableTextDestination(builder, "atnauthor", note.Author, unicodeSkipCount);
-        WriteIgnorableTimestampDestination(builder, "atntime", note.Created);
+        WriteIgnorableTimestampDestination(builder, "atntime", note.Created?.DateTime);
     }
 
     private static void WriteIgnorableTextDestination(StringBuilder builder, string name, string? value, int unicodeSkipCount) {

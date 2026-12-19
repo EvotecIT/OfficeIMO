@@ -21,8 +21,8 @@ public sealed partial class RtfNote {
     /// <summary>Optional annotation author.</summary>
     public string? Author { get; set; }
 
-    /// <summary>Optional annotation creation time.</summary>
-    public DateTime? Created { get; set; }
+    /// <summary>Optional annotation creation time. RTF stores no offset, so a value read from a file is UTC, as for <see cref="RtfDocumentProperties"/>.</summary>
+    public DateTimeOffset? Created { get; set; }
 
     /// <summary>Paragraphs contained by this note.</summary>
     public IReadOnlyList<RtfParagraph> Paragraphs => _paragraphs.AsReadOnly();

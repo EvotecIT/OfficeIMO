@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests
                                 "Endpoint",
                                 "Missing"
                             };
-                        }, style: ExcelTableStyle.TableStyleMedium2, visuals: options => options.ShowRowStripes = false).Range!;
+                        }, style: ExcelTableStyle.TableStyleMedium2, visuals: options => options.BandedRows = false).Range!;
                         Assert.Equal("A2:D4", range);
                         (reportBuilder2).Finish(autoFitColumns: false);
                     }

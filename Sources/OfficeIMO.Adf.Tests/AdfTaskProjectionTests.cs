@@ -49,14 +49,14 @@ public sealed class AdfTaskProjectionTests {
         markdown.Add(outer);
         markdown.Add(new UnorderedListBlock(new[] { ListItem.Task("Ready", done: false) }));
 
-        Assert.Throws<System.IO.InvalidDataException>(() => AdfCapture.FromMarkdown(markdown));
+        Assert.Throws<OfficeLimitExceededException>(() => AdfCapture.FromMarkdown(markdown));
         var limits = new MarkdownAdfExportOptions { Limits = { MaxDepth = 128 } };
         AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown(markdown, limits);
 
         Assert.Equal(2, result.Value.Content.Count);
         Assert.False(string.IsNullOrWhiteSpace(result.Value.Content[1].GetStringAttribute("localId")));
         Assert.Contains("Deep content", result.Value.ToJson(new AdfSaveOptions { Limits = { MaxDepth = 128 } }));
-        Assert.Throws<System.IO.InvalidDataException>(() => result.Value.ToJson());
+        Assert.Throws<OfficeLimitExceededException>(() => result.Value.ToJson());
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class AdfTaskProjectionTests {
         };
         var markdown = MarkdownDocument.Create();
         markdown.Add(new UnorderedListBlock(new[] { ListItem.Task("Oversized") }));
-        Assert.Throws<System.IO.InvalidDataException>(() => markdown.ToAdf(options));
+        Assert.Throws<OfficeLimitExceededException>(() => markdown.ToAdf(options));
         Assert.Equal(0, calls);
     }
 

@@ -22,7 +22,7 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
         var options = MarkdownLoadOptions.CreateCommonMarkProfile();
         options.CaptureSyntaxTree = syntaxTree;
 
-        var exception = RunOnWorkerStack(() => Assert.Throws<InvalidDataException>(
+        var exception = RunOnWorkerStack(() => Assert.Throws<OfficeLimitExceededException>(
             () => MarkdownDocument.Parse(markdown, options)));
 
         Assert.Contains("inline nesting exceeds MaxNestingDepth (64)", exception.Message, StringComparison.Ordinal);
@@ -121,7 +121,7 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
         var options = MarkdownLoadOptions.CreateProfile(pathological.Profile);
 
         if (pathological.RejectedByNestingLimit) {
-            RunOnWorkerStack(() => Assert.Throws<InvalidDataException>(() => MarkdownDocument.Parse(pathological.Markdown, options)));
+            RunOnWorkerStack(() => Assert.Throws<OfficeLimitExceededException>(() => MarkdownDocument.Parse(pathological.Markdown, options)));
             return;
         }
 

@@ -62,7 +62,7 @@ public sealed class LatexDocumentIOTests {
 
         var options = new LatexLoadOptions { MaxInputBytes = 5 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             LatexDocument.Load(input, options));
 
         Assert.Contains("maximum size", exception.Message, StringComparison.OrdinalIgnoreCase);

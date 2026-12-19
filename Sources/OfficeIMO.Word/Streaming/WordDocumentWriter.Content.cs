@@ -181,7 +181,7 @@ public sealed partial class WordDocumentWriter {
             Val(xml, "i", italic ? "1" : "0");
             Val(xml, "iCs", italic ? "1" : "0");
         }
-        if (format.Color is OfficeColor color) Val(xml, "color", color.ToRgbHex().TrimStart('#'));
+        if (format.Color is OfficeColor color) Val(xml, "color", color.Resolve(OfficeTheme.Default).ToRgbHex());
         if (format.FontSize is OfficeLength size) {
             long halfPoints = (long)Math.Round(size.ToPoints() * 2);
             if (halfPoints is < 2 or > 1638) throw new ArgumentOutOfRangeException(nameof(format.FontSize));

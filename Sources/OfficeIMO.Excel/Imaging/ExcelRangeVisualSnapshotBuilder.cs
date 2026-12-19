@@ -341,7 +341,7 @@ namespace OfficeIMO.Excel {
 
         private static string? NormalizeRunColor(OfficeColor? color, ExcelPartRef workbook) {
             if (!color.HasValue) return null;
-            ExcelStyleColor value = ExcelStyleColor.From(color.Value, theme: null);
+            ExcelStyleColor value = ExcelStyleColor.From(color.Value, OfficeTheme.Default);
             if (value.Attribute == "rgb") return ExcelThemeColorResolver.NormalizeArgb(value.Value);
             uint index = uint.Parse(value.Value, CultureInfo.InvariantCulture);
             return ExcelThemeColorResolver.ResolveTheme(index, tint: null, ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root));

@@ -271,7 +271,7 @@ namespace OfficeIMO.Word {
 
             var list = document.AddList(WordListStyle.Custom);
 
-            list.Numbering.AddLevel(CreateBulletLevel(symbol, fontFamily, color, fontSize));
+            list.Numbering.AddLevel(list.CreateBulletLevel(symbol, fontFamily, color, fontSize));
 
             return list;
         }

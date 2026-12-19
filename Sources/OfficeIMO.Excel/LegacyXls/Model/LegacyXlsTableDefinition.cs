@@ -62,16 +62,16 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         public bool HasAutoFilter { get; }
 
         /// <summary>Gets whether the table style applies first-column formatting, when specified.</summary>
-        public bool? ShowFirstColumn { get; private set; }
+        public bool? FirstColumn { get; private set; }
 
         /// <summary>Gets whether the table style applies last-column formatting, when specified.</summary>
-        public bool? ShowLastColumn { get; private set; }
+        public bool? LastColumn { get; private set; }
 
         /// <summary>Gets whether the table style applies row stripe formatting, when specified.</summary>
-        public bool? ShowRowStripes { get; private set; }
+        public bool? BandedRows { get; private set; }
 
         /// <summary>Gets whether the table style applies column stripe formatting, when specified.</summary>
-        public bool? ShowColumnStripes { get; private set; }
+        public bool? BandedColumns { get; private set; }
 
         /// <summary>Gets the BIFF table identifier.</summary>
         public uint IdList { get; }
@@ -87,19 +87,19 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal void ApplyStyle(
             string styleName,
-            bool showFirstColumn,
-            bool showLastColumn,
-            bool showRowStripes,
-            bool showColumnStripes) {
+            bool firstColumn,
+            bool lastColumn,
+            bool bandedRows,
+            bool bandedColumns) {
             if (string.IsNullOrWhiteSpace(styleName)) {
                 return;
             }
 
             StyleName = styleName;
-            ShowFirstColumn = showFirstColumn;
-            ShowLastColumn = showLastColumn;
-            ShowRowStripes = showRowStripes;
-            ShowColumnStripes = showColumnStripes;
+            FirstColumn = firstColumn;
+            LastColumn = lastColumn;
+            BandedRows = bandedRows;
+            BandedColumns = bandedColumns;
         }
 
         internal void ApplyDisplayMetadata(string? displayName, string? comment) {

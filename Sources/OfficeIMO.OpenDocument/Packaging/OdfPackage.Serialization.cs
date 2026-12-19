@@ -39,9 +39,16 @@ internal sealed partial class OdfPackage {
         }
         return clone;
     }
+    /// <summary>Copies the package, XML parts included, so the copy can be edited without changing this one.</summary>
+    internal OdfPackage CloneForEditing() => CloneForSerialization(OdfCompatibilityProfile.PreserveSource, cloneXml: true);
+
+    /// <summary>Loads package bytes with the limits and settings this package was loaded with.</summary>
+    internal OdfPackage Reload(byte[] packageBytes, CancellationToken cancellationToken) =>
+        LoadOwnedSnapshot(packageBytes, _loadOptions, cancellationToken);
+
     // Save preparation changes versions, manifests and signatures. Independent outputs
     // must not apply those changes to the document associated with the source file.
-    internal OdfPackage CloneForSerialization(OdfCompatibilityProfile profile = OdfCompatibilityProfile.PreserveSource) {
+    internal OdfPackage CloneForSerialization(OdfCompatibilityProfile profile = OdfCompatibilityProfile.PreserveSource, bool cloneXml = false) {
         EnsureGradientAnglesSurviveVersionChange(ResolveOutputVersion(profile));
         bool rewriteXmlVersions = ResolveOutputVersion(profile) != Version;
         var clone = new OdfPackage(Kind, Version, _loadOptions) {
@@ -55,7 +62,7 @@ internal sealed partial class OdfPackage {
             // Save preparation writes only the manifest unless it changes XML
             // versions. Other trees are read-only during serialization; sharing
             // them avoids copying the complete content graph for ordinary saves.
-            OdfPackageEntry copy = entry.CloneForSerialization(rewriteXmlVersions || entry.Name == "META-INF/manifest.xml");
+            OdfPackageEntry copy = entry.CloneForSerialization(cloneXml || rewriteXmlVersions || entry.Name == "META-INF/manifest.xml");
             clone._entries.Add(copy);
             clone._entriesByName.Add(copy.Name, copy);
         }

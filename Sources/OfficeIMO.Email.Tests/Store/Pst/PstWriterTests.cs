@@ -192,7 +192,7 @@ public sealed class PstWriterTests {
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Inbox");
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
+                new EmailStoreEnumerationOptions { FolderId = folder.Key }));
             EmailStoreItem item = session.ReadItem(reference);
             Assert.Equal(document.Subject, item.Document.Subject);
             Assert.Equal(document.Body.Text, item.Document.Body.Text);
@@ -1068,7 +1068,7 @@ public sealed class PstWriterTests {
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Mailbox");
             EmailStoreItemReference visible = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
+                new EmailStoreEnumerationOptions { FolderId = folder.Key }));
             EmailStoreItem item = session.ReadItem(visible);
             Assert.Equal(document.Body.Rtf, item.Document.Body.Rtf);
             Assert.Equal(payload, item.Document.Attachments.Single(
@@ -1077,7 +1077,7 @@ public sealed class PstWriterTests {
                 attachment => attachment.FileName == "embedded.msg").EmbeddedDocument?.Subject);
             EmailStoreItemReference[] all = session.EnumerateItems(
                 new EmailStoreEnumerationOptions {
-                    FolderId = folder.Id,
+                    FolderId = folder.Key,
                     IncludeAssociatedItems = true
                 }).ToArray();
             Assert.Equal(2, all.Length);

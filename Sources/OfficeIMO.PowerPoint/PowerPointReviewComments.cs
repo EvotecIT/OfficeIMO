@@ -112,7 +112,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal PowerPointClassicComment AddClassicComment(PowerPointSlide slide,
             PowerPointCommentAuthor author, string text, OfficeLength x = default, OfficeLength y = default,
-            DateTime? created = null) {
+            DateTimeOffset? created = null) {
             OfficeOpcEditablePackage package = GetEditableClassicCommentPackage(slide)
                 ?? throw new InvalidOperationException("The slide is not in an editable presentation.");
             ArgumentNullException.ThrowIfNull(author);

@@ -9,13 +9,13 @@ namespace OfficeIMO.Excel {
         private uint? CreateOrReuseStandardConditionalDifferentialFormat(ExcelConditionalFormat definition) {
             if (!HasProjectedConditionalFormattingStyle(definition) && !definition.DifferentialFormatId.HasValue) return null;
             return _excelDocument.EditConditionalDifferentialFormat(definition.DifferentialFormatId,
-                candidate => ApplyProjectedConditionalFormattingStyle(candidate, definition, _excelDocument.ColorTheme));
+                candidate => ApplyProjectedConditionalFormattingStyle(candidate, definition, _excelDocument.EffectiveCreationTheme));
         }
 
         private static void ApplyOffice2010ConditionalDifferentialFormat(
             OfficeXmlNode rule,
             ExcelConditionalFormat definition,
-            OfficeTheme? theme) {
+            OfficeTheme theme) {
             OfficeXmlNode differential = rule.Child(Excel2010DifferentialNamespace, "dxf");
             if (!HasProjectedConditionalFormattingStyle(definition)) {
                 if (differential.IsNone) return;
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
         private static void ApplyProjectedConditionalFormattingStyle(
             OfficeXmlNode differential,
             ExcelConditionalFormat definition,
-            OfficeTheme? theme) {
+            OfficeTheme theme) {
             RemoveProjectedStyleChildren(differential, removeBorder: definition.DifferentialBorder == null);
             if (definition.DifferentialFillColor is OfficeColor fillColor) {
                 AddConditionalFill(differential, ExcelStyleColor.From(fillColor, theme));

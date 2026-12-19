@@ -169,7 +169,7 @@ public class CsvIncrementalAsyncReaderTests
         Assert.True(input.CanRead);
         using var limited = new AsyncInput(Encoding.UTF8.GetBytes("Name\nAlpha\n"), 1);
         using (var reader = await CsvDocument.OpenReaderAsync(limited, options: new CsvLoadOptions { MaxInputBytes = 8 }))
-            await Assert.ThrowsAsync<InvalidDataException>(() => reader.ReadAsync());
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadAsync());
         Assert.True(limited.CanRead);
     }
 
@@ -447,7 +447,7 @@ public class CsvIncrementalAsyncReaderTests
         try
         {
             await CsvDocument.Parse("Name\nAlpha\n").SaveAsync(path, new CsvSaveOptions { CompressionType = CsvCompressionType.GZip });
-            await Assert.ThrowsAsync<InvalidDataException>(() => CsvDocument.OpenReaderAsync(path, options: new CsvLoadOptions { MaxInputBytes = 2 }));
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => CsvDocument.OpenReaderAsync(path, options: new CsvLoadOptions { MaxInputBytes = 2 }));
             using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         }
         finally { File.Delete(path); }

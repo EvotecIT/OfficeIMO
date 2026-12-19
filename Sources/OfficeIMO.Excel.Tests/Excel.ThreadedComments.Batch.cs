@@ -11,9 +11,9 @@ namespace OfficeIMO.Tests {
             string root = "30000000-0000-0000-0000-000000000001";
             DateTime date = new(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc);
             var results = sheet.AddThreadedComments(new[] {
-                new ExcelThreadedCommentOptions { Address = "A1", Text = "Root ", Author = "Reviewer", Id = root, Date = date },
-                new ExcelThreadedCommentOptions { Address = "A1", Text = "Reply", Author = "Owner", ParentId = root, Date = date.AddMinutes(1) },
-                new ExcelThreadedCommentOptions { Address = "B2", Text = "Other root", Author = "Reviewer", Date = date.AddMinutes(2), Done = true }
+                new ExcelThreadedCommentOptions { Address = "A1", Text = "Root ", Author = "Reviewer", Id = root, Created = date },
+                new ExcelThreadedCommentOptions { Address = "A1", Text = "Reply", Author = "Owner", ParentId = root, Created = date.AddMinutes(1) },
+                new ExcelThreadedCommentOptions { Address = "B2", Text = "Other root", Author = "Reviewer", Created = date.AddMinutes(2), Done = true }
             });
             Assert.Equal(3, results.Count);
             Assert.Equal(results[0].PersonId, results[2].PersonId);
@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             var comments = reopened["Review"].GetThreadedComments();
             Assert.Equal(3, comments.Count);
             Assert.Equal("Root ", comments.Single(c => c.Id == results[0].Id).Text);
-            Assert.Equal(date, comments.Single(c => c.Id == results[0].Id).Date);
+            Assert.Equal(date, comments.Single(c => c.Id == results[0].Id).Created);
             Assert.Equal(results[0].Id, comments.Single(c => c.Id == results[1].Id).ParentId);
             Assert.Equal("Owner", comments.Single(c => c.Id == results[1].Id).Author);
         }
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             const int count = 10_000;
             sheet.AddThreadedComments(Enumerable.Range(1, count).Select(row => new ExcelThreadedCommentOptions {
                 Address = "A" + row, Text = "Comment " + row, Author = "Reviewer " + row,
-                Date = new DateTime(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc)
+                Created = new DateTime(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc)
             }));
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);

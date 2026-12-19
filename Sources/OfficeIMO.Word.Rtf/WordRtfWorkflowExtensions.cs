@@ -41,7 +41,7 @@ public static class WordRtfWorkflowExtensions {
         ArgumentNullException.ThrowIfNull(document);
         RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence("source");
         using WordDocument word = input.Value;
-        WordFieldUpdateReport workflow = word.UpdateFields(options ?? WordFieldUpdateOptions.Default);
+        WordFieldUpdateReport workflow = word.UpdateFields(options ?? new WordFieldUpdateOptions());
         RtfWordWorkflowResult<WordFieldUpdateReport> result = Complete(word, workflow, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordFieldsUpdated, "Fields were evaluated by OfficeIMO.Word.");
         if (workflow.UnsupportedCount > 0 || workflow.ParseErrorCount > 0) {
             result.Report.Add(

@@ -88,6 +88,7 @@ public static partial class OfficeConverter {
         OfficeConversionOptions settings = (options ?? new()).Snapshot();
         string inputPath = Path.GetFullPath(source), outputPath = Path.GetFullPath(destination);
         if (Directory.Exists(inputPath)) inputPath = OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(inputPath);
+        else if (sourceOverride == null && !File.Exists(inputPath)) throw new FileNotFoundException("The input file was not found: " + inputPath, inputPath);
         if (OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(inputPath, outputPath))
             throw new ArgumentException("The source and destination must be different files.", nameof(destination));
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);

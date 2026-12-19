@@ -21,11 +21,11 @@ public sealed class BibliographyReviewWave21RegressionTests {
             MaxInputCharacters = route.StartsWith("parse", StringComparison.Ordinal) || route == "path-small" ? 8 : 32
         };
         if (route == "parse-explicit") {
-            Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(text, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
+            Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Parse(text, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
             return;
         }
         if (route == "parse-detected") {
-            Assert.Throws<InvalidDataException>(() => BibliographyDocument.Parse(text, options));
+            Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Parse(text, options));
             return;
         }
         string? path = route.StartsWith("path", StringComparison.Ordinal) ? Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".unknown") : null;
@@ -33,15 +33,15 @@ public sealed class BibliographyReviewWave21RegressionTests {
         if (path != null) File.WriteAllBytes(path, source);
         try {
             if (asynchronous) {
-                if (path != null) await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
+                if (path != null) await Assert.ThrowsAsync<OfficeLimitExceededException>(() => BibliographyDocument.LoadAsync(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
                 else {
                     using var stream = new MemoryStream(source);
-                    await Assert.ThrowsAsync<InvalidDataException>(() => BibliographyDocument.LoadAsync(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
+                    await Assert.ThrowsAsync<OfficeLimitExceededException>(() => BibliographyDocument.LoadAsync(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
                 }
-            } else if (path != null) Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
+            } else if (path != null) Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Load(path, BibliographyTestOptions.WithFormat(options, null, pathEncoding)));
             else {
                 using var stream = new MemoryStream(source);
-                Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
+                Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex, Encoding.UTF8)));
             }
         } finally {
             if (path != null) File.Delete(path);

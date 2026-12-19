@@ -213,7 +213,7 @@ public sealed class EmailConversationGraphTests {
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
             IEnumerable<ConversationItem> selected = _items;
             if (options.FolderId != null) selected = selected.Where(item =>
-                string.Equals(item.Reference.FolderId, options.FolderId, StringComparison.Ordinal));
+                string.Equals(item.Reference.FolderId, options.FolderId?.Value, StringComparison.Ordinal));
             foreach (ConversationItem item in selected.Take(options.MaxItems)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return item.Reference;

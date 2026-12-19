@@ -59,7 +59,7 @@ namespace OfficeIMO.Word {
                         !holder.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || IsEmptyRun(child)) ||
                         BlocksIn(body, "p").Any(p => targetForSourceParagraph(p) == holder)) continue;
                     if (holder.Child(W, "r").Exists) {
-                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now, run => run.Parent == holder);
+                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow, run => run.Parent == holder);
                     }
                     TrackParagraphMark(holder, "ins", options);
                 }

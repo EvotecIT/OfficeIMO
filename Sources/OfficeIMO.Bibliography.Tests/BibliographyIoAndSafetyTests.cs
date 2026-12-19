@@ -69,7 +69,7 @@ public sealed class BibliographyIoAndSafetyTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("@book{x,title={too long}}"));
         var options = new BibliographyLoadOptions { MaxInputBytes = 8 };
 
-        Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
+        Assert.Throws<OfficeLimitExceededException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
     }
 
     [Theory]

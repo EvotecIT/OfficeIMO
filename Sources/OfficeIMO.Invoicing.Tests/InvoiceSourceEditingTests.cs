@@ -105,10 +105,10 @@ public sealed class InvoiceSourceEditingTests {
         Assert.Equal(stream.Length, stream.Position);
         var limit = new InvoiceLoadOptions { MaxInputBytes = 1024 };
         using var oversized = new MemoryStream(new byte[2048]);
-        Assert.Throws<InvalidDataException>(() => InvoiceSourceDocument.Load(oversized, limit));
+        Assert.Throws<OfficeLimitExceededException>(() => InvoiceSourceDocument.Load(oversized, limit));
         Assert.Equal(1025L, oversized.Position); Assert.True(oversized.CanRead);
         oversized.Position = 0;
-        await Assert.ThrowsAsync<InvalidDataException>(() => InvoiceSourceDocument.LoadAsync(oversized, limit));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => InvoiceSourceDocument.LoadAsync(oversized, limit));
         Assert.InRange(oversized.Position, 0L, limit.MaxInputBytes + 1);
         stream.Position = 2;
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => InvoiceSourceDocument.LoadAsync(stream, cancellationToken: new CancellationToken(true)));

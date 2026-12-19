@@ -27,7 +27,11 @@ public partial class WordTableStyleDetails {
     /// <remarks>With positive cell spacing, table fill colors the gaps.</remarks>
     public Color? ShadingFillColor {
         get => ParseTableShadingColor(ShadingFillValue);
-        set => ShadingFillValue = value?.ToRgbHex() ?? string.Empty;
+        set {
+            WordNativeColor native = WordNativeColor.From(value, _table.Document);
+            ShadingFillValue = native.Rgb ?? string.Empty;
+            if (native.ThemeToken != null) native.WriteTo(Shading, "fill");
+        }
     }
 
     /// <summary>Native direct shading pattern color as RGB hex or <c>auto</c>.</summary>
@@ -48,7 +52,11 @@ public partial class WordTableStyleDetails {
     /// <summary>Gets or sets the direct shading pattern color. Null clears only that color.</summary>
     public Color? ShadingColor {
         get => ParseTableShadingColor(ShadingColorValue);
-        set => ShadingColorValue = value?.ToRgbHex() ?? string.Empty;
+        set {
+            WordNativeColor native = WordNativeColor.From(value, _table.Document);
+            ShadingColorValue = native.Rgb ?? string.Empty;
+            if (native.ThemeToken != null) native.WriteTo(Shading, "color");
+        }
     }
 
     /// <summary>Gets or sets the direct table shading pattern. Null removes direct table shading.</summary>

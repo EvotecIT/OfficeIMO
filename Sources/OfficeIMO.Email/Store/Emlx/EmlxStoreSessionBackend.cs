@@ -40,7 +40,7 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreSessionBackend {
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.FolderId != null && options.FolderId != _reference.FolderId) {
+        if (options.FolderId is { } requested && requested.Value != _reference.FolderId) {
             throw new KeyNotFoundException("The requested folder does not belong to this EMLX session.");
         }
         if (options.IncludeRegularItems) yield return _reference;

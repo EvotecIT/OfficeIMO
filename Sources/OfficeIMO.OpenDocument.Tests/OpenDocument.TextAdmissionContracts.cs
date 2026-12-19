@@ -92,7 +92,7 @@ public sealed class OpenDocumentTextAdmissionContractTests {
         document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "p").Single()
             .ReplaceNodes(Nested(OdfNamespaces.Text + "span", 129, new XText("leaf")));
 
-        AssertLimit(() => document.InspectLoadedContentSafety(), "MaximumContainerDepth", 128);
+        AssertLimit(() => document.InspectContentSafety(), "MaximumContainerDepth", 128);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class OpenDocumentTextAdmissionContractTests {
         for (int index = 0; index <= 100_000; index++) paragraph.Add(new XComment("context"));
         paragraph.Add(new XElement(OdfNamespaces.Text + "span", "leaf"));
 
-        AssertLimit(() => document.InspectLoadedContentSafety(), "MaximumVisitedElements", 100_000);
+        AssertLimit(() => document.InspectContentSafety(), "MaximumVisitedElements", 100_000);
     }
 
     [Theory]

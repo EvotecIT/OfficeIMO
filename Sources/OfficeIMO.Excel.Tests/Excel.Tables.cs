@@ -46,10 +46,10 @@ namespace OfficeIMO.Tests {
                 sheet.TableStyle(
                     range,
                     ExcelTableStyle.TableStyleMedium9,
-                    showFirstColumn: true,
-                    showLastColumn: true,
-                    showRowStripes: false,
-                    showColumnStripes: true);
+                    firstColumn: true,
+                    lastColumn: true,
+                    bandedRows: false,
+                    bandedColumns: true);
                 document.Save();
             }
 
@@ -362,10 +362,10 @@ namespace OfficeIMO.Tests {
                 sheet.TableStyle(
                     "SalesTable",
                     ExcelTableStyle.TableStyleLight11,
-                    showFirstColumn: true,
-                    showLastColumn: true,
-                    showRowStripes: false,
-                    showColumnStripes: true);
+                    firstColumn: true,
+                    lastColumn: true,
+                    bandedRows: false,
+                    bandedColumns: true);
                 document.Save();
             }
 

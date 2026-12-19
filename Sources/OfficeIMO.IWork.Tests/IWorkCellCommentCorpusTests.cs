@@ -61,7 +61,7 @@ public sealed class IWorkCellCommentCorpusTests {
             Assert.Equal(destination.Author, author);
             Assert.Equal(author + ":\n" + destination.Text, note.InnerText);
             Assert.Null(destination.ParentId);
-            Assert.Equal(comment.CreationDateUtc, destination.Date);
+            Assert.Equal(comment.CreationDateUtc, destination.Created);
 
             var metadata = Assert.Single(transported.Metadata, m => m.Category == "table.comment"
                 && m.Location!.Sheet == sourceSheet

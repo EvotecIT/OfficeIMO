@@ -296,10 +296,12 @@ public sealed class OneNoteTextStyle {
     public OfficeLength? FontSize { get => OneNoteUnits.FromPoints(FontSizePoints); set => FontSizePoints = OneNoteUnits.ToPoints(value); }
 
     /// <summary>Font color encoded as ARGB.</summary>
-    public OfficeColor? Color { get; set; }
+    public OfficeColor? Color { get => _color; set => _color = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _color;
 
     /// <summary>Highlight color encoded as ARGB.</summary>
-    public OfficeColor? HighlightColor { get; set; }
+    public OfficeColor? HighlightColor { get => _highlightColor; set => _highlightColor = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _highlightColor;
 
     /// <summary>Whether bold formatting is active.</summary>
     public bool? Bold { get; set; }
@@ -486,7 +488,8 @@ public sealed class OneNoteTableCell {
     internal List<double> IndentDistancesHalfInches { get; } = new List<double>();
 
     /// <summary>Cell shading color encoded as ARGB.</summary>
-    public OfficeColor? ShadingColor { get; set; }
+    public OfficeColor? ShadingColor { get => _shadingColor; set => _shadingColor = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _shadingColor;
 
     private readonly List<OneNoteElement> _content = new List<OneNoteElement>();
     /// <summary>Cell content in source order.</summary>

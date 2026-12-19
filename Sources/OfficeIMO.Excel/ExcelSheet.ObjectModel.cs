@@ -64,15 +64,35 @@ namespace OfficeIMO.Excel {
             object? value;
             using (EnterCellReadLock()) {
                 if (TryReadStoredValue(row, column, out T? stored)) return stored;
-                if (typeof(T) == typeof(DateTime) && TryGetExistingCell(row, column) is { ValueType: ExcelCellValueType.Date } dateCell
-                    && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
-                    return (T)(object)date;
-                value = ReadCellValueSnapshot(row, column).Value;
+                // An ISO date cell holds text; its date is converted rather than the text, as the row mapping does.
+                value = ExcelTemporalValueConversion.Handles(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T))
+                    && TryGetExistingCell(row, column) is { ValueType: ExcelCellValueType.Date } dateCell
+                    && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)
+                        ? date
+                        : ReadCellValueSnapshot(row, column).Value;
             }
 
             if (value == null) return default;
             if (value is T typed) return typed;
-            return (T?)OfficeDecimalConversion.ChangeType(value, typeof(T), CultureInfo.InvariantCulture);
+            return (T?)ConvertCellValue(value, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
+        }
+
+        private object ConvertCellValue(object value, Type destination) {
+            if (ExcelTemporalValueConversion.Handles(destination)) {
+                try {
+                    return ExcelTemporalValueConversion.Convert(value, destination, _excelDocument.DateSystem, CultureInfo.InvariantCulture,
+                        "the requested type", DataMappingErrorValuePolicy.Redact)
+                        ?? throw new InvalidCastException($"Empty text cannot be read as {destination.Name}.");
+                } catch (DataMappingException exception) {
+                    throw new InvalidCastException(exception.Message, exception);
+                }
+            }
+            if (destination == typeof(Guid) && value is string guid) return Guid.Parse(guid);
+            if (destination.IsEnum) {
+                if (value is string name) return Enum.Parse(destination, name, ignoreCase: true);
+                return Enum.ToObject(destination, OfficeDecimalConversion.ChangeType(value, Enum.GetUnderlyingType(destination), CultureInfo.InvariantCulture)!);
+            }
+            return OfficeDecimalConversion.ChangeType(value, destination, CultureInfo.InvariantCulture)!;
         }
 
         private ExcelCellData GetCellValueSnapshot(ExcelGridCell? cell) {

@@ -15,22 +15,24 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Builds the fill element for <paramref name="fill"/>, or <c>a:noFill</c> when it is null.</summary>
         /// <param name="context">Any element of the drawing part, used to create the new elements.</param>
         /// <param name="fill">The fill to write.</param>
+        /// <param name="theme">Supplies the status colors, which have no native theme slot.</param>
         /// <param name="createBlip">Stores a picture fill's image and returns the <c>a:blip</c> made for the given <c>a:blipFill</c>.</param>
-        internal static OfficeXmlNode Create(OfficeXmlNode context, OfficeShapeFill? fill, Func<OfficeXmlNode, byte[], string?, OfficeXmlNode> createBlip) {
+        internal static OfficeXmlNode Create(OfficeXmlNode context, OfficeShapeFill? fill, OfficeTheme theme,
+            Func<OfficeXmlNode, byte[], string?, OfficeXmlNode> createBlip) {
             if (fill == null) return context.New(A, "noFill");
             switch (fill.Kind) {
                 case OfficeShapeFillKind.None:
                     return context.New(A, "noFill");
                 case OfficeShapeFillKind.Solid:
-                    return ExcelDrawingShapeWriter.NewSolidFill(context, fill.Color);
+                    return ExcelDrawingShapeWriter.NewSolidFill(context, fill.Color, theme);
                 case OfficeShapeFillKind.LinearGradient:
                 case OfficeShapeFillKind.PathGradient:
-                    return CreateGradient(context, fill);
+                    return CreateGradient(context, fill, theme);
                 case OfficeShapeFillKind.Pattern:
                     OfficeXmlNode pattern = context.New(A, "pattFill").Attr("prst", fill.Pattern.ToOpenXmlToken());
                     return pattern.With(
-                        pattern.New(A, "fgClr").With(NewColor(pattern, fill.Color)),
-                        pattern.New(A, "bgClr").With(NewColor(pattern, fill.BackgroundColor)));
+                        pattern.New(A, "fgClr").With(NewColor(pattern, fill.Color, theme)),
+                        pattern.New(A, "bgClr").With(NewColor(pattern, fill.BackgroundColor, theme)));
                 case OfficeShapeFillKind.Picture:
                     byte[]? bytes = fill.ImageBytes;
                     if (bytes == null) throw new ArgumentException("The picture fill has no image bytes to store.", nameof(fill));
@@ -47,7 +49,7 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
-        private static OfficeXmlNode CreateGradient(OfficeXmlNode context, OfficeShapeFill fill) {
+        private static OfficeXmlNode CreateGradient(OfficeXmlNode context, OfficeShapeFill fill, OfficeTheme theme) {
             if (fill.GradientStops.Count > MaximumGradientStops) {
                 throw new ArgumentException("A gradient can have at most " + MaximumGradientStops + " stops.", nameof(fill));
             }
@@ -55,7 +57,7 @@ namespace OfficeIMO.Excel.OpenXml {
             OfficeXmlNode stops = gradient.New(A, "gsLst");
             foreach (OfficeGradientStop stop in fill.GradientStops) {
                 OfficeXmlNode element = stops.New(A, "gs").Attr("pos", ((int)Math.Round(stop.Offset * 100000D)).ToString(CultureInfo.InvariantCulture));
-                stops.Append(element.With(NewColor(element, stop.Color)));
+                stops.Append(element.With(NewColor(element, stop.Color, theme)));
             }
             gradient.Append(stops);
             if (fill.Kind == OfficeShapeFillKind.LinearGradient) {
@@ -75,7 +77,10 @@ namespace OfficeIMO.Excel.OpenXml {
             return gradient;
         }
 
-        private static OfficeXmlNode NewColor(OfficeXmlNode context, OfficeColor color) {
+        /// <summary>A color with a theme slot stays linked to the workbook theme; a status color is written as a literal.</summary>
+        internal static OfficeXmlNode NewColor(OfficeXmlNode context, OfficeColor color, OfficeTheme theme) {
+            if (color.ThemeSlot is string slot) return context.New(A, "schemeClr").Attr("val", slot);
+            color = color.Resolve(theme);
             OfficeXmlNode rgb = context.New(A, "srgbClr").Attr("val", color.ToRgbHex());
             if (color.A < 255) rgb.Append(rgb.NewVal(A, "alpha", (int)Math.Round(color.A * 100000D / 255D)));
             return rgb;

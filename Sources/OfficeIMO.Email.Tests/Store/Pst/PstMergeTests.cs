@@ -173,7 +173,7 @@ public sealed class PstMergeTests {
             EmailStoreFolderInfo projects = Assert.Single(merged.Folders,
                 folder => folder.Name == "Projects");
             Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
-                FolderId = projects.Id,
+                FolderId = projects.Key,
                 IncludeDescendants = false
             }).Count());
         } finally {
@@ -239,7 +239,7 @@ public sealed class PstMergeTests {
                 folder => folder.Name == "Projects");
             Assert.Equal("IPF.Note", projects.ContainerClass);
             Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
-                FolderId = projects.Id,
+                FolderId = projects.Key,
                 IncludeDescendants = false
             }).Count());
         } finally {

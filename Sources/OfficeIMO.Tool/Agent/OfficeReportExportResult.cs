@@ -31,10 +31,14 @@ internal sealed record OfficeReportExportResult(string Format, int? PageCount, l
             saved.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal).ToArray());
     }
 
+    private static string DescribeReport(ReportException report) => $"{report.Code} ({report.Location}): {report.Message}";
+
     /// <summary>Explains a failure without repeating report content or full paths, which parser and file-system messages can quote.</summary>
     /// <returns>Null when only a general message is safe.</returns>
     internal static string? DescribeFailure(Exception error) => error switch {
-        ReportException report => $"{report.Code} ({report.Location}): {report.Message}",
+        ReportException report => DescribeReport(report),
+        OfficeInvalidFileException { InnerException: ReportException report } => DescribeReport(report),
+        NotSupportedException { InnerException: ReportException report } => DescribeReport(report),
         OfficeConversionException loss => "The export would change the report: " +
             string.Join(", ", loss.Report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal)),
         InvalidDataException or NotSupportedException or ArgumentException or FileNotFoundException or OfficePasswordException => error.Message,

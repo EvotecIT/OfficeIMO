@@ -58,13 +58,13 @@ namespace OfficeIMO.Excel {
                     builder.Append('"');
                 }
                 builder.Append(" showFirstColumn=\"");
-                builder.Append(sheet.ShowFirstColumn ? "1" : "0");
+                builder.Append(sheet.FirstColumn ? "1" : "0");
                 builder.Append("\" showLastColumn=\"");
-                builder.Append(sheet.ShowLastColumn ? "1" : "0");
+                builder.Append(sheet.LastColumn ? "1" : "0");
                 builder.Append("\" showRowStripes=\"");
-                builder.Append(sheet.ShowRowStripes ? "1" : "0");
+                builder.Append(sheet.BandedRows ? "1" : "0");
                 builder.Append("\" showColumnStripes=\"");
-                builder.Append(sheet.ShowColumnStripes ? "1" : "0");
+                builder.Append(sheet.BandedColumns ? "1" : "0");
                 builder.Append("\"/></table>");
                 WriteTextEntry(archive, "xl/tables/table" + sheetIndexText + ".xml", builder.ToString());
             }

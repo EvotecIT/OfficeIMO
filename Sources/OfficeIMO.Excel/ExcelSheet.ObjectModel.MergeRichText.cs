@@ -244,7 +244,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode colorNode = Add("color");
                 uint? theme = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
                 if (theme.HasValue) colorNode.SetUInt32Attribute("theme", theme);
-                else colorNode.SetAttribute("rgb", (_excelDocument.ColorTheme is OfficeTheme palette ? color.Resolve(palette) : color).ToArgbHex());
+                else colorNode.SetAttribute("rgb", color.Resolve(_excelDocument.EffectiveCreationTheme).ToArgbHex());
             }
             if (!string.IsNullOrWhiteSpace(run.FontFamily)) Value("rFont", run.FontFamily);
             if (run.FontSize is OfficeLength size) Add("sz").SetDoubleAttribute("val", size.ToPoints());

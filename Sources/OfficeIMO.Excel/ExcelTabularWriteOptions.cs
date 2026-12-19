@@ -63,16 +63,16 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Optional first-column emphasis on a streamed table.</summary>
-        public bool ShowFirstColumn { get; set; }
+        public bool FirstColumn { get; set; }
 
         /// <summary>Optional last-column emphasis on a streamed table.</summary>
-        public bool ShowLastColumn { get; set; }
+        public bool LastColumn { get; set; }
 
         /// <summary>Enables alternating table row stripes. Defaults to true.</summary>
-        public bool ShowRowStripes { get; set; } = true;
+        public bool BandedRows { get; set; } = true;
 
         /// <summary>Enables alternating table column stripes.</summary>
-        public bool ShowColumnStripes { get; set; }
+        public bool BandedColumns { get; set; }
 
         /// <summary>Writes column names as the first worksheet row.</summary>
         public bool IncludeHeaderRow { get; set; } = true;

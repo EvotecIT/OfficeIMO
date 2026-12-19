@@ -23,7 +23,7 @@ public sealed class MarkdownAllSeverityBatch12SecurityTests {
         string markdown = BuildNestedDetails(8);
         var options = new MarkdownLoadOptions { MaxNestingDepth = 4 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => MarkdownDocument.Parse(markdown, options));
 
         Assert.Contains("MaxNestingDepth (4)", exception.Message,
@@ -40,7 +40,7 @@ public sealed class MarkdownAllSeverityBatch12SecurityTests {
         string markdown = BuildNestedList(levels);
         var options = new MarkdownLoadOptions { MaxNestingDepth = maximumDepth };
 
-        InvalidDataException exception = RunOnSmallStack(() => Assert.Throws<InvalidDataException>(() => {
+        OfficeLimitExceededException exception = RunOnSmallStack(() => Assert.Throws<OfficeLimitExceededException>(() => {
             if (syntaxTree) {
                 MarkdownReader.ParseWithSyntaxTree(markdown, options);
             } else {

@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Enumerates the groups anchored directly in the worksheet drawing layer.</summary>
         /// <remarks>Nested groups are listed by their parent's <see cref="ExcelGroupShape.Children"/>.</remarks>
-        public IEnumerable<ExcelGroupShape> Groups => TopLevelDrawings<ExcelGroupShape>("grpSp");
+        public IReadOnlyList<ExcelGroupShape> Groups => TopLevelDrawings<ExcelGroupShape>("grpSp");
 
         /// <summary>Returns a group by drawing name, ignoring case, or null when there is none.</summary>
         public ExcelGroupShape? GetGroup(string name) {

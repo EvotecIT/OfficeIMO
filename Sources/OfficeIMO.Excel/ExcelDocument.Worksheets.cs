@@ -53,6 +53,7 @@ namespace OfficeIMO.Excel {
         /// <returns>The created worksheet.</returns>
         /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
         public ExcelSheet AddSheet(string name, ExcelSheetNameValidationMode validationMode, CancellationToken cancellationToken) {
+            if (_disposed) throw new ObjectDisposedException(nameof(ExcelDocument));
             cancellationToken.ThrowIfCancellationRequested();
             if (!_materializingDeferredDataSetImport && HasUnmaterializedDirectDataSetRows) {
                 MaterializeDeferredDataSetImportKeepingCellBuffers(cancellationToken);

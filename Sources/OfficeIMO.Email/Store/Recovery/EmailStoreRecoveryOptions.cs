@@ -2,10 +2,8 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds for non-mutating recovery discovery through store indexes.</summary>
 public sealed class EmailStoreRecoveryOptions {
-    private string? _folderId;
-
     /// <summary>Optional folder identifier. Null scans every folder.</summary>
-    public string? FolderId { get => _folderId; set => _folderId = string.IsNullOrWhiteSpace(value) ? null : value; }
+    public EmailStoreFolderId? FolderId { get; set; }
 
     /// <summary>Whether descendants of <see cref="FolderId"/> are included.</summary>
     public bool IncludeDescendants { get; set; }
@@ -23,6 +21,7 @@ public sealed class EmailStoreRecoveryOptions {
         new EmailStoreRecoveryOptions { FolderId = FolderId, IncludeDescendants = IncludeDescendants, IncludeAssociatedItems = IncludeAssociatedItems, MaxItemsScanned = MaxItemsScanned, MaxRecoveredItems = MaxRecoveredItems };
 
     internal EmailStoreRecoveryOptions Validated() {
+        if (FolderId is { IsEmpty: true }) throw new ArgumentException("The folder identifier cannot be empty.", nameof(FolderId));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItemsScanned);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxRecoveredItems);
         return this;

@@ -7,8 +7,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public IReadOnlyList<WordParagraph> Paragraphs {
             get {
-                if (_ownedModel is { } model) return WordOwnedParagraphs.CollectStory(this, model.Document, model.Body);
-                return WordSection.GetParagraphsOfAllSections(this);
+                WordPackageModel model = Model;
+                return WordOwnedParagraphs.CollectStory(this, model.Document, model.Body);
             }
         }
 

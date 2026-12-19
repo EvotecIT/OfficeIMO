@@ -98,7 +98,7 @@ namespace OfficeIMO.PowerPoint {
                     bool add = change.IsNone;
                     if (add) change = blip.CreateElement(Drawing, "clrChange");
                     ClearEffectChildren(change);
-                    string rgb = value.Value.ToRgbHex();
+                    string rgb = EffectRgb(value.Value);
                     OfficeXmlNode source = change.Append(change.CreateElement(Drawing, "clrFrom"));
                     source.Append(source.CreateElement(Drawing, "srgbClr")).SetAttribute("val", rgb);
                     OfficeXmlNode target = change.Append(change.CreateElement(Drawing, "clrTo"));
@@ -110,6 +110,10 @@ namespace OfficeIMO.PowerPoint {
                 OwnerPartRef.MarkEdited();
             }
         }
+
+        // Picture effects hold literal colors, so a theme role is written as its color in the theme the slide uses.
+        private string EffectRgb(OfficeColor color) =>
+            (color.IsThemeRole ? color.Resolve(PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide)) : color).ToRgbHex();
 
         /// <summary>
         /// Gets or sets the RGB color used to recolor the entire picture, or
@@ -135,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
                     if (add) replacement = blip.CreateElement(Drawing, "clrRepl");
                     ClearEffectChildren(replacement);
                     replacement.Append(replacement.CreateElement(Drawing, "srgbClr"))
-                        .SetAttribute("val", value.Value.ToRgbHex());
+                        .SetAttribute("val", EffectRgb(value.Value));
                     if (add) InsertEffect(blip, replacement);
                 }
                 OwnerPartRef.MarkEdited();

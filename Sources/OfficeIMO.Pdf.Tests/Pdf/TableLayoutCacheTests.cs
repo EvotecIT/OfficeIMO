@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests.Pdf {
                 (InvalidStopCount: 1_024, ExpectedAdvance: 36D)
             }) {
                 using WordDocument document = WordDocument.Create();
-                document.Settings.DefaultTabStop = 720;
+                document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(720 / 20D);
                 document.Settings.FontFamily = "Helvetica";
                 WordParagraph paragraph = document.AddParagraph("A");
                 paragraph.FontFamily = "Helvetica";

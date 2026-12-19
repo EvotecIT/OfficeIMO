@@ -164,8 +164,8 @@ public sealed class EmailStoreTableQueryTests {
         public IEnumerable<EmailStoreItemReference> EnumerateItems(
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
             IEnumerable<EmailStoreItemReference> selected = _references;
-            if (options.FolderId != null) {
-                var ids = new HashSet<string>(StringComparer.Ordinal) { options.FolderId };
+            if (options.FolderId is { } folderId) {
+                var ids = new HashSet<string>(StringComparer.Ordinal) { folderId.Value };
                 if (options.IncludeDescendants) {
                     bool changed;
                     do {

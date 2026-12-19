@@ -69,9 +69,9 @@ public sealed class AsciiDocBoundedLoadTests {
         using var stream = new CountingTextStream(1024 * 1024);
         var options = new AsciiDocLoadOptions { MaxInputCharacters = 10 };
         if (asynchronous) {
-            await Assert.ThrowsAsync<InvalidDataException>(() => AsciiDocDocument.LoadAsync(stream, options));
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => AsciiDocDocument.LoadAsync(stream, options));
         } else {
-            Assert.Throws<InvalidDataException>(() => AsciiDocDocument.Load(stream, options));
+            Assert.Throws<OfficeLimitExceededException>(() => AsciiDocDocument.Load(stream, options));
         }
         Assert.InRange(stream.BytesRead, 11, 8192);
         Assert.True(stream.CanRead);

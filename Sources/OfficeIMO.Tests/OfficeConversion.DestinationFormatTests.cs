@@ -248,4 +248,22 @@ public sealed class OfficeConversionDestinationFormatTests {
         Assert.True(main.Success, "No main part in " + path);
         return main.Groups[1].Value;
     }
+
+    [Fact]
+    public async Task AMissingInputAndAnExistingOutputAreNamedInTheError() {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+        try {
+            string input = Path.Combine(folder, "input.md"), output = Path.Combine(folder, "output.html");
+            Assert.Equal(input, Assert.Throws<FileNotFoundException>(() => OfficeConverter.Convert(input, output)).FileName);
+            await Assert.ThrowsAsync<FileNotFoundException>(() => OfficeConverter.ConvertAsync(input, output));
+            File.WriteAllText(input, "# Title");
+            File.WriteAllText(output, "kept");
+
+            var error = Assert.Throws<OfficeConversionException>(() => OfficeConverter.Convert(input, output, new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Contains("already exists", error.Message);
+            Assert.Equal("kept", File.ReadAllText(output));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

@@ -116,11 +116,11 @@ public sealed class ContentSafetyReviewContracts {
     [Fact]
     public void RtfHtmlUnicodeCanBeCleanedWithoutDeletingTheEncapsulation() {
         byte[] rtf = Encoding.ASCII.GetBytes(@"{\rtf1\ansi\fromhtml1{\*\htmltag <html><body>pay\u8203?load</body></html>}ordinary visible}");
-        OfficeContentSafetyReport report = RtfDocument.InspectContentSafety(rtf);
+        OfficeContentSafetyReport report = RtfDocument.Load(rtf).InspectContentSafety();
         OfficeContentSafetyFinding unicode = Assert.Single(report.Findings, item =>
             item.Kind == OfficeContentConcealmentKind.NonPrintingUnicode && item.Location.StartsWith("HtmlEncapsulation", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = RtfDocument.RemoveSelectedContent(rtf, new OfficeContentCleanupSelection(new[] { unicode.Id }));
+        OfficeContentCleanupResult cleaned = RtfDocument.Load(rtf).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { unicode.Id }));
 
         RtfDocument reopened = RtfDocument.Load(cleaned.Output);
         Assert.NotNull(reopened.HtmlEncapsulation);
@@ -132,11 +132,11 @@ public sealed class ContentSafetyReviewContracts {
         OdtDocument document = OdtDocument.Create();
         document.AddParagraph("ordinary visible");
         byte[] bytes = InjectOdfHiddenText(document.ToBytes(), "pay\u200Bload");
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(bytes);
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(bytes)).InspectContentSafety();
         OfficeContentSafetyFinding unicode = Assert.Single(report.Findings, item =>
             item.Kind == OfficeContentConcealmentKind.NonPrintingUnicode && item.Location.Contains("string-value", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = OdfDocument.RemoveSelectedContent(bytes, new OfficeContentCleanupSelection(new[] { unicode.Id }));
+        OfficeContentCleanupResult cleaned = OdfDocument.Load(new MemoryStream(bytes)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { unicode.Id }));
 
         Assert.Contains(cleaned.After.Findings, item => item.Kind == OfficeContentConcealmentKind.HiddenByProperty && item.TextPreview.Contains("payload", StringComparison.Ordinal));
         Assert.DoesNotContain(cleaned.After.Findings, item => item.Kind == OfficeContentConcealmentKind.NonPrintingUnicode);

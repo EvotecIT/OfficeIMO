@@ -1090,7 +1090,7 @@ document.Save("Report-shared.odt");
 ## Concealed-content inspection and cleanup
 
 
-`OdfDocument.InspectContentSafety(...)` covers ODT, ODS, and ODP native hidden fields and containers, concealed stored values/formulas, resolved tiny/transparent/low-contrast styles, zero geometry, notes, annotations, alternative descriptions, and Unicode evidence. `OdfDocument.RemoveSelectedContent(...)` removes exact reviewed text segments or exact Unicode ranges inside stored attributes through the preservation-aware package writer. Encrypted-source cleanup and implicit signature invalidation are rejected.
+`document.InspectContentSafety(...)` covers ODT, ODS, and ODP native hidden fields and containers, concealed stored values/formulas, resolved tiny/transparent/low-contrast styles, zero geometry, notes, annotations, alternative descriptions, and Unicode evidence. `document.RemoveSelectedContent(...)` removes exact reviewed text segments or exact Unicode ranges inside stored attributes through the preservation-aware package writer. Encrypted-source cleanup and implicit signature invalidation are rejected.
 
 ## Explicit boundaries
 

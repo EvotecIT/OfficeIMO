@@ -30,7 +30,7 @@ public sealed partial class EmailStoreSession {
             int remaining = effective.MaxItemsScanned - scanned;
             int enumerationLimit = remaining == int.MaxValue ? int.MaxValue : remaining + 1;
             var enumeration = new EmailStoreEnumerationOptions {
-                FolderId = folder.Id,
+                FolderId = folder.Key,
                 IncludeDescendants = false,
                 IncludeAssociatedItems = false,
                 IncludeOrphanedItems = false,

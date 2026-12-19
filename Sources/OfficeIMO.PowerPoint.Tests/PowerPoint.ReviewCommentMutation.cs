@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(reviewer.Initials, held.Author.Initials);
             Assert.Equal("Review text", held.Text);
             Assert.Equal(created, held.Created);
-            Assert.Equal(DateTimeKind.Utc, held.Created!.Value.Kind);
+            Assert.Equal(TimeSpan.FromHours(2), held.Created!.Value.Offset);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(-12), held.X);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(43), held.Y);
 
@@ -300,10 +300,10 @@ namespace OfficeIMO.Tests {
             slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer"));
             using var loaded = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
             PowerPointClassicComment comment = Assert.Single(loaded.Slides[0].ClassicComments);
-            var value = new DateTime(2026, 4, 18, 12, 30, 0, DateTimeKind.Unspecified);
+            var value = new DateTimeOffset(2026, 4, 18, 12, 30, 0, TimeSpan.FromHours(2));
             comment.Created = value;
             Assert.Equal(value, comment.Created);
-            Assert.Equal(DateTimeKind.Unspecified, comment.Created!.Value.Kind);
+            Assert.Equal(TimeSpan.Zero, comment.Created!.Value.Offset);
         }
 
         [Theory]
@@ -350,7 +350,7 @@ namespace OfficeIMO.Tests {
             (byte[] source, _) = CreateClassicCommentMarkupFixture("invalid extension entity");
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
             PowerPointClassicComment comment = Assert.Single(presentation.Slides[0].ClassicComments);
-            DateTime? existing = comment.Created;
+            DateTimeOffset? existing = comment.Created;
             Assert.Throws<System.Xml.XmlException>(() => comment.Created = new DateTime(2026, 4, 20, 9, 0, 0, DateTimeKind.Utc));
             Assert.Equal(existing, comment.Created);
         }
@@ -1037,7 +1037,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointClassicComment comment = presentation.AddSlide().AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
-            DateTime? created = comment.Created;
+            DateTimeOffset? created = comment.Created;
 
             Assert.Throws<ArgumentNullException>(() => comment.Created = null);
 

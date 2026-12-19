@@ -1760,9 +1760,11 @@
       ],
       "new": [
         "ExcelTable.Style",
-        "ExcelTable.Remove"
+        "ExcelTable.Remove",
+        "ExcelTable.FirstColumn",
+        "ExcelTable.BandedRows"
       ],
-      "replacement": "`ExcelTable` has settable `Style`, `ShowFirstColumn`, `ShowLastColumn`, `ShowRowStripes` and `ShowColumnStripes`, reads `Name`, `HasHeaderRow`, `HasTotalsRow` and `Columns`, and `Remove()` deletes the table. The sheet methods that took a table name (`SetTableTotals`, `ClearTableTotals`, `GetTableRange`, `RenameTable`, `SetTableSchema`, `ResizeTable`) and `ExcelRange.CreateTable` are removed; add tables with `ExcelSheet.AddTable`."
+      "replacement": "`ExcelTable` has settable `Style`, `FirstColumn`, `LastColumn`, `BandedRows` and `BandedColumns`, reads `Name`, `HasHeaderRow`, `HasTotalsRow` and `Columns`, and `Remove()` deletes the table. The sheet methods that took a table name (`SetTableTotals`, `ClearTableTotals`, `GetTableRange`, `RenameTable`, `SetTableSchema`, `ResizeTable`) and `ExcelRange.CreateTable` are removed; add tables with `ExcelSheet.AddTable`."
     },
     {
       "id": "excel-default-table-style",
@@ -2141,6 +2143,67 @@
         "before": "using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leaveOpen: true);",
         "after": "using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });"
       }
+    },
+    {
+      "id": "excel-table-banding-names",
+      "title": "Table style options use the names Word and PowerPoint use",
+      "action": "rename",
+      "old": [
+        "ExcelTableInfo.ShowRowStripes"
+      ],
+      "new": [
+        "BandedRows",
+        "BandedColumns",
+        "FirstColumn",
+        "LastColumn"
+      ],
+      "replacement": "The four table style switches have one name on tables, writer options, inspection results and the methods that take them as arguments.",
+      "renames": [
+        {
+          "old": "ShowFirstColumn, showFirstColumn",
+          "new": "FirstColumn, firstColumn"
+        },
+        {
+          "old": "ShowLastColumn, showLastColumn",
+          "new": "LastColumn, lastColumn"
+        },
+        {
+          "old": "ShowRowStripes, showRowStripes",
+          "new": "BandedRows, bandedRows"
+        },
+        {
+          "old": "ShowColumnStripes, showColumnStripes",
+          "new": "BandedColumns, bandedColumns"
+        }
+      ]
+    },
+    {
+      "id": "excel-comment-created",
+      "title": "Threaded comment dates are `Created`",
+      "action": "rename",
+      "old": [
+        "ExcelThreadedCommentInfo.Date",
+        "ExcelThreadedCommentOptions.Date",
+        "ExcelThreadedCommentUpdateOptions.Date"
+      ],
+      "new": [
+        "Created"
+      ],
+      "replacement": "The date of a threaded comment is `Created`, a `DateTimeOffset?`, as on Word and PowerPoint comments."
+    },
+    {
+      "id": "excel-charts-groups-read-only",
+      "title": "`ExcelSheet.Charts` and `Groups` are read-only lists",
+      "action": "readonly",
+      "old": [
+        "ExcelSheet.Charts",
+        "ExcelSheet.Groups"
+      ],
+      "new": [
+        "IReadOnlyList<ExcelChart>",
+        "IReadOnlyList<ExcelShapeGroup>"
+      ],
+      "replacement": "Both return `IReadOnlyList<T>`, like `Images` and `Shapes`, so they have `Count` and an indexer. Code that enumerates them does not change."
     }
   ]
 }

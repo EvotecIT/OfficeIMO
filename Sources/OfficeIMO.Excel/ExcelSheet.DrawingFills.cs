@@ -6,6 +6,8 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        internal OfficeTheme DrawingTheme => _excelDocument.EffectiveCreationTheme;
+
         /// <summary>
         /// Replaces the fill of shape or group properties. A picture fill stores its image in the drawing part, sharing
         /// identical media; an image the previous fill used is released when nothing else in the drawing shows it.
@@ -16,7 +18,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode blipFill in properties.Children(A, "blipFill")) {
                 ExcelDrawingXml.CollectRelationshipAttributeValues(blipFill, previous);
             }
-            ExcelDrawingShapeWriter.SetFill(properties, fill, (blipFill, bytes, contentType) => {
+            ExcelDrawingShapeWriter.SetFill(properties, fill, DrawingTheme, (blipFill, bytes, contentType) => {
                 (byte[] data, string type) = PrepareReplacementImage(bytes, contentType, null, nameof(fill));
                 return CreatePictureBlip(drawingPart, blipFill, data, type, deduplicate: true);
             });

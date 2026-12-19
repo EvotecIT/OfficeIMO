@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
         public string? Author { get; set; }
 
         /// <summary>Replacement timestamp. Null preserves the current timestamp.</summary>
-        public DateTime? Date { get; set; }
+        public DateTimeOffset? Created { get; set; }
 
         /// <summary>Replacement resolved/done state. Null preserves the current state.</summary>
         public bool? Done { get; set; }
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
             string parentId,
             string text,
             string author = "OfficeIMO",
-            DateTime? date = null,
+            DateTimeOffset? created = null,
             string? id = null) {
             ExcelThreadedCommentInfo parent = GetThreadedComment(parentId)
                 ?? throw new KeyNotFoundException($"Threaded comment '{parentId}' was not found on worksheet '{Name}'.");
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
                 Text = text,
                 Author = author,
                 ParentId = parent.Id,
-                Date = date,
+                Created = created,
                 Id = id
             });
         }

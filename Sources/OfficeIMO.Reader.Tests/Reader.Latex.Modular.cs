@@ -62,7 +62,7 @@ public sealed class ReaderLatexModularTests {
         string table = "\\begin{tabular}{" + new string('l', 4096) + "}\\end{tabular}";
         string source = "\\documentclass{article}\\begin{document}"
             + string.Concat(Enumerable.Repeat(table, 17)) + "\\end{document}";
-        Assert.Throws<System.IO.InvalidDataException>(() => LatexReaderAdapter.Read(
+        Assert.Throws<InvalidDataException>(() => LatexReaderAdapter.Read(
             LatexDocument.Parse(source), latexOptions: new ReaderLatexOptions { ChunkByBlock = true }).ToArray());
     }
 
@@ -335,7 +335,7 @@ public sealed class ReaderLatexModularTests {
     public void DirectNativeLoadingHonorsTheSmallerByteLimitAndRestoresSeekableStreamState(int readerLimit, int nativeLimit) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         stream.Position = 5;
-        Assert.Throws<IOException>(() => LatexReaderAdapter.Read(stream, readerOptions: new ReaderOptions { MaxInputBytes = readerLimit },
+        Assert.Throws<OfficeLimitExceededException>(() => LatexReaderAdapter.Read(stream, readerOptions: new ReaderOptions { MaxInputBytes = readerLimit },
             latexOptions: new ReaderLatexOptions { LoadOptions = new LatexLoadOptions { MaxInputBytes = nativeLimit } }).ToArray());
         Assert.Equal(5, stream.Position);
         Assert.True(stream.CanRead);
@@ -376,7 +376,7 @@ public sealed class ReaderLatexModularTests {
     [Fact]
     public void NativeParserLimitExceptionsRetainTheirType() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
-        Assert.Throws<InvalidDataException>(() => LatexReaderAdapter.Read(stream,
+        Assert.Throws<OfficeLimitExceededException>(() => LatexReaderAdapter.Read(stream,
             latexOptions: new ReaderLatexOptions { LoadOptions = new LatexLoadOptions { MaxInputCharacters = 8 } }).ToArray());
         Assert.Equal(0, stream.Position);
     }
@@ -481,12 +481,12 @@ public sealed class ReaderLatexModularTests {
     public void NonSeekableStream_EnforcesInputLimit() {
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(Source));
 
-        IOException exception = Assert.Throws<IOException>(() => LatexReaderAdapter.Read(
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => LatexReaderAdapter.Read(
             stream,
             "limited.tex",
             new ReaderOptions { MaxInputBytes = 8 }).ToArray());
 
-        Assert.Contains("MaxInputBytes", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("MaxInputBytes", exception.LimitName);
         Assert.True(stream.CanRead);
     }
 
@@ -604,7 +604,7 @@ public sealed class ReaderLatexModularTests {
         parse.VerbatimEnvironmentNames.Clear();
         Assert.Contains("opaque", clone.LoadOptions.VerbatimEnvironmentNames);
         using var limited = new MemoryStream(Encoding.UTF8.GetBytes(Source));
-        Assert.Throws<IOException>(() => LatexReaderAdapter.Read(limited, latexOptions: clone).ToArray());
+        Assert.Throws<OfficeLimitExceededException>(() => LatexReaderAdapter.Read(limited, latexOptions: clone).ToArray());
         clone.LoadOptions.MaxInputBytes = long.MaxValue;
         const string opaque = "\\documentclass{article}\\begin{document}\\begin{opaque}\\section{FAKE}\\end{opaque}\\end{document}";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(opaque));

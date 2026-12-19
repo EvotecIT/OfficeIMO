@@ -175,7 +175,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         Assert.True(strict.Read());
         Assert.Throws<CsvException>(() => strict.Read());
         using var boundedStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\n"));
-        Assert.Throws<InvalidDataException>(() => CsvDocument.OpenReader(boundedStream,
+        Assert.Throws<OfficeLimitExceededException>(() => CsvDocument.OpenReader(boundedStream,
             options: new CsvLoadOptions { HasHeaderRow = false, MaxInputBytes = 2 }));
         Assert.True(boundedStream.CanRead);
         using var fieldStream = new MemoryStream(Encoding.UTF8.GetBytes("Name\nlongvalue\n"));

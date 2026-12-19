@@ -33,7 +33,7 @@ internal static class LatexTokenizer {
         int index = 0;
         while (index < source.Length) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (tokens.Count >= options.MaxTokenCount) throw new InvalidDataException("LaTeX source exceeds MaxTokenCount.");
+            if (tokens.Count >= options.MaxTokenCount) throw LatexDocument.Limit("MaxTokenCount", options.MaxTokenCount, "LaTeX source exceeds MaxTokenCount.");
             int start = index;
             char current = source[index];
             LatexTokenKind kind;

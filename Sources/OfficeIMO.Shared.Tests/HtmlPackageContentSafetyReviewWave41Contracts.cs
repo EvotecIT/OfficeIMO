@@ -15,12 +15,11 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
         byte[] input = MhtmlDocument.Create("<html><body><p style='color:transparent;background:linear-gradient(red,blue);" + clip +
             "'>Background-painted text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TransparentText
             && item.TextPreview.Contains("Background-painted text", StringComparison.Ordinal));
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input, new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Theory]
@@ -31,7 +30,7 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
     public void Mhtml_ScaledTinyTextIsReportOnly(string body) {
         byte[] input = MhtmlDocument.Create("<html><body>" + body + "</body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TinyText
             && item.TextPreview.Contains("Scaled text", StringComparison.Ordinal));
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -44,7 +43,7 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
     public void Mhtml_CascadeResetFailsClosed(string styles) {
         byte[] input = MhtmlDocument.Create("<html><head>" + styles + "</head><body><p id='secret'>Secret text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
@@ -74,7 +73,7 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
         byte[] input = MhtmlDocument.Create("<html><body><p style='color:transparent;background-clip:border-box;zoom:1'>" +
             "Genuinely concealed text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TransparentText
             && item.TextPreview.Contains("Genuinely concealed text", StringComparison.Ordinal));
         Assert.NotEqual(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -85,7 +84,7 @@ public sealed class HtmlPackageContentSafetyReviewWave41ContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>p::before{content:'all:initial'}</style></head>" +
             "<body><p style='display:none'>Hidden text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Hidden text", StringComparison.Ordinal));
         Assert.NotEqual(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
     }

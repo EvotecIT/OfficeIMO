@@ -1356,7 +1356,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, fileName + ".pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.Settings.DefaultTabStop = defaultTabStopTwips;
+            document.Settings.DefaultTabStop = OfficeIMO.OfficeLength.Points(defaultTabStopTwips / 20D);
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(5200) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;

@@ -207,11 +207,11 @@ public static class AsciiDocProcessor {
 
             _includeCount++;
             _cancellationToken.ThrowIfCancellationRequested();
-            if ((long)_includedCharacters + resolved.Content.Length > _options.MaxIncludedCharacters) throw new InvalidDataException("Includes exceed MaxIncludedCharacters.");
+            if ((long)_includedCharacters + resolved.Content.Length > _options.MaxIncludedCharacters) throw AsciiDocDocument.Limit("MaxIncludedCharacters", _options.MaxIncludedCharacters, "Includes exceed MaxIncludedCharacters.");
             _includedCharacters += resolved.Content.Length;
             IReadOnlyList<AsciiDocSelectedLine> selected = AsciiDocIncludeSelector.Apply(resolved.Content, elementAttributes, _cancellationToken);
             AsciiDocProcessedSource expanded = ProcessSource(resolved.Content, resolved.SourceName, includeDepth + 1, selected);
-            if ((long)output.Length + expanded.Content.Length > _options.MaxOutputLength) throw new InvalidDataException("Processed AsciiDoc exceeds MaxOutputLength.");
+            if ((long)output.Length + expanded.Content.Length > _options.MaxOutputLength) throw AsciiDocDocument.Limit("MaxOutputLength", _options.MaxOutputLength, "Processed AsciiDoc exceeds MaxOutputLength.");
             _cancellationToken.ThrowIfCancellationRequested();
             output.Append(expanded, _cancellationToken);
             if (line.LineEnding.Length > 0 && expanded.Content.Length > 0 && !AsciiDocText.EndsWithLineEnding(expanded.Content)) Append(output, line.LineEnding, false);
@@ -262,7 +262,7 @@ public static class AsciiDocProcessor {
         private void Append(AsciiDocProcessingOutput output, string? value, bool exact = true) {
             _cancellationToken.ThrowIfCancellationRequested();
             if (value == null) return;
-            if ((long)output.Length + value.Length > _options.MaxOutputLength) throw new InvalidDataException("Processed AsciiDoc exceeds MaxOutputLength.");
+            if ((long)output.Length + value.Length > _options.MaxOutputLength) throw AsciiDocDocument.Limit("MaxOutputLength", _options.MaxOutputLength, "Processed AsciiDoc exceeds MaxOutputLength.");
             output.Append(value, exact);
         }
 

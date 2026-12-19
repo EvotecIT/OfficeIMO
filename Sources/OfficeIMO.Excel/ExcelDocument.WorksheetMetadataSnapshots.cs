@@ -57,8 +57,8 @@ namespace OfficeIMO.Excel {
                     columns.Add(new ExcelTableColumnInfo(column.Index, column.Name, column.TotalsRowFunction, column.CalculatedColumnFormula));
                 }
                 copy.Add(new ExcelTableInfo(table.Name, table.DisplayName, table.Range, table.SheetName, table.SheetIndex,
-                    table.StyleName, table.HasHeaderRow, table.TotalsRowShown, table.HasAutoFilter, table.ShowFirstColumn,
-                    table.ShowLastColumn, table.ShowRowStripes, table.ShowColumnStripes, columns));
+                    table.StyleName, table.HasHeaderRow, table.TotalsRowShown, table.HasAutoFilter, table.FirstColumn,
+                    table.LastColumn, table.BandedRows, table.BandedColumns, columns));
             }
             return copy;
         }

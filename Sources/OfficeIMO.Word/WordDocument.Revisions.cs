@@ -302,7 +302,7 @@ namespace OfficeIMO.Word {
 
             internal string? Author => GetWordprocessingAttribute(Element, "author");
 
-            internal DateTime? DateTime => ParseDate(GetWordprocessingAttribute(Element, "date"));
+            internal DateTimeOffset? DateTime => OfficeIMO.Core.Internal.OfficeTimestamp.Parse(GetWordprocessingAttribute(Element, "date"));
 
             internal bool IsInTable => WordDocument.IsInTable(Element);
 

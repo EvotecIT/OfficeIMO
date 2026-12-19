@@ -8,7 +8,7 @@ internal sealed partial class ExcelStylesheet {
     internal sealed class Tabular {
         private const int MaximumCellFormats = 64_000;
         private readonly ExcelStylesheet _stylesheet;
-        private readonly OfficeTheme? _theme;
+        private readonly OfficeTheme _theme;
         private readonly OfficeXmlNode _fonts;
         private readonly OfficeXmlNode _styleFormats;
         private readonly OfficeXmlNode _cellFormats;
@@ -20,7 +20,7 @@ internal sealed partial class ExcelStylesheet {
         private uint _cellFormatCount = 1;
 
         internal Tabular(OfficeTheme? theme) {
-            _theme = theme;
+            _theme = theme ?? OfficeTheme.Default;
             _stylesheet = Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(theme)));
             OfficeXmlNode root = _stylesheet.Root;
             _fonts = StyleCollection(root, "fonts");
@@ -86,7 +86,7 @@ internal sealed partial class ExcelStylesheet {
         }
 
         private uint Font(ExcelStyleDefinition definition) {
-            OfficeTheme theme = _theme ?? OfficeTheme.Default;
+            OfficeTheme theme = _theme;
             string? underline = definition.UnderlineStyle is { } style && style != OfficeTextDecorationStyle.None ? style.ToOpenXmlToken() : null;
             double size = definition.FontSize?.ToPoints() ?? theme.TypeScale.Body.ToPoints();
             ExcelStyleColor? color = definition.Color is { } value ? ExcelStyleColor.From(value, _theme) : null;

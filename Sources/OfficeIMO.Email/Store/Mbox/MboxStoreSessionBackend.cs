@@ -74,7 +74,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
 
     public IEnumerable<EmailStoreItemReference> EnumerateItems(
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
-        if (options.FolderId != null && !string.Equals(options.FolderId, FolderId,
+        if (options.FolderId is { } requested && !string.Equals(requested.Value, FolderId,
             StringComparison.Ordinal)) {
             throw new KeyNotFoundException("The requested folder does not belong to this mbox session.");
         }

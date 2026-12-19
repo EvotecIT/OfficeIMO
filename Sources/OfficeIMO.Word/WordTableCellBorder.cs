@@ -86,6 +86,11 @@ namespace OfficeIMO.Word {
             border.SetAttribute(W, "themeShade", null);
         }
 
+        private void SetColor(Edge edge, OfficeIMO.OfficeColor? value) {
+            WordNativeColor native = WordNativeColor.From(value, _document);
+            native.WriteTo(EnsureBorder(edge), "color");
+        }
+
         private OfficeLength? GetSpace(Edge edge) => WordBorderLengths.FromSpace(OfficeXmlViewValues.ParseUInt32(Border(edge).Attribute(W, "space")));
 
         internal void SetSpace(Edge edge, OfficeLength? value) {
@@ -115,7 +120,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the left cell border color.</summary>
         public OfficeIMO.OfficeColor? LeftColor {
             get => Helpers.ParseNativeColor(LeftColorValue);
-            set => LeftColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.Left, value);
         }
 
         /// <summary>Gets or sets the left cell border spacing.</summary>
@@ -147,7 +152,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the right cell border color.</summary>
         public OfficeIMO.OfficeColor? RightColor {
             get => Helpers.ParseNativeColor(RightColorValue);
-            set => RightColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.Right, value);
         }
 
         /// <summary>Gets or sets the right cell border spacing.</summary>
@@ -179,7 +184,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the top cell border color.</summary>
         public OfficeIMO.OfficeColor? TopColor {
             get => Helpers.ParseNativeColor(TopColorValue);
-            set => TopColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.Top, value);
         }
 
         /// <summary>Gets or sets the top cell border spacing.</summary>
@@ -211,7 +216,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the bottom cell border color.</summary>
         public OfficeIMO.OfficeColor? BottomColor {
             get => Helpers.ParseNativeColor(BottomColorValue);
-            set => BottomColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.Bottom, value);
         }
 
         /// <summary>Gets or sets the bottom cell border spacing.</summary>
@@ -243,7 +248,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the inside horizontal cell border color.</summary>
         public OfficeIMO.OfficeColor? InsideHorizontalColor {
             get => Helpers.ParseNativeColor(InsideHorizontalColorValue);
-            set => InsideHorizontalColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.InsideHorizontal, value);
         }
 
         /// <summary>Gets or sets the inside horizontal cell border spacing.</summary>
@@ -275,7 +280,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the inside vertical cell border color.</summary>
         public OfficeIMO.OfficeColor? InsideVerticalColor {
             get => Helpers.ParseNativeColor(InsideVerticalColorValue);
-            set => InsideVerticalColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.InsideVertical, value);
         }
 
         /// <summary>Gets or sets the inside vertical cell border spacing.</summary>
@@ -307,7 +312,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the start cell border color.</summary>
         public OfficeIMO.OfficeColor? StartColor {
             get => Helpers.ParseNativeColor(StartColorValue);
-            set => StartColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.Start, value);
         }
 
         /// <summary>Gets or sets the start cell border spacing.</summary>
@@ -339,7 +344,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the end cell border color.</summary>
         public OfficeIMO.OfficeColor? EndColor {
             get => Helpers.ParseNativeColor(EndColorValue);
-            set => EndColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.End, value);
         }
 
         /// <summary>Gets or sets the end cell border spacing.</summary>
@@ -371,7 +376,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the top-left to bottom-right cell border color.</summary>
         public OfficeIMO.OfficeColor? TopLeftToBottomRightColor {
             get => Helpers.ParseNativeColor(TopLeftToBottomRightColorValue);
-            set => TopLeftToBottomRightColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.TopLeftToBottomRight, value);
         }
 
         /// <summary>Gets or sets the top-left to bottom-right cell border spacing.</summary>
@@ -403,7 +408,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the top-right to bottom-left cell border color.</summary>
         public OfficeIMO.OfficeColor? TopRightToBottomLeftColor {
             get => Helpers.ParseNativeColor(TopRightToBottomLeftColorValue);
-            set => TopRightToBottomLeftColorValue = value?.ToRgbHex();
+            set => SetColor(Edge.TopRightToBottomLeft, value);
         }
 
         /// <summary>Gets or sets the top-right to bottom-left cell border spacing.</summary>

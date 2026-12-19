@@ -41,7 +41,8 @@ public sealed partial class OneNoteNotebook : IOfficeDocument {
     public OneNoteStorageFormat TableOfContentsStorageFormat { get; internal set; }
 
     /// <summary>Notebook color, when present.</summary>
-    public OfficeColor? Color { get; set; }
+    public OfficeColor? Color { get => _color; set => _color = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _color;
 
     /// <summary>Whether the notebook enables version history.</summary>
     public bool? HistoryEnabled { get; set; }
@@ -179,7 +180,8 @@ public sealed partial class OneNoteSection : IDisposable {
     public OneNoteStorageFormat StorageFormat { get; internal set; }
 
     /// <summary>Section color, when present.</summary>
-    public OfficeColor? Color { get; set; }
+    public OfficeColor? Color { get => _color; set => _color = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _color;
 
     /// <summary>
     /// Sensitivity label metadata (the LabelInfo XML) of a section protected by a label that does not encrypt it, or null.

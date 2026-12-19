@@ -14,7 +14,7 @@ internal static class OfficeFilePublisher {
                 await EnsurePublicationAllowedAsync(guard, requestedPath, false, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!OfficeFileCommit.TryCommitTemporaryFileIfAbsent(stagingPath, requestedPath))
-                    throw new IOException("The output destination is already claimed: " + requestedPath);
+                    throw new IOException("The output file already exists: " + requestedPath + ". Choose another path, or set FileConflict to Replace or Rename.");
                 return requestedPath;
             case OfficeFileConflictPolicy.Replace:
                 await EnsurePublicationAllowedAsync(guard, requestedPath, false, cancellationToken).ConfigureAwait(false);

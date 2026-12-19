@@ -11,14 +11,12 @@ public sealed class HtmlPackageContentSafetyReviewWave39ContractTests {
             "<span style='position:absolute;left:2000pt'>Counter-positioned visible text.</span>" +
             "</div></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.OffCanvas
             && item.TextPreview.Contains("Counter-positioned visible text", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Theory]
@@ -28,7 +26,7 @@ public sealed class HtmlPackageContentSafetyReviewWave39ContractTests {
         byte[] input = MhtmlDocument.Create("<html><body><p style='color:transparent;" + shadowDeclaration +
             "'>Shadow-painted visible text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TransparentText
             && item.TextPreview.Contains("Shadow-painted visible text", StringComparison.Ordinal));
 

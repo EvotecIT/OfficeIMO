@@ -14,11 +14,18 @@ internal static partial class ComicReader {
         var omitted = new List<string>();
         ArchiveMemberReadOptions options = ArchiveOptions(maximumInputBytes, sourcePassword);
         options.IncludeFile = path => SelectArchiveMember(path, omitted, reportHiddenMembers);
-        (ArchiveFormatKind container, IReadOnlyList<ArchiveMemberData> entries) = IsCbt(sourceName)
-            ? (ArchiveFormatKind.Tar, ArchiveFormatReader.ReadTar(source, options, rejectLinks: true, token))
-            : IsCbr(sourceName) ? ArchiveFormatReader.ReadZipSevenZipOrRar(source, options, token)
-            : IsSevenZip(sourceName) ? (ArchiveFormatKind.SevenZip, ArchiveFormatReader.ReadSevenZip(source, options, token))
-            : (ArchiveFormatKind.Zip, ArchiveFormatReader.ReadZip(source, options, token));
+        ArchiveFormatKind container;
+        IReadOnlyList<ArchiveMemberData> entries;
+        try {
+            (container, entries) = IsCbt(sourceName)
+                ? (ArchiveFormatKind.Tar, ArchiveFormatReader.ReadTar(source, options, rejectLinks: true, token))
+                : IsCbr(sourceName) ? ArchiveFormatReader.ReadZipSevenZipOrRar(source, options, token)
+                : IsSevenZip(sourceName) ? (ArchiveFormatKind.SevenZip, ArchiveFormatReader.ReadSevenZip(source, options, token))
+                : (ArchiveFormatKind.Zip, ArchiveFormatReader.ReadZip(source, options, token));
+        } catch (NotSupportedException error) when (!IsComicContainer(source, sourceName, token)) {
+            // The archive reader reports a container it was not asked for as unsupported; for a comic it is a damaged or misnamed file.
+            throw new OfficeInvalidFileException(OfficeLimitOwners.Comic, error.Message, error);
+        }
         string format = container switch {
             ArchiveFormatKind.Tar => "CBT",
             ArchiveFormatKind.SevenZip => "CB7",
@@ -31,6 +38,19 @@ internal static partial class ComicReader {
             .OrderBy(entry => entry.RelativePath, ComicPageOrder.Instance).ToArray();
         ValidatePageCount(format, pages.Length);
         return (format, pages, entries.FirstOrDefault(entry => IsComicInfo(entry.RelativePath)));
+    }
+
+    private static bool IsComicContainer(Stream source, string sourceName, CancellationToken token) {
+        ArchiveFormatKind kind;
+        try {
+            kind = ArchiveExtractor.Detect(source, token);
+        } catch (NotSupportedException) {
+            return false;
+        }
+        bool rar = kind is ArchiveFormatKind.Rar5 or ArchiveFormatKind.RarLegacy;
+        return IsCbt(sourceName) ? !rar && kind is not (ArchiveFormatKind.Zip or ArchiveFormatKind.SevenZip)
+            : IsCbr(sourceName) ? rar || kind is ArchiveFormatKind.Zip or ArchiveFormatKind.SevenZip
+            : kind == (IsSevenZip(sourceName) ? ArchiveFormatKind.SevenZip : ArchiveFormatKind.Zip);
     }
 
     private static ArchiveMemberReadOptions ArchiveOptions(long maximumInputBytes, string? sourcePassword = null) => new() {

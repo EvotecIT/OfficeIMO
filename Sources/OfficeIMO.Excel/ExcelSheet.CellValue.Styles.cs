@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The solid fill change for a color, resolved against the workbook theme.</summary>
         internal ExcelStyleOperation FillStyle(OfficeIMO.OfficeColor color) {
-            OfficeTheme? theme = _excelDocument.ColorTheme;
+            OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
             if (_lastFillStyle is { } last && last.Matches(color, theme)) return last.Operation;
             ExcelStyleOperation operation = ExcelStyleOperation.Fill(ExcelStyleColor.From(color, theme), color);
             _lastFillStyle = new ColorStyle(color, theme, operation);
@@ -603,7 +603,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Derives a style with diagonal border lines from the style a cell has.</summary>
         internal Func<ExcelStylesheet, uint, uint> DiagonalBorderStyle(ExcelBorderStyle style, OfficeColor? color, bool diagonalUp, bool diagonalDown) {
-            ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+            ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.EffectiveCreationTheme) : null;
             string token = style.ToOpenXmlToken();
             return (styles, baseStyle) => styles.DeriveBorder(baseStyle, border => {
                 ExcelStylesheet.SetBorderSide(border, "diagonal", token, nativeColor);
@@ -625,7 +625,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The font color change for a color, resolved against the workbook theme.</summary>
         internal ExcelStyleOperation FontColorStyle(OfficeColor color) {
-            OfficeTheme? theme = _excelDocument.ColorTheme;
+            OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
             if (_lastFontColorStyle is { } last && last.Matches(color, theme)) return last.Operation;
             ExcelStyleOperation operation = ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, theme), color);
             _lastFontColorStyle = new ColorStyle(color, theme, operation);
@@ -638,9 +638,9 @@ namespace OfficeIMO.Excel {
 
         private sealed class ColorStyle {
             private readonly OfficeColor _color;
-            private readonly OfficeTheme? _theme;
+            private readonly OfficeTheme _theme;
 
-            internal ColorStyle(OfficeColor color, OfficeTheme? theme, ExcelStyleOperation operation) {
+            internal ColorStyle(OfficeColor color, OfficeTheme theme, ExcelStyleOperation operation) {
                 _color = color;
                 _theme = theme;
                 Operation = operation;
@@ -648,7 +648,7 @@ namespace OfficeIMO.Excel {
 
             internal ExcelStyleOperation Operation { get; }
 
-            internal bool Matches(OfficeColor color, OfficeTheme? theme) => ReferenceEquals(_theme, theme) && _color.Equals(color);
+            internal bool Matches(OfficeColor color, OfficeTheme theme) => ReferenceEquals(_theme, theme) && _color.Equals(color);
         }
 
         private void ApplyFontName(ExcelGridCell cell, string fontName) =>

@@ -38,7 +38,7 @@ public sealed class LatexTokenizerTests {
     public void TokenLimit_IsEnforcedWithoutPartialResult() {
         var options = new LatexLoadOptions { MaxTokenCount = 2 };
 
-        Assert.Throws<InvalidDataException>(() => LatexTokenizer.Tokenize("a b c", options));
+        Assert.Throws<OfficeLimitExceededException>(() => LatexTokenizer.Tokenize("a b c", options));
     }
 
     [Fact]

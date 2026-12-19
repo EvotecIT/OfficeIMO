@@ -557,16 +557,16 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         internal bool TryApplyTableDefinitionStyle(
             uint idList,
             string styleName,
-            bool showFirstColumn,
-            bool showLastColumn,
-            bool showRowStripes,
-            bool showColumnStripes) {
+            bool firstColumn,
+            bool lastColumn,
+            bool bandedRows,
+            bool bandedColumns) {
             LegacyXlsTableDefinition? tableDefinition = _tableDefinitions.LastOrDefault(table => table.IdList == idList);
             if (tableDefinition == null) {
                 return false;
             }
 
-            tableDefinition.ApplyStyle(styleName, showFirstColumn, showLastColumn, showRowStripes, showColumnStripes);
+            tableDefinition.ApplyStyle(styleName, firstColumn, lastColumn, bandedRows, bandedColumns);
             return true;
         }
 

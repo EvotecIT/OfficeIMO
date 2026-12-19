@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
         /// until it is regenerated (unless a table of contents is locked or the caller set <c>Settings.UpdateFieldsOnOpen</c>),
         /// and one in a loaded document may not. Set <c>Settings.UpdateFieldsOnOpen</c> to have Word rebuild it.</remarks>
         public WordFieldUpdateReport UpdateFields(WordFieldUpdateOptions? options = null) {
-            return WordFieldUpdater.Update(this, options ?? WordFieldUpdateOptions.Default);
+            return WordFieldUpdater.Update(this, options ?? new WordFieldUpdateOptions());
         }
     }
 }

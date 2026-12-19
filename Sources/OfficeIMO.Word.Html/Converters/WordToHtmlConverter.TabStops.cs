@@ -24,7 +24,7 @@ namespace OfficeIMO.Word.Html {
             int lineStartTwips, int continuationLineStartTwips) {
             if (element.TextContent.IndexOf('\t') < 0) return;
 
-            int defaultTab = paragraph._document.Settings.DefaultTabStop is > 0 and var setting ? setting : WordDefaultTabStopTwips;
+            int defaultTab = paragraph._document.Settings.DefaultTabStop?.ToTwips() is > 0L and var setting ? (int)setting : WordDefaultTabStopTwips;
             List<List<INode>> segments = SplitAtCharacter(htmlDocument, element.ChildNodes.ToList(), '\t', int.MaxValue);
             List<OfficeXmlNode> tabs = GetParagraphTabElements(paragraph.Node());
             // A line break restarts the tab positions, which the boxes can't follow; tabs keep the default width.
