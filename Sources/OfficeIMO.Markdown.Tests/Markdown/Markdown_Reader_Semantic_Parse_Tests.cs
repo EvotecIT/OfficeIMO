@@ -391,6 +391,32 @@ public sealed class Markdown_Reader_Semantic_Parse_Tests {
     }
 
     [Fact]
+    public void Equal_Blocks_In_An_Added_Container_Are_Each_Placed() {
+        var document = MarkdownDocument.Create();
+        var outer = new QuoteBlock();
+        document.Add(outer);
+        var first = new EqualBlock();
+        var second = new EqualBlock();
+        var added = new QuoteBlock();
+        added.AddChildBlock(first);
+        added.AddChildBlock(second);
+        var holder = new DetailsBlock(null, new IMarkdownBlock[] { new EqualBlock(), new EqualBlock() });
+        added.AddChildBlock(holder);
+
+        outer.AddChildBlock(added);
+
+        Assert.All(added.ChildObjects.Concat(holder.ChildObjects), child => Assert.Same(document, child.Document));
+        Assert.Equal(new int?[] { 0, 1 }, holder.ChildObjects.Select(static child => child.IndexInParent));
+    }
+
+    private sealed class EqualBlock : MarkdownBlock, IMarkdownBlock {
+        public override bool Equals(object? obj) => obj is EqualBlock;
+        public override int GetHashCode() => 1;
+        string IMarkdownBlock.RenderMarkdown() => "x";
+        string IMarkdownBlock.RenderHtml() => "x";
+    }
+
+    [Fact]
     public void Siblings_In_A_Definition_List_Follow_Its_Terms_And_Definitions() {
         var options = new MarkdownLoadOptions { DefinitionLists = true };
         var list = Assert.Single(MarkdownDocument.Parse("Term\n:   First\n:   Second\n", options).Blocks.OfType<DefinitionListBlock>());

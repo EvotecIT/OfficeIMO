@@ -381,7 +381,7 @@ internal static class MarkdownObjectTreeBinder {
         while (root.Parent is { } next) root = next;
         if (root is not MarkdownDocument) return;
 
-        var placed = new HashSet<MarkdownObject>(node.AncestorsAndSelf());
+        var placed = new HashSet<MarkdownObject>(node.AncestorsAndSelf(), OfficeIMO.Internal.OfficeReferenceEqualityComparer<MarkdownObject>.Instance);
         var pending = new Stack<MarkdownObject>();
         pending.Push(node);
         while (pending.Count > 0) {

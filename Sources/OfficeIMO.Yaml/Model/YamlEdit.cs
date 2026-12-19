@@ -355,7 +355,6 @@ internal static class YamlEdit {
         }
 
         void Check(YamlNode root) {
-            if (ReferenceEquals(root._part, part)) return;
             HashSet<string>? own = null;
             foreach (YamlNode node in root.Descendants()) {
                 if (node is YamlAlias alias && alias.Target._part is { RootNode: not null } target && !ReferenceEquals(target, part)

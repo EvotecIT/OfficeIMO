@@ -269,6 +269,22 @@ public class YamlDocumentEditingTests {
     }
 
     [Fact]
+    public void KeyAndValueWithTheSameAnchorAreRefused() {
+        YamlDocument target = YamlDocument.Parse("old: &a key\nkept: 1\n");
+        YamlMapping root = target.Root!.AsMapping();
+        YamlNode key = root["old"];
+        root.Remove("old");
+        YamlMapping source = YamlDocument.Parse("old: &a value\n").Root!.AsMapping();
+        YamlNode value = source["old"];
+        source.Remove("old");
+        string before = target.ToString();
+
+        Assert.Throws<ArgumentException>(() => root.Add(key, value));
+
+        Assert.Equal(before, target.ToString());
+    }
+
+    [Fact]
     public void RefusedNodeLeavesTheDocumentAndTheNodeUnchanged() {
         const string text = "base: &a 1\nitems: [x]\n";
         YamlDocument target = YamlDocument.Parse(text);
