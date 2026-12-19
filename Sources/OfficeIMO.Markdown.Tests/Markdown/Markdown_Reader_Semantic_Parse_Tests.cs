@@ -345,4 +345,25 @@ public sealed class Markdown_Reader_Semantic_Parse_Tests {
         void IPlainTextMarkdownInline.AppendPlainText(StringBuilder builder) =>
             InlinePlainText.AppendPlainText(builder, NestedInlines);
     }
+
+    [Fact]
+    public void Siblings_Follow_Blocks_Inserted_And_Removed_After_Parsing() {
+        var quote = Assert.IsType<QuoteBlock>(Assert.Single(MarkdownDocument.Parse("> A\n>\n> B\n>\n> C\n").Blocks));
+        var first = (MarkdownObject)quote.ChildBlocks[0];
+        var second = (MarkdownObject)quote.ChildBlocks[1];
+        var third = (MarkdownObject)quote.ChildBlocks[2];
+        Assert.Null(first.PreviousSibling);
+
+        IMarkdownBlock inserted = quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("X")), 0);
+
+        Assert.Same(inserted, first.PreviousSibling);
+        Assert.Same(second, first.NextSibling);
+
+        quote.RemoveChildBlock(inserted);
+        quote.RemoveChildBlock(quote.ChildBlocks[0]);
+
+        Assert.Null(second.PreviousSibling);
+        Assert.Same(third, second.NextSibling);
+        Assert.Null(third.NextSibling);
+    }
 }

@@ -327,6 +327,10 @@ internal static class YamlEdit {
         node._parent = parent;
         YamlDocumentPart? part = rootOf ?? parent?._part;
         if (part is not null && !ReferenceEquals(previous, part)) Join(node, part);
+        // Until its new collection joins a document, a scalar keeps reading under the schema it was loaded with.
+        else if (part is null && previous is not null && node is YamlScalar && previous.Schema != YamlSchema.Core) {
+            (node._properties ??= new YamlNodeProperties()).DetachedSchema = previous.Schema;
+        }
     }
 
     /// <summary>Joins a new subtree to a document part. Runs once per subtree, so its cost follows the inserted nodes.</summary>

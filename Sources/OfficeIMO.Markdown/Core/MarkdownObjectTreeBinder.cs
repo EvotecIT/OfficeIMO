@@ -46,16 +46,17 @@ internal static class MarkdownObjectTreeBinder {
     /// when there is none.
     /// </summary>
     internal static MarkdownObject? GetSibling(MarkdownObject node, int offset) {
-        if (node.Parent is not { } parent || node.IndexInParent is not int index || index + offset < 0) {
+        if (node.Parent is not { } parent || node.IndexInParent is not int index) {
             return null;
         }
 
-        // The usual containers answer by index. An index that does not hold the expected object (a
-        // container with children outside the object tree, or one changed since it was bound) is
-        // resolved against the parent's current children instead.
+        // The usual containers answer by index while the node is still where it was bound. Otherwise (a
+        // container with children outside the object tree, or one changed since it was bound) the
+        // parent's current children are searched instead.
         int siblingIndex = index + offset;
-        if (TryGetIndexedChild(parent, siblingIndex, out MarkdownObject? sibling)) {
-            return sibling;
+        if (TryGetIndexedChild(parent, index, out MarkdownObject? current) && ReferenceEquals(current, node)) {
+            if (siblingIndex < 0) return null;
+            if (TryGetIndexedChild(parent, siblingIndex, out MarkdownObject? sibling)) return sibling;
         }
 
         IReadOnlyList<MarkdownObject> children = GetChildObjects(parent);

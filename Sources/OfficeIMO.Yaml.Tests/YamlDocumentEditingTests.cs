@@ -238,4 +238,21 @@ public class YamlDocumentEditingTests {
         document.Select("b")!.AsMapping().Add("d", new YamlSequence { "x" });
         Assert.Equal("a: 1\r\nb:\r\n  c: 2\r\n  d:\r\n  - x\r\n", document.ToString());
     }
+
+    [Fact]
+    public void ScalarMovedToANewCollectionKeepsTheSchemaItWasLoadedWith() {
+        YamlMapping root = YamlDocument.Parse("%YAML 1.1\n---\nflag: yes\n").Root!.AsMapping();
+        YamlNode flag = root["flag"];
+        Assert.Equal(YamlScalarKind.Boolean, flag.AsScalar().Kind);
+
+        root.Remove("flag");
+        var detached = new YamlSequence();
+        detached.Add(flag);
+
+        Assert.Equal(YamlScalarKind.Boolean, flag.AsScalar().Kind);
+
+        YamlDocument.Parse("items: []\n").Root!.AsMapping().Set("moved", detached);
+
+        Assert.Equal(YamlScalarKind.String, flag.AsScalar().Kind);
+    }
 }
