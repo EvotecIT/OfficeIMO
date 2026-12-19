@@ -336,7 +336,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) CreateLinkedParentReport(string childAlias, bool invalidChildName = false,
         int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null,
-        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null, bool pageHeader = false) {
+        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null, bool pageHeader = false, bool includeChildDefinition = true) {
         byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, additionalParameter: rootParameter,
             extraFormulas: pageHeader ? [] : FooterVisibilityFormula("Code", 0, table: "Items")),
             .. (pageHeader ? RecordScopedPageLayout(pageHeaderSectionName: "RegisterHeader", includeReportFooter: false,
@@ -353,7 +353,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source)),
             new OfficeCompoundStream("PromptManager", new byte[16]),
-            new OfficeCompoundStream(invalidChildName ? rootName : "Subdocument 1/Contents", DefinitionStream(child)),
+            .. (includeChildDefinition ? new[] { new OfficeCompoundStream(invalidChildName ? rootName : "Subdocument 1/Contents", DefinitionStream(child)) } : []),
             new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16]),
             .. (includeChildPicture ? new[] { new OfficeCompoundStream("Subdocument 1/Embedding 1/CONTENTS", EmbeddedBitmap()) } : [])
         ]);
