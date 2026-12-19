@@ -129,9 +129,7 @@ internal static partial class PdfWriter {
             double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
             double groupX = AlignHeaderFooterGroup(options, groupWidth, image.Alignment);
             double consumedWidth = consumedWidths.TryGetValue(image.Alignment, out double value) ? value : 0D;
-            double imageX = groupX +
-                (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
-                consumedWidth;
+            double imageX = groupX + GetHeaderFooterImagesOffset(images, image.Alignment, textWidth) + consumedWidth;
 
             AddHeaderFooterImage(page, options, image, imageX, isHeader);
             consumedWidths[image.Alignment] = consumedWidth + image.Width.ToPoints() + HeaderFooterInlineGap;
@@ -171,8 +169,25 @@ internal static partial class PdfWriter {
             count++;
         }
 
-        return width + Math.Max(0, count - 1) * HeaderFooterInlineGap;
+        width += Math.Max(0, count - 1) * HeaderFooterInlineGap;
+        // Text follows a leading image directly, without the gap that joining the two widths adds.
+        return ImagesPrecedeText(images, alignment) ? Math.Max(0D, width - HeaderFooterInlineGap) : width;
     }
+
+    private static bool ImagesPrecedeText(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment) {
+        foreach (PdfHeaderFooterImage image in images) {
+            if (image.Alignment == alignment && image.PrecedesText) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Where a zone's text starts within its group.</summary>
+    private static double GetHeaderFooterTextOffset(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment) =>
+        ImagesPrecedeText(images, alignment) ? MeasureHeaderFooterImagesWidth(images, alignment) + HeaderFooterInlineGap : 0D;
+
+    /// <summary>Where a zone's images start within its group.</summary>
+    private static double GetHeaderFooterImagesOffset(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment, double textWidth) =>
+        textWidth > 0D && !ImagesPrecedeText(images, alignment) ? textWidth + HeaderFooterInlineGap : 0D;
 
     private static double MeasureHeaderFooterShapesWidth(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes, OfficeAlignment alignment) {
         double width = 0D;

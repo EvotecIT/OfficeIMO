@@ -5,6 +5,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private const double WorksheetHeadingHeight = 22D;
+        private const double WorksheetEdgeBorderRoom = 1.5D;
 
         private static void AddWorksheetCanvasPages(
             PdfCore.PdfDocument pdf,
@@ -137,8 +138,14 @@ namespace OfficeIMO.Excel.Pdf {
                 tableY + tableHeight * scale > sceneY + 0.5D &&
                 tableY < sceneY + clipHeight - 0.5D;
             if (positioned == null) {
-                canvas.Clip(OfficeLength.Points(sceneX), OfficeLength.Points(sceneY),
-                    OfficeLength.Points(Math.Max(1D, clipWidth)), OfficeLength.Points(Math.Max(1D, clipHeight)), PaintScene);
+                // Borders are centred on the cell edges, so the outer half of the outermost ones lies outside the grid.
+                // A window that cuts an oversized scene still ends exactly at the page edge.
+                double left = tileOffsetX <= 0D ? Math.Min(WorksheetEdgeBorderRoom, sceneX) : 0D;
+                double top = tileOffsetY <= 0D ? Math.Min(WorksheetEdgeBorderRoom, sceneY) : 0D;
+                double right = tableX + tableWidth * scale <= sceneX + clipWidth + 0.01D ? WorksheetEdgeBorderRoom : 0D;
+                double bottom = tableY + tableHeight * scale <= sceneY + clipHeight + 0.01D ? WorksheetEdgeBorderRoom : 0D;
+                canvas.Clip(OfficeLength.Points(sceneX - left), OfficeLength.Points(sceneY - top),
+                    OfficeLength.Points(Math.Max(1D, clipWidth) + left + right), OfficeLength.Points(Math.Max(1D, clipHeight) + top + bottom), PaintScene);
             } else {
                 // A positioned grid already fits and clips content in its individual cell viewports.
                 // Its outer strokes extend beyond the grid's centre-line bounds.
