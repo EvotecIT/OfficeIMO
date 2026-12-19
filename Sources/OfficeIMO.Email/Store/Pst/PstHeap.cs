@@ -76,14 +76,17 @@ internal sealed class PstHeap {
         return result;
     }
 
-    internal byte[] ResolveHnid(uint hnid, long maximumBytes) {
+    // limitName is the option that set maximumBytes, named when the value exceeds it.
+    internal byte[] ResolveHnid(uint hnid, long maximumBytes,
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
         if (hnid == 0) return Array.Empty<byte>();
         if ((hnid & 0x1F) == 0) return GetAllocation(hnid);
         if (!_subnodes.TryGetValue(hnid, out PstSubnodeReference? subnode)) {
             throw new InvalidDataException(string.Concat("The PST node does not contain subnode 0x",
                 hnid.ToString("X", CultureInfo.InvariantCulture), "."));
         }
-        return _ndb.ReadDataTree(subnode.DataBid, maximumBytes, _cancellationToken).ToArray(maximumBytes);
+        return _ndb.ReadDataTree(subnode.DataBid, maximumBytes, _cancellationToken, limitName)
+            .ToArray(maximumBytes, limitName);
     }
 
     internal PstDataTree ResolveHnidTree(uint hnid, long maximumBytes) {
@@ -119,7 +122,7 @@ internal sealed class PstHeap {
     }
 
     /// <summary>Streams HNID payload blocks so large table row matrices are not retained as one tree.</summary>
-    internal IEnumerable<byte[]> EnumerateHnidBlocks(uint hnid, long maximumBytes) {
+    internal IEnumerable<byte[]> EnumerateHnidBlocks(uint hnid, long maximumBytes, string limitName) {
         if (hnid == 0) yield break;
         if ((hnid & 0x1F) == 0) {
             yield return GetAllocation(hnid);
@@ -130,7 +133,7 @@ internal sealed class PstHeap {
                 hnid.ToString("X", CultureInfo.InvariantCulture), "."));
         }
         foreach (byte[] block in _ndb.EnumerateDataBlocks(
-            subnode.DataBid, maximumBytes, _cancellationToken)) {
+            subnode.DataBid, maximumBytes, _cancellationToken, limitName)) {
             yield return block;
         }
     }

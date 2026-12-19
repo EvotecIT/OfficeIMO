@@ -423,6 +423,13 @@ namespace OfficeIMO.Access.Tests {
             }
             using var source = new MemoryStream();
             model.Save(source);
+            using (var limited = AccessDocument.Load(source, new AccessLoadOptions { MaxChainLength = 8 }))
+            using (var rows = limited.Tables["Data"].OpenDataReader()) {
+                Assert.Equal("MaxChainLength", Assert.Throws<OfficeLimitExceededException>(() => {
+                    Assert.True(rows.Read());
+                    _ = rows["Payload"];
+                }).LimitName);
+            }
             using var edited = AccessDocument.Load(source);
             foreach (var code in new[] { "Two", "Three" })
                 edited.Tables["Data"].EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["Code"] = code }) });

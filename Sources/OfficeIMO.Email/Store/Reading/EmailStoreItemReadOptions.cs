@@ -32,6 +32,9 @@ public sealed class EmailStoreItemReadOptions {
     // must not depend on which earlier items happened to be read in this session.
     internal bool UsePerItemAttachmentBudget { get; init; }
 
+    // Name reported when MaxDecodedPropertyBytes stops a read. An operation that fills it from its own option names that option.
+    internal string DecodedPropertyLimitName { get; init; } = nameof(MaxDecodedPropertyBytes);
+
     /// <summary>Returns true when a part is requested.</summary>
     public bool Includes(EmailStoreItemReadParts part) => (Parts & part) == part;
 

@@ -16,17 +16,19 @@ internal static class MsgReader {
         CancellationToken cancellationToken, out EmailDocument document, EmailProcessingBudget? budget = null) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeCompoundReadOptions compoundOptions = EmailCompoundReadPolicy.Create(options);
-        OfficeCompoundFile? compound;
-        string? error;
+        OfficeCompoundFile? compound = null;
+        string? error = null;
+        bool read = false;
         try {
-            if (!OfficeCompoundFileReader.TryRead(data, compoundOptions, out compound, out error) || compound == null) {
-                diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_COMPOUND_INVALID", error ?? "The MSG compound file is invalid.",
-                    OfficeDiagnosticSeverity.Error));
-                document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };
-                return false;
-            }
+            read = OfficeCompoundFileReader.TryRead(data, compoundOptions, out compound, out error);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw EmailLimit.Exceeded(exception.LimitName, exception.ActualValue, exception.MaximumValue);
+            if (EmailCompoundReadPolicy.CreateLimit(exception, options) is { } limit) throw limit;
+        }
+        if (!read || compound == null) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_COMPOUND_INVALID", error ?? "The MSG compound file is invalid.",
+                OfficeDiagnosticSeverity.Error));
+            document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };
+            return false;
         }
         if (!compound.Streams.ContainsKey("__properties_version1.0")) {
             document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };

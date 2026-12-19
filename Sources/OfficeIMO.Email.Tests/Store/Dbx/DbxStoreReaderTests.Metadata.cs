@@ -50,7 +50,7 @@ public sealed partial class DbxStoreReaderTests {
         var options = new EmailStoreItemReadOptions { MaxDecodedPropertyBytes = itemLimit };
         if (limitKind == 2) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, options));
-            Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), error.LimitName);
+            Assert.Equal(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), error.LimitName);
             Assert.Equal(itemLimit, error.Limit);
             Assert.Equal(itemLimit + 1, error.Actual);
             return;

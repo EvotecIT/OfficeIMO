@@ -107,7 +107,8 @@ internal sealed class EmailConversationGraphBuilder {
         try {
             var readOptions = new EmailStoreItemReadOptions {
                 Parts = EmailStoreItemReadParts.Metadata,
-                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytesPerItem
+                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytesPerItem,
+                DecodedPropertyLimitName = nameof(_options.MaxDecodedPropertyBytesPerItem)
             };
             EmailStoreItem item = _session.ReadItem(reference, readOptions, _cancellationToken);
             _metadataReads++;

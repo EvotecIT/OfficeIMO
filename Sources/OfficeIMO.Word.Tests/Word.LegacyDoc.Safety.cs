@@ -133,13 +133,12 @@ namespace OfficeIMO.Tests {
         public void LegacyDoc_RejectsPieceTablesBeyondDecodedCharacterBudgetBeforeAllocation() {
             byte[] bytes = LegacyDocTestBuilder.CreateSimpleDoc("Decoded character budget");
 
-            OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument result =
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
                 OfficeIMO.Word.LegacyDoc.Model.LegacyDocDocument.Load(bytes,
-                    new LegacyDocImportOptions { MaxDecodedCharacters = 4 });
+                    new LegacyDocImportOptions { MaxDecodedCharacters = 4 }));
 
-            Assert.Contains(result.Diagnostics, diagnostic =>
-                diagnostic.Code == "doc-piece-table-invalid" &&
-                diagnostic.Message.Contains(nameof(LegacyDocImportOptions.MaxDecodedCharacters), StringComparison.Ordinal));
+            Assert.Equal(nameof(WordLoadOptions.MaxDecodedCharacters), error.LimitName);
+            Assert.Equal(4, error.Limit);
         }
 
         [Fact]

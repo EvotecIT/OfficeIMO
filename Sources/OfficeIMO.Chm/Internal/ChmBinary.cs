@@ -39,12 +39,14 @@ internal static class ChmBinary {
         }
         throw Error("DIRECTORY", "A directory integer is too long.");
     }
+    /// <summary>Reads a terminated navigation string of at most <see cref="ChmLoadOptions.MaxPathLength"/> bytes.</summary>
     internal static string CString(byte[] data, int offset, Encoding encoding, int maximumBytes) {
         Range(data, offset, 1);
         int end = offset;
         int limit = (int)Math.Min(data.LongLength, (long)offset + maximumBytes + 1);
         while (end < limit && data[end] != 0) end++;
-        if (end == limit) throw Error("STRING", "A CHM string is unterminated or exceeds its limit.");
+        if (end == data.Length) throw Error("STRING", "A CHM string is unterminated.");
+        if (end == limit) throw Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxPathLength), maximumBytes, "A navigation string exceeds MaxPathLength.");
         return encoding.GetString(data, offset, end - offset);
     }
 }

@@ -23,6 +23,7 @@ public sealed partial class EmailStoreSession {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
             EmailStoreItemReadParts.Recipients | EmailStoreItemReadParts.AttachmentMetadata,
             MaxDecodedPropertyBytes = policy.MaxDecodedPropertyBytesPerItem,
+            DecodedPropertyLimitName = nameof(policy.MaxDecodedPropertyBytesPerItem),
             PreferStreamingAttachmentContent = true
         };
         int scanned = 0, projected = 0, failed = 0, partial = 0, otherFolders = 0, otherMonths = 0,

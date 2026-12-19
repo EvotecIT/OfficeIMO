@@ -197,7 +197,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 byte level = cursor.ReadByte();
                 string name;
                 try {
-                    name = cursor.ReadWideString(Math.Min(options.MaxStringCharacters, 255));
+                    name = cursor.ReadWideString(options, 255);
                 } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
                     return;
                 }
@@ -259,7 +259,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
         private static void ReadNumberFormat(XlsbRecord record, XlsbImportOptions options, XlsbStylesheet stylesheet) {
             var cursor = new XlsbBinaryCursor(record.Data);
             ushort id = cursor.ReadUInt16();
-            string code = cursor.ReadWideString(Math.Min(options.MaxStringCharacters, 255));
+            string code = cursor.ReadWideString(options, 255);
             if (cursor.Remaining != 0 || code.Length == 0) {
                 throw new InvalidDataException($"The XLSB number format record at offset {record.Offset} is malformed.");
             }
@@ -285,7 +285,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             cursor.Skip(1);
             font.Color = ReadColor(cursor);
             font.Scheme = cursor.ReadByte();
-            font.Name = cursor.ReadWideString(Math.Min(options.MaxStringCharacters, 31));
+            font.Name = cursor.ReadWideString(options, 31);
             if (cursor.Remaining != 0 || font.Name.Length == 0) {
                 throw new InvalidDataException($"The XLSB font record at offset {record.Offset} is malformed.");
             }

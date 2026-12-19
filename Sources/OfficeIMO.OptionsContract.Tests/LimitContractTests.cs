@@ -4,13 +4,18 @@ using System.Text;
 using OfficeIMO.Bibliography;
 using OfficeIMO.Csv;
 using OfficeIMO.Data.Conversions;
+using OfficeIMO.Email;
 using OfficeIMO.Epub;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Html;
 using OfficeIMO.Html;
 using OfficeIMO.Markdown;
 using OfficeIMO.Ocr;
+using OfficeIMO.OneNote;
+using OfficeIMO.OneNote.Markdown;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.Project;
 using OfficeIMO.Provenance;
 using OfficeIMO.Word;
@@ -51,8 +56,26 @@ public sealed class LimitContractTests {
             document.AddSheet("Two");
             document.ToImages(new ExcelImageExportOptions { PageSelector = OfficePageSelector.Parse("all"), MaxOutputs = 1 });
         }),
-        ["Pdf form data"] = new(OfficeLimitOwners.Pdf, "MaxXfdfDocumentCharacters",
+        ["Pdf form data"] = new(OfficeLimitOwners.Pdf, "maxDocumentCharacters",
             () => PdfFormDataSet.ParseXfdf("<xfdf xmlns=\"http://ns.adobe.com/xfdf/\"/>", maxDocumentCharacters: 1)),
+        ["Excel HTML merged ranges"] = new(OfficeLimitOwners.Excel, "MaxMergedRangesPerSheet", () => WithSheet(sheet => {
+            sheet.Range("A1:B1").Merge();
+            sheet.Range("A2:B2").Merge();
+            sheet.Document.ToHtml(new ExcelHtmlExportOptions { MaxMergedRangesPerSheet = 1 });
+        })),
+        ["OneNote content depth"] = new(OfficeLimitOwners.OneNote, "MaxContentDepth", () => {
+            var parent = new OneNoteOutline();
+            parent.AddChild(new OneNoteParagraph());
+            var section = OneNoteSection.Create();
+            section.AddPage(new OneNotePage().Outline(parent));
+            section.ToMarkdown(new OneNoteMarkdownExportOptions { MaxContentDepth = 1 });
+        }),
+        ["Outlook message"] = new(OfficeLimitOwners.Email, "MaxCompoundDirectoryEntries", () => {
+            using var message = new MemoryStream();
+            using (EmailDocument document = EmailDocument.Create().Subject("Limits")) document.Save(message, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+            message.Position = 0;
+            EmailDocument.Load(message, new EmailLoadOptions { MaxCompoundDirectoryEntries = 2 }).Dispose();
+        }),
         ["Project table"] = new(OfficeLimitOwners.Project, "maxRows",
             () => _ = new ProjectDataTable(new[] { "Name" }, new[] { new[] { "One" }, new[] { "Two" } }, maxRows: 1)),
         ["Citations"] = new("bibliography", "MaxCitationItems", () => new CslProcessor(
@@ -82,6 +105,65 @@ public sealed class LimitContractTests {
     }
 
     public static TheoryData<string> DocumentNames() => new(SaveCancellationContractTests.Documents.Keys);
+
+    /// <summary>Limits that only a binary file reaches, so the sweep over the default formats can't.</summary>
+    [Theory]
+    [InlineData("doc", nameof(WordLoadOptions.MaxLegacyInputBytes), 600)]
+    [InlineData("doc", nameof(WordLoadOptions.MaxDecodedCharacters), 4)]
+    [InlineData("xls", nameof(ExcelLoadOptions.MaxLegacyInputBytes), 600)]
+    [InlineData("xlsb", nameof(ExcelLoadOptions.MaxStringCharacters), 4)]
+    [InlineData("ppt", nameof(PowerPointLoadOptions.MaxLegacyInputBytes), 600)]
+    [InlineData("ppt", nameof(PowerPointLoadOptions.MaxRecordCount), 3)]
+    public async Task LimitsOfBinaryFormatsNameTheOption(string format, string limitName, int limit) {
+        (byte[] content, Type optionsType) = BinaryFile(format);
+        object options = Activator.CreateInstance(optionsType)!;
+        optionsType.GetProperty(limitName)!.SetValue(options, limit);
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + "." + format);
+        try {
+            File.WriteAllBytes(path, content);
+            foreach (Func<Task<IDisposable>> load in new Func<Task<IDisposable>>[] {
+                () => Task.FromResult(Load(path, null, options)), () => Task.FromResult(Load(null, new MemoryStream(content), options)),
+                () => LoadAsync(new MemoryStream(content), options)
+            }) {
+                OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => (await load()).Dispose());
+                Assert.Equal((limitName, (long?)limit), (error.LimitName, error.Limit));
+            }
+        } finally { File.Delete(path); }
+    }
+
+    private static (byte[] Content, Type Options) BinaryFile(string format) {
+        switch (format) {
+            case "doc":
+                using (var document = WordDocument.Create()) {
+                    document.AddParagraph("A paragraph of text");
+                    return (document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }), typeof(WordLoadOptions));
+                }
+            case "ppt":
+                using (var document = PowerPointDocument.Create()) {
+                    document.AddSlide();
+                    return (document.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }), typeof(PowerPointLoadOptions));
+                }
+            default:
+                using (var document = ExcelDocument.Create()) {
+                    document.AddSheet("Data").Cell(1, 1).Value("A cell with text");
+                    ExcelSaveOptions saving = format == "xls" ? new ExcelSaveOptions { Format = ExcelFileFormat.Xls }
+                        : new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, XlsbUseSharedStrings = false };
+                    return (document.ToBytes(saving), typeof(ExcelLoadOptions));
+                }
+        }
+    }
+
+    private static IDisposable Load(string? path, Stream? stream, object options) => options switch {
+        WordLoadOptions word => path != null ? WordDocument.Load(path, word) : WordDocument.Load(stream!, word),
+        ExcelLoadOptions excel => path != null ? ExcelDocument.Load(path, excel) : ExcelDocument.Load(stream!, excel),
+        _ => path != null ? PowerPointDocument.Load(path, (PowerPointLoadOptions)options) : PowerPointDocument.Load(stream!, (PowerPointLoadOptions)options)
+    };
+
+    private static async Task<IDisposable> LoadAsync(Stream stream, object options) => options switch {
+        WordLoadOptions word => await WordDocument.LoadAsync(stream, word),
+        ExcelLoadOptions excel => await ExcelDocument.LoadAsync(stream, excel),
+        _ => await PowerPointDocument.LoadAsync(stream, (PowerPointLoadOptions)options)
+    };
 
     [Theory]
     [MemberData(nameof(DocumentNames))]

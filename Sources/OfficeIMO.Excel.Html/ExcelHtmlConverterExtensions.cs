@@ -100,7 +100,8 @@ public static partial class ExcelHtmlConverterExtensions {
         IList<HtmlDiagnostic> diagnostics) {
         int rowLimit = options.MaxRowsPerSheet ?? ExcelHtmlExportOptions.DefaultMaxRowsPerSheet;
         int columnLimit = options.MaxColumnsPerSheet ?? ExcelHtmlExportOptions.DefaultMaxColumnsPerSheet;
-        IReadOnlyList<ExcelMergedRangeInfo> mergedRanges = sheet.GetMergedRanges(options.MaxMergedRangesPerSheet);
+        IReadOnlyList<ExcelMergedRangeInfo> mergedRanges = sheet.GetMergedRanges(options.MaxMergedRangesPerSheet,
+            nameof(options.MaxMergedRangesPerSheet));
         string reportedUsedRange = sheet.UsedRange.Address;
         bool isEmptyDefaultRange = mergedRanges.Count == 0
             && (string.Equals(reportedUsedRange, "A1", StringComparison.OrdinalIgnoreCase)

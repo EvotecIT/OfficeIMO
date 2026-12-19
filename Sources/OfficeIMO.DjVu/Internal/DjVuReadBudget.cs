@@ -12,7 +12,12 @@ internal sealed class DjVuReadBudget {
     private long _jb2DecodedSamples;
     private long _jb2CommentBytes;
 
-    internal DjVuReadBudget(DjVuLoadOptions options, CancellationToken cancellation) {
+    private readonly string _workingBytesLimitName;
+
+    // workingBytesLimitName is the option that set MaxCodecBytes when a render narrowed it.
+    internal DjVuReadBudget(DjVuLoadOptions options, CancellationToken cancellation,
+        string workingBytesLimitName = nameof(DjVuLoadOptions.MaxCodecBytes)) {
+        _workingBytesLimitName = workingBytesLimitName;
         Options = options;
         Cancellation = cancellation;
     }
@@ -40,8 +45,11 @@ internal sealed class DjVuReadBudget {
     }
 
     internal void WorkingBytes(long bytes) {
-        if (bytes < 0 || bytes > Options.MaxCodecBytes - _retainedBytes) throw DjVuLimit.Exceeded(nameof(Options.MaxCodecBytes), Options.MaxCodecBytes, (long)_retainedBytes + bytes);
+        if (bytes < 0 || bytes > Options.MaxCodecBytes - _retainedBytes) throw WorkingBytesLimit((long)_retainedBytes + bytes);
     }
+
+    internal OfficeLimitExceededException WorkingBytesLimit(long? actual = null) =>
+        DjVuLimit.Exceeded(_workingBytesLimitName, Options.MaxCodecBytes, actual);
 
     internal void RetainBytes(long bytes) { WorkingBytes(bytes); _retainedBytes += bytes; }
     internal void ReleaseBytes(long bytes) {

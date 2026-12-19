@@ -604,8 +604,8 @@ public sealed class ConverterTests {
         parent.AddSectionGroup(new OneNoteSectionGroup { Name = "Child" });
         deepNotebook.AddSectionGroup(parent);
 
-        AssertProjectionError(
-            "ONENOTE_PROJECTION_GROUP_DEPTH",
+        AssertProjectionLimit(
+            "ONENOTE_PROJECTION_GROUP_DEPTH", nameof(OneNoteMarkdownExportOptions.MaxSectionGroupDepth),
             () => deepNotebook.ToMarkdown(new OneNoteMarkdownExportOptions { MaxSectionGroupDepth = 1 }));
     }
 
@@ -637,8 +637,8 @@ public sealed class ConverterTests {
         page.AddConflictPage(new OneNotePage { Title = "Nested" });
         var section = OneNoteSection.Create().Name("Depth");
         section.AddPage(page);
-        AssertProjectionError(
-            "ONENOTE_PROJECTION_PAGE_DEPTH",
+        AssertProjectionLimit(
+            "ONENOTE_PROJECTION_PAGE_DEPTH", nameof(OneNoteMarkdownExportOptions.MaxPageRelationshipDepth),
             () => section.ToMarkdown(new OneNoteMarkdownExportOptions {
                 IncludeConflictPages = true,
                 MaxPageRelationshipDepth = 1
@@ -648,8 +648,8 @@ public sealed class ConverterTests {
         parent.AddChild(new OneNoteParagraph());
         var deepSection = OneNoteSection.Create();
         deepSection.AddPage(new OneNotePage().Outline(parent));
-        AssertProjectionError(
-            "ONENOTE_PROJECTION_CONTENT_DEPTH",
+        AssertProjectionLimit(
+            "ONENOTE_PROJECTION_CONTENT_DEPTH", nameof(OneNoteMarkdownExportOptions.MaxContentDepth),
             () => deepSection.ToMarkdown(new OneNoteMarkdownExportOptions { MaxContentDepth = 1 }));
     }
 
@@ -807,6 +807,11 @@ public sealed class ConverterTests {
         var section = OneNoteSection.Create().Name(sectionName);
         section.AddPage(new OneNotePage { Title = pageTitle });
         return section;
+    }
+
+    private static void AssertProjectionLimit(string code, string limitName, Action action) {
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(action);
+        Assert.Equal((code, limitName), (exception.Code, exception.LimitName));
     }
 
     private static void AssertProjectionError(string code, Action action) {

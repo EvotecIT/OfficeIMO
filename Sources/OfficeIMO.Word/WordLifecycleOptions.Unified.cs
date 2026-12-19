@@ -36,6 +36,7 @@ public sealed partial class WordLoadOptions {
 
     internal LegacyDocImportOptions CreateLegacyDocOptions() => new LegacyDocImportOptions {
         MaxInputBytes = (int)Math.Min(Math.Min(MaxInputBytes, MaxLegacyInputBytes), int.MaxValue),
+        InputLimitName = MaxLegacyInputBytes < MaxInputBytes ? nameof(MaxLegacyInputBytes) : nameof(MaxInputBytes),
         MaxDecodedImageBytes = MaxDecodedImageBytes,
         MaxDecodedCharacters = MaxDecodedCharacters,
         MaxParagraphPropertyWorkBytes = MaxParagraphPropertyWorkBytes,

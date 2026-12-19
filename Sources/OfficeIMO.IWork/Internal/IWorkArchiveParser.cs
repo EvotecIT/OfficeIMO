@@ -244,12 +244,16 @@ internal static class IWorkArchiveParser {
                 if (!rawType.HasValue || rawType.Value > uint.MaxValue) {
                     throw new InvalidDataException($"MessageInfo for object {identifier.Value} has an invalid registry type.");
                 }
-                if (!rawLength.HasValue || rawLength.Value > (ulong)options.MaxRecordBytes || rawLength.Value > int.MaxValue) {
+                if (!rawLength.HasValue || rawLength.Value > int.MaxValue) {
                     throw new InvalidDataException($"MessageInfo for object {identifier.Value} has an invalid payload length.");
                 }
                 int payloadLength = (int)rawLength.Value;
                 if (offset > stream.Length - payloadLength) {
                     throw new InvalidDataException($"Truncated payload for object {identifier.Value} at offset {offset}.");
+                }
+                if (payloadLength > options.MaxRecordBytes) {
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, nameof(IWorkLoadOptions.MaxRecordBytes), options.MaxRecordBytes, payloadLength,
+                        $"The payload of object {identifier.Value} exceeds the configured limit of {options.MaxRecordBytes} bytes.");
                 }
                 int remainingArchiveReferences = options.MaxArchiveReferenceCount
                     - archiveReferenceCount;

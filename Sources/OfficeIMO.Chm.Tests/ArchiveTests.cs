@@ -100,6 +100,24 @@ public sealed class ArchiveTests {
     }
 
     [Theory]
+    [InlineData(nameof(ChmLoadOptions.MaxInputBytes), 10)]
+    [InlineData(nameof(ChmLoadOptions.MaxEntries), 2)]
+    [InlineData(nameof(ChmLoadOptions.MaxExpandedBytes), 100)]
+    [InlineData(nameof(ChmLoadOptions.MaxEntryBytes), 20)]
+    [InlineData(nameof(ChmLoadOptions.MaxPathLength), 5)]
+    [InlineData(nameof(ChmLoadOptions.MaxHtmlNodes), 3)]
+    [InlineData(nameof(ChmLoadOptions.MaxHtmlDepth), 2)]
+    public void LoadLimitsNameTheOption(string option, int value) {
+        var options = new ChmLoadOptions();
+        var property = typeof(ChmLoadOptions).GetProperty(option)!;
+        property.SetValue(options, Convert.ChangeType(value, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
+        // Only a compressed archive expands.
+        byte[] source = option == nameof(ChmLoadOptions.MaxExpandedBytes) ? File.ReadAllBytes(ChmFixture.NativePath) : ChmFixture.Book();
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(source, options));
+        Assert.Equal((OfficeLimitOwners.Chm, option, (long?)value), (error.Owner, error.LimitName, error.Limit));
+    }
+
+    [Theory]
     [InlineData("/../escape.html")] [InlineData("/dir/./topic.html")] [InlineData("/dir//topic.html")] [InlineData("/bad:name.html")]
     public void UnsafeDirectoryIdentityIsRejected(string path) => Assert.Throws<OfficeInvalidFileException>(() =>
         ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> { [path] = new byte[1] })));

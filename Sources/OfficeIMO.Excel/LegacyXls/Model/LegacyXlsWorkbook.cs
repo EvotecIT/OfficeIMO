@@ -683,12 +683,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             }
 
             if (workbookStream.Length > options.MaxInputBytes) {
-                var workbook = new LegacyXlsWorkbook();
-                workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    OfficeDiagnosticSeverity.Error,
-                    "xls-workbook-stream-too-large",
-                    $"The BIFF workbook stream is {workbookStream.Length} bytes, which exceeds the configured limit of {options.MaxInputBytes} bytes."));
-                return workbook;
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, options.InputLimitName, options.MaxInputBytes, workbookStream.Length,
+                    $"The BIFF workbook stream is {workbookStream.Length} bytes, which exceeds the configured limit of {options.MaxInputBytes} bytes.");
             }
 
             options.CancellationToken.ThrowIfCancellationRequested();

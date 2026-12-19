@@ -22,7 +22,8 @@ public sealed partial class EmailStoreSession {
             effective.FolderId, effective.IncludeDescendants, enumerationLimit);
         var readOptions = new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem,
+            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytesPerItem)
         };
 
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {

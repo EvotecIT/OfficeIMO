@@ -30,7 +30,8 @@ internal sealed class PstAttachmentContentSource : IEmailContentSource {
         _lifetime.ThrowIfDisposed();
         long streamBytes = 0;
         return new PstBlockReadStream(
-            () => _heap.EnumerateHnidBlocks(_hnid, _maximumBytes), _lifetime,
+            () => _heap.EnumerateHnidBlocks(_hnid, _maximumBytes,
+                nameof(EmailStoreReaderOptions.MaxAttachmentBytes)), _lifetime,
             bytesRead => {
                 streamBytes = checked(streamBytes + bytesRead);
                 ObserveBytes(streamBytes);

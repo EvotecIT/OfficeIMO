@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 throw new InvalidDataException($"The BrtWsProp record at offset {record.Offset} contains invalid synchronized-scroll coordinates.");
             }
 
-            string codeName = cursor.ReadWideString(Math.Min(options.MaxStringCharacters, 31));
+            string codeName = cursor.ReadWideString(options, 31);
             if (cursor.Remaining != 0) {
                 throw new InvalidDataException($"The BrtWsProp record at offset {record.Offset} has {cursor.Remaining} unexpected trailing payload bytes.");
             }

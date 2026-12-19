@@ -6,6 +6,9 @@ namespace OfficeIMO.Access {
         // Metadata decodes pass MaxMetadataBytes as their bound; row values use MaxValueBytes.
         internal static OfficeLimitExceededException ValueLimit(bool metadata, long limit, long actual, string message) =>
             new(OfficeLimitOwners.Access, metadata ? nameof(AccessLoadOptions.MaxMetadataBytes) : nameof(AccessLoadOptions.MaxValueBytes), limit, actual, message);
+        /// <summary>The caller's chain limit stopped a chain that was valid so far; a cycle or a missing link is malformed input instead.</summary>
+        internal OfficeLimitExceededException ChainLimit(string chain) =>
+            new(OfficeLimitOwners.Access, nameof(AccessLoadOptions.MaxChainLength), MaxChainLength, message: "Native Access " + chain + " exceeds MaxChainLength.");
         internal object DecodeScalar(AccessNativeColumn column, OfficeByteView bytes, CancellationToken cancellation, int? maximumBytes = null) {
             cancellation.ThrowIfCancellationRequested();
             int limit = maximumBytes ?? MaxValueBytes;

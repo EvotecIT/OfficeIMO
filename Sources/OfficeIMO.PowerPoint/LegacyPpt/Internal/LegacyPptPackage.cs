@@ -252,6 +252,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 options.MaxInputBytes, preserveResourceLimits: preserveResourceLimits);
         }
 
+        // The record limit also bounds the container's directory entries and streams; above the fixed ceilings the container limit is named.
+        internal static OfficeLimitExceededException CreateCompoundLimit(
+            OfficeCompoundStreamLimitExceededException exception, LegacyPptImportOptions options) {
+            string? limitName = exception.MaximumValue == options.MaxRecordCount
+                ? OfficeInspectionLimit.CompoundOption(exception,
+                    nameof(LegacyPptImportOptions.MaxRecordCount), nameof(LegacyPptImportOptions.MaxRecordCount))
+                : null;
+            return OfficeInspectionLimit.Exceeded(OfficeLimitOwners.PowerPoint, limitName ?? exception.LimitName,
+                exception.MaximumValue, exception);
+        }
+
         private static uint ReadCurrentEditOffset(byte[] currentUserStream) {
             LegacyPptCurrentUserAtom currentUser = LegacyPptCurrentUserAtom.Read(currentUserStream);
             if (currentUser.HeaderToken

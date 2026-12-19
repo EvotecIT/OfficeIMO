@@ -117,6 +117,13 @@ public sealed class ProjectNativeTests {
         Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxInputBytes = 128 })).LimitName);
         Assert.Equal(nameof(ProjectLoadOptions.MaxTasks), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTasks = 2 })).LimitName);
         Assert.Equal(nameof(ProjectLoadOptions.MaxEntities), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxEntities = 4 })).LimitName);
+        foreach (string limit in new[] { nameof(ProjectLoadOptions.MaxCompoundEntries), nameof(ProjectLoadOptions.MaxCompoundStreams) }) {
+            var options = new ProjectLoadOptions();
+            typeof(ProjectLoadOptions).GetProperty(limit)!.SetValue(options, 3);
+            using var input = File.OpenRead(path);
+            foreach (Action read in new Action[] { () => ProjectDocument.Load(path, options), () => ProjectNativeInfo.Read(input, options) })
+                Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(read).LimitName);
+        }
         Assert.Throws<OperationCanceledException>(() => ProjectDocument.Load(path, cancellationToken: new CancellationToken(true)));
         using var document = ProjectDocument.Load(path, new ProjectLoadOptions { MaxDiagnostics = 1 });
         Assert.True(document.ReadDiagnostics.Count <= 2);

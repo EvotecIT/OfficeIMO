@@ -40,8 +40,7 @@ public static partial class CrystalReport {
             cancellationToken.ThrowIfCancellationRequested();
             return new CrystalReportContainer(GetSha256(bytes), streams, envelope);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName,
-                exception.MaximumValue, exception);
+            throw CompoundLimit(exception);
         } catch (InvalidDataException exception) {
             throw new ReportException("CRYSTAL_CONTAINER_INVALID", "Container", exception.Message, exception);
         }
@@ -397,7 +396,7 @@ public static partial class CrystalReport {
             }
             return read(compound, settings);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            throw OfficeInspectionLimit.Exceeded("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
+            throw CompoundLimit(exception);
         } catch (OfficeDecompressionSizeLimitException exception) {
             throw OfficeInspectionLimit.Exceeded(resource, nameof(settings.MaxResourceBytes), settings.ResourceByteBudget(), exception);
         }
@@ -443,6 +442,11 @@ public static partial class CrystalReport {
             return CrystalDefinitionEnvelope.Read(prefix, contents.Length);
         }
     }
+
+    private static OfficeLimitExceededException CompoundLimit(OfficeCompoundStreamLimitExceededException exception) =>
+        OfficeInspectionLimit.Exceeded("crystal-report-container", OfficeInspectionLimit.CompoundOption(exception,
+            nameof(LegacyImportLimits.MaxCompoundStreams), nameof(LegacyImportLimits.MaxCompoundStreams)) ?? exception.LimitName,
+            exception.MaximumValue, exception);
 
     private static OfficeCompoundReadOptions CompoundOptions(LegacyImportLimits settings) => new(
         maxDirectoryEntries: settings.MaxCompoundStreams, maxStreamCount: settings.MaxCompoundStreams,

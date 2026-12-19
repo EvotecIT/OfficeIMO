@@ -51,7 +51,7 @@ namespace OfficeIMO.PowerPoint {
                 read = OfficeCompoundFileReader.TryRead(bytes, LegacyPptPackage.CreateCompoundReadOptions(resolved, preserveResourceLimits: true),
                     out compound, out error);
             } catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw LegacyPptPackage.CreateCompoundLimit(exception, resolved);
             }
             if (!read
                 || compound == null

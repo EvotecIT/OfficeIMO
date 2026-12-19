@@ -309,7 +309,10 @@ namespace OfficeIMO.Excel {
         private static LegacyXlsImportOptions CreateLegacyImportOptions(ExcelLoadOptions options) {
             long? limit = ResolveInputLimit(options);
             LegacyXlsImportOptions legacy = options.CreateLegacyXlsOptions();
-            if (limit.HasValue) legacy.MaxInputBytes = checked((int)Math.Min(legacy.MaxInputBytes, limit.Value));
+            if (limit < legacy.MaxInputBytes) {
+                legacy.MaxInputBytes = checked((int)limit.Value);
+                legacy.InputLimitName = nameof(ExcelLoadOptions.MaxInputBytes);
+            }
             legacy.CancellationToken = options.XlsbImportOptions.CancellationToken;
             return legacy;
         }

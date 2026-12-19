@@ -49,7 +49,7 @@ internal static partial class LegacyXlsCompoundEncryption {
         void Consume(long size) {
             options.CancellationToken.ThrowIfCancellationRequested();
             decoded = checked(decoded + size);
-            if (decoded > options.MaxInputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", options.MaxInputBytes, message: "Encrypted XLS compound data exceeds the decoded input limit.");
+            if (decoded > options.MaxInputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, options.InputLimitName, options.MaxInputBytes, message: "Encrypted XLS compound data exceeds the decoded input limit.");
         }
         var decodedEntries = OfficeBinaryEncryptedSummary.Decrypt(encrypted, session, options.MaxInputBytes,
             (isStream, size) => { if (isStream) Consume(size); }, options.CancellationToken);

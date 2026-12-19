@@ -39,7 +39,8 @@ namespace OfficeIMO.Access {
             while (count > 0 && _position < _length) {
                 Check(); cancellation.ThrowIfCancellationRequested();
                 if (_chunkOffset == _chunk.Length) {
-                    if (_next == 0 || _depth++ >= _database.MaxChainLength || !_visited.Add(_next)) throw new InvalidDataException("Native Access long-value chain is truncated, cyclic or exceeds its limit.");
+                    if (_next == 0 || !_visited.Add(_next)) throw new InvalidDataException("Native Access long-value chain is truncated or cyclic.");
+                    if (_depth++ >= _database.MaxChainLength) throw _database.ChainLimit("long-value chain");
                     int page = checked((int)(_next >> 8)); OfficeByteView pageBytes = _database.Page(page, 1);
                     if (pageBytes[4] != 'L' || pageBytes[5] != 'V' || pageBytes[6] != 'A' || pageBytes[7] != 'L') throw new InvalidDataException("Native Access long-value chain refers to a non-LVAL data page.");
                     OfficeByteView row = _database.Row(page, (int)(_next & 255), false, _cancellation);

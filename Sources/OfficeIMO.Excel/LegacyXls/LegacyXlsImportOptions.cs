@@ -29,6 +29,9 @@ namespace OfficeIMO.Excel.LegacyXls {
 
         internal CancellationToken CancellationToken { get; set; }
 
+        // The load option that set MaxInputBytes, named when the workbook exceeds it.
+        internal string InputLimitName { get; set; } = nameof(MaxInputBytes);
+
         internal void Validate() {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedImageBytes);

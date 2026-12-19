@@ -17,9 +17,18 @@ namespace OfficeIMO.Visio {
             var compoundOptions = new OfficeCompoundReadOptions(
                 maxDirectoryEntries: (int)Math.Min(int.MaxValue, (long)limits.MaxCompoundStreams * 4 + 1),
                 maxStreamCount: limits.MaxCompoundStreams,
-                maxStreamBytes: limits.MaxInputBytes, maxTotalStreamBytes: limits.MaxInputBytes);
-            if (!OfficeCompoundFileReader.TryRead(bytes, compoundOptions, token, out OfficeCompoundFile? compound, out string? error))
-                throw new InvalidDataException("Invalid legacy Visio compound file: " + error);
+                maxStreamBytes: limits.MaxInputBytes, maxTotalStreamBytes: limits.MaxInputBytes, preserveResourceLimits: true);
+            OfficeCompoundFile? compound;
+            try {
+                if (!OfficeCompoundFileReader.TryRead(bytes, compoundOptions, token, out compound, out string? error))
+                    throw new InvalidDataException("Invalid legacy Visio compound file: " + error);
+            } catch (OfficeCompoundStreamLimitExceededException exception) {
+                // The directory allowance follows from the stream limit. Streams larger than the admitted input are damaged sizes.
+                string? limitName = OfficeInspectionLimit.CompoundOption(exception,
+                    nameof(limits.MaxCompoundStreams), nameof(limits.MaxCompoundStreams));
+                if (limitName == null) throw new InvalidDataException("Invalid legacy Visio compound file: " + exception.Message, exception);
+                throw OfficeInspectionLimit.Exceeded(OfficeLimitOwners.Visio, limitName, limits.MaxCompoundStreams, exception);
+            }
             if (!compound!.Streams.TryGetValue("VisioDocument", out _source!))
                 throw new InvalidDataException("The compound file has no root VisioDocument stream.");
             DirectoryEntries = compound.Entries;

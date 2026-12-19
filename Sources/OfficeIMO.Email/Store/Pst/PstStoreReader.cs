@@ -461,7 +461,8 @@ internal sealed partial class PstStoreReader {
         IEnumerator<IReadOnlyList<MapiProperty>>? rows = null;
         try {
             PstDataTree data = Ndb.OpenDataTree(
-                dataBid, _options.MaxDecodedTableBytes, _cancellationToken);
+                dataBid, _options.MaxDecodedTableBytes, _cancellationToken,
+                nameof(EmailStoreReaderOptions.MaxDecodedTableBytes));
             IReadOnlyDictionary<uint, PstSubnodeReference> subnodes =
                 Ndb.ReadSubnodes(subnodeBid, _cancellationToken);
             var heap = new PstHeap(data, subnodes, Ndb, _options, _cancellationToken);

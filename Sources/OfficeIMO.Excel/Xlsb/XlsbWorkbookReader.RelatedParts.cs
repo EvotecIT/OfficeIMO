@@ -16,14 +16,14 @@ internal static partial class XlsbWorkbookReader {
                 if (sheet.ChartCodeName != null) throw new InvalidDataException("Duplicate chart-sheet properties record.");
                 var cursor = new XlsbBinaryCursor(record.Data);
                 for (int i = 0; i < 10; i++) cursor.ReadByte();
-                sheet.ChartCodeName = cursor.ReadWideString(options.MaxStringCharacters);
+                sheet.ChartCodeName = cursor.ReadWideString(options);
                 if (cursor.Remaining != 0) throw new InvalidDataException("Unexpected chart properties payload.");
                 // The host identity is projected; remaining properties stay in the native source.
                 PreserveRecord(options, workbook, partName, record);
             } else if (record.Type == 550) { // BrtDrawing
                 if (sheet.DrawingRelationshipId != null) throw new InvalidDataException("Duplicate chart-sheet drawing record.");
                 var cursor = new XlsbBinaryCursor(record.Data);
-                sheet.DrawingRelationshipId = cursor.ReadWideString(options.MaxStringCharacters);
+                sheet.DrawingRelationshipId = cursor.ReadWideString(options);
                 if (cursor.Remaining != 0) throw new InvalidDataException("Unexpected chart drawing payload.");
             } else if (record.Type is not BrtBeginSheet and not BrtEndSheet) {
                 PreserveRecord(options, workbook, partName, record);

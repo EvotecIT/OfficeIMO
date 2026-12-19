@@ -54,24 +54,28 @@ internal sealed partial class PstNdbReader {
         return TryFindNode(nid, CreateBudget(cancellationToken), out node);
     }
 
+    // limitName is the option that set maximumBytes, named when the tree exceeds it.
     internal PstDataTree ReadDataTree(ulong bid, long maximumBytes,
-        CancellationToken cancellationToken = default) {
-        IReadOnlyList<byte[]> blocks = EnumerateDataBlocks(bid, maximumBytes, cancellationToken).ToArray();
+        CancellationToken cancellationToken = default,
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        IReadOnlyList<byte[]> blocks = EnumerateDataBlocks(bid, maximumBytes, cancellationToken, limitName).ToArray();
         return new PstDataTree(blocks, blocks.Sum(block => (long)block.Length));
     }
 
     /// <summary>Opens a bounded, block-on-demand view of a data tree for Heap-on-Node parsing.</summary>
     internal PstDataTree OpenDataTree(ulong bid, long maximumBytes,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default,
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
         int cacheCapacity = Math.Max(4, Math.Min(64, _options.MaxCachedBTreePages));
         return new PstDataTree(
-            () => EnumerateDataBlocks(bid, maximumBytes, cancellationToken), cacheCapacity);
+            () => EnumerateDataBlocks(bid, maximumBytes, cancellationToken, limitName), cacheCapacity);
     }
 
     /// <summary>Streams decoded leaf blocks from a data tree without retaining the complete payload.</summary>
     internal IEnumerable<byte[]> EnumerateDataBlocks(ulong bid, long maximumBytes,
-        CancellationToken cancellationToken = default) {
-        var byteBudget = new PstDecodedByteBudget(maximumBytes);
+        CancellationToken cancellationToken = default,
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        var byteBudget = new PstDecodedByteBudget(maximumBytes, limitName);
         foreach (byte[] block in EnumerateDataBlocksCore(bid, depth: 0, new HashSet<ulong>(),
             CreateBudget(cancellationToken), byteBudget)) yield return block;
     }
@@ -477,19 +481,19 @@ internal sealed partial class PstNdbReader {
 
     private sealed class PstDecodedByteBudget {
         private readonly long _maximumBytes;
+        private readonly string _limitName;
         private long _decodedBytes;
 
-        internal PstDecodedByteBudget(long maximumBytes) {
+        internal PstDecodedByteBudget(long maximumBytes, string limitName) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
+            _limitName = limitName;
             _maximumBytes = maximumBytes;
         }
 
         internal void Add(long bytes) {
             _decodedBytes = checked(_decodedBytes + bytes);
             if (_decodedBytes > _maximumBytes) {
-                throw EmailStoreLimit.Exceeded(
-                    nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
-                    _decodedBytes, _maximumBytes);
+                throw EmailStoreLimit.Exceeded(_limitName, _decodedBytes, _maximumBytes);
             }
         }
     }
