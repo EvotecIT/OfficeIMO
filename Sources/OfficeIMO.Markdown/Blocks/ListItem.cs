@@ -49,8 +49,13 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
 
     /// <summary>Removes a nested block.</summary>
     /// <returns><c>true</c> when the block was part of the item.</returns>
-    public bool RemoveNestedBlock(IMarkdownBlock block) =>
-        _nestedBlocks?.Remove(block) == true;
+    public bool RemoveNestedBlock(IMarkdownBlock block) {
+        int position = _nestedBlocks?.FindIndex(candidate => ReferenceEquals(candidate, block)) ?? -1;
+        if (position < 0) return false;
+        _nestedBlocks!.RemoveAt(position);
+        return true;
+    }
+
     /// <summary>Ordered AST-style view of all list-item child blocks, including lead paragraphs.</summary>
     public IReadOnlyList<IMarkdownBlock> ChildBlocks {
         get {

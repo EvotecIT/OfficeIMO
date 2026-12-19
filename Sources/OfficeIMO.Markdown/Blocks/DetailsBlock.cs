@@ -9,7 +9,15 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
     private MarkdownSourceSpan?[]? _sourceSpanSlots;
 
     /// <summary>Optional summary displayed in the disclosure header.</summary>
-    public SummaryBlock? Summary { get; set; }
+    public SummaryBlock? Summary {
+        get;
+        set {
+            if (ReferenceEquals(field, value)) return;
+            SummaryBlock? previous = field;
+            field = value;
+            MarkdownObjectTreeBinder.ReplaceSummary(this, previous);
+        }
+    }
 
     /// <summary>Nested blocks rendered inside the details body. Use <see cref="AddChildBlock"/> and <see cref="RemoveChildBlock"/> to change them.</summary>
     public IReadOnlyList<IMarkdownBlock> ChildBlocks => ChildBlockList;
