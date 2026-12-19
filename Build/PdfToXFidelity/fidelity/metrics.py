@@ -141,7 +141,21 @@ def structure_metrics(gold: Document, out: Document) -> dict:
         res["list_type_acc"] = (sum(a.ordered == bool(b.ordered) for a, b in typed) / len(typed)) if typed else NA
     else:
         res["list_level_acc"] = res["list_type_acc"] = NA
+    # Paragraph boundaries, whatever the kind: splitting or joining source paragraphs costs both ways.
+    gp = Counter(k for k in (_block_key(b) for b in gold.blocks if not b.optional) if k)
+    op = Counter(k for k in (_block_key(b) for b in out.blocks if not b.optional) if k)
+    allowed = gp | Counter(k for k in (_block_key(b) for b in gold.blocks if b.optional) if k)
+    res["paragraph_recall"] = _ratio(sum((gp & op).values()), sum(gp.values()))
+    res["paragraph_precision"] = _ratio(sum((op & allowed).values()), sum(op.values())) if gp else NA
+    # Header and footer text carried in real headers and footers, counted once per distinct text.
+    gr = Counter(w for text in {_block_key(b) for b in gold.blocks if b.optional} for w in text.split())
+    running = Counter(w for text in {_block_key(b) for b in out.blocks if b.optional} for w in text.split())
+    res["running_text"] = _ratio(sum((gr & running).values()), sum(gr.values()))
     return res
+
+
+def _block_key(block) -> str:
+    return " ".join(tokens(block.text)).casefold()
 
 
 # ------------------------------------------------------------------------------------------------ tables
