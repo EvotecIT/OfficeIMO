@@ -5,6 +5,9 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Image source path or URL.</summary>
     public string Path { get; }
     /// <summary>Optional hyperlink target wrapping the image.</summary>
@@ -51,11 +54,11 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     public bool RemovePictureSource(ImagePictureSource source) => PictureSourceList.Remove(source);
     /// <inheritdoc />
     public string? Caption { get; set; }
-    internal MarkdownSourceSpan? AltSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
-    internal MarkdownSourceSpan? SourceSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
-    internal MarkdownSourceSpan? TitleSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
-    internal MarkdownSourceSpan? LinkTargetSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
-    internal MarkdownSourceSpan? LinkTitleSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
+    internal MarkdownSourceSpan? AltSyntaxSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 5, value); }
+    internal MarkdownSourceSpan? SourceSyntaxSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 5, value); }
+    internal MarkdownSourceSpan? TitleSyntaxSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 5, value); }
+    internal MarkdownSourceSpan? LinkTargetSyntaxSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 3); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 3, 5, value); }
+    internal MarkdownSourceSpan? LinkTitleSyntaxSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 4); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 4, 5, value); }
 
     /// <summary>Create an image block with optional size hints.</summary>
     public ImageBlock(string path, string? altText = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null, string? hyperlink = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) {

@@ -6,7 +6,8 @@ internal static partial class MarkdownReader {
         Emphasis,
         Code,
         Link,
-        Image
+        Image,
+        Literal
     }
 
     private readonly record struct SimpleInlineToken(
@@ -18,10 +19,65 @@ internal static partial class MarkdownReader {
         int TargetStart = 0,
         int TargetLength = 0);
 
-    // Characters that can start a simple token or a literal run; every other character is plain text.
-    private static readonly char[] SimpleInlineCandidateCharacters = { '*', '_', '`', '!', '[', '=', '+', '^' };
     // Characters the validation pass has to look at; every other character is plain text.
     private static readonly char[] SimpleInlineValidationCharacters = { '*', '_', '`', '[', '!', '\\', '&', '\n', '<', '~', '=', '+', '^' };
+
+    // Characters the plain "**" path leaves to the full parser.
+    private static readonly char[] PlainDoubleAsteriskRejectedCharacters = { '\\', '&', '\r', '\n', '<', '!', '[', ']', '`', '_', '~', '=', '+', '^' };
+
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> SimpleInlineValidationValues = System.Buffers.SearchValues.Create(SimpleInlineValidationCharacters);
+    private static readonly System.Buffers.SearchValues<char> PlainDoubleAsteriskRejectedValues = System.Buffers.SearchValues.Create(PlainDoubleAsteriskRejectedCharacters);
+#endif
+
+    private static int IndexOfSimpleInlineValidationCharacter(string text, int start) {
+#if NET8_0_OR_GREATER
+        int index = text.AsSpan(start).IndexOfAny(SimpleInlineValidationValues);
+        return index < 0 ? -1 : start + index;
+#else
+        return text.IndexOfAny(SimpleInlineValidationCharacters, start);
+#endif
+    }
+
+    private static bool ContainsPlainDoubleAsteriskRejectedCharacter(string text) =>
+#if NET8_0_OR_GREATER
+        text.AsSpan().ContainsAny(PlainDoubleAsteriskRejectedValues);
+#else
+        text.IndexOfAny(PlainDoubleAsteriskRejectedCharacters) >= 0;
+#endif
+
+    // Tokens and literal runs the validation pass found, in text order, so building the sequence
+    // does not read them again. One list is kept per thread.
+    private sealed class SimpleInlineTokenBuffer {
+        private const int MaximumRetainedLength = 256;
+        [ThreadStatic] private static SimpleInlineTokenBuffer? t_cached;
+
+        internal SimpleInlineToken[] Items = new SimpleInlineToken[16];
+        internal int Count;
+
+        internal static SimpleInlineTokenBuffer Rent() {
+            var buffer = t_cached ?? new SimpleInlineTokenBuffer();
+            t_cached = null;
+            buffer.Count = 0;
+            return buffer;
+        }
+
+        internal void Return() {
+            if (Items.Length <= MaximumRetainedLength) {
+                t_cached = this;
+            }
+        }
+
+        internal void Add(in SimpleInlineToken token) {
+            if (Count == Items.Length) {
+                Array.Resize(ref Items, Items.Length * 2);
+            }
+
+            Items[Count++] = token;
+        }
+
+        internal void AddLiteral(int start, int length) => Add(new SimpleInlineToken(SimpleInlineTokenKind.Literal, start, start + length, start, length));
+    }
 
     private static bool TryParseSimpleCommonMarkInlines(
         string text,
@@ -69,34 +125,31 @@ internal static partial class MarkdownReader {
         MarkdownReaderState? state,
         out InlineSequence sequence) {
         sequence = null!;
-        if (!ValidateSimpleCommonMarkInlineTokens(text, options, state)) {
-            return false;
-        }
-
-        sequence = new InlineSequence { AutoSpacing = false };
-        int position = 0;
-        int textStart = 0;
-        while (position < text.Length) {
-            if (!TryReadSimpleCommonMarkInlineToken(text, position, options, out var token)) {
-                int literalRunLength = GetSimpleLiteralRunLength(text, position, options, state);
-                if (literalRunLength > 0) {
-                    // Validation accepted this literal. The full parser writes it as its own text
-                    // run, so the semantic document does too.
-                    AddSimpleTextRun(sequence, text, textStart, position - textStart);
-                    AddSimpleTextRun(sequence, text, position, literalRunLength);
-                    position += literalRunLength;
-                    textStart = position;
-                    continue;
-                }
-
-                // Nothing but these characters starts a token or a literal run here.
-                int nextCandidate = text.IndexOfAny(SimpleInlineCandidateCharacters, position + 1);
-                position = nextCandidate < 0 ? text.Length : nextCandidate;
-                continue;
+        var tokens = SimpleInlineTokenBuffer.Rent();
+        try {
+            if (!ValidateSimpleCommonMarkInlineTokens(text, options, state, tokens)) {
+                return false;
             }
 
+            sequence = BuildSimpleCommonMarkInlines(text, options, tokens);
+            return true;
+        } finally {
+            tokens.Return();
+        }
+    }
+
+    private static InlineSequence BuildSimpleCommonMarkInlines(string text, MarkdownLoadOptions options, SimpleInlineTokenBuffer tokens) {
+        var sequence = new InlineSequence { AutoSpacing = false };
+        int textStart = 0;
+        for (int index = 0; index < tokens.Count; index++) {
+            ref readonly SimpleInlineToken token = ref tokens.Items[index];
             AddSimpleTextRun(sequence, text, textStart, token.Start - textStart);
             switch (token.Kind) {
+                // The full parser writes a literal as its own text run, so the semantic document does too.
+                case SimpleInlineTokenKind.Literal:
+                    AddSimpleTextRun(sequence, text, token.ContentStart, token.ContentLength);
+                    break;
+
                 case SimpleInlineTokenKind.Strong:
                     var strongContent = new InlineSequence { AutoSpacing = false };
                     AddSimpleEmphasisContent(strongContent, text, token.ContentStart, token.ContentLength, options);
@@ -141,18 +194,18 @@ internal static partial class MarkdownReader {
                     break;
             }
 
-            position = token.End;
-            textStart = position;
+            textStart = token.End;
         }
 
         AddSimpleTextRun(sequence, text, textStart, text.Length - textStart);
-        return true;
+        return sequence;
     }
 
     private static bool ValidateSimpleCommonMarkInlineTokens(
         string text,
         MarkdownLoadOptions options,
-        MarkdownReaderState? state) {
+        MarkdownReaderState? state,
+        SimpleInlineTokenBuffer tokens) {
         bool foundToken = false;
         int position = 0;
         while (position < text.Length) {
@@ -177,6 +230,7 @@ internal static partial class MarkdownReader {
                         }
 
                         foundToken = true;
+                        tokens.AddLiteral(position, runLength);
                         position += runLength;
                         continue;
                     }
@@ -187,11 +241,13 @@ internal static partial class MarkdownReader {
                     }
 
                     foundToken = true;
+                    tokens.AddLiteral(position, literalLength);
                     position += literalLength;
                     continue;
                 }
 
                 foundToken = true;
+                tokens.Add(token);
                 position = token.End;
                 continue;
             }
@@ -203,7 +259,14 @@ internal static partial class MarkdownReader {
                 return false;
             }
 
-            int nextCandidate = text.IndexOfAny(SimpleInlineValidationCharacters, position + 1);
+            if (value is '=' or '+' or '^') {
+                int runLength = GetDelimiterRunLength(text, position);
+                tokens.AddLiteral(position, runLength);
+                position += runLength;
+                continue;
+            }
+
+            int nextCandidate = IndexOfSimpleInlineValidationCharacter(text, position + 1);
             position = nextCandidate < 0 ? text.Length : nextCandidate;
         }
 
@@ -229,45 +292,31 @@ internal static partial class MarkdownReader {
             return false;
         }
 
+        if (ContainsPlainDoubleAsteriskRejectedCharacter(text)) {
+            return false;
+        }
+
         int runCount = 0;
-        for (int position = 0; position < text.Length; position++) {
-            char value = text[position];
-            if (value == '*') {
-                int runLength = 1;
-                while (position + runLength < text.Length && text[position + runLength] == '*') {
-                    runLength++;
-                }
-
-                if (runLength != 2) {
-                    return false;
-                }
-
-                runCount++;
-                position++;
-                continue;
-            }
-
-            if (value is '\\' or '&' or '\r' or '\n' or '<' or '!' or '[' or ']' or '`' or '_' or '~' or '=' or '+' or '^') {
+        for (int position = text.IndexOf('*'); position >= 0; position = text.IndexOf('*', position + 2)) {
+            // Only runs of exactly two markers are handled here.
+            if (position + 1 >= text.Length || text[position + 1] != '*'
+                || (position + 2 < text.Length && text[position + 2] == '*')) {
                 return false;
             }
+
+            runCount++;
         }
 
         if (runCount < 2) {
             return false;
         }
 
-        var runPositions = new int[runCount];
-        var openerStack = new int[runCount];
-        var closingRunByOpener = new int[runCount];
-        for (int index = 0; index < closingRunByOpener.Length; index++) {
-            closingRunByOpener[index] = -1;
-        }
-
-        int runIndex = 0;
-        int openerCount = 0;
-        int matchedCount = 0;
+        // Matched pairs fill the front of one array and unmatched openers its back. A run adds at
+        // most one entry, so the two never meet.
+        var positions = new int[runCount];
+        int pairEnd = 0;
+        int openerStart = runCount;
         for (int position = text.IndexOf('*'); position >= 0; position = text.IndexOf('*', position + 2)) {
-            runPositions[runIndex] = position;
             GetDelimiterFlags(
                 text,
                 position,
@@ -277,48 +326,30 @@ internal static partial class MarkdownReader {
                 out bool canOpen,
                 out bool canClose);
 
-            if (canClose && openerCount > 0) {
-                int openerRun = openerStack[--openerCount];
-                closingRunByOpener[openerRun] = runIndex;
-                matchedCount++;
-            } else if (canOpen) {
-                openerStack[openerCount++] = runIndex;
-            }
+            if (canClose && openerStart < runCount) {
+                int openingPosition = positions[openerStart++];
+                // Nested strong pairs need the full delimiter parser. This lightweight
+                // path handles sequential pairs plus unmatched literal delimiter runs.
+                if (pairEnd > 0 && openingPosition < positions[pairEnd - 1]) {
+                    return false;
+                }
 
-            runIndex++;
+                positions[pairEnd++] = openingPosition;
+                positions[pairEnd++] = position;
+            } else if (canOpen) {
+                positions[--openerStart] = position;
+            }
         }
 
-        if (matchedCount == 0) {
+        if (pairEnd == 0) {
             return false;
         }
 
-        // Nested strong pairs need the full delimiter parser. This lightweight
-        // path handles sequential pairs plus unmatched literal delimiter runs.
-        int previousClosingPosition = -1;
-        for (int openerRun = 0; openerRun < runCount; openerRun++) {
-            int closingRun = closingRunByOpener[openerRun];
-            if (closingRun < 0) {
-                continue;
-            }
-
-            int openingPosition = runPositions[openerRun];
-            if (openingPosition < previousClosingPosition) {
-                return false;
-            }
-
-            previousClosingPosition = runPositions[closingRun] + 2;
-        }
-
-        sequence = new InlineSequence((matchedCount * 2) + 1) { AutoSpacing = false };
+        sequence = new InlineSequence(pairEnd + 1) { AutoSpacing = false };
         int textStart = 0;
-        for (int openerRun = 0; openerRun < runCount; openerRun++) {
-            int closingRun = closingRunByOpener[openerRun];
-            if (closingRun < 0) {
-                continue;
-            }
-
-            int openingPosition = runPositions[openerRun];
-            int closingPosition = runPositions[closingRun];
+        for (int pair = 0; pair < pairEnd; pair += 2) {
+            int openingPosition = positions[pair];
+            int closingPosition = positions[pair + 1];
             AddTextKeepingDoubleAsteriskRuns(sequence, text, textStart, openingPosition - textStart);
 
             var strongContent = new InlineSequence(1) { AutoSpacing = false };
@@ -581,6 +612,9 @@ internal static partial class MarkdownReader {
         return false;
     }
 
+    // A label with none of these before its "]" closes at that bracket.
+    private static readonly char[] BracketLabelCharacters = { ']', '[', '\\', '`', '<' };
+
     private static int GetSimpleLiteralBracketLength(string text, int position, MarkdownLoadOptions options, MarkdownReaderState? state) {
         if (position + 1 < text.Length
             && ((text[position + 1] == '^' && options.Footnotes)
@@ -588,6 +622,16 @@ internal static partial class MarkdownReader {
             // Footnote references and linked images. Without footnotes "[^" is an ordinary bracket, and
             // only "[![" can start a linked image.
             return 0;
+        }
+
+        // "[ ]", "[!NOTE]" and other plain labels of a document without definitions cannot form a link,
+        // so they need none of the lookups below.
+        if (state != null && state.LinkRefs.Count == 0 && !(options.Abbreviations && state.Abbreviations.Count > 0)) {
+            int labelEnd = text.IndexOfAny(BracketLabelCharacters, position + 1);
+            if (labelEnd > 0 && text[labelEnd] == ']' && labelEnd - position - 1 <= MaxReferenceLabelLength
+                && (labelEnd + 1 >= text.Length || text[labelEnd + 1] is not ('(' or '['))) {
+                return labelEnd + 1 - position;
+            }
         }
 
         var wrappers = InlineHtmlWrapperMatchIndex.Empty;

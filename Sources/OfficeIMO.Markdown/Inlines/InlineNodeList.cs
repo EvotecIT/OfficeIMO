@@ -1,64 +1,30 @@
 namespace OfficeIMO.Markdown;
 
 /// <summary>
-/// Storage behind <see cref="InlineSequence.Nodes"/>. Most parsed sequences hold a single text run, so
-/// the first node is kept in a field and only later nodes go to an array. The list is a live, read-only
-/// view: changes made through <see cref="InlineSequence"/> show through references callers already hold.
+/// The list <see cref="InlineSequence.Nodes"/> returns. It is a live, read-only view: changes made through
+/// <see cref="InlineSequence"/> show through references callers already hold.
 /// </summary>
 internal sealed class InlineNodeList : IList<IMarkdownInline>, IReadOnlyList<IMarkdownInline> {
-    private IMarkdownInline? _first;
-    private IMarkdownInline[]? _rest;
-    private int _count;
-    private readonly int _capacity;
+    private readonly InlineSequence _sequence;
+    // Nodes after the first, kept here for the sequence once this list exists.
+    internal IMarkdownInline[]? Rest;
 
-    internal InlineNodeList(int capacity = 0) {
-        _capacity = capacity;
+    internal InlineNodeList(InlineSequence sequence) {
+        _sequence = sequence;
     }
 
-    public int Count => _count;
+    public int Count => _sequence.NodeCount;
 
     public bool IsReadOnly => true;
 
     public IMarkdownInline this[int index] {
-        get {
-            if ((uint)index >= (uint)_count) {
-                throw new ArgumentOutOfRangeException(nameof(index));
-            }
-
-            return index == 0 ? _first! : _rest![index - 1];
-        }
+        get => _sequence.NodeAt(index);
         set => throw new NotSupportedException();
     }
 
-    internal void Append(IMarkdownInline node) {
-        if (_count == 0) {
-            _first = node;
-            _count = 1;
-            return;
-        }
-
-        int restIndex = _count - 1;
-        if (_rest == null) {
-            _rest = new IMarkdownInline[Math.Max(_capacity - 1, 2)];
-        } else if (restIndex == _rest.Length) {
-            Array.Resize(ref _rest, _rest.Length * 2);
-        }
-
-        _rest[restIndex] = node;
-        _count++;
-    }
-
-    internal void Reset() {
-        _first = null;
-        if (_rest != null && _count > 1) {
-            Array.Clear(_rest, 0, _count - 1);
-        }
-
-        _count = 0;
-    }
-
     public int IndexOf(IMarkdownInline item) {
-        for (int i = 0; i < _count; i++) {
+        int count = Count;
+        for (int i = 0; i < count; i++) {
             if (EqualityComparer<IMarkdownInline>.Default.Equals(this[i], item)) {
                 return i;
             }
@@ -71,17 +37,13 @@ internal sealed class InlineNodeList : IList<IMarkdownInline>, IReadOnlyList<IMa
 
     public void CopyTo(IMarkdownInline[] array, int arrayIndex) {
         ArgumentNullException.ThrowIfNull(array);
-        if (arrayIndex < 0 || array.Length - arrayIndex < _count) {
+        int count = Count;
+        if (arrayIndex < 0 || array.Length - arrayIndex < count) {
             throw new ArgumentOutOfRangeException(nameof(arrayIndex));
         }
 
-        if (_count == 0) {
-            return;
-        }
-
-        array[arrayIndex] = _first!;
-        if (_count > 1) {
-            Array.Copy(_rest!, 0, array, arrayIndex + 1, _count - 1);
+        for (int i = 0; i < count; i++) {
+            array[arrayIndex + i] = this[i];
         }
     }
 
@@ -114,7 +76,7 @@ internal sealed class InlineNodeList : IList<IMarkdownInline>, IReadOnlyList<IMa
 
         object System.Collections.IEnumerator.Current => Current;
 
-        public bool MoveNext() => ++_index < _list._count;
+        public bool MoveNext() => ++_index < _list.Count;
 
         public void Reset() => _index = -1;
 

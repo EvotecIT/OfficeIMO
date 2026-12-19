@@ -195,6 +195,7 @@ internal static partial class MarkdownReader {
 
     private static string UnescapeMarkdownBackslashEscapes(string value) {
         if (string.IsNullOrEmpty(value)) return value ?? string.Empty;
+        if (value.IndexOf('\\') < 0) return value;
 
         var sb = new StringBuilder(value.Length);
         for (int i = 0; i < value.Length; i++) {

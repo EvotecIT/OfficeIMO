@@ -105,11 +105,12 @@ public abstract class MarkdownObject {
     /// <summary>Zero-based index within the parent when this node is attached to a tree.</summary>
     public int? IndexInParent => _indexInParent < 0 ? null : _indexInParent;
 
+    // Siblings are looked up in the parent by index, so every object of a tree is two references smaller.
     /// <summary>Previous sibling in the parent container when available.</summary>
-    public MarkdownObject? PreviousSibling { get; private set; }
+    public MarkdownObject? PreviousSibling => MarkdownObjectTreeBinder.GetSibling(this, -1);
 
     /// <summary>Next sibling in the parent container when available.</summary>
-    public MarkdownObject? NextSibling { get; private set; }
+    public MarkdownObject? NextSibling => MarkdownObjectTreeBinder.GetSibling(this, 1);
 
     /// <summary>Source span mapped from the syntax tree when available.</summary>
     public MarkdownSourceSpan? SourceSpan {
@@ -196,27 +197,20 @@ public abstract class MarkdownObject {
         }
     }
 
-    internal void SetTreePosition(
-        MarkdownObject? parent,
-        int? indexInParent,
-        MarkdownObject? previousSibling,
-        MarkdownObject? nextSibling) {
-        // Binding a parsed tree sets these on every object, and most siblings it writes are null on
-        // objects that never had one; a reference write that changes nothing would still pay the GC
-        // write barrier.
+    internal void SetTreePosition(MarkdownObject? parent, int? indexInParent) => SetTreePosition(parent, indexInParent ?? -1);
+
+    internal void SetTreePosition(MarkdownObject? parent, int indexInParent) {
+        // Binding sets this on every object; a reference write that changes nothing would still pay
+        // the GC write barrier.
         if (!ReferenceEquals(Parent, parent)) {
             Parent = parent;
         }
 
-        _indexInParent = indexInParent ?? -1;
-        if (!ReferenceEquals(PreviousSibling, previousSibling)) {
-            PreviousSibling = previousSibling;
-        }
-
-        if (!ReferenceEquals(NextSibling, nextSibling)) {
-            NextSibling = nextSibling;
-        }
+        _indexInParent = indexInParent;
     }
+
+    /// <summary>Whether this object was placed at <paramref name="index"/> of <paramref name="parent"/>.</summary>
+    internal bool IsPlacedAt(MarkdownObject parent, int index) => _indexInParent == index && ReferenceEquals(Parent, parent);
 
     internal void SetAttributes(MarkdownAttributeSet? attributes) {
         EnsureSourceInformation();

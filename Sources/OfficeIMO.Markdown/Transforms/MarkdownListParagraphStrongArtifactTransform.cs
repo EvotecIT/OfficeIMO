@@ -74,22 +74,22 @@ public sealed class MarkdownListParagraphStrongArtifactTransform : IMarkdownDocu
     }
 
     private void NormalizeSequence(InlineSequence? sequence) {
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return;
         }
 
         bool changed = MarkdownReader.NormalizeInlineSequenceInPlace(sequence, Options);
-        var working = new List<IMarkdownInline>(sequence.Nodes.Count);
+        var working = new List<IMarkdownInline>(sequence.NodeCount);
 
-        for (var i = 0; i < sequence.Nodes.Count; i++) {
-            var node = sequence.Nodes[i];
+        for (var i = 0; i < sequence.NodeCount; i++) {
+            var node = sequence.NodeAt(i);
             if (node == null) {
                 continue;
             }
 
             if (node is IInlineContainerMarkdownInline container
                 && container.NestedInlines != null
-                && container.NestedInlines.Nodes.Count > 0) {
+                && container.NestedInlines.NodeCount > 0) {
                 NormalizeSequence(container.NestedInlines);
             }
 
@@ -137,11 +137,11 @@ public sealed class MarkdownListParagraphStrongArtifactTransform : IMarkdownDocu
         bool changed = false;
 
         for (var i = 0; i < nodes.Count; i++) {
-            if (nodes[i] is not BoldSequenceInline outer || outer.Inlines.Nodes.Count != 1) {
+            if (nodes[i] is not BoldSequenceInline outer || outer.Inlines.NodeCount != 1) {
                 continue;
             }
 
-            switch (outer.Inlines.Nodes[0]) {
+            switch (outer.Inlines.NodeAt(0)) {
                 case BoldSequenceInline nestedSequence:
                     nodes[i] = new BoldSequenceInline(nestedSequence.Inlines);
                     changed = true;
@@ -225,7 +225,7 @@ public sealed class MarkdownListParagraphStrongArtifactTransform : IMarkdownDocu
     private static bool TryRewriteMissingTrailingStrongClose(List<IMarkdownInline> nodes) {
         if (nodes.Count < 3
             || nodes[nodes.Count - 1] is not ItalicSequenceInline italic
-            || italic.Inlines.Nodes.Count == 0
+            || italic.Inlines.NodeCount == 0
             || nodes[nodes.Count - 2] is not MarkdownTextRun strayOpen
             || strayOpen.Text != "*") {
             return false;

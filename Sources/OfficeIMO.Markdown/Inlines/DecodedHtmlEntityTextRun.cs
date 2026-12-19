@@ -6,13 +6,16 @@ namespace OfficeIMO.Markdown;
 /// so literal tag text does not become active HTML on roundtrip.
 /// </summary>
 internal sealed class DecodedHtmlEntityTextRun : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, ILiteralTextMarkdownInline, IHtmlAppendableMarkdownInline {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     internal DecodedHtmlEntityTextRun(string text) {
         Text = text ?? string.Empty;
     }
 
     public string Text { get; }
     internal string? SourceText { get; private set; }
-    internal MarkdownSourceSpan? SourceTextSourceSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
+    internal MarkdownSourceSpan? SourceTextSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
 
     internal void SetMarkdownSyntaxMetadataSpans(string? sourceText, MarkdownSourceSpan? sourceTextSourceSpan) {
         SourceText = sourceText;

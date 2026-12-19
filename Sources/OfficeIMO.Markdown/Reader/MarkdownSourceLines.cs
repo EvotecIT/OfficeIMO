@@ -6,6 +6,8 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
     private static readonly char[] LineEndingCharacters = { '\r', '\n' };
+    private const int MaximumRetainedLines = 4096;
+    [ThreadStatic] private static string?[]? t_strings;
 
     private readonly string _text;
     // Start offset in _text of each line; a line ends before the line ending in front of the next
@@ -66,9 +68,39 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
                 // A null slot reads as "not created yet"; create the rest first so this null stays a null.
                 ToArray();
             }
-            (_strings ??= new string?[Length])[index] = value;
+            (_strings ??= RentStrings(Length))[index] = value;
             _mayDifferFromText = true;
         }
+    }
+
+    private static string?[] RentStrings(int length) {
+        var strings = t_strings;
+        if (strings == null || strings.Length < length) {
+            return new string?[length];
+        }
+
+        t_strings = null;
+        return strings;
+    }
+
+    private static void ReturnStrings(string?[] strings, int used) {
+        if (strings.Length <= MaximumRetainedLines && (t_strings == null || t_strings.Length < strings.Length)) {
+            Array.Clear(strings, 0, used);
+            t_strings = strings;
+        }
+    }
+
+    /// <summary>
+    /// Ends the use of the created lines and keeps their array for the next parse on this thread. A line
+    /// read later is created again. Does nothing once a line was replaced or the array was handed out.
+    /// </summary>
+    public void Release() {
+        if (_starts == null || _mayDifferFromText || _strings is not { } strings) {
+            return;
+        }
+
+        _strings = null;
+        ReturnStrings(strings, Length);
     }
 
     private string GetOrCreateLine(int index) {
@@ -82,7 +114,7 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
             throw new IndexOutOfRangeException();
         }
 
-        strings ??= _strings = new string?[Length];
+        strings ??= _strings = RentStrings(Length);
         int start = _starts[index];
         var created = _text.Substring(start, GetEnd(index) - start);
         strings[index] = created;
@@ -186,6 +218,12 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
         }
 
         var strings = _strings ??= new string?[Length];
+        if (strings.Length != Length) {
+            // The array is handed out, so it has to have the length of the lines and stay with this instance.
+            Array.Resize(ref strings, Length);
+            ReturnStrings(_strings, Length);
+            _strings = strings;
+        }
         if (!_allLinesCreated) {
             for (int i = 0; i < strings.Length; i++) {
                 if (strings[i] == null) {

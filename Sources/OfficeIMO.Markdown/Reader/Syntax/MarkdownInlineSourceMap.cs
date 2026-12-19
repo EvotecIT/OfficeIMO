@@ -14,6 +14,9 @@ internal sealed class MarkdownInlineSourceMap {
     // Token-only maps of a parse without source points keep where joined lines met, so an angle
     // link destination still cannot span lines.
     private readonly int[]? _lineBreakOffsets;
+    // They keep the offsets of their "\n" tokens instead of one literal per character.
+    private readonly int[]? _softBreakOffsets;
+    private readonly int _tokenOnlyLength;
     private readonly string? _singleLineText;
     private readonly int _singleLineTextStart;
     private readonly int _singleLineTextLength;
@@ -79,6 +82,16 @@ internal sealed class MarkdownInlineSourceMap {
         _lineBreakOffsets = lineBreakOffsets is { Length: > 0 } ? lineBreakOffsets : null;
     }
 
+    /// <summary>A map without source points: where soft line breaks stayed and where lines were joined, in ascending order.</summary>
+    internal MarkdownInlineSourceMap(int length, int[]? softBreakOffsets, int[]? lineBreakOffsets) {
+        _points = Array.Empty<MarkdownSourcePoint?>();
+        _tokenSpans = Array.Empty<MarkdownSourceSpan?>();
+        _tokenLiterals = Array.Empty<string?>();
+        _tokenOnlyLength = length;
+        _softBreakOffsets = softBreakOffsets is { Length: > 0 } ? softBreakOffsets : null;
+        _lineBreakOffsets = lineBreakOffsets is { Length: > 0 } ? lineBreakOffsets : null;
+    }
+
     internal MarkdownInlineSourceMap(
         MarkdownSourcePointRuns pointRuns,
         MarkdownSourceSpan?[]? tokenSpans,
@@ -105,7 +118,7 @@ internal sealed class MarkdownInlineSourceMap {
     private MarkdownSourcePoint? PointAt(int index) =>
         _pointRuns != null ? _pointRuns.Get(_pointRunsStart + index) : _points[index];
 
-    internal int Length => _singleLineText != null ? _singleLineTextLength : Math.Max(PointCount, _tokenLiterals.Length);
+    internal int Length => _singleLineText != null ? _singleLineTextLength : Math.Max(PointCount, Math.Max(_tokenOnlyLength, _tokenLiterals.Length));
 
     internal MarkdownSourceSpan? GetSpan(int startIndex, int length) {
         if (_singleLineText != null) {
@@ -175,6 +188,10 @@ internal sealed class MarkdownInlineSourceMap {
     internal string? GetTokenLiteral(int startIndex, int length) {
         if (_singleLineText != null) {
             return null;
+        }
+
+        if (_softBreakOffsets != null) {
+            return length == 1 && Array.BinarySearch(_softBreakOffsets, startIndex) >= 0 ? "\n" : null;
         }
 
         if (length != 1 || startIndex < 0 || startIndex >= _tokenLiterals.Length) {
@@ -287,6 +304,13 @@ internal sealed class MarkdownInlineSourceMap {
                 SliceArray(_tokenLiterals, startIndex, actualLength));
         }
 
+        if (_tokenOnlyLength > 0) {
+            return new MarkdownInlineSourceMap(
+                actualLength,
+                SliceOffsets(_softBreakOffsets, startIndex, actualLength),
+                SliceOffsets(_lineBreakOffsets, startIndex, actualLength));
+        }
+
         var slice = Array.Empty<MarkdownSourcePoint?>();
         if (_points.Length > startIndex) {
             slice = new MarkdownSourcePoint?[actualLength];
@@ -305,19 +329,22 @@ internal sealed class MarkdownInlineSourceMap {
             Array.Copy(_tokenLiterals, startIndex, tokenLiteralSlice, 0, Math.Min(actualLength, _tokenLiterals.Length - startIndex));
         }
 
-        int[]? lineBreakSlice = null;
-        if (_lineBreakOffsets != null) {
-            var shifted = new List<int>();
-            foreach (var offset in _lineBreakOffsets) {
-                if (offset >= startIndex && offset < startIndex + actualLength) {
-                    shifted.Add(offset - startIndex);
-                }
-            }
+        return new MarkdownInlineSourceMap(slice, tokenSpanSlice, tokenLiteralSlice, SliceOffsets(_lineBreakOffsets, startIndex, actualLength));
+    }
 
-            lineBreakSlice = shifted.ToArray();
+    private static int[]? SliceOffsets(int[]? offsets, int startIndex, int length) {
+        if (offsets == null) {
+            return null;
         }
 
-        return new MarkdownInlineSourceMap(slice, tokenSpanSlice, tokenLiteralSlice, lineBreakSlice);
+        var shifted = new List<int>();
+        foreach (var offset in offsets) {
+            if (offset >= startIndex && offset < startIndex + length) {
+                shifted.Add(offset - startIndex);
+            }
+        }
+
+        return shifted.ToArray();
     }
 
     private static T[] SliceArray<T>(T[] source, int startIndex, int length) {

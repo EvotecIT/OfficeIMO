@@ -5,6 +5,9 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Optional summary displayed in the disclosure header.</summary>
     public SummaryBlock? Summary { get; set; }
 
@@ -15,11 +18,12 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
     /// <summary>Adds a block to the details body, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added block.</returns>
     public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
-        ChildBlockList.AddChild(block, index, nameof(block));
+        MarkdownObjectTreeBinder.AddChildBlock(this, ChildBlockList, block, index);
 
     /// <summary>Removes a block from the details body.</summary>
     /// <returns><c>true</c> when the block was part of the details body.</returns>
-    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
+    public bool RemoveChildBlock(IMarkdownBlock block) =>
+        MarkdownObjectTreeBinder.RemoveChildBlock(this, ChildBlockList, block);
     /// <summary>Nested syntax nodes captured during parsing, when available.</summary>
     internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildren { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
 
@@ -39,10 +43,10 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
     public string? ClosingTag { get; internal set; }
 
     /// <summary>Source span for the parsed details opening tag, when available.</summary>
-    public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 2, value); }
 
     /// <summary>Source span for the parsed details closing tag, when available.</summary>
-    public MarkdownSourceSpan? ClosingTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingTagSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 2, value); }
 
     /// <summary>Creates an empty details block.</summary>
     public DetailsBlock() {
@@ -147,9 +151,12 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
 /// Summary header for a <see cref="DetailsBlock"/>.
 /// </summary>
 public sealed class SummaryBlock : MarkdownBlock, IMarkdownBlock, IInlineSyntaxMarkdownBlock, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Inline content inside the &lt;summary&gt; element.</summary>
     public InlineSequence Inlines { get; }
-    internal MarkdownSourceSpan? SyntaxSpan { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
+    internal MarkdownSourceSpan? SyntaxSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 4, value); }
     /// <summary>Exact source opening tag for a parsed summary element, when available.</summary>
     public string? OpeningTag { get; internal set; }
     /// <summary>Exact source closing tag for a parsed summary element, when available.</summary>
@@ -157,11 +164,11 @@ public sealed class SummaryBlock : MarkdownBlock, IMarkdownBlock, IInlineSyntaxM
     /// <summary>Exact source text between the parsed summary tags, when available.</summary>
     public string? SourceText { get; internal set; }
     /// <summary>Source span for the parsed summary opening tag, when available.</summary>
-    public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 4, value); }
     /// <summary>Source span for the parsed summary text, when available.</summary>
-    public MarkdownSourceSpan? TextSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? TextSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 4, value); }
     /// <summary>Source span for the parsed summary closing tag, when available.</summary>
-    public MarkdownSourceSpan? ClosingTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingTagSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 3); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 3, 4, value); }
 
     /// <summary>Create a summary block from an inline sequence.</summary>
     public SummaryBlock(InlineSequence inlines) {

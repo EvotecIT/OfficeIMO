@@ -19,7 +19,9 @@ internal enum YamlNodeState : ushort {
     /// <summary>Entries or items were inserted or removed; the collection keeps a snapshot of its loaded children.</summary>
     Restructured = 128,
     /// <summary>The node took the region of a block collection, so it starts on the key's line rather than below it.</summary>
-    ReplacedBlock = 256
+    ReplacedBlock = 256,
+    /// <summary>The scalar is a loaded key whose source text is its value, so its string is shared through the table's key cache.</summary>
+    VerbatimKey = 512
 }
 
 /// <summary>
@@ -36,6 +38,11 @@ internal sealed class YamlNodeProperties {
     public bool SpaceBefore;
     // The schema of the document a detached scalar was read from, so a converter's node resolves as that document did.
     public YamlSchema? DetachedSchema;
+    // The spans of a collection's loaded children, kept once it is restructured (see YamlNode._original).
+    public int[]? Original;
+    // A scalar keeps its value or its properties in one field; with properties, its value and block indentation are here.
+    public string? ScalarValue;
+    public int ScalarIndent;
 }
 
 /// <summary>
@@ -55,9 +62,8 @@ internal sealed class YamlNodeProperties {
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public abstract class YamlNode {
-    internal YamlDocumentPart? _part;
-    internal YamlNode? _parent;
-    internal YamlNodeProperties? _properties;
+    /// <summary>The collection that holds the node, or the document part of a node without one; null for a node in neither.</summary>
+    private object? _owner;
     internal int _start;
     internal int _end;
     /// <summary>The node's position in its parent, a hint that makes finding its entry constant time.</summary>
@@ -67,8 +73,8 @@ public abstract class YamlNode {
     internal YamlStyle _style;
     internal YamlNodeState _state;
 
-    private protected YamlNode(YamlDocumentPart part, YamlStyle style, int start, int end) {
-        _part = part;
+    private protected YamlNode(YamlDocumentPart part, YamlNode? parent, YamlStyle style, int start, int end) {
+        _owner = (object?)parent ?? part;
         _style = style;
         _start = start;
         _end = end;
@@ -80,6 +86,38 @@ public abstract class YamlNode {
         _start = -1;
         _end = -1;
         _state = YamlNodeState.New;
+    }
+
+    /// <summary>
+    /// The document part the node belongs to. Scalars and aliases, which are most nodes, read it from the collection that
+    /// holds them, and collections store it, so finding it never walks up the tree.
+    /// </summary>
+    internal virtual YamlDocumentPart? _part {
+        get => _owner is YamlNode parent ? parent._part : (YamlDocumentPart?)_owner;
+        set {
+            if (_owner is not YamlNode) _owner = value;
+        }
+    }
+
+    /// <summary>The collection that holds the node. A node taken out of its collection still knows the part it came from.</summary>
+    internal YamlNode? _parent {
+        get => _owner as YamlNode;
+        set => _owner = (object?)value ?? _part;
+    }
+
+    /// <summary>The anchor, tag and comment edits, or null for the nodes that have none.</summary>
+    internal abstract YamlNodeProperties? _properties { get; set; }
+
+    /// <summary>
+    /// The loaded entries or items of a collection as (start, end) source pairs, kept from the first insertion or removal
+    /// so saving can find their source text.
+    /// </summary>
+    internal int[]? _original {
+        get => _properties?.Original;
+        set {
+            if (value is not null) (_properties ??= new YamlNodeProperties()).Original = value;
+            else if (_properties is { } properties) properties.Original = null;
+        }
     }
 
     /// <summary>

@@ -21,11 +21,12 @@ public sealed class QuoteBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBl
     /// <summary>Adds a block to the quote, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added block.</returns>
     public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
-        ChildBlockList.AddChild(block, index, nameof(block));
+        MarkdownObjectTreeBinder.AddChildBlock(this, ChildBlockList, block, index);
 
     /// <summary>Removes a block from the quote.</summary>
     /// <returns><c>true</c> when the block was part of the quote.</returns>
-    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
+    public bool RemoveChildBlock(IMarkdownBlock block) =>
+        MarkdownObjectTreeBinder.RemoveChildBlock(this, ChildBlockList, block);
     /// <summary>Source spans for quote marker tokens (<c>&gt;</c>) captured from parsed markdown lines.</summary>
     public IReadOnlyList<MarkdownSourceSpan> MarkerSourceSpans {
         get {

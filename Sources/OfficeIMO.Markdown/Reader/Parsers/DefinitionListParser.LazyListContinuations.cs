@@ -153,9 +153,9 @@ internal static partial class MarkdownReader {
 
         var item = listBlock.ListItems[listBlock.ListItems.Count - 1];
         var continuationNodes = GetDefinitionLazyParagraphContinuationNodes(paragraph, paragraphSyntax, sourceLines, options, state);
-        var nodes = new List<IMarkdownInline>(item.Content.Nodes.Count + continuationNodes.Count + 1);
+        var nodes = new List<IMarkdownInline>(item.Content.NodeCount + continuationNodes.Count + 1);
         nodes.AddRange(item.Content.Nodes);
-        if (item.Content.Nodes.Count > 0 && continuationNodes.Count > 0) {
+        if (item.Content.NodeCount > 0 && continuationNodes.Count > 0) {
             nodes.Add(new MarkdownTextRun("\n"));
         }
 
@@ -215,8 +215,8 @@ internal static partial class MarkdownReader {
             }
 
             var parsed = ParseInlines(lines[lineIndex], options, state);
-            for (int nodeIndex = 0; nodeIndex < parsed.Nodes.Count; nodeIndex++) {
-                nodes.Add(parsed.Nodes[nodeIndex]);
+            for (int nodeIndex = 0; nodeIndex < parsed.NodeCount; nodeIndex++) {
+                nodes.Add(parsed.NodeAt(nodeIndex));
             }
         }
 

@@ -5,18 +5,14 @@ internal static partial class MarkdownReader {
     // parse of a text with '*' or '_' builds one, so the indexes and their buffers are reused per
     // thread; nested label parses take their own while their parent's is in use.
     private sealed class EmphasisClosingRunIndex : IDisposable {
-        private const byte HasRunOfAtLeastTwo = 1 << 2;
-        private const byte SingleRunCountMask = 0x03;
         private const int PoolSize = 4;
         private const int MaximumRetainedTextLength = 4096;
 
+        private static readonly char[] EmphasisMarkers = { '*', '_' };
+
         [ThreadStatic] private static EmphasisClosingRunIndex?[]? t_pool;
 
-        private byte[] _asteriskSuffixSummaries = Array.Empty<byte>();
-        private byte[] _underscoreSuffixSummaries = Array.Empty<byte>();
-        private bool _hasAsteriskSummaries;
-        private bool _hasUnderscoreSummaries;
-        private int _summaryLength;
+        private int _textLength;
         private readonly ClosingRunLengthIndex _asteriskOddRuns = new();
         private readonly ClosingRunLengthIndex _asteriskEvenRuns = new();
         private readonly ClosingRunLengthIndex _underscoreOddRuns = new();
@@ -57,7 +53,7 @@ internal static partial class MarkdownReader {
             _disposed = true;
 
             // Buffers sized for a very long text are left to the collector.
-            if (_summaryLength > MaximumRetainedTextLength + 1) {
+            if (_textLength > MaximumRetainedTextLength) {
                 return;
             }
 
@@ -71,14 +67,7 @@ internal static partial class MarkdownReader {
         }
 
         private void Fill(string text, bool cjkFriendlyEmphasis) {
-            int summaryLength = text.Length + 1;
-            _summaryLength = summaryLength;
-            _hasAsteriskSummaries = text.IndexOf('*') >= 0;
-            _hasUnderscoreSummaries = text.IndexOf('_') >= 0;
-            byte[] asteriskSummaries = _hasAsteriskSummaries ? EnsureLength(ref _asteriskSuffixSummaries, summaryLength) : _asteriskSuffixSummaries;
-            byte[] underscoreSummaries = _hasUnderscoreSummaries ? EnsureLength(ref _underscoreSuffixSummaries, summaryLength) : _underscoreSuffixSummaries;
-            if (_hasAsteriskSummaries) asteriskSummaries[text.Length] = 0;
-            if (_hasUnderscoreSummaries) underscoreSummaries[text.Length] = 0;
+            _textLength = text.Length;
             _asteriskOddRuns.Reset();
             _asteriskEvenRuns.Reset();
             _underscoreOddRuns.Reset();
@@ -86,17 +75,9 @@ internal static partial class MarkdownReader {
             _asteriskPositions.Reset();
             _underscorePositions.Reset();
 
-            for (int index = text.Length - 1; index >= 0; index--) {
-                if (_hasAsteriskSummaries) {
-                    asteriskSummaries[index] = asteriskSummaries[index + 1];
-                }
-                if (_hasUnderscoreSummaries) {
-                    underscoreSummaries[index] = underscoreSummaries[index + 1];
-                }
-
+            for (int index = text.LastIndexOfAny(EmphasisMarkers); index >= 0; index = index == 0 ? -1 : text.LastIndexOfAny(EmphasisMarkers, index - 1)) {
                 char marker = text[index];
-                if ((marker != '*' && marker != '_')
-                    || IsEscapedEmphasisMarker(text, index)
+                if (IsEscapedEmphasisMarker(text, index)
                     || (index > 0 && text[index - 1] == marker && !IsEscapedEmphasisMarker(text, index - 1))) {
                     continue;
                 }
@@ -117,14 +98,6 @@ internal static partial class MarkdownReader {
                 } else {
                     _underscorePositions.AddDescending(index, runLength);
                     ((runLength & 1) == 0 ? _underscoreEvenRuns : _underscoreOddRuns).Record(runLength, index);
-                }
-
-                byte[] summaries = marker == '*' ? asteriskSummaries : underscoreSummaries;
-                if (runLength >= 2) {
-                    summaries[index] |= HasRunOfAtLeastTwo;
-                } else {
-                    int singleCount = Math.Min(2, (summaries[index] & SingleRunCountMask) + 1);
-                    summaries[index] = (byte)((summaries[index] & ~SingleRunCountMask) | singleCount);
                 }
             }
 
@@ -154,12 +127,12 @@ internal static partial class MarkdownReader {
             Array.Resize(ref buffer, Math.Max(4, buffer.Length * 2));
         }
 
-        internal bool HasRunAtLeastTwo(int start, char marker) {
-            byte summary = GetSummary(start, marker);
-            return (summary & HasRunOfAtLeastTwo) != 0;
-        }
+        internal bool HasRunAtLeastTwo(int start, char marker) =>
+            (marker == '*' ? _asteriskPositions : _underscorePositions).HasRunAtLeastTwo(start);
 
-        internal int CountSingleRuns(int start, char marker) => GetSummary(start, marker) & SingleRunCountMask;
+        /// <summary>Closing runs of one marker at or after <paramref name="start"/>; two stands for two or more.</summary>
+        internal int CountSingleRuns(int start, char marker) =>
+            (marker == '*' ? _asteriskPositions : _underscorePositions).CountSingleRuns(start);
 
         internal int GetLargestRunAtMost(int start, char marker, int maximumRunLength, bool odd) {
             ClosingRunLengthIndex index;
@@ -184,17 +157,6 @@ internal static partial class MarkdownReader {
                 ? _asteriskPositions
                 : _underscorePositions;
             return index.FindFirst(start, exactRunLength: 0);
-        }
-
-        private byte GetSummary(int start, char marker) {
-            bool present = marker == '*' ? _hasAsteriskSummaries : _hasUnderscoreSummaries;
-            if (!present) {
-                return 0;
-            }
-
-            byte[] summaries = marker == '*' ? _asteriskSuffixSummaries : _underscoreSuffixSummaries;
-            int index = Math.Max(0, Math.Min(start, _summaryLength - 1));
-            return summaries[index];
         }
 
         // The largest start of each closing run length, answering "the largest run of at most this
@@ -305,16 +267,29 @@ internal static partial class MarkdownReader {
             private int _allCount;
             private int _singleCount;
             private int _doubleCount;
+            private int _lastLongStart;
 
             internal void Reset() {
                 _allCount = 0;
                 _singleCount = 0;
                 _doubleCount = 0;
+                _lastLongStart = -1;
             }
+
+            internal bool HasRunAtLeastTwo(int minimumStart) => _lastLongStart >= minimumStart && _lastLongStart >= 0;
+
+            // Starts are in text order once completed, so only the last two decide.
+            internal int CountSingleRuns(int minimumStart) =>
+                _singleCount == 0 || _singleStarts[_singleCount - 1] < minimumStart ? 0
+                : _singleCount == 1 || _singleStarts[_singleCount - 2] < minimumStart ? 1
+                : 2;
 
             // Runs arrive from the end of the text backwards and are put in text order by Complete.
             internal void AddDescending(int start, int length) {
                 Append(ref _allStarts, ref _allCount, start);
+                if (length > 1 && _lastLongStart < 0) {
+                    _lastLongStart = start;
+                }
                 if (length == 1) {
                     Append(ref _singleStarts, ref _singleCount, start);
                 } else if (length == 2) {

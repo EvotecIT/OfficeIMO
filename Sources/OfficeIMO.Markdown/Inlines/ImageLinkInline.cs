@@ -5,6 +5,9 @@ namespace OfficeIMO.Markdown;
 /// Useful for badges (Shields.io).
 /// </summary>
 public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, IMarkdownInlineAuxiliarySyntaxMetadataOwner {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     MarkdownInlineAuxiliarySyntaxMetadata? IMarkdownInlineAuxiliarySyntaxMetadataOwner.AuxiliarySyntaxMetadata { get; set; }
     /// <summary>Alternative text for the image.</summary>
     public string AltText { get; }
@@ -19,15 +22,15 @@ public sealed class ImageLinkInline : MarkdownInline, IRenderableMarkdownInline,
     /// <summary>Optional hyperlink title.</summary>
     public string? LinkTitle { get; }
     /// <summary>Source span for the image alternate-text token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? AltSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? AltSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 5, value); }
     /// <summary>Source span for the embedded image URL token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? ImageUrlSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ImageUrlSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 5, value); }
     /// <summary>Source span for the optional embedded image title token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? TitleSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? TitleSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 5, value); }
     /// <summary>Source span for the wrapping link URL token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? HyperlinkSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? HyperlinkSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 3); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 3, 5, value); }
     /// <summary>Source span for the optional wrapping link title token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? LinkTitleSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? LinkTitleSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 4); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 4, 5, value); }
     /// <summary>Creates a linked image inline.</summary>
     public ImageLinkInline(string altText, string imageUrl, string hyperlink, string? title = null, string? linkTitle = null, string? plainAltText = null) {
         AltText = altText ?? string.Empty;

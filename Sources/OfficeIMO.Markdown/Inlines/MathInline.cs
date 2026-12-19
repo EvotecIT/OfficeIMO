@@ -8,6 +8,9 @@ namespace OfficeIMO.Markdown;
 /// <c>\(...\)</c> or <c>\[...\]</c> delimiters for client-side renderers such as KaTeX or MathJax.
 /// </remarks>
 public sealed class MathInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, ISyntaxMarkdownInline {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Creates an inline math node.</summary>
     /// <param name="source">TeX source without delimiters.</param>
     /// <param name="isDisplay">Whether the source used display delimiters (<c>$$...$$</c>).</param>
@@ -23,7 +26,7 @@ public sealed class MathInline : MarkdownInline, IRenderableMarkdownInline, IPla
     public bool IsDisplay { get; }
 
     /// <summary>Source span for the TeX source between the delimiters when parsed from Markdown.</summary>
-    public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
 
     private string Delimiter => IsDisplay ? "$$" : "$";
 

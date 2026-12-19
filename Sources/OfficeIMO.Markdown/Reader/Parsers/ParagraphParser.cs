@@ -5,7 +5,9 @@ internal static partial class MarkdownReader {
         public override bool TryParse(MarkdownSourceLines lines, ref int i, MarkdownLoadOptions options, MarkdownDocument doc, MarkdownReaderState state) {
             if (!options.Paragraphs) return false;
             // Paragraph begins when none of the other block starters match.
-            if (MayStartParagraphInterrupter(lines.GetFirstNonWhiteSpaceCharacter(i), options)
+            char first = lines.GetFirstNonWhiteSpaceCharacter(i);
+            bool mayInterrupt = MayStartParagraphInterrupter(first, options);
+            if (mayInterrupt
                 ? IsAtxHeading(lines[i], out _, out _) ||
                 IsCodeFenceOpen(lines[i], out _, out _, out _) ||
                 StartsTable(lines, i, options, state) ||
@@ -22,7 +24,8 @@ internal static partial class MarkdownReader {
                 (options.StandaloneImageBlocks && IsImageLine(lines[i]))
                 : StartsTable(lines, i, options, state)) return false;
 
-            int j = i;
+            // A first line that only needed the table check has passed every check the loop makes.
+            int j = mayInterrupt || first == '\0' ? i : i + 1;
             while (j < lines.Length && !lines.IsBlank(j) &&
                    (MayStartParagraphInterrupter(lines.GetFirstNonWhiteSpaceCharacter(j), options)
                    ? !IsAtxHeading(lines[j], out _, out _) &&
@@ -204,12 +207,11 @@ internal static partial class MarkdownReader {
             i = j; return true;
         }
 
-        private static readonly char[] CodeSpanOrHtmlDelimiters = { '`', '<' };
-
         /// <summary>
         /// Joins paragraph lines <paramref name="start"/> to <paramref name="end"/> - 1 straight from the source
         /// text, as <c>JoinParagraphLines</c> does for a semantic parse. Declines, leaving the lines untouched,
-        /// when a line holds something that needs the full join: a code span or HTML delimiter, a backslash
+        /// when a line holds something that needs the full join: an HTML delimiter or a code span that does not
+        /// close on its line, a backslash
         /// hard break, or a possible setext underline.
         /// </summary>
         private static bool TryJoinPlainParagraphLines(
@@ -230,7 +232,7 @@ internal static partial class MarkdownReader {
             for (int index = start; index < end; index++) {
                 lines.GetSlice(index, out var line, out int lineStart, out int lineEnd);
                 capacity += lineEnd - lineStart;
-                if (line.IndexOfAny(CodeSpanOrHtmlDelimiters, lineStart, lineEnd - lineStart) >= 0) {
+                if (line.IndexOf('<', lineStart, lineEnd - lineStart) >= 0 || !ClosesCodeSpans(line, lineStart, lineEnd)) {
                     return false;
                 }
 

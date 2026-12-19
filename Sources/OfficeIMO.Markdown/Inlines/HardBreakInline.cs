@@ -4,12 +4,15 @@ namespace OfficeIMO.Markdown;
 /// Hard line break inline. Markdown renders as two spaces + newline; HTML as <br/>.
 /// </summary>
 public sealed class HardBreakInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, IHtmlAppendableMarkdownInline {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     private string? _marker;
 
     /// <summary>Source marker spelling that produced this hard break when parsed from markdown.</summary>
     public string? Marker { get => ReadSourceInformation(ref _marker); internal set => WriteSourceInformation(ref _marker, value); }
     /// <summary>Source span for the hard-break marker when parsed from markdown.</summary>
-    public MarkdownSourceSpan? MarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? MarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
 
     internal void SetMarkdownSyntaxMetadataSpans(string? marker, MarkdownSourceSpan? markerSourceSpan) {
         Marker = marker;

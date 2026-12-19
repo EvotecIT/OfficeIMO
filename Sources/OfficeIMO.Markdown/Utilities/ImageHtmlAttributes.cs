@@ -2,7 +2,7 @@ namespace OfficeIMO.Markdown;
 
 internal static class ImageHtmlAttributes {
     internal static string BuildImageAttributes(MarkdownHtmlExportOptions? o, string? src) {
-        if (o == null) return string.Empty;
+        if (o == null || (!o.ImagesLoadingLazy && !o.ImagesDecodingAsync && string.IsNullOrWhiteSpace(o.ImagesReferrerPolicy))) return string.Empty;
 
         var sb = new System.Text.StringBuilder();
 
