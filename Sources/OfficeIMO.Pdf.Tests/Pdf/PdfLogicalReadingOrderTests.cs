@@ -183,8 +183,15 @@ public sealed class PdfLogicalReadingOrderTests {
 
         using (OfficeIMO.Word.WordDocument word = (logical.ConvertToWordWithEvidence(new PdfWordExportOptions())).Value) {
             using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
-            string wordText = string.Join(" ", package.MainDocumentPart!.Document!.Body!.Descendants<Text>().Select(static text => text.Text));
-            AssertArtifactSequence(wordText, header, "First page body marker.", footer);
+            MainDocumentPart main = package.MainDocumentPart!;
+            string bodyText = string.Join(" ", main.Document!.Body!.Descendants<Text>().Select(static text => text.Text));
+            Assert.Contains("First page body marker.", bodyText, StringComparison.Ordinal);
+            Assert.DoesNotContain("Artifact", bodyText, StringComparison.Ordinal);
+            // The page numbers are fields, so one header and one footer serve every page.
+            Header wordHeader = Assert.Single(main.HeaderParts).Header!;
+            Footer wordFooter = Assert.Single(main.FooterParts).Footer!;
+            Assert.Equal(header, wordHeader.InnerText.Replace(" PAGE ", string.Empty).Replace(" NUMPAGES ", string.Empty));
+            Assert.Equal(footer, wordFooter.InnerText.Replace(" PAGE ", string.Empty).Replace(" NUMPAGES ", string.Empty));
         }
 
         string html = logical.ToHtml(new PdfHtmlExportOptions {
@@ -196,7 +203,12 @@ public sealed class PdfLogicalReadingOrderTests {
         Assert.Contains("<footer class=\"pdf-footer\">" + footer + "</footer>", html, StringComparison.Ordinal);
 
         byte[] odt = logical.ToOdt().ToBytes();
-        AssertArtifactSequence(ReadOpenDocumentText(odt), header, "First page body marker.", footer);
+        string odtBody = ReadOpenDocumentText(odt);
+        Assert.Contains("First page body marker.", odtBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("Artifact", odtBody, StringComparison.Ordinal);
+        string odtStyles = ReadOpenDocumentText(odt, "styles.xml");
+        Assert.Contains("Artifact header", odtStyles, StringComparison.Ordinal);
+        Assert.Contains("Artifact footer", odtStyles, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -299,9 +311,9 @@ public sealed class PdfLogicalReadingOrderTests {
         return count;
     }
 
-    private static string ReadOpenDocumentText(byte[] artifact) {
+    private static string ReadOpenDocumentText(byte[] artifact, string part = "content.xml") {
         using var archive = new ZipArchive(new MemoryStream(artifact), ZipArchiveMode.Read, leaveOpen: false);
-        ZipArchiveEntry content = archive.GetEntry("content.xml") ?? throw new InvalidDataException("OpenDocument package did not contain content.xml.");
+        ZipArchiveEntry content = archive.GetEntry(part) ?? throw new InvalidDataException("OpenDocument package did not contain " + part + ".");
         using var reader = new StreamReader(content.Open());
         return Regex.Replace(reader.ReadToEnd(), "<[^>]+>", " ");
     }

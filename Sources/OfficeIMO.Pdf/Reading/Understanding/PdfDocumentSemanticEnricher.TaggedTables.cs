@@ -58,7 +58,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (!graph.ReachableObjectNumbers.Contains(table.ObjectNumber) || !HasResolvedRole(graph.Tagged, table, "Table")) continue;
             if (!reads.Tables.TryGetValue(table.ObjectNumber, out var read)) {
                 TaggedTableFailure? failure = TryReadTaggedTable(document, graph, table, selectedPageIndexes, pages, contentIndexes,
-                    workBudget, out List<PdfUnderstandingTableCandidate>? candidates, out HashSet<int> touchedPages);
+                    reads.InferHeaderFromColumnTypes, workBudget, out List<PdfUnderstandingTableCandidate>? candidates, out HashSet<int> touchedPages);
                 read = (failure, candidates, touchedPages);
                 reads.Tables.Add(table.ObjectNumber, read);
             }
@@ -199,6 +199,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
 
         internal TaggedStructureGraph Graph { get; }
+        /// <summary>Whether a table tagged without any header cell may take its header from its column types.</summary>
+        internal bool InferHeaderFromColumnTypes { get; set; } = true;
         /// <summary>Pages a tagged table names.</summary>
         internal HashSet<int> Pages { get; }
         internal HashSet<int>? RepeatedPages { get; set; }
@@ -268,6 +270,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     selectedPageIndexes,
                     pages,
                     contentIndexes,
+                    reads?.InferHeaderFromColumnTypes ?? true,
                     workBudget,
                     out candidates,
                     out touchedPages);
@@ -365,6 +368,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         Dictionary<int, List<int>> selectedPageIndexes,
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         TaggedPageContentIndex?[] contentIndexes,
+        bool inferHeaderFromColumnTypes,
         PdfUnderstandingWorkBudget workBudget,
         out List<PdfUnderstandingTableCandidate>? candidates,
         out HashSet<int> touchedPages) {
@@ -548,6 +552,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             ? CombineHeaderRows(keptRows.Take(leadingHeaderRows).Select(row => BuildTaggedRowTexts(row, columnMap, keptColumnCount)), keptColumnCount)
             : ResolveHeaderOutsideSelection(document, grid, selectedPageIndexes, columnMap, keptColumnCount, workBudget);
 
+        // Some exporters, spreadsheets among them, tag every cell as data and never say which row is the header.
+        bool mayInferHeader = inferHeaderFromColumnTypes && header is null &&
+            !grid.Any(static row => row.IsHeader || row.Cells.Any(static cell => cell.IsHeader));
         candidates = new List<PdfUnderstandingTableCandidate>();
         int segmentIndex = 0;
         for (int start = 0; start < keptRows.Count;) {
@@ -564,6 +571,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     keptColumnCount,
                     LeadingHeaderRows(keptRows, start),
                     header,
+                    mayInferHeader && start == 0 && keptRows[0].GridIndex == 0,
                     workBudget);
                 if (candidate is null) {
                     candidates = null;
@@ -967,6 +975,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         int columnCount,
         int headerRowCount,
         IReadOnlyList<string>? columnNames,
+        bool mayInferHeader,
         PdfUnderstandingWorkBudget workBudget) {
         bool firstRowIsHeader = headerRowCount > 0;
         var rows = new IReadOnlyList<string>[sourceRows.Count];
@@ -1067,6 +1076,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "table-tagged-header-row",
                 "Tagged-PDF THead or top-row TH structure identifies the first table row as column headers.",
                 0.99D));
+        } else if (mayInferHeader && PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(rows, columnCount)) {
+            evidence.Add(PdfLogicalTableAnalysis.TypedColumnHeaderEvidence());
         }
         PdfUnderstandingTableCandidate candidate = PdfUnderstandingTableCandidate.FromTagged(
             yTop,

@@ -66,6 +66,7 @@ internal static partial class PdfDocumentReadEngine {
         // evidence.
         PdfDocumentSemanticEnricher.TaggedTableReads? taggedTables =
             PdfDocumentSemanticEnricher.PrepareTaggedTables(document, pipelineOptions.MaxDocumentWorkUnits, cancellationToken);
+        if (taggedTables is not null) taggedTables.InferHeaderFromColumnTypes = pipelineOptions.InferTableHeaderFromColumnTypes;
         pageAnalyses = pipeline.RunPages(document, pageNumbers, taggedTables?.Pages,
             sharePageOperations: structured && !document.HasTaggedContent, cancellationToken);
         if (taggedTables is not null) {
