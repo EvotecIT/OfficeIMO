@@ -125,7 +125,10 @@ internal static partial class PdfWriter {
             double textHeight = MeasureTableCellContentHeight(span.Cell, text, 0, text.LineCount,
                 rows.Leadings[span.Row], innerWidth, includeObjects: false);
             double unusedHeight = Math.Max(0D, logicalHeight - textHeight);
-            return alignment == OfficeTextVerticalAlignment.Center ? unusedHeight / 2D : unusedHeight;
+            if (alignment != OfficeTextVerticalAlignment.Center) return unusedHeight;
+            // The offset is taken from the height the lines are admitted into, so it must leave room for complete lines.
+            double trailing = GetTrailingLineSpacing(style, span.Cell, text, 0, text.LineCount, rows.Leadings[span.Row]);
+            return Math.Min(unusedHeight, GetCenteredTableCellOffset(logicalHeight, textHeight, trailing));
         }
 
         private static int GetTableSpanAdmittedLineCount(TableSpanCellFlow span, PdfTableStyle style,

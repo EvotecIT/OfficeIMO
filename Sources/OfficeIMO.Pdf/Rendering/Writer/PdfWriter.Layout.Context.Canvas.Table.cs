@@ -383,12 +383,11 @@ internal static partial class PdfWriter {
 
             double verticalOffset = 0D;
             OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex);
-            if (availableHeight > contentHeight) {
-                if (verticalAlign == OfficeTextVerticalAlignment.Center) {
-                    verticalOffset = (availableHeight - contentHeight) / 2D;
-                } else if (verticalAlign == OfficeTextVerticalAlignment.Bottom) {
-                    verticalOffset = availableHeight - contentHeight;
-                }
+            if (verticalAlign == OfficeTextVerticalAlignment.Center) {
+                verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight,
+                    GetTrailingLineSpacing(style, cell, lines, 0, lineCount, leading));
+            } else if (verticalAlign == OfficeTextVerticalAlignment.Bottom) {
+                verticalOffset = Math.Max(0D, availableHeight - contentHeight);
             }
 
             ReportFlowTableCellDiagnostics(style, cell, lines, rowIndex, 0, lineCount, lineCount,

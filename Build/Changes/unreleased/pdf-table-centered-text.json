@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Markdown.Pdf",
+    "OfficeIMO.Invoicing.Pdf",
+    "PSWriteOffice"
+  ],
+  "description": "PDF table cells aligned with `OfficeTextVerticalAlignment.Center` now have equal space above and below the text. Extra line spacing used to stay below the last line and lift the text towards the top of the cell. Word, Excel, PowerPoint and RTF conversions keep the placement of the source application."
+}

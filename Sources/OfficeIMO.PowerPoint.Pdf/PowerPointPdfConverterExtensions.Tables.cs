@@ -198,7 +198,9 @@ public static partial class PowerPointPdfConverterExtensions {
             ? options.PdfOptions.DefaultTableStyle
             : null;
         if (configuredStyle != null) {
-            return configuredStyle.Clone();
+            PdfCore.PdfTableStyle configured = configuredStyle.Clone();
+            configured.CentersCompleteLineBoxes = true;
+            return configured;
         }
 
         var style = new PdfCore.PdfTableStyle {
@@ -208,7 +210,8 @@ public static partial class PowerPointPdfConverterExtensions {
             TextColor = global::OfficeIMO.OfficeColor.Black,
             HeaderBold = false,
             FooterBold = false,
-            LineHeight = 1.2D
+            LineHeight = 1.2D,
+            CentersCompleteLineBoxes = true
         };
         // Every anchor cell receives its resolved presentation borders. A PDF
         // preset grid would paint over them and restore explicitly hidden edges.

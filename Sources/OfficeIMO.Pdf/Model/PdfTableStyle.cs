@@ -66,6 +66,8 @@ public sealed partial class PdfTableStyle {
     /// <summary>Drops the horizontal padding of a column narrower than it, as Word does for thin spacer columns, instead of rejecting the table.</summary>
     internal bool DropPaddingInNarrowColumns { get; set; }
     internal bool PreservePartialCellLines { get; set; }
+    /// <summary>Document adapters center the complete line boxes, including their line spacing, as the source application does.</summary>
+    internal bool CentersCompleteLineBoxes { get; set; }
     /// <summary>
     /// Document adapters can measure cell margins from the inner edge of the border
     /// paint and retain clearance from neighboring cell borders.
@@ -741,6 +743,7 @@ public sealed partial class PdfTableStyle {
             CompressFixedColumnsAboveMinimums = CompressFixedColumnsAboveMinimums,
             BorderFrame = BorderFrame?.Clone(),
             CellSpacing = CellSpacing,
+            CentersCompleteLineBoxes = CentersCompleteLineBoxes,
             MinRowHeight = MinRowHeight,
             RowMinHeights = RowMinHeights,
             FixedRowHeights = FixedRowHeights,

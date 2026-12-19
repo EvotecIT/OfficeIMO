@@ -179,6 +179,7 @@ namespace OfficeIMO.Word.Pdf {
             if (configuredStyle != null) {
                 PdfCore.PdfTableStyle configured = configuredStyle.Clone();
                 configured.DropPaddingInNarrowColumns = true;
+                configured.CentersCompleteLineBoxes = true;
                 return configured;
             }
 
@@ -190,7 +191,8 @@ namespace OfficeIMO.Word.Pdf {
                 HeaderBold = false,
                 FooterBold = false,
                 BandedRowFill = null,
-                DropPaddingInNarrowColumns = true
+                DropPaddingInNarrowColumns = true,
+                CentersCompleteLineBoxes = true
             };
         }
 
