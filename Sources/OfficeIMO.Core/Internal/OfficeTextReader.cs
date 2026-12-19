@@ -59,7 +59,7 @@ namespace OfficeIMO.Core.Internal {
 
         private static void Append(StringBuilder output, char[] buffer, int count, int? maximum) {
             if (maximum.HasValue && (long)output.Length + count > maximum.Value) {
-                throw new InvalidDataException("Text input exceeds the configured " + maximum.Value + " character limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxInputCharacters", maximum.Value, message: "Text input exceeds the configured " + maximum.Value + " character limit.");
             }
             output.Append(buffer, 0, count);
         }

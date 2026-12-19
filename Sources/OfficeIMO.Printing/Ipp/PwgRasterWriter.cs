@@ -28,8 +28,10 @@ internal sealed class RasterPage {
             throw new ArgumentException("The pixel buffer does not match the page dimensions.", nameof(pixels));
         Width = checked(width * scale);
         Height = checked(height * scale);
-        if (Width > MaxDimension || Height > MaxDimension || (long)Width * Height > maximumPixels)
-            throw new InvalidOperationException("The transmitted raster exceeds the device dimensions or pixel limit.");
+        if (Width > MaxDimension || Height > MaxDimension)
+            throw new InvalidOperationException("The transmitted raster exceeds the device dimensions.");
+        if ((long)Width * Height > maximumPixels)
+            throw new OfficeLimitExceededException("printing", "MaxPixelsPerImage", maximumPixels, (long)Width * Height, "The transmitted raster exceeds the pixel limit.");
         ResolutionX = resolutionX;
         ResolutionY = resolutionY;
         ColorSpace = colorSpace;

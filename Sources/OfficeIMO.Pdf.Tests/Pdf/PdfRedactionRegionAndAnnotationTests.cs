@@ -259,7 +259,7 @@ public sealed class PdfRedactionRegionAndAnnotationTests {
         PdfRedactionRegion region = PdfRedactionRegion.Freehand(1, points, 4);
         PdfDocument source = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Paragraph(paragraph => paragraph.AddText("bounded annotation authoring"));
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             source.Redactions.AddAnnotation(new PdfRedactionAnnotationOptions(region)));
 
         Assert.Contains("annotation limit", exception.Message, StringComparison.OrdinalIgnoreCase);

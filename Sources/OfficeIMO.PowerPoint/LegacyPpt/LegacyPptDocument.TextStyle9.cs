@@ -55,7 +55,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
                 return records[0];
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentOutOfRangeException) {
                 malformed = true;
                 AddDiagnostic("ppt-text-style9-truncated",

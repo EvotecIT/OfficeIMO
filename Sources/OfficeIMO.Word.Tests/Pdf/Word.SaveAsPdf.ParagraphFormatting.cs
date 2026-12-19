@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
             blank.SpacingBefore = global::OfficeIMO.OfficeLength.Points(100000D);
             document.AddParagraph("After spacing");
 
-            Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(
                 new WordPdfExportOptions {
                     IncludePageNumbers = false,
                     PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 2 }

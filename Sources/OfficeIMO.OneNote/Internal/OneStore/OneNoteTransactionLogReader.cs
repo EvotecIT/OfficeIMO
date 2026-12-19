@@ -65,7 +65,11 @@ internal static class OneNoteTransactionLogReader {
                 if (sourceId < 0x10) {
                     throw OneNoteInput.Invalid("ONENOTE_TRANSACTION_SOURCE_ID", "A transaction entry contains an invalid file-node-list identity.", ToOffset(current.Offset + (ulong)offset));
                 }
-                if (value > int.MaxValue || value > (uint)options.MaxFileNodes) {
+                if (value <= int.MaxValue && value > (uint)options.MaxFileNodes) {
+                    throw OneNoteInput.Limit("ONENOTE_FILE_NODE_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), options.MaxFileNodes,
+                        "A transaction entry declares more file nodes than the configured limit.");
+                }
+                if (value > int.MaxValue) {
                     throw OneNoteInput.Invalid("ONENOTE_TRANSACTION_FILE_NODE_COUNT", "A transaction entry contains an invalid file-node count.", ToOffset(current.Offset + (ulong)offset + 4));
                 }
                 int newCount = (int)value;

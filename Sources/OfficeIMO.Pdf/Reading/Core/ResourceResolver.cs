@@ -1594,7 +1594,7 @@ internal static partial class ResourceResolver {
                     break;
                 }
                 if (++_steps > _maximumReferenceSteps) {
-                    throw new InvalidDataException("PDF array reference resolution exceeded the managed work limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxImageReferenceSteps", _maximumReferenceSteps, message: "PDF array reference resolution exceeded the managed work limit.");
                 }
                 if ((_steps & 255) == 0) _cancellationToken.ThrowIfCancellationRequested();
                 path.Add(key);

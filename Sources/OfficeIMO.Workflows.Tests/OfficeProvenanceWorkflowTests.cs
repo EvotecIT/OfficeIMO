@@ -365,7 +365,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             })
             .ToArray();
 
-        ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             new OfficeWorkflowRunner().RunProvenanceBatchAsync(
                 requests,
                 new OfficeProvenanceWorkflowBatchOptions { MaxRequests = 2 }));

@@ -422,10 +422,10 @@ public sealed class CmsSecurityTests {
     public void Verification_EnforcesEncodedSizeLimitBeforeParsing() {
         var options = new CmsVerificationOptions { MaxEncodedBytes = 2 };
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => CmsSignedDataVerifier.Verify(new byte[] { 1, 2, 3 }, options));
 
-        Assert.Contains("exceeds the configured limit", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(nameof(options.MaxEncodedBytes), exception.LimitName);
     }
 
     [Fact]

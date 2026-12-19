@@ -109,7 +109,7 @@ internal static class OfficeJpegExtendedXmp {
                 valid &= structurallyValid;
                 if (location.Contains("/APP1-ExtendedXMP@")) { extensions++; extension = packet; } else { standards++; standard = packet; }
             });
-        } catch (InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             return null;
         }
         if (!valid || standards != 1 || extensions != 1) return null;

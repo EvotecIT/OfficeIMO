@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
                 new[] { "When" },
                 new IReadOnlyList<object?>[] { new object?[] { fallback } }));
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => document.RefreshQueryAsync(
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => document.RefreshQueryAsync(
                 source.TableName,
                 host,
                 new ExcelQueryExecutionPolicy {

@@ -277,7 +277,7 @@ public sealed class CsvAggregateAsyncTests {
     [Fact]
     public async Task InputFieldAndWidthLimitsEndTheOperationAndPreserveCallerStream() {
         await AssertLimit<OfficeLimitExceededException>("V\nlong\n", new CsvLoadOptions { MaxInputBytes = 2 });
-        await AssertLimit<CsvParseException>("V\nlong\n", new CsvLoadOptions { MaxFieldLength = 3 });
+        await AssertLimit<OfficeLimitExceededException>("V\nlong\n", new CsvLoadOptions { MaxFieldLength = 3 });
         await AssertLimit<CsvException>("A,B\n1,2\n3\n", new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
         await AssertLimit<CsvParseException>("Id,Name\n1,first\n2,\"unfinished", new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict });
     }

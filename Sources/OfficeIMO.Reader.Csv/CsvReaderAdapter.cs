@@ -105,7 +105,7 @@ internal static class CsvReaderAdapter {
         foreach (var record in records) {
             cancellationToken.ThrowIfCancellationRequested();
             if (record.Count > options.MaxColumns) {
-                throw new InvalidDataException($"CSV record contains {record.Count} columns, exceeding the configured limit of {options.MaxColumns}.");
+                throw ReaderLimit.Document("MaxColumns", options.MaxColumns, $"CSV record contains {record.Count} columns, exceeding the configured limit of {options.MaxColumns}.");
             }
 
             var values = record.Select(static value => value ?? string.Empty).ToArray();

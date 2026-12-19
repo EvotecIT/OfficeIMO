@@ -8,7 +8,7 @@ public sealed partial class ProvenanceCoreContracts {
     public void C2paManifestByteLimitIsNotReportedAsMalformedEvidence() {
         byte[] manifest = CreateManifestStore();
 
-        Assert.Throws<InvalidDataException>(() => OfficeC2paManifestStore.IsValid(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeC2paManifestStore.IsValid(
             manifest, 0, manifest.Length, manifest.Length - 1, int.MaxValue, out _));
     }
 
@@ -16,7 +16,7 @@ public sealed partial class ProvenanceCoreContracts {
     public void C2paManifestEntryLimitIsNotReportedAsMalformedEvidence() {
         byte[] manifest = CreateManifestStore();
 
-        Assert.Throws<InvalidDataException>(() => OfficeC2paManifestStore.IsValid(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeC2paManifestStore.IsValid(
             manifest, 0, manifest.Length, manifest.Length, 1, out _));
     }
 

@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         public void Test_MutationSnapshot_NonSeekablePayloadStopsAtRemainingBudget() {
             using var source = new CountingNonSeekableReadStream(length: 1_000_000);
 
-            Assert.Throws<InvalidOperationException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 ExcelSheet.ReadMutationSnapshotPayload(source, 32, 128));
 
             Assert.InRange(source.BytesRead, 33, 100_000);

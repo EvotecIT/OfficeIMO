@@ -103,7 +103,7 @@ namespace OfficeIMO.Word.Markdown {
                                 throw new InvalidOperationException("The remote image resolver returned no data.");
                             }
                             if (resolved.LongLength > options.ImageSources.RemoteLoadOptions.MaxResponseBytes) {
-                                throw new InvalidOperationException($"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {options.ImageSources.RemoteLoadOptions.MaxResponseBytes} bytes.");
+                                throw new OfficeLimitExceededException("markdown", "MaxResponseBytes", options.ImageSources.RemoteLoadOptions.MaxResponseBytes, message: $"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {options.ImageSources.RemoteLoadOptions.MaxResponseBytes} bytes.");
                             }
 
                             byte[] bytes = (byte[])resolved.Clone();

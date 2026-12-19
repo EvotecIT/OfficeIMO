@@ -167,8 +167,7 @@ internal static class MimeSmimeExtractor {
             }
 
             if (parts[0].Count > maximumContentBytes) {
-                throw new InvalidDataException(
-                    "The S/MIME signed content exceeds the configured CMS content limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxContentBytes", maximumContentBytes, message: "The S/MIME signed content exceeds the configured CMS content limit.");
             }
             byte[] signedEntity = Copy(parts[0]);
             byte[] signature = DecodePart(parts[1], source, options, diagnostics,
@@ -236,12 +235,12 @@ internal static class MimeSmimeExtractor {
                     OfficeDiagnosticSeverity.Error, location));
             }
             foreach (EmailDiagnostic diagnostic in preflightDiagnostics) diagnostics.Add(diagnostic);
-            throw new InvalidDataException("The S/MIME payload exceeds the configured CMS limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxEncodedBytes", maximumBytes, message: "The S/MIME payload exceeds the configured CMS limit.");
         }
         byte[] body = Copy(source, offset, count);
         byte[] decoded = MimeTextCodec.DecodeTransfer(body, transferEncoding, diagnostics, location);
         if (decoded.LongLength > maximumBytes) {
-            throw new InvalidDataException("The S/MIME payload exceeds the configured CMS limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxEncodedBytes", maximumBytes, message: "The S/MIME payload exceeds the configured CMS limit.");
         }
         return decoded;
     }
@@ -249,7 +248,7 @@ internal static class MimeSmimeExtractor {
     private static byte[] ReadAttachment(EmailAttachment attachment, long maximumBytes) {
         if (attachment.Content != null) {
             if (attachment.Content.LongLength > maximumBytes) {
-                throw new InvalidDataException("The S/MIME payload exceeds the configured CMS limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxEncodedBytes", maximumBytes, message: "The S/MIME payload exceeds the configured CMS limit.");
             }
             return (byte[])attachment.Content.Clone();
         }

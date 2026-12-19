@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                 }
             };
 
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 slide.AddTable(rows, options => options.MaxColumns = 2));
         }
 
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             var row = Enumerable.Range(0, 1_025)
                 .ToDictionary(index => "Column" + index, index => (object?)index);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 slide.AddTable(new[] { row }, options => options.MaxColumns = int.MaxValue));
 
             Assert.Contains("requires at least 1025 columns", exception.Message, StringComparison.Ordinal);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                 .Select(index => "Column" + index)
                 .ToArray();
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 slide.AddTable(rows, options => {
                     options.Columns = columns;
                     options.MaxCells = 50_000;
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 }
             };
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => slide.AddTable(rows, options => {
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => slide.AddTable(rows, options => {
                 options.MaxCells = 5;
                 options.CollectionMode = OfficeIMO.Data.CollectionMode.ExpandRows;
             }));
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            Assert.Throws<InvalidDataException>(() => slide.AddTable(Rows(), options => {
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => slide.AddTable(Rows(), options => {
                 options.MaxRows = 5;
                 options.MaxCells = 250;
             }));

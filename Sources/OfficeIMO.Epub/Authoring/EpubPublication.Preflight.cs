@@ -91,7 +91,7 @@ public sealed partial class EpubPublication {
                 "Root lang and xml:lang declarations must identify the same language.", path);
     }
 
-    private static bool IsPreflightFailure(Exception error) => error is InvalidDataException || error is NotSupportedException ||
+    private static bool IsPreflightFailure(Exception error) => error is InvalidDataException or OfficeLimitExceededException || error is NotSupportedException ||
         error is InvalidOperationException || error is XmlException || error is ArgumentException;
 
     private static EpubPreflightCheck Result(string code, List<EpubDiagnostic> findings) => new EpubPreflightCheck(code,

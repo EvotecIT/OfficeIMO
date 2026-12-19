@@ -104,7 +104,7 @@ public class PdfFormStampInputLimitTests {
         using var imageStream = new ChunkedNonSeekableStream(image, maximumChunkSize: 3);
         var options = new PdfImageStampOptions { MaxEncodedImageBytes = 16 };
 
-        Assert.Throws<InvalidDataException>(() => watermark
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => watermark
             ? PdfStamper.WatermarkImage(pdf, imageStream, options)
             : PdfStamper.StampImage(pdf, imageStream, options));
 

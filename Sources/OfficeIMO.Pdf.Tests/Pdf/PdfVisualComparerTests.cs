@@ -216,7 +216,7 @@ public class PdfVisualComparerTests {
         byte[] pdf = BuildPdf("Bounded gallery");
         PdfVisualComparisonReport report = PdfVisualComparer.Compare(pdf, pdf);
 
-        InvalidOperationException output = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException output = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             report.ToHtmlGallery("Bounded gallery", maxOutputBytes: 256L));
         Assert.Contains("being rendered", output.Message, StringComparison.Ordinal);
 

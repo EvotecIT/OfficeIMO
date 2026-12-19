@@ -20,7 +20,7 @@ public partial class Html {
     [Fact]
     public void SelectorRewriteRejectsAggregateHashExpansionBeforeBuildingOutput() {
         string source = string.Concat(Enumerable.Repeat("#old{color:red}", 40));
-        Assert.Throws<NotSupportedException>(() => HtmlCssIdSelectorRewriter.Rewrite(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlCssIdSelectorRewriter.Rewrite(source,
             new Dictionary<string, string> { ["old"] = new string('x', 100) }, CancellationToken.None,
             maximumOutputCharacters: 1_000));
     }
@@ -28,7 +28,7 @@ public partial class Html {
     [Fact]
     public void SelectorRewriteRejectsAggregateAttributeExpansionBeforeBuildingOutput() {
         string source = string.Concat(Enumerable.Repeat("[name=old]{color:red}", 40));
-        Assert.Throws<NotSupportedException>(() => HtmlCssIdSelectorRewriter.Rewrite(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlCssIdSelectorRewriter.Rewrite(source,
             new Dictionary<string, string>(), CancellationToken.None,
             (_, _, _, _) => HtmlCssAttributeSelectorEdit.Exact(new[] { "first", "second", "third" }),
             maximumOutputCharacters: 1_000));

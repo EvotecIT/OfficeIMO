@@ -78,7 +78,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, work)
             .WithRecord(rows.Rows.Add(new string(value, length)));
-        Assert.Equal(code, Assert.Throws<ReportException>(() => expression.Evaluate(scope, default)).Code);
+        Assert.Equal(code, FailureCode(Xunit.Record.Exception(() => expression.Evaluate(scope, default))));
     }
 
     [Theory]
@@ -134,8 +134,11 @@ public sealed partial class CrystalReportProgramTests {
         culture.DateTimeFormat.DayNames = names;
         var scope = ReportScope.Root(new Dictionary<string, DataTable>(), culture, budget);
         var formula = ReadLabelFunction("WeekdayName(DayOfWeek(Date(2026, 1, 4)))");
-        Assert.Equal(code, Assert.Throws<ReportException>(() => formula.Evaluate(scope, default)).Code);
+        Assert.Equal(code, FailureCode(Xunit.Record.Exception(() => formula.Evaluate(scope, default))));
     }
+
+    private static string? FailureCode(Exception? failure) =>
+        failure is OfficeLimitExceededException limit ? limit.Code : Assert.IsType<ReportException>(failure).Code;
 
     private static ReportExpression ReadLabelFunction(string source) {
         var program = ReadTotalSlots(Calculated("Formatted label", source, CrystalSavedFieldType.String,

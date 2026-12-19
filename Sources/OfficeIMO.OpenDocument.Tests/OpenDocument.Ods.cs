@@ -137,7 +137,7 @@ public class OpenDocumentOdsTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.MergeCells(0, 0, 1_000, 1_000));
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.MergeCells(0, 0, 1_000, 1_000));
 
         Assert.Contains("configured limit", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(OdsCellValueKind.Empty, sheet.GetValue(0, 0).Kind);

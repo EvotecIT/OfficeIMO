@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>The part's XML as a save would write it now.</summary>
         /// <exception cref="InvalidOperationException">The part doesn't hold XML.</exception>
-        /// <exception cref="InvalidDataException">The part has more characters than the load settings' <c>MaxCharactersInPart</c>.</exception>
+        /// <exception cref="OfficeIMO.OfficeLimitExceededException">The part has more characters than the load settings' <c>MaxCharactersInPart</c>.</exception>
         public string ReadXml() {
             if (!IsXml) throw new InvalidOperationException("The part '" + Name + "' doesn't hold XML.");
             byte[] bytes = ToBytes();

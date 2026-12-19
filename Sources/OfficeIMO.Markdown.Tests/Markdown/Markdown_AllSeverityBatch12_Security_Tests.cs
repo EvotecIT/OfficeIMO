@@ -99,14 +99,14 @@ public sealed class MarkdownAllSeverityBatch12SecurityTests {
         blockDocument.Add(CreateNestedDetailsBlock(8));
         var options = new MarkdownWordExportOptions { MaxNestingDepth = 4 };
 
-        InvalidDataException blockException = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException blockException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => blockDocument.ToWord(options));
         Assert.Contains("block nesting", blockException.Message,
             StringComparison.Ordinal);
 
         var inlineDocument = MarkdownDocument.Create();
         inlineDocument.Add(new ParagraphBlock(CreateNestedInlineSequence(8)));
-        InvalidDataException inlineException = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException inlineException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => inlineDocument.ToWord(options));
         Assert.Contains("inline nesting", inlineException.Message,
             StringComparison.Ordinal);

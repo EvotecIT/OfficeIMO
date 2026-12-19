@@ -287,7 +287,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 System.Globalization.CultureInfo.InvariantCulture, out repeat) || repeat < 1))
                 throw new InvalidDataException("ODP table column repeat must be a positive integer.");
             if (repeat > maximum - count)
-                throw new InvalidDataException($"ODP table columns ({(decimal)count + repeat}) exceed the configured conversion limit ({maximum}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableColumns", maximum, message: $"ODP table columns ({(decimal)count + repeat}) exceed the configured conversion limit ({maximum}).");
             count += (int)repeat;
         }
         return count;

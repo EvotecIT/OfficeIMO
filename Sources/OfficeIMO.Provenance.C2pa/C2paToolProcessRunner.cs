@@ -133,7 +133,7 @@ internal sealed class C2paToolProcessRunner : IC2paToolProcessRunner {
                 int read = reader.Read(buffer, 0, buffer.Length);
                 if (read <= 0) break;
                 bytes += Encoding.UTF8.GetByteCount(buffer, 0, read);
-                if (bytes > maximumBytes) throw new InvalidDataException($"c2patool {streamName} exceeds the configured limit of {maximumBytes} bytes.");
+                if (bytes > maximumBytes) throw new OfficeLimitExceededException("provenance", "MaxOutputBytes", maximumBytes, message: $"c2patool {streamName} exceeds the configured limit of {maximumBytes} bytes.");
                 builder.Append(buffer, 0, read);
             }
             return builder.ToString();

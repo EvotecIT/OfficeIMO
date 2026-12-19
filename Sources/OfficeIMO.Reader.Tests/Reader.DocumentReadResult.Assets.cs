@@ -387,7 +387,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
             }
             PointSecondExcelPictureAtFirstImageRelationship(path);
 
-            IOException exception = Assert.Throws<IOException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
                 path,
                 new ReaderOptions { MaxOpenXmlImagePlacementsPerRelationship = 1 }));
 

@@ -63,7 +63,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             }
             return new OfficeTextShapingResult(glyphs, adjustments,
                 (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, clusters);
-        } catch (Exception exception) when (exception is InvalidDataException or OverflowException
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or OverflowException
             or ArgumentOutOfRangeException or IndexOutOfRangeException) { return null; }
     }
 }

@@ -42,7 +42,7 @@ public sealed class PdfVisualSelectedComparisonTests {
     [Fact]
     public void ScopeLimitsCancellationAndBoundedGalleryRemainEnforced() {
         byte[] bytes = Pages(4);
-        Assert.Throws<InvalidOperationException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() {
             ExpectedPages = OfficePageSelector.Parse("1,1,1"), ActualPages = OfficePageSelector.Parse("2"), MaxPages = 2
         }));
         Assert.Throws<ArgumentException>(() => PdfVisualComparer.Compare(bytes, bytes, OfficePageSelector.From(1), new() {
@@ -56,7 +56,7 @@ public sealed class PdfVisualSelectedComparisonTests {
             ExpectedPages = OfficePageSelector.Parse("1"), ActualPages = OfficePageSelector.Parse("2")
         }));
         var report = PdfVisualComparer.Compare(bytes, bytes);
-        Assert.Throws<InvalidOperationException>(() => report.ToHtmlGallery(null, 256));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => report.ToHtmlGallery(null, 256));
         Assert.Throws<OperationCanceledException>(() => report.ToHtmlGallery(null, 100_000, cancelled));
         Assert.Throws<OfficeLimitExceededException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() { MaxTotalPixels = 100 }));
     }

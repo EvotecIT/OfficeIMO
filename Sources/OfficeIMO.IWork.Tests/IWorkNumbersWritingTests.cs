@@ -100,7 +100,7 @@ public sealed class IWorkNumbersWritingTests {
         // Only the package size is MaxOutputBytes. The others limit the structure of the document.
         void Refuse(Action save) {
             if (boundary == "package") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
-            else Assert.Throws<InvalidDataException>(save);
+            else Assert.Throws<OfficeIMO.OfficeLimitExceededException>(save);
         }
         Refuse(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
         string directory = TemporaryFolder();
@@ -115,8 +115,8 @@ public sealed class IWorkNumbersWritingTests {
     public void Limits_count_UTF16_names_and_strings_and_all_unset_grid_positions() {
         var document = IWorkNumbersDocument.Create();
         document.AddSheet("S😀").AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "x😀"), "T");
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTextCharacters = 6 }));
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTableCells = 5 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes(new() { MaxTextCharacters = 6 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes(new() { MaxTableCells = 5 }));
         var table = IWorkDocument.Load(document.ToBytes(new() { MaxTextCharacters = 7, MaxTableCells = 6 }))
             .ReadNumbers().Sheets[0].Tables[0];
         Assert.Equal("x😀", Assert.Single(table.Cells).Value);

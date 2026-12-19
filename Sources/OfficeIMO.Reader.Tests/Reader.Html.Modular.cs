@@ -98,7 +98,7 @@ public sealed class ReaderHtmlModularTests {
     public void DocumentReaderHtml_RichProjection_RejectsOversizedInputBeforeLogicalProjection() {
         const string html = "<p>This input exceeds its configured bound.</p>";
 
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlReaderAdapter.ReadContentDocument(
                 html,
                 "bounded-rich.html",
@@ -486,7 +486,7 @@ public sealed class ReaderHtmlModularTests {
     public void DocumentReaderHtml_ReadHtmlString_PreservesConfiguredMaxInputCharacters() {
         var html = "<html><body><p>Too much content for this limit.</p></body></html>";
 
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => HtmlReaderAdapter.ReadContent(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlReaderAdapter.ReadContent(
             html: html,
             sourceName: "limited.html",
             htmlOptions: new ReaderHtmlOptions {
@@ -572,7 +572,7 @@ public sealed class ReaderHtmlModularTests {
     public void DocumentReaderHtml_ReadHtmlString_UntrustedProfileEnforcesMaxInputCharacters() {
         var html = "<html><body><p>Too much content for this profile limit.</p></body></html>";
 
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => HtmlReaderAdapter.ReadContent(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlReaderAdapter.ReadContent(
             html: html,
             sourceName: "profile-limited.html",
             htmlOptions: ReaderHtmlOptions.CreateUntrustedHtmlProfile(12)).ToList());
@@ -663,7 +663,7 @@ public sealed class ReaderHtmlModularTests {
         var html = "<html><body><h2>Registry HTML</h2><p>From stream.</p></body></html>";
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(html));
 
-        var ex = Assert.Throws<IOException>(() => HtmlReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlReaderAdapter.Read(
             stream,
             sourceName: "nonseekable.html",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 }).ToList());
@@ -677,7 +677,7 @@ public sealed class ReaderHtmlModularTests {
         try {
             File.WriteAllText(path, "<html><body><p>" + new string('a', 256) + "</p></body></html>");
 
-            var ex = Assert.Throws<IOException>(() => HtmlReaderAdapter.Read(
+            var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlReaderAdapter.Read(
                 path,
                 readerOptions: new ReaderOptions { MaxInputBytes = 32 }).ToList());
 
@@ -693,7 +693,7 @@ public sealed class ReaderHtmlModularTests {
 
         var html = "<html><body><h2>Registry HTML</h2><p>From stream.</p></body></html>";
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(html));
-        var ex = Assert.Throws<IOException>(() => reader.Enumerate(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(
             stream,
             "registry.html",
             new ReaderOptions { MaxInputBytes = 16 }).ToList());
@@ -713,7 +713,7 @@ public sealed class ReaderHtmlModularTests {
 
         var html = "<html><body><p>Too much content for this limit.</p></body></html>";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(html), writable: false);
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => reader.Enumerate(stream, "configured.html").ToList());
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(stream, "configured.html").ToList());
 
         Assert.Contains("MaxInputCharacters", ex.Message, StringComparison.Ordinal);
     }

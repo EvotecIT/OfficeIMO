@@ -64,12 +64,12 @@ public sealed class CslProcessorContractTests {
     public void ResourceLimitsCancellationAndInvalidReferencesFailBeforeReturningOutput() {
         Assert.Throws<System.Xml.XmlException>(() => CslStyle.Parse("<!DOCTYPE style [<!ENTITY external SYSTEM 'file:///missing'>]>" + Header + "<citation><layout><text value=\"&external;\"/></layout></citation></style>"));
         Assert.Throws<InvalidDataException>(() => CslStyle.Parse(Header + "<macro name=\"cycle\"><text macro=\"cycle\"/></macro><citation><layout><text macro=\"cycle\"/></layout></citation></style>"));
-        Assert.Throws<InvalidDataException>(() => CslStyle.Parse(Header, new CslStyleLoadOptions { MaxCharacters = 10 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => CslStyle.Parse(Header, new CslStyleLoadOptions { MaxCharacters = 10 }));
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Long title\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation></style>");
         var citation = new CslCitation("one"); citation.AddItem(new CslCitationItem("one"));
         var processor = new CslProcessor(document, style, new CslRenderOptions { MaxOutputCharacters = 5 });
-        Assert.Throws<InvalidDataException>(() => processor.Render(new[] { citation }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.Render(new[] { citation }));
         Assert.Throws<OperationCanceledException>(() => processor.Render(new[] { citation }, cancellationToken: new CancellationToken(true)));
         citation.AddItem(new CslCitationItem("missing"));
         Assert.Throws<ArgumentException>(() => processor.Render(new[] { citation }));
@@ -83,7 +83,7 @@ public sealed class CslProcessorContractTests {
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cite = new CslCitation("cluster"); cite.AddItem(new CslCitationItem("one"));
         var processor = new CslProcessor(document, style, new CslRenderOptions { MaxRenderingOperations = 100 });
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => processor.Render(new[] { cite }));
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => processor.Render(new[] { cite }));
         Assert.Contains("MaxRenderingOperations", error.Message);
     }
 }

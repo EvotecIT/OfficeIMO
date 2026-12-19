@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(vbaProject.Length, info.Length);
                     Assert.Equal(64, info.Sha256!.Length);
                     Assert.Equal(new[] { "Module1", "ThisWorkbook" }, info.ModuleNames);
-                    Assert.Throws<InvalidDataException>(() =>
+                    Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                         document.InspectVbaProject(includeSha256: false,
                             maxBytes: info.Length - 1));
                     Assert.Equal(vbaProject, document.GetVbaProjectBytes());
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                     OfficeVbaProjectInfo ownedInfo = document.InspectVbaProject(includeSha256: true)!;
                     Assert.Equal(new[] { "Module1", "ThisWorkbook" }, ownedInfo.ModuleNames);
                     Assert.Equal(vbaProject, document.GetVbaProjectBytes(ownedInfo.Length));
-                    Assert.Throws<InvalidDataException>(() => document.GetVbaProjectBytes(ownedInfo.Length - 1));
+                    Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.GetVbaProjectBytes(ownedInfo.Length - 1));
                     Assert.True(document.IsPackageDeferred);
                     Assert.Empty(document.DeferredPackageOpenings);
                     document.SaveCopy(macroCopyPath);

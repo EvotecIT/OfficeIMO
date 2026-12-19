@@ -201,8 +201,8 @@ public sealed class PdfPrintJobTests {
         if (budget == 1) limits.MaxContentBytes = 64;
         if (budget == 2) limits.MaxPixelsPerImage = 1;
         Action compose = () => PrintJob.Create(document, new PrintLayoutOptions(), limits);
-        if (budget == 1) Assert.Throws<InvalidDataException>(compose);
-        else if (budget == 0) Assert.Throws<InvalidOperationException>(compose);
+        if (budget == 1) Assert.Throws<OfficeIMO.OfficeLimitExceededException>(compose);
+        else if (budget == 0) Assert.Throws<OfficeIMO.OfficeLimitExceededException>(compose);
         else {
             PrintJob job = PrintJob.Create(document, new PrintLayoutOptions(), limits);
             Assert.Throws<OfficeLimitExceededException>(() => job.RenderSheet(1, 72));
@@ -219,7 +219,7 @@ public sealed class PdfPrintJobTests {
         var limits = new PrintJobOptions { MaxContentBytes = rasterBytes - 1 };
         Assert.True(unlimited.ContentLength < limits.MaxContentBytes);
         PrintJob limited = PrintJob.Create(document, request, limits);
-        Assert.Throws<InvalidOperationException>(() => limited.RasterizeToPdf(150, default));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.RasterizeToPdf(150, default));
     }
 
     [Fact]

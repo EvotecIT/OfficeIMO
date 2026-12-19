@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.DefineNamedStyle("Input", 1, 1);
 
-            Assert.Throws<InvalidOperationException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.ApplyNamedStyle("Input", "A1:C3", maxCells: 8));
             Assert.Empty(document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>());
         }

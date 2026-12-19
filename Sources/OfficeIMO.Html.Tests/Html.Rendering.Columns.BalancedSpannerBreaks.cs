@@ -158,7 +158,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlColumns_BalancedSpannerPageForceObservesTheMaximumPageCount() {
-        Assert.Throws<InvalidOperationException>(() => RenderSpannerBreakControls(HtmlRenderIntentProfile.PrintPaged,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => RenderSpannerBreakControls(HtmlRenderIntentProfile.PrintPaged,
             "<p>P1</p><p>P2</p><p style='column-span:all;break-before:page'>SPAN</p><p>T1</p>",
             extraStyle: "column-fill:balance", maxPageCount: 1));
     }

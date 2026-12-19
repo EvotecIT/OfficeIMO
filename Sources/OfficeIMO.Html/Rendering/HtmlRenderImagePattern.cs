@@ -38,7 +38,7 @@ public sealed class HtmlRenderImagePattern : HtmlRenderVisual {
             source,
             layoutY) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumTileCount);
-        if (layout.EstimatedTileCount > maximumTileCount) throw new ArgumentException("Image pattern exceeds the configured tile-count limit.", nameof(layout));
+        if (layout.EstimatedTileCount > maximumTileCount) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maxTileCount", maximumTileCount, message: "Image pattern exceeds the configured tile-count limit.");
         _data = data ?? throw new ArgumentNullException(nameof(data));
         ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
         Pattern = layout;

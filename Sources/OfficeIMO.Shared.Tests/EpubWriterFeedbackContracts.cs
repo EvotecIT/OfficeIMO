@@ -169,7 +169,7 @@ public sealed class EpubWriterFeedbackContracts {
         string large = new string('x', 4096);
         Action edit = operation == "title" ? () => book.Title = large : operation == "metadata" ?
             () => book.AddDublinCoreMetadata("description", large) : () => book.Manifest[0].Properties = large;
-        Assert.Throws<InvalidDataException>(edit);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(edit);
         Assert.True(XNode.DeepEquals(before, book.GetPackageXml()));
     }
 
@@ -181,7 +181,7 @@ public sealed class EpubWriterFeedbackContracts {
         long expanded = archive.Entries.Sum(entry => entry.Length);
         EpubPublication book = EpubPublication.Load(new MemoryStream(bytes), new EpubPublicationLoadOptions { MaxExpandedBytes = expanded + 128 });
         XDocument before = book.GetPackageXml();
-        Assert.Throws<InvalidDataException>(() => book.AddDublinCoreMetadata("description", new string('x', 4096)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddDublinCoreMetadata("description", new string('x', 4096)));
         Assert.True(XNode.DeepEquals(before, book.GetPackageXml()));
     }
 
@@ -190,7 +190,7 @@ public sealed class EpubWriterFeedbackContracts {
         EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Small", Limits = new EpubPublicationLoadOptions { MaxMetadataBytes = 2048 } });
         book.AddChapter("first", "EPUB/first.xhtml", "First", "<p>Original</p>");
         byte[] before = book.Write().Bytes;
-        Assert.Throws<InvalidDataException>(() => book.AddChapter(new string('x', 4096), "EPUB/second.xhtml", "Second", "<p>New</p>"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddChapter(new string('x', 4096), "EPUB/second.xhtml", "Second", "<p>New</p>"));
         Assert.Equal(before, book.Write().Bytes);
         Assert.DoesNotContain("EPUB/second.xhtml", book.EntryPaths);
     }

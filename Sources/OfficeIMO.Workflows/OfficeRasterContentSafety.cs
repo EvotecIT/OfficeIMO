@@ -78,13 +78,14 @@ public static partial class OfficeRasterContentSafety {
         RasterWorkBudget budget,
         long maximumEncodedBytes,
         long additionalRetainedManagedBytes,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        string limitName = nameof(OfficeContentSafetyOptions.MaxInputBytes)) {
         cancellationToken.ThrowIfCancellationRequested();
         if (maximumEncodedBytes <= 0L || maximumEncodedBytes > OfficeRasterContentSafetyOptions.MaximumEncodedRasterBytes) {
             throw new ArgumentOutOfRangeException(nameof(maximumEncodedBytes));
         }
         if (input.LongLength > maximumEncodedBytes) {
-            throw new InvalidDataException("The encoded raster exceeds the permitted byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, limitName, maximumEncodedBytes, input.LongLength, "The encoded raster exceeds the permitted byte limit.");
         }
         if (!execution.Capabilities.SupportsMediaType(NormalizedMediaType)) {
             throw new NotSupportedException("The configured OCR engine does not advertise support for normalized PNG input.");
@@ -199,14 +200,14 @@ public static partial class OfficeRasterContentSafety {
 
         internal void ChargePixels(long count) {
             if (count < 0L || count > _remainingPixels) {
-                throw new InvalidDataException("Raster pixel-analysis work exceeds the configured cumulative limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, nameof(OfficeRasterContentSafetyOptions.MaxPixelAnalysisWork), null, message: "Raster pixel-analysis work exceeds the configured cumulative limit.");
             }
             _remainingPixels -= count;
         }
 
         internal void ChargeComparison(CancellationToken cancellationToken) {
             if (_remainingComparisons <= 0L) {
-                throw new InvalidDataException("Raster OCR geometry comparisons exceed the configured cumulative limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxRegionComparisons", null, message: "Raster OCR geometry comparisons exceed the configured cumulative limit.");
             }
             _remainingComparisons--;
             if ((_comparisonCount++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();

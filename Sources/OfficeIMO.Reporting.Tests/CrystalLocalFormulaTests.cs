@@ -46,7 +46,7 @@ public sealed class CrystalLocalFormulaTests {
         Assert.Null(expression.Evaluate(scope.Child(null, new[] { rows.Rows[2] }), default));
 
         var limited = ReportScope.Root(datasets, CultureInfo.InvariantCulture, 5).Child(null, new[] { rows.Rows[0] });
-        var failure = Assert.Throws<ReportException>(() => expression.Evaluate(limited, default));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => expression.Evaluate(limited, default));
         Assert.Equal("REPORT_WORK_LIMIT", failure.Code);
     }
 }

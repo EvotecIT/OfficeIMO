@@ -22,7 +22,7 @@ namespace OfficeIMO.Core.Internal {
 
         internal static async Task<OfficeStreamFileSnapshot> CaptureAsync(
             Func<CancellationToken, Task<Stream>> openRead, string extension, long maximumBytes,
-            string? expectedFingerprint, CancellationToken token) {
+            string? expectedFingerprint, CancellationToken token, string limitName = OfficeInputLimit.Name) {
             ArgumentNullException.ThrowIfNull(openRead);
             // A zero remaining aggregate budget can still capture an empty member.
             ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
@@ -45,7 +45,7 @@ namespace OfficeIMO.Core.Internal {
                     token.ThrowIfCancellationRequested();
                     if (!source.CanRead) throw new ArgumentException("The provider stream must be readable.");
                     if (source.CanSeek) {
-                        if (source.Length > maximumBytes) throw new InvalidDataException("The input exceeds the configured size limit.");
+                        if (source.Length > maximumBytes) throw OfficeInputLimit.Exceeded(limitName, maximumBytes);
                         source.Position = 0;
                     }
                     byte[] buffer = new byte[81920];
@@ -53,7 +53,7 @@ namespace OfficeIMO.Core.Internal {
                     while ((read = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0) {
                         token.ThrowIfCancellationRequested();
                         total = checked(total + read);
-                        if (total > maximumBytes) throw new InvalidDataException("The input exceeds the configured size limit.");
+                        if (total > maximumBytes) throw OfficeInputLimit.Exceeded(limitName, maximumBytes);
                         hash.TransformBlock(buffer, 0, read, buffer, 0);
                         await output.WriteAsync(buffer, 0, read, token).ConfigureAwait(false);
                     }

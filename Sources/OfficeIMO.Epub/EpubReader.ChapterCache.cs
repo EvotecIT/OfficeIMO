@@ -7,7 +7,7 @@ internal static partial class EpubReader {
         bool canRetainHtml, CancellationToken token) {
         string html;
         try {
-            html = ReadEntryText(candidate.Entry, options.MaxChapterBytes, token);
+            html = ReadEntryText(candidate.Entry, options.MaxChapterBytes, nameof(options.MaxChapterBytes), token);
         } catch (DecoderFallbackException) {
             return new ParsedChapterEntry(ChapterMarkupInfo.Empty, null, "epub.chapter.invalid-encoding",
                 $"Skipped chapter '{candidate.Path}' because its character encoding is invalid.");

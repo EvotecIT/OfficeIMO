@@ -7,7 +7,7 @@ internal static partial class IcsCalendarCodec {
         List<IcsProperty> properties;
         try {
             properties = ParseProperties(text.TrimStart('\uFEFF'));
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_PARSE_INVALID", exception.Message,
                 OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;

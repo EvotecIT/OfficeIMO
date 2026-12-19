@@ -64,6 +64,15 @@ internal static class OfficeBoundedStreamReader {
         return true;
     }
 
+    /// <summary>Reports an input that failed to read because it is larger than <c>MaxEncodedBytes</c>; other causes stay with the caller.</summary>
+    internal static void ThrowIfOverLimit(Stream stream, int maximumBytes) {
+        // A stream that cannot seek fails only when it is empty or too long, and only a longer one has been read from.
+        bool exceeded = stream.CanSeek && stream.Length - stream.Position > maximumBytes;
+        if (exceeded)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficeRasterDecodeOptions.MaxEncodedBytes), maximumBytes,
+                message: "The image stream is larger than MaxEncodedBytes.");
+    }
+
     internal static bool TryAppend(MemoryStream buffer, byte[] chunk, int read, int maximumBytes) {
         if (read > maximumBytes - buffer.Length) return false;
         int requiredCapacity = checked((int)buffer.Length + read);

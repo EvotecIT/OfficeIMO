@@ -9,7 +9,7 @@ public sealed partial class HtmlSiteBundle {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeArchiveSafety.ZipCentralDirectoryScanResult scan = OfficeArchiveSafety.ScanZipCentralDirectory(bytes, options.MaxEntryCount);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP site bundle is malformed.");
-        if (scan.LimitExceeded) throw new InvalidDataException("The ZIP site bundle exceeds its entry-count limit.");
+        if (scan.LimitExceeded) throw new OfficeLimitExceededException(OfficeLimitOwners.Html, nameof(options.MaxEntryCount), options.MaxEntryCount, message: "The ZIP site bundle exceeds its entry-count limit.");
 
         using var source = new MemoryStream(bytes, writable: false);
         using var archive = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
@@ -29,13 +29,16 @@ public sealed partial class HtmlSiteBundle {
                 throw new InvalidDataException("The ZIP site bundle contains a non-regular entry.");
             }
             long length = entry.Length;
-            if (length < 0 || length > options.MaxEntryBytes
-                || length > options.MaxTotalDecodedBytes - decodedBytes) {
-                throw new InvalidDataException("The ZIP site bundle exceeds its decoded entry or total byte limit.");
+            if (length < 0) throw new InvalidDataException("The ZIP site bundle declares a negative entry length.");
+            if (length > options.MaxEntryBytes || length > options.MaxTotalDecodedBytes - decodedBytes) {
+                bool entryLimit = length > options.MaxEntryBytes;
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Html,
+                    entryLimit ? nameof(options.MaxEntryBytes) : nameof(options.MaxTotalDecodedBytes),
+                    entryLimit ? options.MaxEntryBytes : options.MaxTotalDecodedBytes, message: "The ZIP site bundle exceeds its decoded entry or total byte limit.");
             }
             if (length > 0 && (entry.CompressedLength <= 0
                 || OfficeArchiveSafety.IsCompressionRatioExceeded(entry, length, options.MaxCompressionRatio))) {
-                throw new InvalidDataException("The ZIP site bundle exceeds its compression-ratio limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxCompressionRatio", null, message: "The ZIP site bundle exceeds its compression-ratio limit.");
             }
             if (directory) {
                 if (length != 0 || checksum != 0) throw new InvalidDataException("ZIP directory entries cannot contain payload bytes.");

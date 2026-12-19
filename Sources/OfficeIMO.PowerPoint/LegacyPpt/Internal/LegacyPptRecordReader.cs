@@ -27,8 +27,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             _recordsTraversed += recordCount;
         }
 
-        private InvalidDataException CreateLimitException() =>
-            new InvalidDataException(
+        private OfficeLimitExceededException CreateLimitException() =>
+            new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxRecordCount", _maximumRecordCount, message:
                 $"The PowerPoint record count exceeds {_maximumRecordCount}.");
     }
 

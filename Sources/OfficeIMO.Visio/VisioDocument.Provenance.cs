@@ -175,7 +175,7 @@ public partial class VisioDocument {
     private static byte[] ReadBoundedXml(Stream input, OfficeProvenanceOptions limits) {
         long maximumBytes = Math.Min(limits.MaxAssetBytes, MaximumProvenanceXmlBytes);
         if (input.CanSeek && input.Length > maximumBytes) {
-            throw new InvalidDataException("Visio app metadata exceeds the configured asset limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: "Visio app metadata exceeds the configured asset limit.");
         }
         using var output = new MemoryStream();
         byte[] buffer = new byte[81920];
@@ -183,7 +183,7 @@ public partial class VisioDocument {
         int read;
         while ((read = input.Read(buffer, 0, buffer.Length)) > 0) {
             total += read;
-            if (total > maximumBytes) throw new InvalidDataException("Visio app metadata exceeds the configured asset limit.");
+            if (total > maximumBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: "Visio app metadata exceeds the configured asset limit.");
             output.Write(buffer, 0, read);
         }
         return output.ToArray();

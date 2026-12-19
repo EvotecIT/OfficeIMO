@@ -23,7 +23,7 @@ public sealed class PdfImageReferenceBudgetTests {
             [3] = new(3, 0, key == "Filter" ? new PdfName("FlateDecode") : new PdfDictionary())
         };
 
-        Assert.Throws<InvalidDataException>(() => ResourceResolver.BuildExtractedImage(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ResourceResolver.BuildExtractedImage(
             1, "Im1", 4, 0, new PdfStream(dictionary, [0]), objects, maxImageReferenceSteps: 2));
     }
 }

@@ -323,7 +323,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private static string? ReadNullable(XlsbBinaryCursor cursor, XlsbImportOptions options) {
             uint count = cursor.ReadUInt32();
             if (count == 0xFFFFFFFFU) return null;
-            if (count > (uint)Math.Min(options.MaxStringCharacters, 32_767)) throw new InvalidDataException("A table string is too long.");
+            if (count <= 32_767 && count > (uint)options.MaxStringCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxStringCharacters), options.MaxStringCharacters, message: "A table string is too long.");
+            if (count > 32_767) throw new InvalidDataException("A table string is too long.");
             return Encoding.Unicode.GetString(cursor.ReadBytes(checked((int)count * 2)));
         }
     }

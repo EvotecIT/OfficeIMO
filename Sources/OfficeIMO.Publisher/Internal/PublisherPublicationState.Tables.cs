@@ -38,7 +38,7 @@ internal sealed partial class PublisherPublicationState {
         PublisherTableStory partition = Text.TableStories[storyId].Replace(index, paragraphs, options, token);
         PublisherTextStory story = partition.Complete(Text.Stories[storyId], options, token);
         if (Text.Stories.Values.Sum(item => PublisherStoryEditor.CharacterCount(item.Id == storyId ? story : item)) > options.Limits.MaxTextCharacters)
-            throw new ArgumentException("Publication story text exceeds the configured character limit.", nameof(paragraphs));
+            throw PublisherStoryEditor.TextLimit(options, "Publication story text exceeds the configured character limit.");
         return WithText(Text.WithTableStory(story, partition));
     }
 
@@ -61,10 +61,10 @@ internal sealed partial class PublisherPublicationState {
         ValidateTableBounds(x, y, width, height); page.FrameEditRange.Validate(x, y, width, height);
         long cellCount = (long)columns.Length * rows.Length;
         if (cellCount > options.Limits.MaxItems || 1L + columns.Length + rows.Length + cellCount > options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher table grid exceeds the configured item limit.");
-        if (cellCount > 4096 || cellCount > options.Limits.MaxTextCharacters)
-            throw new ArgumentException("The empty table story exceeds the paragraph or character limit.", nameof(rows));
-        if (Text.Stories.Count >= options.Limits.MaxItems) throw new InvalidDataException("Publisher story limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", options.Limits.MaxItems, message: "Publisher table grid exceeds the configured item limit.");
+        if (cellCount > options.Limits.MaxTextCharacters) throw PublisherStoryEditor.TextLimit(options, "The empty table story exceeds the configured character limit.");
+        if (cellCount > 4096) throw new ArgumentException("The empty table story exceeds the paragraph limit.", nameof(rows));
+        if (Text.Stories.Count >= options.Limits.MaxItems) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", options.Limits.MaxItems, message: "Publisher story limit exceeded.");
         // A table and its complete story consume two identities from the same
         // allocator. Nothing is published until both reservations and projection succeed.
         if (NextObjectId == 0 || NextObjectId == uint.MaxValue)
@@ -83,7 +83,7 @@ internal sealed partial class PublisherPublicationState {
         var original = new PublisherTextStory(storyId, string.Empty, Array.Empty<OfficeRichTextParagraph>(), true);
         PublisherTextStory story = partition.Complete(original, options, token);
         if (Text.Stories.Values.Sum(PublisherStoryEditor.CharacterCount) + PublisherStoryEditor.CharacterCount(story) > options.Limits.MaxTextCharacters)
-            throw new ArgumentException("The table story exceeds the publication character limit.", nameof(rows));
+            throw PublisherStoryEditor.TextLimit(options, "The table story exceeds the configured character limit.");
         var tables = Tables.ToDictionary(item => item.Key, item => item.Value);
         tables.Add(tableId, new PublisherTableState(tableId, storyId, pageId, x, y, width, height,
             OfficeTransform.Translate(x, y), true, false, columns, rows, cells, OfficeTextPadding.Empty,

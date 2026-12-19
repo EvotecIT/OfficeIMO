@@ -134,7 +134,7 @@ internal sealed class RowWriter {
     private void EndRow() {
         if (_rows == 0) _buffered = Buffered();
         _rows++;
-        if (_buffered > _file.Options.MaxBufferedBytes) throw new InvalidOperationException("A Parquet row exceeds the configured buffer limit.");
+        if (_buffered > _file.Options.MaxBufferedBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Parquet, "MaxBufferedBytes", _file.Options.MaxBufferedBytes, message: "A Parquet row exceeds the configured buffer limit.");
         if (_rows == _file.Options.RowsPerGroup || _buffered >= _groupBytes) Flush();
     }
 

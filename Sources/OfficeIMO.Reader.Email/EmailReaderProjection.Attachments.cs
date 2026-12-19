@@ -122,7 +122,7 @@ internal static partial class EmailReaderProjection {
             }
         } catch (OperationCanceledException) {
             throw;
-        } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
+        } catch (Exception exception) when (!ReaderLimit.IsTerminal(exception, includeAdmission: false)) {
             projection.AttachmentFailed++;
             AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
                 exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);

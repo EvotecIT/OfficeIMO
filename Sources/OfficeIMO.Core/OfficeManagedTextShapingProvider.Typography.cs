@@ -93,7 +93,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, indic || mainlandSyllables);
             if (cacheProfile && result.Glyphs.Count <= 256) cached.RememberProfileRun(profileKey, result);
             return result;
-        } catch (Exception exception) when (exception is InvalidDataException or OverflowException or
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or OverflowException or
             ArgumentOutOfRangeException or IndexOutOfRangeException) { return null; }
     }
 

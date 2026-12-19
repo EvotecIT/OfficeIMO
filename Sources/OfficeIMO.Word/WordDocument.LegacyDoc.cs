@@ -66,7 +66,7 @@ namespace OfficeIMO.Word {
         private static LegacyDocLoadResult CreateLegacyDocLoadResult(LegacyDocDocument legacyDocument, string? sourcePath) {
             try {
                 return new LegacyDocLoadResult(ProjectLoadedLegacyDocDocument(legacyDocument, sourcePath, attachSourcePathForSave: false), legacyDocument);
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 return new LegacyDocLoadResult(document: null, legacyDocument, exception);
             }
         }

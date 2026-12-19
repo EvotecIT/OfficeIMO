@@ -75,7 +75,7 @@ public sealed class WorkflowCoreBinaryContractTests {
             }
             Assert.False(File.Exists(snapshotPath));
             Assert.Equal(payload, File.ReadAllBytes(path));
-            Assert.Throws<InvalidDataException>(() => capture(path, payload.Length - 1, CancellationToken.None));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => capture(path, payload.Length - 1, CancellationToken.None));
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
             Assert.Throws<OperationCanceledException>(() => capture(path, payload.Length, cancellation.Token));

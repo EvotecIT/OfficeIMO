@@ -3,6 +3,11 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
+    /// <summary>A limit on one page's resources, which leaves the rest of the document readable. Shared work and byte budgets end the read.</summary>
+    private static bool IsResourceLimit(Exception exception) => exception is OfficeLimitExceededException {
+        LimitName: nameof(PdfReadLimits.MaxColorSpaceResourcesPerPage) or nameof(PdfReadLimits.MaxImageReferenceSteps)
+    };
+
     internal WidgetAppearanceScanBudget CreateWidgetAppearanceScanBudget() => new WidgetAppearanceScanBudget(this);
 
     /// <summary>Visits existing viewable normal appearances without requiring content-copy authorization.</summary>
@@ -85,7 +90,7 @@ public sealed partial class PdfReadPage {
                 }
             }
             return true;
-        } catch (System.IO.InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException || IsResourceLimit(exception)) {
             return false;
         }
     }

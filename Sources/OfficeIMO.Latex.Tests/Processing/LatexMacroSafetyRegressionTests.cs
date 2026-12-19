@@ -110,7 +110,7 @@ public sealed class LatexMacroSafetyRegressionTests {
 
         Assert.Equal("x", result.Value);
         Assert.Empty(result.Diagnostics);
-        Assert.Throws<ArgumentException>(() => LatexSimpleMacroExpander.Expand(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => LatexSimpleMacroExpander.Expand(
             invocation,
             document.MacroDefinitions,
             maxDepth: 16,

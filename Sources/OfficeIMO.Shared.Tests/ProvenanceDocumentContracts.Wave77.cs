@@ -68,7 +68,7 @@ public sealed partial class ProvenanceDocumentContracts {
         options.Limits.MaxAssetBytes = package.LongLength - 1;
         options.Limits.MaxManifestBytes = options.Limits.MaxAssetBytes;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OdfDocument.RemoveProvenance(package, "document.odt", options));
 
         Assert.Contains("package exceeds", exception.Message, StringComparison.OrdinalIgnoreCase);

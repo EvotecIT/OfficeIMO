@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ToBoundedOffset(offset, documentStream.Length,
                         $"{GetSpecialMasterName(kind)} master persist object"),
                     options, _recordBudget);
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 AddDiagnostic("ppt-special-master-read", OfficeDiagnosticSeverity.Warning,
                     $"The {GetSpecialMasterName(kind)} master could not be decoded: {exception.Message}",
                     offset);

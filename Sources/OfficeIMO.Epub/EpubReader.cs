@@ -315,7 +315,7 @@ internal static partial class EpubReader {
                         $"Skipped payload for EPUB resource '{item.FullPath}' because MaxTotalResourceBytes ({options.MaxTotalResourceBytes}) was reached.",
                         item.FullPath);
                 } else {
-                    data = ReadEntryBytes(entry, options.MaxResourceBytes, cancellationToken);
+                    data = ReadEntryBytes(entry, options.MaxResourceBytes, nameof(options.MaxResourceBytes), cancellationToken);
                     totalPayloadBytes = checked(totalPayloadBytes + data.LongLength);
                     if (resourceEncryption?.IsFontObfuscation == true) {
                         if (EpubFontObfuscation.TryTransform(data, resourceEncryption.Kind, package.ObfuscationIdentifier,

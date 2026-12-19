@@ -28,7 +28,7 @@ internal sealed partial class OlmStoreReader {
                     throw new InvalidDataException(error);
                 appointment.StartTimeZone = zone;
                 appointment.RecurrenceTimeZone = zone;
-            } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException || exception is FormatException ||
                 exception is ArgumentException || exception is OverflowException) {
                 RecordProjectionIssue(document, "EMAIL_STORE_OLM_TIMEZONE_UNSUPPORTED", exception.Message, location);
             }

@@ -240,7 +240,7 @@ internal static partial class EmailReaderProjection {
             return nested.Count > 0;
         } catch (OperationCanceledException) {
             throw;
-        } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
+        } catch (Exception exception) when (!ReaderLimit.IsTerminal(exception, includeAdmission: false)) {
             projection.Diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_READER_FAILED",
                 exception.GetType().Name + " while projecting the selected email body; the safe HTML source was retained.",
                 OfficeDiagnosticSeverity.Warning, logicalPath));

@@ -174,7 +174,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddParagraph("Pending VBA document edit");
         Assert.Throws<InvalidOperationException>(() => document.VbaProject(edited));
         Assert.Equal(original, document.GetVbaProjectBytes()!);
-        Assert.Throws<InvalidDataException>(() => document.VbaProject(edited,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.VbaProject(edited,
             new OfficeVbaEditOptions { RemoveSignatures = true, MaxRecoveryBytes = 1 }));
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);
         document.VbaProject(edited, new OfficeVbaEditOptions { RemoveSignatures = true });

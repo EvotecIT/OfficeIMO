@@ -126,7 +126,7 @@ public sealed class OfficeDrawingTilingPattern : OfficeDrawingElement {
         long columns = Math.Max(0L, lastColumn - firstColumn + 1L);
         long rows = Math.Max(0L, lastRow - firstRow + 1L);
         long count = columns == 0L || rows == 0L || columns > long.MaxValue / rows ? (columns == 0L || rows == 0L ? 0L : long.MaxValue) : columns * rows;
-        if (count > maximumTileCount) throw new InvalidOperationException("Vector pattern exceeds the configured tile-count limit.");
+        if (count > maximumTileCount) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maxTileCount", maximumTileCount, message: "Vector pattern exceeds the configured tile-count limit.");
 
         var result = new List<OfficeTransform>((int)count);
         for (long row = firstRow; row <= lastRow; row++) {

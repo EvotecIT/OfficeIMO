@@ -24,14 +24,30 @@ internal static partial class OpenXmlReaderAdmission {
 
     internal static T Load<T>(ReaderOptions options, Func<T> load) {
         try { return load(); }
-        catch (OfficeLimitExceededException exception) when (!ReaderLimit.IsTerminal(exception)) {
+        catch (OfficeLimitExceededException exception) when (IsPackageLimit(exception)) {
+            throw PackageLimit(options, exception);
+        } catch (OfficeLimitExceededException exception) when (!ReaderLimit.IsReported(exception)) {
             throw NativeReaderAdmission.TranslateLimit(exception);
-        } catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.PartSize && options.OpenXmlMaxPartUncompressedBytes.HasValue) {
-            throw ReaderLimit.Exceeded(nameof(options.OpenXmlMaxPartUncompressedBytes),
-                Math.Min(new OfficePackageSecurityOptions().MaxPartUncompressedBytes, options.OpenXmlMaxPartUncompressedBytes!.Value), exception);
-        } catch (OfficePackageSecurityException exception) when (exception.Rule == OfficePackageSecurityRule.TotalUncompressedSize && options.OpenXmlMaxTotalUncompressedBytes.HasValue) {
-            throw ReaderLimit.Exceeded(nameof(options.OpenXmlMaxTotalUncompressedBytes),
-                Math.Min(new OfficePackageSecurityOptions().MaxTotalUncompressedBytes, options.OpenXmlMaxTotalUncompressedBytes!.Value), exception);
         }
+    }
+
+    // Package security limits carry the code "Security." and the rule, whichever engine applied them.
+    private const string PackageLimitCodePrefix = "Security.";
+
+    /// <summary>A package over a resource limit, as thrown by the engine or as reported by <see cref="Load{T}"/>.</summary>
+    internal static bool IsPackageLimit(OfficeLimitExceededException exception) =>
+        exception.Code?.StartsWith(PackageLimitCodePrefix, StringComparison.Ordinal) == true
+        || ReaderLimit.IsReported(exception) && exception.InnerException is OfficeLimitExceededException inner && IsPackageLimit(inner);
+
+    // The two package limits with a reader option stop the read. The others concern one document, so a batch continues.
+    private static OfficeLimitExceededException PackageLimit(ReaderOptions options, OfficeLimitExceededException exception) {
+        if (ReaderLimit.IsReported(exception)) return exception;
+        if (exception.LimitName == nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes) && options.OpenXmlMaxPartUncompressedBytes.HasValue)
+            return ReaderLimit.Exceeded(nameof(options.OpenXmlMaxPartUncompressedBytes), exception.Limit, exception);
+        if (exception.LimitName == nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes) && options.OpenXmlMaxTotalUncompressedBytes.HasValue)
+            return ReaderLimit.Exceeded(nameof(options.OpenXmlMaxTotalUncompressedBytes), exception.Limit, exception);
+        string name = exception.LimitName == nameof(OfficePackageSecurityOptions.MaxPackageBytes) && exception.Limit == options.MaxInputBytes
+            ? nameof(options.MaxInputBytes) : exception.Owner + "." + exception.LimitName;
+        return ReaderLimit.Document(name, exception.Limit, exception.Message, exception.Actual, exception);
     }
 }

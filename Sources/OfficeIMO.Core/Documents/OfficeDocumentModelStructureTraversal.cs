@@ -26,10 +26,10 @@ internal static class OfficeDocumentModelStructureTraversal {
                 continue;
             }
             if (frame.Depth > maxDepth) {
-                throw new InvalidDataException($"The shared document structure exceeds MaxStructureDepth ({maxDepth}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxStructureDepth", maxDepth, message: $"The shared document structure exceeds MaxStructureDepth ({maxDepth}).");
             }
             if (flattened.Count >= maxNodes) {
-                throw new InvalidDataException($"The shared document structure exceeds MaxStructureNodes ({maxNodes}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxStructureNodes", maxNodes, message: $"The shared document structure exceeds MaxStructureNodes ({maxNodes}).");
             }
             OfficeDocumentModelNode? node = frame.Nodes[frame.Index];
             stack.Push(new TraversalFrame(frame.Nodes, frame.Index + 1, frame.Depth, frame.Owner));

@@ -69,9 +69,9 @@ public sealed class VisioBackgroundCompositionTests {
     [Fact]
     public void RepeatedBackgroundInstancesConsumeOperationBudgetsAndSinglePageChainLimit() {
         VisioDocument document = CreateChain();
-        Assert.Throws<InvalidDataException>(() => document.Pages[2].ToDrawing(new VisioDrawingOptions { MaxPages = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Pages[2].ToDrawing(new VisioDrawingOptions { MaxPages = 2 }));
         // Base: 3 shapes; Overlay: Base + 2; Foreground: Base + Overlay + 1 = 14 instances.
-        Assert.Throws<InvalidDataException>(() => document.ToDrawingsResult(new VisioDrawingOptions { MaxShapes = 13 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToDrawingsResult(new VisioDrawingOptions { MaxShapes = 13 }));
         Assert.Equal(3, document.ToDrawingsResult(new VisioDrawingOptions { MaxShapes = 14 }).Value.Count);
         Assert.Throws<OperationCanceledException>(() => document.Pages[2].ToDrawing(cancellationToken: new CancellationToken(true)));
     }

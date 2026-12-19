@@ -57,7 +57,7 @@ public sealed partial class ProvenanceCoreContracts {
         options.Limits.MaxManifestBytes = 1024;
         options.Limits.MaxExpandedContainerBytes = 512;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(package, "fixture.zip", options));
 
         Assert.Contains("expanded", exception.Message, StringComparison.OrdinalIgnoreCase);

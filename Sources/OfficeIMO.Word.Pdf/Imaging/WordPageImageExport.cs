@@ -81,10 +81,10 @@ internal static class WordPageImageExport {
         try {
             var pages = OpenPages(document, options, execution.Token);
             int pageCount = pages.Document.Pages.Count;
-            IReadOnlyList<int> selection = ResolveSelector(options, pageCount, singlePage)?.Resolve(pageCount, options.MaxOutputs)
+            IReadOnlyList<int> selection = ResolveSelector(options, pageCount, singlePage)?.ResolveOutputs(pageCount, options.MaxOutputs)
                 ?? Enumerable.Range(1, pageCount).ToArray();
             if (selection.Count > options.MaxOutputs)
-                throw new InvalidOperationException("Word page snapshot count exceeds " + nameof(options.MaxOutputs) + ".");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ImageExportBatch, "MaxOutputs", options.MaxOutputs, message: "Word page snapshot count exceeds " + nameof(options.MaxOutputs) + ".");
             var snapshots = new List<WordDocumentVisualInfo>(selection.Count);
             foreach (int pageNumber in selection) {
                 execution.ThrowIfCancellationRequested();

@@ -437,7 +437,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxTextStyleInheritanceDepth = 2 });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ReadPages());
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ReadPages());
 
         Assert.Contains("style inheritance", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

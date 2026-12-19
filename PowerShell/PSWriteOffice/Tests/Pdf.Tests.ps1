@@ -34,6 +34,7 @@ Describe 'PDF cmdlets' {
 
         $live = Open-OfficePdf -LiteralPath $path
         try {
+            (New-OfficePdfLoadOptions -Page 1, 1).PageSelector.ToString() | Should -Be "1,1"
             $fromLive = $live.Read((New-OfficePdfLoadOptions -Page 1))
             $fromLive.GetType().FullName | Should -Be 'OfficeIMO.Pdf.PdfDocumentReadResult'
             @($fromLive.Pages).Count | Should -Be 1

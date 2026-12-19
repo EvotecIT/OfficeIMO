@@ -218,10 +218,10 @@ public sealed partial class DocBookDocument {
 
         void EnsureStructureBudget(int level) {
             if (level > options.MaxStructureDepth) {
-                throw new InvalidDataException($"The DocBook shared-model projection exceeds MaxStructureDepth ({options.MaxStructureDepth}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.DocBook, "MaxStructureDepth", options.MaxStructureDepth, message: $"The DocBook shared-model projection exceeds MaxStructureDepth ({options.MaxStructureDepth}).");
             }
             if (index >= options.MaxStructureNodes) {
-                throw new InvalidDataException($"The DocBook shared-model projection exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.DocBook, "MaxStructureNodes", options.MaxStructureNodes, message: $"The DocBook shared-model projection exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
             }
         }
 

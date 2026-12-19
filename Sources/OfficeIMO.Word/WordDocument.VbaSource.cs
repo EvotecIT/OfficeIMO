@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
@@ -8,7 +9,8 @@ public partial class WordDocument {
         options ??= new OfficeVbaReadOptions();
         OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
         WordPartView? part = GetVbaPart(out _);
-        return part == null ? null : OfficeVbaProject.Load(ReadVbaPart(part, options.MaxProjectBytes), options);
+        return part == null ? null : OfficeVbaProject.Load(OfficeInvalidFile.ReadLimited("vba",
+            () => ReadVbaPart(part, options.MaxProjectBytes), nameof(options.MaxProjectBytes)), options);
     }
 
     /// <summary>Adds or replaces the VBA project with an edited <see cref="OfficeVbaProject"/>, preserving Word's VBA data.

@@ -22,7 +22,7 @@ public static partial class OfficeDocument {
         readOptions.DetectionMaxProbeBytes = detectionOptions.MaxProbeBytes;
         readOptions.DetectionMaxContainerEntries = detectionOptions.MaxContainerEntries;
         readOptions.DetectionInspectContainers = detectionOptions.InspectContainers;
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximum);
+        byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office, () => OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximum));
         using var input = new MemoryStream(bytes, writable: false);
         OfficeDocumentReader reader = settings.DocumentReader ?? new OfficeDocumentReaderBuilder()
             .AddAllOfficeIMOHandlers(settings.Formats).Build();

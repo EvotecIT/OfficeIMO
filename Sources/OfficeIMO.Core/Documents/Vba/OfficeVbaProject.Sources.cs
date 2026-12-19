@@ -38,6 +38,8 @@ public sealed partial class OfficeVbaProject {
     /// <summary>Imports the source files named in an exported manifest, with validation before any project mutation.</summary>
     /// <remarks>Missing modules may be added only for standard/class kinds. Omitted modules are retained; deletions are explicit.</remarks>
     public void ImportSources(string directory, int maxSourceBytes = 64 * 1024 * 1024) {
+        OfficeLimitExceededException SourceLimitExceeded(Exception? innerException = null) =>
+            new("vba", nameof(maxSourceBytes), maxSourceBytes, message: "VBA source import exceeds the configured aggregate byte limit.", innerException: innerException);
         EnsureEditable();
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxSourceBytes);
@@ -65,9 +67,12 @@ public sealed partial class OfficeVbaProject {
             RejectLinkedSource(Path.Combine(root, file));
             using (var input = File.OpenRead(Path.Combine(root, file))) {
                 if (remaining == 0) {
-                    if (input.ReadByte() >= 0) throw new InvalidDataException("VBA source import exceeds the configured aggregate byte limit.");
+                    if (input.ReadByte() >= 0) throw SourceLimitExceeded();
                     bytes = Array.Empty<byte>();
-                } else bytes = OfficeStreamReader.ReadAllBytes(input, remaining);
+                } else {
+                    try { bytes = OfficeStreamReader.ReadAllBytes(input, remaining); }
+                    catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) { throw SourceLimitExceeded(exception); }
+                }
             }
             remaining -= bytes.Length;
             int offset = bytes.Length >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf ? 3 : 0;

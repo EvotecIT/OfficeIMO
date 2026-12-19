@@ -42,7 +42,7 @@ public sealed partial class ProvenanceCoreContracts {
         var options = new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false };
         options.Limits.MaxManifestBytes = 8;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(input, "fixture.txt", options));
     }
 }

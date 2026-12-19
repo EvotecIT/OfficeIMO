@@ -201,23 +201,21 @@ namespace OfficeIMO {
         }
     }
 
-    /// <summary>Signals a package resource-limit or content-policy violation.</summary>
+    /// <summary>
+    /// Signals a package that the selected content policy rejects, or one with an unsafe part name. A package over one of the
+    /// limits of <see cref="OfficePackageSecurityOptions"/> throws <see cref="OfficeLimitExceededException"/>.
+    /// </summary>
     public sealed class OfficePackageSecurityException : IOException {
         internal OfficePackageSecurityException(OfficePackageSecurityFinding finding)
             : base(finding == null ? "Package security validation failed." : finding.Message) {
             ArgumentNullException.ThrowIfNull(finding);
             Rule = finding.Rule;
             PartName = finding.PartName;
-            ObservedValue = finding.ObservedValue;
-            Limit = finding.Limit;
         }
 
-        internal OfficePackageSecurityException(OfficePackageSecurityRule rule, string message,
-            double? observedValue = null, double? limit = null)
+        internal OfficePackageSecurityException(OfficePackageSecurityRule rule, string message)
             : base(message) {
             Rule = rule;
-            ObservedValue = observedValue;
-            Limit = limit;
         }
 
         /// <summary>Rule that rejected the package.</summary>
@@ -225,11 +223,5 @@ namespace OfficeIMO {
 
         /// <summary>Package-local part name, when the rejection is part-specific.</summary>
         public string? PartName { get; }
-
-        /// <summary>Observed numeric value, when relevant.</summary>
-        public double? ObservedValue { get; }
-
-        /// <summary>Configured limit, when relevant.</summary>
-        public double? Limit { get; }
     }
 }

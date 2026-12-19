@@ -449,7 +449,7 @@ namespace OfficeIMO.GoogleWorkspace {
             long? limit = maxResponseBytes;
             if (limit.HasValue && content.Headers.ContentLength is long declaredLength
                 && declaredLength > limit.Value && !truncateAtLimit) {
-                throw new InvalidDataException(
+                throw new OfficeLimitExceededException("google-workspace", "maxResponseBytes", limit.Value, message:
                     $"The response declared {declaredLength} bytes, exceeding the configured limit of {limit.Value} bytes.");
             }
 
@@ -503,7 +503,7 @@ namespace OfficeIMO.GoogleWorkspace {
 
                         if (limit.HasValue && read > limit.Value - total) {
                             if (!truncateAtLimit) {
-                                throw new InvalidDataException(
+                                throw new OfficeLimitExceededException("google-workspace", "maxResponseBytes", limit.Value, message:
                                     $"The response exceeded the configured limit of {limit.Value} bytes.");
                             }
 
@@ -585,7 +585,7 @@ namespace OfficeIMO.GoogleWorkspace {
                 }
                 if (limit.HasValue && total >= limit.Value) {
                     if (truncateAtLimit) return result;
-                    throw new InvalidDataException(
+                    throw new OfficeLimitExceededException("google-workspace", "maxResponseBytes", limit.Value, message:
                         $"The response exceeded the configured limit of {limit.Value} bytes.");
                 }
 
@@ -608,7 +608,7 @@ namespace OfficeIMO.GoogleWorkspace {
                                 output.Write(buffer, 0, allowed);
                                 break;
                             }
-                            throw new InvalidDataException(
+                            throw new OfficeLimitExceededException("google-workspace", "maxResponseBytes", limit.Value, message:
                                 $"The response exceeded the configured limit of {limit.Value} bytes.");
                         }
                         output.Write(buffer, 0, read);

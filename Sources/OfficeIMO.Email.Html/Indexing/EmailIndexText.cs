@@ -54,7 +54,7 @@ public static class EmailIndexText {
         return result;
 
         void CheckSource(string value) {
-            if (value.Length > effective.MaxSourceChars) throw new ArgumentException("The selected email body exceeds MaxSourceChars.", nameof(source));
+            if (value.Length > effective.MaxSourceChars) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, nameof(EmailIndexTextOptions.MaxSourceChars), effective.MaxSourceChars, value.Length, "The selected email body exceeds MaxSourceChars.");
         }
     }
 

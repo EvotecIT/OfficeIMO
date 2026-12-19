@@ -44,7 +44,7 @@ internal abstract class LegacySpreadsheetAdapterBase : ILegacySpreadsheetAdapter
         string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         for (int lineStart = 0; lineStart <= normalized.Length;) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (++inspectedRecords > limits.MaxRecords) throw new InvalidDataException("Legacy spreadsheet exceeds the configured record limit.");
+            if (++inspectedRecords > limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", limits.MaxRecords, message: "Legacy spreadsheet exceeds the configured record limit.");
             int lineEnd = normalized.IndexOf('\n', lineStart);
             if (lineEnd < 0) lineEnd = normalized.Length;
             int lineLength = lineEnd - lineStart;
@@ -80,7 +80,7 @@ internal abstract class LegacySpreadsheetAdapterBase : ILegacySpreadsheetAdapter
         int fieldStart = lineStart;
         for (int column = 1; ; column++) {
             if (column > 16384) throw new InvalidDataException("Legacy spreadsheet column is outside the supported workbook model.");
-            if (model.RecoveredCellCount >= limits.MaxItems) throw new InvalidDataException("Legacy spreadsheet exceeds the configured cell limit.");
+            if (model.RecoveredCellCount >= limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Legacy spreadsheet exceeds the configured cell limit.");
 
             int separatorIndex = separator == '\0' ? -1 : text.IndexOf(separator, fieldStart, lineEnd - fieldStart);
             int fieldEnd = separatorIndex < 0 ? lineEnd : separatorIndex;

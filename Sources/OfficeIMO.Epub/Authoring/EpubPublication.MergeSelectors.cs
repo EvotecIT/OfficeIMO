@@ -44,15 +44,15 @@ public sealed partial class EpubPublication {
         var relationshipSelectors = new MergeRelationshipSelectors(relationships, token);
         foreach (XElement style in inlineStyles) {
             token.ThrowIfCancellationRequested();
-            style.Value = HtmlCssIdSelectorRewriter.Rewrite(style.Value, ids, token, relationshipSelectors.Rewrite,
-                maximumOutputCharacters: _maximumEntryBytes);
+            style.Value = BoundStylesheet(limit => HtmlCssIdSelectorRewriter.Rewrite(style.Value, ids, token, relationshipSelectors.Rewrite,
+                maximumOutputCharacters: limit));
         }
         clonedBytes = previousBytes;
         foreach (string path in createdPaths) {
             token.ThrowIfCancellationRequested();
             string css = Encoding.UTF8.GetString(result.Entries[path]);
-            string rewritten = HtmlCssIdSelectorRewriter.Rewrite(css, ids, token, relationshipSelectors.Rewrite,
-                maximumOutputCharacters: _maximumEntryBytes);
+            string rewritten = BoundStylesheet(limit => HtmlCssIdSelectorRewriter.Rewrite(css, ids, token, relationshipSelectors.Rewrite,
+                maximumOutputCharacters: limit));
             byte[] bytes = new UTF8Encoding(false, true).GetBytes(rewritten);
             CheckClonedBytes(bytes);
             result.Entries[path] = bytes;
@@ -60,17 +60,17 @@ public sealed partial class EpubPublication {
         return;
 
         void CheckClonedBytes(byte[] bytes) {
-            if (bytes.LongLength > _maximumEntryBytes) throw new InvalidDataException("Cloned stylesheet exceeds the entry-byte limit.");
+            if (bytes.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Cloned stylesheet exceeds the entry-byte limit.");
             clonedBytes += bytes.LongLength;
-            if (clonedBytes > _maximumRetainedBytes) throw new InvalidDataException("Cloned stylesheets exceed the retained-byte limit.");
+            if (clonedBytes > _maximumRetainedBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", _maximumRetainedBytes, message: "Cloned stylesheets exceed the retained-byte limit.");
         }
 
         string Rewrite(string css, string path, int depth) {
-            return HtmlResourcePipeline.RewriteCssResourceUrls(css, (value, kind) => {
+            return BoundStylesheet(limit => HtmlResourcePipeline.RewriteCssResourceUrls(css, (value, kind) => {
                 token.ThrowIfCancellationRequested();
                 return kind == HtmlResourceKind.Stylesheet ? Import(value, path, depth) :
                     RewriteMovedReference(path, null, path, null, value, string.Empty, string.Empty, map);
-            }, includeFragmentReferences: true, maximumOutputCharacters: _maximumEntryBytes);
+            }, includeFragmentReferences: true, maximumOutputCharacters: limit));
         }
 
         string Import(string value, string path, int depth) {

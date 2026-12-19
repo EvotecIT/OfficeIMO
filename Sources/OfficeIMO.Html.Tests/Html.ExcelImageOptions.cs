@@ -16,7 +16,7 @@ public sealed class ExcelImageOptionsTests {
             ExportProfile = ExcelHtmlExportProfile.VisualReview,
             VisualOptions = new ExcelImageExportOptions { MaxRenderedCells = 1 }
         };
-        Assert.Throws<InvalidOperationException>(() => sheet.ToHtml(options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.ToHtml(options));
 
         options.VisualOptions.MaxRenderedCells = 2;
         options.VisualOptions.MaxOutputBytes = 32;

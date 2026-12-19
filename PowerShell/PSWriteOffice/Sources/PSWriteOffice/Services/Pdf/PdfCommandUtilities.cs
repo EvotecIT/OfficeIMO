@@ -6,6 +6,7 @@ using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
 using PSWriteOffice.Services.Text;
+using OfficeIMO;
 
 namespace PSWriteOffice.Services.Pdf;
 
@@ -236,7 +237,7 @@ internal static class PdfCommandUtilities
         if (stream.Length > maxInputBytes)
         {
             stream.Dispose();
-            throw new InvalidDataException($"PDF input exceeds the configured limit of {maxInputBytes.ToString(CultureInfo.InvariantCulture)} bytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, nameof(PdfLoadOptions.MaxInputBytes), maxInputBytes, message: $"PDF input exceeds the configured limit of {maxInputBytes.ToString(CultureInfo.InvariantCulture)} bytes.");
         }
         if (stream.Length > int.MaxValue)
         {

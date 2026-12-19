@@ -63,7 +63,7 @@ public sealed partial class ProvenanceDocumentContracts {
             BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException();
         TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() =>
             method.Invoke(null, new object[] { html, maximumEntries }));
-        Assert.IsType<InvalidDataException>(exception.InnerException);
+        Assert.IsType<OfficeIMO.OfficeLimitExceededException>(exception.InnerException);
     }
 
     private static byte[] ReplaceWave38Entry(byte[] package, string name, string content) {

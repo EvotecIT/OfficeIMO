@@ -292,7 +292,7 @@ public class CsvLoadFeatureParityTests
     [Fact]
     public void Load_Rejects_Fields_Over_Configured_Limit()
     {
-        var ex = Assert.Throws<CsvParseException>(() =>
+        var ex = Assert.Throws<OfficeLimitExceededException>(() =>
             CsvDocument.Parse(
                 "Name\nTooLong\n",
                 new CsvLoadOptions { MaxFieldLength = 3 }));
@@ -463,7 +463,7 @@ public class CsvLoadFeatureParityTests
     [Fact]
     public void ReadFieldSpans_Rejects_Fields_Over_Configured_Limit()
     {
-        var ex = Assert.Throws<CsvParseException>(() =>
+        var ex = Assert.Throws<OfficeLimitExceededException>(() =>
             CsvDocument.ReadFieldSpansFromText(
                 "Name\nTooLong\n",
                 static (_, _, _) => { },

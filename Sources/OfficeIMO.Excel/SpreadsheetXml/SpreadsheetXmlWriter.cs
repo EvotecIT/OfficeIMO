@@ -14,7 +14,7 @@ internal static class SpreadsheetXmlWriter {
     private static bool IsSpreadsheetElement(OfficeXmlNode node, params string[] names) =>
         node.NamespaceId == Ns && names.Contains(node.LocalName);
     internal static OfficeConversionResult<byte[], ExcelSpreadsheetXmlReport> Write(byte[] input, ExcelSpreadsheetXmlOptions options, long sourceMaxCharactersInPart) {
-        if (input.Length > options.MaxInputBytes) throw new InvalidDataException("Workbook snapshot exceeds MaxInputBytes.");
+        if (input.Length > options.MaxInputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", options.MaxInputBytes, message: "Workbook snapshot exceeds MaxInputBytes.");
         SpreadsheetXmlSnapshotPreflight validation = SpreadsheetXmlSnapshotPreflight.Validate(input, options, sourceMaxCharactersInPart);
         using var source = new MemoryStream(input, writable: false);
         using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
@@ -25,7 +25,8 @@ internal static class SpreadsheetXmlWriter {
         var colors = new SpreadsheetXmlColors(stylesheet, snapshot.ColorScheme());
         var styles = SpreadsheetXmlStyles.Export(stylesheet, colors, context);
         List<OfficeXmlNode> sheets = workbook.Child(Ns, "sheets").Children(Ns, "sheet").ToList();
-        if (sheets.Count == 0 || sheets.Count > options.MaxWorksheets) throw new InvalidDataException("Workbook requires worksheets within MaxWorksheets.");
+        if (sheets.Count == 0) throw new InvalidDataException("Workbook has no worksheets.");
+        if (sheets.Count > options.MaxWorksheets) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxWorksheets), options.MaxWorksheets, message: "The workbook exceeds MaxWorksheets.");
         foreach (OfficeXmlNode child in workbook.Children()) {
             if (!IsSpreadsheetElement(child, "sheets", "workbookPr", "bookViews", "calcPr", "definedNames"))
                 context.Omitted("workbook " + child.LocalName);

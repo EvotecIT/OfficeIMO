@@ -181,7 +181,7 @@ public sealed class EpubWriterPackagePreservationContracts {
         long maximum = archive.Entries.Sum(entry => entry.Length);
         book = EpubPublication.Load(new MemoryStream(source), new EpubPublicationLoadOptions { MaxExpandedBytes = maximum });
         if (retainedAlias) {
-            Assert.Throws<InvalidDataException>(() => book.RemoveResource("extra"));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.RemoveResource("extra"));
             Assert.Equal(source, book.Write().Bytes);
         } else {
             book.RemoveResource("extra");

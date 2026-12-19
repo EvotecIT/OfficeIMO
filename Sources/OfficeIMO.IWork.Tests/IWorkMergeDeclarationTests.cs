@@ -188,7 +188,7 @@ public sealed partial class IWorkBoundaryTests {
             MergeTestOwner(BytesField(3, new byte[] { 0x80 }), BytesField(3, BytesField(2, formula))));
         IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxFormulaNodes = 1 });
-        Assert.Contains("syntax-node limit", Assert.Throws<InvalidDataException>(() => source.ReadNumbers()).Message);
+        Assert.Contains("syntax-node limit", Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ReadNumbers()).Message);
     }
 
     [Fact]

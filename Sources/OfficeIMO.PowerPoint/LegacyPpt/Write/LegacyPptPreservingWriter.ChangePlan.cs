@@ -675,7 +675,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         documentWithPictures;
                 }
                 return true;
-            } catch (Exception exception) when (exception is InvalidDataException
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException
                                                 || exception is OverflowException
                                                 || exception is ArgumentException
                                                 || exception is InvalidOperationException

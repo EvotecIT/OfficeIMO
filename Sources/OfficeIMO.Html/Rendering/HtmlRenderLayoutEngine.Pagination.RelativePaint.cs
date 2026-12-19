@@ -244,7 +244,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private void Count() {
             _engine.CheckCancellation();
             if (++_materialized > _engine._options.MaxProjectedVisuals) {
-                throw new InvalidOperationException("HTML relative paint projection exceeded MaxProjectedVisuals "
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxProjectedVisuals", _engine._options.MaxProjectedVisuals, message: "HTML relative paint projection exceeded MaxProjectedVisuals "
                     + _engine._options.MaxProjectedVisuals + ".");
             }
         }

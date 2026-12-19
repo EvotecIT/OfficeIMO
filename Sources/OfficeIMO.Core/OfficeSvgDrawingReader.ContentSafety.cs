@@ -377,7 +377,7 @@ public static partial class OfficeSvgDrawingReader {
         };
         using (XmlWriter writer = XmlWriter.Create(output, settings)) document.Save(writer);
         if (output.Length > maximumBytes) {
-            throw new InvalidDataException("The serialized SVG exceeds the configured output-byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxInputBytes", maximumBytes, message: "The serialized SVG exceeds the configured output-byte limit.");
         }
         return output.ToArray();
     }

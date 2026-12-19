@@ -4741,8 +4741,6 @@ OfficeIMO.OfficePackageContentPolicy
 OfficeIMO.OfficePackageContentPolicy.Allow = 0 -> OfficeIMO.OfficePackageContentPolicy
 OfficeIMO.OfficePackageContentPolicy.Reject = 1 -> OfficeIMO.OfficePackageContentPolicy
 OfficeIMO.OfficePackageSecurityException
-OfficeIMO.OfficePackageSecurityException.Limit.get -> double?
-OfficeIMO.OfficePackageSecurityException.ObservedValue.get -> double?
 OfficeIMO.OfficePackageSecurityException.PartName.get -> string?
 OfficeIMO.OfficePackageSecurityException.Rule.get -> OfficeIMO.OfficePackageSecurityRule
 OfficeIMO.OfficePackageSecurityFinding

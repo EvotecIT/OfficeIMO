@@ -305,7 +305,7 @@ public sealed class ReaderDocumentReadResultTests {
 
         using var stream = new NonSeekableReadStream(package.ToArray());
 
-        IOException ex = Assert.Throws<IOException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+        OfficeIMO.OfficeLimitExceededException ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
             stream,
             "large.docx",
             new ReaderOptions { MaxInputBytes = 16 }));
@@ -322,7 +322,7 @@ public sealed class ReaderDocumentReadResultTests {
 
         using var stream = new NonSeekableReadStream(package.ToArray());
 
-        IOException ex = Assert.Throws<IOException>(() => {
+        OfficeIMO.OfficeLimitExceededException ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => {
             foreach (ReaderChunk _ in OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(
                 stream,
                 "large.docx",

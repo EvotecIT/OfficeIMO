@@ -11,8 +11,10 @@ internal sealed partial class PublisherContentsReader {
             return null;
         }
         long gridSize = (long)rows.Value * columns.Value;
-        if (rows == 0 || columns == 0 || gridSize > _context.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher table grid exceeds the configured item limit or is empty.");
+        if (rows == 0 || columns == 0)
+            throw new InvalidDataException("Publisher table grid is empty.");
+        if (gridSize > _context.Options.Limits.MaxItems)
+            throw PublisherParseContext.Limit("MaxItems", _context.Options.Limits.MaxItems, "Publisher table grid exceeds the configured item limit.");
         var sizes = new List<double>();
         var ends = new List<uint?>();
         foreach (PublisherBlock entry in _blocks.Children(dimensions.Value)) {

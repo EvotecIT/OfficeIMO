@@ -76,7 +76,7 @@ public sealed partial class EpubPublication {
         }
         byte[] payload = SerializeXml(navigation, _maximumEntryBytes);
         if (_encryption.Any(encryption => encryption.Path == path)) throw new NotSupportedException("Encrypted navigation cannot be edited.");
-        if (payload.LongLength > _maximumEntryBytes) throw new InvalidDataException("Navigation exceeds the retained entry-byte limit.");
+        if (payload.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Navigation exceeds the retained entry-byte limit.");
         long delta = payload.LongLength - _entries[path].LongLength;
         if (PackageVersion == "2.0" && guide != null) {
             EditPackageElement(Root, proposed => {
@@ -163,7 +163,7 @@ public sealed partial class EpubPublication {
         list.Add(nodes);
         if (cached != null && cached.ListEnd >= 0 && hadItems && SerializeInListScope(list, nodes) is byte[] fragment) {
             // The new entry is the list's last child, so its bytes go just before the list's end tag.
-            if (current.LongLength + fragment.LongLength > _maximumEntryBytes) throw new InvalidDataException("Navigation exceeds the retained entry-byte limit.");
+            if (current.LongLength + fragment.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Navigation exceeds the retained entry-byte limit.");
             byte[] spliced = new byte[current.Length + fragment.Length];
             Buffer.BlockCopy(current, 0, spliced, 0, cached.ListEnd);
             Buffer.BlockCopy(fragment, 0, spliced, cached.ListEnd, fragment.Length);
@@ -185,7 +185,7 @@ public sealed partial class EpubPublication {
         byte[] bytes = new byte[marked.Length - NavigationMarker.Length];
         Buffer.BlockCopy(marked, 0, bytes, 0, listEnd);
         Buffer.BlockCopy(marked, listEnd + NavigationMarker.Length, bytes, listEnd, bytes.Length - listEnd);
-        if (bytes.LongLength > _maximumEntryBytes) throw new InvalidDataException("Navigation exceeds the retained entry-byte limit.");
+        if (bytes.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Navigation exceeds the retained entry-byte limit.");
         appended = new AppendedNavigation(bytes, navigation, list, listEnd);
         return bytes;
     }

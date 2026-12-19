@@ -105,7 +105,7 @@ public sealed class WriterLimitsTests {
         Assert.Equal(rows[0], reader.ReadColumn<byte[]>(0, 0).Values.Span[0]);
         Assert.Equal(rows[1], reader.ReadColumn<byte[]>(1, 0).Values.Span[0]);
 
-        Assert.Throws<InvalidOperationException>(() => ParquetFile.Write(new MemoryStream(), new[] { new byte[150] }, schema,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ParquetFile.Write(new MemoryStream(), new[] { new byte[150] }, schema,
             row => new object?[] { row }, options));
     }
 
@@ -181,7 +181,7 @@ public sealed class WriterLimitsTests {
         var schema = new[] { ParquetField.Primitive("label", ParquetType.String, false) };
         using var file = new MemoryStream();
         using var writer = ParquetFile.CreateColumns(file, schema, new ParquetWriterOptions { MaxBufferedBytes = 64 * 1024 });
-        Assert.Throws<InvalidOperationException>(() => writer.WriteColumn(Enumerable.Repeat(new string('x', 1024), 100).ToArray()));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => writer.WriteColumn(Enumerable.Repeat(new string('x', 1024), 100).ToArray()));
         // Nothing was written, so the file can still take a column that fits.
         writer.WriteColumn(new[] { "fits" });
     }

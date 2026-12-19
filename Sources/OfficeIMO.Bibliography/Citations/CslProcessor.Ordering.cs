@@ -20,7 +20,7 @@ public sealed partial class CslProcessor {
                 if (order != 0) return (string?)keys[index].Attribute("sort") == "descending" ? -order : order;
             }
             return left.Index.CompareTo(right.Index);
-        }); } catch (InvalidOperationException exception) when (exception.InnerException is OperationCanceledException || exception.InnerException is InvalidDataException) {
+        }); } catch (InvalidOperationException exception) when (exception.InnerException is OperationCanceledException || exception.InnerException is InvalidDataException or OfficeLimitExceededException) {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerException!).Throw();
             throw;
         }

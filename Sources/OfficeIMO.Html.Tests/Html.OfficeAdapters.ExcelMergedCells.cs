@@ -186,7 +186,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
         sheet.Range("A1:B1").Merge();
         sheet.Range("A2:B2").Merge();
 
-        Assert.Throws<InvalidOperationException>(() => workbook.ToHtml(new ExcelHtmlExportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => workbook.ToHtml(new ExcelHtmlExportOptions {
             MaxMergedRangesPerSheet = 1
         }));
     }

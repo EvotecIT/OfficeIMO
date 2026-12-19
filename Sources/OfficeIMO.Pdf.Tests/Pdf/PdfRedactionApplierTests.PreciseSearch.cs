@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests.Pdf {
             });
             PdfRedactionSearchOptions options = PreciseOptions().AddLiteral("secret");
             options.MaxCandidates = 1;
-            Assert.Throws<InvalidOperationException>(() => source.Redactions.Search(options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.Redactions.Search(options));
             options.PageSelector = OfficePageSelector.From(2);
             Assert.Equal(2, Assert.Single(source.Redactions.Search(options).Areas).PageNumber);
             options.MatchCase = true;

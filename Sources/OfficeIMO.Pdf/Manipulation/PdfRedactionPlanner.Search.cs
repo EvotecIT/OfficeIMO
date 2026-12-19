@@ -54,7 +54,7 @@ internal static partial class PdfRedactionPlanner {
                 if (search.EntitySearch?.Resolve(block.Label).Count > 0) existing.AddLabel(block.Label);
             } else {
                 blockKeys.Add(key, block);
-                if (blocks.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                if (blocks.Count >= search.MaxCandidates) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", search.MaxCandidates, message: "Redaction search exceeded the configured candidate limit.");
                 blocks.Add(block);
             }
         }
@@ -253,7 +253,7 @@ internal static partial class PdfRedactionPlanner {
         PdfRedactionContentScope contentScope = PdfRedactionContentScope.TextAndUnderlay) {
         string key = area.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + area.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + area.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + area.Width.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ":" + area.Height.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
         if (keys.Add(key)) {
-            if (areas.Count >= maximumCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+            if (areas.Count >= maximumCandidates) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", maximumCandidates, message: "Redaction search exceeded the configured candidate limit.");
             areas.Add(area.WithPolicies(contentScope, area.AppearanceMode));
         }
     }

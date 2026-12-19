@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
         public void Test_InCellImage_NonSeekablePayloadStopsAtAggregateBudget() {
             using var source = new CountingNonSeekableReadStream(length: 1_000_000);
 
-            Assert.Throws<InvalidOperationException>(() => ExcelSheet.ReadInCellImagePayload(source, 32, 32));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ExcelSheet.ReadInCellImagePayload(source, 32, 32));
 
             Assert.InRange(source.BytesRead, 33, 100_000);
         }

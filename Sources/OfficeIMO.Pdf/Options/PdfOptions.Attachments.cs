@@ -39,7 +39,7 @@ public sealed partial class PdfCreateOptions {
         _embeddedFiles ?? (IReadOnlyList<PdfEmbeddedFile>)Array.Empty<PdfEmbeddedFile>();
 
     /// <summary>Adds an embedded file associated with the generated PDF catalog.</summary>
-    /// <exception cref="InvalidDataException">The payload or projected catalog collection exceeds its configured byte limit.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The payload or projected catalog collection exceeds its configured byte limit.</exception>
     public PdfCreateOptions AddEmbeddedFile(PdfEmbeddedFile file) {
         Guard.NotNull(file, nameof(file));
         long projectedBytes = PrepareEmbeddedFileAdmission(file.FileName, file.ByteLength);

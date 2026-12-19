@@ -150,7 +150,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static PdfLoadOptions ResolveOcrReadSelection(PdfLoadOptions snapshot, OfficePageSelector selector, int pageCount, int maximumPages) => new() {
         Profile = snapshot.Profile,
-        PageSelector = OfficePageSelector.From(selector.Resolve(pageCount, maximumPages).ToArray()),
+        PageSelector = OfficePageSelector.From(selector.Resolve(pageCount, maximumPages, "workflow", "MaxPages").ToArray()),
         LayoutOptions = snapshot.LayoutOptions,
         Pipeline = snapshot.Pipeline
     };

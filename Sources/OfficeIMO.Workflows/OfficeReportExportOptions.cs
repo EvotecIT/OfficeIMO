@@ -56,7 +56,8 @@ public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
     /// <param name="cancellationToken">Cancels reading.</param>
     /// <returns>The typed tables and parameter values. Empty when no rows or parameters were supplied.</returns>
     /// <exception cref="ArgumentException">Both a data file and rows were supplied, or rows were combined with the saved data.</exception>
-    /// <exception cref="InvalidDataException">The rows do not match the report's fields or exceed the row limit.</exception>
+    /// <exception cref="InvalidDataException">The rows do not match the report's fields.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The rows exceed the row limit.</exception>
     public ReportData ReadData(ReportDocument report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
         ValidateCore();

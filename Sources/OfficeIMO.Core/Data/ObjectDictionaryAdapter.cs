@@ -93,7 +93,7 @@ namespace OfficeIMO.Data {
             Dictionary<string, int>? retainedIndexes,
             ref int itemCount) {
             if (itemCount++ >= maximumItems) {
-                throw new InvalidDataException($"The dictionary exceeds the {maximumItems}-item flattening limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxCollectionItems", maximumItems, message: $"The dictionary exceeds the {maximumItems}-item flattening limit.");
             }
             if (includeKey != null && !includeKey(entry.Key)) return;
             string? resolvedKey = null;

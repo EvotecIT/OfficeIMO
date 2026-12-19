@@ -94,7 +94,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         Assert.True(Assert.Single(OfficeProvenanceInspector.Inspect(png, "generated.png").Evidence).IsStructurallyValid);
 
         var limited = new OfficeProvenanceOptions { MaxExpandedContainerBytes = 1024 };
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(png, "generated.png", limited));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(png, "generated.png", limited));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
     public void DecodedGeneratorValuesDrawFromTheExpandedByteBudget() {
         byte[] png = CreatePng(CreateChunk("eXIf", CreateExif("Midjourney v6 with a longer description", "ASCII\0\0\0holiday")));
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(png, "generated.png",
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(png, "generated.png",
             new OfficeProvenanceOptions { MaxExpandedContainerBytes = 16 }));
     }
 
@@ -400,7 +400,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         OfficeProvenanceReport report = OfficeProvenanceInspector.Inspect(png, "photo.png", new OfficeProvenanceOptions { MaxExpandedContainerBytes = 29 });
         Assert.Empty(report.Evidence);
         Assert.Equal(29, report.ExpandedInspectionBytes);
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(png, "photo.png", new OfficeProvenanceOptions { MaxExpandedContainerBytes = 28 }));
     }
 

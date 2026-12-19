@@ -25,7 +25,7 @@ public static partial class ProjectReportExtensions {
         var heights = part.Rows.Select(row => MeasureRow(row, false)).ToArray();
         foreach (var page in OfficeTablePagination.Paginate(heights, availableHeight, headerHeight, view.MaxPages, token)) {
             token.ThrowIfCancellationRequested();
-            if (presentation.Slides.Count >= view.MaxPages) throw new InvalidOperationException("Editable presentation exceeds MaxPages.");
+            if (presentation.Slides.Count >= view.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxPages", view.MaxPages, message: "Editable presentation exceeds MaxPages.");
             int start = page.RowOffset, count = page.RowCount; double height = page.Height;
             var slide = presentation.AddSlide();
             var title = slide.AddTextBox(view.Title,global::OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()),global::OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(32));

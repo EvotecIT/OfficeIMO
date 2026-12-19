@@ -72,7 +72,7 @@ public sealed partial class ReportInventory {
                 token.ThrowIfCancellationRequested();
                 OfficePathIdentity.EnsurePathMatchesOpenedDirectory(folder.FullName, handle);
                 if (visited == limits.MaxEntries) {
-                    throw new ReportException("REPORT_INVENTORY_ENTRY_LIMIT", ".",
+                    throw ReportLimit.Exceeded("REPORT_INVENTORY_ENTRY_LIMIT", nameof(ReportInventoryOptions.MaxEntries), limits.MaxEntries, ".",
                         "The folder has more entries than the inventory allows.");
                 }
                 visited++;

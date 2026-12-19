@@ -130,7 +130,7 @@ namespace OfficeIMO.Excel.Pdf {
                     while (titleRowCount < titleRows.Count && titleRows[titleRowCount] < rowChunk.Start) titleRowCount++;
                     projectedRows += rowChunk.Count + titleRowCount;
                     if (projectedRows > maximumProjectedCells)
-                        throw new NotSupportedException("Worksheet page projection exceeds the supported cell budget.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet page projection exceeds the supported cell budget.");
                 }
                 long projectedColumns = 0;
                 IReadOnlyList<int> titleColumns = plan.ExportData.PrintTitleColumnIndexes;
@@ -139,10 +139,10 @@ namespace OfficeIMO.Excel.Pdf {
                     while (titleColumnCount < titleColumns.Count && titleColumns[titleColumnCount] < columnChunk.Start) titleColumnCount++;
                     projectedColumns += columnChunk.Count + titleColumnCount;
                     if (projectedColumns > maximumProjectedCells)
-                        throw new NotSupportedException("Worksheet page projection exceeds the supported cell budget.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet page projection exceeds the supported cell budget.");
                 }
                 if (projectedColumns > 0 && projectedRows > maximumProjectedCells / projectedColumns)
-                    throw new NotSupportedException("Worksheet page projection exceeds the supported cell budget.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", null, message: "Worksheet page projection exceeds the supported cell budget.");
             }
             var chunks = new List<TableChunk>(rowChunks.Count * columnChunks.Count);
             if (plan.PageSetup?.PageOrder == ExcelPageOrder.OverThenDown) {

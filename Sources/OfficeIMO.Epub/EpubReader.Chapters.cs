@@ -142,8 +142,9 @@ internal static partial class EpubReader {
     private static string ReadEntryText(
         ZipArchiveEntry entry,
         long? maxBytes,
+        string limitName,
         CancellationToken cancellationToken = default) {
-        return DecodeEntryText(ReadEntryBytesExact(entry, maxBytes, cancellationToken));
+        return DecodeEntryText(ReadEntryBytesExact(entry, maxBytes, limitName, cancellationToken));
     }
 
     private static string DecodeEntryText(byte[] data) {
@@ -174,17 +175,19 @@ internal static partial class EpubReader {
     private static byte[] ReadEntryBytes(
         ZipArchiveEntry entry,
         long maxBytes,
+        string limitName,
         CancellationToken cancellationToken = default) {
-        return ReadEntryBytesExact(entry, maxBytes, cancellationToken);
+        return ReadEntryBytesExact(entry, maxBytes, limitName, cancellationToken);
     }
 
     private static byte[] ReadEntryBytesExact(
         ZipArchiveEntry entry,
         long? maxBytes,
+        string limitName,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (maxBytes.HasValue && entry.Length > maxBytes.Value) {
-            throw new InvalidDataException($"EPUB entry '{entry.FullName}' exceeds the configured maximum size ({maxBytes.Value} bytes).");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, limitName, maxBytes.Value, entry.Length, $"EPUB entry '{entry.FullName}' exceeds the configured maximum size ({maxBytes.Value} bytes).");
         }
         if (entry.Length > int.MaxValue) {
             throw new InvalidDataException($"EPUB entry '{entry.FullName}' exceeds the supported in-memory size.");
@@ -246,7 +249,7 @@ internal static partial class EpubReader {
         long maxBytes,
         CancellationToken cancellationToken,
         out XDocument? document) =>
-        TryParseXml(ReadEntryBytesExact(entry, maxBytes, cancellationToken), out document);
+        TryParseXml(ReadEntryBytesExact(entry, maxBytes, nameof(EpubLoadOptions.MaxPackageMetadataBytes), cancellationToken), out document);
 
     private static bool TryParseXml(byte[] content, out XDocument? document) {
         document = null;

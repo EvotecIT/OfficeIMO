@@ -51,7 +51,8 @@ namespace OfficeIMO.Core.Internal {
         }
 
         internal static async Task<string> ReadFingerprintAsync(
-            Func<CancellationToken, Task<Stream>> openRead, long maximumBytes, CancellationToken cancellationToken) {
+            Func<CancellationToken, Task<Stream>> openRead, long maximumBytes, CancellationToken cancellationToken,
+            string limitName = OfficeInputLimit.Name) {
             ArgumentNullException.ThrowIfNull(openRead);
             ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
             cancellationToken.ThrowIfCancellationRequested();
@@ -60,7 +61,7 @@ namespace OfficeIMO.Core.Internal {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!source.CanRead) throw new ArgumentException("The provider stream must be readable.");
                 if (source.CanSeek) {
-                    if (source.Length > maximumBytes) throw new InvalidDataException("The input exceeds the configured size limit.");
+                    if (source.Length > maximumBytes) throw OfficeInputLimit.Exceeded(limitName, maximumBytes);
                     source.Position = 0;
                 }
                 byte[] buffer = new byte[81920];
@@ -69,7 +70,7 @@ namespace OfficeIMO.Core.Internal {
                 while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0) {
                     cancellationToken.ThrowIfCancellationRequested();
                     total = checked(total + read);
-                    if (total > maximumBytes) throw new InvalidDataException("The input exceeds the configured size limit.");
+                    if (total > maximumBytes) throw OfficeInputLimit.Exceeded(limitName, maximumBytes);
                     hash.TransformBlock(buffer, 0, read, buffer, 0);
                 }
                 cancellationToken.ThrowIfCancellationRequested();
@@ -79,8 +80,9 @@ namespace OfficeIMO.Core.Internal {
         }
 
         internal static async Task VerifyFingerprintAsync(Func<CancellationToken, Task<Stream>> openRead,
-            string expectedFingerprint, long maximumBytes, CancellationToken cancellationToken) {
-            string current = await ReadFingerprintAsync(openRead, maximumBytes, cancellationToken).ConfigureAwait(false);
+            string expectedFingerprint, long maximumBytes, CancellationToken cancellationToken,
+            string limitName = OfficeInputLimit.Name) {
+            string current = await ReadFingerprintAsync(openRead, maximumBytes, cancellationToken, limitName).ConfigureAwait(false);
             if (!string.Equals(current, expectedFingerprint, StringComparison.OrdinalIgnoreCase)) {
                 throw new IOException("The input changed while the workflow was running. No output was published.");
             }

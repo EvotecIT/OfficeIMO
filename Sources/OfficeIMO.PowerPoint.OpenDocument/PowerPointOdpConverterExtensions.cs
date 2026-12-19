@@ -123,11 +123,11 @@ public static partial class PowerPointOdpConverterExtensions {
                 } else if (shape is PowerPointTable table) {
                     int rowCount = Math.Max(1, table.RowCount);
                     if (rowCount > effective.MaxTableRows) {
-                        throw new InvalidDataException($"PowerPoint table rows ({rowCount}) exceed the configured conversion limit ({effective.MaxTableRows}).");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableRows", effective.MaxTableRows, message: $"PowerPoint table rows ({rowCount}) exceed the configured conversion limit ({effective.MaxTableRows}).");
                     }
                     int columnCount = Math.Max(1, table.ColumnCount);
                     if (columnCount > effective.MaxTableColumns) {
-                        throw new InvalidDataException($"PowerPoint table columns ({columnCount}) exceed the configured conversion limit ({effective.MaxTableColumns}).");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableColumns", effective.MaxTableColumns, message: $"PowerPoint table columns ({columnCount}) exceed the configured conversion limit ({effective.MaxTableColumns}).");
                     }
                     OdpTable converted = targetSlide.AddTable(ToOdfRect(table), rowCount, columnCount, table.Name);
                     CopyShapeAppearance(table, converted, effective);
@@ -397,7 +397,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         unsupportedMeasurements += CopyShapeAppearance(image, converted, effective);
                         unsupportedImageCrop += ApplyOdpCrop(image, imageInfo, converted);
                         pictures++;
-                    } catch (Exception exception) when (exception is NotSupportedException || exception is InvalidDataException ||
+                    } catch (Exception exception) when (exception is OfficeLimitExceededException or NotSupportedException || exception is InvalidDataException ||
                         exception is ArgumentException) {
                         unsupportedPictures++;
                     }
@@ -410,13 +410,13 @@ public static partial class PowerPointOdpConverterExtensions {
                     IReadOnlyList<OdpTableRow> rows = table.Rows;
                     int rowCount = Math.Max(1, rows.Count);
                     if (rowCount > effective.MaxTableRows) {
-                        throw new InvalidDataException($"ODP table rows ({rowCount}) exceed the configured conversion limit ({effective.MaxTableRows}).");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableRows", effective.MaxTableRows, message: $"ODP table rows ({rowCount}) exceed the configured conversion limit ({effective.MaxTableRows}).");
                     }
                     OdpTableRow[] sourceRows = rows.ToArray();
                     int columnCount = Math.Max(ReadOdpDeclaredTableColumns(table, effective.MaxTableColumns),
                         Math.Max(1, sourceRows.Select(row => row.Cells.Count).DefaultIfEmpty(1).Max()));
                     if (columnCount > effective.MaxTableColumns) {
-                        throw new InvalidDataException($"ODP table columns ({columnCount}) exceed the configured conversion limit ({effective.MaxTableColumns}).");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxTableColumns", effective.MaxTableColumns, message: $"ODP table columns ({columnCount}) exceed the configured conversion limit ({effective.MaxTableColumns}).");
                     }
                     PowerPointTable converted = targetSlide.AddTableAt(rowCount, columnCount, tableBounds.Left, tableBounds.Top, tableBounds.Width, tableBounds.Height);
                     converted.Name = table.Name;

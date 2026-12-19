@@ -88,7 +88,7 @@ public sealed partial class DocBookDocument : IOfficeDocument {
     public static DocBookDocument Parse(string text, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("DocBook", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new DocBookLoadOptions(); options.Validate();
-        if (text.Length > options.MaxXmlCharacters) throw new InvalidDataException("DocBook input exceeds MaxXmlCharacters.");
+        if (text.Length > options.MaxXmlCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.DocBook, "MaxXmlCharacters", options.MaxXmlCharacters, message: "DocBook input exceeds MaxXmlCharacters.");
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new StringReader(text);
         using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
@@ -786,10 +786,10 @@ public sealed partial class DocBookDocument : IOfficeDocument {
         while (stack.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             Tuple<XElement, int> entry = stack.Pop();
-            if (entry.Item2 > options.MaxDepth) throw new InvalidDataException("DocBook input exceeds MaxDepth.");
-            if (++elements > options.MaxElements) throw new InvalidDataException("DocBook input exceeds MaxElements.");
+            if (entry.Item2 > options.MaxDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.DocBook, "MaxDepth", options.MaxDepth, message: "DocBook input exceeds MaxDepth.");
+            if (++elements > options.MaxElements) throw new OfficeLimitExceededException(OfficeLimitOwners.DocBook, "MaxElements", options.MaxElements, message: "DocBook input exceeds MaxElements.");
             attributes = checked(attributes + entry.Item1.Attributes().Count());
-            if (attributes > options.MaxAttributes) throw new InvalidDataException("DocBook input exceeds MaxAttributes.");
+            if (attributes > options.MaxAttributes) throw new OfficeLimitExceededException(OfficeLimitOwners.DocBook, "MaxAttributes", options.MaxAttributes, message: "DocBook input exceeds MaxAttributes.");
             foreach (XElement child in entry.Item1.Elements().Reverse()) stack.Push(Tuple.Create(child, entry.Item2 + 1));
         }
         return profile;

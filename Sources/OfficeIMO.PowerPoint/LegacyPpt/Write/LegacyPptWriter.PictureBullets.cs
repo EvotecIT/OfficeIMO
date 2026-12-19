@@ -151,7 +151,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     blobs[0].PayloadLength,
                     new LegacyPptImportOptions());
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentOutOfRangeException) {
                 return false;
             }

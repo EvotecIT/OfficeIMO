@@ -76,7 +76,7 @@ public sealed class OfficeStoragePublicationTests {
     [InlineData(false)]
     public async Task FingerprintRejectsOversizeInputAndReleasesIt(bool seekable) {
         var stream = new ReadStream(new byte[4], seekable);
-        await Assert.ThrowsAsync<InvalidDataException>(() => OfficeStreamPublication.ReadFingerprintAsync(
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => OfficeStreamPublication.ReadFingerprintAsync(
             _ => Task.FromResult<Stream>(stream), 3, default));
         Assert.True(stream.Disposed);
     }

@@ -41,7 +41,7 @@ internal static class CmsSignedDataSigner {
         ArgumentNullException.ThrowIfNull(signingCertificate);
 #endif
         options ??= new CmsSigningOptions();
-        SecurityLimits.EnsureBufferWithinLimit(content, options.MaxContentBytes, nameof(content));
+        SecurityLimits.EnsureBufferWithinLimit(content, options.MaxContentBytes, nameof(options.MaxContentBytes));
         string contentTypeOid = options.ContentTypeOid ?? CmsObjectIdentifiers.Data.Id;
         try {
             _ = new DerObjectIdentifier(contentTypeOid);
@@ -86,7 +86,8 @@ internal static class CmsSignedDataSigner {
         if (options.SignatureTimestampProvider is not null) {
             byte[] tokenBytes = options.SignatureTimestampProvider((byte[])signature.Clone())
                 ?? throw new CryptographicException("The signature timestamp provider returned no token.");
-            SecurityLimits.EnsureBufferWithinLimit(tokenBytes, 16L * 1024 * 1024, nameof(options.SignatureTimestampProvider));
+            if (tokenBytes.LongLength > 16L * 1024 * 1024)
+                throw new InvalidDataException("The signature timestamp provider returned a token larger than 16 MiB.");
             var token = new Org.BouncyCastle.Tsp.TimeStampToken(new CmsSignedData(tokenBytes));
             byte[] imprint = DigestUtilities.CalculateDigest(token.TimeStampInfo.MessageImprintAlgOid, signature);
             if (!Org.BouncyCastle.Utilities.Arrays.FixedTimeEquals(imprint, token.TimeStampInfo.GetMessageImprintDigest())) {

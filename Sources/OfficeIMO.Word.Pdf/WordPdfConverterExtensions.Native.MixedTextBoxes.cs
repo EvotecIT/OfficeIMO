@@ -38,7 +38,7 @@ public static partial class WordPdfConverterExtensions {
                     if (view.IsImage && view.Image != null) {
                         Flush();
                         if (++imageCount > imageLimit)
-                            throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                            throw ImageLimit(options);
                         RenderNativeImage(pdf, view.Image, options: options, source: "mixed text-box paragraph image");
                         continue;
                     }

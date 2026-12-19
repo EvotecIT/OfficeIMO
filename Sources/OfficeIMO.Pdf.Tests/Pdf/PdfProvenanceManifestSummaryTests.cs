@@ -80,7 +80,7 @@ public sealed class PdfProvenanceManifestSummaryTests {
 
     [Fact]
     public void HistoricalInspectionChargesItsPrefixCopiesToTheCumulativeBudget() {
-        Assert.ThrowsAny<InvalidDataException>(() => PdfProvenance.Inspect(RevisionFixture(replaceAssociations: true),
+        Assert.Throws<OfficeLimitExceededException>(() => PdfProvenance.Inspect(RevisionFixture(replaceAssociations: true),
             new OfficeProvenanceOptions { MaxExpandedContainerBytes = 1024 }));
     }
 

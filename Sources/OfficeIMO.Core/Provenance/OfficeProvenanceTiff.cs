@@ -177,7 +177,7 @@ internal static partial class OfficeProvenanceTiff {
         long key = ((long)offset << 32) | (uint)length;
         if (!processedRanges.Add(key)) return false;
         if (length < 0 || processedBytes > maximumBytes - length) {
-            throw OfficeProvenanceLimitException.Create("TIFF XMP payload processing exceeds the configured expanded-container limit.");
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "TIFF XMP payload processing exceeds the configured expanded-container limit.");
         }
         processedBytes += length;
         return true;
@@ -376,7 +376,7 @@ internal static partial class OfficeProvenanceTiff {
             if (expectedBytes == 0 || expectedBytes > int.MaxValue ||
                 expectedBytes > (ulong)options.MaxExpandedContainerBytes ||
                 totalDecodedBytes > (ulong)options.MaxExpandedContainerBytes - expectedBytes) {
-                throw OfficeProvenanceLimitException.Create("TIFF decoded pixel data exceeds the configured expanded-container limit.");
+                throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, "TIFF decoded pixel data exceeds the configured expanded-container limit.");
             }
             totalDecodedBytes += expectedBytes;
             if (!TryReadUnsignedValue(data, stripOffsets, offsetsStorage, index, out ulong offset) ||
@@ -556,7 +556,7 @@ internal static partial class OfficeProvenanceTiff {
                 throw new InvalidDataException("TIFF IFD references contain a cycle or duplicate reachable directory.");
             }
             if (totalStructuralEntries >= options.MaxContainerEntries) {
-                throw OfficeProvenanceLimitException.Create("TIFF IFDs exceed the configured container-entry limit.");
+                throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, "TIFF IFDs exceed the configured container-entry limit.");
             }
             totalStructuralEntries++;
             if (currentOffset > int.MaxValue || currentOffset > (ulong)(data.Length - countFieldSize)) throw new InvalidDataException("TIFF IFD offset exceeds the asset bounds.");
@@ -567,7 +567,7 @@ internal static partial class OfficeProvenanceTiff {
             if (countValue > int.MaxValue) throw new InvalidDataException("TIFF IFD entry count exceeds the supported limit.");
             int count = (int)countValue;
             if (count > options.MaxContainerEntries - totalStructuralEntries) {
-                throw OfficeProvenanceLimitException.Create("TIFF IFD entries exceed the configured container-entry limit.");
+                throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, "TIFF IFD entries exceed the configured container-entry limit.");
             }
             totalStructuralEntries += count;
             long tableEndValue = (long)ifdOffset + countFieldSize + (long)count * entrySize + nextFieldSize;
@@ -598,7 +598,7 @@ internal static partial class OfficeProvenanceTiff {
             if (followLinkedIfds) EnqueueIfdOffset(linkedOffset, pendingOffsets, scheduledOffsets, ref scheduledIfds, options.MaxContainerEntries);
             foreach (TiffEntry subIfds in followLinkedIfds ? entries.Where(static entry => entry.Tag == SubIfdsTag) : Enumerable.Empty<TiffEntry>()) {
                 if (subIfds.Count > (ulong)options.MaxContainerEntries) {
-                    throw OfficeProvenanceLimitException.Create("TIFF SubIFD references exceed the configured container-entry limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, "TIFF SubIFD references exceed the configured container-entry limit.");
                 }
                 if (!IsValidSubIfdPointerType(subIfds.Type, bigTiff) || subIfds.Count > int.MaxValue ||
                     !TryGetValueStorageRange(data, subIfds, out int storageOffset, out _)) {
@@ -636,7 +636,7 @@ internal static partial class OfficeProvenanceTiff {
         int maximumContainerEntries) {
         if (offset == 0) return;
         if (scheduledIfds >= maximumContainerEntries) {
-            throw OfficeProvenanceLimitException.Create("TIFF IFD references exceed the configured container-entry limit.");
+            throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumContainerEntries, "TIFF IFD references exceed the configured container-entry limit.");
         }
         scheduledIfds++;
         pending.Enqueue(offset);

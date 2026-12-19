@@ -156,13 +156,13 @@ internal static class OfficeProvenanceSvg {
             ? long.MaxValue
             : ((maximumBytes + 2L) / 3L) * 4L;
         if (value.Length > maximumEncodedBytes) {
-            throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
+            throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "The SVG provenance manifest exceeds the configured manifest limit.");
         }
         try {
             byte[] manifest = OfficeBase64.FromBase64String(value);
             manifestLength = manifest.Length;
             if (manifest.LongLength > maximumBytes) {
-                throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
+                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "The SVG provenance manifest exceeds the configured manifest limit.");
             }
             structurallyValid = OfficeC2paManifestStore.IsValid(
                 manifest, 0, manifest.Length, maximumBytes, maximumEntries, out _);
@@ -187,14 +187,14 @@ internal static class OfficeProvenanceSvg {
             ? long.MaxValue
             : ((maximumBytes + 2L) / 3L) * 4L;
         if (value.Length > maximumEncodedBytes) {
-            throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
+            throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "The SVG provenance manifest exceeds the configured manifest limit.");
         }
         int maximumDecodedLength = checked((value.Length / 4) * 3 + 3);
         byte[] manifest = ArrayPool<byte>.Shared.Rent(maximumDecodedLength);
         try {
             if (!OfficeBase64.TryFromBase64Chars(value, manifest, out manifestLength)) return false;
             if (manifestLength > maximumBytes) {
-                throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
+                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "The SVG provenance manifest exceeds the configured manifest limit.");
             }
             structurallyValid = OfficeC2paManifestStore.IsValid(
                 manifest, 0, manifestLength, maximumBytes, maximumEntries, out _);
@@ -218,7 +218,7 @@ internal static class OfficeProvenanceSvg {
         bool rootSeen = false;
         while (reader.Read()) {
             options.CancellationToken.ThrowIfCancellationRequested();
-            if (reader.NodeType == XmlNodeType.Element && reader.Depth > 256) throw OfficeProvenanceLimitException.Create("SVG exceeds the configured XML depth limit.");
+            if (reader.NodeType == XmlNodeType.Element && reader.Depth > 256) throw OfficeProvenanceLimitException.CreateFixed("SVG exceeds the configured XML depth limit.");
             if (reader.NodeType == XmlNodeType.Element) {
                 ReserveMaterializedNodes(ref materializedNodes, 1 + reader.AttributeCount, options.MaxContainerEntries);
                 if (!rootSeen) {
@@ -234,7 +234,7 @@ internal static class OfficeProvenanceSvg {
                 if (insideMetadata && reader.Depth == metadataDepths.Peek() + 1 &&
                     reader.LocalName == "manifest" && reader.NamespaceURI == C2paNamespace.NamespaceName) {
                     if (manifests.Count >= options.MaxCarriers) {
-                        throw OfficeProvenanceLimitException.Create("SVG exceeds the configured carrier limit.");
+                        throw OfficeProvenanceLimitException.Create("MaxCarriers", options.MaxCarriers, "SVG exceeds the configured carrier limit.");
                     }
                     SvgManifestEvidence manifest = ReadManifestElement(reader, data.Length, options, ref materializedNodes);
                     if (manifest.RequiresFallback) return false;
@@ -284,7 +284,7 @@ internal static class OfficeProvenanceSvg {
                         first = false;
                         continue;
                     }
-                    if (subtree.NodeType == XmlNodeType.Element && manifestDepth + subtree.Depth > 256) throw OfficeProvenanceLimitException.Create("SVG exceeds the configured XML depth limit.");
+                    if (subtree.NodeType == XmlNodeType.Element && manifestDepth + subtree.Depth > 256) throw OfficeProvenanceLimitException.CreateFixed("SVG exceeds the configured XML depth limit.");
                     if (subtree.NodeType == XmlNodeType.Element) {
                         ReserveMaterializedNodes(ref materializedNodes, 1 + subtree.AttributeCount, options.MaxContainerEntries);
                         onlyText = false;
@@ -295,14 +295,14 @@ internal static class OfficeProvenanceSvg {
                         ReserveMaterializedNodes(ref materializedNodes, 1, options.MaxContainerEntries);
                         if (subtree.NodeType is XmlNodeType.Text or XmlNodeType.CDATA or XmlNodeType.Whitespace or XmlNodeType.SignificantWhitespace) {
                             if (!subtree.CanReadValueChunk) {
-                                throw OfficeProvenanceLimitException.Create("SVG provenance manifest text cannot be read within the configured limit.");
+                                throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "SVG provenance manifest text cannot be read within the configured limit.");
                             }
                             int chunkLength;
                             while ((chunkLength = subtree.ReadValueChunk(chunkBuffer, 0, chunkBuffer.Length)) > 0) {
                                 options.CancellationToken.ThrowIfCancellationRequested();
                                 long required = (long)valueLength + chunkLength;
                                 if (required > maximumValueChars) {
-                                    throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
+                                    throw OfficeProvenanceLimitException.Create("MaxManifestBytes", null, "The SVG provenance manifest exceeds the configured manifest limit.");
                                 }
                                 if (required > value.Length) {
                                     int capacity = (int)Math.Min(maximumValueChars, Math.Max(required, (long)value.Length * 2L));
@@ -509,7 +509,7 @@ internal static class OfficeProvenanceSvg {
 
     private static void ReserveMaterializedNodes(ref int total, int count, int maximum) {
         if (count < 0 || total > maximum - count) {
-            throw OfficeProvenanceLimitException.Create("SVG exceeds the configured XML node limit.");
+            throw OfficeProvenanceLimitException.Create("MaxContainerEntries", null, "SVG exceeds the configured XML node limit.");
         }
         total += count;
     }

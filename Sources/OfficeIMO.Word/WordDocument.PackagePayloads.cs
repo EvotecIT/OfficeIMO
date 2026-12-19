@@ -17,7 +17,7 @@ namespace OfficeIMO.Word {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             WordPartView? part = GetVbaPart(out _);
             if (part == null) return null;
-            byte[] bytes = ReadVbaPart(part, maxBytes);
+            byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Word, () => ReadVbaPart(part, maxBytes), nameof(maxBytes));
             string? digest = includeSha256 ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)).ToLowerInvariant() : null;
             return new OfficeVbaProjectInfo(part.PartName, part.ContentType!, bytes.LongLength, digest,
                 OfficeVbaProjectInspector.GetModuleNames(bytes), VbaSignatureRelationships(part).Any());
@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             WordPartView? part = GetVbaPart(out _);
             if (part == null) return null;
-            return ReadVbaPart(part, maxBytes);
+            return OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Word, () => ReadVbaPart(part, maxBytes), nameof(maxBytes));
         }
 
         /// <summary>Adds or replaces the VBA project with the bytes of a <c>vbaProject.bin</c> storage.</summary>
@@ -44,7 +44,7 @@ namespace OfficeIMO.Word {
         /// <param name="maxBytes">Maximum number of bytes accepted from the stream.</param>
         public void SetVbaProjectBytes(Stream stream, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            SetVbaProjectBytes(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+            SetVbaProjectBytes(OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Word, () => OfficeStreamReader.ReadAllBytes(stream, maxBytes), nameof(maxBytes)));
         }
 
         /// <summary>Removes one standard or class module from the VBA project.</summary>
@@ -98,7 +98,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>Replaces an embedded payload from a readable stream.</summary>
         public void ReplaceEmbeddedPayload(string id, Stream stream, long? maxBytes = null) {
-            ReplaceEmbeddedPayload(id, OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+            ReplaceEmbeddedPayload(id, OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Word,
+                () => OfficeStreamReader.ReadAllBytes(stream, maxBytes), nameof(maxBytes)));
         }
 
         /// <summary>Removes an embedded payload and known Word OLE/control markup that references it.</summary>

@@ -97,9 +97,9 @@ public sealed class EarlyBiffBufferingTests {
                 : ExcelDocument.Load(source, options);
         });
         if (packageLimit <= legacyLimit) {
-            OfficePackageSecurityException package = Assert.IsType<OfficePackageSecurityException>(failure);
-            Assert.Equal(OfficePackageSecurityRule.PackageSize, package.Rule);
-            Assert.Equal(24D, package.Limit);
+            OfficeLimitExceededException package = Assert.IsType<OfficeLimitExceededException>(failure);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes), package.LimitName);
+            Assert.Equal(24L, package.Limit);
         } else {
             OfficeLimitExceededException format = Assert.IsType<OfficeLimitExceededException>(failure);
             Assert.Equal("MaxLegacyInputBytes", format.LimitName);

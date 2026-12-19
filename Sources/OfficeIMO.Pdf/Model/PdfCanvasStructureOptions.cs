@@ -110,7 +110,7 @@ public sealed class PdfCanvasStructureOptions {
     /// <remarks>Requires <see cref="PdfTaggedStructureMode.CatalogMarkers"/>. A MIME type is required. File names must be unique within the generated document,
     /// except that identical structure attachments may share one file specification. Plain PDF output
     /// uses PDF 2.0 for these associations; PDF/A-3 groundwork uses PDF 1.7. This does not request or prove conformance.</remarks>
-    /// <exception cref="InvalidDataException">The payload or projected structure collection exceeds its configured byte limit.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The payload or projected structure collection exceeds its configured byte limit.</exception>
     public PdfCanvasStructureOptions AddAssociatedFile(PdfEmbeddedFile file) {
         Guard.NotNull(file, nameof(file));
         if (string.IsNullOrWhiteSpace(file.ContentType))

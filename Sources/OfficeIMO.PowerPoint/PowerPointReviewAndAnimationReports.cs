@@ -334,12 +334,12 @@ namespace OfficeIMO.PowerPoint {
             while (stack.Count > 0) {
                 (OfficeXmlNode element, int depth, AnimationInspectionItem? owner, bool inTiming) = stack.Pop();
                 if ((visitedElements++ & 0xFF) == 0) options.CancellationToken.ThrowIfCancellationRequested();
-                if (depth > options.MaxXmlDepth) throw new InvalidDataException("Animation inspection exceeded MaxXmlDepth.");
+                if (depth > options.MaxXmlDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxXmlDepth", options.MaxXmlDepth, message: "Animation inspection exceeded MaxXmlDepth.");
 
                 AnimationInspectionItem? childOwner = owner;
                 if (inTiming && element.NamespaceId == presentation && MapAnimationKind(element.LocalName) != PowerPointAnimationKind.Other) {
                     if (existingAnimationCount + destination.Count >= options.MaxAnimationNodes) {
-                        throw new InvalidDataException("Animation inspection exceeded MaxAnimationNodes.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxAnimationNodes", options.MaxAnimationNodes, message: "Animation inspection exceeded MaxAnimationNodes.");
                     }
                     childOwner = new AnimationInspectionItem(element.LocalName);
                     destination.Add(childOwner);
@@ -373,7 +373,7 @@ namespace OfficeIMO.PowerPoint {
         private static void ScheduleAnimationElement(OfficeXmlNode element, int depth, AnimationInspectionItem? owner,
             bool inTiming, PowerPointAnimationInspectionOptions options, Stack<AnimationInspectionFrame> stack, ref int scheduled) {
             if (scheduled >= options.MaxXmlElements)
-                throw new InvalidDataException("Animation inspection exceeded MaxXmlElements.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxXmlElements", options.MaxXmlElements, message: "Animation inspection exceeded MaxXmlElements.");
             stack.Push(new AnimationInspectionFrame(element, depth, owner, inTiming));
             scheduled++;
         }

@@ -8,7 +8,8 @@ internal static partial class OfficeRasterImageDecoder {
     /// one byte beyond the size limit to detect excess input. Returned bytes never borrow a
     /// caller-owned memory buffer. This operation bounds input; it does not validate an image format.
     /// </remarks>
-    /// <exception cref="InvalidDataException">The input is empty, incomplete, or exceeds the configured limits.</exception>
+    /// <exception cref="InvalidDataException">The input is empty or incomplete.</exception>
+    /// <exception cref="OfficeIMO.OfficeLimitExceededException">The input exceeds the configured limits.</exception>
     internal static byte[] ReadEncodedBytes(Stream stream, OfficeRasterDecodeOptions? options = null) {
         return ReadEncodedBytes(stream, out _, options);
     }
@@ -23,6 +24,7 @@ internal static partial class OfficeRasterImageDecoder {
         try {
             if (!OfficeBoundedStreamReader.TryRead(stream, effective.MaxEncodedBytes,
                     effective.CancellationToken, out byte[] bytes, out additionallyRetainedBytes)) {
+                OfficeBoundedStreamReader.ThrowIfOverLimit(stream, effective.MaxEncodedBytes);
                 throw new InvalidDataException("Encoded image input is empty, incomplete, or exceeds the configured limits.");
             }
             if (stream is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> buffer) &&

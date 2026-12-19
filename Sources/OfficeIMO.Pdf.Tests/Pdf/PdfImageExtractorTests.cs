@@ -114,7 +114,7 @@ public partial class PdfImageExtractorTests {
         };
         var stream = new PdfStream(dictionary, new byte[] { 255, 0, 0 });
 
-        Assert.Throws<InvalidDataException>(() => ResourceResolver.BuildExtractedImage(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ResourceResolver.BuildExtractedImage(
             1, "Im1", 5, 0, stream, objects, maxImageReferenceSteps: 1));
         PdfExtractedImage image = ResourceResolver.BuildExtractedImage(
             1, "Im1", 5, 0, stream, objects, maxImageReferenceSteps: 2);

@@ -125,7 +125,7 @@ public sealed class PublisherPictureCreationTests {
         options.Width = OfficeLength.Points(300); options.Height = OfficeLength.Points(400);
         PublisherDocument document = PublisherDocument.Create(options);
         var pages = document.Pages; var report = document.ReadReport;
-        ArgumentException failure = Assert.Throws<ArgumentException>(() => document.AddImage(pages[0].Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
+        OfficeIMO.OfficeLimitExceededException failure = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.AddImage(pages[0].Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         string expected = bound == "encoded-bytes" ? "per-image limit" : bound == "decoded-pixels" ? "pixel limit" : "publication image byte limit";
         Assert.Contains(expected, failure.Message);
         Assert.Same(pages, document.Pages); Assert.Same(report, document.ReadReport); Assert.Empty(document.ImageAssets);
@@ -161,8 +161,8 @@ public sealed class PublisherPictureCreationTests {
         document.SetPictureBounds(picture.Id, OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40));
         Assert.Equal(2, document.ReadReport.CurrentObjectCount);
         var pages = document.Pages; var images = document.ImageAssets;
-        Assert.Throws<InvalidDataException>(() => document.AddImage(page, Png(), OfficeLength.Points(70), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40)));
-        Assert.Throws<InvalidDataException>(() => document.AddImage(page, picture.ImageId!.Value, OfficeLength.Points(70), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.AddImage(page, Png(), OfficeLength.Points(70), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.AddImage(page, picture.ImageId!.Value, OfficeLength.Points(70), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets);
         document.ReplacePictureImage(picture.Id, PublisherPictureEditingFixture.Image(OfficeColor.White));
         Assert.Equal(2, document.ReadReport.CurrentObjectCount); Assert.Equal(2, Assert.Single(document.ImageAssets).Id);

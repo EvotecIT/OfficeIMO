@@ -14,7 +14,7 @@ internal sealed partial class PublisherModelState {
         CancellationToken token, out uint shapeId) {
         token.ThrowIfCancellationRequested();
         if ((long)SourceObjectCount + _publication.AuthoredObjectCount >= _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher current object limit exceeded.");
         return WithPublication(_publication.AddShape(pageId, shape, x, y, out shapeId));
     }
 }

@@ -119,7 +119,7 @@ public static class AccessTableExtensions {
         ArgumentNullException.ThrowIfNull(table);
         cancellationToken.ThrowIfCancellationRequested();
         if (table.IsLinked || table.IsSystem) throw new NotSupportedException("Choose a local user table.");
-        if (table.RowCount > settings.MaxRows) throw new InvalidDataException("The selected Access table exceeds the configured row limit.");
+        if (table.RowCount > settings.MaxRows) throw new OfficeLimitExceededException("workflow", "MaxRows", settings.MaxRows, message: "The selected Access table exceeds the configured row limit.");
         AccessDataReader reader = table.OpenDataReader(cancellationToken);
         try {
             columns = new string[reader.FieldCount];

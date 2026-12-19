@@ -102,7 +102,7 @@ internal sealed class IppHttpTransport : IDisposable {
     }
 
     private static bool IsTransportFailure(Exception error) =>
-        error is HttpRequestException or IOException or OperationCanceledException or ObjectDisposedException;
+        error is HttpRequestException or IOException and not OfficeLimitExceededException or OperationCanceledException or ObjectDisposedException;
 
     private static async Task<byte[]> ReadBoundedAsync(HttpResponseMessage response, int maxBytes, CancellationToken token) {
         if (response.Content.Headers.ContentLength is long declared && declared > maxBytes) {

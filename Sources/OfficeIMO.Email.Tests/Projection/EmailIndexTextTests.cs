@@ -7,7 +7,7 @@ public sealed class EmailIndexTextTests {
         source.Body.Text = new string('&', 100);
         var policy = OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
         policy.Limits.MaxInputCharacters = 1;
-        Assert.Throws<ArgumentException>(() => EmailBodyProjection.Create(source, new EmailBodyProjectionOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailBodyProjection.Create(source, new EmailBodyProjectionOptions {
             MaxBodySourceCharacters = 3, HtmlOptions = policy
         }));
     }
@@ -62,8 +62,8 @@ public sealed class EmailIndexTextTests {
         source.Body.Html = "<p>HTML alternative</p>";
         Assert.Equal("plain\n", EmailIndexText.Create(source).FullText);
         Assert.Equal("HTML alternative\n", EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false }).FullText);
-        Assert.Throws<ArgumentException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceChars = 4 }));
-        Assert.Throws<ArgumentException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false, MaxSourceChars = 8 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceChars = 4 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EmailIndexText.Create(source, new EmailIndexTextOptions { PreferPlainText = false, MaxSourceChars = 8 }));
     }
 
     [Fact]

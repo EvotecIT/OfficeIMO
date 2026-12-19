@@ -107,7 +107,7 @@ public static class OfficeInvoiceFileWorkflow {
         foreach (var request in requests) {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(request);
-            if (captured.Count >= limits.MaxRequests) throw new ArgumentException("Invoice batch exceeds the request limit.", nameof(requests));
+            if (captured.Count >= limits.MaxRequests) throw new OfficeLimitExceededException("invoice", nameof(limits.MaxRequests), limits.MaxRequests, message: "Invoice batch exceeds its request limit.");
             if (request.OutputPath != null) {
                 string identity = OfficeWorkflowPathIdentity.Normalize(request.OutputPath);
                 if (outputs.Contains(identity) || OfficeWorkflowPathIdentity.TryFindAncestorOrDescendant(identity, outputs, out _))
@@ -129,8 +129,11 @@ public static class OfficeInvoiceFileWorkflow {
             cancellationToken.ThrowIfCancellationRequested();
             using var stream = new FileStream(request.InputPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             long length = stream.Length;
-            if (length == 0 || length > new InvoiceLoadOptions().MaxInputBytes || length > limits.MaxInputBytes - inputBytes)
-                throw new InvalidDataException("Invoice input exceeds the individual or combined input limit.");
+            if (length == 0) throw new InvalidDataException("Invoice input is empty.");
+            if (length > limits.MaxInputBytes - inputBytes)
+                throw new OfficeLimitExceededException("invoice", nameof(limits.MaxInputBytes), limits.MaxInputBytes, message: "Invoice input exceeds the combined input limit.");
+            if (length > new InvoiceLoadOptions().MaxInputBytes)
+                throw new InvalidDataException("Invoice input exceeds the individual input limit.");
             byte[] xml = new byte[(int)length];
             await stream.ReadExactlyAsync(xml, cancellationToken).ConfigureAwait(false);
             if (stream.ReadByte() != -1) throw new InvalidDataException("Invoice input changed while being captured.");

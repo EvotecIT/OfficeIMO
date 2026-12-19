@@ -85,7 +85,7 @@ public sealed class PublisherShapeAdmissionTests {
         Assert.Equal(limit, full.ReadReport.CurrentObjectCount);
         var fullPages = full.Pages;
         var rectangle = OfficeShape.Rectangle(10, 10); rectangle.FillColor = OfficeColor.Black;
-        Assert.Throws<InvalidDataException>(() => full.AddShape(10, rectangle, OfficeLength.Points(20), OfficeLength.Points(20))); Assert.Same(fullPages, full.Pages);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => full.AddShape(10, rectangle, OfficeLength.Points(20), OfficeLength.Points(20))); Assert.Same(fullPages, full.Pages);
         PublisherDocument exhausted = PublisherShapeEditingFixture.Create(exhaustedIds: true);
         var exhaustedPages = exhausted.Pages; string before = exhausted.ToSvg();
         Assert.Throws<InvalidOperationException>(() => exhausted.AddShape(10, rectangle, OfficeLength.Points(20), OfficeLength.Points(20)));

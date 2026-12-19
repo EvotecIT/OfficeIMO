@@ -69,7 +69,7 @@ public static partial class OfficeWorkflow {
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {
                 var report = new OfficeConversionReport(options.SourceName!, options.TargetName!, diagnostics: error.Report.Diagnostics);
-                throw new OfficeConversionException(error.Message, report, error);
+                throw new OfficeConversionException(error.Message, report, OfficeConversionFailures.Cause(error));
             }
         }
 

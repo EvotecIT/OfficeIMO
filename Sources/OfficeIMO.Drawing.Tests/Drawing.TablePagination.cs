@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void UnfitRowsAndPageBudgetsFailWithoutPartialResults() {
             Assert.Throws<InvalidOperationException>(() => OfficeTablePagination.Paginate(new[] { 71d }, 80, 10));
-            Assert.Throws<InvalidOperationException>(() => OfficeTablePagination.Paginate(new[] { 70d, 1d }, 80, 10, 1));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeTablePagination.Paginate(new[] { 70d, 1d }, 80, 10, 1));
             Assert.Single(OfficeTablePagination.Paginate(new[] { 70d }, 80, 10, 1));
         }
 

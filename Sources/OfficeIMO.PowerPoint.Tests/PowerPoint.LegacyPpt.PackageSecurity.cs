@@ -523,8 +523,8 @@ namespace OfficeIMO.Tests {
                         record.PayloadLength);
                 });
 
-            InvalidDataException exception = Assert.Throws<
-                InvalidDataException>(() => LegacyPptDocument.Load(
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<
+                OfficeIMO.OfficeLimitExceededException>(() => LegacyPptDocument.Load(
                 malformed, new LegacyPptImportOptions {
                     MaxRecordCount = 1000
                 }));
@@ -603,13 +603,13 @@ namespace OfficeIMO.Tests {
             };
 
             using var input = new MemoryStream(encrypted, writable: false);
-            OfficePackageSecurityException exception = Assert.Throws<
-                OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<
+                OfficeLimitExceededException>(() =>
                     PowerPointDocument.LoadEncrypted(input,
                         "wrong-password", loadOptions));
 
-            Assert.Equal(OfficePackageSecurityRule.PartCount,
-                exception.Rule);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPartCount),
+                exception.LimitName);
         }
 
         [Theory]
@@ -656,7 +656,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficePackageSecurityRule.ExternalRelationships,
                 exception.Rule);
-            Assert.Null(exception.ObservedValue);
         }
 
         [Fact]
@@ -846,7 +845,6 @@ namespace OfficeIMO.Tests {
                     new PowerPointLoadOptions { PackageSecurity = security }));
 
             Assert.Equal(expectedRule, exception.Rule);
-            Assert.Null(exception.ObservedValue);
         }
 
         [Theory]

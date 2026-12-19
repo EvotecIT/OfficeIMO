@@ -170,7 +170,7 @@ public static class OfficeVisualConversionExtensions {
         if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         long bytes = svgBytes.LongLength + (ReferenceEquals(placementBytes, svgBytes) ? 0L : placementBytes.LongLength);
         if (bytes > options.MaxOutputBytes) {
-            throw new InvalidOperationException("The visual payloads take " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", options.MaxOutputBytes, message: "The visual payloads take " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " bytes, more than MaxOutputBytes allows.");
         }
         options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1));
@@ -209,7 +209,20 @@ public static class OfficeVisualConversionExtensions {
             throw new InvalidOperationException("SVG content is invalid or exceeds the hard import safety limits and cannot be rasterized.");
         }
 
-        throw new InvalidOperationException("SVG content exceeds the configured import limits. Increase the matching limit only for trusted input.");
+        string limitName = nameof(OfficeVisualConversionOptions.MaxSvgViewportPixels);
+        long limit = (long)configuredOptions.MaxViewportPixels;
+        hardLimits.MaxElements = configuredOptions.MaxElements;
+        if (!OfficeSvgDrawingReader.IsWithinSafetyLimits(svgBytes, hardLimits)) {
+            limitName = nameof(OfficeVisualConversionOptions.MaxSvgElements);
+            limit = configuredOptions.MaxElements;
+        } else {
+            hardLimits.MaxViewportDimension = configuredOptions.MaxViewportDimension;
+            if (!OfficeSvgDrawingReader.IsWithinSafetyLimits(svgBytes, hardLimits)) {
+                limitName = nameof(OfficeVisualConversionOptions.MaxSvgViewportDimension);
+                limit = (long)configuredOptions.MaxViewportDimension;
+            }
+        }
+        throw new OfficeLimitExceededException("chartforgex", limitName, limit, message: "SVG content exceeds the configured import limits. Increase the matching limit only for trusted input.");
     }
 
     private static byte[] RasterizeRenderedSvg(byte[] svgBytes, OfficeVisualConversionOptions options) =>

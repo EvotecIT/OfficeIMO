@@ -11,7 +11,7 @@ internal static partial class PdfOcr {
         long maximumBytes = options.Perspective?.MaxWorkingBytes ?? options.ScanProcessing?.MaxWorkingBytes ?? 256L * 1024 * 1024;
         long sourcePixels = (long)request.PixelWidth!.Value * request.PixelHeight!.Value;
         if (sourcePixels > maximumPixels || sourcePixels * 8L > maximumBytes)
-            throw new InvalidOperationException("The selected OCR preparation exceeds its raster budget. Reduce the render DPI.");
+            throw new OfficeLimitExceededException("ocr", "MaxPixelsPerPage", maximumPixels, message: "The selected OCR preparation exceeds its raster budget. Reduce the render DPI.");
         if (!OfficeRasterImageDecoder.TryDecode(request.Payload, new OfficeRasterDecodeOptions {
             MaxDecodedPixels = maximumPixels,
             CancellationToken = token

@@ -12,7 +12,7 @@ public sealed class PowerPointAllSeverityBatch13SecurityTests {
             .Create();
         PowerPointSlide slide = presentation.AddSlide();
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => slide.AddTable(InfiniteRows(),
                 options => options.MaxRows = 3));
 
@@ -29,7 +29,7 @@ public sealed class PowerPointAllSeverityBatch13SecurityTests {
             new NestedRow { Name = "item", Values = InfiniteValues() }
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => slide.AddTable(rows, options => {
                 options.MaxRows = 3;
                 options.CollectionMode = CollectionMode.ExpandRows;
@@ -45,7 +45,7 @@ public sealed class PowerPointAllSeverityBatch13SecurityTests {
         PowerPointSlide slide = presentation.AddSlide();
         var rows = new[] { new NestedRow { Name = "item", Values = InfiniteValues() } };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             slide.AddTable(rows, options => {
                 options.MaxRows = 100;
                 options.MaxCollectionItems = 2;

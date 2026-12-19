@@ -62,8 +62,8 @@ public sealed partial class ProvenanceDocumentContracts {
         removalOptions.Limits.MaxAssetBytes = 32;
         removalOptions.Limits.MaxManifestBytes = 16;
 
-        Assert.Throws<InvalidDataException>(() => MarkdownProvenance.Inspect(markdown, inspectOptions));
-        Assert.Throws<InvalidDataException>(() => MarkdownProvenance.Remove(markdown, removalOptions));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => MarkdownProvenance.Inspect(markdown, inspectOptions));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => MarkdownProvenance.Remove(markdown, removalOptions));
     }
 
     [Fact]

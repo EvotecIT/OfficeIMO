@@ -265,7 +265,7 @@ public sealed class CertificateRevocationFetcher : ICertificateRevocationFetcher
     private async Task<byte[]> ReadBoundedAsync(HttpContent content, CancellationToken cancellationToken) {
         long limit = _options.MaxResponseBytes;
         if (content.Headers.ContentLength is long declared && declared > limit) {
-            throw new InvalidDataException("The response declares " + declared + " bytes, more than the limit of " + limit + " bytes.");
+            throw new OfficeLimitExceededException("security", "MaxResponseBytes", limit, message: "The response declares " + declared + " bytes, more than the limit of " + limit + " bytes.");
         }
 #if NET5_0_OR_GREATER
         using Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
@@ -282,7 +282,7 @@ public sealed class CertificateRevocationFetcher : ICertificateRevocationFetcher
 #endif
             if (read == 0) break;
             if (buffer.Length + read > limit) {
-                throw new InvalidDataException("The response is larger than the limit of " + limit + " bytes.");
+                throw new OfficeLimitExceededException("security", "MaxResponseBytes", limit, message: "The response is larger than the limit of " + limit + " bytes.");
             }
             buffer.Write(chunk, 0, read);
         }

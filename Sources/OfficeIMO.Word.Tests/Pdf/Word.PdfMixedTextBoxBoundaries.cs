@@ -220,6 +220,6 @@ public partial class Word {
         }
         var options = new WordPdfExportOptions { IncludePageNumbers = false, MaxImagesPerParagraph = limit };
         if (limit <= 0) Assert.Throws<ArgumentOutOfRangeException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        else Assert.Throws<InvalidDataException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        else Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 }

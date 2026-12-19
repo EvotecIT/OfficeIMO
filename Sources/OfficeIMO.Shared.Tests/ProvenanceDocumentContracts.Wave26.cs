@@ -94,7 +94,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
         options.Limits.MaxContainerEntries = 256;
 
-        Assert.Throws<InvalidDataException>(() => RemoveOpenXmlWithOptions(package, extension, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => RemoveOpenXmlWithOptions(package, extension, options));
     }
 
     private static byte[] CreateOpenXmlPackageWithLargeApplicationMetadata(string extension, int elementCount) {

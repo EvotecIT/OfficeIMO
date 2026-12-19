@@ -55,7 +55,7 @@ internal static class OfficeProvenanceRiff {
         bool foundXmp = false;
         while (offset < declaredEnd) {
             if (++chunkCount > options.MaxContainerEntries) {
-                throw OfficeProvenanceLimitException.Create("WebP exceeds the configured container entry limit.");
+                throw OfficeProvenanceLimitException.Create("MaxContainerEntries", options.MaxContainerEntries, "WebP exceeds the configured container entry limit.");
             }
             if (declaredEnd - offset < 8) throw new InvalidDataException("RIFF contains a truncated chunk header.");
             uint payloadValue = OfficeProvenanceBinary.ReadUInt32(data, offset + 4, littleEndian: true);
@@ -77,7 +77,7 @@ internal static class OfficeProvenanceRiff {
                 extendedHeaderAdvertisesXmp = false;
                 output?.Write(data, offset, total);
             } else if (chunkType == "C2PA") {
-                if (payloadLength > options.MaxManifestBytes) throw OfficeProvenanceLimitException.Create("RIFF provenance chunk exceeds the configured manifest limit.");
+                if (payloadLength > options.MaxManifestBytes) throw OfficeProvenanceLimitException.Create("MaxManifestBytes", options.MaxManifestBytes, "RIFF provenance chunk exceeds the configured manifest limit.");
                 bool isLast = offset + total == declaredEnd;
                 bool hasUnambiguousImagePayload = HasUnambiguousImagePayload(
                     lossyImagePayloads, losslessImagePayloads, animationFramePayloads);
@@ -162,7 +162,7 @@ internal static class OfficeProvenanceRiff {
         int entries = 0;
         int offset = 12;
         while (offset < declaredEnd) {
-            if (++entries > maximumEntries) throw OfficeProvenanceLimitException.Create("WebP exceeds the configured container entry limit.");
+            if (++entries > maximumEntries) throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "WebP exceeds the configured container entry limit.");
             if (declaredEnd - offset < 8) throw new InvalidDataException("RIFF contains a truncated chunk header.");
             uint payloadValue = OfficeProvenanceBinary.ReadUInt32(data, offset + 4, littleEndian: true);
             if (payloadValue > int.MaxValue) throw new InvalidDataException("RIFF chunk exceeds the supported size.");
@@ -181,7 +181,7 @@ internal static class OfficeProvenanceRiff {
         int entries = 0;
         int offset = 12;
         while (offset < declaredEnd) {
-            if (++entries > maximumEntries) throw OfficeProvenanceLimitException.Create("WebP exceeds the configured container entry limit.");
+            if (++entries > maximumEntries) throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "WebP exceeds the configured container entry limit.");
             if (declaredEnd - offset < 8) throw new InvalidDataException("RIFF contains a truncated chunk header.");
             uint payloadValue = OfficeProvenanceBinary.ReadUInt32(data, offset + 4, littleEndian: true);
             if (payloadValue > int.MaxValue) throw new InvalidDataException("RIFF chunk exceeds the supported size.");
@@ -202,7 +202,7 @@ internal static class OfficeProvenanceRiff {
         int offset = 12;
         bool valid = true;
         while (offset < declaredEnd) {
-            if (++entries > maximumEntries) throw OfficeProvenanceLimitException.Create("WebP exceeds the configured container entry limit.");
+            if (++entries > maximumEntries) throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "WebP exceeds the configured container entry limit.");
             if (declaredEnd - offset < 8) throw new InvalidDataException("RIFF contains a truncated chunk header.");
             uint payloadValue = OfficeProvenanceBinary.ReadUInt32(data, offset + 4, littleEndian: true);
             if (payloadValue > int.MaxValue) throw new InvalidDataException("RIFF chunk exceeds the supported size.");

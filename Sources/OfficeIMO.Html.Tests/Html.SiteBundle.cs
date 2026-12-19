@@ -248,7 +248,7 @@ public sealed class HtmlSiteBundleTests {
             case "decoded-total": options.MaxTotalDecodedBytes = html.Length + css.Length - 1; break;
             case "ratio": options.MaxCompressionRatio = 1; break;
         }
-        await Assert.ThrowsAsync<InvalidDataException>(() => HtmlSiteBundle.LoadAsync(zip, options));
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => HtmlSiteBundle.LoadAsync(zip, options));
         Assert.True(zip.CanRead);
     }
 

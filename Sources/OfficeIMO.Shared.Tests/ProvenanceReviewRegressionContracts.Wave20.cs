@@ -10,7 +10,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
     public void HtmlCommentFormatDetectionHonorsTheContainerEntryLimit() {
         byte[] text = Encoding.UTF8.GetBytes("<!--a--b--><!--c--d-->plain");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(
                 text,
                 "fixture.txt",
@@ -23,7 +23,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
     public void WrapperPrefixDetectionHonorsTheContainerEntryLimit() {
         byte[] text = Encoding.UTF8.GetBytes("\uFEFF\uFEFF\uFEFFplain");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(
                 text,
                 "fixture.bin",

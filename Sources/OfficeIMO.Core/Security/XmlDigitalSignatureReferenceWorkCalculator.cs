@@ -52,8 +52,8 @@ internal static class XmlDigitalSignatureReferenceWorkCalculator {
         return value * multiplier;
     }
 
-    private static InvalidDataException CreateLimitException(long limit) =>
-        new("Local SignedInfo references exceed the " + limit +
+    private static OfficeLimitExceededException CreateLimitException(long limit) =>
+        new("security", "MaxTotalDigestWorkBytes", limit, message: "Local SignedInfo references exceed the " + limit +
             " byte remaining aggregate digest-work limit across signature parts and certificate candidates.");
 
     private static Dictionary<string, XmlElement?> IndexLocalReferenceTargets(XmlDocument document) {

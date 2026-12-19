@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests
                 definition = part.PivotTableDefinition!.OuterXml;
                 cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             }
-            var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 700 }));
+            var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 700 }));
             Assert.Contains("measure input visits", error.Message);
             using (var snapshot = SdkPackageSnapshot.Open(document)) {
                 var part = SdkMarkupEdits.PivotPart(snapshot, sheet.Name);
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests
                 before = part.PivotTableDefinition!.OuterXml;
                 cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             }
-            var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 1000 }));
+            var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaxAffectedCells = 1000 }));
             Assert.Contains("criteria index", error.Message);
             using (var snapshot = SdkPackageSnapshot.Open(edited)) {
                 var part = SdkMarkupEdits.PivotPart(snapshot, "Source");

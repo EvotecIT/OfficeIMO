@@ -15,14 +15,14 @@ internal sealed partial class CslEvaluator {
     internal CancellationToken CancellationToken => _token;
     internal void PerformOperation() {
         _token.ThrowIfCancellationRequested();
-        if (_operations++ >= _options.MaxRenderingOperations) throw new InvalidDataException("CSL rendering exceeds MaxRenderingOperations.");
+        if (_operations++ >= _options.MaxRenderingOperations) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxRenderingOperations", _options.MaxRenderingOperations, message: "CSL rendering exceeds MaxRenderingOperations.");
     }
     private CslText Join(IEnumerable<CslText> values, string delimiter, bool suppressEmptyVariables = false) =>
         CslText.Join(values, delimiter, suppressEmptyVariables, _options.MaxIntermediateCharacters);
 
     internal CslText Evaluate(XElement element, CslContext context, int depth = 0) {
         PerformOperation();
-        if (depth >= _style.MaxDepth) throw new InvalidDataException("CSL rendering exceeds MaxNestingDepth.");
+        if (depth >= _style.MaxDepth) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxNestingDepth", _style.MaxDepth, message: "CSL rendering exceeds MaxNestingDepth.");
         CslText value;
         bool captureNames = element.Name.LocalName == "names" && context.NamesDepth == 0 && context.Cite?.AuthorOnly == true && context.NarrativeNames == null;
         switch (element.Name.LocalName) {
@@ -62,7 +62,7 @@ internal sealed partial class CslEvaluator {
         value = LinkBibliographyText(value, element, context, ref formatting);
         CslText decorated = value.Decorate(formatting, _locale, context.Sorting, textCulture: textCulture, cancellationToken: _token);
         if (decorated.Html.Length > _options.MaxIntermediateCharacters || decorated.Plain.Length > _options.MaxIntermediateCharacters)
-            throw new InvalidDataException("CSL rendering exceeds MaxIntermediateCharacters.");
+            throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxIntermediateCharacters", _options.MaxIntermediateCharacters, message: "CSL rendering exceeds MaxIntermediateCharacters.");
         if (!decorated.IsEmpty && (element.Name.LocalName == "text" || element.Name.LocalName == "number" || element.Name.LocalName == "date") &&
             Attr(element, "variable") is string renderedVariable)
             context.RegisterRenderedVariable(renderedVariable);

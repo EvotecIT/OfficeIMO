@@ -686,8 +686,8 @@ public sealed class OpmlDocumentTests {
         child.Children = new[] { grandchild };
         var deepModel = new OfficeDocumentModel { Format = OfficeDocumentFormat.Opml, Structure = new[] { root } };
 
-        Assert.Throws<InvalidDataException>(() => deepModel.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureDepth = 2 }));
-        Assert.Throws<InvalidDataException>(() => deepModel.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => deepModel.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureDepth = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => deepModel.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 2 }));
     }
 
     [Fact]
@@ -695,13 +695,13 @@ public sealed class OpmlDocumentTests {
         OpmlDocument deep = OpmlDocument.Create();
         OpmlOutline outline = deep.AddOutline("Root");
         for (int depth = 0; depth < 8; depth++) outline = outline.AddChild("Child");
-        Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModelWithReport(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => deep.ToOfficeDocumentModelWithReport(
             new OpmlConversionOptions { MaxStructureDepth = 4 }));
 
         OpmlDocument wide = OpmlDocument.Create();
         wide.AddOutline("One");
         wide.AddOutline("Two");
-        Assert.Throws<InvalidDataException>(() => wide.ToOfficeDocumentModelWithReport(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => wide.ToOfficeDocumentModelWithReport(
             new OpmlConversionOptions { MaxStructureNodes = 1 }));
     }
 
@@ -883,7 +883,7 @@ public sealed class OpmlDocumentTests {
         var root = new OfficeDocumentModelNode { Kind = "outline", Text = "Root", Children = children };
         var model = new OfficeDocumentModel { Format = OfficeDocumentFormat.Opml, Structure = new[] { root } };
 
-        Assert.Throws<InvalidDataException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 2 }));
         Assert.Equal(1, children.IndexerCalls);
     }
 

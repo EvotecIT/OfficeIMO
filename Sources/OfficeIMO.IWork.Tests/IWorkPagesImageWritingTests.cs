@@ -145,7 +145,7 @@ public sealed class IWorkPagesImageWritingTests {
         // Only the package size is MaxOutputBytes. The others limit the structure of the document.
         void Refuse(Action save) {
             if (boundary == "package") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
-            else Assert.Throws<InvalidDataException>(save);
+            else Assert.Throws<OfficeIMO.OfficeLimitExceededException>(save);
         }
         Refuse(() => document.Save(output, limits)); Assert.Equal(sentinel, output.ToArray());
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-PagesImages-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);

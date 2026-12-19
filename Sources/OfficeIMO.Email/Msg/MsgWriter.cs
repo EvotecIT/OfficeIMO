@@ -39,7 +39,7 @@ internal static partial class MsgWriter {
     private static void BuildMessage(EmailDocument document, string prefix, MsgPropertyStreamKind kind,
         MsgNamedPropertyWriter names, IList<OfficeCompoundStream> streams, IList<IDisposable> resources,
         IList<EmailDiagnostic> diagnostics, EmailSaveOptions options, int depth, bool asTemplate = false) {
-        if (depth > options.MaxNestedMessageDepth) throw new InvalidOperationException("The embedded-message write depth exceeds the configured maximum.");
+        if (depth > options.MaxNestedMessageDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxNestedMessageDepth", options.MaxNestedMessageDepth, message: "The embedded-message write depth exceeds the configured maximum.");
         EmailRecipient[] storageRecipients = document.Recipients
             .Where(recipient => recipient.Kind != EmailRecipientKind.ReplyTo)
             .ToArray();

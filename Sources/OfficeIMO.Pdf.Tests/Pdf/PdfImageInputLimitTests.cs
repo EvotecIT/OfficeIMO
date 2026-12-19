@@ -11,7 +11,7 @@ public class PdfImageInputLimitTests {
         PdfDocument document = PdfDocument.Load(BuildPdf());
         var options = new PdfImageStampOptions { MaxEncodedImageBytes = 16 };
 
-        Assert.Throws<InvalidDataException>(() => document.Stamp.Image(stream, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Stamp.Image(stream, options));
         Assert.InRange(stream.BytesRead, 17, 19);
     }
 
@@ -20,7 +20,7 @@ public class PdfImageInputLimitTests {
         using var stream = new LengthOnlyReadStream(PdfImageInput.DefaultMaximumEncodedBytes + 1L);
         PdfDocument document = PdfDocument.Load(BuildPdf());
 
-        Assert.Throws<InvalidDataException>(() => document.Stamp.Image(stream));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Stamp.Image(stream));
         Assert.False(stream.WasRead);
     }
 
@@ -30,7 +30,7 @@ public class PdfImageInputLimitTests {
         PdfDocument document = PdfDocument.Load(BuildPdf());
         var options = new PdfImageStampOptions { MaxEncodedImageBytes = image.Length - 1L };
 
-        Assert.Throws<InvalidDataException>(() => document.Stamp.Image(image, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Stamp.Image(image, options));
         Assert.Empty(document.Images.Extract());
     }
 

@@ -142,7 +142,7 @@ public sealed class ReportRtfTests {
         var result = Definition(Section(new ReportItem[] { text })).Compile(ReportOutputs.Rtf)
             .Prepare(new ReportData { MaxWork = 1100 }).Run();
         using var artifact = new MemoryStream();
-        var error = Assert.Throws<ReportException>(() => result.SaveAsRtf(artifact));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => result.SaveAsRtf(artifact));
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
         Assert.Equal(0, artifact.Length);
     }

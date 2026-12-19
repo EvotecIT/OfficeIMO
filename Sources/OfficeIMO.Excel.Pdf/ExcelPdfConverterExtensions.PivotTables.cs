@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.Pdf {
                     if (sheet == null) throw new InvalidOperationException("The worksheet was not found in the rendering copy.");
                     sheet.MaterializePivotTable(pivot, cancellationToken: options.CancellationToken);
                     rendered++;
-                } catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or ArgumentException) {
+                } catch (Exception ex) when (ex is OfficeLimitExceededException or NotSupportedException or InvalidOperationException or ArgumentException) {
                     ReportPivotNotRendered(options, sheetName, pivot, ex.Message);
                 }
             }

@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     document);
                 return true;
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentException) {
                 catalog = LegacyPptWriter.CreateFontCatalogForWrite();
                 return false;
@@ -227,7 +227,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     rewritten.ToArray());
                 return true;
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentException) {
                 record = replacement;
                 return false;
@@ -313,7 +313,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     document.Type, Concat(children));
                 return true;
             } catch (Exception exception) when (exception
-                is InvalidDataException or OverflowException
+                is OfficeLimitExceededException or InvalidDataException or OverflowException
                     or ArgumentException) {
                 bytes = source;
                 return false;

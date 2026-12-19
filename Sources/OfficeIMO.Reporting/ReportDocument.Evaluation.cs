@@ -21,7 +21,7 @@ public sealed partial class ReportDocument {
     /// on keeps its own data. Saves of the returned report share one evaluation: the subreport resolver runs once for all saves that
     /// use the same culture. Without attached data, a report uses the rows saved in it, if any.
     /// </remarks>
-    /// <exception cref="ReportException">The rows exceed the limits in <paramref name="data"/>.</exception>
+    /// <exception cref="OfficeLimitExceededException">The rows exceed the limits in <paramref name="data"/>.</exception>
     public ReportDocument WithData(ReportData data) {
         ArgumentNullException.ThrowIfNull(data);
         return new ReportDocument(this, new ReportBoundData(data.Snapshot(_datasets)));

@@ -360,7 +360,7 @@ internal static partial class PdfTextEditor {
                         previousSpan = span;
                         continue;
                     }
-                    if (drafts.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                    if (drafts.Count >= search.MaxCandidates) throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", search.MaxCandidates, message: "Redaction search exceeded the configured candidate limit.");
                     var draft = new MatchedGlyphDraft(hit.PageNumber, left, bottom, right, top, label, hiddenOnly);
                     draft.Glyphs.AddRange(coveredGlyphs);
                     drafts.Add(draft);

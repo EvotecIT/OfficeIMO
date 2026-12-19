@@ -213,9 +213,9 @@ namespace OfficeIMO.Tests {
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "One");
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Two");
 
-            Assert.Throws<InvalidOperationException>(() => presentation.InspectAccessibility(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.InspectAccessibility(
                 new PowerPointAccessibilityOptions { MaxShapeCount = 1 }));
-            Assert.Throws<InvalidOperationException>(() => presentation.InspectPreflight(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.InspectPreflight(
                 new PowerPointDeckPreflightOptions { MaxShapeCount = 1 }));
         }
 
@@ -228,10 +228,10 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Two");
             PowerPointGroupShape group = slide.GroupShapes(new PowerPointShape[] { first, second }, "Bounded group");
 
-            Assert.Throws<InvalidOperationException>(() => slide.GetGroupChildren(group, maximumChildren: 1));
-            Assert.Throws<InvalidOperationException>(() => presentation.InspectAccessibility(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => slide.GetGroupChildren(group, maximumChildren: 1));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.InspectAccessibility(
                 new PowerPointAccessibilityOptions { MaxShapeCount = 2 }));
-            Assert.Throws<InvalidOperationException>(() => presentation.InspectPreflight(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.InspectPreflight(
                 new PowerPointDeckPreflightOptions { MaxShapeCount = 2 }));
         }
 

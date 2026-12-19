@@ -220,9 +220,9 @@ public sealed class ContentLineCodecTests {
     public void Reader_RejectsConfiguredInputAndLineLimits() {
         const string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Long display name\r\nEND:VCARD\r\n";
 
-        Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VCardDocument.Parse(source,
             new ContentLineLoadOptions { MaxInputBytes = 8 }));
-        Assert.Throws<InvalidDataException>(() => VCardDocument.Parse(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VCardDocument.Parse(source,
             new ContentLineLoadOptions { MaxUnfoldedLineBytes = 8 }));
     }
 

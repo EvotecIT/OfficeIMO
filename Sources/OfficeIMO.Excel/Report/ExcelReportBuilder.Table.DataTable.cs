@@ -395,7 +395,7 @@ namespace OfficeIMO.Excel {
                 throw CreateExcelColumnLimitException(requiredColumns);
             }
 
-            throw new InvalidDataException(
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(ObjectFlattenerOptions.MaxColumns), configuredMaxColumns, requiredColumns,
                 $"AddTable(DataTable) requires at least {requiredColumns} columns, exceeding the {configuredMaxColumns}-column materialization limit (MaxColumns). "
                 + $"If this projection is intentional, raise the limit with configure: options => options.MaxColumns = {requiredColumns}.");
         }
@@ -405,15 +405,13 @@ namespace OfficeIMO.Excel {
             int requiredColumns,
             ObjectFlattenerOptions options) {
             if (requiredRows > options.MaxRows) {
-                throw new InvalidDataException(
-                    $"AddTable(DataTable) requires {requiredRows} data rows, exceeding the {options.MaxRows}-row materialization limit (MaxRows). "
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", options.MaxRows, message: $"AddTable(DataTable) requires {requiredRows} data rows, exceeding the {options.MaxRows}-row materialization limit (MaxRows). "
                     + $"If this materialization is intentional, raise the limit with configure: options => options.MaxRows = {requiredRows}.");
             }
 
             long requiredCells = checked(((long)requiredRows + 1L) * requiredColumns);
             if (requiredCells > options.MaxCells) {
-                throw new InvalidDataException(
-                    $"AddTable(DataTable) requires {requiredCells} cells including the header row, exceeding the {options.MaxCells}-cell "
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", options.MaxCells, message: $"AddTable(DataTable) requires {requiredCells} cells including the header row, exceeding the {options.MaxCells}-cell "
                     + "fixed-schema materialization limit (MaxCells). "
                     + $"If this materialization is intentional, raise the limit with configure: options => options.MaxCells = {requiredCells}.");
             }

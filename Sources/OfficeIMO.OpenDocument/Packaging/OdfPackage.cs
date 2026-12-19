@@ -123,9 +123,9 @@ internal sealed partial class OdfPackage {
                 }
                 if (OfficeArchiveSafety.IsCompressionRatioExceeded(archiveEntry, length, effective.MaxCompressionRatio)) {
                     double ratio = (double)length / archiveEntry.CompressedLength;
-                    throw new OfficePackageSecurityException(new OfficePackageSecurityFinding(OfficeDiagnosticSeverity.Error,
+                    throw OfficePackageSecurityInspector.LimitExceeded(
                         OfficePackageSecurityRule.CompressionRatio, $"OpenDocument entry '{normalized}' exceeds MaxCompressionRatio ({effective.MaxCompressionRatio.ToString(CultureInfo.InvariantCulture)}).",
-                        normalized, ratio, effective.MaxCompressionRatio));
+                        ratio, effective.MaxCompressionRatio, normalized, OfficeLimitOwners.OpenDocument);
                 }
                 if (length > effective.MaxTotalUncompressedBytes - totalUncompressed) {
                     throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxTotalUncompressedBytes), effective.MaxTotalUncompressedBytes);

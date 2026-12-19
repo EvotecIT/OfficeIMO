@@ -94,7 +94,7 @@ public sealed class ReaderPublisherTests {
     [Fact]
     public void ReaderCeilingsAndCancellationReachTheSharedAndNativeBoundaries() {
         byte[] bytes = Fixture("Sample.pub");
-        Assert.Throws<IOException>(() => CreateReader().ReadDocument(bytes, "source.pub", new ReaderOptions { MaxInputBytes = 32 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => CreateReader().ReadDocument(bytes, "source.pub", new ReaderOptions { MaxInputBytes = 32 }));
         Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => CreateReader(new() { LoadOptions = new() { MaxPages = 1 } }).ReadDocument(bytes, "source.pub")).LimitName);
         Assert.Throws<OfficeLimitExceededException>(() => CreateReader().ReadDocument(bytes, "source.pub",
             new ReaderOptions { MaxChars = 10, ResourceLimits = new() { MaxChunks = 1 } }));

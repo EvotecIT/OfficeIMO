@@ -61,7 +61,7 @@ public sealed class CslValueContractTests {
     [InlineData(CslOutputFormat.Html)]
     public void DeepRichTextIsRejectedBeforeRecursiveFormatting(CslOutputFormat format) {
         string value = string.Concat(Enumerable.Repeat("<i>", 80)) + "deep" + string.Concat(Enumerable.Repeat("</i>", 80));
-        Assert.Throws<InvalidDataException>(() => Render("\"title\":" + JsonSerializer.Serialize(value), "<text variable=\"title\"/>", options: new CslRenderOptions { OutputFormat = format }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Render("\"title\":" + JsonSerializer.Serialize(value), "<text variable=\"title\"/>", options: new CslRenderOptions { OutputFormat = format }));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class CslValueContractTests {
         var options = new CslRenderOptions { MaxOutputCharacters = 1 };
         Assert.Equal("&", Render("\"title\":\"&amp;\"", "<text variable=\"title\" font-style=\"italic\"/>", options: options));
         options.MaxIntermediateCharacters = 5;
-        Assert.Throws<InvalidDataException>(() => Render("\"title\":\"&amp;\"", "<text variable=\"title\" font-style=\"italic\"/>", options: options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Render("\"title\":\"&amp;\"", "<text variable=\"title\" font-style=\"italic\"/>", options: options));
     }
 
     [Fact]

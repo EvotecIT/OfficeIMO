@@ -37,14 +37,14 @@ public class TableConversionTests {
             YamlReader = new OfficeIMO.Yaml.YamlReaderOptions { MaxInputBytes = 10 },
             TomlReader = new OfficeIMO.Toml.TomlReaderOptions { MaxInputBytes = 10 }
         };
-        var error = Assert.Throws<InvalidDataException>(() => DataConversion.Convert(input, format, Stream.Null, DataFormat.Csv, options));
+        var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => DataConversion.Convert(input, format, Stream.Null, DataFormat.Csv, options));
         Assert.Contains("MaxInputBytes", error.Message);
         Assert.Equal(11, input.Position);
 
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Import");
         using var excelInput = new NonSeekableInput();
-        var importError = Assert.Throws<InvalidDataException>(() => sheet.ImportData(excelInput, format, options: options));
+        var importError = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.ImportData(excelInput, format, options: options));
         Assert.Contains("MaxInputBytes", importError.Message);
         Assert.Equal(11, excelInput.Position);
     }

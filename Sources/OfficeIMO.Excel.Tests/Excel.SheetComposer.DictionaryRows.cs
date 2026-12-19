@@ -52,9 +52,9 @@ namespace OfficeIMO.Tests
             var readOnly = new GenericOnlyDictionaryRow<int>(("Score", 10), ("Rank", 1));
             var flattener = new ObjectFlattener();
 
-            Assert.Throws<InvalidDataException>(() => flattener.Flatten(nonGeneric, options));
-            Assert.Throws<InvalidDataException>(() => flattener.Flatten(genericOnly, options));
-            Assert.Throws<InvalidDataException>(() => flattener.Flatten(readOnly, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => flattener.Flatten(nonGeneric, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => flattener.Flatten(genericOnly, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => flattener.Flatten(readOnly, options));
         }
 
         [Fact]
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests
                 MaxCollectionItems = 100
             };
 
-            Assert.Throws<InvalidDataException>(() =>
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 new ObjectFlattener().Flatten(row, options));
         }
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests
                 new ReadOnlyDictionaryRow(("A", 1), ("B", 2)),
                 new ReadOnlyDictionaryRow(("A", 3), ("B", 4))
             };
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxCells = 5)))(document.AddSheet("Report", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxCells = 5)))(document.AddSheet("Report", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires at least 6 cells", exception.Message, StringComparison.Ordinal);
             Assert.Contains("2 data rows + 1 header row x 2 columns", exception.Message, StringComparison.Ordinal);
 
@@ -95,11 +95,11 @@ namespace OfficeIMO.Tests
                 new ReadOnlyDictionaryRow(("A", 3), ("B", 4))
             };
             using var rowDocument = ExcelDocument.Create();
-            InvalidDataException rowException = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxRows = 1)))(rowDocument.AddSheet("Rows", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException rowException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxRows = 1)))(rowDocument.AddSheet("Rows", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires at least 2 data rows", rowException.Message, StringComparison.Ordinal);
 
             using var columnDocument = ExcelDocument.Create();
-            InvalidDataException columnException = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxColumns = 1)))(columnDocument.AddSheet("Columns", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException columnException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxColumns = 1)))(columnDocument.AddSheet("Columns", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires at least 2 columns", columnException.Message, StringComparison.Ordinal);
 
         }
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests
                 new ReadOnlyDictionaryRow(entries)
             };
             using ExcelDocument document = ExcelDocument.Create();
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxColumns = int.MaxValue, freezeHeaderRow: false)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ((System.Action<OfficeIMO.Excel.ExcelReportBuilder>)(composer => composer.AddTable(rows, configure: options => options.MaxColumns = int.MaxValue, freezeHeaderRow: false)))(document.AddSheet("Data", OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize).Report()));
             Assert.Contains("requires at least 16385 columns", exception.Message, StringComparison.Ordinal);
             Assert.Contains("Select fewer columns or split the data across multiple worksheets", exception.Message, StringComparison.Ordinal);
             Assert.Contains("cannot be overridden", exception.Message, StringComparison.Ordinal);

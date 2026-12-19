@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 byte[] bytes = dataBlob.CopyRecordBytes();
                 records = LegacyPptRecordReader.ReadSequence(bytes, 8,
                     dataBlob.PayloadLength, options, _recordBudget);
-            } catch (InvalidDataException) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 AddDiagnostic("ppt-comment-data-truncated", OfficeDiagnosticSeverity.Warning,
                     $"Slide {slide.SlideId} has malformed PP10 tag data; comments remain preserve-only.",
                     dataBlob.Offset);

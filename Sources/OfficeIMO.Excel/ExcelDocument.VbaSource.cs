@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -9,10 +10,12 @@ public partial class ExcelDocument {
     public OfficeVbaProject? GetVbaProject(OfficeVbaReadOptions? options = null) {
         options ??= new OfficeVbaReadOptions();
         OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
-        if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(ReadOwnedVbaBytes(package, path, options.MaxProjectBytes), options),
+        if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(OfficeInvalidFile.ReadLimited("vba",
+                () => ReadOwnedVbaBytes(package, path, options.MaxProjectBytes), nameof(options.MaxProjectBytes)), options),
                 out OfficeVbaProject? owned)) return owned;
         return Locking.ExecuteRead(EnsureLock(), () => {
-            byte[]? bytes = ReadMaterializedVbaProject(options.MaxProjectBytes);
+            byte[]? bytes = OfficeInvalidFile.ReadLimited("vba", () => ReadMaterializedVbaProject(options.MaxProjectBytes),
+                nameof(options.MaxProjectBytes));
             return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
         });
     }

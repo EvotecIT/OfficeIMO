@@ -88,7 +88,7 @@ public sealed class OpmlEditedFidelityTests {
         Assert.Equal(expectedCount, atLimit.Outlines.Count);
         Assert.Equal("https://example.test/feed.xml", atLimit.Outlines.Last().XmlUrl);
 
-        InvalidDataException failure = Assert.Throws<InvalidDataException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = expectedCount - 1 }));
+        OfficeIMO.OfficeLimitExceededException failure = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = expectedCount - 1 }));
         Assert.Contains(nameof(OpmlConversionOptions.MaxStructureNodes), failure.Message);
     }
 
@@ -97,7 +97,7 @@ public sealed class OpmlEditedFidelityTests {
         var blocks = new CountedFlatBlocks();
         var model = new OfficeDocumentModel { Blocks = blocks };
 
-        Assert.Throws<InvalidDataException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 1 }));
 
         Assert.Equal(2, blocks.ItemsRead);
     }
@@ -118,7 +118,7 @@ public sealed class OpmlEditedFidelityTests {
         OfficeDocumentModelNode[] roots = repeatNode ? new[] { node, node } : new[] { node };
         var model = new OfficeDocumentModel { Structure = roots, Blocks = blocks };
 
-        Assert.Throws<InvalidDataException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = roots.Length }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = roots.Length }));
 
         Assert.Equal(expectedReads, blocks.ItemsRead);
     }

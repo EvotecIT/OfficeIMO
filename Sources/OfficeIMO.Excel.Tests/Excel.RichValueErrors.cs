@@ -192,10 +192,10 @@ namespace OfficeIMO.Tests {
             };
             Assert.All(parts, part => Assert.True(part.Exists));
             Assert.All(parts, part => Assert.False(part.IsRootLoaded));
-            Assert.Throws<InvalidDataException>(() => document["EmptyUnique"].Cell(1, 7).GetValue());
-            Assert.Throws<InvalidDataException>(() => document["EmptyUnique"].EnumerateCells().ToArray());
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document["EmptyUnique"].Cell(1, 7).GetValue());
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document["EmptyUnique"].EnumerateCells().ToArray());
             using var standalone = ExcelDocumentReader.Open(path);
-            Assert.Throws<InvalidDataException>(() => standalone.GetSheet("EmptyUnique").EnumerateCells().ToArray());
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => standalone.GetSheet("EmptyUnique").EnumerateCells().ToArray());
             Assert.All(parts, part => Assert.False(part.IsRootLoaded));
         }
 

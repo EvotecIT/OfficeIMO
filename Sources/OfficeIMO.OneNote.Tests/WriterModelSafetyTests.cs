@@ -18,7 +18,7 @@ public sealed class WriterModelSafetyTests {
     public void WriterRejectsRelatedPageDepthPastTheConfiguredLimit() {
         OneNoteSection section = CreateConflictChain(4);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             section.ToBytes(new OneNoteSaveOptions {
                 MaxPageRelationshipDepth = 3,
                 ValidateRoundTrip = false
@@ -42,7 +42,7 @@ public sealed class WriterModelSafetyTests {
         var notebook = new OneNoteNotebook { Name = "Bounded" };
         notebook.AddSection(CreateConflictChain(3));
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             notebook.ToBytes(new OneNoteSaveOptions {
                 MaxPageRelationshipDepth = 2,
                 ValidateRoundTrip = false
@@ -148,7 +148,7 @@ public sealed class WriterModelSafetyTests {
     public void WriterRejectsContentDepthPastTheConfiguredLimit() {
         OneNoteSection section = CreateOutlineChain(4);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             section.ToBytes(new OneNoteSaveOptions {
                 MaxContentDepth = 3,
                 ValidateRoundTrip = false

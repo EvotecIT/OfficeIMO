@@ -21,7 +21,7 @@ public sealed partial class EpubPublication {
         void Retain(string original, string replacement) {
             if (replacement == original) return;
             if (replacement.Length > _maximumEntryBytes - retainedReplacementCharacters)
-                throw new InvalidDataException("Rewritten XML references exceed the entry limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Rewritten XML references exceed the entry limit.");
             retainedReplacementCharacters += replacement.Length;
         }
         bool changed = RewriteMovedXmlStylesheets(document, owner, destination, oldPath, newPath, token, map, Retain);
@@ -103,7 +103,7 @@ public sealed partial class EpubPublication {
                 string rewritten = Rewrite(candidate.Url);
                 if (rewritten == candidate.Url) continue;
                 projected += rewritten.Length - candidate.Url.Length;
-                if (projected > _maximumEntryBytes) throw new InvalidDataException("Rewritten srcset exceeds the entry limit.");
+                if (projected > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Rewritten srcset exceeds the entry limit.");
                 output ??= new StringBuilder();
                 output.Append(source, copied, candidate.UrlStart - copied).Append(rewritten);
                 copied = candidate.UrlStart + candidate.Url.Length;
@@ -119,7 +119,7 @@ public sealed partial class EpubPublication {
                 token.ThrowIfCancellationRequested();
                 string rewritten = Rewrite(value);
                 long length = (long)output.Length + (output.Length == 0 ? 0 : 1) + rewritten.Length;
-                if (length > _maximumEntryBytes) throw new InvalidDataException("Rewritten reference list exceeds the entry limit.");
+                if (length > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Rewritten reference list exceeds the entry limit.");
                 if (output.Length > 0) output.Append(' ');
                 output.Append(rewritten);
             }

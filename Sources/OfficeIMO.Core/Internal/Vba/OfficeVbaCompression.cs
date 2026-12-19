@@ -84,6 +84,9 @@ namespace OfficeIMO.Core.Internal {
 
         private static int Key(byte[] source, int offset) => source[offset] | source[offset + 1] << 8 | source[offset + 2] << 16;
 
+        /// <summary>The detail of a container that is valid so far but larger than the caller allows.</summary>
+        internal const string ExpandedLimitDetail = "The expanded MS-OVBA container exceeds the configured byte limit.";
+
         internal static bool TryDecompress(byte[] input, int maximumOutputBytes,
             out byte[] output, out string detail) {
             return TryDecompress(input, ref maximumOutputBytes, out output, out detail);
@@ -118,9 +121,12 @@ namespace OfficeIMO.Core.Internal {
                     }
                     int chunkOutputStart = decompressed.Count;
                     if ((header & 0x8000) == 0) {
-                        if (chunkSize != 4098 || chunkEnd - position != 4096 ||
-                            decompressed.Count > maximumOutputBytes - 4096) {
+                        if (chunkSize != 4098 || chunkEnd - position != 4096) {
                             detail = "The compressed container has an invalid or oversized raw chunk.";
+                            return false;
+                        }
+                        if (decompressed.Count > maximumOutputBytes - 4096) {
+                            detail = ExpandedLimitDetail;
                             return false;
                         }
                         for (; position < chunkEnd; position++) decompressed.Add(input[position]);
@@ -136,7 +142,7 @@ namespace OfficeIMO.Core.Internal {
                                     return false;
                                 }
                                 if (decompressed.Count >= maximumOutputBytes) {
-                                    detail = "The expanded MS-OVBA container exceeds the configured byte limit.";
+                                    detail = ExpandedLimitDetail;
                                     return false;
                                 }
                                 decompressed.Add(input[position++]);
@@ -154,8 +160,12 @@ namespace OfficeIMO.Core.Internal {
                             int length = (token & lengthMask) + 3;
                             int sourceOffset = decompressed.Count - offset;
                             if (decompressedPosition <= 0 || sourceOffset < chunkOutputStart ||
-                                decompressedPosition + length > 4096 || decompressed.Count > maximumOutputBytes - length) {
+                                decompressedPosition + length > 4096) {
                                 detail = "The compressed container has an out-of-range copy token.";
+                                return false;
+                            }
+                            if (decompressed.Count > maximumOutputBytes - length) {
+                                detail = ExpandedLimitDetail;
                                 return false;
                             }
                             for (int copied = 0; copied < length; copied++) decompressed.Add(decompressed[sourceOffset + copied]);

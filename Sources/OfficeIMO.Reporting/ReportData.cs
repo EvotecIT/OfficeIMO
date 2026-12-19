@@ -96,11 +96,11 @@ public sealed class ReportData {
             }
             cells += (long)table.Rows.Count * dataset.Fields.Count;
             if (cells > MaxCells) {
-                throw new ReportException("REPORT_CELL_LIMIT", dataset.Name, $"The report accepts up to {MaxCells} supplied cells.");
+                throw ReportLimit.Exceeded("REPORT_CELL_LIMIT", nameof(MaxCells), MaxCells, dataset.Name, $"The report accepts up to {MaxCells} supplied cells.");
             }
             rows += table.Rows.Count;
             if (rows > MaxRows) {
-                throw new ReportException("REPORT_ROW_LIMIT", dataset.Name, $"The report accepts up to {MaxRows} supplied rows.");
+                throw ReportLimit.Exceeded("REPORT_ROW_LIMIT", nameof(MaxRows), MaxRows, dataset.Name, $"The report accepts up to {MaxRows} supplied rows.");
             }
             resolved.Add(dataset.Name, table);
         }

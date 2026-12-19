@@ -31,7 +31,7 @@ internal sealed partial class ReportRtfWriter {
                 MaterializeStyleFormatting = false, MaxCharacters = source.WorkLimit
             }, token);
         } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.RtfWrite) {
-            throw new ReportException("REPORT_WORK_LIMIT", "RTF", "The serialized RTF exceeds the run work limit.", ex);
+            throw ReportLimit.Work(source.WorkLimit, "RTF", "The serialized RTF exceeds the run work limit.", ex);
         }
         token.ThrowIfCancellationRequested();
         destination.Write(bytes, 0, bytes.Length);
@@ -213,7 +213,7 @@ internal sealed partial class ReportRtfWriter {
     private void ChargeImage(long work, string location) {
         _remainingImageWork -= work;
         if (_remainingImageWork < 0) {
-            throw new ReportException("REPORT_WORK_LIMIT", location, "The editable RTF picture content exceeds the run work limit.");
+            throw ReportLimit.Work(null, location, "The editable RTF picture content exceeds the run work limit.");
         }
     }
 

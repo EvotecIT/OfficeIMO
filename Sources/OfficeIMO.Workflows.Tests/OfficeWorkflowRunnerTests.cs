@@ -783,7 +783,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
     public void InputReaderEnforcesTheLimitAgainstBytesReadFromTheOpenedHandle() {
         using var source = new UnderreportedLengthStream(new byte[17], reportedLength: 16);
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeWorkflowInputReader.ReadAllBytes(source, "growing.pdf", 16, CancellationToken.None));
 
         Assert.Contains("above the configured 16-byte limit", exception.Message, StringComparison.Ordinal);

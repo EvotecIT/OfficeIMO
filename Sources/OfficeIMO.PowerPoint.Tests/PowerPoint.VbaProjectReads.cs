@@ -32,8 +32,8 @@ public sealed class PowerPointVbaProjectReadTests {
         Assert.Empty(descriptor.ModuleNames);
         Assert.Null(descriptor.Sha256);
         Assert.Equal(project, presentation.GetVbaProjectBytes(project.Length));
-        Assert.Throws<InvalidDataException>(() => presentation.GetVbaProjectBytes(project.Length - 1));
-        Assert.Throws<InvalidDataException>(() => presentation.InspectVbaProject(maxBytes: project.Length - 1));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.GetVbaProjectBytes(project.Length - 1));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.InspectVbaProject(maxBytes: project.Length - 1));
 
         OfficeVbaProjectInfo actual = Assert.IsType<OfficeVbaProjectInfo>(presentation.InspectVbaProject(includeSha256: true));
         Assert.Equal(project.LongLength, actual.Length);
@@ -345,7 +345,7 @@ public sealed class PowerPointVbaProjectReadTests {
         }
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Assert.Throws<InvalidDataException>(() => presentation.GetVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => presentation.GetVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = 1 }));
         OfficeVbaProject source = presentation.GetVbaProject()!;
         Assert.Contains("original source", Assert.Single(source.Modules).Source);
         presentation.VbaProject(source, new OfficeVbaEditOptions { MaxRecoveryBytes = 1 });

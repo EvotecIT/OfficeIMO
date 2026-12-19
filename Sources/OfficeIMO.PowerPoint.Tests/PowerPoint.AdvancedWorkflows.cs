@@ -151,9 +151,9 @@ namespace OfficeIMO.Tests {
                     new ParallelTimeNode(new CommonTimeNode { Id = 1U }),
                     new ParallelTimeNode(new CommonTimeNode { Id = 2U }))));
 
-            InvalidDataException nodeException = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException nodeException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 presentation.InspectAnimations(new PowerPointAnimationInspectionOptions { MaxAnimationNodes = 1 }));
-            InvalidDataException elementException = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException elementException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 presentation.InspectAnimations(new PowerPointAnimationInspectionOptions { MaxXmlElements = 1 }));
 
             Assert.Contains(nameof(PowerPointAnimationInspectionOptions.MaxAnimationNodes), nodeException.Message, StringComparison.Ordinal);

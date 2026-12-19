@@ -132,8 +132,9 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         } else {
             string imagePath = ResolveOne(ImagePath!);
             long maximum = new PdfImageStampOptions().MaxEncodedImageBytes;
-            if (new FileInfo(imagePath).Length > maximum)
-                throw new InvalidDataException("The image is larger than " + maximum + " bytes.");
+            long length = new FileInfo(imagePath).Length;
+            if (length > maximum)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, nameof(PdfImageStampOptions.MaxEncodedImageBytes), maximum, length, "The image is larger than " + maximum + " bytes.");
             byte[] image = File.ReadAllBytes(imagePath);
             watermark = PdfWatermarkOptions.FromImage(image);
             if (Width is { } width) watermark.Width = width;

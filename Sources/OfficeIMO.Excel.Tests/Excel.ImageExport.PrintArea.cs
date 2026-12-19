@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets[0];
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 loadedSheet.ToImages(new ExcelImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
                     Scope = ExcelImageExportScope.PrintArea,
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
             SetPrintAreaDefinition(filePath, printArea);
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 loaded.Sheets[0].ToImages(new ExcelImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
                     Scope = ExcelImageExportScope.PrintArea,

@@ -11,7 +11,7 @@ public sealed partial class OfficeWorkflowRunner {
 
         private async Task<(string Path, long Bytes, int Entries)> CaptureDirectoryAsync(
             OfficeWorkflowDirectoryInput directory, bool recursive, int maximumEntries, long maximumBytes, CancellationToken token) {
-            if (maximumEntries < 1) throw new InvalidDataException("The provider folders exceed the workflow entry limit.");
+            if (maximumEntries < 1) throw new OfficeLimitExceededException("workflow", "MaxEntries", null, message: "The provider folders exceed the workflow entry limit.");
             var options = new OfficeWorkflowDirectoryReadContext(recursive, maximumEntries);
             IReadOnlyList<OfficeWorkflowDirectoryEntry> entries = await ReadDirectoryEntriesAsync(directory, options, token).ConfigureAwait(false);
             string root = OfficeTemporaryDirectory.Create("officeimo-folder-");
@@ -91,7 +91,7 @@ public sealed partial class OfficeWorkflowRunner {
         var directories = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var entry in directory.Enumerate(options, token).WithCancellation(token).ConfigureAwait(false)) {
             token.ThrowIfCancellationRequested();
-            if (entries.Count >= options.MaxEntries) throw new InvalidDataException("The provider folder exceeds the workflow entry limit.");
+            if (entries.Count >= options.MaxEntries) throw new OfficeLimitExceededException("workflow", "MaxEntries", options.MaxEntries, message: "The provider folder exceeds the workflow entry limit.");
             if (entry is null) throw new InvalidDataException("The provider returned an empty folder entry.");
             string relative = ValidateDirectoryMemberPath(entry.RelativePath, options.MaxDepth);
             if (!options.IncludeSubdirectories && relative.Contains('/'))
@@ -113,7 +113,7 @@ public sealed partial class OfficeWorkflowRunner {
         if ((path == null || string.IsNullOrWhiteSpace(path)) || path.Length > 1024 || path.Contains('\\'))
             throw new InvalidDataException("The provider member path is invalid.");
         string[] segments = path.Split('/');
-        if (segments.Length > maximumDepth) throw new InvalidDataException("The provider folder exceeds the supported depth.");
+        if (segments.Length > maximumDepth) throw new OfficeLimitExceededException("workflow", "MaxDepth", maximumDepth, message: "The provider folder exceeds the supported depth.");
         foreach (string segment in segments) {
             if (segment.Length is 0 or > 255 || segment is "." or ".." || segment.EndsWith(".", StringComparison.Ordinal) || segment.EndsWith(" ", StringComparison.Ordinal) ||
                 segment.Any(character => character < 32 || "<>:\"|?*".Contains(character)))

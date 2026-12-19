@@ -243,7 +243,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             GoogleDocsImportOptions options) {
             List<GoogleDocsApiTabResponse> tabs = GoogleDocsApiPayloadBuilder.FlattenTabs(response.Tabs).ToList();
             if (tabs.Count > options.MaxTabs) {
-                throw new InvalidDataException($"Google Docs native import exceeded the configured {options.MaxTabs} tab limit.");
+                throw new OfficeLimitExceededException("google-workspace", "MaxTabs", options.MaxTabs, message: $"Google Docs native import exceeded the configured {options.MaxTabs} tab limit.");
             }
 
             int structuralElements = 0;
@@ -272,22 +272,21 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (content == null) return;
             foreach (GoogleDocsApiStructuralElementResponse element in content) {
                 if (structuralElements >= options.MaxStructuralElements) {
-                    throw new InvalidDataException($"Google Docs native import exceeded the configured {options.MaxStructuralElements} structural-element limit.");
+                    throw new OfficeLimitExceededException("google-workspace", "MaxStructuralElements", options.MaxStructuralElements, message: $"Google Docs native import exceeded the configured {options.MaxStructuralElements} structural-element limit.");
                 }
                 structuralElements++;
                 if (element.Paragraph != null) {
                     foreach (GoogleDocsApiParagraphInlineElementResponse inline in element.Paragraph.Elements) {
                         int length = inline.TextRun?.Content?.Length ?? 0;
                         if (length > options.MaxTextCharacters - textCharacters) {
-                            throw new InvalidDataException($"Google Docs native import exceeded the configured {options.MaxTextCharacters} text-character limit.");
+                            throw new OfficeLimitExceededException("google-workspace", "MaxTextCharacters", options.MaxTextCharacters, message: $"Google Docs native import exceeded the configured {options.MaxTextCharacters} text-character limit.");
                         }
                         textCharacters += length;
                     }
                 }
                 if (element.Table == null) continue;
                 if (element.Table.Rows.Count > options.MaxTableCells - tableRows) {
-                    throw new InvalidDataException(
-                        $"Google Docs native import exceeded the configured {options.MaxTableCells} table-row limit.");
+                    throw new OfficeLimitExceededException("google-workspace", "MaxTableCells", options.MaxTableCells, message: $"Google Docs native import exceeded the configured {options.MaxTableCells} table-row limit.");
                 }
                 tableRows += element.Table.Rows.Count;
 
@@ -297,8 +296,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     .Max();
                 long projectedCells = (long)element.Table.Rows.Count * maximumColumns;
                 if (projectedCells > options.MaxTableCells - tableCells) {
-                    throw new InvalidDataException(
-                        $"Google Docs native import exceeded the configured {options.MaxTableCells} table-cell limit.");
+                    throw new OfficeLimitExceededException("google-workspace", "MaxTableCells", options.MaxTableCells, message: $"Google Docs native import exceeded the configured {options.MaxTableCells} table-cell limit.");
                 }
                 tableCells += (int)projectedCells;
 

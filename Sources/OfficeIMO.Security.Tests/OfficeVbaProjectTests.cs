@@ -100,15 +100,15 @@ public sealed class OfficeVbaProjectTests {
     [Fact]
     public void UnchangedWritesEnforceExpandedBudgetAndRetainBytesWhenWithinIt() {
         var project = OfficeVbaProject.Create();
-        Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
         project.AddModule("Helpers", "'" + new string('x', 8000) + "\r\n");
         byte[] bytes = project.Write().ToBytes();
         var loaded = OfficeVbaProject.Load(bytes);
         Assert.False(loaded.HasChanges);
-        Assert.Throws<InvalidDataException>(() => loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Equal(bytes, loaded.Write().ToBytes());
         using var document = WordDocument.Create();
-        Assert.Throws<InvalidDataException>(() => document.VbaProject(loaded, new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.VbaProject(loaded, new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Null(document.GetVbaProject());
     }
 
@@ -130,7 +130,7 @@ public sealed class OfficeVbaProjectTests {
             File.WriteAllText(Path.Combine(folder, "module-0001.bas"), "'another\r\n", new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(folder, "module-0002.bas"), "x");
             budget = checked((int)new FileInfo(Path.Combine(folder, "module-0001.bas")).Length);
-            Assert.Throws<InvalidDataException>(() => project.ImportSources(folder, budget));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => project.ImportSources(folder, budget));
             Assert.False(project.HasChanges);
         } finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }
@@ -264,8 +264,8 @@ public sealed class OfficeVbaProjectTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", new string('x', 5000));
         byte[] bytes = project.Write().ToBytes();
-        Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = 1000 }));
-        Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = 1000 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Throws<ArgumentException>(() => project.AddModule("dir", ""));
         Assert.Throws<ArgumentException>(() => project.RenameModule("Helpers", "dir"));
         Assert.Equal("Helpers", Assert.Single(project.Modules).Name);

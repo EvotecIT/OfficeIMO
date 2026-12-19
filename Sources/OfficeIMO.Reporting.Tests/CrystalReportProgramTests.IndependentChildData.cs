@@ -125,7 +125,7 @@ public sealed partial class CrystalReportProgramTests {
         var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Xml);
         if (useSavedData) {
             options.MaxRows = parent.Rows.Count + 1;
-            var limited = Assert.Throws<ReportException>(() => plan.Prepare(options));
+            var limited = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options));
             Assert.Equal("REPORT_SUBREPORT_DATA_LIMIT", limited.Code);
             options.MaxRows = parent.Rows.Count + 2;
         }

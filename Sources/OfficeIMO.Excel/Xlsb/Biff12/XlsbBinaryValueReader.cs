@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             uint count = cursor.ReadUInt32();
             if (count == uint.MaxValue) return null;
             if (count > maxCharacters) {
-                throw new InvalidDataException($"The BIFF12 nullable string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxStringCharacters", maxCharacters, message: $"The BIFF12 nullable string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.");
             }
             int byteCount;
             try {

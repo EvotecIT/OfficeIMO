@@ -17,7 +17,7 @@ public sealed class PdfSplitPlan {
         ArgumentOutOfRangeException.ThrowIfLessThan(pagesPerDocument, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxParts, 1);
         int count = 1 + (pageCount - 1) / pagesPerDocument;
-        if (count > maxParts) throw new InvalidOperationException($"The split would create {count} parts, above the configured {maxParts}-part limit.");
+        if (count > maxParts) throw new OfficeLimitExceededException("workflow", nameof(maxParts), maxParts, count, $"The split would create {count} parts, above the configured {maxParts}-part limit.");
         var parts = new PdfSplitPart[count];
         for (int index = 0; index < count; index++) {
             int first = index * pagesPerDocument + 1;
@@ -40,7 +40,7 @@ public sealed class PdfSplitPlan {
             .GroupBy(start => start.FirstPage).Select(group => group.First()).OrderBy(start => start.FirstPage).ToList();
         if (ordered.Count == 0) throw new ArgumentException("No split starts fall inside the document.", nameof(starts));
         if (ordered[0].FirstPage > 1) ordered.Insert(0, new PdfSplitStart(1, string.Empty));
-        if (ordered.Count > maxParts) throw new InvalidOperationException($"The split would create {ordered.Count} parts, above the configured {maxParts}-part limit.");
+        if (ordered.Count > maxParts) throw new OfficeLimitExceededException("workflow", nameof(maxParts), maxParts, ordered.Count, $"The split would create {ordered.Count} parts, above the configured {maxParts}-part limit.");
         var parts = new PdfSplitPart[ordered.Count];
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int index = 0; index < ordered.Count; index++) {
@@ -57,7 +57,7 @@ public sealed class PdfSplitPlan {
     /// <summary>Checks that named parts cover every source page exactly once in order.</summary>
     internal void Validate(int pageCount, int maximumParts) {
         if (Parts.Count == 0) throw new ArgumentException("The split plan has no parts.");
-        if (Parts.Count > maximumParts) throw new InvalidOperationException($"The split would create {Parts.Count} parts, above the configured {maximumParts}-part limit.");
+        if (Parts.Count > maximumParts) throw new OfficeLimitExceededException("workflow", "MaxParts", maximumParts, message: $"The split would create {Parts.Count} parts, above the configured {maximumParts}-part limit.");
         long next = 1;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (PdfSplitPart part in Parts) {

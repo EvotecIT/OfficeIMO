@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         children.Rows.Add(double.MaxValue, 1);
         Assert.Equal("REPORT_SUBREPORT_TOTAL", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
         options.MaxWork = 1;
-        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options)).Code);
     }
 
     [Theory]

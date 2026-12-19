@@ -28,10 +28,10 @@ public sealed partial class OpmlDocument {
         OfficeDocumentModelNode Convert(OpmlOutline outline, int level, string parentPath) {
             cancellationToken.ThrowIfCancellationRequested();
             if (level > options.MaxStructureDepth) {
-                throw new InvalidDataException($"The OPML shared-model projection exceeds MaxStructureDepth ({options.MaxStructureDepth}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, "MaxStructureDepth", options.MaxStructureDepth, message: $"The OPML shared-model projection exceeds MaxStructureDepth ({options.MaxStructureDepth}).");
             }
             if (blockIndex >= options.MaxStructureNodes) {
-                throw new InvalidDataException($"The OPML shared-model projection exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, "MaxStructureNodes", options.MaxStructureNodes, message: $"The OPML shared-model projection exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
             }
             string headingPath = OfficeDocumentHeadingPath.Append(parentPath, outline.Text, " / ");
             var attributes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -239,8 +239,8 @@ public sealed partial class OpmlDocument {
             return parent == null ? document.AddOutline(text) : parent.AddChild(text);
         }
 
-        InvalidDataException OutlineLimitExceeded() =>
-            new InvalidDataException($"The OPML reverse conversion exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
+        OfficeLimitExceededException OutlineLimitExceeded() =>
+            new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(options.MaxStructureNodes), options.MaxStructureNodes, message: $"The OPML reverse conversion exceeds MaxStructureNodes ({options.MaxStructureNodes}).");
 
         bool IsSupplementaryBlock(OfficeDocumentModelBlock block) =>
             !IsOrphanedProjectedBlock(block, structureNodesById, model.Format == OfficeDocumentFormat.Opml) &&

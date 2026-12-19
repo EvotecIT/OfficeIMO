@@ -63,12 +63,12 @@ namespace OfficeIMO.PowerPoint {
             IList<PowerPointDeckPreflightFinding> findings, int? containingShapeIndex, int groupDepth,
             ref int inspectedShapeCount) {
             if (groupDepth > options.MaxGroupDepth) {
-                throw new InvalidOperationException("The grouped-shape nesting depth exceeds the configured limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", options.MaxGroupDepth, message: "The grouped-shape nesting depth exceeds the configured limit.");
             }
             for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++) {
                 PowerPointShape shape = shapes[shapeIndex];
                 if (++inspectedShapeCount > options.MaxShapeCount) {
-                    throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", options.MaxShapeCount, message: "The shape count exceeds the configured inspection limit.");
                 }
                 int reportShapeIndex = containingShapeIndex ?? shapeIndex;
                 if (shape.Hidden) {

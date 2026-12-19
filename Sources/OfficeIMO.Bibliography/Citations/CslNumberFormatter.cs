@@ -29,7 +29,7 @@ internal static class CslNumberFormatter {
 
         void Append(string source, int start, int count) {
             if (count > maximumCharacters - output.Length)
-                throw new InvalidDataException("CSL rendering exceeds MaxIntermediateCharacters.");
+                throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxIntermediateCharacters", maximumCharacters, message: "CSL rendering exceeds MaxIntermediateCharacters.");
             output.Append(source, start, count);
         }
     }

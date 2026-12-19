@@ -112,7 +112,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div class='columns'>" + ParallelReportTable("Left", 27) + ParallelReportTable("Right", 27) + "</div>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
         Assert.Equal(3, rendered.Pages.Count);
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxPages = 2 }));
         Assert.Contains("maximum page count", error.Message, StringComparison.Ordinal);
     }

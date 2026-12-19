@@ -17,7 +17,7 @@ public sealed class ReaderBatchByteBudgetTests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().MaxConcurrentReads(4).Build();
             var batch = new ReaderBatchOptions { MaxTotalBytes = 5, MaxDegreeOfParallelism = 4 };
             if (route == "ordered") {
-                await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentsAsync(paths, batchOptions: batch));
+                await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocumentsAsync(paths, batchOptions: batch));
             } else {
                 var outcomes = new List<ReaderDocumentReadOutcome>();
                 if (route == "detailed") outcomes.AddRange(await reader.ReadOutcomesAsync(paths, batchOptions: batch));

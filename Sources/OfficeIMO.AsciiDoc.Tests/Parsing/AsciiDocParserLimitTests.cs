@@ -18,7 +18,7 @@ public sealed class AsciiDocParserLimitTests {
     public void MaximumInputLength_RejectsOversizedSourceBeforeParsing() {
         var options = new AsciiDocLoadOptions { MaxInputCharacters = 3 };
 
-        Assert.Throws<ArgumentException>(() => AsciiDocDocument.Parse("four", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => AsciiDocDocument.Parse("four", options));
     }
 
     [Fact]

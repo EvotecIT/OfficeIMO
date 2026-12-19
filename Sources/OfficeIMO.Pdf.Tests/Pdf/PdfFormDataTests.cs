@@ -57,14 +57,14 @@ public class PdfFormDataTests {
     public void XfdfByteImportChecksBoundBeforeXmlMaterialization() {
         byte[] oversized = new byte[17];
 
-        Assert.Throws<InvalidOperationException>(() => PdfFormDataSet.ParseXfdfBytes(oversized, maxDocumentBytes: 16));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfFormDataSet.ParseXfdfBytes(oversized, maxDocumentBytes: 16));
     }
 
     [Fact]
     public void ParseXfdfRejectsDocumentBeforeDomMaterializationAndImportExposesTheLimit() {
         const string xfdf = "<xfdf xmlns='http://ns.adobe.com/xfdf/'><fields><field name='A'><value>bounded</value></field></fields></xfdf>";
 
-        Assert.Throws<InvalidOperationException>(() => PdfFormDataSet.ParseXfdf(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfFormDataSet.ParseXfdf(
             xfdf,
             maxFields: 10,
             maxValueCharacters: 100,
@@ -72,6 +72,6 @@ public class PdfFormDataTests {
 
         byte[] source = PdfDocument.Create().TextField("A", value: "before").ToBytes();
         var options = new PdfFormFillerOptions { MaxXfdfDocumentCharacters = xfdf.Length - 1 };
-        Assert.Throws<InvalidOperationException>(() => PdfDocument.Load(source).Forms.ImportXfdf(xfdf, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Load(source).Forms.ImportXfdf(xfdf, options));
     }
 }

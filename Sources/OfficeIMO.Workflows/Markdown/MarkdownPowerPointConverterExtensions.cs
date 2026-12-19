@@ -44,7 +44,7 @@ public static class MarkdownPowerPointConverterExtensions {
             try { converted = await markup.ToPowerPointAsync(export, cancellationToken).ConfigureAwait(false); }
             catch (OfficeConversionException error) {
                 throw new OfficeConversionException(error.Message, new OfficeConversionReport("Markdown", "PowerPoint",
-                    diagnostics: OfficeConversionFidelityDiagnostics.Flatten(new[] { projection, error.Report })), error);
+                    diagnostics: OfficeConversionFidelityDiagnostics.Flatten(new[] { projection, error.Report })), OfficeConversionFailures.Cause(error));
             }
             var report = new OfficeConversionReport("Markdown", "PowerPoint", itemsWritten: converted.Value.Slides.Count,
                 diagnostics: OfficeConversionFidelityDiagnostics.Flatten(new[] { projection, converted.Report }));

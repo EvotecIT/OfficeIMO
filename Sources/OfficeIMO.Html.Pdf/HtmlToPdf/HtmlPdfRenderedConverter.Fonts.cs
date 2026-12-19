@@ -704,11 +704,14 @@ internal static partial class HtmlPdfRenderedConverter {
         internal int RemainingPointAllowance {
             get {
                 if (_remainingPathCommands <= 0) {
-                    throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured path-command budget.");
+                    throw PathLimitExceeded();
                 }
                 return _remainingPathCommands;
             }
         }
+
+        internal static OfficeLimitExceededException PathLimitExceeded() =>
+            new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxOutlinedTextPathCommands", null, message: "HTML-to-PDF outlined text exceeded the configured path-command budget.");
 
         internal bool IsPathLimitReached => _remainingPathCommands <= 0;
 
@@ -716,13 +719,13 @@ internal static partial class HtmlPdfRenderedConverter {
 
         internal void ValidateTextLength(int characterCount) {
             if (characterCount > MaximumCharactersPerRun) {
-                throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured per-run character budget.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxOutlinedTextCharactersPerRun", MaximumCharactersPerRun, message: "HTML-to-PDF outlined text exceeded the configured per-run character budget.");
             }
         }
 
         internal void ConsumePathCommand() {
             if (_remainingPathCommands <= 0) {
-                throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured path-command budget.");
+                throw PathLimitExceeded();
             }
             _remainingPathCommands--;
         }

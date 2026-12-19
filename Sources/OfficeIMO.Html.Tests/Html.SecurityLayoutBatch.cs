@@ -104,7 +104,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
             MaxPages = 3
         };
 
-        Assert.Throws<InvalidOperationException>(() => HtmlRenderTestDriver.Render(html, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlRenderTestDriver.Render(html, options));
     }
 
     [Fact]

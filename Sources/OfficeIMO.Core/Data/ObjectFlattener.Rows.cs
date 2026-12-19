@@ -91,7 +91,7 @@ namespace OfficeIMO.Data {
                 Dictionary<string, object?> row;
                 try {
                     row = FlattenPrepared(item, options);
-                } catch (InvalidDataException exception) {
+                } catch (OfficeLimitExceededException exception) {
                     if (!TryGetRawColumnLimit(exception, out int requiredColumns, out int columnLimit)) {
                         throw;
                     }
@@ -261,7 +261,7 @@ namespace OfficeIMO.Data {
             }
         }
 
-        private static InvalidDataException CreateCellLimitException(
+        private static OfficeLimitExceededException CreateCellLimitException(
             int rowCount,
             int columnCount,
             int headerRowCount,
@@ -280,14 +280,14 @@ namespace OfficeIMO.Data {
                     + "For fixed-schema data, use the TableFrom(DataTable) overload, which avoids generic object flattening."
                 : "If this materialization is intentional, set ObjectFlattenerOptions.MaxCells to at least " + requiredCells + ".");
 
-            return new InvalidDataException(
+            return new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(ObjectFlattenerOptions.MaxCells), limit, projectedCells,
                 consumerName + " requires at least " + requiredCells
                 + " cells (" + rows + " x " + columnCount.ToString(CultureInfo.InvariantCulture)
                 + " columns), exceeding the " + limit.ToString(CultureInfo.InvariantCulture)
                 + "-cell " + limitKind + " limit (MaxCells). " + overrideHint);
         }
 
-        private static InvalidDataException CreateRowLimitException(
+        private static OfficeLimitExceededException CreateRowLimitException(
             int requiredRows,
             int limit,
             string consumerName,
@@ -296,13 +296,13 @@ namespace OfficeIMO.Data {
             string overrideHint = limitGuidance?.Invoke(requiredRows) ?? (string.Equals(consumerName, "TableFrom", StringComparison.Ordinal)
                 ? "If this materialization is intentional, raise the limit with configure: options => options.MaxRows = " + required + "."
                 : "If this materialization is intentional, set ObjectFlattenerOptions.MaxRows to at least " + required + ".");
-            return new InvalidDataException(
+            return new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(ObjectFlattenerOptions.MaxRows), limit, requiredRows,
                 consumerName + " requires at least " + FormatCount(requiredRows, "data row", "data rows")
                 + ", exceeding the " + limit.ToString(CultureInfo.InvariantCulture)
                 + "-row materialization limit (MaxRows). " + overrideHint);
         }
 
-        private static InvalidDataException CreateColumnLimitException(
+        private static OfficeLimitExceededException CreateColumnLimitException(
             int requiredColumns,
             int limit,
             string consumerName,
@@ -315,20 +315,18 @@ namespace OfficeIMO.Data {
             string message = consumerName + " requires at least " + FormatCount(requiredColumns, "column", "columns")
                 + ", exceeding the " + limit.ToString(CultureInfo.InvariantCulture)
                 + "-column materialization limit (MaxColumns). " + overrideHint;
-            return innerException == null
-                ? new InvalidDataException(message)
-                : new InvalidDataException(message, innerException);
+            return new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(ObjectFlattenerOptions.MaxColumns), limit, requiredColumns, message, innerException);
         }
 
         private static string FormatCount(int count, string singular, string plural) {
             return count.ToString(CultureInfo.InvariantCulture) + " " + (count == 1 ? singular : plural);
         }
 
-        internal static InvalidDataException CreateRawColumnLimitException(
+        internal static OfficeLimitExceededException CreateRawColumnLimitException(
             string operation,
             int requiredColumns,
             int limit) {
-            var exception = new InvalidDataException(
+            var exception = new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(ObjectFlattenerOptions.MaxColumns), limit, requiredColumns,
                 operation + " requires at least " + requiredColumns.ToString(CultureInfo.InvariantCulture)
                 + " columns, exceeding the " + limit.ToString(CultureInfo.InvariantCulture)
                 + "-column limit (MaxColumns). Set ObjectFlattenerOptions.MaxColumns to at least "
@@ -339,7 +337,7 @@ namespace OfficeIMO.Data {
         }
 
         private static bool TryGetRawColumnLimit(
-            InvalidDataException exception,
+            OfficeLimitExceededException exception,
             out int requiredColumns,
             out int limit) {
             if (exception.Data["OfficeIMO.RequiredColumns"] is int required

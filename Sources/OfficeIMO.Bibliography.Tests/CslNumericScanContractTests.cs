@@ -63,7 +63,7 @@ public sealed class CslNumericScanContractTests {
     [InlineData("volume", "1,2", "ordinal", 6)]
     [InlineData("page", "23-8", "roman", 10)]
     public void NumberExpansionEnforcesTheIntermediateLimit(string variable, string value, string form, int maximum) =>
-        Assert.Contains("MaxIntermediateCharacters", Assert.Throws<InvalidDataException>(() =>
+        Assert.Contains("MaxIntermediateCharacters", Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             Render(variable, value, "<number variable=\"" + variable + "\" form=\"" + form + "\"/>",
                 styleOptions: "page-range-format=\"expanded\"", maximum: maximum)).Message);
 
@@ -73,7 +73,7 @@ public sealed class CslNumericScanContractTests {
     [InlineData("page", "<text variable=\"page\"/>")]
     public void ALongLocaleConnectorCannotBypassTheIntermediateLimit(string variable, string layout) {
         string locale = "<locale><terms><term name=\"and\" form=\"symbol\">" + new string('x', 64) + "</term></terms></locale>";
-        Assert.Contains("MaxIntermediateCharacters", Assert.Throws<InvalidDataException>(() =>
+        Assert.Contains("MaxIntermediateCharacters", Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             Render(variable, "1&2", layout, locale: locale, maximum: 10)).Message);
     }
 

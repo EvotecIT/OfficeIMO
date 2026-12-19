@@ -57,7 +57,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine {
     public async Task<OcrResult> RecognizeAsync(OcrRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         if (request.Payload == null || request.Payload.Length == 0) throw new ArgumentException("OCR request payload cannot be empty.", nameof(request));
-        if (request.Payload.LongLength > _options.MaxInputBytes) throw new IOException("OCR request payload exceeds MaxInputBytes (" + _options.MaxInputBytes + ").");
+        if (request.Payload.LongLength > _options.MaxInputBytes) throw new OfficeLimitExceededException("ocr", "MaxInputBytes", _options.MaxInputBytes, message: "OCR request payload exceeds MaxInputBytes (" + _options.MaxInputBytes + ").");
         if (string.IsNullOrWhiteSpace(request.MediaType) ||
             !TesseractMediaTypes.Contains(request.MediaType, StringComparer.OrdinalIgnoreCase)) {
             throw new NotSupportedException("Tesseract provider accepts supported raster image assets only.");
@@ -90,7 +90,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine {
             if (!File.Exists(outputPath)) throw new FileNotFoundException("Tesseract did not create the expected TSV output.", outputPath);
             OcrTemporaryStorage.EnsurePrivateFile(outputPath);
             long outputLength = new FileInfo(outputPath).Length;
-            if (outputLength > _options.MaxOutputBytes) throw new IOException("Tesseract TSV output exceeds MaxOutputBytes (" + _options.MaxOutputBytes + ").");
+            if (outputLength > _options.MaxOutputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", _options.MaxOutputBytes, message: "Tesseract TSV output exceeds MaxOutputBytes (" + _options.MaxOutputBytes + ").");
             OcrResult result = TesseractTsvParser.Parse(File.ReadAllText(outputPath, Encoding.UTF8), language);
             OcrDiagnostic? standardError = CreateStandardErrorDiagnostic(processResult, "tesseract-stderr");
             if (standardError != null)

@@ -101,7 +101,7 @@ internal static partial class DocumentReaderEngine {
                 length = measuredLength;
                 return true;
             } catch (Exception exception) when (exception is not OperationCanceledException
-                and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission } and not OutOfMemoryException) {
+                && exception is not OutOfMemoryException && !ReaderLimit.IsTerminal(exception)) {
                 return false;
             }
         }

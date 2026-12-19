@@ -201,7 +201,7 @@ public sealed partial class PdfRedactionWorkflowTests {
         PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("secret")).Save(Path.Combine(inputRoot, "one.pdf"));
         PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("secret")).Save(Path.Combine(inputRoot, "two.pdf"));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new OfficeWorkflowRunner().RunRedactionBatchAsync(new PdfRedactionBatchRequest {
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => new OfficeWorkflowRunner().RunRedactionBatchAsync(new PdfRedactionBatchRequest {
             Mode = PdfRedactionWorkflowMode.PlanOnly,
             InputRoot = inputRoot,
             EvidenceRoot = scope.PathFor("evidence"),

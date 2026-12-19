@@ -160,13 +160,13 @@ namespace OfficeIMO.Tests {
                 CopyMode = ExcelWorksheetCopyMode.Package,
                 MaxInCellImages = 1
             };
-            Assert.Throws<InvalidOperationException>(() => sourceDocument.ImportSheet(sourceDocument.GetSheet("Images"),
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sourceDocument.ImportSheet(sourceDocument.GetSheet("Images"),
                 "RejectedCopy",
                 ExcelSheetNameValidationMode.Sanitize,
                 sameWorkbookOptions));
             Assert.Single(sourceDocument.Sheets);
 
-            Assert.Throws<InvalidOperationException>(() => sourceDocument.MergeWorkbookFrom(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sourceDocument.MergeWorkbookFrom(
                 sourceDocument,
                 new ExcelWorkbookMergeOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
@@ -247,7 +247,7 @@ namespace OfficeIMO.Tests {
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
             targetDocument.AddSheet("Existing");
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 targetDocument.ImportSheet(sourceDocument.GetSheet("Images"),
                     "Copied",
                     ExcelSheetNameValidationMode.Sanitize,

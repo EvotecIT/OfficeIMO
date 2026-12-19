@@ -62,7 +62,7 @@ internal static partial class IcsCalendarCodec {
                 document.Task.Recurrence = result.Recurrence;
                 document.Task.IsRecurring = true;
             }
-        } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException || exception is FormatException ||
             exception is ArgumentException || exception is InvalidOperationException || exception is OverflowException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RECURRENCE_PROJECTION_INVALID", exception.Message,
                 OfficeDiagnosticSeverity.Warning, location));

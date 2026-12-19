@@ -65,7 +65,7 @@ namespace OfficeIMO.Word.Pdf {
                         // Word keeps a picture of the group for consumers that cannot draw it; the group's text boxes
                         // and connectors appear there at the group's own size.
                         if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph))
-                            throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                            throw ImageLimit(options);
                         if (renderFallbackPicture != null) renderedFlowObject |= renderFallbackPicture(picture);
                     }
                     else WarnNativeGroup(options, "native-shape-group-unsupported", "The inline shape group contains unsupported geometry or transforms.");
@@ -239,7 +239,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (image.Ancestors().Any(ancestor => (ancestor.Is(V, "shape") || ancestor.Is(V, "group")) &&
                         IsNativeVmlHidden(ancestor))) continue;
                 if (++imageCount > imageLimit)
-                    throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                    throw ImageLimit(options);
             }
         }
 

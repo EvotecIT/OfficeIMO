@@ -8,6 +8,25 @@ internal static partial class EpubReader {
     internal static (string OpfPath, Dictionary<string, byte[]> Entries, IReadOnlyList<EpubEncryptionInfo> Encryption,
         IReadOnlyList<EpubRootfile> Rootfiles, int EntryCount, long ExpandedBytes)
         ReadEditablePackage(byte[] bytes, EpubPublicationLoadOptions options, CancellationToken token) {
+        try {
+            return ReadEditablePackageCore(bytes, options, token);
+        } catch (OfficeLimitExceededException exception) when (PublicationLimitName(exception.LimitName) is string name) {
+            // Package discovery is shared with EpubDocument and names its options.
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, name, exception.Limit, exception.Actual,
+                exception.Message.Replace(exception.LimitName, name), exception, exception.Code, exception.Detail);
+        }
+    }
+
+    private static string? PublicationLimitName(string name) => name switch {
+        nameof(EpubLoadOptions.MaxArchiveEntries) or nameof(OfficeProvenanceOptions.MaxContainerEntries) => nameof(EpubPublicationLoadOptions.MaxEntries),
+        nameof(EpubLoadOptions.MaxTotalUncompressedBytes) => nameof(EpubPublicationLoadOptions.MaxExpandedBytes),
+        nameof(EpubLoadOptions.MaxPackageMetadataBytes) => nameof(EpubPublicationLoadOptions.MaxMetadataBytes),
+        _ => null
+    };
+
+    private static (string OpfPath, Dictionary<string, byte[]> Entries, IReadOnlyList<EpubEncryptionInfo> Encryption,
+        IReadOnlyList<EpubRootfile> Rootfiles, int EntryCount, long ExpandedBytes)
+        ReadEditablePackageCore(byte[] bytes, EpubPublicationLoadOptions options, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         OfficeProvenanceZip.ValidateMimetypeEntry(bytes, "application/epub+zip", options.MaxEntries);
         token.ThrowIfCancellationRequested();
@@ -29,6 +48,9 @@ internal static partial class EpubReader {
         }
         EpubPackage? package = TryReadPackage(index, readOptions, diagnostics, out IReadOnlyList<EpubRootfile> rootfiles, token);
         if (package == null || !rootfiles.Any(rootfile => rootfile.IsSelected)) {
+            if (diagnostics.Items.FirstOrDefault(item => item.Code is "epub.package.metadata-size-limit" or "epub.container.metadata-size-limit") is { } oversized)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, nameof(EpubLoadOptions.MaxPackageMetadataBytes), options.MaxMetadataBytes,
+                    message: oversized.Message, code: oversized.Code);
             throw new InvalidDataException("Editing requires a readable, declared package document.");
         }
         var entries = new Dictionary<string, byte[]>(StringComparer.Ordinal);

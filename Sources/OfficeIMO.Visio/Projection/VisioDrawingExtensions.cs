@@ -39,7 +39,7 @@ public static class VisioDrawingExtensions {
         VisioDocument document, VisioDrawingOptions operation, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (document.Pages.Count == 0) throw new InvalidOperationException("The Visio document has no pages. Instantiate stencil masters on a page before rendering.");
-        if (document.Pages.Count > operation.MaxPages) throw new InvalidDataException("Visio page count exceeds MaxPages.");
+        if (document.Pages.Count > operation.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxPages", operation.MaxPages, message: "Visio page count exceeds MaxPages.");
         var report = new VisioDrawingConversionReport(operation.SourceName ?? document.FilePath);
         var context = new VisioDrawingProjection(operation, report, cancellationToken); context.UseDocumentPages(document);
         var drawings = new List<OfficeDrawing>(document.Pages.Count);

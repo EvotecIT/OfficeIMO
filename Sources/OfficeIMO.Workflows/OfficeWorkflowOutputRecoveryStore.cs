@@ -48,7 +48,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
         OfficeWorkflowOutputRecovery current = ReadRecord(directory) ?? throw new IOException("The recovery record is no longer available.");
         if (current.Sha256 != recovery.Sha256 || current.Length != recovery.Length || current.FilePath != recovery.FilePath) throw new IOException("The recovery record changed.");
         string fingerprint = await OfficeStreamPublication.ReadFingerprintAsync(_ => Task.FromResult<Stream>(OpenArtifact(current.FilePath)),
-            MaxRetainedBytes, cancellationToken).ConfigureAwait(false);
+            MaxRetainedBytes, cancellationToken, nameof(MaxRetainedBytes)).ConfigureAwait(false);
         if (!string.Equals(fingerprint, current.Sha256, StringComparison.OrdinalIgnoreCase)) throw new IOException("The recovery copy no longer matches the prepared artifact.");
     }
 
@@ -82,7 +82,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
                 retained = checked(retained + new FileInfo(file).Length);
             }
         }
-        if (bytes.LongLength > MaxRetainedBytes - retained) throw new IOException("The workflow recovery byte limit has been reached. Recover or discard existing copies first.");
+        if (bytes.LongLength > MaxRetainedBytes - retained) throw new OfficeLimitExceededException("workflow", nameof(MaxRetainedBytes), MaxRetainedBytes, message: "The workflow recovery byte limit has been reached. Recover or discard existing copies first.");
         string directory = OfficeTemporaryDirectory.Create(Prefix, DirectoryPath);
         string path = Path.Combine(directory, "output" + extension);
         FileStream? lease = null;
@@ -96,7 +96,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
             OfficeFileCommit.WriteAllBytes(path, bytes, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
             OfficeFileCommit.WriteAllBytes(Path.Combine(directory, "record.json"), metadata, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
             await OfficeStreamPublication.VerifyFingerprintAsync(_ => Task.FromResult<Stream>(OpenArtifact(path)),
-                hash, MaxRetainedBytes, token).ConfigureAwait(false);
+                hash, MaxRetainedBytes, token, nameof(MaxRetainedBytes)).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             var recovery = new OfficeWorkflowOutputRecovery(id, name, destination, path, bytes.LongLength, hash, record.CreatedUtc);
             var result = new RecoveryLease(recovery, lease);

@@ -37,7 +37,7 @@ public sealed class ReaderNativeLeanProjectionTests {
         Assert.Equal(ReaderProjection.TextAndMetadata, options.Projection);
         Assert.Equal(1, options.MaxOpenXmlImageAssetBytes);
         options.Projection = ReaderProjection.Full;
-        IOException limit = Assert.Throws<IOException>(() => reader.ReadDocument(bytes, name, options));
+        OfficeIMO.OfficeLimitExceededException limit = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(bytes, name, options));
         Assert.Contains("MaxOpenXmlImageAssetBytes", limit.Message, StringComparison.Ordinal);
     }
 
@@ -155,8 +155,8 @@ public sealed class ReaderNativeLeanProjectionTests {
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(source, name, options));
         Assert.Equal(perPart ? "OpenXmlMaxPartUncompressedBytes" : "OpenXmlMaxTotalUncompressedBytes", failure.LimitName);
         Assert.Equal(1, failure.Limit);
-        OfficePackageSecurityException native = Assert.IsType<OfficePackageSecurityException>(failure.InnerException);
-        Assert.Equal(perPart ? OfficePackageSecurityRule.PartSize : OfficePackageSecurityRule.TotalUncompressedSize, native.Rule);
+        OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(failure.InnerException);
+        Assert.Equal(perPart ? nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes) : nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes), native.LimitName);
         Assert.Null(options.Inspection);
         Assert.Equal("must-not-be-used-for-an-admission-failure", options.OpenPassword);
         Assert.Equal(ReaderProjection.TextAndMetadata, options.Projection);

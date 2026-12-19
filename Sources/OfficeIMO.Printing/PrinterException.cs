@@ -54,7 +54,7 @@ public sealed class PrinterException : IOException {
 
     /// <summary>The printer failure for a transport's own exception, or null when the exception is the caller's error, a cancellation or not a printer problem.</summary>
     internal static PrinterException? From(Exception error) => error switch {
-        PrinterException or OperationCanceledException or ArgumentException => null,
+        PrinterException or OperationCanceledException or ArgumentException or OfficeLimitExceededException => null,
         IppException ipp => new(ipp.Reason, ipp.Message, ipp) { IppStatusCode = ipp.StatusCode },
         TimeoutException => new(PrinterFailureReason.Unreachable, error.Message, error),
         Win32Exception { NativeErrorCode: 1801 } => new(PrinterFailureReason.PrinterNotFound, error.Message, error),

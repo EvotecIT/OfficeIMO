@@ -39,7 +39,7 @@ internal static class OfficeProvenancePackageMutation {
         ArgumentNullException.ThrowIfNull(data);
         options ??= new OfficeProvenanceOptions();
         OfficeProvenanceBinary.ValidateLimits(options);
-        if (data.LongLength > options.MaxAssetBytes) throw new InvalidDataException("The package exceeds the inspection byte limit.");
+        if (data.LongLength > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The package exceeds the inspection byte limit.");
         options.CancellationToken.ThrowIfCancellationRequested();
         validatePackage(data, fileName, options);
         return OfficeProvenanceInspector.Inspect(data, fileName, options);
@@ -95,7 +95,7 @@ internal static class OfficeProvenancePackageMutation {
         OfficeProvenanceBinary.ValidateRemovalOptions(options);
         options.Limits.CancellationToken.ThrowIfCancellationRequested();
         if (data.LongLength > options.Limits.MaxAssetBytes) {
-            throw new InvalidDataException("The package exceeds the configured asset limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.Limits.MaxAssetBytes, message: "The package exceeds the configured asset limit.");
         }
         validatePackage?.Invoke(data, fileName, options.Limits);
         if (options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.PreserveSignatureMarkup) {
@@ -135,7 +135,7 @@ internal static class OfficeProvenancePackageMutation {
         byte[] previewData = preview.ToBytes();
         long remainingExpandedBytes = ValidateAggregateRewriteBudget(data, previewData, options.Limits);
         if (remainingExpandedBytes <= 0) {
-            throw OfficeProvenanceLimitException.Create("Package mutation exceeds the configured aggregate expanded-byte limit.");
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "Package mutation exceeds the configured aggregate expanded-byte limit.");
         }
         OfficeProvenanceRemovalOptions stripOptions = Clone(
             options,
@@ -189,7 +189,7 @@ internal static class OfficeProvenancePackageMutation {
         long maximumBytes,
         System.Threading.CancellationToken cancellationToken) {
         if (maximumBytes < 0) {
-            throw OfficeProvenanceLimitException.Create("Package mutation exceeds the configured aggregate expanded-byte limit.");
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "Package mutation exceeds the configured aggregate expanded-byte limit.");
         }
         OfficeProvenanceZip.ValidateEntryCount(data, maximumEntries);
         using var stream = new MemoryStream(data, writable: false);
@@ -198,7 +198,7 @@ internal static class OfficeProvenancePackageMutation {
         foreach (ZipArchiveEntry entry in archive.Entries) {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Length > maximumBytes - expandedBytes) {
-                throw OfficeProvenanceLimitException.Create("Package mutation exceeds the configured aggregate expanded-byte limit.");
+                throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null, "Package mutation exceeds the configured aggregate expanded-byte limit.");
             }
             expandedBytes += entry.Length;
         }

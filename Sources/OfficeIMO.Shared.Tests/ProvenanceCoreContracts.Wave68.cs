@@ -31,7 +31,7 @@ public sealed partial class ProvenanceCoreContracts {
         };
 
         Assert.True(image.LongLength > options.MaxAssetBytes);
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(package, "fixture.zip", options));
     }
 

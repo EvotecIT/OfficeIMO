@@ -17,7 +17,7 @@ public sealed partial class EpubPublication {
             try {
                 if (!_entries.TryGetValue(rootfilePath, out byte[]? payload))
                     throw new InvalidDataException("Retained rootfile is missing.");
-                XDocument package = ParseXml(payload, Math.Min(_maximumMetadataBytes, _maximumEntryBytes));
+                XDocument package = ParseXml(payload, Math.Min(_maximumMetadataBytes, _maximumEntryBytes), RetainedLimitName(long.MaxValue, metadata: true));
                 XElement root = package.Root ?? throw new InvalidDataException("Retained rootfile has no package root.");
                 XElement manifest = root.Element(Opf + "manifest") ?? throw new InvalidDataException("Retained rootfile has no manifest.");
                 if (root.Name != Opf + "package") throw new InvalidDataException("Retained rootfile is not an OPF package.");

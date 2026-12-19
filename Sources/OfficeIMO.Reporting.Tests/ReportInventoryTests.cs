@@ -118,7 +118,7 @@ public sealed class ReportInventoryTests {
             Assert.Equal("RDL_INVALID_XML", result.Entries.Single(item => item.RelativePath == "invalid.rdl").Finding?.Code);
 
             formats.MaxEntries = 1;
-            var truncated = Assert.Throws<ReportException>(() => ReportInventory.Scan(directory, formats));
+            var truncated = Assert.Throws<OfficeLimitExceededException>(() => ReportInventory.Scan(directory, formats));
             Assert.Equal("REPORT_INVENTORY_ENTRY_LIMIT", truncated.Code);
 
             using var cancellation = new CancellationTokenSource();

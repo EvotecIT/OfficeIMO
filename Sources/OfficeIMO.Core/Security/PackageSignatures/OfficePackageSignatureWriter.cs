@@ -205,7 +205,7 @@ namespace OfficeIMO.Security {
         private static void EnsureSignedPackageWithinLimits(string packagePath, OfficePackageSigningOptions options) {
             long packageLength = new FileInfo(packagePath).Length;
             if (packageLength > options.MaxPackageBytes) {
-                throw new InvalidDataException("The signed package exceeds the " + options.MaxPackageBytes + " byte signing limit.");
+                throw new OfficeLimitExceededException("security", "MaxPackageBytes", options.MaxPackageBytes, message: "The signed package exceeds the " + options.MaxPackageBytes + " byte signing limit.");
             }
             EnsurePackagePartCountWithinLimit(packagePath, options);
         }
@@ -236,14 +236,14 @@ namespace OfficeIMO.Security {
                 if (!thumbprints.Add(identity)) return;
                 certificates.Add(certificate);
                 if (certificates.Count > options.MaxCertificates) {
-                    throw new InvalidDataException("The signing certificate set exceeds the " + options.MaxCertificates + " certificate limit.");
+                    throw new OfficeLimitExceededException("security", "MaxCertificates", options.MaxCertificates, message: "The signing certificate set exceeds the " + options.MaxCertificates + " certificate limit.");
                 }
                 long certificateBytes = certificate.RawData.LongLength;
                 if (certificateBytes > options.MaxCertificateBytes) {
-                    throw new InvalidDataException("A signing certificate exceeds the " + options.MaxCertificateBytes + " byte limit.");
+                    throw new OfficeLimitExceededException("security", "MaxCertificateBytes", options.MaxCertificateBytes, message: "A signing certificate exceeds the " + options.MaxCertificateBytes + " byte limit.");
                 }
                 if (certificateBytes > options.MaxTotalCertificateBytes - totalCertificateBytes) {
-                    throw new InvalidDataException("The signing certificate set exceeds the " + options.MaxTotalCertificateBytes + " byte aggregate certificate limit.");
+                    throw new OfficeLimitExceededException("security", "MaxTotalCertificateBytes", options.MaxTotalCertificateBytes, message: "The signing certificate set exceeds the " + options.MaxTotalCertificateBytes + " byte aggregate certificate limit.");
                 }
                 totalCertificateBytes += certificateBytes;
             }
@@ -294,7 +294,7 @@ namespace OfficeIMO.Security {
             var manifest = new XElement(ds + "Manifest");
             int authenticatedReferenceCount = checked(partUris.Count + 1);
             if (authenticatedReferenceCount > options.MaxSignedReferences) {
-                throw new InvalidDataException("The package signature would contain more than " + options.MaxSignedReferences + " authenticated references.");
+                throw new OfficeLimitExceededException("security", "MaxSignedReferences", options.MaxSignedReferences, message: "The package signature would contain more than " + options.MaxSignedReferences + " authenticated references.");
             }
             int remainingRelationshipSelectors = options.MaxSignedReferences - authenticatedReferenceCount;
             long totalDigestBytes = 0;
@@ -361,8 +361,7 @@ namespace OfficeIMO.Security {
             byte[] objectXml = System.Text.Encoding.UTF8.GetBytes(
                 new XElement("Root", manifest, signatureProperties).ToString(SaveOptions.DisableFormatting));
             if (objectXml.LongLength > options.MaxSignatureBytes) {
-                throw new InvalidDataException(
-                    "The generated signature XML exceeds the " + options.MaxSignatureBytes + " byte signing limit.");
+                throw new OfficeLimitExceededException("security", "MaxSignatureBytes", options.MaxSignatureBytes, message: "The generated signature XML exceeds the " + options.MaxSignatureBytes + " byte signing limit.");
             }
             var request = new XmlDigitalSignatureCreationRequest(
                 objectXml,
@@ -531,7 +530,7 @@ namespace OfficeIMO.Security {
             selectorCount = 0;
             if (!package.ContainsPart(relationshipPartUri)) return null;
             ReserveDigestBytes(package, relationshipPartUri, options, ref totalDigestBytes);
-            byte[] bytes = package.ReadPart(relationshipPartUri, options.MaxPartBytes);
+            byte[] bytes = package.ReadPart(relationshipPartUri, options.MaxPartBytes, nameof(options.MaxPartBytes));
             var ids = new List<string>();
             using (var stream = new MemoryStream(bytes, writable: false)) {
                 using XmlReader reader = XmlReader.Create(stream, SafeXmlReaderSettings());
@@ -544,7 +543,7 @@ namespace OfficeIMO.Security {
                     string? id = reader.GetAttribute("Id")?.Trim();
                     if (string.IsNullOrWhiteSpace(id)) continue;
                     if (remainingRelationshipSelectors <= 0) {
-                        throw new InvalidDataException(
+                        throw new OfficeLimitExceededException("security", "MaxSignedReferences", options.MaxSignedReferences, message:
                             "The package signature would contain more than " + options.MaxSignedReferences +
                             " authenticated references and relationship selectors.");
                     }
@@ -555,7 +554,7 @@ namespace OfficeIMO.Security {
             }
             if (ids.Count == 0) return null;
             if (remainingRelationshipSelectors <= 0) {
-                throw new InvalidDataException(
+                throw new OfficeLimitExceededException("security", "MaxSignedReferences", options.MaxSignedReferences, message:
                     "The package signature would contain more than " + options.MaxSignedReferences +
                     " authenticated references and relationship selectors.");
             }
@@ -596,7 +595,7 @@ namespace OfficeIMO.Security {
                 throw new FileNotFoundException("The package part selected for signing was not found.", partUri);
             }
             if (partLength > options.MaxTotalDigestBytes - totalDigestBytes) {
-                throw new InvalidDataException("The package parts selected for signing exceed the " + options.MaxTotalDigestBytes + " byte aggregate digest limit.");
+                throw new OfficeLimitExceededException("security", "MaxTotalDigestBytes", options.MaxTotalDigestBytes, message: "The package parts selected for signing exceed the " + options.MaxTotalDigestBytes + " byte aggregate digest limit.");
             }
             totalDigestBytes += partLength;
         }

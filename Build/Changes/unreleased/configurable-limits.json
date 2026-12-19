@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Every limit that an option or a parameter sets throws `OfficeLimitExceededException`, which names the option to raise. Many of them threw `InvalidDataException`, `InvalidOperationException`, `ArgumentException`, `OfficePackageSecurityException`, `ReportException` or `OneNoteFormatException`.",
+  "breaking": [
+    "general/configurable-limits-throw-the-limit-exception",
+    "general/package-limits-throw-the-limit-exception"
+  ]
+}

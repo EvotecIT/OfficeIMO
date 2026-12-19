@@ -46,7 +46,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         }
         long bytes = TextEncoding.GetByteCount(Text) + (_hasTextRecord ? (long)TextEncoding.GetByteCount(Environment.NewLine) : 0L);
         if (bytes > _textInputLimit - _textRecordBytes)
-            throw new PSArgumentException("The accumulated literal source exceeds MaxInputBytes.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxInputBytes), _textInputLimit, _textRecordBytes + bytes, "The accumulated literal source exceeds MaxInputBytes.");
         if (_hasTextRecord) _textRecords.AppendLine();
         _textRecords.Append(Text);
         _textRecordBytes += bytes;
@@ -68,8 +68,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
         var options = CaptureOptions(new[] { sourceName }, targetExtension, sourceNamesOnly: true);
         options.SourceName = sourceName;
         options.TargetName = outputPath == null ? "output" + targetExtension : System.IO.Path.GetFileName(outputPath);
-        if (TextEncoding.GetByteCount(text) > options.MaxInputBytes)
-            throw new PSArgumentException("The literal source exceeds MaxInputBytes.");
+        int textBytes = TextEncoding.GetByteCount(text);
+        if (textBytes > options.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxInputBytes), options.MaxInputBytes, textBytes, "The literal source exceeds MaxInputBytes.");
         if (!ShouldProcess(outputPath ?? "in-memory " + targetExtension + " output", "Convert text")) return;
         using var input = new MemoryStream(TextEncoding.GetBytes(text), writable: false);
         if (outputText) {

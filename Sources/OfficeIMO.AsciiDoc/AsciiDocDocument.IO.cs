@@ -38,7 +38,7 @@ public sealed partial class AsciiDocDocument {
     private static string DecodeText(Stream source, AsciiDocLoadOptions options, CancellationToken cancellationToken) {
         try {
             return OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken);
-        } catch (InvalidDataException) {
+        } catch (OfficeLimitExceededException) {
             throw CharacterLimitExceeded(options);
         }
     }

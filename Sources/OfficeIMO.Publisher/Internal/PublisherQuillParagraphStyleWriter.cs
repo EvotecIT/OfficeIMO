@@ -103,7 +103,7 @@ internal static class PublisherQuillParagraphStyleWriter {
                 if (authored) {
                     context.Token.ThrowIfCancellationRequested();
                     if (entries.Count >= context.Options.Limits.MaxItems)
-                        throw new InvalidDataException("Publisher authored tab item limit exceeded.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", context.Options.Limits.MaxItems, message: "Publisher authored tab item limit exceeded.");
                 } else context.Record();
                 if (!Scale(stop.Position, 12700, 0, int.MaxValue, out long position)) return false;
                 entries.Add(Nested((byte)entries.Count, 0x88, UInt32(0, (uint)position, 0x20)));

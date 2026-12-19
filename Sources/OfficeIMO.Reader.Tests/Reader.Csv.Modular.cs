@@ -88,7 +88,7 @@ public sealed class ReaderCsvModularTests {
             "Bob,Ops\n";
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(csv));
 
-        var ex = Assert.Throws<IOException>(() => CsvReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => CsvReaderAdapter.Read(
             stream,
             sourceName: "users.csv",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },

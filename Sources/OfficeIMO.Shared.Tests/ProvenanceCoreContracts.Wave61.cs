@@ -37,7 +37,7 @@ public sealed partial class ProvenanceCoreContracts {
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxExpandedContainerBytes = 1_490;
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(package, "signed.docx", options));
 
         Assert.Contains("expanded", exception.Message, StringComparison.OrdinalIgnoreCase);

@@ -177,7 +177,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
         }
 
         private static bool IsAmbiguousResumableChunkFailure(Exception exception, CancellationToken cancellationToken) {
-            if (cancellationToken.IsCancellationRequested || exception is GoogleWorkspaceReceiptPersistenceException) return false;
+            if (cancellationToken.IsCancellationRequested || exception is GoogleWorkspaceReceiptPersistenceException or OfficeLimitExceededException) return false;
             if (exception is GoogleWorkspaceApiException apiException) {
                 return (int)apiException.ResponseStatusCode >= 500;
             }

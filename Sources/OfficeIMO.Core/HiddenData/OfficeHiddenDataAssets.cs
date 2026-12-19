@@ -109,7 +109,7 @@ internal static class OfficeHiddenDataAssets {
                 return new List<OfficeProvenanceEvidence>();
             }
             return OfficeProvenanceInspector.Inspect(data, location, options).Evidence.ToList();
-        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
             OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             return new List<OfficeProvenanceEvidence>();
         }
@@ -132,7 +132,7 @@ internal static class OfficeHiddenDataAssets {
         try {
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(data, location, options);
             return result.WasChanged ? result.ToBytes() : null;
-        } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
             OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             return null;
         }
@@ -224,7 +224,7 @@ internal static class OfficeHiddenDataAssets {
     private static bool HasOnlyDeclarations(byte[] xmp) {
         try {
             return OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, ImageXmpLimits());
-        } catch (InvalidDataException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             return false;
         }
     }
@@ -257,7 +257,7 @@ internal static class OfficeHiddenDataAssets {
             stripped.IptcProfile = null;
             if (orientation != null) stripped.SetExifValue(OfficeExifTag.Orientation, orientation.Value);
             return OfficeImageMetadata.Apply(data, stripped);
-        } catch (Exception exception) when (exception is InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
             return null;
         }
     }

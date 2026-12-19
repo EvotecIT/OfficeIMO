@@ -203,7 +203,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 byte[] bytes = _package.ReadPartBytes(partName);
                 if (CountCharacters(bytes) <= limit) return;
             }
-            throw new InvalidDataException("The part '" + partName + "' exceeds the configured maximum of " + limit + " characters.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxCharactersInPart", limit, message: "The part '" + partName + "' exceeds the configured maximum of " + limit + " characters.");
         }
 
         // UTF-16 code units of a part's XML text, as XML readers count them against a character limit. UTF-32 (with or
@@ -322,7 +322,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         /// <summary>
         /// The part's bytes, refusing a part stored larger than <paramref name="maxBytes"/> before it is read.
         /// </summary>
-        /// <exception cref="InvalidDataException">The part is larger than the limit.</exception>
+        /// <exception cref="OfficeIMO.OfficeLimitExceededException">The part is larger than the limit.</exception>
         internal byte[] ReadBytes(long maxBytes) {
             if (_package == null) return Array.Empty<byte>();
             if (_package.TryGetStoredLength(Name, out long storedLength)) {

@@ -84,7 +84,7 @@ public sealed partial class ProvenanceCoreContracts {
             MaxExpandedContainerBytes = 2L * (image.Length + decodedBytes) - 1L
         };
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(package, "package.zip", options));
     }
 
@@ -164,7 +164,7 @@ public sealed partial class ProvenanceCoreContracts {
             ("remove.bin", new byte[] { 1 }),
             ("keep.bin", new byte[64]));
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceZip.RemoveEntries(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceZip.RemoveEntries(
             package,
             path => path.Equals("remove.bin", StringComparison.Ordinal),
             maximumExpandedBytes: 32));

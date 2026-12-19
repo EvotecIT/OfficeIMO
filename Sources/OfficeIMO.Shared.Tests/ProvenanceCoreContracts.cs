@@ -566,7 +566,7 @@ public sealed partial class ProvenanceCoreContracts {
             CreatePngChunk("IEND", Array.Empty<byte>()));
         byte[] package = CreateZip(("media/1.png", image), ("media/2.png", image));
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             package,
             "fixture.docx",
             new OfficeProvenanceOptions { MaxEmbeddedAssets = 1 }));
@@ -706,7 +706,7 @@ public sealed partial class ProvenanceCoreContracts {
 
     [Fact]
     public void InspectionEnforcesAssetAndCarrierBounds() {
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             new byte[9],
             "fixture.bin",
             new OfficeProvenanceOptions { MaxAssetBytes = 8, MaxManifestBytes = 8 }));
@@ -716,7 +716,7 @@ public sealed partial class ProvenanceCoreContracts {
             CreatePngChunk("caBX", CreateManifestStore()),
             CreatePngChunk("caBX", CreateManifestStore()),
             CreatePngChunk("IEND", Array.Empty<byte>()));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             png,
             "fixture.png",
             new OfficeProvenanceOptions { MaxCarriers = 1 }));

@@ -19,7 +19,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(typeof(decimal), schema.Columns["Orders.Amount"]!.DataType);
         var plan = definition.Compile(ReportOutputs.ExcelData);
         var options = new ReportData { MaxRows = 1 };
-        Assert.Equal("REPORT_ROW_LIMIT", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+        Assert.Equal("REPORT_ROW_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options)).Code);
         options.MaxRows = 2;
         var result = plan.Prepare(options).Run();
         Assert.Equal(40944.4655m, Assert.Single(result.Tables).Rows[0]["Orders.Amount"]);

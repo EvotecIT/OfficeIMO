@@ -91,7 +91,7 @@ public sealed class AsciiDocRootedFileIncludeResolver : IAsciiDocIncludeResolver
         try {
             return new AsciiDocIncludeResult(OfficeIMO.Core.Internal.OfficeTextReader.ReadAllText(
                 stream, request.MaxContentLength, cancellationToken: request.CancellationToken), candidate);
-        } catch (InvalidDataException error) {
+        } catch (OfficeLimitExceededException error) {
             throw AsciiDocDocument.Limit(nameof(request.MaxContentLength), request.MaxContentLength, error.Message);
         }
     }

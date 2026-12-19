@@ -180,7 +180,7 @@ public sealed class CsvDataReaderUtf8TextTests {
         Assert.True(boundedStream.CanRead);
         using var fieldStream = new MemoryStream(Encoding.UTF8.GetBytes("Name\nlongvalue\n"));
         using var fieldReader = CsvDocument.OpenReader(fieldStream, options: new CsvLoadOptions { MaxFieldLength = 4 });
-        Assert.Throws<CsvParseException>(() => fieldReader.Read());
+        Assert.Throws<OfficeLimitExceededException>(() => fieldReader.Read());
         using var cancellation = new CancellationTokenSource();
         using var canceledStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\nnext,2\n"));
         using var canceled = CsvDocument.OpenReader(canceledStream,

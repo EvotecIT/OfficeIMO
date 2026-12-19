@@ -123,7 +123,7 @@ internal static class PdfAttachmentExtractor {
             cancellationToken.ThrowIfCancellationRequested();
             if (!predicate(descriptor.ToAttachmentInfo())) continue;
             if (maxSelectedAttachments.HasValue && attachments.Count >= maxSelectedAttachments.Value) {
-                throw new InvalidDataException($"The asset exceeds the configured carrier limit of {maxSelectedAttachments.Value}.");
+                throw new OfficeLimitExceededException("provenance", "MaxCarriers", maxSelectedAttachments.Value, message: $"The asset exceeds the configured carrier limit of {maxSelectedAttachments.Value}.");
             }
             attachments.Add(descriptor.ToExtractedAttachment(budget.GetDecodedBytes(
                 descriptor.Stream,
@@ -588,7 +588,7 @@ internal static class PdfAttachmentExtractor {
         private void ReserveStructuralEntries(int count) {
             if (!_maxStructuralEntries.HasValue) return;
             if (count < 0 || _structuralEntryCount > _maxStructuralEntries.Value - count) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {_maxStructuralEntries.Value}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", _maxStructuralEntries.Value, message: $"The PDF exceeds the configured container entry limit of {_maxStructuralEntries.Value}.");
             }
 
             _structuralEntryCount += count;

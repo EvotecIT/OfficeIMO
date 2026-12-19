@@ -90,8 +90,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 AddImageDiagnostics(file.Diagnostics, diagnostics, pageNumbers[index]);
             }
             if (outputBytes > validated.Limits.MaxOutputBytes) {
-                throw new InvalidOperationException(
-                    $"Generated images total {outputBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", validated.Limits.MaxOutputBytes, message: $"Generated images total {outputBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
             }
 
             diagnostics.Add(WorkflowDiagnostics.Create(
@@ -233,8 +232,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
 
     private static int[] ResolvePageNumbers(OfficePageSelector? selector, int pageCount, int maximumPages) {
         if (pageCount < 1) throw new InvalidOperationException("The source PDF has no pages.");
-        if (selector is not null) return selector.Resolve(pageCount, maximumPages).ToArray();
-        if (pageCount > maximumPages) throw new InvalidOperationException("Page selection exceeds the configured page limit.");
+        if (selector is not null) return selector.Resolve(pageCount, maximumPages, "workflow", "MaxPages").ToArray();
+        if (pageCount > maximumPages) throw new OfficeLimitExceededException("workflow", "MaxPages", maximumPages, message: "Page selection exceeds the configured page limit.");
         return Enumerable.Range(1, pageCount).ToArray();
     }
 

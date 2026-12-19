@@ -62,15 +62,15 @@ namespace OfficeIMO.Tests {
 
             long sourceBytes = new FileInfo(path).Length;
             var security = new OfficePackageSecurityOptions { MaxPackageBytes = sourceBytes - 1L };
-            OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() =>
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 ExcelDocument.OpenFileBacked(path, new ExcelLoadOptions {
                     MaxInputBytes = sourceBytes + 1L,
                     PackageSecurity = security
                 }));
 
-            Assert.Equal(OfficePackageSecurityRule.PackageSize, exception.Rule);
-            Assert.Equal((double) sourceBytes, exception.ObservedValue);
-            Assert.Equal((double) (sourceBytes - 1L), exception.Limit);
+            Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPackageBytes), exception.LimitName);
+            Assert.Equal(sourceBytes, exception.Actual);
+            Assert.Equal(sourceBytes - 1L, exception.Limit);
         }
 
         [Fact]

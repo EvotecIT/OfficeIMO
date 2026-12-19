@@ -141,7 +141,7 @@ internal static partial class PdfWriter {
                 throw;
             } catch (ArgumentException) {
                 return false;
-            } catch (InvalidOperationException) {
+            } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException) {
                 return false;
             } catch (NotSupportedException) {
                 return false;

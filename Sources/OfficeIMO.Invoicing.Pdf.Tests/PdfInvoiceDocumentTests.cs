@@ -30,7 +30,7 @@ public class PdfInvoiceDocumentTests {
         var layout = new InvoicePdfLayoutOptions { MaxLineTextCharacters = 5 };
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract(), layout);
 
-        Assert.Throws<InvalidDataException>(() => snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options() }).ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options() }).ToBytes());
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options(), EmbedInvoiceXml = false }, cancellation.Token).ToBytes());

@@ -88,7 +88,7 @@ public sealed class OfficeVisioVisualBookOptions {
         if (MaxRelationshipIdCharactersPerNavigation < 1)
             throw new ArgumentOutOfRangeException(nameof(MaxRelationshipIdCharactersPerNavigation), "The relationship identifier character limit must be positive.");
         if (Links.Count > MaxRequestedLinks)
-            throw new ArgumentException("The book exceeds MaxRequestedLinks.", nameof(Links));
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, nameof(MaxRequestedLinks), MaxRequestedLinks, Links.Count, "The book exceeds MaxRequestedLinks.");
     }
 }
 

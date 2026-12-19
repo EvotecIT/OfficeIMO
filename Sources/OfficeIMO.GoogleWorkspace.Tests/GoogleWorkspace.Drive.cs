@@ -54,8 +54,8 @@ namespace OfficeIMO.Tests {
                     new GoogleWorkspaceSessionOptions { HttpClient = httpClient, MaxRetryCount = 1 }),
                 new GoogleDriveClientOptions { MaxDownloadBytes = 4 });
 
-            await Assert.ThrowsAsync<InvalidDataException>(() => client.DownloadAsync("file-1"));
-            await Assert.ThrowsAsync<InvalidDataException>(() => client.ExportAsync("file-1", GoogleDriveMimeTypes.MicrosoftWord));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => client.DownloadAsync("file-1"));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => client.ExportAsync("file-1", GoogleDriveMimeTypes.MicrosoftWord));
         }
 
         [Fact]

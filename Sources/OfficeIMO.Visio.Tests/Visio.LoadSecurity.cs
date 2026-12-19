@@ -186,14 +186,17 @@ namespace OfficeIMO.Tests {
                     }
                 }
 
-                OfficePackageSecurityException exception = Assert.Throws<OfficePackageSecurityException>(() => {
+                Exception? failure = Record.Exception(() => {
                     switch (reader) {
                         case nameof(VisioAssets.ListMasters): VisioAssets.ListMasters(filePath); break;
                         case nameof(VisioAssets.LoadMasterContents): VisioAssets.LoadMasterContents(filePath); break;
                         default: VisioAssets.LoadVisualContext(filePath); break;
                     }
                 });
-                Assert.Equal(defect, exception.Rule);
+                if (defect == OfficePackageSecurityRule.PartCount)
+                    Assert.Equal(nameof(OfficePackageSecurityOptions.MaxPartCount), Assert.IsType<OfficeLimitExceededException>(failure).LimitName);
+                else
+                    Assert.Equal(defect, Assert.IsType<OfficePackageSecurityException>(failure).Rule);
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
             }

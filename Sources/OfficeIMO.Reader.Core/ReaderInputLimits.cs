@@ -44,7 +44,7 @@ public static class ReaderInputLimits {
         try {
             var fi = new FileInfo(path);
             if (fi.Length > maxBytes.Value) {
-                throw new IOException(
+                throw ReaderLimit.Document("MaxInputBytes", maxBytes.Value,
                     $"Input exceeds MaxInputBytes ({fi.Length.ToString(CultureInfo.InvariantCulture)} > {maxBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
             }
         } catch (IOException) {
@@ -64,7 +64,7 @@ public static class ReaderInputLimits {
 
         try {
             if (stream.Length > maxBytes.Value) {
-                throw new IOException(
+                throw ReaderLimit.Document("MaxInputBytes", maxBytes.Value,
                     $"Input exceeds MaxInputBytes ({stream.Length.ToString(CultureInfo.InvariantCulture)} > {maxBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
             }
         } catch (NotSupportedException) {
@@ -355,7 +355,7 @@ public static class ReaderInputLimits {
 
     private static void ThrowIfInputExceeds(long totalBytes, long? maxInputBytes) {
         if (!maxInputBytes.HasValue || totalBytes <= maxInputBytes.Value) return;
-        throw new IOException(
+        throw ReaderLimit.Document("MaxInputBytes", maxInputBytes.Value,
             $"Input exceeds MaxInputBytes ({totalBytes.ToString(CultureInfo.InvariantCulture)} > {maxInputBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
     }
 

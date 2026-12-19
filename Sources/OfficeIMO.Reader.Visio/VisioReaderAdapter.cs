@@ -375,8 +375,7 @@ internal static partial class VisioReaderAdapter {
                 buffer.Write(chunk, 0, read);
                 totalBytes += read;
                 if (maxInputBytes.HasValue && totalBytes > maxInputBytes.Value) {
-                    throw new IOException(
-                        "Input exceeds MaxInputBytes (" + totalBytes.ToString(CultureInfo.InvariantCulture) + " > " + maxInputBytes.Value.ToString(CultureInfo.InvariantCulture) + ").");
+                    throw ReaderLimit.Document("MaxInputBytes", maxInputBytes.Value, "Input exceeds MaxInputBytes (" + totalBytes.ToString(CultureInfo.InvariantCulture) + " > " + maxInputBytes.Value.ToString(CultureInfo.InvariantCulture) + ").");
                 }
             }
         } catch {

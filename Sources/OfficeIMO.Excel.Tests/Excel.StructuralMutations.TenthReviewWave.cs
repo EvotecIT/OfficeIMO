@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value(10);
             sheet.Cell(3, 1).Value(20);
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanInsertRows(
                     2,
                     options: new ExcelMutationPlanOptions { MaxAffectedCells = 1 }));

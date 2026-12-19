@@ -81,7 +81,7 @@ public sealed class ReaderReviewRegressionTests {
         using var forward = new CountingStream(new byte[10_000]);
         using var memory = new MemoryStream(new byte[10_000]);
         Stream input = seekable ? memory : forward;
-        Assert.Throws<IOException>(() => reader.Enumerate(input, "input.policy", new ReaderOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.Enumerate(input, "input.policy", new ReaderOptions {
             ComputeHashes = false, MaxInputBytes = policy == "ceiling" ? 1024 : null
         }).ToArray());
         if (!seekable) Assert.InRange(forward.BytesRead, 1, policy == "prefix" ? 9 : 129);
@@ -98,7 +98,7 @@ public sealed class ReaderReviewRegressionTests {
             Id = "container", Extensions = new[] { ".parent" },
             ReadDocumentStream = (_, _, options, token) => ReaderNestedContent.ReadDocument(input, "child.policy", options, token)
         }).Build();
-        Assert.Throws<IOException>(() => reader.ReadDocument(new byte[] { 1 }, "input.parent", new ReaderOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(new byte[] { 1 }, "input.parent", new ReaderOptions {
             ComputeHashes = false, MaxInputBytes = policy == "ceiling" ? 1024 : null,
             ResourceLimits = new ReaderResourceLimits { MaxNestedInputBytes = 100_000 }
         }));

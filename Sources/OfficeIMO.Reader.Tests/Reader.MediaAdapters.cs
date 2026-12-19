@@ -921,7 +921,7 @@ public sealed partial class ReaderMediaAdapterTests {
             })
             .Build();
 
-        IOException exception = Assert.Throws<IOException>(() => reader.ReadDocument(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(
             new byte[1],
             "sample" + extension));
 

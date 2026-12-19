@@ -37,7 +37,7 @@ public sealed class OfficeTextIntegrityReview {
         string location = "Text", CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         options ??= new OfficeTextIntegrityOptions();
-        if (data.LongLength > options.MaxEncodedBytes) throw new InvalidDataException("The text exceeds the encoded byte limit.");
+        if (data.LongLength > options.MaxEncodedBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.TextIntegrity, "MaxEncodedBytes", options.MaxEncodedBytes, message: "The text exceeds the encoded byte limit.");
         data = (byte[])data.Clone();
         string text = OfficeTextIntegrityInspector.DecodeText(data, options.MaxCharacters, null, cancellationToken,
             out Encoding encoding, out int preambleLength);

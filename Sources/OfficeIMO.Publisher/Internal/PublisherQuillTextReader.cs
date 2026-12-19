@@ -15,10 +15,10 @@ internal sealed class PublisherQuillTextReader {
         IReadOnlyList<PublisherQuillChunk> chunks = PublisherQuillDirectory.Read(_data, _context);
         PublisherQuillChunk? text = PublisherQuillDirectory.Single(chunks, "TEXT");
         if (text != null && (text.Length & 1) != 0)
-            throw new InvalidDataException("Publisher text exceeds the configured character limit or has odd UTF-16 length.");
+            throw new InvalidDataException("Publisher text has an odd UTF-16 length.");
         if (text != null && text.Length / 2 > _context.Options.Limits.MaxTextCharacters)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters), _context.Options.Limits.MaxTextCharacters,
-                message: "Publisher text exceeds the configured character limit or has odd UTF-16 length.");
+                message: "Publisher text exceeds the configured character limit.");
         var styles = new PublisherQuillStyleReader(_data, _context, chunks, palette, text).Read();
         var result = new PublisherQuillText { StyleCatalog = styles.Catalog };
         if (text == null || text.Length == 0) return result;
@@ -61,8 +61,10 @@ internal sealed class PublisherQuillTextReader {
             _data.Range(chunk.Offset, 12, chunk.End);
             int cells = checked(_data.Offset(_data.U32(chunk.Offset)) + 1);
             _data.Range(chunk.Offset + 12, checked(cells * 4), chunk.End);
-            if (chunk.Id >= rawStories.Count || cells > _context.Options.Limits.MaxItems)
-                throw new InvalidDataException("Publisher table text refers to an invalid story or exceeds its cell limit.");
+            if (chunk.Id >= rawStories.Count)
+                throw new InvalidDataException("Publisher table text refers to an invalid story.");
+            if (cells > _context.Options.Limits.MaxItems)
+                throw PublisherParseContext.Limit("MaxItems", _context.Options.Limits.MaxItems, "Publisher table text exceeds its cell limit.");
             var story = rawStories[chunk.Id];
             var segments = new List<PublisherTextStory>();
             int start = 0;

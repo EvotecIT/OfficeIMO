@@ -42,7 +42,7 @@ internal static partial class EpubManuscript {
             try {
                 var ids = EpubContentIdentifiers.Collect(chapter.Body, chapter.Path, true, cancellationToken);
                 EpubContentIdentifiers.ValidateReferences(chapter.Body, ids, chapter.Path, cancellationToken);
-            } catch (InvalidDataException error) {
+            } catch (Exception error) when (error is InvalidDataException or OfficeLimitExceededException) {
                 AddDiagnostic(diagnostics, "EPUB_IMPORT_ID_REFERENCE_INVALID", error.Message, chapter.Path, OfficeConversionLossKind.Failure);
             }
         }

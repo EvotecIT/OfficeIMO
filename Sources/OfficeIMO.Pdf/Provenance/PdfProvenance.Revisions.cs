@@ -46,7 +46,7 @@ public static partial class PdfProvenance {
             var identity = new CarrierIdentity(attachment.FileSpecObjectNumber, definition.Identity,
                 attachment.EmbeddedFileObjectNumber, streamOffset, attachment.FileName);
             byte[] manifest = attachment.Bytes;
-            if (manifest.LongLength > options.MaxManifestBytes) throw new InvalidDataException("A PDF provenance manifest exceeds the configured manifest limit.");
+            if (manifest.LongLength > options.MaxManifestBytes) throw new OfficeLimitExceededException("provenance", "MaxManifestBytes", options.MaxManifestBytes, message: "A PDF provenance manifest exceeds the configured manifest limit.");
             bool associated = attachment.Relationship == PdfAssociatedFileRelationship.C2paManifest &&
                 string.Equals(attachment.ContentType, C2paMimeType, StringComparison.OrdinalIgnoreCase) &&
                 attachment.FileSpecObjectNumber > 0 && HasEmbeddedFileStreamType(document.Objects, attachment) &&
@@ -83,7 +83,7 @@ public static partial class PdfProvenance {
                 if (!retained) Observe(evidence[evidenceIndex]);
                 continue;
             }
-            if (!known && evidence.Count >= options.MaxCarriers) throw new InvalidDataException($"The asset exceeds the configured carrier limit of {options.MaxCarriers}.");
+            if (!known && evidence.Count >= options.MaxCarriers) throw new OfficeLimitExceededException("provenance", "MaxCarriers", options.MaxCarriers, message: $"The asset exceeds the configured carrier limit of {options.MaxCarriers}.");
             var carrier = new OfficeProvenanceEvidence(OfficeProvenanceCarrierKind.C2paManifest,
                 $"PDF/Filespec[{attachment.FileSpecObjectNumber}]/{attachment.FileName}", valid, manifest.LongLength);
             if (known) {
@@ -130,7 +130,7 @@ public static partial class PdfProvenance {
                 copied += count;
             }
             long remaining = options.MaxExpandedContainerBytes - used;
-            if (remaining <= 0) throw new InvalidDataException("PDF revision inspection exhausted the cumulative expanded-data limit.");
+            if (remaining <= 0) throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, message: "PDF revision inspection exhausted the cumulative expanded-data limit.");
             var revisionOptions = PdfLoadOptions.WithMaximumContainerEntries(readOptions, options.MaxContainerEntries,
                 maximumDecodedStreamBytes: Math.Min(readOptions.Limits.MaxDecodedStreamBytes, remaining),
                 maximumTotalDecodedStreamBytes: Math.Min(readOptions.Limits.MaxTotalDecodedStreamBytes, remaining),
@@ -146,7 +146,7 @@ public static partial class PdfProvenance {
 
         void CheckHistoryBudget(long additional) {
             if (additional > options.MaxExpandedContainerBytes - used)
-                throw new InvalidDataException("PDF revision inspection exceeds the cumulative expanded-data limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", options.MaxExpandedContainerBytes, message: "PDF revision inspection exceeds the cumulative expanded-data limit.");
             if (timer.Elapsed > readOptions.Limits.MaxObjectParsingTime)
                 throw PdfReadLimit.Exceeded(PdfReadLimitKind.ObjectParsingTime,
                     (long)readOptions.Limits.MaxObjectParsingTime.TotalMilliseconds, (long)timer.Elapsed.TotalMilliseconds);

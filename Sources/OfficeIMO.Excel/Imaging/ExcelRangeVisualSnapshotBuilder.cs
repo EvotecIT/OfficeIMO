@@ -13,8 +13,9 @@ namespace OfficeIMO.Excel {
         internal long RemainingBytes { get; private set; }
 
         internal void Consume(long byteCount) {
-            if (byteCount < 0L || byteCount > RemainingBytes) {
-                throw new InvalidOperationException("The aggregate source-image budget was exceeded.");
+            ArgumentOutOfRangeException.ThrowIfNegative(byteCount);
+            if (byteCount > RemainingBytes) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxTotalSourceImageBytes", null, message: "The aggregate source-image budget was exceeded.");
             }
             RemainingBytes -= byteCount;
         }
@@ -48,8 +49,9 @@ namespace OfficeIMO.Excel {
 
             long rowCount = (long)lastRow - firstRow + 1L;
             long columnCount = (long)lastColumn - firstColumn + 1L;
-            if (rowCount <= 0L || columnCount <= 0L || rowCount > options.MaxRenderedCells / columnCount) {
-                throw new InvalidOperationException(
+            if (rowCount <= 0L || columnCount <= 0L) throw new InvalidOperationException("The requested Excel visual range is empty.");
+            if (rowCount > options.MaxRenderedCells / columnCount) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxRenderedCells), options.MaxRenderedCells, message:
                     "The requested Excel visual range exceeds the configured limit of " +
                     options.MaxRenderedCells.ToString(CultureInfo.InvariantCulture) +
                     " rendered cells.");

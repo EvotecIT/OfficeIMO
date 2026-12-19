@@ -145,7 +145,7 @@ public static partial class EpubImageExportExtensions {
             throw new InvalidOperationException("The EPUB does not contain any extracted chapters.");
         }
         if (options.PageSelector == null) return source.Chapters.ToArray();
-        return options.PageSelector.Resolve(source.Chapters.Count, options.MaxOutputs)
+        return options.PageSelector.ResolveOutputs(source.Chapters.Count, options.MaxOutputs)
             .Select(number => source.Chapters[number - 1])
             .ToArray();
     }

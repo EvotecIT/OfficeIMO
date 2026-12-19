@@ -64,7 +64,7 @@ public partial class Excel {
             "xl/media/unreferenced.bin",
             Enumerable.Repeat((byte)0x41, 2_048).ToArray());
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => XlsbNativePackageWriter.RewritePackage(
                 source,
                 new Dictionary<string, byte[]>(),
@@ -91,7 +91,7 @@ public partial class Excel {
     public void Batch19_XlsbRewriteChargesAddedPartAgainstBudget() {
         byte[] source = CreateMinimalXlsbPackage();
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
             () => XlsbNativePackageWriter.RewritePackage(
                 source,
                 new Dictionary<string, byte[]> {

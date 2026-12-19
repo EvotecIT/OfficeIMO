@@ -107,7 +107,7 @@ public sealed partial class PdfProvenanceTests {
     public void InspectionEnforcesTheSharedAssetLimitBeforePdfParsing() {
         byte[] pdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Bounded")).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => PdfProvenance.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProvenance.Inspect(
             pdf,
             new OfficeProvenanceOptions {
                 MaxAssetBytes = pdf.Length - 1,
@@ -414,7 +414,7 @@ public sealed partial class PdfProvenanceTests {
         });
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxAnnotationsPerPage = 1 } };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             PdfProvenance.Inspect(withAnnotations, null, readOptions));
 
         Assert.Contains("annotation", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -847,7 +847,7 @@ public sealed partial class PdfProvenanceTests {
             MaxCarriers = 1
         };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => PdfProvenance.Inspect(duplicated, options));
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfProvenance.Inspect(duplicated, options));
 
         Assert.Contains("carrier limit", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -1200,7 +1200,7 @@ public sealed partial class PdfProvenanceTests {
         });
         var options = new OfficeProvenanceOptions { MaxContainerEntries = 128 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             PdfProvenance.Inspect(oversizedNameTree, options));
 
         Assert.Contains("container entry limit", exception.Message, StringComparison.OrdinalIgnoreCase);

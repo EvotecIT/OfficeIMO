@@ -65,7 +65,7 @@ internal static class OfficeProvenanceHtml {
                 continue;
             }
             if (++elementCount > options.MaxContainerEntries) {
-                throw new InvalidDataException("The HTML document exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", options.MaxContainerEntries, message: "The HTML document exceeds the configured container-entry limit.");
             }
             if (templateDepth != 0) {
                 if (tag.Name.Equals("template", StringComparison.OrdinalIgnoreCase)) templateDepth++;

@@ -1841,7 +1841,7 @@ namespace OfficeIMO.Word.Html {
             void AppendTable(IElement parent, WordTable table, WordParagraph? captionParagraph = null, int nestingDepth = 0) {
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTableNestingDepth, nameof(options.MaxTableNestingDepth));
                 if (nestingDepth >= options.MaxTableNestingDepth || containerDepth >= options.MaxTableNestingDepth) {
-                    throw new InvalidDataException($"The Word table nesting exceeds the {options.MaxTableNestingDepth}-level HTML conversion limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.HtmlWord, "MaxTableNestingDepth", options.MaxTableNestingDepth, message: $"The Word table nesting exceeds the {options.MaxTableNestingDepth}-level HTML conversion limit.");
                 }
                 containerDepth++;
                 try {
@@ -2252,8 +2252,9 @@ namespace OfficeIMO.Word.Html {
                 }
                 int level = listInfo.Level;
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxListNestingDepth, nameof(options.MaxListNestingDepth));
-                if (level < 0 || level >= options.MaxListNestingDepth) {
-                    throw new InvalidDataException($"The Word list level {level} exceeds the {options.MaxListNestingDepth}-level HTML conversion limit.");
+                if (level < 0) throw new InvalidDataException("The Word list level is negative.");
+                if (level >= options.MaxListNestingDepth) {
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.HtmlWord, nameof(options.MaxListNestingDepth), options.MaxListNestingDepth, message: $"The Word list level {level} exceeds the {options.MaxListNestingDepth}-level HTML conversion limit.");
                 }
                 int desiredListDepth = level + 1;
 
@@ -2442,7 +2443,7 @@ namespace OfficeIMO.Word.Html {
             // item does not close or continue the item's list.
             void AppendStoryElements(IElement container, IReadOnlyList<WordElement> storyElements) {
                 if (containerDepth >= options.MaxTableNestingDepth) {
-                    throw new InvalidDataException($"The Word text box nesting exceeds the {options.MaxTableNestingDepth}-level HTML conversion limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.HtmlWord, "MaxTableNestingDepth", options.MaxTableNestingDepth, message: $"The Word text box nesting exceeds the {options.MaxTableNestingDepth}-level HTML conversion limit.");
                 }
                 containerDepth++;
                 storyDepth++;

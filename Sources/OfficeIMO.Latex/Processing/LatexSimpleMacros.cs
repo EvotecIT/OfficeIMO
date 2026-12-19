@@ -92,7 +92,7 @@ public static class LatexSimpleMacroExpander {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxInputLength, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxTokenCount, 1);
         if (value.Length > maxInputLength) {
-            throw new ArgumentException("Simple macro expansion input exceeds maxInputLength.", nameof(value));
+            throw LatexDocument.Limit(nameof(maxInputLength), maxInputLength, "Simple macro expansion input exceeds maxInputLength.");
         }
         var map = new Dictionary<string, LatexMacroDefinition>(StringComparer.Ordinal);
         foreach (LatexMacroDefinition definition in definitions.Where(static definition => definition.IsSafe)) {
@@ -121,10 +121,10 @@ public static class LatexSimpleMacroExpander {
         int maximumInputLength,
         TokenBudget tokenBudget,
         IReadOnlyCollection<string> verbatimEnvironmentNames) {
-        if (depth > maximumDepth) throw new InvalidDataException("Simple macro expansion exceeds maximumDepth.");
+        if (depth > maximumDepth) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionDepth), maximumDepth, "Simple macro expansion exceeds MaxExpansionDepth.");
         if (value.Length == 0) return string.Empty;
         if (depth > 0 && value.Length > maximumOutputLength) {
-            throw new InvalidDataException("Simple macro expansion exceeds maximumOutputLength.");
+            throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionLength), maximumOutputLength, "Simple macro expansion exceeds MaxExpansionLength.");
         }
         var output = new StringBuilder(Math.Min(value.Length, Math.Min(maximumOutputLength, 4096)));
         IReadOnlyList<LatexTokenView> tokens = LatexTokenizer.TokenizeViews(value, CreateTokenizerOptions(
@@ -266,17 +266,17 @@ public static class LatexSimpleMacroExpander {
     }
 
     private static void AppendBounded(StringBuilder output, string value, int maximumOutputLength) {
-        if (value.Length > maximumOutputLength - output.Length) throw new InvalidDataException("Simple macro expansion exceeds maximumOutputLength.");
+        if (value.Length > maximumOutputLength - output.Length) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionLength), maximumOutputLength, "Simple macro expansion exceeds MaxExpansionLength.");
         output.Append(value);
     }
 
     private static void AppendBounded(StringBuilder output, string value, int start, int length, int maximumOutputLength) {
-        if (length > maximumOutputLength - output.Length) throw new InvalidDataException("Simple macro expansion exceeds maximumOutputLength.");
+        if (length > maximumOutputLength - output.Length) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionLength), maximumOutputLength, "Simple macro expansion exceeds MaxExpansionLength.");
         output.Append(value, start, length);
     }
 
     private static void EnforceLength(StringBuilder output, int maximumOutputLength) {
-        if (output.Length > maximumOutputLength) throw new InvalidDataException("Simple macro expansion exceeds maximumOutputLength.");
+        if (output.Length > maximumOutputLength) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionLength), maximumOutputLength, "Simple macro expansion exceeds MaxExpansionLength.");
     }
 
     private sealed class TokenBudget {
@@ -285,12 +285,12 @@ public static class LatexSimpleMacroExpander {
         internal int Remaining { get; private set; }
 
         internal int GetTokenizerLimit() {
-            if (Remaining < 1) throw new InvalidDataException("Simple macro expansion exceeds maximumTokenCount.");
+            if (Remaining < 1) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionTokenCount), null, "Simple macro expansion exceeds MaxExpansionTokenCount.");
             return Remaining;
         }
 
         internal void Consume(int count) {
-            if (count > Remaining) throw new InvalidDataException("Simple macro expansion exceeds maximumTokenCount.");
+            if (count > Remaining) throw LatexDocument.Limit(nameof(LatexLoadOptions.MaxExpansionTokenCount), null, "Simple macro expansion exceeds MaxExpansionTokenCount.");
             Remaining -= count;
         }
     }

@@ -69,11 +69,11 @@ public class WordImageOptimizationTests {
         Assert.False(report.Applied);
         Assert.Equal(before, first.ToBytes());
         Assert.Equal(before, second.ToBytes());
-        Assert.Throws<InvalidDataException>(() => word.OptimizeImages(options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.OptimizeImages(options));
         Assert.Equal(before, first.ToBytes());
         Assert.Equal(before, second.ToBytes());
         options.MaxImageBytes = before.Length - 1;
-        Assert.Throws<InvalidDataException>(() => word.AnalyzeImageOptimization(options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.AnalyzeImageOptimization(options));
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public class WordImageOptimizationTests {
         var first = Insert(word.AddParagraph(), 96, 48);
         Insert(word.AddParagraph(), 96, 48);
         byte[] before = first.ToBytes();
-        Assert.Throws<InvalidDataException>(() => word.OptimizeImages(new WordImageOptimizationOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.OptimizeImages(new WordImageOptimizationOptions {
             MaxStagedBytes = before.Length + 1, KeepOriginalWhenNotSmaller = false
         }));
         Assert.Equal(before, first.ToBytes());

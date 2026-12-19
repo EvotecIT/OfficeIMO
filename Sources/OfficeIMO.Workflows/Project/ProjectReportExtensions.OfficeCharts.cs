@@ -38,7 +38,7 @@ public static partial class ProjectReportExtensions {
         CreateProjectViewImageBatchOperation(view, ChartImageOptions(options)).ExportEach(image => {
             token.ThrowIfCancellationRequested();
             AddRenderingFindings(image, view, findings);
-            if (presentation.Slides.Count >= view.MaxPages) throw new InvalidOperationException("Report exceeds MaxPages.");
+            if (presentation.Slides.Count >= view.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, "MaxPages", view.MaxPages, message: "Report exceeds MaxPages.");
             var slide = presentation.AddSlide();
             double scale = Math.Min(view.PageWidth.ToPoints() / image.Width, view.PageHeight.ToPoints() / image.Height);
             double width = image.Width * scale, height = image.Height * scale;

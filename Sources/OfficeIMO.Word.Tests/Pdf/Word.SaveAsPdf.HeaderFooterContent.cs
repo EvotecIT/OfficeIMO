@@ -463,7 +463,7 @@ public partial class Word {
         header.AddPictureControl(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32), "Second", "Second");
         document.AddParagraph("Body");
 
-        Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
     }
 

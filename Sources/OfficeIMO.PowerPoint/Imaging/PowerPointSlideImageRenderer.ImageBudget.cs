@@ -19,14 +19,14 @@ internal static partial class PowerPointSlideImageRenderer {
 
             internal int GetNextReadLimit() {
                 if (_remainingBytes <= 0) {
-                    throw new InvalidOperationException("The aggregate embedded-image byte limit was exceeded.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxTotalEmbeddedImageBytes", null, message: "The aggregate embedded-image byte limit was exceeded.");
                 }
                 return (int)Math.Min(_maximumImageBytes, Math.Min(int.MaxValue, _remainingBytes));
             }
 
             internal void Consume(int bytes) {
                 if (bytes < 0 || bytes > _remainingBytes) {
-                    throw new InvalidOperationException("The aggregate embedded-image byte limit was exceeded.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxTotalEmbeddedImageBytes", null, message: "The aggregate embedded-image byte limit was exceeded.");
                 }
                 _remainingBytes -= bytes;
             }

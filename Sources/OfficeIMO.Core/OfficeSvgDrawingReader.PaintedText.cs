@@ -26,7 +26,7 @@ public static partial class OfficeSvgDrawingReader {
         List<List<OfficePoint>> contours;
         try {
             if (!TryGetSvgTextRunContours(run, drawing.Fonts, references, pointAllowance, ref unsupported, out contours)) return false;
-        } catch (InvalidOperationException) {
+        } catch (Exception exception) when (exception is InvalidOperationException || OfficeFontOutlineLimit.Is(exception)) {
             pathCommandLimitExceeded = true;
             return false;
         } catch (InvalidDataException) {

@@ -105,7 +105,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         for (int i = 0; i < 5; i++) document.AddParagraph("Paragraph " + i);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.ToPdf(new WordPdfExportOptions { MaxParagraphs = 4 }));
         Assert.Contains(nameof(WordPdfExportOptions.MaxParagraphs), exception.Message, StringComparison.Ordinal);
 

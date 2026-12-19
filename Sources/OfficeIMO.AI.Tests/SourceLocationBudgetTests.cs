@@ -24,7 +24,7 @@ public sealed class SourceLocationBudgetTests {
             Assert.Equal(rowCount + 1, snapshot.Evidence.Count);
             Assert.All(snapshot.Evidence, item => Assert.Equal(path, item.SourceLocation?.Path));
         } else {
-            InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 OfficeAIDocument.FromReadResult([1], source, limits: limits));
             Assert.Contains("metadata", error.Message, StringComparison.OrdinalIgnoreCase);
         }

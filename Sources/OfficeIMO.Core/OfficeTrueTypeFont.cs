@@ -925,7 +925,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
         var rawPointCount = endPts[contourCount - 1] + 1;
         if (rawPointCount > maximumPointCount - expandedPointCount) {
-            throw new InvalidOperationException("Font outline expansion exceeded the configured point budget.");
+            throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
         }
         if (cached != null) {
             AddSimpleGlyphContours(cached.EndPoints, cached.OnCurve, cached.Xs, cached.Ys, transform, contours,
@@ -1326,7 +1326,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         ref int expandedPointCount,
         int maximumPointCount) {
         if (expandedPointCount >= maximumPointCount) {
-            throw new InvalidOperationException("Font outline expansion exceeded the configured point budget.");
+            throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
         }
         expandedPointCount++;
         target.Add(point);

@@ -97,9 +97,9 @@ internal static class CmsSignedDataVerifier {
 #endif
         options ??= new CmsVerificationOptions();
         ValidateOptions(options);
-        SecurityLimits.EnsureBufferWithinLimit(encodedCms, options.MaxEncodedBytes, nameof(encodedCms));
+        SecurityLimits.EnsureBufferWithinLimit(encodedCms, options.MaxEncodedBytes, nameof(options.MaxEncodedBytes));
         if (detachedContent != null) {
-            SecurityLimits.EnsureBufferWithinLimit(detachedContent, options.MaxContentBytes, nameof(detachedContent));
+            SecurityLimits.EnsureBufferWithinLimit(detachedContent, options.MaxContentBytes, nameof(options.MaxContentBytes));
         }
 
 #if NET8_0_OR_GREATER

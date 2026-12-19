@@ -90,7 +90,7 @@ public sealed class EpubNoteAuthoringContracts {
         var book = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions {
             MaxExpandedBytes = zip.Entries.Sum(entry => entry.Length) + 128
         });
-        Assert.Throws<InvalidDataException>(() => book.AddNote(Options(false, EpubNoteKind.Footnote)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddNote(Options(false, EpubNoteKind.Footnote)));
         Assert.Equal(input, book.Write().Bytes);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

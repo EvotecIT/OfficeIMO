@@ -59,7 +59,7 @@ internal static class PowerPointReaderAdapter {
                 StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
-        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Reader) {
+        } catch (OfficeLimitExceededException limitException) when (ReaderLimit.IsTerminal(limitException, includeAdmission: false) || OpenXmlReaderAdmission.IsPackageLimit(limitException)) {
             throw;
         } catch (OfficePackageSecurityException) {
             throw;

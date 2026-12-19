@@ -153,7 +153,7 @@ public class PdfAnnotationReviewWorkflowTests {
                 review: review));
         }
 
-        Assert.Throws<InvalidOperationException>(() => PdfAnnotationReviewCatalog.Build(annotations));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfAnnotationReviewCatalog.Build(annotations));
         PdfAnnotationReviewCatalog catalog = PdfAnnotationReviewCatalog.Build(
             annotations,
             new PdfAnnotationReviewCatalogOptions { MaxThreadDepth = 256 });
@@ -192,7 +192,7 @@ public class PdfAnnotationReviewWorkflowTests {
             CreateReviewAnnotation(3, new PdfAnnotationReviewInfo(1, "R", null, null, null, null))
         };
 
-        Assert.Throws<InvalidOperationException>(() => PdfAnnotationReviewCatalog.Build(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfAnnotationReviewCatalog.Build(
             annotations,
             new PdfAnnotationReviewCatalogOptions { MaxRelationships = 1 }));
     }

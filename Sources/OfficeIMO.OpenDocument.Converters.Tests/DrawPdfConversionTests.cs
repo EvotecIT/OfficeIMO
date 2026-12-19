@@ -63,7 +63,7 @@ public sealed class DrawPdfConversionTests {
     public void EmptyPageLimitInvalidSettingsAndCancellationFailBeforeSaving() {
         Assert.Throws<InvalidOperationException>(() => OdgDocument.Create().ToPdf(null, out _));
         OdgDocument source = CreateDrawing();
-        Assert.Throws<InvalidOperationException>(() => source.ToPdf(new() { PdfOptions = new PdfCreateOptions { MaxGeneratedPages = 2 } }, out _));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ToPdf(new() { PdfOptions = new PdfCreateOptions { MaxGeneratedPages = 2 } }, out _));
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { LossPolicy = (OfficeLossPolicy)42 }, out _));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ToPdf(null, out _, canceled.Token));

@@ -38,7 +38,8 @@ public partial class WordDocument {
             using Stream stream = media.Part.OpenRead();
             // Only replacement candidates consume the transaction budget. A preserved
             // image still needs its independent per-image read limit after that budget is full.
-            byte[] original = OfficeStreamReader.ReadAllBytes(stream, token, policy.MaxImageBytes);
+            byte[] original = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Word,
+                () => OfficeStreamReader.ReadAllBytes(stream, token, policy.MaxImageBytes), nameof(policy.MaxImageBytes));
             var info = OfficeImageReader.TryIdentify(original, media.Part.PartName, out OfficeImageInfo identified)
                 ? identified : new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
             WordImageOptimizationStatus? preserve = media.References == 0 ? WordImageOptimizationStatus.Unreferenced : null;
@@ -79,7 +80,7 @@ public partial class WordDocument {
                 byte[] bytes = candidate.Bytes;
                 if (apply) {
                     retainedBytes = checked(retainedBytes + original.LongLength + bytes.LongLength);
-                    if (retainedBytes > policy.MaxStagedBytes) throw new InvalidDataException("Image optimization exceeds the staged-byte limit.");
+                    if (retainedBytes > policy.MaxStagedBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxStagedBytes", policy.MaxStagedBytes, message: "Image optimization exceeds the staged-byte limit.");
                 }
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out _))
                     throw new InvalidDataException("The optimized image candidate failed content validation.");

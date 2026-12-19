@@ -70,7 +70,7 @@ public readonly struct OfficeImagePatternLayout {
                 ? long.MaxValue
                 : horizontal.Count * vertical.Count;
         if (count > maxTileCount) {
-            throw new InvalidOperationException("Image pattern exceeds the configured tile-count limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(maxTileCount), maxTileCount, message: "Image pattern exceeds the configured tile-count limit.");
         }
 
         var placements = new List<OfficeImagePlacement>((int)count);

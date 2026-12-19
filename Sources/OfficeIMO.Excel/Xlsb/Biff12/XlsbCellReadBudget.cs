@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void ThrowExceeded() =>
-            throw new InvalidDataException(
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", _maximum, message:
                 $"The XLSB workbook exceeds the configured limit of {_maximum} populated cells.");
     }
 }

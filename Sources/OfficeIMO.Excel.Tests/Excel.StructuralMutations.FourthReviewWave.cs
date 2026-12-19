@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1);
             sheet.Cell(2, 1).Value(2);
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanInsertCells(
                     "A1",
                     ExcelCellShiftDirection.Down,

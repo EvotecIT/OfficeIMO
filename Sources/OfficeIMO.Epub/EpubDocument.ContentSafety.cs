@@ -328,7 +328,7 @@ public sealed partial class EpubDocument {
     private static void ValidateCanonicalEntryPaths(byte[] packageBytes, int maximumEntries, CancellationToken cancellationToken) {
         using var stream = new MemoryStream(packageBytes, writable: false);
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-        if (archive.Entries.Count > maximumEntries) throw new InvalidDataException("The EPUB package exceeds the configured entry-count limit.");
+        if (archive.Entries.Count > maximumEntries) throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxPackageEntries", maximumEntries, message: "The EPUB package exceeds the configured entry-count limit.");
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (ZipArchiveEntry entry in archive.Entries) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -447,13 +447,13 @@ public sealed partial class EpubDocument {
 
         private byte[] ReadResource(EpubResource resource, CancellationToken cancellationToken) {
             if (resource.Length > _maximumBytes || resource.Length > int.MaxValue) {
-                throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxResourceBytes", _maximumBytes, message: "EPUB resource exceeds the configured resource limit: " + resource.Path);
             }
             if (!_entriesByPath.TryGetValue(resource.Path, out ZipArchiveEntry? entry)) {
                 throw new InvalidDataException("EPUB resource entry is missing: " + resource.Path);
             }
             if (entry.Length > _maximumBytes || entry.Length > int.MaxValue) {
-                throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxResourceBytes", _maximumBytes, message: "EPUB resource exceeds the configured resource limit: " + resource.Path);
             }
 
             using Stream source = entry.Open();
@@ -464,7 +464,7 @@ public sealed partial class EpubDocument {
                 int read = source.Read(buffer, 0, buffer.Length);
                 if (read == 0) break;
                 if (output.Length > _maximumBytes - read) {
-                    throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxResourceBytes", _maximumBytes, message: "EPUB resource exceeds the configured resource limit: " + resource.Path);
                 }
                 output.Write(buffer, 0, read);
             }

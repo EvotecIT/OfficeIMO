@@ -509,10 +509,7 @@ public static partial class HtmlContentSafety {
             throw new InvalidDataException("EPUB XHTML content-safety inspection does not accept processing instructions.");
         }
 
-        try { return HtmlXmlDocumentParser.CreateDocument(xml, limits, cancellationToken); }
-        catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
-            throw new InvalidDataException("An EPUB XHTML content document exceeds a configured conversion limit.", exception);
-        }
+        return HtmlXmlDocumentParser.CreateDocument(xml, limits, cancellationToken);
     }
 
     private static HtmlCssByteBudget CreatePackageCssBudget(OfficeContentSafetyOptions options) {
@@ -528,7 +525,7 @@ public static partial class HtmlContentSafety {
         long characters = 0;
         foreach (HtmlContentSafetyPackagePart part in parts) {
             if (part.Html.Length > options.MaxCharacters - characters) {
-                throw new InvalidDataException("The package exceeds the configured decoded-character limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.ContentSafety, "MaxCharacters", options.MaxCharacters, message: "The package exceeds the configured decoded-character limit.");
             }
             characters += part.Html.Length;
         }
@@ -599,7 +596,7 @@ public static partial class HtmlContentSafety {
             int remainingResources = _maximumResources - _acceptedResources;
             int remainingRequests = _maximumResources - _resolverRequests;
             if (remainingBytes <= 0 || remainingResources <= 0 || remainingRequests <= 0) {
-                throw new InvalidDataException("Package stylesheet resources exceed the configured aggregate limits.");
+                throw Exceeded(remainingBytes <= 0);
             }
             options.MaxResourceBytes = Math.Min(options.MaxResourceBytes, remainingBytes);
             options.MaxTotalResourceBytes = Math.Min(options.MaxTotalResourceBytes, remainingBytes);
@@ -617,8 +614,14 @@ public static partial class HtmlContentSafety {
             if (_acceptedBytes > _maximumBytes
                 || _acceptedResources > _maximumResources
                 || _resolverRequests > _maximumResources) {
-                throw new InvalidDataException("Package stylesheet resources exceed the configured aggregate limits.");
+                throw Exceeded(_acceptedBytes > _maximumBytes);
             }
         }
+
+        private OfficeLimitExceededException Exceeded(bool bytes) => new(
+            OfficeLimitOwners.ContentSafety,
+            bytes ? nameof(OfficeContentSafetyOptions.MaxExpandedPackageBytes) : nameof(OfficeContentSafetyOptions.MaxPackageEntries),
+            bytes ? _maximumBytes : _maximumResources,
+            message: "Package stylesheet resources exceed the configured aggregate limits.");
     }
 }

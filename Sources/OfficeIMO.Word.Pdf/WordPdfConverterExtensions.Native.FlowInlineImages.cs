@@ -3,6 +3,10 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
+        private static OfficeLimitExceededException ImageLimit(WordPdfExportOptions? options) => new(OfficeLimitOwners.Word,
+            nameof(WordPdfExportOptions.MaxImagesPerParagraph), options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph,
+            message: "Word paragraph image count exceeds the PDF export limit.");
+
         private static IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeFlowInlineImages(
             WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, bool supported, WordPdfExportOptions? options) {
             var images = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
@@ -26,7 +30,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (WordImage image in run.EnumerateImages()) {
                     options?.CancellationToken.ThrowIfCancellationRequested();
-                    if (++count > limit) throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                    if (++count > limit) throw ImageLimit(options);
                     OfficeXmlNode occurrence = image.OccurrenceNode();
                     bool inlineVml = clipToParagraphFragment &&
                         IsNativeInlineVmlPicture(image.VmlShapeNode());

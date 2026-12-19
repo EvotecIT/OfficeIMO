@@ -70,7 +70,7 @@ internal static class OfficeProvenanceZip {
             string entryName = entryMetadata[entry].Name;
             if (entryName.Equals(ManifestPath, StringComparison.Ordinal)) {
                 if (entry.Length > options.MaxManifestBytes || entry.Length > int.MaxValue) {
-                    throw new InvalidDataException("ZIP provenance manifest exceeds the configured manifest limit.");
+                    throw new OfficeLimitExceededException("provenance", "MaxManifestBytes", options.MaxManifestBytes, message: "ZIP provenance manifest exceeds the configured manifest limit.");
                 }
                 ReserveExpandedBytes(ref expandedBytes, entry.Length, options.MaxExpandedContainerBytes);
                 byte[] manifest = ReadEntry(entry, (int)entry.Length, options.CancellationToken);
@@ -86,7 +86,7 @@ internal static class OfficeProvenanceZip {
             if (!options.ProcessEmbeddedAssets ||
                 !TryGetSupportedEmbeddedAsset(entry, entryName, options, ref expandedBytes, out byte[]? asset)) continue;
             if (entry.Length > options.MaxAssetBytes || entry.Length > int.MaxValue) {
-                throw new InvalidDataException("A supported embedded asset exceeds the configured asset limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "A supported embedded asset exceeds the configured asset limit.");
             }
             if (asset == null) {
                 ReserveExpandedBytes(ref expandedBytes, entry.Length, options.MaxExpandedContainerBytes);
@@ -94,7 +94,7 @@ internal static class OfficeProvenanceZip {
             }
             if (!IsSupportedEmbeddedImage(asset, options)) continue;
             embeddedCount++;
-            if (embeddedCount > options.MaxEmbeddedAssets) throw new InvalidDataException("ZIP package exceeds the configured embedded-asset limit.");
+            if (embeddedCount > options.MaxEmbeddedAssets) throw new OfficeLimitExceededException("provenance", "MaxEmbeddedAssets", options.MaxEmbeddedAssets, message: "ZIP package exceeds the configured embedded-asset limit.");
             OfficeProvenanceReport nested;
             try {
                 nested = OfficeProvenanceInspector.InspectCore(
@@ -148,7 +148,7 @@ internal static class OfficeProvenanceZip {
             options.Limits.CancellationToken.ThrowIfCancellationRequested();
             string entryName = entryMetadata[entry].Name;
             if (entryName.Equals(ManifestPath, StringComparison.Ordinal)) {
-                if (entry.Length > options.Limits.MaxManifestBytes || entry.Length > int.MaxValue) throw new InvalidDataException("ZIP provenance manifest exceeds the configured limit.");
+                if (entry.Length > options.Limits.MaxManifestBytes || entry.Length > int.MaxValue) throw new OfficeLimitExceededException("provenance", "MaxManifestBytes", options.Limits.MaxManifestBytes, message: "ZIP provenance manifest exceeds the configured limit.");
                 ReserveExpandedBytes(ref inspectionBytes, entry.Length, options.Limits.MaxExpandedContainerBytes);
                 string location = $"ZIP/{ManifestPath}[{occurrence}]";
                 bool valid = !hasDuplicateManifests && before.Evidence.Any(item =>
@@ -164,14 +164,14 @@ internal static class OfficeProvenanceZip {
             }
             if (!options.ProcessEmbeddedAssets || !options.Limits.ProcessEmbeddedAssets ||
                 !TryGetSupportedEmbeddedAsset(entry, entryName, options.Limits, ref inspectionBytes, out byte[]? asset)) continue;
-            if (entry.Length > options.Limits.MaxAssetBytes || entry.Length > int.MaxValue) throw new InvalidDataException("A supported embedded asset exceeds the configured asset limit.");
+            if (entry.Length > options.Limits.MaxAssetBytes || entry.Length > int.MaxValue) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.Limits.MaxAssetBytes, message: "A supported embedded asset exceeds the configured asset limit.");
             if (asset == null) {
                 ReserveExpandedBytes(ref inspectionBytes, entry.Length, options.Limits.MaxExpandedContainerBytes);
                 asset = ReadEntry(entry, (int)entry.Length, options.Limits.CancellationToken);
             }
             if (!IsSupportedEmbeddedImage(asset, options.Limits)) continue;
             embeddedCount++;
-            if (embeddedCount > Math.Min(options.MaxEmbeddedAssets, options.Limits.MaxEmbeddedAssets)) throw new InvalidDataException("ZIP package exceeds the configured embedded-asset limit.");
+            if (embeddedCount > Math.Min(options.MaxEmbeddedAssets, options.Limits.MaxEmbeddedAssets)) throw new OfficeLimitExceededException("provenance", "MaxEmbeddedAssets", options.MaxEmbeddedAssets, message: "ZIP package exceeds the configured embedded-asset limit.");
             OfficeProvenanceRemovalResult nested;
             try {
                 nested = OfficeProvenanceRemover.Remove(
@@ -187,7 +187,7 @@ internal static class OfficeProvenanceZip {
             ReserveExpandedBytes(ref inspectionBytes, nested.ExpandedInspectionBytes, options.Limits.MaxExpandedContainerBytes);
             if (!nested.WasChanged) continue;
             if (nested.Changes.Count > options.Limits.MaxCarriers - changes.Count) {
-                throw new InvalidDataException($"The asset exceeds the configured carrier limit of {options.Limits.MaxCarriers}.");
+                throw new OfficeLimitExceededException("provenance", "MaxCarriers", options.Limits.MaxCarriers, message: $"The asset exceeds the configured carrier limit of {options.Limits.MaxCarriers}.");
             }
             embeddedRewrites.Add(entry, nested.ToBytes());
             foreach (OfficeProvenanceChange change in nested.Changes) {
@@ -204,13 +204,13 @@ internal static class OfficeProvenanceZip {
                 string entryName = entryMetadata[entry].Name;
                 if (!shouldReplacePackageMetadata(entryName)) continue;
                 if (entry.Length > options.Limits.MaxAssetBytes || entry.Length > int.MaxValue) {
-                    throw OfficeProvenanceLimitException.Create("A package metadata entry exceeds the configured asset limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxAssetBytes", options.Limits.MaxAssetBytes, "A package metadata entry exceeds the configured asset limit.");
                 }
                 ReserveExpandedBytes(ref inspectionBytes, entry.Length, options.Limits.MaxExpandedContainerBytes);
                 byte[] original = ReadEntry(entry, (int)entry.Length, options.Limits.CancellationToken);
                 byte[] replacement = replacePackageMetadata(entryName, original, removable.Count != 0);
                 if (replacement.LongLength > options.Limits.MaxAssetBytes) {
-                    throw OfficeProvenanceLimitException.Create("A rewritten package metadata entry exceeds the configured asset limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxAssetBytes", options.Limits.MaxAssetBytes, "A rewritten package metadata entry exceeds the configured asset limit.");
                 }
                 if (!replacement.SequenceEqual(original)) embeddedRewrites[entry] = replacement;
             }
@@ -256,7 +256,7 @@ internal static class OfficeProvenanceZip {
         reserialized = true;
         long remainingExpandedBytes = options.Limits.MaxExpandedContainerBytes - inspectionBytes;
         if (remainingExpandedBytes <= 0 && outputEntries.Any(entry => entry.ExpectedLength > 0)) {
-            throw new InvalidDataException("ZIP rewrite exceeds the configured expanded-byte limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", null, message: "ZIP rewrite exceeds the configured expanded-byte limit.");
         }
         return OfficeProvenanceZipWriter.Write(
             outputEntries,
@@ -290,7 +290,7 @@ internal static class OfficeProvenanceZip {
                 (entryName.StartsWith("_rels/", StringComparison.Ordinal) || entryName.Contains("/_rels/"));
             if (!isContentTypes && !isRelationships) continue;
             if (entry.Length > limits.MaxAssetBytes || entry.Length > int.MaxValue) {
-                throw new InvalidDataException("An OPC relationship metadata part exceeds the configured asset limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", limits.MaxAssetBytes, message: "An OPC relationship metadata part exceeds the configured asset limit.");
             }
             ReserveExpandedBytes(ref expandedBytes, entry.Length, limits.MaxExpandedContainerBytes);
             byte[] original = ReadEntry(entry, (int)entry.Length, limits.CancellationToken);
@@ -430,17 +430,18 @@ internal static class OfficeProvenanceZip {
             if (shouldRemove(entryName)) continue;
             byte[]? replacement = null;
             if (shouldReplace?.Invoke(entryName) == true) {
-                if (replace == null || entry.Length > maximumReplacementBytes || entry.Length > int.MaxValue) {
-                    throw new InvalidDataException("A package metadata entry exceeds its configured rewrite limit.");
+                ArgumentNullException.ThrowIfNull(replace);
+                if (entry.Length > maximumReplacementBytes || entry.Length > int.MaxValue) {
+                    throw OfficeProvenanceLimitException.Create("MaxInputBytes", maximumReplacementBytes, "A package metadata entry exceeds its configured rewrite limit.");
                 }
                 if (entry.Length > maximumReplacementBytes - replacementReadBytes) {
-                    throw OfficeProvenanceLimitException.Create(
+                    throw OfficeProvenanceLimitException.Create("MaxInputBytes", maximumReplacementBytes,
                         "Package metadata reads exceed the configured replacement-read limit.");
                 }
                 replacementReadBytes += entry.Length;
                 replacement = replace(entryName, ReadEntry(entry, (int)entry.Length, cancellationToken));
                 if (replacement.LongLength > maximumReplacementBytes) {
-                    throw new InvalidDataException("A rewritten package metadata entry exceeds its configured rewrite limit.");
+                    throw OfficeProvenanceLimitException.Create("MaxInputBytes", maximumReplacementBytes, "A rewritten package metadata entry exceeds its configured rewrite limit.");
                 }
             }
             outputEntries.Add(CreateWriteEntry(entry, entryMetadata[entry], replacement));
@@ -527,7 +528,7 @@ internal static class OfficeProvenanceZip {
             entryCount = OfficeProvenanceBinary.ReadUInt64(data, zip64Offset + 32, littleEndian: true);
             if (entriesOnZip64Disk != entryCount) throw new InvalidDataException("Multi-disk ZIP64 packages are not supported.");
         }
-        if (entryCount > (ulong)maximumEntries) throw new InvalidDataException("ZIP package exceeds the configured entry limit.");
+        if (entryCount > (ulong)maximumEntries) throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, "ZIP package exceeds the configured entry limit.");
     }
 
     private static Dictionary<ZipArchiveEntry, OfficeProvenanceZipEntryMetadata> GetEntryMetadata(byte[] data, ZipArchive archive) {
@@ -804,7 +805,7 @@ internal static class OfficeProvenanceZip {
             if (!entryMetadata[relationships].Name.Equals("_rels/.rels", StringComparison.Ordinal) ||
                 relationships.Length <= 0) continue;
             if (relationships.Length > options.MaxAssetBytes) {
-                throw new InvalidDataException("The OPC root relationships part exceeds the configured asset limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The OPC root relationships part exceeds the configured asset limit.");
             }
             ReserveExpandedBytes(ref expandedBytes, relationships.Length, options.MaxExpandedContainerBytes);
             using Stream source = relationships.Open();
@@ -865,7 +866,7 @@ internal static class OfficeProvenanceZip {
         if (rootRelationships.Length == 1) {
             ZipArchiveEntry relationships = rootRelationships[0];
             if (relationships.Length > options.MaxAssetBytes || relationships.Length > int.MaxValue) {
-                throw new InvalidDataException("The OPC root relationships part exceeds the configured asset limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The OPC root relationships part exceeds the configured asset limit.");
             }
             ReserveExpandedBytes(ref expandedBytes, relationships.Length, options.MaxExpandedContainerBytes);
             byte[] relationshipsXml = ReadEntry(relationships, (int)relationships.Length);
@@ -896,7 +897,7 @@ internal static class OfficeProvenanceZip {
             ZipArchiveEntry entry = entries[0];
             if (entry.Length == 0) continue;
             if (entry.Length > options.MaxAssetBytes || entry.Length > int.MaxValue) {
-                throw new InvalidDataException("Open XML application metadata exceeds the configured asset limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "Open XML application metadata exceeds the configured asset limit.");
             }
             ReserveExpandedBytes(ref expandedBytes, entry.Length, options.MaxExpandedContainerBytes);
             byte[] xml = ReadEntry(entry, (int)entry.Length);
@@ -930,7 +931,7 @@ internal static class OfficeProvenanceZip {
             options.CancellationToken.ThrowIfCancellationRequested();
             string entryName = entryMetadata[entry].Name;
             if (entry.Length > options.MaxAssetBytes) {
-                throw new InvalidDataException("A package part exceeds the configured asset limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "A package part exceeds the configured asset limit.");
             }
             using Stream source = entry.Open();
             bool isRelationships = validateOpcMetadata && (entryName.Equals("_rels/.rels", StringComparison.Ordinal) ||
@@ -945,7 +946,7 @@ internal static class OfficeProvenanceZip {
                     int read = source.Read(buffer, 0, buffer.Length);
                     if (read <= 0) break;
                     if (entryBytes > options.MaxAssetBytes - read) {
-                        throw new InvalidDataException("A package part exceeds the configured asset limit.");
+                        throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "A package part exceeds the configured asset limit.");
                     }
                     entryBytes += read;
                     ReserveExpandedBytes(ref expandedBytes, read, options.MaxExpandedContainerBytes);
@@ -993,7 +994,7 @@ internal static class OfficeProvenanceZip {
 
         long remainingInspectionBytes = options.Limits.MaxExpandedContainerBytes - expandedBytes;
         if (remainingInspectionBytes <= 0) {
-            throw new InvalidDataException("ZIP signature inspection exceeds the configured expanded-byte limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", null, message: "ZIP signature inspection exceeds the configured expanded-byte limit.");
         }
         var inspectionOptions = new OfficeIMO.Security.OfficePackageSignatureInspectionOptions {
             MaxPackageBytes = options.Limits.MaxAssetBytes,
@@ -1049,7 +1050,7 @@ internal static class OfficeProvenanceZip {
             OfficeProvenanceAssetFormat.Webp or OfficeProvenanceAssetFormat.Gif or
             OfficeProvenanceAssetFormat.Tiff or OfficeProvenanceAssetFormat.Svg;
         if (supported && exceedsAssetLimit) {
-            throw new InvalidDataException("A supported embedded asset exceeds the configured asset limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", null, message: "A supported embedded asset exceeds the configured asset limit.");
         }
         if (supported) asset = prefix;
         return supported;
@@ -1125,7 +1126,7 @@ internal static class OfficeProvenanceZip {
     }
 
     private static void ReserveExpandedBytes(ref long totalBytes, long bytes, long maximumBytes) {
-        if (bytes < 0 || totalBytes > maximumBytes - bytes) throw new InvalidDataException("ZIP package exceeds the configured expanded-byte limit.");
+        if (bytes < 0 || totalBytes > maximumBytes - bytes) throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", maximumBytes, message: "ZIP package exceeds the configured expanded-byte limit.");
         totalBytes += bytes;
     }
 

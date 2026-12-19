@@ -652,14 +652,14 @@ public sealed class ReaderOpmlDocBookModularTests {
         OfficeDocumentReader opmlReader = new OfficeDocumentReaderBuilder().AddOpmlHandler(opmlOptions).Build();
         Assert.Equal(8, opmlReader.GetHandlerDefaultMaxInputBytes("input.opml"));
         using var opmlStream = new global::OfficeIMO.Tests.NonSeekableReadStream(new byte[9]);
-        IOException opmlException = Assert.Throws<IOException>(() => opmlReader.ReadDocument(opmlStream, "input.opml"));
+        OfficeIMO.OfficeLimitExceededException opmlException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => opmlReader.ReadDocument(opmlStream, "input.opml"));
         Assert.Contains("MaxInputBytes", opmlException.Message, StringComparison.Ordinal);
 
         var docBookOptions = new ReaderDocBookOptions { LoadOptions = new DocBookLoadOptions { MaxInputBytes = 12 } };
         OfficeDocumentReader docBookReader = new OfficeDocumentReaderBuilder().AddDocBookHandler(docBookOptions).Build();
         Assert.Equal(12, docBookReader.GetHandlerDefaultMaxInputBytes("input.docbook"));
         using var docBookStream = new global::OfficeIMO.Tests.NonSeekableReadStream(new byte[13]);
-        IOException docBookException = Assert.Throws<IOException>(() => docBookReader.ReadDocument(docBookStream, "input.docbook"));
+        OfficeIMO.OfficeLimitExceededException docBookException = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => docBookReader.ReadDocument(docBookStream, "input.docbook"));
         Assert.Contains("MaxInputBytes", docBookException.Message, StringComparison.Ordinal);
     }
 
@@ -681,7 +681,7 @@ public sealed class ReaderOpmlDocBookModularTests {
             ConversionOptions = new OpmlConversionOptions { MaxStructureNodes = 1 }
         };
 
-        Assert.Throws<InvalidDataException>(() => OpmlReaderAdapter.Read(document, opmlOptions: options).ToArray());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OpmlReaderAdapter.Read(document, opmlOptions: options).ToArray());
     }
 
     [Fact]

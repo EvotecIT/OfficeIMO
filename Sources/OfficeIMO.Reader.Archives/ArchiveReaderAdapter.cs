@@ -316,9 +316,8 @@ internal static partial class ArchiveReaderAdapter {
             ? new InvalidDataException(error.Message, error)
             : ReaderLimit.Exceeded(error.LimitName, error.Limit, error);
 
-    private static bool IsRecoverable(Exception error) => error is not OperationCanceledException and not OfficeLimitExceededException {
-        Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission or OfficeLimitOwners.Archives
-    };
+    private static bool IsRecoverable(Exception error) => !ReaderLimit.IsTerminal(error)
+        && error is not (OperationCanceledException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Archives });
 
     private static ReaderArchiveOptions Normalize(ReaderArchiveOptions? options) {
         var source = options ?? new ReaderArchiveOptions();

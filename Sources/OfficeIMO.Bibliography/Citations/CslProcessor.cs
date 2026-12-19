@@ -126,7 +126,7 @@ public sealed partial class CslProcessor {
     private CslText Join(IEnumerable<CslText> values, string delimiter) => CslText.Join(values, delimiter, maximumCharacters: _options.MaxIntermediateCharacters);
     private static XElement ItemLayout(XElement layout) => new XElement(CslStyle.Namespace + "layout", layout.Elements().Select(CslElementIdentity.Copy));
     private void CheckOutput(ref int current, int length) {
-        if ((long)current + length > _options.MaxOutputCharacters) throw new InvalidDataException("CSL rendering exceeds MaxOutputCharacters.");
+        if ((long)current + length > _options.MaxOutputCharacters) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxOutputCharacters", _options.MaxOutputCharacters, message: "CSL rendering exceeds MaxOutputCharacters.");
         current += length;
     }
 
@@ -143,11 +143,11 @@ public sealed partial class CslProcessor {
                 if (item.AuthorOnly && item.SuppressAuthor) throw new ArgumentException("AuthorOnly and SuppressAuthor cannot both be enabled for one citation item.", nameof(citations));
                 if (!string.IsNullOrEmpty(item.Locator) && string.IsNullOrWhiteSpace(item.LocatorType))
                     throw new ArgumentException("A nonempty locator requires a locator type.", nameof(citations));
-                if (++itemCount > _options.MaxCitationItems) throw new InvalidDataException("CSL citations exceed MaxCitationItems.");
+                if (++itemCount > _options.MaxCitationItems) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxCitationItems", _options.MaxCitationItems, message: "CSL citations exceed MaxCitationItems.");
                 copy.ItemList.Add(new CslCitationItem(item.Key) { Locator = item.Locator, LocatorType = item.LocatorType, Prefix = item.Prefix, Suffix = item.Suffix, AuthorOnly = item.AuthorOnly, SuppressAuthor = item.SuppressAuthor });
             }
             result.Add(copy);
-            if (result.Count > _options.MaxCitationItems) throw new InvalidDataException("CSL clusters exceed MaxCitationItems.");
+            if (result.Count > _options.MaxCitationItems) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxCitationItems", _options.MaxCitationItems, message: "CSL clusters exceed MaxCitationItems.");
         }
         return result.ToArray();
     }

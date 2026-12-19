@@ -129,7 +129,7 @@ public class WorkbookConversionTests {
     [InlineData(DataFormat.Toml, false)]
     public void StructuredOutputRejectsWideSourceTables(DataFormat target, bool infer) {
         var options = new DataConversionOptions { InferTypes = infer, MaxColumns = 1 };
-        Assert.Throws<InvalidDataException>(() => Run(Text("a,b\n1,2\n"), DataFormat.Csv, target, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Run(Text("a,b\n1,2\n"), DataFormat.Csv, target, options));
     }
 
     [Theory]
@@ -161,7 +161,7 @@ public class WorkbookConversionTests {
         Assert.Equal("Last", document["Last"].Cell(firstHeader ? 1 : 2, 1).GetValue<string>());
         Assert.Equal("Extra", document["Last"].Cell(firstHeader ? 1 : 2, 2).GetValue<string>());
         var options = new DataConversionOptions { MaxColumns = 1, InferTypes = firstHeader };
-        Assert.Throws<InvalidDataException>(() => Run(workbook, DataFormat.Xlsx, DataFormat.Json, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Run(workbook, DataFormat.Xlsx, DataFormat.Json, options));
     }
 
     [Fact]

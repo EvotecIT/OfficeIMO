@@ -35,14 +35,14 @@ public class PdfImageEditorTests {
         PdfDocument original = PdfDocument.Load(CreateTextPdf());
         var rejected = new PdfImageEditOptions { MaxEncodedImageBytes = 1 };
 
-        Assert.Throws<InvalidDataException>(() => original.Images.Add(target, image, rejected));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => original.Images.Add(target, image, rejected));
         Assert.Empty(original.Images.GetPlacements());
 
         PdfDocument added = original.Images.Add(target, image,
             new PdfImageEditOptions { MaxEncodedImageBytes = image.Length }).Document;
         PdfImagePlacement placement = Assert.Single(added.Images.GetPlacements());
-        Assert.Throws<InvalidDataException>(() => added.Images.Replace(placement, image, rejected));
-        Assert.Throws<InvalidDataException>(() => added.Images.Move(placement, 10D, 0D, rejected));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => added.Images.Replace(placement, image, rejected));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => added.Images.Move(placement, 10D, 0D, rejected));
 
         int extractedBytes = Assert.Single(added.Reader.Images()).Bytes.Length;
         PdfDocument moved = added.Images.Move(placement, 10D, 0D,

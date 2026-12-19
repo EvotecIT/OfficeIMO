@@ -757,7 +757,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                         break;
                 }
-            } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
+            } catch (Exception ex) when (ex is OfficeLimitExceededException or InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
                     OfficeDiagnosticSeverity.Warning,
                     "xls-biff-sheet-record-invalid",

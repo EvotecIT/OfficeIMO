@@ -104,9 +104,9 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             } else {
                 OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
                 if (kind == "ratio") {
-                    OfficePackageSecurityException native = Assert.IsType<OfficePackageSecurityException>(error.InnerException);
+                    OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
                     Assert.Equal("OpenDocument.MaxCompressionRatio", error.LimitName);
-                    Assert.Equal(300, error.Limit); Assert.Equal((long)Math.Ceiling(native.ObservedValue!.Value), error.Actual);
+                    Assert.Equal(300, error.Limit); Assert.Equal(native.Actual, error.Actual);
                 } else {
                     OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
                     Assert.Equal(nameof(OdfLoadOptions.MaxTotalKdfIterations), native.LimitName);

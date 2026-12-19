@@ -49,7 +49,7 @@ public sealed class ReaderPdfPasswordTests {
             new ReaderOptions { OpenPassword = "incorrect", Projection = projection })).Reason);
         var enforced = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
         Assert.Throws<PdfPermissionDeniedException>(() => enforced.ReadDocument(encrypted, "protected.pdf", common));
-        IOException error = Assert.Throws<IOException>(() => reader.ReadDocument(encrypted, "protected.pdf",
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(encrypted, "protected.pdf",
             new ReaderOptions { OpenPassword = password, Projection = projection, MaxInputBytes = encrypted.Length - 1 }));
         Assert.Contains("MaxInputBytes", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(password, error.Message, StringComparison.Ordinal);

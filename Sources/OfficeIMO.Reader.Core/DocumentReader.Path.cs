@@ -276,9 +276,7 @@ internal static partial class DocumentReaderEngine {
             return BuildSourceDocument(source, true, result.Chunks, null);
         } catch (OperationCanceledException) {
             throw;
-        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.Reader) {
-            throw;
-        } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.ReaderAdmission) {
+        } catch (OfficeLimitExceededException limitException) when (ReaderLimit.IsTerminal(limitException)) {
             throw;
         } catch (Exception exception) {
             string warning = $"Skipped file due read error: {exception.GetType().Name}. {exception.Message}";
@@ -328,7 +326,7 @@ internal static partial class DocumentReaderEngine {
                 ? $"Folder traversal exceeds MaxTraversalEntries ({options.MaxTraversalEntries})."
                 : null;
             if (!includeSkipped) {
-                if (limitMessage != null) throw new InvalidDataException(limitMessage);
+                if (limitMessage != null) throw ReaderLimit.Document("MaxTraversalEntries", options.MaxTraversalEntries, limitMessage);
                 if (scanError != null) continue;
             }
             if (options.DeterministicOrder) entries.Sort(StringComparer.Ordinal);

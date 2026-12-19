@@ -67,7 +67,7 @@ public static class PdfVisualComparer {
     }
 
     private static int[] ResolvePages(OfficePageSelector? selector, int count, int maximum) {
-        if (selector is not null) return selector.Resolve(count, maximum).ToArray();
+        if (selector is not null) return selector.Resolve(count, maximum, OfficeLimitOwners.Pdf, nameof(PdfReadLimitKind.RenderPages)).ToArray();
         if (count > maximum) throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderPages, maximum, count);
         return Enumerable.Range(1, count).ToArray();
     }

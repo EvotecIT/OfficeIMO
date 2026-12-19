@@ -36,9 +36,9 @@ public sealed class XmpProvenanceInspectionTests {
     [Fact]
     public void IndependentXmpPacketEnforcesEncodedByteAndXmlNodeLimits() {
         byte[] packet = Encoding.UTF8.GetBytes("<root><one/><two/><three/></root>");
-        Assert.ThrowsAny<InvalidDataException>(() => OfficeProvenanceInspector.InspectXmp(packet,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.InspectXmp(packet,
             new OfficeProvenanceOptions { MaxAssetBytes = packet.Length - 1, MaxManifestBytes = packet.Length - 1 }));
-        Assert.ThrowsAny<InvalidDataException>(() => OfficeProvenanceInspector.InspectXmp(packet,
+        Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceInspector.InspectXmp(packet,
             new OfficeProvenanceOptions { MaxContainerEntries = 2 }));
     }
 }

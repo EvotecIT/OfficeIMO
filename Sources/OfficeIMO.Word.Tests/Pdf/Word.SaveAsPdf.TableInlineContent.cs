@@ -138,7 +138,7 @@ public partial class Word {
             second.Inline!.DocProperties!.Id = 2;
             run.Append(new W.Text("Middle"), second, new W.Text("After"));
         });
-        Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, MaxImagesPerParagraph = 2
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

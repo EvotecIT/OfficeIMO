@@ -124,7 +124,7 @@ Passwords are read only from the environment variables named by --source-passwor
             return inputOnlyCommand
                 ? (int)OfficeImoToolExitCode.OperationFailed
                 : (int)OfficeImoToolExitCode.OutputFailed;
-        } catch (IOException exception) {
+        } catch (IOException exception) when (exception is not OfficeLimitExceededException) {
             bool inputOnlyCommand = activeCommand == WorkflowCommandKind.PrintPlan;
             await standardError.WriteLineAsync(
                 (inputOnlyCommand ? "Input I/O failed: " : "Output I/O failed: ") + exception.Message).ConfigureAwait(false);

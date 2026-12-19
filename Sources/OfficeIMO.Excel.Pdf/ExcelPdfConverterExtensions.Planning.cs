@@ -374,7 +374,7 @@ namespace OfficeIMO.Excel.Pdf {
                         throw new InvalidDataException("Worksheet PDF export range is invalid.");
                     long rangeCells = (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
                     if (rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
-                        throw new InvalidDataException("Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
                     materializedCells += rangeCells;
                     SheetExportData exportData = ReadSheetExportData(document, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
@@ -389,7 +389,7 @@ namespace OfficeIMO.Excel.Pdf {
                     long retainedCells = (long)rows * columns;
                     if (retainedCells > rangeCells) {
                         if (retainedCells - rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
-                            throw new InvalidDataException("Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
                         materializedCells += retainedCells - rangeCells;
                     }
                     bool hasTable = rows > 0 && columns > 0 && HasWorksheetTableContent(exportData);

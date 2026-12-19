@@ -19,7 +19,7 @@ public sealed class LimitsTests {
     public void AppliesCompatibleMetadataLimitsOnReadAndWrite() {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int32, false) };
         using var file = new MemoryStream();
-        Assert.Throws<InvalidOperationException>(() => ParquetFile.Write(file, new[] { 1 }, schema,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => ParquetFile.Write(file, new[] { 1 }, schema,
             row => new object?[] { row }, new ParquetWriterOptions { MaxMetadataItems = 20 }));
         using var valid = new MemoryStream();
         ParquetFile.Write(valid, new[] { 1 }, schema, row => new object?[] { row },

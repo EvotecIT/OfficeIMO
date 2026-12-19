@@ -95,7 +95,7 @@ public static partial class OfficeWorkflow {
                         diagnostics.AddRange(error.Report.Diagnostics);
                         var combined = new OfficeConversionReport(options.SourceName!, options.TargetName!,
                             itemsWritten: error.Report.ItemsWritten, diagnostics: diagnostics);
-                        throw new OfficeConversionException(error.Message, combined, error);
+                        throw new OfficeConversionException(error.Message, combined, OfficeConversionFailures.Cause(error));
                     }
                     diagnostics.AddRange(pdf.Diagnostics);
                     itemsWritten = pdf.ItemsWritten;

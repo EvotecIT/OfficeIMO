@@ -423,7 +423,7 @@ internal static class MarkdownToRtfConverter {
     private static void EnsureTableWithinLimit(int rowCount, int columnCount, MarkdownToRtfConversionContext context) {
         long tableCells = (long)rowCount * columnCount;
         if (tableCells > context.MaxTableCells) {
-            throw new InvalidOperationException($"The Markdown table contains {tableCells} cells, exceeding the configured limit of {context.MaxTableCells}.");
+            throw new OfficeLimitExceededException("markdown", "MaxTableCells", context.MaxTableCells, message: $"The Markdown table contains {tableCells} cells, exceeding the configured limit of {context.MaxTableCells}.");
         }
     }
 

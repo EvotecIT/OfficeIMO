@@ -28,14 +28,15 @@ public partial class ExcelSheet {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limits.MaxCells, nameof(limits.MaxCells));
         ExcelObjectTableProjection.EnsureRowsFromColumnLimit(columns, limits.MaxColumns);
         long rows = limits.MaxCells / columns - (options.IncludeHeaderRow ? 1 : 0);
-        if (rows < 0) throw new InvalidDataException($"The table header exceeds the {limits.MaxCells}-cell materialization limit.");
+        if (rows < 0) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(limits.MaxCells), limits.MaxCells, message: $"The table header exceeds the {limits.MaxCells}-cell materialization limit.");
         return (int)Math.Min(limits.MaxRows, rows);
     }
 
     private static void ValidateFlatTableSize(DataTable data, OfficeTableOptions? options, int columns) {
         int maximumRows = FlatTableRowLimit(options, columns);
         if (data.Rows.Count > maximumRows)
-            throw new InvalidDataException($"AddTable exceeds the {maximumRows}-row materialization limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, options is ExcelTableOptions { Projection: { } limits } && maximumRows < limits.MaxRows ? "MaxCells" : "MaxRows",
+                maximumRows, data.Rows.Count, $"AddTable exceeds the {maximumRows}-row materialization limit.");
     }
 
     private static DataTable ProjectDataTable(DataTable data, OfficeTableOptions options, int maximumColumns) {

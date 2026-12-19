@@ -20,7 +20,9 @@ public sealed partial class OfficeWorkflowRunner {
         if (settings.PageSelector is not null)
             preparation.ReadOptions = ResolveOcrReadSelection(preparation.ReadOptions, settings.PageSelector, pageCount, preparation.MaxPages);
         IReadOnlyList<int> pages = preparation.GetSelectedPages(pageCount);
-        if (pages.Count == 0 || pages.Count > preparation.MaxPages) throw new InvalidOperationException("Scan page selection exceeds its page limit.");
+        if (pages.Count == 0) throw new InvalidOperationException("The scan page selection is empty.");
+        if (pages.Count > preparation.MaxPages)
+            throw new OfficeLimitExceededException("workflow", nameof(preparation.MaxPages), preparation.MaxPages, pages.Count, "Scan page selection exceeds its page limit.");
         var documents = new List<PdfDocument>();
         long retainedBytes = 0;
         long diagnosticCount = 0;
@@ -30,7 +32,7 @@ public sealed partial class OfficeWorkflowRunner {
             PdfScanPreview preview = source.PreviewScanAsync(page, preparation, token).GetAwaiter().GetResult();
             PdfDocument output = preview.CreateImagePdf(token);
             retainedBytes = checked(retainedBytes + output.ToBytes().LongLength);
-            if (retainedBytes > request.Limits.MaxOutputBytes) throw new IOException("Prepared scan pages exceed the output byte budget.");
+            if (retainedBytes > request.Limits.MaxOutputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", request.Limits.MaxOutputBytes, message: "Prepared scan pages exceed the output byte budget.");
             documents.Add(output);
             foreach (string message in preview.Diagnostics) {
                 token.ThrowIfCancellationRequested();
@@ -38,7 +40,10 @@ public sealed partial class OfficeWorkflowRunner {
                 diagnosticCount++;
                 diagnosticCharacters = checked(diagnosticCharacters + diagnostic.Length);
                 if (diagnosticCount > settings.MaxDiagnostics || diagnosticCharacters > settings.MaxDiagnosticCharacters)
-                    throw new IOException("Prepared scan diagnostics exceed the workflow budget.");
+                    throw new OfficeLimitExceededException("workflow",
+                        diagnosticCount > settings.MaxDiagnostics ? nameof(settings.MaxDiagnostics) : nameof(settings.MaxDiagnosticCharacters),
+                        diagnosticCount > settings.MaxDiagnostics ? settings.MaxDiagnostics : settings.MaxDiagnosticCharacters,
+                        message: "Prepared scan diagnostics exceed the workflow budget.");
                 diagnostics.Add(WorkflowDiagnostics.Create("ScanPreparation", diagnostic, OfficeDiagnosticSeverity.Warning, "scan"));
             }
         }

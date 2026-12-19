@@ -40,13 +40,13 @@ namespace OfficeIMO.Visio {
 
         private void CountRecords(int count) {
             _token.ThrowIfCancellationRequested();
-            if (count > _options.Limits.MaxRecords - _records) throw new InvalidDataException("Binary Visio record/pointer budget exceeded.");
+            if (count > _options.Limits.MaxRecords - _records) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxRecords", _options.Limits.MaxRecords, message: "Binary Visio record/pointer budget exceeded.");
             _records += count;
         }
 
         private Node ReadPointer(byte[] data, int offset, uint id, int depth) {
             CountRecord();
-            if (depth > _options.MaxDepth) throw new InvalidDataException("Binary Visio pointer depth exceeded.");
+            if (depth > _options.MaxDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDepth", _options.MaxDepth, message: "Binary Visio pointer depth exceeded.");
             VisioBinaryData.Require(data, offset, 18);
             uint type = VisioBinaryData.U32(data, offset);
             uint position = VisioBinaryData.U32(data, offset + 8);
@@ -62,7 +62,7 @@ namespace OfficeIMO.Visio {
                     if (cached.Type != type || cached.Format != format || cached.SourceLength != length)
                         throw new InvalidDataException("Binary Visio pointers disagree about a shared stream.");
                     if ((long)depth + cached.DescendantDepth > _options.MaxDepth)
-                        throw new InvalidDataException("Binary Visio pointer depth exceeded.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDepth", _options.MaxDepth, message: "Binary Visio pointer depth exceeded.");
                     // Aliases share storage, but their logical traversal still consumes the budget.
                     CountRecords(cached.DescendantRecords);
                     return cached.WithId(id);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Visio {
             int orderCount = VisioBinaryData.Size(data, table);
             int count = VisioBinaryData.Size(data, table + 4);
             if (count > _options.Limits.MaxRecords - _records)
-                throw new InvalidDataException("Binary Visio pointer budget exceeded.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxRecords", _options.Limits.MaxRecords, message: "Binary Visio pointer budget exceeded.");
             int first = table + 12;
             if ((long)count * 18 > data.Length - first) throw new InvalidDataException("Binary Visio pointer table is truncated.");
             var children = new Dictionary<uint, Node>();
@@ -98,7 +98,7 @@ namespace OfficeIMO.Visio {
             }
             int orderStart = first + count * 18;
             if (orderCount <= 1) orderCount = 0;
-            if (orderCount > _options.Limits.MaxRecords - _records) throw new InvalidDataException("Binary Visio pointer order budget exceeded.");
+            if (orderCount > _options.Limits.MaxRecords - _records) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxRecords", _options.Limits.MaxRecords, message: "Binary Visio pointer order budget exceeded.");
             if ((long)orderCount * 4 > data.Length - orderStart)
                 throw new InvalidDataException("Binary Visio pointer order is truncated.");
             var emitted = new HashSet<uint>();
@@ -150,7 +150,7 @@ namespace OfficeIMO.Visio {
 
         private void Charge(int count) {
             if (count > _options.MaxDecompressedBytes - _expandedBytes)
-                throw new InvalidDataException("Binary Visio cumulative decoded-byte budget exceeded.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDecompressedBytes", _options.MaxDecompressedBytes, message: "Binary Visio cumulative decoded-byte budget exceeded.");
             _expandedBytes += count;
         }
 

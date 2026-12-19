@@ -9,10 +9,12 @@ public sealed partial class PowerPointDocument {
         ThrowIfDisposed();
         options ??= new OfficeVbaReadOptions();
         OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
-        if (!TryReadPackageVbaProject(options.MaxProjectBytes, inspectSignature: false,
-            out _, out byte[]? bytes, validateForSource: true)) {
-            ReadPackageVbaSnapshot(options.MaxProjectBytes, inspectSignature: false, out bytes);
-        }
+        byte[]? bytes = OfficeInvalidFile.ReadLimited("vba", () => {
+            if (!TryReadPackageVbaProject(options.MaxProjectBytes, inspectSignature: false, out _, out byte[]? read, validateForSource: true)) {
+                ReadPackageVbaSnapshot(options.MaxProjectBytes, inspectSignature: false, out read);
+            }
+            return read;
+        }, nameof(options.MaxProjectBytes));
         return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
     }
 
@@ -45,7 +47,7 @@ public sealed partial class PowerPointDocument {
         foreach (string part in parts) {
             using Stream input = package.OpenPartContentStream(part, default);
             remaining -= OfficeStreamReader.ReadAllBytes(input, Math.Max(1L, remaining)).LongLength;
-            if (remaining < 0) throw new InvalidDataException("The VBA recovery subgraph exceeds the configured recovery byte limit.");
+            if (remaining < 0) throw new OfficeLimitExceededException("vba", "MaxRecoveryBytes", null, message: "The VBA recovery subgraph exceeds the configured recovery byte limit.");
         }
     }
 }

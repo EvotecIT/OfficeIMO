@@ -50,7 +50,7 @@ internal sealed partial class PublisherModelState {
             throw new NotSupportedException("Use ReplaceTableCellParagraphs for a table story with qualified cell ownership.");
         PublisherTextStory replacement = PublisherStoryEditor.Replace(original, paragraphs, _decoded.Options, token);
         if (_publication.Text.Stories.Values.Sum(story => PublisherStoryEditor.CharacterCount(story.Id == storyId ? replacement : story)) > _decoded.Options.Limits.MaxTextCharacters)
-            throw new ArgumentException("Publication story text exceeds the configured character limit.", nameof(paragraphs));
+            throw PublisherStoryEditor.TextLimit(_decoded.Options, "Publication story text exceeds the configured character limit.");
         return WithPublication(_publication.WithText(_publication.Text.ReplaceStory(replacement)));
     }
 
@@ -74,7 +74,7 @@ internal sealed partial class PublisherModelState {
         CancellationToken token, out uint frameId) {
         token.ThrowIfCancellationRequested();
         if ((long)SourceObjectCount + _publication.AuthoredObjectCount >= _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher current object limit exceeded.");
         return WithPublication(_publication.AddLinkedTextFrame(previousFrameId, pageId, x, y, width, height, out frameId));
     }
 

@@ -14,13 +14,13 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         destination.Write(sentinel, 0, sentinel.Length);
         destination.Position = 3;
 
-        Assert.Throws<InvalidDataException>(() => document.Save(destination));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(destination));
         Assert.Equal(sentinel, destination.ToArray());
         Assert.Equal(3, destination.Position);
 
         PdfSaveResult failure = document.TrySaveWithEvidence(destination);
         Assert.False(failure.Succeeded);
-        Assert.IsType<InvalidDataException>(failure.Exception);
+        Assert.IsType<OfficeIMO.OfficeLimitExceededException>(failure.Exception);
         Assert.Equal(0, failure.BytesWritten);
         Assert.Equal(sentinel, destination.ToArray());
         Assert.Equal(3, destination.Position);
@@ -38,7 +38,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
     public void CombinedAdmissionWritesNothingToNonSeekableDestination(PdfObjectSerializationMode mode) {
         using var destination = new NonSeekableDestination();
 
-        Assert.Throws<InvalidDataException>(() => OverBudgetDocument(mode).Save(destination));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OverBudgetDocument(mode).Save(destination));
 
         Assert.Empty(destination.ToArray());
     }
@@ -51,13 +51,13 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         destination.Write(sentinel, 0, sentinel.Length);
         destination.Position = 2;
 
-        await Assert.ThrowsAsync<InvalidDataException>(() => document.SaveAsync(destination));
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => document.SaveAsync(destination));
         Assert.Equal(sentinel, destination.ToArray());
         Assert.Equal(2, destination.Position);
 
         PdfSaveResult failure = await document.TrySaveWithEvidenceAsync(destination);
         Assert.False(failure.Succeeded);
-        Assert.IsType<InvalidDataException>(failure.Exception);
+        Assert.IsType<OfficeIMO.OfficeLimitExceededException>(failure.Exception);
         Assert.Equal(sentinel, destination.ToArray());
         Assert.Equal(2, destination.Position);
     }
@@ -69,10 +69,10 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         System.IO.File.WriteAllBytes(path, sentinel);
         try {
             var document = OverBudgetDocument(PdfObjectSerializationMode.Buffered);
-            Assert.Throws<InvalidDataException>(() => document.Save(path));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(path));
             Assert.Equal(sentinel, System.IO.File.ReadAllBytes(path));
 
-            await Assert.ThrowsAsync<InvalidDataException>(() => document.SaveAsync(path));
+            await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => document.SaveAsync(path));
             Assert.Equal(sentinel, System.IO.File.ReadAllBytes(path));
         } finally {
             System.IO.File.Delete(path);
@@ -90,7 +90,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             PdfCanvasStructureRole.Formula, nested => nested.Text("x", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)),
             Association("larger.bin", new byte[] { 1, 2, 3 })));
 
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
 
         document.Compose(compose => compose.Settings(settings => settings.MaxEmbeddedFileBytes = 3));
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(PdfAttachmentExtractor.ExtractAttachments(document.ToBytes())).Bytes);
@@ -115,7 +115,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
 
         document.Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula,
             nested => nested.Text("z", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)), Association("distinct.bin", new byte[] { 7 })));
-        Assert.Throws<InvalidDataException>(() => document.ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes());
 
         document.Compose(compose => compose.Settings(settings => settings.MaxTotalEmbeddedFileBytes = 7));
         Assert.Equal(3, PdfAttachmentExtractor.ExtractAttachments(document.ToBytes()).Count);

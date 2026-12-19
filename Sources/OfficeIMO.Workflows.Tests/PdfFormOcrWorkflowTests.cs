@@ -12,7 +12,7 @@ public sealed class PdfFormOcrWorkflowTests {
         int calls = 0;
         var engine = new DelegateOcrEngine("admission-fixture", (_, _) => { calls++; return Task.FromResult(new OcrResult()); });
         var runner = new OfficeWorkflowRunner();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => runner.PreparePdfFormOcrAsync(document, engine,
+        await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => runner.PreparePdfFormOcrAsync(document, engine,
             limits: new OfficeOperationLimits { MaxInputBytes = source.Length - 1 }));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runner.PreparePdfFormOcrAsync(document, engine,
             cancellationToken: new CancellationToken(true)));

@@ -379,7 +379,7 @@ public sealed partial class ReaderEpubModularTests {
             var bytes = File.ReadAllBytes(epubPath);
 
             using var stream = new NonSeekableReadStream(bytes);
-            var ex = Assert.Throws<IOException>(() => EpubReaderAdapter.Read(
+            var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EpubReaderAdapter.Read(
                 stream,
                 sourceName: "nonseekable.epub",
                 readerOptions: new ReaderOptions { MaxInputBytes = 16, MaxChars = 4_000 },

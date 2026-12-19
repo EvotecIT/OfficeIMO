@@ -49,7 +49,7 @@ public sealed partial class EpubPublication {
             string value = RewriteMovedReference(PackagePath, null, PackagePath, null, proposedAttributes[index].Value, oldPath, newPath);
             if (value == proposedAttributes[index].Value) continue;
             if (value.Length > _maximumMetadataBytes - stagedPackageCharacters)
-                throw new InvalidDataException("Renamed package references exceed the metadata limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxMetadataBytes", _maximumMetadataBytes, message: "Renamed package references exceed the metadata limit.");
             stagedPackageCharacters += value.Length;
             proposedAttributes[index].Value = value;
             packageEdits.Add((originalAttributes[index], value));
@@ -62,10 +62,10 @@ public sealed partial class EpubPublication {
             if (types.Length != 1) throw new NotSupportedException("Renaming requires an unambiguous media type for every resource.");
             if (!_entries.TryGetValue(path, out byte[]? payload)) throw new InvalidDataException("Resource is missing: " + path);
             byte[] rewritten = RewritePublicationResource(types[0], payload, path, destination, oldPath, newPath, cancellationToken);
-            if (rewritten.LongLength > _maximumEntryBytes) throw new InvalidDataException("Renamed content exceeds its entry-byte limit.");
+            if (rewritten.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Renamed content exceeds its entry-byte limit.");
             stagedRetainedBytes += rewritten.LongLength - payload.LongLength;
             if (stagedRetainedBytes > _maximumRetainedBytes)
-                throw new InvalidDataException("Renamed resources exceed the retained-byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", _maximumRetainedBytes, message: "Renamed resources exceed the retained-byte limit.");
             if (!ReferenceEquals(payload, rewritten)) EnsureResourceMutationAllowed(path);
             entries[destination] = rewritten;
         }
@@ -124,12 +124,20 @@ public sealed partial class EpubPublication {
             (mapped.Fragment == null ? string.Empty : "#" + Uri.EscapeDataString(mapped.Fragment));
     }
 
-    private string RewriteMovedCss(string css, Func<string, string> rewrite, bool includeFragmentReferences = false,
-        long? maximumOutputCharacters = null) {
+    private string RewriteMovedCss(string css, Func<string, string> rewrite, bool includeFragmentReferences = false) {
         bool changed = false;
-        string result = HtmlResourcePipeline.RewriteCssResourceUrls(css, (value, _) => {
+        string result = BoundStylesheet(limit => HtmlResourcePipeline.RewriteCssResourceUrls(css, (value, _) => {
             string replacement = rewrite(value); changed |= replacement != value; return replacement;
-        }, includeFragmentReferences, Math.Min(_maximumEntryBytes, maximumOutputCharacters ?? _maximumEntryBytes));
+        }, includeFragmentReferences, limit));
         return changed ? result : css;
+    }
+
+    /// <summary>Rewrites a stylesheet within the entry-byte limit and names that option when the result is larger.</summary>
+    private string BoundStylesheet(Func<long, string> rewrite) {
+        try {
+            return rewrite(_maximumEntryBytes);
+        } catch (OfficeLimitExceededException exception) when (exception.LimitName == HtmlResourcePipeline.StylesheetOutputLimitName) {
+            throw Limit(nameof(EpubPublicationLoadOptions.MaxEntryBytes), _maximumEntryBytes, exception.Message);
+        }
     }
 }

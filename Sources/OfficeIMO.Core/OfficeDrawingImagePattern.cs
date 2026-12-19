@@ -16,7 +16,7 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.Length == 0) throw new ArgumentException("Image-pattern bytes cannot be empty.", nameof(bytes));
         if (maxTileCount <= 0) throw new ArgumentOutOfRangeException(nameof(maxTileCount), "Maximum image-pattern tile count must be positive.");
-        if (layout.EstimatedTileCount > maxTileCount) throw new ArgumentException("Image pattern exceeds the configured tile-count limit.", nameof(layout));
+        if (layout.EstimatedTileCount > maxTileCount) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(maxTileCount), maxTileCount, message: "Image pattern exceeds the configured tile-count limit.");
         if (double.IsNaN(opacity) || double.IsInfinity(opacity) || opacity < 0D || opacity > 1D) {
             throw new ArgumentOutOfRangeException(nameof(opacity), "Image-pattern opacity must be between 0 and 1.");
         }

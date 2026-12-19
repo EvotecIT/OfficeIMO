@@ -24,7 +24,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         sheet.FormulaGroups = new[] { new XlsbFormulaGroup(426, group, 1, 1) };
         workbook.AddSheet(sheet);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             XlsbWorkbookProjector.ToExcelDocument(workbook, maxCells: 1));
         Assert.Contains("array formulas exceed", exception.Message);
     }

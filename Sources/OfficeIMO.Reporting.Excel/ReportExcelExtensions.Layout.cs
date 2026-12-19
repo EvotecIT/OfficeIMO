@@ -284,6 +284,6 @@ public static partial class ReportExcelExtensions {
 
     internal static void SpendLayoutWork(ref long remainingWork, long amount, string location) {
         remainingWork -= amount;
-        if (remainingWork < 0) throw new ReportException("REPORT_WORK_LIMIT", location, "The worksheet layout exceeds the run work limit.");
+        if (remainingWork < 0) throw ReportLimit.Work(null, location, "The worksheet layout exceeds the run work limit.");
     }
 }

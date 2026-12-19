@@ -236,7 +236,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                     () => OfficeProvenanceWorkflowAdapter.Remove(
                         validated.Owner, operationInputPath, stagingPath, removalOptions, cancellationToken),
                     cancellationToken).ConfigureAwait(false);
-            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            } catch (Exception exception) when (exception is IOException and not OfficeLimitExceededException or UnauthorizedAccessException) {
                 failureStage = WorkflowFailureStage.Output;
                 throw;
             }
@@ -247,8 +247,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             failureStage = WorkflowFailureStage.Output;
             long stagedBytes = new FileInfo(stagingPath).Length;
             if (stagedBytes > validated.Limits.MaxOutputBytes) {
-                throw new InvalidOperationException(
-                    $"Generated artifact is {stagedBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", validated.Limits.MaxOutputBytes, message: $"Generated artifact is {stagedBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
             }
 
             Report(progress, validated.Id, "validate-output", "Reopening the staged artifact through " + ownerPackage, 0.72D);
@@ -604,7 +603,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
 
     internal static void ConsumeExpandedProcessingBytes(ref long remainingBytes, long consumedBytes) {
         if (consumedBytes < 0 || consumedBytes > remainingBytes) {
-            throw OfficeProvenanceLimitException.Create(
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", null,
                 "The provenance workflow exceeds the configured cumulative expanded-data limit.");
         }
         remainingBytes -= consumedBytes;

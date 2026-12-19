@@ -229,7 +229,7 @@ public sealed class IWorkCorpusTests {
         const string RelativePath = "numbers-parser/test-10-formulas.numbers";
         IWorkDocument nodeBounded = IWorkDocument.Load(Fixture(RelativePath),
             new IWorkLoadOptions { MaxFormulaNodes = 1 });
-        Assert.Throws<InvalidDataException>(() => nodeBounded.ReadNumbers());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => nodeBounded.ReadNumbers());
 
         IWorkNumbersProjection characterBounded = IWorkDocument.Load(Fixture(RelativePath),
             new IWorkLoadOptions { MaxFormulaCharacters = 4 }).ReadNumbers();

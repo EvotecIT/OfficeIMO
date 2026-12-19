@@ -283,8 +283,8 @@ public sealed class ReaderVisioModularTests {
         Assert.Equal(perPart ? nameof(ReaderOptions.OpenXmlMaxPartUncompressedBytes) : nameof(ReaderOptions.OpenXmlMaxTotalUncompressedBytes),
             error.LimitName);
         Assert.Equal(1, error.Limit);
-        var native = Assert.IsType<OfficePackageSecurityException>(error.InnerException);
-        Assert.Equal(perPart ? OfficePackageSecurityRule.PartSize : OfficePackageSecurityRule.TotalUncompressedSize, native.Rule);
+        var native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
+        Assert.Equal(perPart ? nameof(OfficePackageSecurityOptions.MaxPartUncompressedBytes) : nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes), native.LimitName);
     }
 
     private static MemoryStream BuildSampleVisio() {

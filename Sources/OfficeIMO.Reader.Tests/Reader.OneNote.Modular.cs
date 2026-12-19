@@ -430,7 +430,7 @@ public sealed class ReaderOneNoteModularTests {
         byte[] bytes = File.ReadAllBytes(FixturePath("testOneNote2016.one"));
         using var stream = new NonSeekableReadStream(bytes);
 
-        IOException exception = Assert.Throws<IOException>(() => OneNoteReaderAdapter.ReadDocument(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OneNoteReaderAdapter.ReadDocument(
             stream,
             "bounded.one",
             new ReaderOptions { MaxInputBytes = 32 }));

@@ -2501,8 +2501,7 @@ public sealed partial class PdfReadPage {
             return result;
         }
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
 
         foreach (KeyValuePair<string, PdfObject> entry in colorSpaces.Items) {
@@ -2530,8 +2529,7 @@ public sealed partial class PdfReadPage {
             return result;
         }
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
 
         foreach (KeyValuePair<string, PdfObject> entry in colorSpaces.Items) {
@@ -2704,8 +2702,7 @@ public sealed partial class PdfReadPage {
             !resources.Items.TryGetValue("ColorSpace", out PdfObject? colorSpacesObject) ||
             ResolveDictionary(colorSpacesObject) is not PdfDictionary colorSpaces) return result;
         if (colorSpaces.Items.Count > _limits.MaxColorSpaceResourcesPerPage) {
-            throw new InvalidDataException(
-                $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxColorSpaceResourcesPerPage", _limits.MaxColorSpaceResourcesPerPage, message: $"The page declares more than {_limits.MaxColorSpaceResourcesPerPage} color-space resources.");
         }
         foreach (KeyValuePair<string, PdfObject> entry in colorSpaces.Items) {
             PdfObject? resolved = ResolveObject(entry.Value);

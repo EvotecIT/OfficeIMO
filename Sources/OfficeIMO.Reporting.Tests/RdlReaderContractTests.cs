@@ -165,7 +165,7 @@ public sealed class RdlReaderContractTests {
         var values = plan.Prepare(options).Run().Pages.Single().Items.OfType<PlacedReportText>().Select(item => item.Value);
         Assert.Equal(new[] { "Zulu", "Able", "East", "east", "EAST", "Zulu" }, values);
         options.MaxWork = 19;
-        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run()).Code);
     }
 
     [Fact]

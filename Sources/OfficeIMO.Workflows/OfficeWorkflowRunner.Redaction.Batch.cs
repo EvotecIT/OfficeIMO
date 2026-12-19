@@ -23,7 +23,7 @@ public sealed partial class OfficeWorkflowRunner {
         }
 
         byte[] manifest = JsonSerializer.SerializeToUtf8Bytes(new PdfRedactionBatchRecord(result), PdfRedactionWorkflowJsonContext.Default.PdfRedactionBatchRecord);
-        if (manifest.LongLength > request.Limits.MaxEvidenceBytes) throw new InvalidOperationException("Privacy-safe redaction batch manifest exceeds the configured evidence-byte limit.");
+        if (manifest.LongLength > request.Limits.MaxEvidenceBytes) throw new OfficeLimitExceededException("workflow", "MaxEvidenceBytes", request.Limits.MaxEvidenceBytes, message: "Privacy-safe redaction batch manifest exceeds the configured evidence-byte limit.");
         try {
             PublishPreparedFiles(new[] { new PreparedFile(manifestPath, manifest, physicalManifestPath) }, request.FileConflict, cancellationToken);
             return result;
@@ -61,14 +61,14 @@ public sealed partial class OfficeWorkflowRunner {
                 .OrderBy(path => OfficeRuntimeCompatibility.GetRelativePath(inputRoot, path), StringComparer.Ordinal)
                 .ToArray();
         } else {
-            if (batch.InputPaths.Count > batch.Limits.MaxBatchItems) throw new InvalidOperationException($"The redaction batch selected {batch.InputPaths.Count} items, above the configured {batch.Limits.MaxBatchItems}-item limit.");
+            if (batch.InputPaths.Count > batch.Limits.MaxBatchItems) throw new OfficeLimitExceededException("workflow", "MaxBatchItems", batch.Limits.MaxBatchItems, message: $"The redaction batch selected {batch.InputPaths.Count} items, above the configured {batch.Limits.MaxBatchItems}-item limit.");
             sourcePaths = batch.InputPaths
                 .Select(relativePath => ResolveRelativePath(inputRoot, relativePath, "input"))
                 .OrderBy(path => OfficeRuntimeCompatibility.GetRelativePath(inputRoot, path), StringComparer.Ordinal)
                 .ToArray();
         }
 
-        if (sourcePaths.Length > batch.Limits.MaxBatchItems) throw new InvalidOperationException($"The redaction batch selected {sourcePaths.Length} items, above the configured {batch.Limits.MaxBatchItems}-item limit.");
+        if (sourcePaths.Length > batch.Limits.MaxBatchItems) throw new OfficeLimitExceededException("workflow", "MaxBatchItems", batch.Limits.MaxBatchItems, message: $"The redaction batch selected {sourcePaths.Length} items, above the configured {batch.Limits.MaxBatchItems}-item limit.");
         EnsurePortableUniquePaths(sourcePaths, "Batch inputs");
         var requests = new PdfRedactionWorkflowRequest[sourcePaths.Length];
         var destinations = new List<string>(sourcePaths.Length * 2 + 1) { manifestPath };

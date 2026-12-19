@@ -21,7 +21,7 @@ public sealed class ProcessOcrEngine : IOcrEngine {
     public async Task<OcrResult> RecognizeAsync(OcrRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         if (request.Payload == null || request.Payload.Length == 0) throw new ArgumentException("OCR request payload cannot be empty.", nameof(request));
-        if (request.Payload.LongLength > _options.MaxInputBytes) throw new IOException("OCR request payload exceeds MaxInputBytes (" + _options.MaxInputBytes + ").");
+        if (request.Payload.LongLength > _options.MaxInputBytes) throw new OfficeLimitExceededException("ocr", "MaxInputBytes", _options.MaxInputBytes, message: "OCR request payload exceeds MaxInputBytes (" + _options.MaxInputBytes + ").");
         if (!Enum.IsDefined(typeof(OcrOperation), request.Operation)) throw new ArgumentOutOfRangeException(nameof(request.Operation));
         if (request.Operation == OcrOperation.DetectOrientation && !_options.Capabilities.SupportsOrientationDetection)
             throw new NotSupportedException("The configured OCR process does not support orientation detection.");
@@ -70,7 +70,7 @@ public sealed class ProcessOcrEngine : IOcrEngine {
             if (!File.Exists(outputPath)) throw new FileNotFoundException("OCR process did not create its response file.", outputPath);
             OcrTemporaryStorage.EnsurePrivateFile(outputPath);
             long outputLength = new FileInfo(outputPath).Length;
-            if (outputLength > _options.MaxOutputBytes) throw new IOException("OCR process response exceeds MaxOutputBytes (" + _options.MaxOutputBytes + ").");
+            if (outputLength > _options.MaxOutputBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", _options.MaxOutputBytes, message: "OCR process response exceeds MaxOutputBytes (" + _options.MaxOutputBytes + ").");
             OcrResult result = ProcessOcrProtocol.DeserializeResult(File.ReadAllText(outputPath, Encoding.UTF8));
             if (string.IsNullOrWhiteSpace(result.Provider)) result.Provider = Id;
             if (!string.IsNullOrWhiteSpace(processResult.StandardError)) {

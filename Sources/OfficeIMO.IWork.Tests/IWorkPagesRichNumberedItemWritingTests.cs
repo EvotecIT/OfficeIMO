@@ -81,7 +81,7 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
         list.AddRichItem(new[] { new IWorkTextRunData("One", "Arial", OfficeLength.Points(12), bold: true),
             new IWorkTextRunData(" two", "Arial", OfficeLength.Points(12)), new IWorkTextRunData(" three", "Arial", OfficeLength.Points(12), italic: true) });
         using var output = new MemoryStream(); output.WriteByte(9);
-        Assert.Throws<InvalidDataException>(() => document.Save(output, new() { MaxTextRuns = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(output, new() { MaxTextRuns = 2 }));
         Assert.Equal(new byte[] { 9 }, output.ToArray());
         Assert.NotEmpty(document.ToBytes(new() { MaxTextRuns = 3 }));
     }

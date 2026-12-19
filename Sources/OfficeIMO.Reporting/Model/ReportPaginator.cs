@@ -91,7 +91,7 @@ internal static partial class ReportPaginator {
 
         void RequirePageAvailable() {
             if (pages.Count >= maxPages) {
-                throw new ReportException("REPORT_PAGE_LIMIT", "Page", $"The report exceeds {maxPages} pages.");
+                throw ReportLimit.Exceeded("REPORT_PAGE_LIMIT", nameof(ReportData.MaxPages), maxPages, "Page", $"The report exceeds {maxPages} pages.");
             }
         }
 

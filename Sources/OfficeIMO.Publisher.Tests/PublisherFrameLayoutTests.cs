@@ -215,7 +215,7 @@ public sealed class PublisherFrameLayoutTests {
         PublisherDocument items = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400), Limits = new LegacyImportLimits { MaxItems = 2 } });
         PublisherTextFrame empty = items.AddTextFrame(items.Pages[0].Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(200), OfficeLength.Points(100), Array.Empty<OfficeRichTextParagraph>());
         var itemPages = items.Pages;
-        Assert.Throws<InvalidDataException>(() => items.SetTextFrameLayout(empty.Id, 3, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => items.SetTextFrameLayout(empty.Id, 3, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
         Assert.Same(itemPages, items.Pages);
         items.SetTextFrameLayout(empty.Id, 2, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top);
         Assert.Equal(2, Assert.Single(items.Pages[0].TextFrames).ColumnCount);

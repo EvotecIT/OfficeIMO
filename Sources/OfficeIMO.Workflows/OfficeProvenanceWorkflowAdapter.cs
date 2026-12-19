@@ -62,7 +62,7 @@ internal static class OfficeProvenanceWorkflowAdapter {
         long expandedBytesAlreadyInspected, CancellationToken cancellationToken) {
         if (owner != ProvenanceOwner.Word) throw new NotSupportedException("Document text integrity is qualified for Word packages only.");
         long remainingExpanded = options.Structural.MaxExpandedContainerBytes - expandedBytesAlreadyInspected;
-        if (remainingExpanded <= 0) throw new InvalidDataException("The provenance assessment exhausted its expanded-data budget.");
+        if (remainingExpanded <= 0) throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", null, message: "The provenance assessment exhausted its expanded-data budget.");
         var contentOptions = new OfficeIMO.ContentSafety.OfficeContentSafetyOptions {
             MaxInputBytes = Math.Min(options.TextIntegrity.MaxEncodedBytes, options.Structural.MaxAssetBytes),
             MaxPackageEntries = options.Structural.MaxContainerEntries,

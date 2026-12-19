@@ -183,7 +183,7 @@ public sealed class ReportFlowHtmlTests {
         Assert.Equal(png, Convert.FromBase64String(source.Substring("data:image/png;base64,".Length)));
 
         rows.Rows.Add(2);
-        var error = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 
@@ -205,7 +205,7 @@ public sealed class ReportFlowHtmlTests {
         Assert.Equal(tableName, (string?)nested.Attribute("aria-label"));
 
         records.Rows.Add("South", 20m);
-        var error = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 
@@ -229,7 +229,7 @@ public sealed class ReportFlowHtmlTests {
         Assert.Equal(label, Assert.Single(XDocument.Load(valid).Descendants("dt")).Value);
 
         records.Rows.Add(2);
-        var error = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 

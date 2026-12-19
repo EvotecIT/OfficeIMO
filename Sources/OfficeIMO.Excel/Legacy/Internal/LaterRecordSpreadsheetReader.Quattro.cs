@@ -16,7 +16,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             bool range = type == 0x1000;
             string first = QuattroReference(ref p, end, row, column, sheet);
             string value = range ? LaterFormulaContext.Range(first, QuattroReference(ref p, end, row, column, sheet)) : first;
-            if (references.Count >= _limits.MaxItems) throw new InvalidDataException("Formula exceeds the reference limit.");
+            if (references.Count >= _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: "Formula exceeds the reference limit.");
             references.Add((value, range));
         }
         return references;

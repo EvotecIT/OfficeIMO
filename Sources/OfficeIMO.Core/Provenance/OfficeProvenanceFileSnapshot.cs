@@ -279,6 +279,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
                     source,
                     destination,
                     maximumBytes,
+                    nameof(OfficeProvenanceOptions.MaxAssetBytes),
                     "The asset snapshot exceeds the configured input limit.",
                     cancellationToken,
                     out copiedBytes);
@@ -380,7 +381,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
         long remainingTotalBytes,
         CancellationToken cancellationToken) {
         if (remainingTotalBytes <= 0) {
-            throw new InvalidDataException("External provenance manifests exceed the configured expanded-data limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", null, message: "External provenance manifests exceed the configured expanded-data limit.");
         }
         long copiedBytes = 0;
         FileStream source = OpenRegularFileForRead(
@@ -390,20 +391,25 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
             "The external provenance manifest could not be opened as a regular file within the source directory.");
         using (source) {
             if (source.Length > maximumDependencyBytes) {
-                throw new InvalidDataException("An external provenance manifest exceeds the configured manifest limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxManifestBytes", maximumDependencyBytes, message: "An external provenance manifest exceeds the configured manifest limit.");
             }
             if (source.Length > remainingTotalBytes) {
-                throw new InvalidDataException("External provenance manifests exceed the configured expanded-data limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", null, message: "External provenance manifests exceed the configured expanded-data limit.");
             }
             using var target = new FileStream(targetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.SequentialScan);
             long effectiveMaximum = Math.Min(maximumDependencyBytes, remainingTotalBytes);
-            string limitMessage = remainingTotalBytes < maximumDependencyBytes
+            bool totalLimit = remainingTotalBytes < maximumDependencyBytes;
+            string limitMessage = totalLimit
                 ? "External provenance manifests exceed the configured expanded-data limit."
                 : "An external provenance manifest exceeds the configured manifest limit.";
+            string limitName = totalLimit
+                ? nameof(OfficeProvenanceOptions.MaxExpandedContainerBytes)
+                : nameof(OfficeProvenanceOptions.MaxManifestBytes);
             _ = CopyStableSource(
                 source,
                 target,
                 effectiveMaximum,
+                limitName,
                 limitMessage,
                 cancellationToken,
                 out copiedBytes);
@@ -639,6 +645,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
         Stream source,
         Stream destination,
         long maximumBytes,
+        string limitName,
         string limitMessage,
         CancellationToken cancellationToken,
         out long copiedBytes) {
@@ -654,7 +661,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
         ArgumentException.ThrowIfNullOrWhiteSpace(limitMessage);
 
         source.Position = 0;
-        if (source.Length > maximumBytes) throw new InvalidDataException(limitMessage);
+        if (source.Length > maximumBytes) throw OfficeProvenanceLimitException.Create(limitName, maximumBytes, limitMessage);
 
         using IncrementalHash copiedHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
@@ -664,7 +671,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
             int read = source.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
             copiedBytes += read;
-            if (copiedBytes > maximumBytes) throw new InvalidDataException(limitMessage);
+            if (copiedBytes > maximumBytes) throw OfficeProvenanceLimitException.Create(limitName, maximumBytes, limitMessage);
             copiedHash.AppendData(buffer, 0, read);
             destination.Write(buffer, 0, read);
         }
@@ -678,6 +685,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
         byte[] verificationHash = ComputeHashBounded(
             source,
             maximumBytes,
+            limitName,
             limitMessage,
             cancellationToken,
             out long verifiedBytes);
@@ -690,6 +698,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
     private static byte[] ComputeHashBounded(
         Stream stream,
         long maximumBytes,
+        string limitName,
         string limitMessage,
         CancellationToken cancellationToken,
         out long hashedBytes) {
@@ -701,7 +710,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
             int read = stream.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
             hashedBytes += read;
-            if (hashedBytes > maximumBytes) throw new InvalidDataException(limitMessage);
+            if (hashedBytes > maximumBytes) throw OfficeProvenanceLimitException.Create(limitName, maximumBytes, limitMessage);
             algorithm.AppendData(buffer, 0, read);
         }
         cancellationToken.ThrowIfCancellationRequested();

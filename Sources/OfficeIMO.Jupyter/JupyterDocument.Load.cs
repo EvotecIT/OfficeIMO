@@ -47,7 +47,7 @@ public sealed partial class JupyterDocument {
     private static JupyterDocument LoadStream(Stream stream, string? path, JupyterLoadOptions options,
         CancellationToken cancellationToken) {
         using var bounded = new JupyterInputStream(stream, options.MaxInputBytes, cancellationToken);
-        return FinishLoad(Parse(() => JsonDocument.Parse(bounded, JsonOptions(options))), path, options, cancellationToken);
+        return FinishLoad(Parse(() => JsonDocument.Parse(bounded, JsonOptions(options)), options), path, options, cancellationToken);
     }
 
     private static async Task<JupyterDocument> LoadStreamAsync(Stream stream, string? path, JupyterLoadOptions options,
@@ -57,7 +57,7 @@ public sealed partial class JupyterDocument {
         try {
             json = await JsonDocument.ParseAsync(bounded, JsonOptions(options), cancellationToken).ConfigureAwait(false);
         } catch (JsonException error) {
-            throw InvalidJson(error);
+            throw InvalidJson(error, options);
         }
         return FinishLoad(json, path, options, cancellationToken);
     }
@@ -71,22 +71,26 @@ public sealed partial class JupyterDocument {
             bytes = bytes.Slice(3);
         }
         if (!takeOwnership) bytes = bytes.ToArray();
-        return FinishLoad(Parse(() => JsonDocument.Parse(bytes, JsonOptions(options))), null, options, cancellationToken, projection);
+        return FinishLoad(Parse(() => JsonDocument.Parse(bytes, JsonOptions(options)), options), null, options, cancellationToken, projection);
     }
 
     private static JsonDocumentOptions JsonOptions(JupyterLoadOptions options) =>
         new() { MaxDepth = options.MaxJsonDepth };
 
-    private static JsonDocument Parse(Func<JsonDocument> parse) {
+    private static JsonDocument Parse(Func<JsonDocument> parse, JupyterLoadOptions options) {
         try {
             return parse();
         } catch (JsonException error) {
-            throw InvalidJson(error);
+            throw InvalidJson(error, options);
         }
     }
 
-    private static InvalidDataException InvalidJson(JsonException error) =>
-        new("Notebook input is not valid UTF-8 JSON within the configured depth.", error);
+    // The JSON parser reports nesting beyond its setting like a syntax error and tells them apart only in the message.
+    private static Exception InvalidJson(JsonException error, JupyterLoadOptions options) =>
+        error.Message.IndexOf("maximum configured depth", StringComparison.Ordinal) >= 0
+            ? new OfficeLimitExceededException(OfficeLimitOwners.Jupyter, nameof(options.MaxJsonDepth), options.MaxJsonDepth,
+                message: "Notebook JSON is nested beyond the configured depth.", innerException: error)
+            : new InvalidDataException("Notebook input is not valid UTF-8 JSON.", error);
 
     private static JupyterDocument FinishLoad(JsonDocument json, string? path, JupyterLoadOptions options,
         CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null) {

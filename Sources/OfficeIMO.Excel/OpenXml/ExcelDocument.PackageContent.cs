@@ -233,7 +233,7 @@ namespace OfficeIMO.Excel {
             ExcelPartRef part = VbaProjectPart;
             if (part.IsNone) return null;
             if (maxBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
-            byte[] bytes = ReadPayloadBytes(part.PackagePart!, maxBytes);
+            byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Excel, () => ReadPayloadBytes(part.PackagePart!, maxBytes), nameof(maxBytes));
             return new OfficeVbaProjectInfo(part.Name, part.ContentType, bytes.LongLength, includeSha256 ? Sha256Hex(bytes) : null,
                 OfficeVbaProjectInspector.GetModuleNames(bytes), HasVbaSignature(part));
         }

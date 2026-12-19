@@ -71,7 +71,7 @@ public sealed partial class CrystalReportProgramTests {
         for (int i = 0; i < 10; i++) rows.Rows.Add($"Area {i}", "Team", "Agent", 1d);
         var options = new ReportData { MaxWork = 5000 };
         options.Tables["Records"] = rows;
-        var error = Assert.Throws<ReportException>(() => definition.Compile(output).Prepare(options).Run());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => definition.Compile(output).Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
         var workbook = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         using var selected = workbook.CopyData("Records");

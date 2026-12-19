@@ -204,6 +204,7 @@ public sealed partial class OfficeRasterImage {
         long position = stream.CanSeek ? stream.Position : 0L;
         try {
             if (!OfficeBoundedStreamReader.TryRead(stream, options.MaxEncodedBytes, options.CancellationToken, out byte[] bytes, out retainedManagedBytes)) {
+                OfficeBoundedStreamReader.ThrowIfOverLimit(stream, options.MaxEncodedBytes);
                 throw new InvalidDataException("The image stream is empty, incomplete, or larger than MaxEncodedBytes.");
             }
             return bytes;
@@ -220,6 +221,7 @@ public sealed partial class OfficeRasterImage {
             cancellationToken.ThrowIfCancellationRequested();
             if (stream.CanSeek) {
                 if (!OfficeBoundedStreamReader.TryPrepareSeekableRead(stream, maxBytes, out byte[] buffer, out long retained, out bool borrowed)) {
+                    OfficeBoundedStreamReader.ThrowIfOverLimit(stream, maxBytes);
                     throw new InvalidDataException("The image stream is empty or exceeds the size or memory limit.");
                 }
                 if (borrowed) return (buffer, retained);
@@ -239,7 +241,7 @@ public sealed partial class OfficeRasterImage {
                 int read = await stream.ReadAsync(chunk, 0, Math.Min(chunk.Length, remaining + 1), cancellationToken).ConfigureAwait(false);
                 if (read <= 0) break;
                 if (!OfficeBoundedStreamReader.TryAppend(collected, chunk, read, maxBytes)) {
-                    throw new InvalidDataException("The image stream is larger than MaxEncodedBytes.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficeRasterDecodeOptions.MaxEncodedBytes), maxBytes, message: "The image stream is larger than MaxEncodedBytes.");
                 }
             }
             if (!OfficeBoundedStreamReader.TryFinish(collected, cancellationToken, out byte[] bytes)) {
@@ -263,7 +265,7 @@ public sealed partial class OfficeRasterImage {
             if (info.Format != OfficeImageFormat.Png && info.Format != OfficeImageFormat.Tiff &&
                 available < bytes.LongLength * 4L) return null;
             metadata = OfficeImageMetadata.ReadIdentified(bytes, info.Format, retained, cancellationToken);
-        } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException) {
+        } catch (Exception ex) when (ex is OfficeLimitExceededException or FormatException or InvalidDataException or NotSupportedException or ArgumentException) {
             // The pixels decoded; metadata the reader cannot parse is left out rather than failing the load.
             return null;
         }

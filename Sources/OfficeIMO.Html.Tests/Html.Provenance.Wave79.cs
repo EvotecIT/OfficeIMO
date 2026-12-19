@@ -30,7 +30,7 @@ public sealed class HtmlProvenanceWave79Tests {
         Assert.NotNull(parsed.QuerySelector("tbody"));
         Assert.NotNull(parsed.QuerySelector("tr"));
 
-        Assert.Throws<InvalidDataException>(() => HtmlProvenance.ValidatePotentialElementCountCore(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlProvenance.ValidatePotentialElementCountCore(
             html, 50, CancellationToken.None));
     }
 }

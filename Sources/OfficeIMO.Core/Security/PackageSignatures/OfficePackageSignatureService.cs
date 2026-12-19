@@ -72,7 +72,7 @@ internal static partial class OfficePackageSignatureService {
         options ??= new OfficePackageSignatureInspectionOptions();
         options.Validate();
         if (packageBytes.LongLength > options.MaxPackageBytes) {
-            throw new InvalidDataException("The OPC package exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException("security", "MaxPackageBytes", options.MaxPackageBytes, message: "The OPC package exceeds the configured byte limit.");
         }
 
         using var archive = new OfficePackageSignatureArchive(
@@ -89,7 +89,7 @@ internal static partial class OfficePackageSignatureService {
         options ??= new OfficePackageSignatureInspectionOptions();
         options.Validate();
         if (package.Length > options.MaxPackageBytes) {
-            throw new InvalidDataException("The OPC package exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException("security", "MaxPackageBytes", options.MaxPackageBytes, message: "The OPC package exceeds the configured byte limit.");
         }
 
         long originalPosition = package.Position;
@@ -125,7 +125,8 @@ internal static partial class OfficePackageSignatureService {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficePackageSignatureValidationOptions();
         options.Validate();
-        byte[] packageBytes = OfficeStreamReader.ReadAllBytes(source, options.Inspection.MaxPackageBytes);
+        byte[] packageBytes = OfficeInvalidFile.ReadLimited("security",
+            () => OfficeStreamReader.ReadAllBytes(source, options.Inspection.MaxPackageBytes), nameof(options.Inspection.MaxPackageBytes));
         return Validate(packageBytes, securityProvider, options);
     }
 
@@ -140,7 +141,7 @@ internal static partial class OfficePackageSignatureService {
         options.Inspection.VerifyDigests = true;
         options.Validate();
         if (packageBytes.LongLength > options.Inspection.MaxPackageBytes) {
-            throw new InvalidDataException("The OPC package exceeds the configured byte limit.");
+            throw new OfficeLimitExceededException("security", "MaxPackageBytes", options.Inspection.MaxPackageBytes, message: "The OPC package exceeds the configured byte limit.");
         }
 
         using var archive = new OfficePackageSignatureArchive(
@@ -232,9 +233,9 @@ internal static partial class OfficePackageSignatureService {
         try {
             if (archive.TryGetPartLength(signatureUri, out length) &&
                 length > options.MaxTotalDigestBytes - totalDigestBytes) {
-                throw new InvalidDataException("OPC package signature inspection exceeds the configured aggregate limit.");
+                throw new OfficeLimitExceededException("security", "MaxTotalDigestBytes", options.MaxTotalDigestBytes, message: "OPC package signature inspection exceeds the configured aggregate limit.");
             }
-            byte[] bytes = archive.ReadPart(signatureUri, options.MaxSignatureBytes);
+            byte[] bytes = archive.ReadPart(signatureUri, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes));
             ReserveInspectionBytes(ref totalDigestBytes, bytes.LongLength, options.MaxTotalDigestBytes);
             XDocument document = LoadXml(bytes);
             XElement? signature = document.Root;
@@ -246,7 +247,7 @@ internal static partial class OfficePackageSignatureService {
                 .Descendants(DigitalSignatureNamespace + "SignatureMethod")
                 .FirstOrDefault()?.Attribute("Algorithm");
             OfficeXmlSignatureBinding.AuthenticatedContent authenticated = OfficeXmlSignatureBinding.Resolve(
-                signature, DigitalSignatureNamespace + "Manifest", options.MaxSignedReferences,
+                signature, DigitalSignatureNamespace + "Manifest", options.MaxSignedReferences, nameof(options.MaxSignedReferences),
                 requirePayload: false);
             XElement[] manifestReferences = authenticated.SignedInfoReferences
                 .Where(reference => OfficePackageSignatureArchive.NormalizeReferencePartUri(
@@ -293,7 +294,7 @@ internal static partial class OfficePackageSignatureService {
             certificates.AddRange(ReadRelatedCertificates(
                 archive, signatureUri, options, certificateBudget));
             if (certificates.Count > options.MaxCertificates) {
-                throw new InvalidDataException("The XML signature contains more certificates than the configured limit.");
+                throw new OfficeLimitExceededException("security", "MaxCertificates", options.MaxCertificates, message: "The XML signature contains more certificates than the configured limit.");
             }
             foreach (byte[] encoded in certificates) {
                 try {
@@ -320,7 +321,7 @@ internal static partial class OfficePackageSignatureService {
 
     private static void ReserveInspectionBytes(ref long totalBytes, long bytes, long maximumBytes) {
         if (bytes < 0 || totalBytes > maximumBytes - bytes) {
-            throw new InvalidDataException("OPC package signature inspection exceeds the configured aggregate limit.");
+            throw new OfficeLimitExceededException("security", "MaxTotalDigestBytes", maximumBytes, message: "OPC package signature inspection exceeds the configured aggregate limit.");
         }
         totalBytes += bytes;
     }
@@ -366,15 +367,15 @@ internal static partial class OfficePackageSignatureService {
         // Only KeyInfo carries signer certificates; X509Certificate elements in signed Object content are business data.
         foreach (XElement element in signature.Elements(DigitalSignatureNamespace + "KeyInfo").Descendants(DigitalSignatureNamespace + "X509Certificate")) {
             if (certificates.Count >= options.MaxCertificates) {
-                throw new InvalidDataException("The XML signature contains more certificates than the configured limit.");
+                throw new OfficeLimitExceededException("security", "MaxCertificates", options.MaxCertificates, message: "The XML signature contains more certificates than the configured limit.");
             }
             string value = element.Value.Trim();
             if (OfficePackageBase64.ExceedsDecodedByteLimit(value, options.MaxCertificateBytes)) {
-                throw new InvalidDataException("An embedded signer certificate exceeds the configured byte limit.");
+                throw new OfficeLimitExceededException("security", "MaxCertificateBytes", options.MaxCertificateBytes, message: "An embedded signer certificate exceeds the configured byte limit.");
             }
             byte[] encoded = OfficeBase64.FromBase64String(value);
             if (encoded.LongLength > options.MaxCertificateBytes) {
-                throw new InvalidDataException("An embedded signer certificate exceeds the configured byte limit.");
+                throw new OfficeLimitExceededException("security", "MaxCertificateBytes", options.MaxCertificateBytes, message: "An embedded signer certificate exceeds the configured byte limit.");
             }
             certificateBudget.Reserve(encoded.LongLength);
             certificates.Add(encoded);
@@ -392,7 +393,7 @@ internal static partial class OfficePackageSignatureService {
         string relationshipsUri = GetRelationshipPartUri(signatureUri);
         if (!archive.ContainsPart(relationshipsUri)) return Array.Empty<byte[]>();
         XNamespace relationshipsNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
-        XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes));
+        XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)));
         XElement? root = relationships.Root;
         if (root?.Name != relationshipsNamespace + "Relationships") {
             throw new InvalidDataException("The XML signature relationships part has an invalid root element.");
@@ -403,7 +404,7 @@ internal static partial class OfficePackageSignatureService {
             .Take(options.MaxCertificates + 1)
             .ToArray();
         if (declarations.Length > options.MaxCertificates) {
-            throw new InvalidDataException("The XML signature has more related certificates than the configured limit.");
+            throw new OfficeLimitExceededException("security", "MaxCertificates", options.MaxCertificates, message: "The XML signature has more related certificates than the configured limit.");
         }
         var certificates = new List<byte[]>(declarations.Length);
         foreach (XElement relationship in declarations) {
@@ -416,7 +417,7 @@ internal static partial class OfficePackageSignatureService {
                 throw new InvalidDataException("A signature-certificate relationship has no target.");
             }
             string certificateUri = ResolveRelationshipTarget(signatureUri, target!);
-            byte[] encoded = archive.ReadPart(certificateUri, options.MaxCertificateBytes);
+            byte[] encoded = archive.ReadPart(certificateUri, options.MaxCertificateBytes, nameof(options.MaxCertificateBytes));
             certificateBudget.Reserve(encoded.LongLength);
             certificates.Add(encoded);
         }
@@ -444,7 +445,7 @@ internal static partial class OfficePackageSignatureService {
         }
         try {
             XNamespace relationshipsNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
-            XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes));
+            XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)));
             XElement? root = relationships.Root;
             if (root?.Name != relationshipsNamespace + "Relationships") {
                 throw new InvalidDataException("The signature-origin relationships part has an invalid root element.");
@@ -455,7 +456,7 @@ internal static partial class OfficePackageSignatureService {
                 .Take(options.MaxSignatureParts + 1)
                 .ToArray();
             if (declarations.Length > options.MaxSignatureParts) {
-                throw new InvalidDataException("The signature origin exceeds the configured signature-relationship limit.");
+                throw new OfficeLimitExceededException("security", "MaxSignatureParts", options.MaxSignatureParts, message: "The signature origin exceeds the configured signature-relationship limit.");
             }
             foreach (XElement relationship in declarations) {
                 if (string.Equals((string?)relationship.Attribute("TargetMode"), "External",
@@ -511,7 +512,7 @@ internal static partial class OfficePackageSignatureService {
         const string rootRelationships = "/_rels/.rels";
         if (!archive.ContainsPart(rootRelationships)) return new OriginDiscovery(0, Array.Empty<string>(), null);
         try {
-            XDocument relationships = LoadXml(archive.ReadPart(rootRelationships, options.MaxSignatureBytes));
+            XDocument relationships = LoadXml(archive.ReadPart(rootRelationships, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)));
             XNamespace relationshipsNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
             XElement? root = relationships.Root;
             if (root == null || root.Name != relationshipsNamespace + "Relationships") {
@@ -523,7 +524,7 @@ internal static partial class OfficePackageSignatureService {
                 .Take(options.MaxPackageParts + 1)
                 .ToArray();
             if (declarations.Length > options.MaxPackageParts) {
-                throw new InvalidDataException("The root relationship part exceeds the configured relationship limit.");
+                throw new OfficeLimitExceededException("security", "MaxPackageParts", options.MaxPackageParts, message: "The root relationship part exceeds the configured relationship limit.");
             }
             if (declarations.Length > 1) findings.Add("The package declares more than one signature-origin relationship.");
             var partUris = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -592,7 +593,7 @@ internal static partial class OfficePackageSignatureService {
                 .Take(options.MaxPackageParts + 1)
                 .ToArray();
             if (declarations.Length > options.MaxPackageParts) {
-                throw new InvalidDataException("The root relationship part exceeds the configured relationship limit.");
+                throw new OfficeLimitExceededException("security", "MaxPackageParts", options.MaxPackageParts, message: "The root relationship part exceeds the configured relationship limit.");
             }
             var inspectedTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { conventionalProperties };
             foreach (XElement declaration in declarations) {
@@ -715,7 +716,7 @@ internal static partial class OfficePackageSignatureService {
         string fullPath = Path.GetFullPath(filePath);
         var info = new FileInfo(fullPath);
         if (!info.Exists) throw new FileNotFoundException("The package file does not exist.", fullPath);
-        if (info.Length > options.MaxPackageBytes) throw new InvalidDataException("The OPC package exceeds the configured byte limit.");
+        if (info.Length > options.MaxPackageBytes) throw new OfficeLimitExceededException("security", "MaxPackageBytes", options.MaxPackageBytes, message: "The OPC package exceeds the configured byte limit.");
         return File.ReadAllBytes(fullPath);
     }
 

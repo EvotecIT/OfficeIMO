@@ -90,7 +90,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlColumns_SpannerParityAdvanceObservesTheMaximumPageCount() {
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             RenderSpannerBreakControls(HtmlRenderIntentProfile.PrintPaged,
                 "<p>P1</p><p>P2</p><p style='column-span:all;break-before:right'>SPAN</p><p>T1</p><p>T2</p>",
                 maxPageCount: 2));

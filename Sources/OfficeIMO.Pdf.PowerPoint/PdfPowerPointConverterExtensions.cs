@@ -50,8 +50,7 @@ public static partial class PdfPowerPointConverterExtensions {
         int selectedPageCount = options.ReadOptions.PageSelector?.Resolve(pageCount).Count ?? pageCount;
         cancellationToken.ThrowIfCancellationRequested();
         if (selectedPageCount > options.MaxPages) {
-            throw new InvalidOperationException(
-                $"PDF import page count {selectedPageCount} exceeded the configured limit of {options.MaxPages}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxPages", options.MaxPages, message: $"PDF import page count {selectedPageCount} exceeded the configured limit of {options.MaxPages}.");
         }
 
         PdfCore.PdfDocumentReadResult logical = document.Read(options.ReadOptions, cancellationToken);
@@ -64,8 +63,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfDocumentReadResult logical,
         PdfPowerPointExportOptions options) {
         if (logical.Pages.Count > options.MaxPages) {
-            throw new InvalidOperationException(
-                $"PDF import page count {logical.Pages.Count} exceeded the configured limit of {options.MaxPages}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxPages", options.MaxPages, message: $"PDF import page count {logical.Pages.Count} exceeded the configured limit of {options.MaxPages}.");
         }
     }
 
@@ -460,8 +458,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 ? long.MaxValue
                 : embeddedBytes + bytes.LongLength;
             if (next > maximumBytes) {
-                throw new InvalidDataException(
-                    "Hybrid PDF visual backgrounds exceed the configured aggregate output byte limit of " +
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", maximumBytes, message: "Hybrid PDF visual backgrounds exceed the configured aggregate output byte limit of " +
                     maximumBytes.ToString(CultureInfo.InvariantCulture) + ".");
             }
             embeddedBytes = next;

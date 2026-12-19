@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     if (workbook.Tables.ContainsKey(table.Id)) {
                         throw new InvalidDataException($"The XLSB workbook contains more than one table with id {table.Id}.");
                     }
-                } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
+                } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or EndOfStreamException) {
                     // An unreadable table stays in its native part; the worksheet then keeps all of its tables unprojected.
                     workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", OfficeDiagnosticSeverity.Warning,
                         $"Kept table part '{partName}' native because it could not be decoded: {exception.Message}", partName));

@@ -72,7 +72,7 @@ public static partial class ChmPdfConverterExtensions {
 
     private static void EnforceOutputLimit(long bytes, ChmPdfExportOptions options) {
         if (bytes > options.MaxOutputBytes) {
-            throw new InvalidDataException("The CHM PDF output is " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaxOutputBytes", options.MaxOutputBytes, message: "The CHM PDF output is " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
         }
     }

@@ -37,11 +37,12 @@ internal sealed record OfficeReportExportResult(string Format, int? PageCount, l
     /// <returns>Null when only a general message is safe.</returns>
     internal static string? DescribeFailure(Exception error) => error switch {
         ReportException report => DescribeReport(report),
+        OfficeLimitExceededException { Owner: "reporting" } limit => $"{limit.Code} ({limit.Detail}): {limit.Message}",
         OfficeInvalidFileException { InnerException: ReportException report } => DescribeReport(report),
         NotSupportedException { InnerException: ReportException report } => DescribeReport(report),
         OfficeConversionException loss => "The export would change the report: " +
             string.Join(", ", loss.Report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal)),
-        InvalidDataException or NotSupportedException or ArgumentException or FileNotFoundException or OfficePasswordException => error.Message,
+        OfficeLimitExceededException or InvalidDataException or NotSupportedException or ArgumentException or FileNotFoundException or OfficePasswordException => error.Message,
         _ => null
     };
 

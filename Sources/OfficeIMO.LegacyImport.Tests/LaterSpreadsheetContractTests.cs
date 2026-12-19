@@ -79,7 +79,7 @@ public sealed class LaterSpreadsheetContractTests {
         Assert.Equal(3, result.Value.Sheets.Count);
         Assert.Equal(new[] { "Sheet1", "Sheet2", "Sheet3" }, result.Value.Sheets.Select(sheet => sheet.Name));
         Assert.Single(result.Cells);
-        Assert.Throws<InvalidDataException>(() => SpreadsheetImporter.Import(source,
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => SpreadsheetImporter.Import(source,
             new SpreadsheetImportOptions { RequireStructured = true, Limits = new LegacyImportLimits { MaxItems = 2 } }));
     }
     private static byte[] LotusFormula(byte column, byte sheet) => Record(0x28,

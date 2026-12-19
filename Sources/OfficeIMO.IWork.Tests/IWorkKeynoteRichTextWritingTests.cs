@@ -162,14 +162,14 @@ public sealed class IWorkKeynoteRichTextWritingTests {
         document.AddSlide().AddText("three", OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         var limits = new IWorkKeynoteSaveOptions { MaxTextRuns = 2 };
         using var stream = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => document.Save(stream, limits));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(stream, limits));
         Assert.Equal(new byte[] { 9, 8, 7 }, stream.ToArray());
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-KeynoteRichWriting-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
             string destination = Path.Combine(folder, "existing.key");
             File.WriteAllBytes(destination, new byte[] { 9, 8, 7 });
-            Assert.Throws<InvalidDataException>(() => document.Save(destination, options: limits));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.Save(destination, options: limits));
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(destination));
             Assert.Single(Directory.GetFiles(folder));
         } finally { Directory.Delete(folder, recursive: true); }

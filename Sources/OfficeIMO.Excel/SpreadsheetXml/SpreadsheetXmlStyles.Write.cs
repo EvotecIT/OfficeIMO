@@ -30,7 +30,7 @@ internal static partial class SpreadsheetXmlStyles {
         int styleIndex = 0;
         foreach (OfficeXmlNode cell in source.Child(Ns, "cellXfs").Children(Ns, "xf")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
-            if (result.Count >= context.Options.MaxStyles) throw new InvalidDataException("Workbook exceeds MaxStyles.");
+            if (result.Count >= context.Options.MaxStyles) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxStyles", context.Options.MaxStyles, message: "Workbook exceeds MaxStyles.");
             var style = new XElement(Ss + "Style", new XAttribute(Ss + "ID", StyleId((uint)styleIndex++)));
             uint fontId = ReadStyleReference(cell, "fontId");
             if (fontId >= fonts.Length) throw new InvalidDataException("Invalid cell font index.");

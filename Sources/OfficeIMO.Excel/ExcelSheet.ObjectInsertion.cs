@@ -211,9 +211,10 @@ namespace OfficeIMO.Excel {
 
             int worksheetLimit = ExcelA1.MaxRows - startRow + 1 - (includeHeaderRow ? 1 : 0);
             int maximumRows = Math.Min(rowLimit, worksheetLimit);
-            InvalidDataException LimitExceeded() => new(rowLimit < worksheetLimit
-                ? $"Object insertion exceeds the {maximumRows}-row materialization limit."
-                : $"Object insertion exceeds the {maximumRows}-row worksheet limit.");
+            Exception LimitExceeded() => rowLimit < worksheetLimit
+                ? new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(ObjectFlattenerOptions.MaxRows), maximumRows,
+                    message: $"Object insertion exceeds the {maximumRows}-row materialization limit.")
+                : new InvalidDataException($"Object insertion exceeds the {maximumRows}-row worksheet limit.");
             if (items is IReadOnlyList<T> readOnlyList) {
                 int capturedCount = readOnlyList.Count;
                 if (capturedCount > maximumRows) {

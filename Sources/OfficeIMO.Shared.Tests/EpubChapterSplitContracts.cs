@@ -97,7 +97,7 @@ public sealed class EpubChapterSplitContracts {
         byte[] bytes = Book().Write().Bytes;
         using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
         var book = EpubPublication.Load(new MemoryStream(bytes), new EpubPublicationLoadOptions { MaxEntryBytes = archive.Entries.Max(entry => entry.Length) });
-        Assert.Throws<InvalidDataException>(() => book.SplitChapter("one", "cut", "second", "EPUB/parts/second.xhtml", new string('x', 5000)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.SplitChapter("one", "cut", "second", "EPUB/parts/second.xhtml", new string('x', 5000)));
         Assert.Equal(bytes, book.Write().Bytes);
     }
 

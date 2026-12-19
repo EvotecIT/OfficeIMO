@@ -55,7 +55,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             CreatePngChunk("IHDR", new byte[] { 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0 }),
             CreatePngChunk("IEND", Array.Empty<byte>()));
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             png,
             "fixture.png",
             new OfficeProvenanceOptions { MaxContainerEntries = 1 }));
@@ -70,11 +70,11 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxContainerEntries = 2;
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             webp,
             "fixture.webp",
             new OfficeProvenanceOptions { MaxContainerEntries = 2 }));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceRemover.Remove(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(
             webp,
             "fixture.webp",
             removalOptions));
@@ -89,7 +89,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             new byte[] { 0x21, 0xFE, 1, (byte)'b', 0 },
             new byte[] { 0x3B });
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             gif,
             "fixture.gif",
             new OfficeProvenanceOptions { MaxContainerEntries = 6 }));
@@ -107,7 +107,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             CreateJpegSegment(0xE0, Array.Empty<byte>()),
             new byte[] { 0xFF, 0xD9 });
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             jpeg,
             "fixture.jpg",
             new OfficeProvenanceOptions { MaxContainerEntries = 2 }));
@@ -126,11 +126,11 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxContainerEntries = 2;
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             jpeg,
             "fixture.jpg",
             new OfficeProvenanceOptions { MaxContainerEntries = 2 }));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceRemover.Remove(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(
             jpeg,
             "fixture.jpg",
             removalOptions));
@@ -183,7 +183,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
     public void JumbfChildBoxesShareTheContainerEntryLimit() {
         byte[] png = CreatePngWithManifest(CreateManifestStore());
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             png,
             "fixture.png",
             new OfficeProvenanceOptions { MaxContainerEntries = 14 }));
@@ -270,11 +270,11 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxContainerEntries = 2;
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             text,
             "fixture.md",
             new OfficeProvenanceOptions { MaxContainerEntries = 2 }));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceRemover.Remove(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(
             text,
             "fixture.md",
             removalOptions));
@@ -302,7 +302,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         var options = new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false };
         options.Limits.MaxManifestBytes = 1;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(wrapper, "fixture.txt", options));
     }
 
@@ -313,9 +313,9 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxContainerEntries = 128;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(wrapper, "fixture.txt", inspectOptions));
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceRemover.Remove(wrapper, "fixture.txt", removalOptions));
     }
 
@@ -378,7 +378,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             CreateJpegSegment(0xE1, Join(Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0"), packet)),
             new byte[] { 0xFF, 0xD9 });
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             jpeg, "fixture.jpg", new OfficeProvenanceOptions { MaxContainerEntries = 8 }));
         OfficeProvenanceReport accepted = OfficeProvenanceInspector.Inspect(
             jpeg, "fixture.jpg", new OfficeProvenanceOptions { MaxContainerEntries = 64 });
@@ -432,7 +432,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
     public void Zip64EntryCountIsRejectedBeforeDirectoryMaterialization() {
         byte[] package = CreateZip64CountOnlyPackage(5000);
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             package,
             "fixture.zip",
             new OfficeProvenanceOptions { MaxContainerEntries = 10 }));
@@ -446,7 +446,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         WriteLittleEndian16(endOfDirectory, 10, ushort.MaxValue);
 
         OfficeProvenanceZip.ValidateEntryCount(endOfDirectory, ushort.MaxValue);
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceZip.ValidateEntryCount(endOfDirectory, ushort.MaxValue - 1));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceZip.ValidateEntryCount(endOfDirectory, ushort.MaxValue - 1));
     }
 
     [Fact]
@@ -786,8 +786,8 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         var removalOptions = new OfficeProvenanceRemovalOptions();
         removalOptions.Limits.MaxCarriers = 1;
 
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(package, "fixture.zip", inspectionOptions));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceRemover.Remove(package, "fixture.zip", removalOptions));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(package, "fixture.zip", inspectionOptions));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceRemover.Remove(package, "fixture.zip", removalOptions));
     }
 
     [Fact]
@@ -795,7 +795,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         byte[] tiff = CreateTiffWithTwoIfds(entriesPerIfd: 2);
         var options = new OfficeProvenanceOptions { MaxContainerEntries = 3 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(tiff, "fixture.tiff", options));
 
         Assert.Contains("container-entry limit", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -811,7 +811,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             new OfficeProvenanceOptions { MaxContainerEntries = 1025 });
 
         Assert.Empty(report.Evidence);
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             tiff,
             "fixture.tiff",
             new OfficeProvenanceOptions { MaxContainerEntries = 1024 }));
@@ -911,7 +911,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><g/><g/><g/><g/><g/></svg>");
         var bounded = new OfficeProvenanceOptions { MaxContainerEntries = 5 };
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(svg, "fixture.svg", bounded));
 
         Assert.Contains("XML node limit", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -926,7 +926,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         byte[] svg = Encoding.UTF8.GetBytes(
             "<!--first--><!--second--><svg xmlns=\"http://www.w3.org/2000/svg\"/>");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeProvenanceInspector.Inspect(
                 svg,
                 "fixture.bin",

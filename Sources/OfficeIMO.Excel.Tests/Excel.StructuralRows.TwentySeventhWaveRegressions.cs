@@ -84,8 +84,8 @@ namespace OfficeIMO.Tests {
                 new ExcelMutationPlanOptions {
                     MaxScannedElements = baseline.ScannedElements
                 });
-            InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(() =>
+            OfficeLimitExceededException exception =
+                Assert.Throws<OfficeLimitExceededException>(() =>
                     sheet.PlanDeleteRows(
                         2,
                         2,

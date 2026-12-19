@@ -28,7 +28,7 @@ internal static class OfficeProvenanceBinary {
         if (stream.CanSeek) {
             long remaining = stream.Length - stream.Position;
             if (remaining < 0 || remaining > maximumBytes) {
-                throw new InvalidDataException($"The asset exceeds the configured limit of {maximumBytes} bytes.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: $"The asset exceeds the configured limit of {maximumBytes} bytes.");
             }
             byte[] data = new byte[(int)remaining];
             ReadExactly(stream, data, 0, data.Length, cancellationToken);
@@ -42,7 +42,7 @@ internal static class OfficeProvenanceBinary {
             int read = stream.Read(chunk, 0, chunk.Length);
             if (read <= 0) break;
             if (buffer.Length > maximumBytes - read) {
-                throw new InvalidDataException($"The asset exceeds the configured limit of {maximumBytes} bytes.");
+                throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: $"The asset exceeds the configured limit of {maximumBytes} bytes.");
             }
             buffer.Write(chunk, 0, read);
         }

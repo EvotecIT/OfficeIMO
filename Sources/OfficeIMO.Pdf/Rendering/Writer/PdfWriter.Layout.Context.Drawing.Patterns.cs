@@ -15,7 +15,7 @@ internal static partial class PdfWriter {
         internal void Reserve(int tileCount, int linksPerTile) {
             long work = (long)tileCount * linksPerTile;
             if (work > limit - used)
-                throw new InvalidOperationException("PDF pattern annotation aggregate expansion exceeds the configured tile-count limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "maxTileCount", limit, message: "PDF pattern annotation aggregate expansion exceeds the configured tile-count limit.");
             used += work;
         }
     }

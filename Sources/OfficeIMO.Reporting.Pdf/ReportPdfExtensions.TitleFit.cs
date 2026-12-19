@@ -29,7 +29,7 @@ public static partial class ReportPdfExtensions {
             token.ThrowIfCancellationRequested();
             remainingWork -= run.Text.Length;
             if (remainingWork < 0) {
-                throw new ReportException("REPORT_WORK_LIMIT", location, "The report exceeds the PDF title fitting work limit.");
+                throw ReportLimit.Work(null, location, "The report exceeds the PDF title fitting work limit.");
             }
             double candidate = (lower + upper) / 2D;
             PdfTextRunFluent.HorizontalTextScaling(run, candidate);

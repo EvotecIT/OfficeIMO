@@ -226,7 +226,7 @@ public static partial class OfficeConverter {
         int read;
         while ((read = await source.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) != 0) {
             total = checked(total + read);
-            if (total > limit) throw new InvalidDataException("The verification source exceeds its input limit.");
+            if (total > limit) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxInputBytes", limit, message: "The verification source exceeds its input limit.");
             hash.AppendData(buffer, 0, read);
         }
         return hash.GetHashAndReset();
@@ -254,7 +254,7 @@ public static partial class OfficeConverter {
 
     private sealed class InputBuffer(long maximumBytes) : OfficeBoundedMemoryStream(maximumBytes) {
         protected override Exception CreateLimitException(long limit) =>
-            new InvalidDataException($"The input exceeds the configured input limit of {limit} bytes.");
+            new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxInputBytes", limit, message: $"The input exceeds the configured input limit of {limit} bytes.");
     }
 
     // Native readers accept a concrete MemoryStream for asynchronous in-place loads. Lend the capture's

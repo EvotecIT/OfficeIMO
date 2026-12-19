@@ -182,7 +182,7 @@ public sealed class PublisherEditingTests {
         var replacement = new[] { paragraph, paragraph };
         document.ReplaceStoryParagraphs(ids[0], replacement);
         var stories = document.TextStories; var pages = document.Pages;
-        Assert.Throws<ArgumentException>(() => document.ReplaceStoryParagraphs(ids[1], replacement));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ReplaceStoryParagraphs(ids[1], replacement));
         Assert.Same(stories, document.TextStories); Assert.Same(pages, document.Pages);
     }
 

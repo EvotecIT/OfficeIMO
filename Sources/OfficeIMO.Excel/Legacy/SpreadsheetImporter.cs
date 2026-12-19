@@ -30,7 +30,7 @@ internal static class SpreadsheetImporter {
     internal static SpreadsheetDetection Detect(byte[] data, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         SpreadsheetImportOptions effective = Prepare(options, options?.SourceName);
-        if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy spreadsheet input exceeds the configured byte limit.");
+        if (data.Length > effective.Limits.MaxInputBytes) throw new OfficeLimitExceededException("legacy-import", "MaxInputBytes", effective.Limits.MaxInputBytes, message: "Legacy spreadsheet input exceeds the configured byte limit.");
         cancellationToken.ThrowIfCancellationRequested();
         return SelectAdapter(data, effective, cancellationToken).Detection;
     }
@@ -48,7 +48,7 @@ internal static class SpreadsheetImporter {
     internal static SpreadsheetImportResult Import(byte[] data, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         SpreadsheetImportOptions effective = Prepare(options, options?.SourceName);
-        if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy spreadsheet input exceeds the configured byte limit.");
+        if (data.Length > effective.Limits.MaxInputBytes) throw new OfficeLimitExceededException("legacy-import", "MaxInputBytes", effective.Limits.MaxInputBytes, message: "Legacy spreadsheet input exceeds the configured byte limit.");
         (ILegacySpreadsheetAdapter adapter, SpreadsheetDetection detection) = SelectAdapter(data, effective, cancellationToken);
         LegacySpreadsheetModel model = adapter.Parse(data, effective, cancellationToken);
         if (effective.RequireStructured && model.Quality != LegacyImportQuality.Structured) {

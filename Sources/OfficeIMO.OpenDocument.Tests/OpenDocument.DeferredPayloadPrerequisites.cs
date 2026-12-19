@@ -50,7 +50,7 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
         source.Dispose(); Array.Clear(bytes, 0, bytes.Length); options.DeferBinaryPayloads = false; options.MaxEntryUncompressedBytes = 1;
         Assert.Equal(OdfPackageEntryPayloadState.Deferred, document.GetPackageEntryPayloadState("Vendor/payload.bin"));
         Assert.Equal(4, document.GetPackageEntryLength("Vendor/payload.bin"));
-        Assert.Throws<InvalidDataException>(() => document.GetPackageEntryBytes("Vendor/payload.bin", 3));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.GetPackageEntryBytes("Vendor/payload.bin", 3));
         using OfficeEmbeddedPayloadInspection inspection = document.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
             MaxPayloads = 1, MaxPayloadBytes = 4, MaxTotalPayloadBytes = 4, MaxReadBytes = 4
         });
@@ -70,7 +70,7 @@ public sealed class OpenDocumentDeferredPayloadPrerequisiteTests {
         OdtDocument document = OdtDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { DeferBinaryPayloads = true });
         Assert.Equal("visible text", document.ContentBlocks[0].Paragraph!.Text);
         Assert.Equal(4, document.GetPackageEntryLength("Vendor/payload.bin"));
-        Assert.Throws<InvalidDataException>(() => document.GetPackageEntryBytes("Vendor/payload.bin", 3));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.GetPackageEntryBytes("Vendor/payload.bin", 3));
         using OfficeEmbeddedPayloadInspection inspection = document.InspectEmbeddedPayloads();
         Assert.Null(Assert.Single(inspection.Payloads).Sha256);
         Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0));

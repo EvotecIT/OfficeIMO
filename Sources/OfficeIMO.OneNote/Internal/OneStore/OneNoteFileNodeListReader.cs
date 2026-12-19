@@ -56,7 +56,11 @@ internal static class OneNoteFileNodeListReader {
                 if (!committedNodeCounts.TryGetValue(currentListId, out int count)) {
                     throw OneNoteInput.Invalid("ONENOTE_TRANSACTION_FILE_NODE_LIST", "The transaction log does not declare the referenced file-node list.", ToOffset(current.Offset + 8));
                 }
-                if (count < 1 || count > options.MaxFileNodes) {
+                if (count > options.MaxFileNodes) {
+                    throw OneNoteInput.Limit("ONENOTE_FILE_NODE_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), options.MaxFileNodes,
+                        "The transaction log declares more file nodes than the configured limit.");
+                }
+                if (count < 1) {
                     throw OneNoteInput.Invalid("ONENOTE_TRANSACTION_FILE_NODE_COUNT", "The transaction log declares an invalid file-node count.", ToOffset(current.Offset + 8));
                 }
                 committedNodeCount = count;

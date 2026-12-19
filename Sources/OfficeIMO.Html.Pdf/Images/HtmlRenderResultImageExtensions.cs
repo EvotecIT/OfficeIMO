@@ -67,7 +67,7 @@ public static class HtmlRenderResultImageExtensions {
     }
 
     internal static IReadOnlyList<int> ResolveSelection(HtmlRenderResult result, HtmlRenderOptions options) =>
-        options.PageSelector?.Resolve(result.Document.Pages.Count, options.MaxOutputs)
+        options.PageSelector?.ResolveOutputs(result.Document.Pages.Count, options.MaxOutputs)
         ?? Enumerable.Range(1, result.Document.Pages.Count).ToArray();
 
     private static global::OfficeIMO.Pdf.PdfDocumentConversionResult CreatePdf(HtmlRenderResult result,

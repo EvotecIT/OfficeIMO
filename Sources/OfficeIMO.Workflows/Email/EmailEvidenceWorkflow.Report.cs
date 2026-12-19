@@ -84,7 +84,7 @@ public static partial class EmailEvidenceWorkflow {
         }
         void EnsureBounds(int htmlLength, int markdownLength) {
             if (htmlLength > options.MaxReportCharacters || markdownLength > options.MaxReportCharacters)
-                throw new InvalidDataException("The email evidence report exceeds MaxReportCharacters.");
+                throw new OfficeLimitExceededException("workflow", "MaxReportCharacters", options.MaxReportCharacters, message: "The email evidence report exceeds MaxReportCharacters.");
         }
     }
 }

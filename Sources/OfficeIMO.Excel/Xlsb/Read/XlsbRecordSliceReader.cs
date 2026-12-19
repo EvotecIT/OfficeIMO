@@ -66,8 +66,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
             int size = ReadVariableLengthValue();
             if (size > _maxRecordBytes) {
-                throw new InvalidDataException(
-                    $"The BIFF12 record at offset {recordOffset} declares {size} payload bytes, exceeding the configured limit of {_maxRecordBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRecordBytes", _maxRecordBytes, message: $"The BIFF12 record at offset {recordOffset} declares {size} payload bytes, exceeding the configured limit of {_maxRecordBytes} bytes.");
             }
 
             if (size > _length - Position) {
@@ -220,7 +219,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
             int size = ReadVariableLengthValue();
             if (size > _maxRecordBytes) {
-                throw new InvalidDataException(
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRecordBytes", _maxRecordBytes, message:
                     $"The BIFF12 record at offset {recordOffset} declares {size} payload bytes, exceeding the configured limit of {_maxRecordBytes} bytes.");
             }
 

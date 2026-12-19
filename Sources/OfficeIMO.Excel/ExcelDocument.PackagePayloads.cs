@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             if (TryReadOwnedVbaPart((package, path) => {
-                byte[] bytes = ReadOwnedVbaBytes(package, path, maxBytes);
+                byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Excel, () => ReadOwnedVbaBytes(package, path, maxBytes), nameof(maxBytes));
                 string? sha256 = includeSha256
                     ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes, 0, bytes.Length)).ToLowerInvariant()
                     : null;
@@ -48,15 +48,16 @@ namespace OfficeIMO.Excel {
         /// <param name="maxBytes">Maximum number of bytes accepted from the stream.</param>
         public void SetVbaProjectBytes(Stream stream, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            SetVbaProjectBytes(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+            SetVbaProjectBytes(OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Excel, () => OfficeStreamReader.ReadAllBytes(stream, maxBytes), nameof(maxBytes)));
         }
 
         /// <summary>Reads the VBA project within the decoded byte limit, or returns null when none is attached.</summary>
         public byte[]? GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            if (TryReadOwnedVbaPart((package, path) => ReadOwnedVbaBytes(package, path, maxBytes), out byte[]? owned))
-                return owned;
-            return Locking.ExecuteRead(EnsureLock(), () => ReadMaterializedMacroBytes(maxBytes));
+            return OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Excel, () =>
+                TryReadOwnedVbaPart((package, path) => ReadOwnedVbaBytes(package, path, maxBytes), out byte[]? owned)
+                    ? owned
+                    : Locking.ExecuteRead(EnsureLock(), () => ReadMaterializedMacroBytes(maxBytes)), nameof(maxBytes));
         }
 
         /// <summary>Removes the attached VBA project and returns whether one was present.</summary>
@@ -81,7 +82,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Replaces an embedded payload from a readable stream.</summary>
         public void ReplaceEmbeddedPayload(string id, Stream stream, long? maxBytes = null) {
-            ReplaceEmbeddedPayload(id, OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+            ReplaceEmbeddedPayload(id, OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Excel,
+                () => OfficeStreamReader.ReadAllBytes(stream, maxBytes), nameof(maxBytes)));
         }
 
         /// <summary>Removes an embedded payload and known worksheet OLE/control markup that references it.</summary>

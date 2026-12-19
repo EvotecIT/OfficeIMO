@@ -73,7 +73,7 @@ internal static class CorpusWorker {
         OfficePackageSecurityReport? inspection = null;
         try {
             inspection = OfficePackageSecurityInspector.Inspect(snapshot, CorpusPackagePolicy.Create(maxFileBytes));
-        } catch (Exception exception) when (exception is not (OutOfMemoryException or OfficePackageSecurityException)) {
+        } catch (Exception exception) when (exception is not (OutOfMemoryException or OfficePackageSecurityException or OfficeLimitExceededException)) {
         }
         if (inspection != null && inspection.Findings.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error && IsResourceRule(finding.Rule))) {
             OfficePackageSecurityInspector.Validate(snapshot, CorpusPackagePolicy.Create(maxFileBytes));

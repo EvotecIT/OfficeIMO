@@ -70,9 +70,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     logicalClip)) {
                 return;
             }
-        } catch (InvalidOperationException exception) when (
-            exception.Message == "Font outline expansion exceeded the configured point budget."
-            || exception.Message == "HTML-to-PDF outlined text exceeded the configured path-command budget.") {
+        } catch (OfficeLimitExceededException exception) when (
+            exception.LimitName is "maxPointCount" or nameof(HtmlPdfExportOptions.MaxOutlinedTextPathCommands)) {
             webFonts.OutlineBudget.StopOutlining();
             if (!webFonts.OutlineBudgetApproximationReported) {
                 webFonts.OutlineBudgetApproximationReported = true;

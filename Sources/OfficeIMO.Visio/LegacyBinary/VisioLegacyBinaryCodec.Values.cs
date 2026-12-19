@@ -107,11 +107,11 @@ namespace OfficeIMO.Visio {
                     fields.TryGetValue(index++, out string? cached);
                     string addition = cached ?? string.Empty;
                     if (addition.Length > remainingCharacters - output.Length)
-                        throw new InvalidDataException("Binary Visio text budget exceeded.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTextCharacters", null, message: "Binary Visio text budget exceeded.");
                     output.Append(addition);
                 } else {
                     if (output.Length >= remainingCharacters)
-                        throw new InvalidDataException("Binary Visio text budget exceeded.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTextCharacters", null, message: "Binary Visio text budget exceeded.");
                     output.Append(character);
                 }
             }

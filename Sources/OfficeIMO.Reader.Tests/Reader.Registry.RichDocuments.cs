@@ -139,7 +139,7 @@ public sealed partial class ReaderRegistryTests {
             .Build();
         using var stream = new NonSeekableReadStream(new byte[128]);
 
-        IOException exception = Assert.Throws<IOException>(() => reader.ReadDocument(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(
             stream,
             "sample" + extension,
             new ReaderOptions { MaxInputBytes = 16 }));

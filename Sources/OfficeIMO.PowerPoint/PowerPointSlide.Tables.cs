@@ -158,12 +158,10 @@ namespace OfficeIMO.PowerPoint {
                         int collectionItems = 0;
                         foreach (object? element in coll) {
                             if (collectionItems >= options.MaxCollectionItems) {
-                                throw new InvalidDataException(
-                                    $"PowerPoint AddTable nested collection exceeds the {options.MaxCollectionItems}-item flattening limit.");
+                                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxCollectionItems", options.MaxCollectionItems, message: $"PowerPoint AddTable nested collection exceeds the {options.MaxCollectionItems}-item flattening limit.");
                             }
                             if (rowsData.Count >= options.MaxRows) {
-                                throw new InvalidDataException(
-                                    $"PowerPoint AddTable nested expansion exceeds the {options.MaxRows}-row materialization limit.");
+                                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxRows", options.MaxRows, message: $"PowerPoint AddTable nested expansion exceeds the {options.MaxRows}-row materialization limit.");
                             }
                             EnsureObjectTableCellLimit(
                                 rowsData.Count + 1,
@@ -180,8 +178,7 @@ namespace OfficeIMO.PowerPoint {
                         }
                         if (!expanded) {
                             if (rowsData.Count >= options.MaxRows) {
-                                throw new InvalidDataException(
-                                    $"PowerPoint AddTable exceeds the {options.MaxRows}-row materialization limit.");
+                                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxRows", options.MaxRows, message: $"PowerPoint AddTable exceeds the {options.MaxRows}-row materialization limit.");
                             }
                             EnsureObjectTableCellLimit(
                                 rowsData.Count + 1,
@@ -197,8 +194,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 if (rowsData.Count >= options.MaxRows) {
-                    throw new InvalidDataException(
-                        $"PowerPoint AddTable exceeds the {options.MaxRows}-row materialization limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxRows", options.MaxRows, message: $"PowerPoint AddTable exceeds the {options.MaxRows}-row materialization limit.");
                 }
                 EnsureObjectTableCellLimit(
                     rowsData.Count + 1,
@@ -252,8 +248,7 @@ namespace OfficeIMO.PowerPoint {
             if (projectedCells > maximumCells) {
                 string guidance = limitGuidance?.Invoke(projectedCells)
                     ?? $"If this materialization is intentional, raise the limit with configure: options => options.MaxCells = {projectedCells}.";
-                throw new InvalidDataException(
-                    $"PowerPoint AddTable requires at least {projectedCells} cells, exceeding the {maximumCells}-cell materialization limit (MaxCells). {guidance}");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxCells", maximumCells, message: $"PowerPoint AddTable requires at least {projectedCells} cells, exceeding the {maximumCells}-cell materialization limit (MaxCells). {guidance}");
             }
         }
 

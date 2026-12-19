@@ -400,7 +400,7 @@ public sealed class ReaderWebTests {
             httpClient,
             new ReaderWebOptions { MaxResponseBytes = 16 });
 
-        IOException exception = await Assert.ThrowsAsync<IOException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             webReader.ReadDocumentAsync(new Uri("https://example.test/file.bin")));
 
         Assert.Contains("effective web input byte limit", exception.Message, StringComparison.Ordinal);
@@ -433,7 +433,7 @@ public sealed class ReaderWebTests {
             httpClient,
             new ReaderWebOptions { MaxResponseBytes = 64 });
 
-        IOException exception = await Assert.ThrowsAsync<IOException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             webReader.ReadDocumentAsync(new Uri("https://example.test/download")));
 
         Assert.Contains("effective web input byte limit", exception.Message, StringComparison.Ordinal);
@@ -452,7 +452,7 @@ public sealed class ReaderWebTests {
             httpClient,
             new ReaderWebOptions { MaxResponseBytes = 16 });
 
-        IOException exception = await Assert.ThrowsAsync<IOException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() =>
             webReader.ReadDocumentAsync(new Uri("https://example.test/file.bin")));
 
         Assert.Contains("effective web input byte limit", exception.Message, StringComparison.Ordinal);

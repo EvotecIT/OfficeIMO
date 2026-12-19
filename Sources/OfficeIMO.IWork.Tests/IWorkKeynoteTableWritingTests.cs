@@ -123,7 +123,7 @@ public sealed class IWorkKeynoteTableWritingTests {
         // Only the package size is MaxOutputBytes. The others limit the structure of the document.
         void Refuse(Action save) {
             if (boundary == "package") Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(save).LimitName);
-            else Assert.Throws<InvalidDataException>(save);
+            else Assert.Throws<OfficeIMO.OfficeLimitExceededException>(save);
         }
         Refuse(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-KeynoteTables-" + Guid.NewGuid().ToString("N"));

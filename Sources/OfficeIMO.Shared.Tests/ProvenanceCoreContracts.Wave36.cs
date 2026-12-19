@@ -17,7 +17,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Equal(2, report.Evidence.Count);
         Assert.All(report.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
-        Assert.Throws<InvalidDataException>(() => OfficeProvenanceInspector.Inspect(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeProvenanceInspector.Inspect(
             svg,
             "fixture.svg",
             new OfficeProvenanceOptions { MaxCarriers = 1 }));

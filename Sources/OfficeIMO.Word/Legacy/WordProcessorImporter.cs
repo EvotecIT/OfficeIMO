@@ -36,7 +36,7 @@ internal static partial class WordProcessorImporter {
     internal static WordProcessorDetection Detect(byte[] data, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         WordProcessorImportOptions effective = Prepare(options, options?.SourceName);
-        if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy word input exceeds the configured byte limit.");
+        if (data.Length > effective.Limits.MaxInputBytes) throw new OfficeLimitExceededException("legacy-import", "MaxInputBytes", effective.Limits.MaxInputBytes, message: "Legacy word input exceeds the configured byte limit.");
         cancellationToken.ThrowIfCancellationRequested();
         return SelectAdapter(data, effective, cancellationToken).Detection;
     }
@@ -56,7 +56,7 @@ internal static partial class WordProcessorImporter {
     internal static WordProcessorImportResult Import(byte[] data, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         WordProcessorImportOptions effective = Prepare(options, options?.SourceName);
-        if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy word input exceeds the configured byte limit.");
+        if (data.Length > effective.Limits.MaxInputBytes) throw new OfficeLimitExceededException("legacy-import", "MaxInputBytes", effective.Limits.MaxInputBytes, message: "Legacy word input exceeds the configured byte limit.");
         (ILegacyWordAdapter adapter, WordProcessorDetection detection) = SelectAdapter(data, effective, cancellationToken);
         LegacyWordModel model = adapter.Parse(data, effective.Limits, cancellationToken);
         if (effective.RequireStructured && model.Quality != LegacyImportQuality.Structured) {
@@ -121,7 +121,7 @@ internal static partial class WordProcessorImporter {
     private static void AppendPlainTextEntry(StringBuilder target, string value, ref bool hasEntry, int maxCharacters) {
         int separatorLength = hasEntry ? 1 : 0;
         if (value.Length > maxCharacters - target.Length - separatorLength) {
-            throw new InvalidDataException("Legacy word plain-text projection exceeds the configured character limit.");
+            throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", maxCharacters, message: "Legacy word plain-text projection exceeds the configured character limit.");
         }
         if (hasEntry) target.Append('\n');
         target.Append(value);

@@ -429,7 +429,7 @@ public sealed class LegacySpreadsheetImportTests {
 
     [Fact]
     public void SalvageSpreadsheetParsingEnforcesTheRecordLimit() {
-        Assert.Throws<InvalidDataException>(() => SpreadsheetImporter.Import(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => SpreadsheetImporter.Import(
             LegacyFixtureFactory.Multiplan(),
             new SpreadsheetImportOptions {
                 FormatHint = SpreadsheetFormat.Multiplan,
@@ -456,7 +456,7 @@ public sealed class LegacySpreadsheetImportTests {
             new SpreadsheetImportOptions { SourceName = "archive.wk1", RequireStructured = true });
         Assert.Equal(LegacyImportQuality.Structured, padded.Report.Quality);
 
-        Assert.Throws<InvalidDataException>(() => SpreadsheetImporter.Import(LegacyFixtureFactory.Wk(), new SpreadsheetImportOptions {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => SpreadsheetImporter.Import(LegacyFixtureFactory.Wk(), new SpreadsheetImportOptions {
             SourceName = "archive.wk1",
             Limits = new LegacyImportLimits { MaxTextCharacters = 3 }
         }));
@@ -659,7 +659,7 @@ public sealed class LegacySpreadsheetImportTests {
             .Build();
 
         using var stream = new MemoryStream(source);
-        Assert.Throws<IOException>(() => reader.ReadDocument(stream, "archive.wk1",
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "archive.wk1",
             new ReaderOptions { MaxInputBytes = source.Length + 100L }));
     }
 
@@ -673,7 +673,7 @@ public sealed class LegacySpreadsheetImportTests {
             .Build();
         using var stream = new NonSeekableStream(source);
 
-        Assert.Throws<IOException>(() => reader.ReadDocument(stream, "archive.wk1",
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(stream, "archive.wk1",
             new ReaderOptions { MaxInputBytes = source.Length + 100L }));
         Assert.True(stream.BytesRead < source.Length);
     }

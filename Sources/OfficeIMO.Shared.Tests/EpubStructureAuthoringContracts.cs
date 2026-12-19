@@ -66,7 +66,7 @@ public sealed class EpubStructureAuthoringContracts {
         byte[] input = Book().Write().Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
         var limited = EpubPublication.Load(new MemoryStream(input), new EpubPublicationLoadOptions { MaxExpandedBytes = zip.Entries.Sum(entry => entry.Length) + 100 });
-        Assert.Throws<InvalidDataException>(() => limited.AddPrintPageMarker("chapter", "p-one", "1"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => limited.AddPrintPageMarker("chapter", "p-one", "1"));
         Assert.Equal(input, limited.Write().Bytes);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

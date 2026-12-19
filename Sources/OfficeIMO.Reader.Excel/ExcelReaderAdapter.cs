@@ -158,7 +158,7 @@ internal static partial class ExcelReaderAdapter {
                 StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Reader) {
+        } catch (OfficeLimitExceededException exception) when (ReaderLimit.IsTerminal(exception, includeAdmission: false) || OpenXmlReaderAdmission.IsPackageLimit(exception)) {
             throw;
         } catch (OfficePackageSecurityException) {
             throw;

@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 return new LegacyPptLoadResult(ProjectLoadedLegacyPpt(legacy, path,
                     PowerPointDocumentLoadRouting.GetFormat(path, legacyDefault: true), new PowerPointLoadOptions()), legacy);
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 return new LegacyPptLoadResult(document: null, legacy, exception);
             }
         }
@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 return new LegacyPptLoadResult(ProjectLoadedLegacyPpt(legacy, sourcePath: null,
                     PowerPointFileFormat.Ppt, new PowerPointLoadOptions()), legacy);
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 return new LegacyPptLoadResult(document: null, legacy, exception);
             }
         }

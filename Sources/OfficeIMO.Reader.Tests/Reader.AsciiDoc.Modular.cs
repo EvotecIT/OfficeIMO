@@ -65,7 +65,7 @@ public sealed class ReaderAsciiDocModularTests {
     public void NonSeekableStream_EnforcesReaderInputLimit() {
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes("= Too much content for this limit\n"));
 
-        IOException exception = Assert.Throws<IOException>(() => AsciiDocReaderAdapter.Read(
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => AsciiDocReaderAdapter.Read(
             stream,
             "limited.adoc",
             new ReaderOptions { MaxInputBytes = 8 }).ToArray());

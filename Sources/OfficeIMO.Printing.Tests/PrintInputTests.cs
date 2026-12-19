@@ -37,7 +37,7 @@ public sealed class PrintInputTests {
         image.Position = 3;
         var request = PrintRequest.FromStream(image, "queue");
         request.JobOptions = new PrintJobOptions { MaxPixelsPerImage = 799 };
-        Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => service.PrepareAsync(request))).Reason);
+        Assert.Equal("MaxPixelsPerImage", (await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(() => service.PrepareAsync(request))).LimitName);
         Assert.Equal(3, image.Position);
         request.JobOptions = new PrintJobOptions { MaxContentBytes = 10 };
         Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => service.PrepareAsync(request))).Reason);

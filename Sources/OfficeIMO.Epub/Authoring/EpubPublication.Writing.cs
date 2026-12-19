@@ -68,7 +68,7 @@ public sealed partial class EpubPublication {
             if (stamps.Length == 0) metadata.Add(new XElement(Opf + "meta", new XAttribute("property", "dcterms:modified"), value));
             else stamps[0].Value = value;
         }
-        if (changed || !entries.ContainsKey(PackagePath)) entries[PackagePath] = SerializeXml(package, Math.Min(_maximumMetadataBytes, _maximumEntryBytes));
+        if (changed || !entries.ContainsKey(PackagePath)) entries[PackagePath] = SerializeXml(package, Math.Min(_maximumMetadataBytes, _maximumEntryBytes), RetainedLimitName(long.MaxValue, metadata: true));
         if (!entries.TryGetValue("mimetype", out byte[]? mimetype) || !mimetype.SequenceEqual(Encoding.ASCII.GetBytes("application/epub+zip")))
             throw new InvalidDataException("Package mimetype must contain exactly application/epub+zip.");
         ApplyReaderProfile(entries, profile, grayscale, maxExpanded, diagnostics, cancellationToken);
@@ -77,12 +77,12 @@ public sealed partial class EpubPublication {
         ValidatePublication(package, entries, diagnostics, cancellationToken, changed);
         if (changed) {
             EnsurePackageBudget(package, entries.Where(entry => entry.Key != PackagePath).Sum(entry => entry.Value.LongLength) - RetainedPayloadBytes);
-            entries[PackagePath] = SerializeXml(package, Math.Min(_maximumMetadataBytes, _maximumEntryBytes));
+            entries[PackagePath] = SerializeXml(package, Math.Min(_maximumMetadataBytes, _maximumEntryBytes), RetainedLimitName(long.MaxValue, metadata: true));
         }
         long expanded = 0;
         foreach (var entry in entries) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (entry.Value.LongLength > _maximumEntryBytes) throw new InvalidDataException("Output resource exceeds the retained entry-byte limit.");
+            if (entry.Value.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Output resource exceeds the retained entry-byte limit.");
             if (entry.Value.LongLength > maxExpanded - expanded) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", maxExpanded, message: "Output exceeds MaxExpandedBytes.");
             expanded += entry.Value.LongLength;
         }

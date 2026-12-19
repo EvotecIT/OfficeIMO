@@ -590,7 +590,7 @@ internal static class AsciiDocParser {
         if (options.MaxTableCellCount < 1 || options.MaxTableColumnCount < 1 || options.MaxTableSpan < 1)
             throw new ArgumentOutOfRangeException(nameof(options), "Table limits must be positive.");
         if (options.MaxInputCharacters.HasValue && source.Length > options.MaxInputCharacters.Value) {
-            throw new ArgumentException("AsciiDoc source exceeds MaxInputCharacters.", nameof(source));
+            throw AsciiDocDocument.Limit(nameof(options.MaxInputCharacters), options.MaxInputCharacters, "AsciiDoc source exceeds MaxInputCharacters.");
         }
     }
 

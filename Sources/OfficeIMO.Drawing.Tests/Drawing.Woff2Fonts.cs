@@ -66,7 +66,7 @@ public sealed class DrawingWoff2FontTests {
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => bounded.GetTextContoursBounded(
             "OfficeIMO", 0D, 0D, 24D, 10_000, cancellation.Token));
-        Assert.Throws<InvalidOperationException>(() => bounded.GetTextContoursBounded(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => bounded.GetTextContoursBounded(
             "OfficeIMO", 0D, 0D, 24D, 1, CancellationToken.None));
     }
 

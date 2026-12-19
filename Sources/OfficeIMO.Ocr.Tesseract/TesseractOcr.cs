@@ -57,7 +57,7 @@ public static class TesseractOcr {
         if (effective.Engine == null) throw new ArgumentException("Tesseract engine options cannot be null.", nameof(options));
         var info = new FileInfo(fullPath);
         if (info.Length > effective.Engine.MaxInputBytes) {
-            throw new IOException("OCR image exceeds the configured Tesseract MaxInputBytes limit.");
+            throw new OfficeLimitExceededException("ocr", "MaxInputBytes", effective.Engine.MaxInputBytes, message: "OCR image exceeds the configured Tesseract MaxInputBytes limit.");
         }
         TesseractOcrSession session = await CreateSessionAsync(effective, cancellationToken).ConfigureAwait(false);
         byte[] bytes = File.ReadAllBytes(fullPath);

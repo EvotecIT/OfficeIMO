@@ -40,7 +40,7 @@ public sealed partial class ProvenanceDocumentContracts {
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxContainerEntries = 4;
 
-        Assert.Throws<InvalidDataException>(() => OdfDocument.RemoveProvenance(package, "document.odt", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OdfDocument.RemoveProvenance(package, "document.odt", options));
     }
 
     [Fact]
@@ -61,6 +61,6 @@ public sealed partial class ProvenanceDocumentContracts {
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxContainerEntries = 16;
 
-        Assert.Throws<InvalidDataException>(() => VisioDocument.RemoveProvenance(stream.ToArray(), "drawing.vsdx", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioDocument.RemoveProvenance(stream.ToArray(), "drawing.vsdx", options));
     }
 }

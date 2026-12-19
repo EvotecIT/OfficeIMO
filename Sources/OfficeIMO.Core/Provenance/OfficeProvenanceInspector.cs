@@ -34,7 +34,7 @@ public static class OfficeProvenanceInspector {
         OfficeProvenanceBinary.ValidateLimits(options);
         options.CancellationToken.ThrowIfCancellationRequested();
         if (data.LongLength > options.MaxAssetBytes) {
-            throw OfficeProvenanceLimitException.Create($"The asset exceeds the configured limit of {options.MaxAssetBytes} bytes.");
+            throw OfficeProvenanceLimitException.Create("MaxAssetBytes", options.MaxAssetBytes, $"The asset exceeds the configured limit of {options.MaxAssetBytes} bytes.");
         }
         return InspectCore(data, fileName, options);
     }
@@ -51,7 +51,7 @@ public static class OfficeProvenanceInspector {
         OfficeProvenanceBinary.ValidateLimits(options);
         options.CancellationToken.ThrowIfCancellationRequested();
         if (packet.LongLength > options.MaxAssetBytes) {
-            throw OfficeProvenanceLimitException.Create($"The XMP packet exceeds the configured limit of {options.MaxAssetBytes} bytes.");
+            throw OfficeProvenanceLimitException.Create("MaxAssetBytes", options.MaxAssetBytes, $"The XMP packet exceeds the configured limit of {options.MaxAssetBytes} bytes.");
         }
         var context = new OfficeProvenanceContext(OfficeProvenanceAssetFormat.Unknown, options);
         OfficeProvenanceXmp.Inspect(packet, options, context, "XMP");
@@ -158,7 +158,7 @@ public static class OfficeProvenanceInspector {
             while (offset < data.Length && data[offset] is 0x09 or 0x0A or 0x0C or 0x0D or 0x20) offset++;
             if (!MatchesAsciiIgnoreCase(data, offset, "<!--")) break;
             if (++commentCount > maximumContainerEntries) {
-                throw new InvalidDataException("HTML format detection exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "HTML format detection exceeds the configured container-entry limit.");
             }
             cancellationToken.ThrowIfCancellationRequested();
             int commentEnd = FindAscii(data, offset + 4, "-->");
@@ -189,7 +189,7 @@ public static class OfficeProvenanceInspector {
             while (offset < data.Length && IsHtmlWhitespace(data[offset])) offset++;
             if (!MatchesHtmlToken(data, offset, "<!--")) break;
             if (++commentCount > maximumContainerEntries) {
-                throw new InvalidDataException("HTML format detection exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "HTML format detection exceeds the configured container-entry limit.");
             }
             int commentEnd = data.IndexOf("-->", offset + 4, StringComparison.OrdinalIgnoreCase);
             if (commentEnd < 0) return false;
@@ -260,7 +260,7 @@ public static class OfficeProvenanceInspector {
                     _ => 0
                 };
                 if (currentCount > 0 && nodeCount > maximumContainerEntries - currentCount) {
-                    throw new InvalidDataException("SVG format detection exceeds the configured XML node limit.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: "SVG format detection exceeds the configured XML node limit.");
                 }
                 nodeCount += currentCount;
                 if (reader.NodeType == XmlNodeType.Element && reader.Depth > 256) throw new InvalidDataException("SVG format detection exceeds the supported XML depth limit.");
@@ -314,7 +314,7 @@ public static class OfficeProvenanceRemover {
         options ??= new OfficeProvenanceRemovalOptions();
         OfficeProvenanceBinary.ValidateRemovalOptions(options);
         if (data.LongLength > options.Limits.MaxAssetBytes) {
-            throw new InvalidDataException($"The asset exceeds the configured limit of {options.Limits.MaxAssetBytes} bytes.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.Limits.MaxAssetBytes, message: $"The asset exceeds the configured limit of {options.Limits.MaxAssetBytes} bytes.");
         }
 
         OfficeProvenanceOptions inspectionOptions = CreateInspectionOptions(options);
@@ -406,7 +406,7 @@ public static class OfficeProvenanceRemover {
         OfficeProvenanceOptions outputInspectionOptions = CreateOutputInspectionOptions(options);
         long remainingExpandedBytes = options.Limits.MaxExpandedContainerBytes - before.ExpandedInspectionBytes;
         if (remainingExpandedBytes < 0)
-            throw OfficeProvenanceLimitException.Create("Provenance cleanup exceeds the configured cumulative expanded-byte limit before output inspection.");
+            throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", options.Limits.MaxExpandedContainerBytes, "Provenance cleanup exceeds the configured cumulative expanded-byte limit before output inspection.");
         outputInspectionOptions.MaxExpandedContainerBytes = remainingExpandedBytes;
         OfficeProvenanceReport after = forcedFormat.HasValue
             ? OfficeProvenanceInspector.InspectStructuredText(output, outputInspectionOptions)

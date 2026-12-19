@@ -77,7 +77,7 @@ public sealed partial class EpubPublication {
                 PrepareSplitNavigation(path, sourcePath, newContainerPath, boundaryId, title, Map, cancellationToken) :
                 RewritePublicationResource(types[0], original, path, path, string.Empty, string.Empty, cancellationToken, Map);
             if (!ReferenceEquals(original, edited)) EnsureResourceMutationAllowed(path);
-            if (edited.LongLength > _maximumEntryBytes) throw new InvalidDataException("Split reference repair exceeds the retained entry-byte limit.");
+            if (edited.LongLength > _maximumEntryBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxEntryBytes", _maximumEntryBytes, message: "Split reference repair exceeds the retained entry-byte limit.");
             entries[path] = edited;
         }
         entries.Add(newContainerPath, secondBytes);

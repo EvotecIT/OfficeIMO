@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 1).Value(row);
             }
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanDeleteRows(
                     2,
                     options: new ExcelMutationPlanOptions { MaxScannedElements = 3 }));
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(unrelatedPart.Exists);
                 Assert.False(unrelatedPart.IsRootLoaded);
 
-                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     document["Target"].PlanInsertRows(
                         1,
                         options: new ExcelMutationPlanOptions { MaxScannedElements = 50 }));
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
                 vmlPart.Feed(destination.ToArray());
             }
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanInsertRows(
                     2,
                     options: new ExcelMutationPlanOptions {
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.Excel.OpenXml.ExcelPartRef unloadedVmlPart = Assert.Single(sheet.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.VmlDrawing));
                 Assert.False(unloadedVmlPart.IsRootLoaded);
 
-                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     sheet.PlanInsertRows(
                         2,
                         options: new ExcelMutationPlanOptions {
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document.GetSheet("Data");
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanDeleteRows(
                     1,
                     options: new ExcelMutationPlanOptions { MaxScannedElements = 5 }));
@@ -432,7 +432,7 @@ namespace OfficeIMO.Tests {
             }
             threadedPart.Feed(System.Text.Encoding.UTF8.GetBytes(threadedComments.OuterXml));
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanDeleteRows(
                     3,
                     options: new ExcelMutationPlanOptions {
@@ -508,7 +508,7 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document.GetSheet("Data");
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 sheet.PlanInsertRows(
                     2,
                     options: new ExcelMutationPlanOptions {

@@ -42,7 +42,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
         }
         if (!ShouldProcess(outputPath ?? "in-memory " + target.Extension + " output", "Convert live document")) return;
         byte[] bytes = source.Capture(CancelToken);
-        if (bytes.LongLength > options.MaxInputBytes) throw new PSArgumentException("The live document exceeds MaxInputBytes.");
+        if (bytes.LongLength > options.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxInputBytes), options.MaxInputBytes, bytes.LongLength, "The live document exceeds MaxInputBytes.");
         using var input = new MemoryStream(bytes, writable: false);
         OfficeConversionReport report;
         if (outputText) {

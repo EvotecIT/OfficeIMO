@@ -1,3 +1,6 @@
+using System.Xml;
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Excel {
     /// <summary>Records which package part a load failure came from, so the error names that part.</summary>
     internal static class ExcelPackagePartFailure {
@@ -20,8 +23,14 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        internal static OfficeInvalidFileException CreateLoadException(string context, Exception exception) {
+        internal static IOException CreateLoadException(string context, Exception exception) {
             string? partName = PartName(exception);
+            for (Exception? current = exception; current != null; current = current.InnerException) {
+                if (current is XmlException xml && OfficeInvalidFile.IsXmlCharacterLimit(xml))
+                    return new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(OfficeOpenXmlPackageOptions.MaxCharactersInPart), null,
+                        message: $"Failed to open {context}. {(partName == null ? "A package part" : $"The package part '{partName}'")} is over the configured character limit.",
+                        innerException: exception, detail: partName);
+            }
             string detail = partName == null
                 ? "The package is malformed."
                 : $"The package part '{partName}' is malformed.";

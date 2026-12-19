@@ -16,9 +16,9 @@ public sealed class ReaderAllSeverityBatch12SecurityTests {
                 .AddMarkdownHandler().Build();
             ReaderOptions options = new() { DetectionMode = ReaderDetectionMode.PreferContent };
 
-            Assert.Throws<IOException>(() => reader.ReadDocument(path, options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(path, options));
             using FileStream input = File.OpenRead(path);
-            Assert.Throws<IOException>(() => reader.ReadDocument(input, "source.blob", options));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(input, "source.blob", options));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -39,7 +39,7 @@ public sealed class ReaderAllSeverityBatch12SecurityTests {
                 .AddMarkdownHandler()
                 .Build();
 
-            Assert.Throws<IOException>(
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
                 () => reader.ReadDocument(path));
         } finally {
             if (File.Exists(path)) File.Delete(path);
@@ -54,7 +54,7 @@ public sealed class ReaderAllSeverityBatch12SecurityTests {
             .AddMarkdownHandler()
             .Build();
 
-        Assert.Throws<IOException>(() => reader.ReadDocument(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(
             stream,
             "oversized.md",
             new ReaderOptions { MaxInputBytes = 32 }));
@@ -120,7 +120,7 @@ public sealed class ReaderAllSeverityBatch12SecurityTests {
                     "safe");
             }
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(
                 () => OfficeIMO.Reader.Tests.ReaderTestReaders.All.EnumerateFolder(
                     folder,
                     new ReaderFolderOptions {

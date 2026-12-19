@@ -261,7 +261,7 @@ public sealed partial class OdsSheet {
             throw new ArgumentOutOfRangeException(nameof(rowSpan), "Merge dimensions exceed the supported coordinate range.");
         }
         if (mergeCells > maxMaterializedCells) {
-            throw new InvalidOperationException($"Merge would materialize {mergeCells} cells, exceeding the configured limit of {maxMaterializedCells}.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, nameof(maxMaterializedCells), maxMaterializedCells, mergeCells, $"Merge would materialize {mergeCells} cells, exceeding the configured limit of {maxMaterializedCells}.");
         }
         OdsCell anchor = Cell(row, column);
         anchor.SetSpans(rowSpan, columnSpan);

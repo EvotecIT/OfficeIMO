@@ -545,7 +545,7 @@ namespace OfficeIMO.Word.Pdf {
                 void AddImage(WordImage image) {
                     options?.CancellationToken.ThrowIfCancellationRequested();
                     if (++imageCount > imageLimit)
-                        throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                        throw ImageLimit(options);
                     OfficeXmlNode drawing = image.DrawingNode();
                     // VML pictures have no drawing node, so ancestry is read from the picture's own occurrence.
                     OfficeXmlNode occurrence = image.OccurrenceNode();
@@ -895,7 +895,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Group rendering owns its child images and their local coordinates.
                 if (image.VmlShapeNode().Ancestors().Any(ancestor => ancestor.Is(WordXml.V, "group"))) return;
                 if (groupedImageCount + images.Count >= imageLimit)
-                    throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                    throw ImageLimit(options);
                 // Both image carriers retain their actual source occurrence order.
                 int position = positions.TryGetValue(image.OccurrenceNode(), out int drawingPosition) ? drawingPosition
                     : container.Exists && positions.TryGetValue(container, out int containerPosition) ? containerPosition : int.MaxValue;

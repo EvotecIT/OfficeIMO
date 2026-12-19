@@ -20,9 +20,11 @@ namespace OfficeIMO.PowerPoint {
             long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ThrowIfDisposed();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            if (TryReadPackageVbaProject(maxBytes, inspectSignature: false, out _, out byte[]? bytes)) return bytes;
-            ReadPackageVbaSnapshot(maxBytes, inspectSignature: false, out bytes);
-            return bytes;
+            return OfficeInvalidFile.ReadLimited(OfficeLimitOwners.PowerPoint, () => {
+                if (!TryReadPackageVbaProject(maxBytes, inspectSignature: false, out _, out byte[]? bytes))
+                    ReadPackageVbaSnapshot(maxBytes, inspectSignature: false, out bytes);
+                return bytes;
+            }, nameof(maxBytes));
         }
 
         /// <summary>
@@ -39,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
             long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ThrowIfDisposed();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            SetVbaProjectBytes(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+            SetVbaProjectBytes(OfficeInvalidFile.ReadLimited(OfficeLimitOwners.PowerPoint, () => OfficeStreamReader.ReadAllBytes(stream, maxBytes), nameof(maxBytes)));
         }
 
         /// <summary>

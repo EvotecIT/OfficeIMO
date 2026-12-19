@@ -174,7 +174,7 @@ public sealed class PublisherPictureEditingTests {
     public void Replacement_obeys_pixel_and_projection_budgets_and_releases_superseded_edit_assets() {
         PublisherDocument document = PublisherPictureEditingFixture.Create(new PublisherLoadOptions { MaxRasterPixels = 4 });
         var pages = document.Pages;
-        Assert.Throws<ArgumentException>(() => document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.Black, 3, 2)));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.Black, 3, 2)));
         Assert.Same(pages, document.Pages);
         document.ReplacePictureImage(101, PublisherPictureEditingFixture.Image(OfficeColor.Black));
         int oldEditId = document.Pages[0].Pictures[0].ImageId!.Value;
@@ -188,7 +188,7 @@ public sealed class PublisherPictureEditingTests {
         PublisherDocument bounded = PublisherPictureEditingFixture.Create(new PublisherLoadOptions { MaxTotalImageBytes = sourceBytes * 12 });
         byte[] padded = PublisherPictureWorkFixture.PaddedPng();
         var boundedPages = bounded.Pages; string before = bounded.ToSvg();
-        Assert.ThrowsAny<ArgumentException>(() => bounded.ReplacePictureImage(101, padded));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => bounded.ReplacePictureImage(101, padded));
         Assert.Same(boundedPages, bounded.Pages); Assert.Equal(before, bounded.ToSvg());
 
         PublisherDocument projectionBounded = PublisherPictureEditingFixture.Create(new PublisherLoadOptions { MaxTotalImageBytes = sourceBytes * 9 });

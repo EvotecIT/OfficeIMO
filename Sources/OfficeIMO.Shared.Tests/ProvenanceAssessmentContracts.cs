@@ -566,7 +566,7 @@ public sealed class ProvenanceAssessmentContracts {
             OfficeProvenanceReport report = CreateExternalManifestReport("first.c2pa", "second.c2pa");
             using OfficeProvenanceFileSnapshot snapshot = OfficeProvenanceFileSnapshot.Capture(path, 4096);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 snapshot.CaptureExternalManifestDependencies(
                     path,
                     report,
@@ -600,7 +600,7 @@ public sealed class ProvenanceAssessmentContracts {
             Assert.Equal(4, report.ExpandedInspectionBytes);
             using OfficeProvenanceFileSnapshot snapshot = OfficeProvenanceFileSnapshot.Capture(path, 4096);
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                 snapshot.CaptureExternalManifestDependencies(
                     path,
                     report,

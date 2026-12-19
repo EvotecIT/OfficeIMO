@@ -63,9 +63,9 @@ public sealed class EpubWriterRetentionContracts {
     [InlineData(EpubVersion.Epub2)]
     [InlineData(EpubVersion.Epub3)]
     public void Create_CountsMandatoryEntriesAgainstRetention(EpubVersion version) {
-        Assert.Throws<InvalidDataException>(() => EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Small", Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 3 } }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Small", Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 3 } }));
         EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Small", Version = version, Limits = new EpubPublicationLoadOptions { MaxEntries = 4 } });
-        Assert.Throws<InvalidDataException>(() => book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Body</p>"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Body</p>"));
         Assert.Empty(book.Spine);
     }
 
@@ -78,7 +78,7 @@ public sealed class EpubWriterRetentionContracts {
         EpubPublication book = EpubPublication.Load(new MemoryStream(source), new EpubPublicationLoadOptions { MaxEntries = archive.Entries.Count });
         Action add = chapter ? () => book.AddChapter("extra", "EPUB/extra.xhtml", "Extra", "<p>Extra</p>") :
             () => book.AddResource("extra", "EPUB/extra.css", "text/css", Encoding.UTF8.GetBytes("body{}"));
-        Assert.Throws<InvalidDataException>(add);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(add);
         Assert.Equal(source, book.Write().Bytes);
         Assert.DoesNotContain(book.Manifest, item => item.Id == "extra");
         book.UpdateResource("style", Encoding.UTF8.GetBytes("body{color:blue}"));
@@ -237,7 +237,7 @@ public sealed class EpubWriterRetentionContracts {
         book = EpubPublication.Load(new MemoryStream(source), new EpubPublicationLoadOptions { MaxEntryBytes = archive.Entries.Max(entry => entry.Length) });
         book.Identifier = "urn:example:" + new string('a', 1500);
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
-        Assert.Throws<InvalidDataException>(() => book.Save(destination));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.Save(destination));
         Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
     }
 

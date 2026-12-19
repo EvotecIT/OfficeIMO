@@ -17,8 +17,9 @@ public sealed partial class EpubPublication {
         }
         long available = _maximumRetainedBytes - RetainedPayloadBytes - payloadDelta;
         long maximum = Math.Min(_maximumMetadataBytes, Math.Min(_maximumEntryBytes, available));
-        if (maximum < 1) throw new InvalidDataException("Package XML exceeds the publication's retained-byte limits.");
-        SerializeXml(package, maximum);
+        string limitName = RetainedLimitName(available, metadata: true);
+        if (maximum < 1) throw RetainedLimitExceeded(limitName, "Package XML exceeds the publication's retained-byte limits.");
+        SerializeXml(package, maximum, limitName);
     }
 
     internal void SetDeclarationAttribute(XElement element, XName name, string? value) {

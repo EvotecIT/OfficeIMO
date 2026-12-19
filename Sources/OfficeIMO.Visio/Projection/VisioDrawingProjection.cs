@@ -60,26 +60,26 @@ internal sealed partial class VisioDrawingProjection {
 
     private void ChargeShape() {
         _token.ThrowIfCancellationRequested();
-        if (_shapes >= _options.MaxShapes) throw new InvalidDataException("Visio shape and connector count exceeds MaxShapes.");
+        if (_shapes >= _options.MaxShapes) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxShapes", _options.MaxShapes, message: "Visio shape and connector count exceeds MaxShapes.");
         _shapes++;
     }
 
     private void ChargePoints(int count) {
         _token.ThrowIfCancellationRequested();
-        if (count > _options.MaxGeometryPoints - _points) throw new InvalidDataException("Visio projected geometry exceeds MaxGeometryPoints.");
+        if (count > _options.MaxGeometryPoints - _points) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxGeometryPoints", _options.MaxGeometryPoints, message: "Visio projected geometry exceeds MaxGeometryPoints.");
         _points += count;
     }
 
     private void ChargeImagePixels(OfficeRasterImage image) {
         _token.ThrowIfCancellationRequested();
         long count = (long)image.Width * image.Height;
-        if (count > _options.MaxTotalImagePixels - _imagePixels) throw new InvalidDataException("Visio decoded image instances exceed MaxTotalImagePixels.");
+        if (count > _options.MaxTotalImagePixels - _imagePixels) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTotalImagePixels", _options.MaxTotalImagePixels, message: "Visio decoded image instances exceed MaxTotalImagePixels.");
         _imagePixels += count;
     }
 
     private void ChargeImageBytes(byte[] bytes) {
         _token.ThrowIfCancellationRequested();
-        if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) throw new InvalidDataException("Visio projected image payloads exceed MaxTotalImageBytes.");
+        if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTotalImageBytes", _options.MaxTotalImageBytes, message: "Visio projected image payloads exceed MaxTotalImageBytes.");
         _imageBytes += bytes.LongLength;
     }
 }

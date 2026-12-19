@@ -112,7 +112,8 @@ public static class ProjectTableExtensions {
             throw new ArgumentException("Enter a range such as A1:F20.", nameof(range));
         int dataRowCount = lastRow - headerRow, columnCount = lastColumn - firstColumn + 1;
         if (columnCount > 64) throw new InvalidDataException("A project table can have at most 64 columns.");
-        if (dataRowCount > maxRows || (long)dataRowCount * columnCount > maxCells) throw new InvalidDataException("The worksheet range exceeds the row or cell limit.");
+        if (dataRowCount > maxRows) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(maxRows), maxRows, message: "The worksheet range exceeds the row limit.");
+        if ((long)dataRowCount * columnCount > maxCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(maxCells), maxCells, message: "The worksheet range exceeds the cell limit.");
         string? Cell(int row, int column) {
             if (!sheet.TryGetCellValueSnapshot(row, column, out var value) || value == null) return null;
             return value.Kind switch {

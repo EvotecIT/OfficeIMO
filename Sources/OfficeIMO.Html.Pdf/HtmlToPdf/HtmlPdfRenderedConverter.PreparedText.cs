@@ -13,7 +13,7 @@ internal static partial class HtmlPdfRenderedConverter {
         cancellationToken.ThrowIfCancellationRequested();
         webFonts.OutlineBudget.ValidateTextLength(prepared.Text.Length);
         if (webFonts.OutlineBudget.IsPathLimitReached)
-            throw new InvalidOperationException("HTML-to-PDF outlined text exceeded the configured path-command budget.");
+            throw OutlinedTextBudget.PathLimitExceeded();
         if (prepared.Program is not IOfficeBoundedFontProgram) {
             ReportPreparedShapingFallback(report, visual, "unbounded-selected-program");
             return false;

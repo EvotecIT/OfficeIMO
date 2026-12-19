@@ -26,13 +26,16 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
     private long _bytes;
     private bool _hasText;
 
+    private OfficeLimitExceededException XfdfLimit(string input) =>
+        new(OfficeLimitOwners.Pdf, nameof(MaxXfdfSize), MaxXfdfSize, message: input + " exceeds MaxXfdfSize.");
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (MaxXfdfSize < 1) throw new PSArgumentOutOfRangeException(nameof(MaxXfdfSize));
         bool file = ParameterSetName.Contains("File");
         if (!file) {
             long additional = Encoding.UTF8.GetByteCount(Xfdf ?? string.Empty) + (_hasText ? 1L : 0L);
-            if (additional > MaxXfdfSize - _bytes) throw new InvalidDataException("XFDF input exceeds MaxXfdfSize.");
+            if (additional > MaxXfdfSize - _bytes) throw XfdfLimit("XFDF input");
             if (_hasText) _xml.Append('\n');
             _xml.Append(Xfdf); _bytes += additional; _hasText = true;
         }
@@ -58,9 +61,9 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
         string ReadXml() {
             if (!ParameterSetName.Contains("File")) return _xml.ToString();
             string path = OfficePath.ResolveOutput(SessionState, XfdfPath!, false);
-            if (new FileInfo(path).Length > MaxXfdfSize) throw new InvalidDataException("XFDF file exceeds MaxXfdfSize.");
+            if (new FileInfo(path).Length > MaxXfdfSize) throw XfdfLimit("XFDF file");
             string xml = File.ReadAllText(path);
-            if (Encoding.UTF8.GetByteCount(xml) > MaxXfdfSize) throw new InvalidDataException("Decoded XFDF exceeds MaxXfdfSize.");
+            if (Encoding.UTF8.GetByteCount(xml) > MaxXfdfSize) throw XfdfLimit("Decoded XFDF");
             return xml;
         }
         foreach (var document in _documents) {

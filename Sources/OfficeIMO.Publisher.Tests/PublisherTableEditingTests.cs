@@ -292,13 +292,13 @@ public sealed class PublisherTableEditingTests {
         });
         PublisherTable first = document.AddTable(10, OfficeLength.Points(20), OfficeLength.Points(120), new OfficeLength[] { OfficeLength.Points(80D) }, new OfficeLength[] { OfficeLength.Points(30D) });
         var pages = document.Pages; var stories = document.TextStories; var report = document.ReadReport;
-        Assert.Throws<InvalidDataException>(() => document.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), Enumerable.Repeat(OfficeLength.Points(10D), 8).ToArray(), Enumerable.Repeat(OfficeLength.Points(10D), 8).ToArray()));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), Enumerable.Repeat(OfficeLength.Points(10D), 8).ToArray(), Enumerable.Repeat(OfficeLength.Points(10D), 8).ToArray()));
         // Story admission fits 100 characters; repeated master scene composition does not.
         PublisherTable master = document.AddTable(20, OfficeLength.Points(10), OfficeLength.Points(220), new OfficeLength[] { OfficeLength.Points(150D) }, new OfficeLength[] { OfficeLength.Points(60D) });
         pages = document.Pages; stories = document.TextStories; report = document.ReadReport;
         PublisherLimitAssert.Throws("MaxTextCharacters", () => document.ReplaceTableCellParagraphs(master.Id, 0, 0, Paragraphs(new string('x', 50))));
         Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(report, document.ReadReport);
-        Assert.Throws<ArgumentException>(() => document.ReplaceTableCellParagraphs(first.Id, 0, 0, Paragraphs(new string('x', 101))));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ReplaceTableCellParagraphs(first.Id, 0, 0, Paragraphs(new string('x', 101))));
         Assert.Empty(Table(document, first.Id).Cells[0].Text);
         // This grid fits its own budget but exceeds cumulative table-model work.
         PublisherLimitAssert.Throws("MaxItems", () => document.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), Enumerable.Repeat(OfficeLength.Points(10D), 4).ToArray(), Enumerable.Repeat(OfficeLength.Points(10D), 4).ToArray()));
@@ -324,7 +324,7 @@ public sealed class PublisherTableEditingTests {
         });
         Assert.Equal(128, full.ReadReport.CurrentObjectCount);
         pages = full.Pages;
-        Assert.Throws<InvalidDataException>(() => full.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), new OfficeLength[] { OfficeLength.Points(20D) }, new OfficeLength[] { OfficeLength.Points(20D) })); Assert.Same(pages, full.Pages);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => full.AddTable(10, OfficeLength.Points(0), OfficeLength.Points(0), new OfficeLength[] { OfficeLength.Points(20D) }, new OfficeLength[] { OfficeLength.Points(20D) })); Assert.Same(pages, full.Pages);
 
         PublisherDocument unqualified = PublisherShapeEditingFixture.Create("unqualified-master");
         var masters = unqualified.MasterPages;

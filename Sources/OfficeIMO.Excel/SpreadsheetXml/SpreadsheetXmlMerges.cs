@@ -27,7 +27,7 @@ internal static class SpreadsheetXmlMerges {
         var map = new Dictionary<string, (int across, int down)>(StringComparer.OrdinalIgnoreCase);
         foreach (OfficeXmlNode merge in worksheet.Child(Spreadsheet, "mergeCells").Children(Spreadsheet, "mergeCell")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
-            if (merges.Count >= context.Options.MaxCells) throw new InvalidDataException("Too many XML Spreadsheet merges.");
+            if (merges.Count >= context.Options.MaxCells) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", context.Options.MaxCells, message: "Too many XML Spreadsheet merges.");
             if (!ExcelA1.TryParseRange(merge.Attribute("ref") ?? "", out int row, out int column, out int endRow, out int endColumn))
                 throw new InvalidDataException("Invalid merged-cell reference.");
             Coordinate(row, column);

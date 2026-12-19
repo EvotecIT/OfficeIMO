@@ -294,7 +294,7 @@ public sealed partial class OfficeWorkflowRunner {
                     continue;
                 }
                 request.SourceStreams.TryGetValue(location, out OfficeWorkflowStreamInput? source);
-                if (source is not null && remainingBytes <= 0) throw new InvalidDataException("The provider inputs exceed the workflow input limit.");
+                if (source is not null && remainingBytes <= 0) throw new OfficeLimitExceededException("workflow", "MaxInputBytes", null, message: "The provider inputs exceed the workflow input limit.");
                 string path = await CaptureOneAsync(location, source, remainingBytes, token).ConfigureAwait(false);
                 if (source is not null) {
                     remainingBytes -= _snapshots[_snapshots.Count - 1].Snapshot.Length;

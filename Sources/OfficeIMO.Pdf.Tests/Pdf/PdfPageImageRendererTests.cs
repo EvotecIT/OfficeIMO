@@ -5074,7 +5074,7 @@ public partial class PdfPageImageRendererTests {
             Limits = new PdfReadLimits { MaxColorSpaceResourcesPerPage = 1 }
         });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.Pages[0].ToDrawing());
 
         Assert.Contains("color-space resources", exception.Message, StringComparison.OrdinalIgnoreCase);

@@ -29,7 +29,8 @@ public static partial class OfficeDocument {
         string extension = Path.GetExtension(source);
         if (settings.PdfPreflight != null) {
             using var input = File.OpenRead(source);
-            byte[] bytes = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.PdfPreflight.Limits.MaxInputBytes);
+            byte[] bytes = OfficeIMO.Core.Internal.OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office,
+                () => OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.PdfPreflight.Limits.MaxInputBytes));
             result.PdfPreflight = PdfDocument.Preflight(bytes, settings.PdfPreflight, cancellationToken);
         }
         if (settings.ContentSafety != null) {
@@ -58,7 +59,8 @@ public static partial class OfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.IncludeHiddenData) {
             using var input = File.OpenRead(source);
-            result.HiddenData = InspectHiddenData(OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.MaxInputBytes), source, settings);
+            result.HiddenData = InspectHiddenData(OfficeIMO.Core.Internal.OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office,
+                () => OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(input, cancellationToken, settings.MaxInputBytes)), source, settings);
         }
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.PackageSignatures != null) result.PackageSignatures = OfficePackageSignatureService.Inspect(source, settings.PackageSignatures);

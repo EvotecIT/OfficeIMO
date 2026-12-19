@@ -159,9 +159,9 @@ public sealed class WordPerfectImportTests {
     [Fact]
     public void SharesLimitsAcrossBodyAndReferencedStories() {
         byte[] source = Document6(Join(Text("Body"), Function6(0xd7, 0, null, 1), Function6(0xd7, 1)), (8, TextPacket(Text("Note"))));
-        Assert.Throws<InvalidDataException>(() => Import(source, new LegacyImportLimits { MaxTextCharacters = 7 }));
-        Assert.Throws<InvalidDataException>(() => Import(source, new LegacyImportLimits { MaxRecords = 2 }));
-        Assert.Throws<InvalidDataException>(() => Import(source, new LegacyImportLimits { MaxItems = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(source, new LegacyImportLimits { MaxTextCharacters = 7 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(source, new LegacyImportLimits { MaxRecords = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(source, new LegacyImportLimits { MaxItems = 2 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => WordProcessorImporter.Import(source, cancellationToken: cancellation.Token));
     }
@@ -182,7 +182,7 @@ public sealed class WordPerfectImportTests {
             Assert.Equal("Header A", accepted.Value.Sections[1].PageSetup.Header.Paragraphs[0].Text);
         }
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             Import(Document6(Join(start, nextSection), (8, header)), limits));
         Assert.Contains("running-story projection", error.Message);
     }
@@ -210,15 +210,15 @@ public sealed class WordPerfectImportTests {
     [Fact]
     public void RejectsImageExpansionAndResourceBudgetsBeforeProjection() {
         byte[] wpg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WordPerfect", "WPG1.wpg"));
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length - 1 }));
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length }));
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length + 64 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length - 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = wpg.Length + 64 }));
         using (var qualified = Import(GraphicDocument(wpg))) {
             int resourceBytes = wpg.Length + qualified.Content.Paragraphs[0].Runs.Single(run => run.Image != null).Image!.GetPngBytes().Length;
             using var bounded = Import(GraphicDocument(wpg), new LegacyImportLimits { MaxResourceBytes = resourceBytes });
             Assert.Single(bounded.Value.Images);
         }
-        Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxImagePixels = 100 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(GraphicDocument(wpg), new LegacyImportLimits { MaxImagePixels = 100 }));
         byte[] broken = (byte[])wpg.Clone(); broken[17] = 255;
         Assert.Throws<InvalidDataException>(() => Import(GraphicDocument(broken)));
         byte[] unsupported = (byte[])wpg.Clone(); unsupported[10] = 2;

@@ -42,8 +42,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             long groupExpansionCount = (long)pendingTerms.Count * pendingDefinitions.Count;
             long totalExpansionCount = context.DefinitionListEntryExpansionCount + groupExpansionCount;
             if (totalExpansionCount > context.Options.MaxDefinitionListEntryExpansions) {
-                throw new InvalidOperationException(
-                    $"HTML definition lists exceed the configured entry expansion limit of {context.Options.MaxDefinitionListEntryExpansions}.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Html, "MaxDefinitionListEntryExpansions", context.Options.MaxDefinitionListEntryExpansions, message: $"HTML definition lists exceed the configured entry expansion limit of {context.Options.MaxDefinitionListEntryExpansions}.");
             }
 
             list.AddGroup(new DefinitionListGroup(pendingTerms, pendingDefinitions));

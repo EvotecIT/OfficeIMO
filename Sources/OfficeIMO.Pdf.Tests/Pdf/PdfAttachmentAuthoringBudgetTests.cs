@@ -29,8 +29,8 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         var options = new PdfCreateOptions { MaxEmbeddedFileBytes = 4, MaxTotalEmbeddedFileBytes = 6 };
         AddCatalogFile(options, "first.bin", new byte[] { 1, 2, 3 }, descriptor);
 
-        Assert.Throws<InvalidDataException>(() => AddCatalogFile(options, "oversized.bin", new byte[5], descriptor));
-        Assert.Throws<InvalidDataException>(() => AddCatalogFile(options, "over-total.bin", new byte[4], descriptor));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => AddCatalogFile(options, "oversized.bin", new byte[5], descriptor));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => AddCatalogFile(options, "over-total.bin", new byte[4], descriptor));
         Assert.Throws<ArgumentException>(() => AddCatalogFile(options, "first.bin", new byte[1], descriptor));
         PdfEmbeddedFile first = Assert.Single(options.EmbeddedFiles);
         Assert.Equal("first.bin", first.FileName);
@@ -52,8 +52,8 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             .AddEmbeddedFile(new PdfEmbeddedFile("first.bin", new byte[] { 1, 2, 3, 4 }))
             .AddEmbeddedFile(new PdfEmbeddedFile("second.bin", new byte[] { 5, 6 }));
 
-        Assert.Throws<InvalidDataException>(() => options.MaxEmbeddedFileBytes = 3);
-        Assert.Throws<InvalidDataException>(() => options.MaxTotalEmbeddedFileBytes = 5);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => options.MaxEmbeddedFileBytes = 3);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => options.MaxTotalEmbeddedFileBytes = 5);
 
         Assert.Equal(4, options.MaxEmbeddedFileBytes);
         Assert.Equal(6, options.MaxTotalEmbeddedFileBytes);
@@ -72,7 +72,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
 
         Assert.Equal(4, clone.MaxEmbeddedFileBytes);
         Assert.Equal(6, clone.MaxTotalEmbeddedFileBytes);
-        Assert.Throws<InvalidDataException>(() => clone.AddEmbeddedFile(new PdfEmbeddedFile("over-total.bin", new byte[3])));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => clone.AddEmbeddedFile(new PdfEmbeddedFile("over-total.bin", new byte[3])));
         clone.AddEmbeddedFile(new PdfEmbeddedFile("fits.bin", new byte[] { 5, 6 }));
         Assert.Equal(new[] { "first.bin", "fits.bin" }, clone.EmbeddedFiles.Select(file => file.FileName));
         Assert.Equal("replacement.bin", Assert.Single(options.EmbeddedFiles).FileName);
@@ -94,11 +94,11 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         document.Compose(compose => compose.Settings(settings => {
             Assert.Equal(3, settings.MaxEmbeddedFileBytes);
             Assert.Equal(6, settings.MaxTotalEmbeddedFileBytes);
-            Assert.Throws<InvalidDataException>(() => settings.AddEmbeddedFile(new PdfEmbeddedFile("too-large.bin", new byte[4])));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => settings.AddEmbeddedFile(new PdfEmbeddedFile("too-large.bin", new byte[4])));
             settings.AddEmbeddedFile(new PdfEmbeddedFile("second.bin", new byte[] { 4, 5, 6 }));
         }));
         document.Compose(compose => compose.Settings(settings =>
-            Assert.Throws<InvalidDataException>(() => settings.AddEmbeddedFile(new PdfEmbeddedFile("over-total.bin", new byte[1])))));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => settings.AddEmbeddedFile(new PdfEmbeddedFile("over-total.bin", new byte[1])))));
 
         byte[] bytes = document.ToBytes();
         Assert.Equal(2, PdfInspector.Inspect(bytes).PageCount);
@@ -112,12 +112,12 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         var structure = new PdfCanvasStructureOptions { MaxAssociatedFileBytes = 4, MaxTotalAssociatedFileBytes = 6 }
             .AddAssociatedFile(File("first.bin", new byte[] { 1, 2, 3, 4 }));
 
-        Assert.Throws<InvalidDataException>(() => structure.AddAssociatedFile(File("oversized.bin", new byte[5])));
-        Assert.Throws<InvalidDataException>(() => structure.AddAssociatedFile(File("over-total.bin", new byte[3])));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => structure.AddAssociatedFile(File("oversized.bin", new byte[5])));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => structure.AddAssociatedFile(File("over-total.bin", new byte[3])));
         Assert.Throws<ArgumentException>(() => structure.AddAssociatedFile(File("first.bin", new byte[1])));
         Assert.Throws<ArgumentException>(() => structure.AddAssociatedFile(new PdfEmbeddedFile("missing-mime.bin", new byte[1])));
-        Assert.Throws<InvalidDataException>(() => structure.MaxAssociatedFileBytes = 3);
-        Assert.Throws<InvalidDataException>(() => structure.MaxTotalAssociatedFileBytes = 3);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => structure.MaxAssociatedFileBytes = 3);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => structure.MaxTotalAssociatedFileBytes = 3);
 
         Assert.Equal(4, structure.MaxAssociatedFileBytes);
         Assert.Equal(6, structure.MaxTotalAssociatedFileBytes);
@@ -130,7 +130,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
     public void CallerCanRaiseAdmissionLimitsForAnAlreadyConstructedDescriptor() {
         var descriptor = File("trusted.bin", new byte[] { 1, 2, 3, 4, 5 });
         var options = new PdfCreateOptions { MaxEmbeddedFileBytes = 4, MaxTotalEmbeddedFileBytes = 4 };
-        Assert.Throws<InvalidDataException>(() => options.AddEmbeddedFile(descriptor));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => options.AddEmbeddedFile(descriptor));
         Assert.Empty(options.EmbeddedFiles);
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, descriptor.Bytes);
 
@@ -178,7 +178,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             IncludeXmpMetadata = false
         }.AddEmbeddedFile(new PdfEmbeddedFile("existing.bin", new byte[] { 8, 9 }));
 
-        Assert.Throws<InvalidDataException>(() => {
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => {
             if (groundwork) options.ConfigureFacturXGroundwork(invoice, PdfTextFallbackFeatures.None);
             else options.AddFacturXInvoiceXml(invoice);
         });

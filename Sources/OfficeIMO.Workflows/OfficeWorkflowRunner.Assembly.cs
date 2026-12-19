@@ -258,9 +258,8 @@ public sealed partial class OfficeWorkflowRunner {
         if ((request.OutputPath == null || string.IsNullOrWhiteSpace(request.OutputPath))) throw new ArgumentException("Output path cannot be empty.", nameof(request));
         PdfAssemblyOptions options = (request.Options ?? throw new ArgumentException("Assembly options cannot be null.", nameof(request))).CloneAndValidate();
         if (request.Sources.Count > options.MaxSourceCount) {
-            throw new ArgumentException(
-                $"Source count exceeds the configured {options.MaxSourceCount:N0}-item limit.",
-                nameof(request));
+            throw new OfficeLimitExceededException("workflow", "MaxSourceCount", options.MaxSourceCount, request.Sources.Count,
+                $"Source count exceeds the configured {options.MaxSourceCount:N0}-item limit.");
         }
         string outputPath = request.OutputStream is null ? ValidateLocalOutput(request.OutputPath) : OfficeIMO.Internal.OfficeStorageIdentity.Normalize(request.OutputPath);
         EnsurePdfExtension(request.OutputStream?.Name ?? outputPath);
@@ -458,12 +457,13 @@ public sealed partial class OfficeWorkflowRunner {
                 if (ignoreUnsupportedLegacy && entry.Diagnostic?.Code is RarLegacyArchive.CompressionDiagnostic or "RAR_LEGACY_STORED_VERSION")
                     continue;
                 if (entry.Length > request.Options.MaxArchiveEntryBytes)
-                    throw new InvalidDataException("An archive entry exceeds the configured uncompressed-size limit.");
+                    throw new OfficeLimitExceededException("workflow", "MaxArchiveEntryBytes", request.Options.MaxArchiveEntryBytes, message: "An archive entry exceeds the configured uncompressed-size limit.");
                 if (entry.FolderCompressedBytes is long packedFolder) CheckRatio(entry.FolderExpandedBytes!.Value, packedFolder);
                 else if (!groupedRar && entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
                 archiveBytes = checked(archiveBytes + entry.Length);
                 if (archiveBytes > archiveLimit) {
-                    throw new InvalidDataException("Expanded archive content exceeds the configured aggregate input limit.");
+                    throw new OfficeLimitExceededException("workflow",
+                        archiveLimit < request.Options.MaxArchiveBytes ? "MaxInputBytes" : "MaxArchiveBytes", archiveLimit, message: "Expanded archive content exceeds the configured aggregate input limit.");
                 }
                 selection.Add((entry.Ordinal, path, zip ? entry.RawName : path, isAssemblySource ? kind : null, route));
             }
@@ -543,26 +543,25 @@ public sealed partial class OfficeWorkflowRunner {
                     }, cancellationToken);
                 } catch (OfficeLimitExceededException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     if (remainingDiscoveryCapacity < request.Options.MaxArchiveEntries) throw DiscoveryLimit(ex);
-                    throw new InvalidDataException(
-                        $"Archive '{archiveName}' exceeds the configured {request.Options.MaxArchiveEntries:N0}-entry limit.", ex);
+                    throw new OfficeLimitExceededException("workflow", "MaxArchiveEntries", request.Options.MaxArchiveEntries, message: $"Archive '{archiveName}' exceeds the configured {request.Options.MaxArchiveEntries:N0}-entry limit.", innerException: ex);
                 } catch (OfficeLimitExceededException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     throw DiscoveryLimit(ex);
                 }
             }
 
-            InvalidOperationException DiscoveryLimit(Exception? inner = null) =>
-                new($"Discovered entry count exceeds the configured {request.Options.MaxDiscoveredEntries:N0}-item limit.", inner);
+            OfficeLimitExceededException DiscoveryLimit(Exception? inner = null) =>
+                new("workflow", "MaxDiscoveredEntries", request.Options.MaxDiscoveredEntries,
+                    message: $"Discovered entry count exceeds the configured {request.Options.MaxDiscoveredEntries:N0}-item limit.", innerException: inner);
 
             void CheckRatio(long expanded, long packed) {
                 if (expanded > 0 && (packed == 0 || (double)expanded / packed > request.Options.MaxArchiveCompressionRatio))
-                    throw new InvalidDataException("An archive entry exceeds the configured compression-ratio limit.");
+                    throw new OfficeLimitExceededException("workflow", "MaxArchiveCompressionRatio", null, message: "An archive entry exceeds the configured compression-ratio limit.");
             }
         }
 
         void Add(AssemblySource source) {
             if (sources.Count >= request.Options.MaxSourceCount) {
-                throw new InvalidOperationException(
-                    $"Expanded source count exceeds the configured {request.Options.MaxSourceCount:N0}-item limit.");
+                throw new OfficeLimitExceededException("workflow", "MaxSourceCount", request.Options.MaxSourceCount, message: $"Expanded source count exceeds the configured {request.Options.MaxSourceCount:N0}-item limit.");
             }
             AddInputBytes(source.SizeBytes);
             sources.Add(source);
@@ -571,8 +570,7 @@ public sealed partial class OfficeWorkflowRunner {
         void AddInputBytes(long bytes) {
             expandedInputBytes = checked(expandedInputBytes + bytes);
             if (expandedInputBytes > request.Limits.MaxInputBytes) {
-                throw new InvalidOperationException(
-                    $"Expanded inputs total {expandedInputBytes:N0} bytes, above the configured {request.Limits.MaxInputBytes:N0}-byte limit.");
+                throw new OfficeLimitExceededException("workflow", "MaxInputBytes", request.Limits.MaxInputBytes, message: $"Expanded inputs total {expandedInputBytes:N0} bytes, above the configured {request.Limits.MaxInputBytes:N0}-byte limit.");
             }
         }
 
@@ -601,8 +599,7 @@ public sealed partial class OfficeWorkflowRunner {
             cancellationToken.ThrowIfCancellationRequested();
             discoveredEntryCount = checked(discoveredEntryCount + 1);
             if (discoveredEntryCount > request.Options.MaxDiscoveredEntries) {
-                throw new InvalidOperationException(
-                    $"Discovered entry count exceeds the configured {request.Options.MaxDiscoveredEntries:N0}-item limit.");
+                throw new OfficeLimitExceededException("workflow", "MaxDiscoveredEntries", request.Options.MaxDiscoveredEntries, message: $"Discovered entry count exceeds the configured {request.Options.MaxDiscoveredEntries:N0}-item limit.");
             }
         }
     }
@@ -690,8 +687,7 @@ public sealed partial class OfficeWorkflowRunner {
                     byte[] snapshot = ReadDependencyBytes(candidate);
                     referencedBytes = checked(referencedBytes + snapshot.LongLength);
                     if (referencedBytes > maximumInputBytes) {
-                        throw new InvalidOperationException(
-                            $"Referenced HTML dependencies total {referencedBytes:N0} bytes, above the configured {maximumInputBytes:N0}-byte limit.");
+                        throw new OfficeLimitExceededException("workflow", "MaxInputBytes", maximumInputBytes, message: $"Referenced HTML dependencies total {referencedBytes:N0} bytes, above the configured {maximumInputBytes:N0}-byte limit.");
                     }
                     snapshots[candidate] = snapshot;
                 }

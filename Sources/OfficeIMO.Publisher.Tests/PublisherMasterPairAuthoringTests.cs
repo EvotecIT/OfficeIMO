@@ -49,7 +49,7 @@ public sealed class PublisherMasterPairAuthoringTests {
 
         PublisherDocument nameLimited = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792), Limits = new LegacyImportLimits { MaxTextCharacters = 3 } });
         var beforeNames = nameLimited.MasterPages;
-        Assert.Throws<ArgumentException>(() => nameLimited.AddMasterPagePair("PP"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => nameLimited.AddMasterPagePair("PP"));
         Assert.Same(beforeNames, nameLimited.MasterPages);
         Assert.Equal(2U, nameLimited.AddMasterPage("One").Id);
 

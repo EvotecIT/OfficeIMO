@@ -150,8 +150,8 @@ public sealed class LaterSpreadsheetImportTests {
         Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, label, Record(1))));
         byte[] truncated = Join(bof, label, Record(1)); truncated[8] = 255;
         Assert.Throws<InvalidDataException>(() => Import(truncated));
-        Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, Record(1)), new LegacyImportLimits { MaxTextCharacters = 4 }));
-        Assert.Throws<InvalidDataException>(() => Import(Join(bof, label, Record(1)), new LegacyImportLimits { MaxRecords = 2 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(Join(bof, label, Record(1)), new LegacyImportLimits { MaxTextCharacters = 4 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Import(Join(bof, label, Record(1)), new LegacyImportLimits { MaxRecords = 2 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => SpreadsheetImporter.Import(Join(bof, label, Record(1)), cancellationToken: cancellation.Token));
     }

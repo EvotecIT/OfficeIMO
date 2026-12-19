@@ -133,16 +133,16 @@ public sealed class EpubFixedLayoutInspectionTests {
     }
 
     [Theory]
-    [InlineData("width=device-width,height=200")]
-    [InlineData("width=200,width=300,height=200")]
-    [InlineData("width=200")]
-    [InlineData("width=0,height=200")]
-    [InlineData("width=40000,height=200")]
-    public void InvalidOrOverBudgetViewportCannotReturnAnApparentlySuccessfulInspection(string viewport) {
+    [InlineData("width=device-width,height=200", typeof(InvalidDataException))]
+    [InlineData("width=200,width=300,height=200", typeof(InvalidDataException))]
+    [InlineData("width=200", typeof(InvalidDataException))]
+    [InlineData("width=0,height=200", typeof(InvalidDataException))]
+    [InlineData("width=40000,height=200", typeof(OfficeIMO.OfficeLimitExceededException))]
+    public void InvalidOrOverBudgetViewportCannotReturnAnApparentlySuccessfulInspection(string viewport, Type failure) {
         var book = Book(20); var xml = book.GetContentXml("page");
         xml.Descendants().Single(e => (string?)e.Attribute("name") == "viewport").SetAttributeValue("content", viewport);
         book.SetContentXml("page", xml);
-        Assert.Throws<InvalidDataException>(() => Read(book).InspectFixedLayoutPage(0));
+        Assert.Throws(failure, () => Read(book).InspectFixedLayoutPage(0));
     }
 
     [Fact]

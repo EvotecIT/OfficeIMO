@@ -154,7 +154,7 @@ internal sealed class ReportLinkedDataPlan {
         long parentCells = (long)parentRows * parentFieldCount;
         CheckDataLimits(ParentDataset?.Name ?? "Report", parentRows, parentCells, maxRows, maxCells);
         long parentCost = (long)(parentInput?.Columns.Count ?? 0) + parentFieldCount + parentRows + parentCells;
-        if (parentCost > maxWork) throw new ReportException("REPORT_WORK_LIMIT", "Report", "The report exceeds the run work limit.");
+        if (parentCost > maxWork) throw ReportLimit.Work(maxWork, "Report", "The report exceeds the run work limit.");
         var parameters = options.Parameters.Snapshot(ParentParameters, token);
         using var snapshot = parentInput is null ? null : ParentDataset!.Snapshot(parentInput, token);
         var parent = ReportScope.Root(new Dictionary<string, DataTable>(), options.Culture ?? CultureInfo.InvariantCulture,
@@ -231,7 +231,8 @@ internal sealed class ReportLinkedDataPlan {
 
     private static void CheckDataLimits(string location, long rows, long cells, int maxRows, int maxCells) {
         if (rows > maxRows || cells > maxCells) {
-            throw new ReportException("REPORT_SUBREPORT_DATA_LIMIT", location, "The linked datasets exceed the report data limits.");
+            throw ReportLimit.Exceeded("REPORT_SUBREPORT_DATA_LIMIT", rows > maxRows ? nameof(ReportData.MaxRows) : nameof(ReportData.MaxCells),
+                rows > maxRows ? maxRows : maxCells, location, "The linked datasets exceed the report data limits.");
         }
     }
 

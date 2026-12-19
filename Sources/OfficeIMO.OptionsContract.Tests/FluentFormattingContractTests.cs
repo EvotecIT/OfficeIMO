@@ -122,8 +122,8 @@ public sealed class FluentFormattingContractTests {
             Assert.Equal(nameof(options.MaxExpandedBytes), Assert.Throws<ArgumentOutOfRangeException>(read).ParamName);
         }
         byte[] data = { 1, 2, 3 };
-        Assert.Throws<InvalidDataException>(() => word.SetVbaProjectBytes(new MemoryStream(data), maxBytes: 2));
-        Assert.Throws<InvalidDataException>(() => book.SetVbaProjectBytes(new MemoryStream(data), maxBytes: 2));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.SetVbaProjectBytes(new MemoryStream(data), maxBytes: 2));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.SetVbaProjectBytes(new MemoryStream(data), maxBytes: 2));
         Assert.Null(word.GetVbaProject());
         Assert.Null(book.GetVbaProject());
     }

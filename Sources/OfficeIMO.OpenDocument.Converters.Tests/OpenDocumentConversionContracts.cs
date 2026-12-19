@@ -654,7 +654,7 @@ public sealed class OpenDocumentConversionContracts {
         OdpSlide slide = source.AddSlide("Bounded");
         slide.AddTable(OdfTestGeometry.Cm(1, 1, 10, 4), 1, 3);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             source.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions {
                 MaxTableRows = 2,
                 MaxTableColumns = 2
@@ -668,7 +668,7 @@ public sealed class OpenDocumentConversionContracts {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         source.AddSlide().AddTable(1, 3, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(10), Top = global::OfficeIMO.OfficeLength.Points(10), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(40) });
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             source.ConvertToOdpWithEvidence(new PowerPointOdpExportOptions {
                 MaxTableRows = 2,
                 MaxTableColumns = 2

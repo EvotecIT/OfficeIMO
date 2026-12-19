@@ -87,7 +87,7 @@ public sealed class NativeInkMathWriterTests {
         page.AddDirectContent(ink);
         section.AddPage(page);
 
-        OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             section.ToBytes(new OneNoteSaveOptions {
                 MaxInkPathValues = 3,
                 ValidateRoundTrip = false

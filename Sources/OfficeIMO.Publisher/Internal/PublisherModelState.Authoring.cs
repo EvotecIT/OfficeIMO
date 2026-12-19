@@ -8,7 +8,7 @@ internal sealed partial class PublisherModelState {
         if (_publication.Pages.Count >= _decoded.Options.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxPages), _decoded.Options.MaxPages, message: "Publisher page limit exceeded.");
         PublisherStoryEditor.ValidatePageName(name, _decoded.Options);
         if (_publication.Pages.Sum(page => (long)page.Name.Length) + name.Length > _decoded.Options.Limits.MaxTextCharacters)
-            throw new ArgumentException("Publication page names exceed the configured character limit.", nameof(name));
+            throw PublisherStoryEditor.TextLimit(_decoded.Options, "Publication page names exceed the configured character limit.");
         return WithPublication(_publication.AddPage(isMaster, name, masterId, out id));
     }
 
@@ -20,7 +20,7 @@ internal sealed partial class PublisherModelState {
         if ((long)_publication.Pages.Count + 2 > _decoded.Options.MaxPages) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxPages), _decoded.Options.MaxPages, message: "Publisher page limit exceeded.");
         PublisherStoryEditor.ValidatePageName(name, _decoded.Options);
         if (_publication.Pages.Sum(page => (long)page.Name.Length) + 2L * name.Length > _decoded.Options.Limits.MaxTextCharacters)
-            throw new ArgumentException("Publication page names exceed the configured character limit.", nameof(name));
+            throw PublisherStoryEditor.TextLimit(_decoded.Options, "Publication page names exceed the configured character limit.");
         return WithPublication(_publication.AddMasterPagePair(name, out leftId, out rightId));
     }
 
@@ -28,7 +28,7 @@ internal sealed partial class PublisherModelState {
         IReadOnlyList<OfficeRichTextParagraph> paragraphs, CancellationToken token, out uint id) {
         token.ThrowIfCancellationRequested();
         if ((long)SourceObjectCount + _publication.AuthoredObjectCount >= _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher current object limit exceeded.");
         return WithPublication(_publication.AddTextFrame(pageId, x, y, width, height, paragraphs, _decoded.Options, token, out id));
     }
 }

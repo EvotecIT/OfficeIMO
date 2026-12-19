@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                 while (true) yield return "Column" + enumeratedPaths++;
             }
 
-            Assert.Throws<System.IO.InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 new ObjectFlattener().ResolvePaths(
                     Paths(),
                     new ObjectFlattenerOptions { MaxColumns = 1 }));
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 ValueProperty = nameof(ObjectFlattenerMetric.Value)
             };
 
-            Assert.Throws<System.IO.InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 new ObjectFlattener().Flatten(new ObjectFlattenerMetricsRow(), options));
         }
 
@@ -297,7 +297,7 @@ namespace OfficeIMO.Tests {
                 Right = new ObjectFlattenerBranch { Value = 3 }
             };
 
-            Assert.Throws<System.IO.InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 new ObjectFlattener().Flatten(row, options));
             Assert.False(row.WasRightRead());
         }
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
             options.ExpandProperties.Add(nameof(ObjectFlattenerRecursiveType.Left));
             options.ExpandProperties.Add(nameof(ObjectFlattenerRecursiveType.Right));
 
-            Assert.Throws<System.IO.InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 new ObjectFlattener().GetPaths(typeof(ObjectFlattenerRecursiveType), options));
         }
 
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
                 MaxColumns = 1
             };
 
-            Assert.Throws<System.IO.InvalidDataException>(() =>
+            Assert.Throws<OfficeLimitExceededException>(() =>
                 new ObjectFlattener().ResolvePaths(new[] { "Name", "Status" }, options));
         }
 

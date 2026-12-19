@@ -56,7 +56,7 @@ public static class OfficeProvenanceAudit {
                     throw new InvalidDataException("An audit directory changed during discovery.");
                 foreach (string entry in Directory.EnumerateFileSystemEntries(directory)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (++visited > request.MaxVisitedEntries) throw new InvalidDataException("Audit discovery exceeded the visited-entry limit.");
+                    if (++visited > request.MaxVisitedEntries) throw new OfficeLimitExceededException("provenance", "MaxVisitedEntries", request.MaxVisitedEntries, message: "Audit discovery exceeded the visited-entry limit.");
                     FileAttributes attributes = File.GetAttributes(entry);
                     if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
                     string relative = OfficeRuntimeCompatibility.GetRelativePath(root, entry).Replace('\\', '/');
@@ -77,7 +77,7 @@ public static class OfficeProvenanceAudit {
             if (Excluded(relative) || request.Include.Count != 0 && !request.Include.Any(pattern => Matches(pattern, relative))) return;
             if (physicalRoot != null) using (OfficePathIdentity.OpenRegularFileForRead(path, physicalRoot, 81920)) { }
             paths.Add(path);
-            if (paths.Count > request.MaxItems) throw new InvalidDataException("Audit discovery exceeded the item limit. Narrow the selection or increase MaxItems.");
+            if (paths.Count > request.MaxItems) throw new OfficeLimitExceededException("provenance", "MaxItems", request.MaxItems, message: "Audit discovery exceeded the item limit. Narrow the selection or increase MaxItems.");
         }
     }
     /// <summary>Assesses discovered inputs without publishing or modifying assets.</summary>

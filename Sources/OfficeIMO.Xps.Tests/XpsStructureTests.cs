@@ -114,7 +114,7 @@ public sealed class XpsStructureTests {
         var limits = partLimit ? new XpsLoadOptions { Limits = { MaxPartBytes = typesLength } }
             : new XpsLoadOptions { Limits = { MaxExpandedBytes = expanded + 220 } };
         var doc = XpsDocument.Load(initial, limits); byte[] before = doc.ToBytes();
-        Assert.Throws<InvalidOperationException>(() => doc.AddDocument());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => doc.AddDocument());
         Assert.Single(doc.Documents); Assert.Equal(before, doc.ToBytes());
     }
 
@@ -123,7 +123,7 @@ public sealed class XpsStructureTests {
         var created = XpsDocument.Create(); created.AddPage(); byte[] initial = created.ToBytes();
         var baseline = XpsDocument.Load(initial);
         var doc = XpsDocument.Load(initial, new XpsLoadOptions { Limits = { MaxPartBytes = baseline.GetPartBytes("[Content_Types].xml").Length } });
-        Assert.Throws<InvalidOperationException>(() => doc.AddResource("new.bin", new byte[] { 1 }, "application/octet-stream"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => doc.AddResource("new.bin", new byte[] { 1 }, "application/octet-stream"));
         Assert.DoesNotContain("new.bin", doc.PartNames); Assert.Equal(initial, doc.ToBytes());
     }
 

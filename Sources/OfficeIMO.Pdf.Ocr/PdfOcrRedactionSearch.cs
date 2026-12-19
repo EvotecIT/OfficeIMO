@@ -108,7 +108,7 @@ public static class PdfOcrRedactionExtensions {
     private static void AddCandidate(List<PdfOcrRedactionCandidate> target, WordTextMap map, int start, int length, PdfOcrPageMergeResult page, PdfLogicalPage logicalPage, string criterion, int maximumCandidates) {
         PdfRecognizedWord[] words = map.GetWords(start, length);
         if (words.Length == 0) return;
-        if (target.Count >= maximumCandidates) throw new InvalidOperationException("OCR redaction search exceeded the configured candidate limit.");
+        if (target.Count >= maximumCandidates) throw new OfficeLimitExceededException("ocr", "MaxCandidates", maximumCandidates, message: "OCR redaction search exceeded the configured candidate limit.");
         double left = words.Min(static word => word.X);
         double top = words.Min(static word => word.Y);
         double right = words.Max(static word => word.X + word.Width);

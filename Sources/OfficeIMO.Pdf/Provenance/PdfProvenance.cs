@@ -30,7 +30,7 @@ public static partial class PdfProvenance {
         options ??= new OfficeProvenanceOptions();
         OfficeProvenanceBinary.ValidateLimits(options);
         options.CancellationToken.ThrowIfCancellationRequested();
-        if (pdf.LongLength > options.MaxAssetBytes) throw new InvalidDataException("The PDF exceeds the configured asset limit.");
+        if (pdf.LongLength > options.MaxAssetBytes) throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", options.MaxAssetBytes, message: "The PDF exceeds the configured asset limit.");
 
         long maximumManifestBytes = GetMaximumManifestBytes(options);
         PdfLoadOptions effectiveReadOptions = CreateReadOptionsForInspection(options, readOptions);
@@ -225,8 +225,7 @@ public static partial class PdfProvenance {
         PdfLoadOptions outputReadOptions = PdfLoadOptions.WithMinimumInputBytes(effectiveReadOptions, output.LongLength);
         long remainingExpandedBytes = options.Limits.MaxExpandedContainerBytes - before.ExpandedInspectionBytes;
         if (remainingExpandedBytes <= 0L) {
-            throw new InvalidDataException(
-                "The PDF provenance removal exhausted the expanded-data limit before output validation.");
+            throw new OfficeLimitExceededException("provenance", "MaxExpandedContainerBytes", null, message: "The PDF provenance removal exhausted the expanded-data limit before output validation.");
         }
         OfficeProvenanceOptions outputLimits = CreateOutputInspectionOptions(
             options.Limits,
@@ -331,7 +330,7 @@ public static partial class PdfProvenance {
                 if (!PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) ||
                     !result.Add(reference.ObjectNumber)) continue;
                 if (result.Count > maximumContainerEntries - directStructuralEntries) {
-                    throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
                 }
                 pending.Push(indirect.Value);
                 continue;
@@ -340,12 +339,12 @@ public static partial class PdfProvenance {
             PdfDictionary? dictionary = value is PdfStream stream ? stream.Dictionary : value as PdfDictionary;
             if (dictionary != null) {
                 if (!indirectValues.Contains(value) && ++directStructuralEntries > maximumContainerEntries - result.Count) {
-                    throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
                 }
                 foreach (PdfObject child in dictionary.Items.Values) pending.Push(child);
             } else if (value is PdfArray array) {
                 if (!indirectValues.Contains(value) && ++directStructuralEntries > maximumContainerEntries - result.Count) {
-                    throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
                 }
                 foreach (PdfObject child in array.Items) pending.Push(child);
             }
@@ -746,7 +745,7 @@ public static partial class PdfProvenance {
             PdfObject? resolved = PdfObjectLookup.Resolve(objects, current);
             if (resolved == null || !visited.Add(resolved)) continue;
             if (visited.Count > maximumContainerEntries) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
             }
             PdfDictionary? dictionary = resolved is PdfStream stream ? stream.Dictionary : resolved as PdfDictionary;
             if (dictionary != null) {
@@ -787,7 +786,7 @@ public static partial class PdfProvenance {
             PdfObject? resolved = PdfObjectLookup.Resolve(objects, pending.Pop());
             if (resolved is not PdfDictionary field || !visited.Add(field)) continue;
             if (visited.Count > maximumContainerEntries) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
             }
             result.Add(field);
             foreach (string key in new[] { "Lock", "SV", "V", "AP", "MK", "BS" }) {
@@ -818,7 +817,7 @@ public static partial class PdfProvenance {
             PdfObject? resolved = PdfObjectLookup.Resolve(objects, pending.Pop());
             if (resolved is not PdfDictionary outline || !visited.Add(outline)) continue;
             if (visited.Count > maximumContainerEntries) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
             }
             result.Add(outline);
             AddStructuralGraphDictionaries(
@@ -850,7 +849,7 @@ public static partial class PdfProvenance {
             if (!visitedEmbeddedFiles.Add(embeddedFiles)) continue;
             foreach (PdfObject variant in embeddedFiles.Items.Values) {
                 if (++inspectedVariants > maximumContainerEntries) {
-                    throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
                 }
                 if (PdfObjectLookup.Resolve(objects, variant) is not PdfStream embeddedFile) continue;
                 result.Add(embeddedFile.Dictionary);
@@ -876,7 +875,7 @@ public static partial class PdfProvenance {
             if (value is not PdfDictionary && value is not PdfArray && value is not PdfStream) continue;
             if (!visited.Add(value)) continue;
             if (visited.Count > maximumContainerEntries) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
             }
             PdfDictionary? dictionary = value is PdfStream stream ? stream.Dictionary : value as PdfDictionary;
             if (dictionary != null) {
@@ -951,7 +950,7 @@ public static partial class PdfProvenance {
             PdfObject? resolved = PdfObjectLookup.Resolve(objects, pending.Pop());
             if (resolved is not PdfDictionary dictionary || !visited.Add(dictionary)) continue;
             if (visited.Count > maximumContainerEntries) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
             }
             result.Add(dictionary);
             if ((addDestinationLeafValues || addActionLeafGraphs || addOrdinaryLeafGraphs) && PdfObjectLookup.Resolve(objects,
@@ -984,7 +983,7 @@ public static partial class PdfProvenance {
         if (PdfObjectLookup.Resolve(objects,
                 page.Items.TryGetValue("Annots", out PdfObject? annotsValue) ? annotsValue : null) is not PdfArray annotations) return;
         if (annotations.Items.Count > maximumContainerEntries) {
-            throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+            throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
         }
         foreach (PdfObject annotation in annotations.Items) {
             PdfObject? resolved = PdfObjectLookup.Resolve(objects, annotation);
@@ -1094,7 +1093,7 @@ public static partial class PdfProvenance {
             if ((type != null && type != "Page") ||
                 PdfObjectLookup.Resolve(objects, dictionary.Items.TryGetValue("Annots", out PdfObject? annotsValue) ? annotsValue : null) is not PdfArray annotations) continue;
             if (annotations.Items.Count > maximumAnnotationsPerPage) {
-                throw new InvalidDataException("PDF page annotations exceed the configured per-page limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxAnnotationsPerPage", maximumAnnotationsPerPage, message: "PDF page annotations exceed the configured per-page limit.");
             }
             foreach (PdfObject annotationValue in annotations.Items) {
                 if (annotationValue is PdfReference annotationReference &&
@@ -1207,7 +1206,7 @@ public static partial class PdfProvenance {
                 if (!PdfObjectLookup.TryGet(document.Objects, reference, out PdfIndirectObject? indirect) ||
                     !result.Add(reference.ObjectNumber)) continue;
                 if (result.Count > maximumContainerEntries) {
-                    throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                    throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
                 }
                 value = indirect.Value;
             }
@@ -1261,7 +1260,7 @@ public static partial class PdfProvenance {
             PdfObject? resolved = PdfObjectLookup.Resolve(objects, pending.Pop());
             if (resolved is not PdfDictionary dictionary || !visited.Add(dictionary)) continue;
             if (visited.Count > maximumContainerEntries) {
-                throw new InvalidDataException($"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", maximumContainerEntries, message: $"The PDF exceeds the configured container entry limit of {maximumContainerEntries}.");
             }
             if (PdfObjectLookup.Resolve(objects, dictionary.Items.TryGetValue("Names", out PdfObject? leafNamesValue) ? leafNamesValue : null) is PdfArray leafNames) {
                 for (int index = 1; index < leafNames.Items.Count; index += 2) {

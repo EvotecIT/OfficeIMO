@@ -13,13 +13,13 @@ internal static class PdfAttachmentAdmission {
     /// <summary>Checks one existing payload's length without retrieving or cloning its bytes.</summary>
     internal static void EnsureFileBytes(long byteLength, long maximumBytes, string fileName) {
         if (byteLength > maximumBytes)
-            throw new InvalidDataException($"Attachment '{fileName}' is {byteLength} bytes and exceeds the {maximumBytes} byte limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxEmbeddedFileBytes", maximumBytes, message: $"Attachment '{fileName}' is {byteLength} bytes and exceeds the {maximumBytes} byte limit.");
     }
 
     /// <summary>Computes an admitted collection total with an overflow-safe check before allocation or mutation.</summary>
     internal static long GetProjectedBytes(long retainedBytes, long addedBytes, long maximumBytes) {
         if (addedBytes > maximumBytes - retainedBytes)
-            throw new InvalidDataException($"Adding {addedBytes} attachment bytes to {retainedBytes} bytes exceeds the {maximumBytes} byte aggregate limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxTotalEmbeddedFileBytes", maximumBytes, message: $"Adding {addedBytes} attachment bytes to {retainedBytes} bytes exceeds the {maximumBytes} byte aggregate limit.");
         return retainedBytes + addedBytes;
     }
 }

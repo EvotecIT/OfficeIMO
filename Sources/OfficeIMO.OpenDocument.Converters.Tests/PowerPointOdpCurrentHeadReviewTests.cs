@@ -212,7 +212,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         row.SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1_000);
         source.Package.MarkXmlDirty("content.xml");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             source.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions {
                 MaxTableRows = 2
             }));
@@ -697,7 +697,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-column").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", "257");
         source.Package.MarkXmlDirty("content.xml");
-        Assert.Throws<InvalidDataException>(() => source.ConvertToPowerPointWithEvidence());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => source.ConvertToPowerPointWithEvidence());
     }
 
     [Fact]

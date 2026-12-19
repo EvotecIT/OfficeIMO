@@ -17,7 +17,7 @@ public sealed class XpsPdfStreamTests {
         using var output = new MemoryStream(new byte[] { 1, 2, 3 }, true);
         output.Position = 2;
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.SaveAsPdf(output, options));
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.SaveAsPdf(output, options));
         Assert.Contains("MaxPathCommands", error.Message, StringComparison.Ordinal);
         Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
         Assert.Equal(2, output.Position);

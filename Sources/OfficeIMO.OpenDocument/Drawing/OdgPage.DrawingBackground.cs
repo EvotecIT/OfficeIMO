@@ -63,7 +63,7 @@ public sealed partial class OdgPage {
             report.Add(feature, gradient == null ? OdfConversionMappingStatus.Converted : OdfConversionMappingStatus.Approximated,
                 message: "The resolved " + fill + " background paints beneath master and page artwork using the master's " + size + " area." +
                     (gradient == null ? "" : " " + NativeGradientMessage(gradient)));
-        } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidDataException or NotSupportedException or OverflowException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or ArgumentException or FormatException or InvalidDataException or NotSupportedException or OverflowException) {
             report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Native background is preserved but not projected: " + exception.Message);
         }
     }

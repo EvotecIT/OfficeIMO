@@ -56,13 +56,13 @@ internal sealed class AmiProSamParser {
             if ((data[index] == (byte)'\n' || data[index] == (byte)'\r') &&
                 (index == 0 || data[index] != (byte)'\n' || data[index - 1] != (byte)'\r') &&
                 ++records > _limits.MaxRecords) {
-                throw new InvalidDataException("Ami Pro source exceeds the configured record limit.");
+                throw new OfficeLimitExceededException("legacy-import", "MaxRecords", _limits.MaxRecords, message: "Ami Pro source exceeds the configured record limit.");
             }
         }
     }
 
     internal LegacyWordModel Parse() {
-        if (_lines.Length > _limits.MaxRecords) throw new InvalidDataException("Ami Pro source exceeds the configured record limit.");
+        if (_lines.Length > _limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", _limits.MaxRecords, message: "Ami Pro source exceeds the configured record limit.");
         ValidateSingletonSection("ver");
         ValidateSingletonSection("edoc");
         int versionIndex = FindSection("ver");
@@ -417,7 +417,7 @@ internal sealed class AmiProSamParser {
     }
 
     private void ConsumeText(int count, string kind) {
-        if (count > _limits.MaxTextCharacters - _characterCount) throw new InvalidDataException($"Ami Pro source exceeds the configured text-character limit while recovering {kind}.");
+        if (count > _limits.MaxTextCharacters - _characterCount) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: $"Ami Pro source exceeds the configured text-character limit while recovering {kind}.");
         _characterCount += count;
     }
 
@@ -511,7 +511,7 @@ internal sealed class AmiProSamParser {
     }
 
     private void ConsumeItem(string kind) {
-        if (++_itemCount > _limits.MaxItems) throw new InvalidDataException($"Ami Pro source exceeds the configured item limit while recovering a {kind}.");
+        if (++_itemCount > _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: $"Ami Pro source exceeds the configured item limit while recovering a {kind}.");
     }
 
     private static bool IsSection(string value, string name) {

@@ -272,7 +272,7 @@ public static class EmailBodyProjection {
 
     private static string CheckBodySource(string value, int? maximumCharacters) {
         if (maximumCharacters.HasValue && value.Length > maximumCharacters.Value)
-            throw new ArgumentException("The selected email body exceeds MaxBodySourceCharacters.", nameof(value));
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxBodySourceCharacters", maximumCharacters.Value, value.Length, "The selected email body exceeds MaxBodySourceCharacters.");
         return value;
     }
 

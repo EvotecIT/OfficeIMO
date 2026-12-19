@@ -28,8 +28,10 @@ namespace OfficeIMO.Excel {
                         groupings, dateGroupings, manualGroupings);
                     var children = group.Children ??= new Dictionary<PivotFieldValue, PivotValueFilterGroup>();
                     if (!children.TryGetValue(key, out var child)) {
-                        if (groupCount >= 100_000 || groupCount >= limit)
+                        if (groupCount >= 100_000)
                             throw new InvalidOperationException("The value filter exceeds the pivot aggregate budget.");
+                        if (groupCount >= limit)
+                            throw PivotMaterializationLimit(limit, "The value filter exceeds the pivot aggregate budget.");
                         child = new PivotValueFilterGroup();
                         children.Add(key, child);
                         groupCount++;

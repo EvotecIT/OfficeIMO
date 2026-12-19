@@ -33,7 +33,7 @@ public sealed partial class ProvenanceDocumentContracts {
             MaxExpandedContainerBytes = CreateManifestStore().Length + 16
         };
 
-        Assert.Throws<InvalidDataException>(() => HtmlProvenance.Inspect(html, options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => HtmlProvenance.Inspect(html, options));
     }
 
     [Fact]

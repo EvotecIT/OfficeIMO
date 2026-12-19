@@ -464,7 +464,7 @@ public sealed class ReportCrossTabTests {
 
     [Fact]
     public void CrossTabCountsEveryPhysicalPageAgainstTheRunLimit() {
-        var failure = Assert.Throws<ReportException>(() => Run(CreateReport(), ReportOutputs.Pdf, maxPages: 3));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => Run(CreateReport(), ReportOutputs.Pdf, maxPages: 3));
         Assert.Equal("REPORT_PAGE_LIMIT", failure.Code);
     }
 
@@ -476,7 +476,7 @@ public sealed class ReportCrossTabTests {
         var following = new ReportSection(92, 90, 6, 5, 6, 5, 0, [], new ReportPageBands([tooLate], [], []));
         var definition = new ReportDocument(source.Profile, source.Datasets, [source.Sections[0], following], source.DefaultCulture);
 
-        var failure = Assert.Throws<ReportException>(() => Run(definition, ReportOutputs.Pdf, maxPages: 4));
+        var failure = Assert.Throws<OfficeLimitExceededException>(() => Run(definition, ReportOutputs.Pdf, maxPages: 4));
         Assert.Equal("REPORT_PAGE_LIMIT", failure.Code);
     }
 

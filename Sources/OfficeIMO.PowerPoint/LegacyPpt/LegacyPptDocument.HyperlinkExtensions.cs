@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         records = LegacyPptRecordReader.ReadSequence(bytes, 8,
                             dataBlobs[0].PayloadLength, options,
                             _recordBudget);
-                    } catch (InvalidDataException) {
+                    } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                         AddDiagnostic("ppt-hyperlink9-truncated",
                             OfficeDiagnosticSeverity.Warning,
                             "A PP9 programmable tag is malformed; hyperlink extensions remain preserve-only.",

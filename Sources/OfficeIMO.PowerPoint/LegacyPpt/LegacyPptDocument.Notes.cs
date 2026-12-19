@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 page.Text = ReadNotesBodyText(page.Shapes, notes);
                 slide.NotesPage = page;
                 slide.NotesText = page.Text;
-            } catch (InvalidDataException exception) {
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
                 AddDiagnostic("ppt-notes-read", OfficeDiagnosticSeverity.Warning,
                     $"Speaker notes could not be decoded: {exception.Message}", notesOffset);
             }

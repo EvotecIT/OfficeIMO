@@ -186,7 +186,7 @@ public static partial class MarkdownRenderer {
             if (bytes > maxBytes) {
                 switch (options.BodyHtmlOverflowHandling) {
                     case OverflowHandling.Throw:
-                        throw new InvalidOperationException($"Rendered HTML payload size {bytes} bytes exceeds MaxBodyHtmlBytes {maxBytes}.");
+                        throw new OfficeLimitExceededException("markdown", "MaxBodyHtmlBytes", maxBytes, message: $"Rendered HTML payload size {bytes} bytes exceeds MaxBodyHtmlBytes {maxBytes}.");
                     case OverflowHandling.Truncate:
                         // Truncating HTML would likely break markup; render an in-band warning instead.
                         return BuildOverflowBodyHtml(htmlOptions, $"Rendered output exceeded the maximum allowed size ({maxBytes} bytes).");

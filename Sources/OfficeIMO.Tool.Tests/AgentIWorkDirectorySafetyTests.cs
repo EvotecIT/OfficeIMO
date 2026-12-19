@@ -61,7 +61,7 @@ public sealed partial class AgentIWorkConversionTests {
 
         async Task RejectDefaultRead(Func<Task> read) {
             if (directoryPackage) Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(read)).LimitName);
-            else await Assert.ThrowsAsync<IOException>(read);
+            else await Assert.ThrowsAsync<OfficeIMO.OfficeLimitExceededException>(read);
         }
     }
 

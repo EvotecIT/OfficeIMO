@@ -174,7 +174,7 @@ internal sealed class WordStarStructuredParser {
             if (!recovered.HasValue) {
                 throw new InvalidDataException($"WordStar text-bearing sequence contains unsupported control byte 0x{_data[index]:X2}.");
             }
-            if (result.Length >= remaining) throw new InvalidDataException("WordStar sequence text exceeds the configured text-character limit.");
+            if (result.Length >= remaining) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", null, message: "WordStar sequence text exceeds the configured text-character limit.");
             result.Append(recovered.Value);
         }
         return result.ToString().Trim('\0', ' ');
@@ -198,7 +198,7 @@ internal sealed class WordStarStructuredParser {
     }
 
     private void Append(char value) {
-        if (++_characterCount > _limits.MaxTextCharacters) throw new InvalidDataException("WordStar source exceeds the configured text-character limit.");
+        if (++_characterCount > _limits.MaxTextCharacters) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "WordStar source exceeds the configured text-character limit.");
         _text.Append(value);
     }
 
@@ -243,11 +243,11 @@ internal sealed class WordStarStructuredParser {
     }
 
     private void ConsumeItem(string kind) {
-        if (++_itemCount > _limits.MaxItems) throw new InvalidDataException($"WordStar source exceeds the configured item limit while recovering a {kind}.");
+        if (++_itemCount > _limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", _limits.MaxItems, message: $"WordStar source exceeds the configured item limit while recovering a {kind}.");
     }
 
     private void ConsumeRecord(string kind) {
-        if (++_recordCount > _limits.MaxRecords) throw new InvalidDataException($"WordStar source exceeds the configured record limit while inspecting a {kind}.");
+        if (++_recordCount > _limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", _limits.MaxRecords, message: $"WordStar source exceeds the configured record limit while inspecting a {kind}.");
     }
 
     private void QueuePageBreakControl() {
@@ -265,7 +265,7 @@ internal sealed class WordStarStructuredParser {
     }
 
     private void ConsumeText(int count) {
-        if (count > _limits.MaxTextCharacters - _characterCount) throw new InvalidDataException("WordStar source exceeds the configured text-character limit.");
+        if (count > _limits.MaxTextCharacters - _characterCount) throw new OfficeLimitExceededException("legacy-import", "MaxTextCharacters", _limits.MaxTextCharacters, message: "WordStar source exceeds the configured text-character limit.");
         _characterCount += count;
     }
 

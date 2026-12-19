@@ -30,7 +30,8 @@ public sealed class OpenDocumentAdmissionClassificationTests {
             OdfDocument loaded = OdfDocument.Load(new MemoryStream(bytes), options);
             _ = ((OdtDocument)loaded).ContentBlocks;
         });
-        Assert.Equal("opendocument", error.Owner); Assert.Equal(limitName, error.LimitName); Assert.Equal(maximum, error.Limit);
+        Assert.Equal("opendocument", error.Owner); Assert.Equal(limitName, error.LimitName);
+        Assert.Equal(maximum, error.Limit);
         Assert.True(options.DeferBinaryPayloads);
     }
 
@@ -63,10 +64,11 @@ public sealed class OpenDocumentAdmissionClassificationTests {
     public void FractionalRatioAdmissionRetainsExactCorePolicyEvidence() {
         OdtDocument created = OdtDocument.Create(); created.AddParagraph(new string('x', 10000));
         byte[] bytes = created.ToBytes(); const double maximum = 1.25;
-        OfficePackageSecurityException error = Assert.Throws<OfficePackageSecurityException>(() =>
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             OdfDocument.Load(new MemoryStream(bytes), new OdfLoadOptions { MaxCompressionRatio = maximum, DeferBinaryPayloads = true }));
-        Assert.Equal(OfficePackageSecurityRule.CompressionRatio, error.Rule); Assert.Equal(maximum, error.Limit);
-        Assert.True(error.ObservedValue > maximum); Assert.False(string.IsNullOrEmpty(error.PartName));
+        Assert.Equal(nameof(OfficePackageSecurityOptions.MaxCompressionRatio), error.LimitName);
+        Assert.Equal((2L, true), (error.Limit, error.Message.Contains("1.25", StringComparison.Ordinal)));
+        Assert.True(error.Actual > maximum); Assert.False(string.IsNullOrEmpty(error.Detail));
     }
 
     [Theory]

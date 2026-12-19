@@ -525,7 +525,7 @@ namespace OfficeIMO.Tests {
                 ExcelPartRef unrelatedPart = UnloadedWorksheetPart(document, "Unrelated");
                 Assert.False(unrelatedPart.IsRootLoaded);
 
-                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     document["Target"].PlanInsertRows(
                         1,
                         options: new ExcelMutationPlanOptions {
@@ -566,7 +566,7 @@ namespace OfficeIMO.Tests {
                     .ToArray();
                 Assert.All(unrelatedParts, part => Assert.False(part.IsRootLoaded));
 
-                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
                     document["Target"].PlanInsertRows(
                         1,
                         options: new ExcelMutationPlanOptions {

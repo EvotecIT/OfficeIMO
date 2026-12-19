@@ -22,7 +22,7 @@ internal static class AsciiDocTableToMarkdownConverter {
                 IReadOnlyList<IMarkdownBlock> blocks;
                 if (sourceCell.GetBody() is AsciiDocDocument body) {
                     int remaining = options.MaxBlockNestingDepth - depth - 1;
-                    if (remaining < 1) throw new System.IO.InvalidDataException("AsciiDoc table conversion exceeds MaxBlockNestingDepth.");
+                    if (remaining < 1) throw new OfficeLimitExceededException("asciidoc", "MaxBlockNestingDepth", null, message: "AsciiDoc table conversion exceeds MaxBlockNestingDepth.");
                     var content = MarkdownDocument.Create();
                     var attached = new HashSet<AsciiDocBlock>(body.BlocksOfType<AsciiDocListBlock>().SelectMany(list => list.Items).SelectMany(item => item.AttachedBlocks));
                     foreach (AsciiDocBlockContext context in body.GetBlockContextsFromSnapshot(attributes, true, remaining))

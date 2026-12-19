@@ -49,7 +49,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
         var options = new OfficePackageSignatureValidationOptions();
         options.Inspection.MaxPackageBytes = 32;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             ExcelDocument.ValidateSignatures(source, OfficeSecurityProvider.Default, options));
 
         Assert.True(source.CanRead);

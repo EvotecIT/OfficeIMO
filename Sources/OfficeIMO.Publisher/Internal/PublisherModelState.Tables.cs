@@ -24,9 +24,9 @@ internal sealed partial class PublisherModelState {
         CancellationToken token, out uint tableId) {
         token.ThrowIfCancellationRequested();
         if ((long)SourceObjectCount + _publication.AuthoredObjectCount >= _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher current object limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher current object limit exceeded.");
         if (columns.Count > _decoded.Options.Limits.MaxItems || rows.Count > _decoded.Options.Limits.MaxItems)
-            throw new InvalidDataException("Publisher table track limit exceeded.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxItems", _decoded.Options.Limits.MaxItems, message: "Publisher table track limit exceeded.");
         return WithPublication(_publication.AddTable(pageId, x, y, columns.ToArray(), rows.ToArray(), _decoded.Options, token, out tableId));
     }
 }

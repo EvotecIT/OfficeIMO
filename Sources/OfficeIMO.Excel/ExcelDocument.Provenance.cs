@@ -155,7 +155,7 @@ public partial class ExcelDocument {
         if (!package.PartExists(name) || !string.Equals(package.GetContentType(name), ExtendedPropertiesContentType, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("The Excel extended-properties relationship target is missing or has an unexpected content type.");
         if (package.TryGetBinaryLength(name, out long length) && length > limits.MaxAssetBytes)
-            throw new InvalidDataException("Excel application metadata exceeds the configured asset-byte limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", limits.MaxAssetBytes, message: "Excel application metadata exceeds the configured asset-byte limit.");
         using (OfficePooledBytes content = package.ReadPart(name))
         using (var input = new MemoryStream(content.Array, 0, content.Length, writable: false)) {
             OfficeProvenanceXml.ValidateMaterializedNodeBudget(input, limits, "Open XML application metadata");
@@ -269,7 +269,7 @@ public partial class ExcelDocument {
         int traversed = 0;
         while (pending.Count != 0) {
             if (++traversed > limits.MaxContainerEntries) {
-                throw new InvalidDataException($"The {format} signature graph exceeds the configured container-entry limit.");
+                throw new OfficeLimitExceededException("provenance", "MaxContainerEntries", limits.MaxContainerEntries, message: $"The {format} signature graph exceeds the configured container-entry limit.");
             }
             string sourcePart = pending.Dequeue();
             string relationshipsPart = GetRelationshipsPartName(sourcePart);
@@ -458,7 +458,7 @@ public partial class ExcelDocument {
 
     private static byte[] ReadBoundedEntry(ZipArchiveEntry entry, long maximumBytes) {
         if (entry.Length > maximumBytes || entry.Length > int.MaxValue) {
-            throw new InvalidDataException("XLSB signature metadata exceeds the configured asset limit.");
+            throw new OfficeLimitExceededException("provenance", "MaxAssetBytes", maximumBytes, message: "XLSB signature metadata exceeds the configured asset limit.");
         }
         byte[] content = new byte[(int)entry.Length];
         using Stream input = entry.Open();

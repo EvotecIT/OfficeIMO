@@ -13,8 +13,7 @@ namespace OfficeIMO.Word.Markdown {
                     "MaxNestingDepth must be greater than zero.");
             }
             if (_activeBlockRenderDepth >= options.MaxNestingDepth) {
-                throw new System.IO.InvalidDataException(
-                    $"Markdown-to-Word block nesting exceeds MaxNestingDepth ({options.MaxNestingDepth}).");
+                throw new OfficeLimitExceededException("markdown", "MaxNestingDepth", options.MaxNestingDepth, message: $"Markdown-to-Word block nesting exceeds MaxNestingDepth ({options.MaxNestingDepth}).");
             }
 
             _activeBlockRenderDepth++;

@@ -89,7 +89,7 @@ public static partial class BookManuscriptImporter {
                     html.Append(inParagraph ? " " : "<p>").Append(WebUtility.HtmlEncode(text));
                     inParagraph = true;
                 }
-                if (html.Length > maximumCharacters) throw new InvalidDataException("The TXT manuscript exceeds the HTML projection limit.");
+                if (html.Length > maximumCharacters) throw new OfficeLimitExceededException("workflow", "MaxInputCharacters", maximumCharacters, message: "The TXT manuscript exceeds the HTML projection limit.");
             }
         }
         if (inParagraph) html.Append("</p>");

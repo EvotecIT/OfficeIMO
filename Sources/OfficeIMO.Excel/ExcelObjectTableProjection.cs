@@ -114,7 +114,7 @@ internal sealed partial class ExcelObjectTableProjection {
                 }
 
                 if (dataRows >= maximumDataRows) {
-                    throw new InvalidDataException($"AddTable exceeds the {maximumDataRows}-row materialization limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", maximumDataRows, message: $"AddTable exceeds the {maximumDataRows}-row materialization limit.");
                 }
                 EnsureRowsFromCellLimit(dataRows + 1, paths.Count, options.MaxCells);
                 rowValues.Add(ProjectRowsFromValues(paths, dict, options.DefaultValues));
@@ -149,7 +149,7 @@ internal sealed partial class ExcelObjectTableProjection {
             if (data is IReadOnlyList<T> rows) {
                 if (rows.Count > maximumRows) {
                     EnsureRowsFromCellLimit(rows.Count, cellColumnCount, maximumCells);
-                    throw new InvalidDataException($"AddTable exceeds the {maximumRows}-row materialization limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", maximumRows, message: $"AddTable exceeds the {maximumRows}-row materialization limit.");
                 }
                 return rows;
             }
@@ -158,7 +158,7 @@ internal sealed partial class ExcelObjectTableProjection {
             foreach (T item in data) {
                 if (materialized.Count >= maximumRows) {
                     EnsureRowsFromCellLimit(materialized.Count + 1, cellColumnCount, maximumCells);
-                    throw new InvalidDataException($"AddTable exceeds the {maximumRows}-row materialization limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", maximumRows, message: $"AddTable exceeds the {maximumRows}-row materialization limit.");
                 }
                 materialized.Add(item);
             }
@@ -188,10 +188,10 @@ internal sealed partial class ExcelObjectTableProjection {
             int added = 0;
             foreach (object? element in collection) {
                 if (added >= maximumCollectionItems) {
-                    throw new InvalidDataException($"AddTable nested collection exceeds the {maximumCollectionItems}-item flattening limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCollectionItems", maximumCollectionItems, message: $"AddTable nested collection exceeds the {maximumCollectionItems}-item flattening limit.");
                 }
                 if (added >= maximumRows) {
-                    throw new InvalidDataException($"AddTable nested expansion exceeds the configured row materialization limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", null, message: "AddTable nested expansion exceeds the configured row materialization limit.");
                 }
                 EnsureRowsFromCellLimit(existingRows + added + 1, paths.Count, maximumCells);
                 rowValues.Add(ProjectRowsFromValues(paths, values, defaultValues, collectionPath, element));
@@ -200,7 +200,7 @@ internal sealed partial class ExcelObjectTableProjection {
 
             if (added == 0) {
                 if (maximumRows <= 0) {
-                    throw new InvalidDataException("AddTable nested expansion exceeds the configured row materialization limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxRows", null, message: "AddTable nested expansion exceeds the configured row materialization limit.");
                 }
                 EnsureRowsFromCellLimit(existingRows + 1, paths.Count, maximumCells);
                 rowValues.Add(ProjectRowsFromValues(paths, values, defaultValues: null));
@@ -266,15 +266,13 @@ internal sealed partial class ExcelObjectTableProjection {
         private void EnsureRowsFromCellLimit(int dataRowCount, int columnCount, long maximumCells) {
             long projectedCells = ((long)dataRowCount + HeaderRows) * columnCount;
             if (projectedCells > maximumCells) {
-                throw new InvalidDataException(
-                    $"AddTable exceeds the {maximumCells}-cell materialization limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", maximumCells, message: $"AddTable exceeds the {maximumCells}-cell materialization limit.");
             }
         }
 
         internal static void EnsureRowsFromColumnLimit(int columnCount, int maximumColumns) {
             if (columnCount > maximumColumns) {
-                throw new InvalidDataException(
-                    $"AddTable exceeds the {maximumColumns}-column materialization limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxColumns", maximumColumns, message: $"AddTable exceeds the {maximumColumns}-column materialization limit.");
             }
         }
 

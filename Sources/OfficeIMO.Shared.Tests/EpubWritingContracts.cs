@@ -328,7 +328,7 @@ public sealed class EpubWritingContracts {
         bytes[8] = 8;
         Assert.Equal(OfficeLimitOwners.Epub, Assert.Throws<OfficeInvalidFileException>(() => EpubPublication.Load(new MemoryStream(bytes))).Owner);
         EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded", Limits = new EpubPublicationLoadOptions { MaxEntryBytes = 1024 } });
-        Assert.Throws<InvalidDataException>(() => book.AddResource("large", "EPUB/large.bin", "application/octet-stream", new byte[1025]));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddResource("large", "EPUB/large.bin", "application/octet-stream", new byte[1025]));
         Assert.DoesNotContain(book.Manifest, item => item.Id == "large");
     }
 
@@ -341,7 +341,7 @@ public sealed class EpubWritingContracts {
         Assert.True(probe.GetResourceBytes("large-title").Length <= maximumEntryBytes);
         EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded", Limits = new EpubPublicationLoadOptions { MaxEntryBytes = maximumEntryBytes } });
         byte[] originalNavigation = book.GetResourceBytes("navigation");
-        Assert.Throws<InvalidDataException>(() => book.AddChapter("large-title", "EPUB/title.xhtml", title, "<p>Text</p>"));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => book.AddChapter("large-title", "EPUB/title.xhtml", title, "<p>Text</p>"));
         Assert.Equal(originalNavigation, book.GetResourceBytes("navigation"));
         Assert.Empty(book.Spine);
         Assert.DoesNotContain(book.Manifest, item => item.Id == "large-title");

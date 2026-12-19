@@ -19,7 +19,7 @@ public class PdfContainerAndColumnTests {
         Assert.Contains("Right first", read.Pages[0].ExtractText(), StringComparison.Ordinal);
         Assert.Contains("Left second", read.Pages[1].ExtractText(), StringComparison.Ordinal);
         Assert.Contains("Right second", read.Pages[1].ExtractText(), StringComparison.Ordinal);
-        Assert.Throws<InvalidDataException>(() => Build(new PdfCreateOptions { MaxGeneratedPages = 1 }).ToBytes());
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Build(new PdfCreateOptions { MaxGeneratedPages = 1 }).ToBytes());
     }
 
     [Fact]

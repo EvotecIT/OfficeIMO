@@ -153,7 +153,7 @@ public sealed class ReaderYamlModularTests {
         using var stream = new MemoryStream(prefix.Concat(yaml).ToArray(), writable: false);
         stream.Position = prefix.Length;
 
-        Assert.Throws<IOException>(() => YamlReaderAdapter.Read(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => YamlReaderAdapter.Read(
                 stream,
                 sourceName: "slice.yaml",
                 readerOptions: new ReaderOptions { MaxInputBytes = yaml.Length },
@@ -216,7 +216,7 @@ public sealed class ReaderYamlModularTests {
             "  name: officeimo\n";
         using var stream = new NonSeekableReadStream(Encoding.UTF8.GetBytes(yaml));
 
-        var ex = Assert.Throws<IOException>(() => YamlReaderAdapter.Read(
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => YamlReaderAdapter.Read(
             stream,
             sourceName: "service.yaml",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },

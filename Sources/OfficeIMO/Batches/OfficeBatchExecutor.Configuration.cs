@@ -103,8 +103,8 @@ internal static partial class OfficeBatchExecutor {
                 throw new InvalidDataException("The source resource directory exceeds the checkpoint resource limit.");
             EnsureNoLinks(path);
             using (var file = OpenWithinRoot(path, root, 81920)) bytes = checked(bytes + file.Length);
-            if (bytes > maximumBytes) throw new InvalidDataException("The source resources exceed the checkpoint byte budget.");
-            resources.Add((OfficePathIdentity.GetPathIdentityKey(path), await HashFileAsync(path, root, maximumBytes, token).ConfigureAwait(false)));
+            if (bytes > maximumBytes) throw new OfficeLimitExceededException("batch", "MaxInputBytes", maximumBytes, message: "The source resources exceed the checkpoint byte budget.");
+            resources.Add((OfficePathIdentity.GetPathIdentityKey(path), await HashFileAsync(path, root, "MaxInputBytes", maximumBytes, token).ConfigureAwait(false)));
         }
         return Hash(string.Join("\n", resources.OrderBy(item => item.Path, StringComparer.Ordinal).Select(item => item.Path + "\0" + item.Hash)));
     }

@@ -55,7 +55,7 @@ public sealed partial class PageSplitPreviewViewModel : ObservableObject {
                 throw new ArgumentException(_localizer.Get("Organizer.SplitWholeCount"));
             Parts = PdfSplitPlan.Create(PageCount, count).Parts;
             PartSize = count; ErrorMessage = null;
-        } catch (Exception error) when (error is ArgumentException or InvalidOperationException) { ErrorMessage = Infrastructure.StudioMessages.Describe(error); }
+        } catch (Exception error) when (error is OfficeLimitExceededException or ArgumentException or InvalidOperationException) { ErrorMessage = Infrastructure.StudioMessages.Describe(error); }
         OnPropertyChanged(nameof(CanApply));
     }
     internal void Complete(PdfSplitWorkflowResult result) {

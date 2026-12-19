@@ -31,13 +31,13 @@ namespace OfficeIMO.Visio {
             VisioLoadOptions resolved = options ?? new VisioLoadOptions();
             using var source = OpenLoadFile(fullPath, resolved, useAsync: false, out bool canBorrow);
             if (PeekSourceKind(source) is var kind && kind != SourceKind.Package) {
-                byte[] legacy = OfficeStreamReader.ReadAllBytes(source, cancellationToken, ResolveInputLimit(resolved));
+                byte[] legacy = ReadInput(source, resolved, cancellationToken);
                 return LoadLegacy(legacy, kind, fullPath, resolved, cancellationToken);
             }
             if (canBorrow && CanLoadInPlace(source, resolved)) {
                 return LoadDocumentInPlace(source, fullPath, sourceStream: null, resolved, cancellationToken);
             }
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(source, cancellationToken, ResolveInputLimit(resolved));
+            byte[] bytes = ReadInput(source, resolved, cancellationToken);
             return LoadBuffered(bytes, fullPath, sourceStream: null, resolved, cancellationToken);
         }
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.Visio {
             if (kind == SourceKind.Package && allowInPlace && CanLoadInPlace(stream, resolved)) {
                 return LoadDocumentInPlace(stream, filePath: null, associatedStream, resolved, cancellationToken);
             }
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, ResolveInputLimit(resolved));
+            byte[] bytes = ReadInput(stream, resolved, cancellationToken);
             return LoadBuffered(bytes, filePath: null, sourceStream: associatedStream, resolved, cancellationToken);
         }
 
@@ -88,7 +88,7 @@ namespace OfficeIMO.Visio {
                 VisioLoadOptions resolved = options ?? new VisioLoadOptions();
                 using var source = OpenLoadFile(fullPath, resolved, useAsync: true, out bool canBorrow);
                 if (await PeekSourceKindAsync(source, cancellationToken).ConfigureAwait(false) is var kind && kind != SourceKind.Package) {
-                    byte[] legacy = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken, ResolveInputLimit(resolved)).ConfigureAwait(false);
+                    byte[] legacy = await ReadInputAsync(source, resolved, cancellationToken).ConfigureAwait(false);
                     return LoadLegacy(legacy, kind, fullPath, resolved, cancellationToken);
                 }
                 if (canBorrow && await CanLoadInPlaceAsync(source, resolved, cancellationToken).ConfigureAwait(false)) {
@@ -96,7 +96,7 @@ namespace OfficeIMO.Visio {
                         () => LoadDocumentInPlace(source, fullPath, sourceStream: null, resolved, cancellationToken),
                         cancellationToken).ConfigureAwait(false);
                 }
-                byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken, ResolveInputLimit(resolved)).ConfigureAwait(false);
+                byte[] bytes = await ReadInputAsync(source, resolved, cancellationToken).ConfigureAwait(false);
                 return LoadBuffered(bytes, fullPath, sourceStream: null, resolved, cancellationToken);
             }), (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Visio {
                         () => LoadDocumentInPlace(stream, filePath: null, associatedStream, resolved, cancellationToken),
                         cancellationToken).ConfigureAwait(false);
                 }
-                byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, ResolveInputLimit(resolved)).ConfigureAwait(false);
+                byte[] bytes = await ReadInputAsync(stream, resolved, cancellationToken).ConfigureAwait(false);
                 return LoadBuffered(bytes, filePath: null, sourceStream: associatedStream, resolved, cancellationToken);
             }), (document, elapsed) => document.CreateLoadReport("Visio stream", elapsed), DiscardLoaded);
 
@@ -254,6 +254,32 @@ namespace OfficeIMO.Visio {
                 stream.Position = originalPosition;
             }
         }
+
+        private static byte[] ReadInput(Stream source, VisioLoadOptions options, CancellationToken cancellationToken) {
+            long limit = ResolveInputLimit(options);
+            try {
+                return OfficeStreamReader.ReadAllBytes(source, cancellationToken, limit);
+            } catch (InvalidDataException exception) when (IsPackageSizeLimit(exception, limit, options)) {
+                throw PackageSizeLimit(limit, exception);
+            }
+        }
+
+        private static async Task<byte[]> ReadInputAsync(Stream source, VisioLoadOptions options, CancellationToken cancellationToken) {
+            long limit = ResolveInputLimit(options);
+            try {
+                return await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken, limit).ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (IsPackageSizeLimit(exception, limit, options)) {
+                throw PackageSizeLimit(limit, exception);
+            }
+        }
+
+        // The smaller of the two byte limits stops the read, and the failure names the one that did. The loader names MaxInputBytes itself.
+        private static bool IsPackageSizeLimit(InvalidDataException exception, long limit, VisioLoadOptions options) =>
+            limit < options.MaxInputBytes && OfficeStreamReader.IsSizeLimitException(exception);
+
+        private static OfficeLimitExceededException PackageSizeLimit(long limit, InvalidDataException exception) =>
+            OfficePackageSecurityInspector.LimitExceeded(OfficePackageSecurityRule.PackageSize, exception.Message, null, limit,
+                owner: OfficeLimitOwners.Visio, innerException: exception);
 
         private static long ResolveInputLimit(VisioLoadOptions options) {
             long configured = options.MaxInputBytes;

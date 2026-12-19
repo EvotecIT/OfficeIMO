@@ -448,9 +448,9 @@ public class PdfIncrementalInputLimitTests {
     public void VisibleSignatureImageChecksTheEncodedBudgetBeforeCopying() {
         var appearance = new PdfVisibleSignatureAppearanceOptions { MaxEncodedImageBytes = 3 };
 
-        Assert.Throws<InvalidDataException>(() => appearance.ImageBytes = new byte[4]);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => appearance.ImageBytes = new byte[4]);
         appearance.ImageBytes = new byte[3];
-        Assert.Throws<InvalidDataException>(() => appearance.MaxEncodedImageBytes = 2);
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => appearance.MaxEncodedImageBytes = 2);
         Assert.Equal(3, appearance.MaxEncodedImageBytes);
     }
 

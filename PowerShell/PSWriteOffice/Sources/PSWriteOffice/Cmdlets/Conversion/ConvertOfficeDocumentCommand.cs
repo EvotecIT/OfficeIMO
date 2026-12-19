@@ -231,8 +231,9 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
 
     private void AddInput(string path, bool literal) {
         foreach (string input in OfficePath.ResolveInput(SessionState, path, literal, allowDirectory: !IsSingleFile)) {
-            int limit = IsSingleFile ? 1 : MaxFiles == 0 ? int.MaxValue : MaxFiles;
-            if (_inputs.Count >= limit) throw new PSArgumentException("The input selection exceeds MaxFiles or the single-file destination limit.");
+            if (IsSingleFile && _inputs.Count >= 1) throw new PSArgumentException("A single output file takes one input. Use OutputDirectory for more.");
+            if (MaxFiles != 0 && _inputs.Count >= MaxFiles)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(MaxFiles), MaxFiles, message: "The input selection exceeds MaxFiles.");
             _inputs.Add(input);
         }
     }

@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
             int inspected = 0;
             foreach (OfficeXmlNode merge in merges.Children(OfficeXmlNamespaces.SpreadsheetML, "mergeCell")) {
                 if (++inspected > maximumRanges) {
-                    throw new InvalidOperationException("The merged-range count exceeds the configured inspection limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "maxRanges", maximumRanges, message: "The merged-range count exceeds the configured inspection limit.");
                 }
                 string? reference = merge.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) {

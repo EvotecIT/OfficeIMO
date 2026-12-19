@@ -74,7 +74,7 @@ internal static partial class PdfTextEditor {
                     if (!includeUnsafeSpans && segments.Any(segment => !AreSearchBoundsVisible(segment.Span,
                         GetCombinedSegmentBounds(new[] { segment }), pageHeight, allowPartial: false))) continue;
                     if (hits.Count + pageHits.Count >= maximumHits)
-                        throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCandidates", maximumHits, message: "Redaction search exceeded the configured candidate limit.");
                     if (hits.Count + pageHits.Count >= limits.MaxTextSearchMatches) {
                         throw PdfReadLimit.Exceeded(PdfReadLimitKind.TextSearchMatches, limits.MaxTextSearchMatches, hits.Count + pageHits.Count + 1L);
                     }

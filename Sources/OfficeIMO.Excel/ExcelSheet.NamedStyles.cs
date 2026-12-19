@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(range);
             long cellCount = ((long)r2 - r1 + 1L) * ((long)c2 - c1 + 1L);
             if (cellCount > maxCells) {
-                throw new InvalidOperationException($"Named-style application requires {cellCount} cells, exceeding maxCells ({maxCells}).");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(maxCells), maxCells, cellCount, $"Named-style application requires {cellCount} cells, exceeding maxCells ({maxCells}).");
             }
             ApplyTransactionalMutation(_ => {
                 cancellationToken.ThrowIfCancellationRequested();

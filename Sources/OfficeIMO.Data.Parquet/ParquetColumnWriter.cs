@@ -174,8 +174,8 @@ internal static class ColumnValues {
         }
     }
 
-    private static InvalidOperationException BufferLimit(ParquetField field) =>
-        new($"Parquet column '{field.Name}' exceeds the configured buffer limit.");
+    private static OfficeLimitExceededException BufferLimit(ParquetField field) =>
+        new(OfficeLimitOwners.Parquet, nameof(ParquetWriterOptions.MaxBufferedBytes), null, message: $"Parquet column '{field.Name}' exceeds the configured buffer limit.");
 
     // The array already holds the physical values when no conversion applies to the field.
     private static bool Identity(ParquetField field, Type type) => field.Physical switch {

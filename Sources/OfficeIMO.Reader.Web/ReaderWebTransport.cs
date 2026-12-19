@@ -48,7 +48,7 @@ internal static class ReaderWebTransport {
                 long maxResponseBytes = resolveMaxResponseBytes(logicalSourceName);
                 long? declaredLength = response.Content.Headers.ContentLength;
                 if (declaredLength.HasValue && declaredLength.Value > maxResponseBytes) {
-                    throw new IOException(
+                    throw ReaderLimit.Document("MaxResponseBytes", maxResponseBytes,
                         "HTTP response exceeds the effective web input byte limit (" +
                         declaredLength.Value.ToString(CultureInfo.InvariantCulture) + " > " +
                         maxResponseBytes.ToString(CultureInfo.InvariantCulture) + ").");
@@ -213,7 +213,7 @@ internal static class ReaderWebTransport {
                 if (read == 0) break;
                 observeRead?.Invoke(read);
                 if (total > maxResponseBytes - read) {
-                    throw new IOException(
+                    throw ReaderLimit.Document("MaxResponseBytes", maxResponseBytes,
                         "HTTP response exceeds the effective web input byte limit (" +
                         (total + read).ToString(CultureInfo.InvariantCulture) + " > " +
                         maxResponseBytes.ToString(CultureInfo.InvariantCulture) + ").");

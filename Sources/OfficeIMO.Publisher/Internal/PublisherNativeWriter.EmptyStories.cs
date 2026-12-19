@@ -13,7 +13,7 @@ internal sealed partial class PublisherNativeWriter {
                 || !baseline.Text.Stories.TryGetValue(story.Id, out PublisherTextStory? source) || !source.HasFinalParagraphTerminator
                 || source.Paragraphs.Count == 0 || source.Paragraphs.Any(p => p.Label != null)) continue;
             characters ??= current.Text.Stories.Values.Sum(s => (long)s.Text.Length);
-            if (++characters > maximumCharacters) throw new InvalidDataException("Native empty-story paragraphs exceed the configured text-character limit.");
+            if (++characters > maximumCharacters) throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, "MaxTextCharacters", maximumCharacters, message: "Native empty-story paragraphs exceed the configured text-character limit.");
             OfficeRichTextParagraph last = source.Paragraphs[source.Paragraphs.Count - 1];
             OfficeRichTextParagraph empty = last;
             if (source.Paragraphs.Count != 1 || source.Text != "\n") {

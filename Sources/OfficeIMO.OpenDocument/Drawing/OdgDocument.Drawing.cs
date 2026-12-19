@@ -29,7 +29,7 @@ public sealed partial class OdgDocument {
         IReadOnlyList<OdgPage> pages = Pages;
         if (pages.Count == 0) throw new InvalidOperationException("Draw page projection requires at least one source page.");
         if (pages.Count > maxPages)
-            throw new InvalidOperationException("The drawing exceeds the configured " + maxPages.ToString(CultureInfo.InvariantCulture) + "-page projection limit.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.OpenDocument, "MaxPages", maxPages, message: "The drawing exceeds the configured " + maxPages.ToString(CultureInfo.InvariantCulture) + "-page projection limit.");
         var fieldProjection = new OdfDateTimeFieldProjection(this, dateTimeFields);
         var report = new OdfConversionReport("ODG", "OfficeDrawing");
         if (GetXml("meta.xml").Root?.Element(OdfNamespaces.Office + "meta")?.Elements()

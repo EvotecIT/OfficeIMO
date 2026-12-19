@@ -36,7 +36,7 @@ public sealed class ScopedReportTests {
         Assert.Equal("West", output.Rows[1]["Region"]);
         Assert.Equal("REPORT_BINDING_COLUMN", Assert.Throws<ReportException>(() =>
             report.CreateDataTable("Sales", new[] { new { Total = 1 } })).Code);
-        Assert.Equal("REPORT_ROW_LIMIT", Assert.Throws<ReportException>(() =>
+        Assert.Equal("REPORT_ROW_LIMIT", Assert.Throws<OfficeLimitExceededException>(() =>
             report.CreateDataTable("Sales", Enumerable.Repeat(new { Region = "A", Amount = 2m }, 2), maxRows: 1)).Code);
     }
 
@@ -518,7 +518,7 @@ public sealed class ScopedReportTests {
         var options = CreateBindings();
         options.MaxCells = 5;
 
-        var error = Assert.Throws<ReportException>(() => plan.Prepare(options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options));
         Assert.Equal("REPORT_CELL_LIMIT", error.Code);
     }
 
@@ -557,7 +557,7 @@ public sealed class ScopedReportTests {
         var options = CreateBindings();
         options.MaxWork = 3;
 
-        var error = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 
@@ -571,7 +571,7 @@ public sealed class ScopedReportTests {
         var options = CreateBindings();
         options.MaxWork = 1_000;
 
-        var error = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
+        var error = Assert.Throws<OfficeLimitExceededException>(() => plan.Prepare(options).Run());
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
     }
 

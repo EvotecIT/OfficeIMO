@@ -158,5 +158,5 @@ internal sealed class CslQuotePunctuation {
         _html.Append(value);
     }
 
-    private static InvalidDataException Limit() => new InvalidDataException("CSL rendering exceeds MaxIntermediateCharacters.");
+    private OfficeLimitExceededException Limit() => new OfficeLimitExceededException(BibliographyDocument.LimitOwner, "MaxIntermediateCharacters", _maximumCharacters, message: "CSL rendering exceeds MaxIntermediateCharacters.");
 }

@@ -136,7 +136,7 @@ public sealed class IWorkPagesTableWritingTests {
             case "characters": limits.MaxTextCharacters = 20; break;
         }
         using var output = new MemoryStream(new byte[] { 9, 8, 7 });
-        Assert.Throws<InvalidDataException>(() => Example().Save(output, limits));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => Example().Save(output, limits));
         Assert.Equal(new byte[] { 9, 8, 7 }, output.ToArray());
     }
 
@@ -144,8 +144,8 @@ public sealed class IWorkPagesTableWritingTests {
     public void Limits_count_unset_cells_table_names_and_UTF16_attachment_text_at_the_exact_boundary() {
         var document = IWorkPagesDocument.Create();
         document.AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "x😀"), "T");
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTextCharacters = 5 }));
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTableCells = 5 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes(new() { MaxTextCharacters = 5 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToBytes(new() { MaxTableCells = 5 }));
         var projection = IWorkDocument.Load(document.ToBytes(new() {
             MaxTextCharacters = 6, MaxTableCells = 6, MaxTables = 1, MaxParagraphs = 1, MaxTextRuns = 1
         })).ReadPages();

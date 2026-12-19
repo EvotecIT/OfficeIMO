@@ -75,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
                 OwnerSlide.RetainDetachedPackageShape(output, output.Root);
                 group = (PowerPointGroupShape)new PowerPointGroupShape(drawingPart, output, output.Root).AttachToPackageSlide(OwnerSlide);
                 return true;
-            } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or
                 FormatException or XmlException) {
                 failureReason = "The SmartArt cached drawing could not be read: " + exception.Message;
                 return false;

@@ -39,7 +39,7 @@ public sealed partial class PdfDocument {
                 int items = 0;
                 foreach (object? item in collection) {
                     if (items++ >= projectionOptions.MaxCollectionItems)
-                        throw new InvalidDataException("PDF Table nested collection exceeds the configured item limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCollectionItems", projectionOptions.MaxCollectionItems, message: "PDF Table nested collection exceeds the configured item limit.");
                     AddRow(row, collectionPath, item);
                     expanded = true;
                 }
@@ -63,8 +63,10 @@ public sealed partial class PdfDocument {
         return AddTableBlock(new TableBlock(output, alignment, effectiveStyle));
 
         void AddRow(Dictionary<string, object?> row, string? expandedPath, object? expandedValue) {
-            if (dataRows >= projectionOptions.MaxRows || ((long)dataRows + 1 + (headers ? 1 : 0)) * paths.Count > projectionOptions.MaxCells)
-                throw new InvalidDataException("PDF Table expansion exceeds the configured row or cell limit.");
+            if (dataRows >= projectionOptions.MaxRows)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxRows", projectionOptions.MaxRows, message: "PDF Table expansion exceeds the configured row limit.");
+            if (((long)dataRows + 1 + (headers ? 1 : 0)) * paths.Count > projectionOptions.MaxCells)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxCells", projectionOptions.MaxCells, message: "PDF Table expansion exceeds the configured cell limit.");
             var cells = new string[paths.Count];
             for (int column = 0; column < paths.Count; column++) {
                 string path = paths[column];

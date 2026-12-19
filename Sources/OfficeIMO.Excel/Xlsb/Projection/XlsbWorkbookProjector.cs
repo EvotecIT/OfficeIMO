@@ -178,7 +178,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     // The anchor is already counted as an input cell. Counting other
                     // explicit members again is conservative and keeps the preflight cheap.
                     if (area - 1 > maxCells - projectedCells)
-                        throw new InvalidDataException($"The XLSB array formulas exceed the configured limit of {maxCells} projected cells.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxCells", maxCells, message: $"The XLSB array formulas exceed the configured limit of {maxCells} projected cells.");
                     projectedCells += area - 1;
                 }
             }

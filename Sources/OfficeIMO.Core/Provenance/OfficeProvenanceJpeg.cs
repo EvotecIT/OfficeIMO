@@ -481,7 +481,7 @@ internal static class OfficeProvenanceJpeg {
 
     private static void ReserveMarker(ref int markerCount, int maximumEntries) {
         if (markerCount >= maximumEntries) {
-            throw OfficeProvenanceLimitException.Create($"The JPEG exceeds the configured container entry limit of {maximumEntries}.");
+            throw OfficeProvenanceLimitException.Create("MaxContainerEntries", maximumEntries, $"The JPEG exceeds the configured container entry limit of {maximumEntries}.");
         }
         markerCount++;
     }

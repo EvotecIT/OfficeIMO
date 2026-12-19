@@ -146,7 +146,7 @@ internal static partial class OfficeProvenanceZipWriter {
             int read = source.Read(buffer, 0, buffer.Length);
             if (read <= 0) break;
             if (expandedBytes > maximumExpandedBytes - read) {
-                throw new InvalidDataException("ZIP package exceeds the configured expanded-container limit.");
+                throw OfficeProvenanceLimitException.Create("MaxExpandedContainerBytes", maximumExpandedBytes, "ZIP package exceeds the configured expanded-container limit.");
             }
             expandedBytes += read;
             entryBytes += read;

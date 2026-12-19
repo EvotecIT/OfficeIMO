@@ -26,8 +26,8 @@ internal abstract class LegacyWordAdapterBase : ILegacyWordAdapter {
         string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
         for (int lineStart = 0; lineStart <= normalized.Length;) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (++inspectedRecords > limits.MaxRecords) throw new InvalidDataException("Legacy word content exceeds the configured record limit.");
-            if (model.Paragraphs.Count >= limits.MaxItems) throw new InvalidDataException("Legacy word content exceeds the configured item limit.");
+            if (++inspectedRecords > limits.MaxRecords) throw new OfficeLimitExceededException("legacy-import", "MaxRecords", limits.MaxRecords, message: "Legacy word content exceeds the configured record limit.");
+            if (model.Paragraphs.Count >= limits.MaxItems) throw new OfficeLimitExceededException("legacy-import", "MaxItems", limits.MaxItems, message: "Legacy word content exceeds the configured item limit.");
             int lineEnd = normalized.IndexOf('\n', lineStart);
             if (lineEnd < 0) lineEnd = normalized.Length;
             int trimmedEnd = lineEnd;

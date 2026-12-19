@@ -71,7 +71,8 @@ public sealed class HtmlMathMlSource {
 
     private static void CountNode(int depth, int maxDepth, int maxNodes, ref int nodes) {
         if (depth > maxDepth || ++nodes > maxNodes)
-            throw new InvalidDataException("MathML source exceeds the configured DOM depth or node budget.");
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Html, depth > maxDepth ? "MaxLayoutDepth" : "MaxHtmlNodes",
+                depth > maxDepth ? maxDepth : maxNodes, message: "MathML source exceeds the configured DOM depth or node budget.");
     }
 
     private static void Normalize(XElement root) {

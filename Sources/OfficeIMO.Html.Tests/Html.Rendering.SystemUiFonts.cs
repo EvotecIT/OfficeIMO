@@ -58,7 +58,7 @@ public sealed class HtmlSystemUiFontTests {
         Assert.Equal(HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded, code);
         Assert.Equal(80, session.DecodedFontBytes);
         Assert.Equal(20, session.AcceptedResourceBytes);
-        Assert.Throws<InvalidOperationException>(() => session.AcceptDecodedFontBytes(1));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => session.AcceptDecodedFontBytes(1));
     }
 
     [Fact]

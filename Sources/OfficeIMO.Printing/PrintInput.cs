@@ -64,7 +64,7 @@ internal sealed class PrintInput {
         return copy;
     }
 
-    /// <summary>Opens the document. Content that is damaged or too large is reported as an unsupported document; a missing file keeps its own exception.</summary>
+    /// <summary>Opens the document. Damaged content is reported as an unsupported document; a missing file and an exceeded limit keep their own exceptions.</summary>
     internal async Task<Opened> OpenAsync(string? password, PdfPermissionPolicy permissions, PrintJobOptions limits, CancellationToken token) {
         try {
             return await ReadDocumentAsync(password, permissions, limits, token).ConfigureAwait(false);
@@ -88,7 +88,8 @@ internal sealed class PrintInput {
         bool anywhere = Converter is null || Path.GetExtension(Name)?.Equals(".pdf", StringComparison.OrdinalIgnoreCase) == true;
         // The first bytes decide the limit, so a stream that cannot be rewound is not read further than its kind allows.
         byte[]? content = _stream is null ? null : AlwaysConvert
-            ? await ReadAsync(_stream, Math.Min(maximum, MaximumConversionBytes), token).ConfigureAwait(false)
+            ? await ReadAsync(_stream, Math.Min(maximum, MaximumConversionBytes), token,
+                MaximumConversionBytes <= maximum ? "MaxInputBytes" : "MaxContentBytes").ConfigureAwait(false)
             : await OfficeStreamReader.ReadAllBytesAsync(_stream, token, maximum, HeaderBytes, (prefix, count) => {
                 Array.Resize(ref prefix, count);
                 return Identify(prefix, anywhere) switch {
@@ -166,15 +167,20 @@ internal sealed class PrintInput {
         return await ReadAsync(file, maximum, token).ConfigureAwait(false);
     }
 
-    private static async Task<byte[]> ReadAsync(Stream stream, long maximum, CancellationToken token) =>
-        await OfficeStreamReader.ReadAllBytesAsync(stream, token, maximum).ConfigureAwait(false);
+    private static async Task<byte[]> ReadAsync(Stream stream, long maximum, CancellationToken token,
+        string limitName = "MaxContentBytes") {
+        try { return await OfficeStreamReader.ReadAllBytesAsync(stream, token, maximum).ConfigureAwait(false); }
+        catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) { throw TooLarge(maximum, exception, limitName); }
+    }
 
-    private static InvalidDataException TooLarge(long maximum) => new($"The document exceeds the print content limit of {maximum} bytes.");
+    private static OfficeLimitExceededException TooLarge(long maximum, Exception? innerException = null,
+        string limitName = "MaxContentBytes") => new("printing", limitName, maximum, innerException: innerException,
+        message: $"The document exceeds the print content limit of {maximum} bytes.");
 
     private static PdfDocument ImagePage(byte[] bytes, long maximumPixels, CancellationToken token) {
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, out var info) || info.Format is not (OfficeImageFormat.Jpeg or OfficeImageFormat.Png))
             throw new InvalidDataException("The PNG or JPEG image is damaged.");
-        if ((long)info.Width * info.Height > maximumPixels) throw new InvalidDataException("The image exceeds the print pixel limit.");
+        if ((long)info.Width * info.Height > maximumPixels) throw new OfficeLimitExceededException("printing", "MaxPixelsPerImage", maximumPixels, message: "The image exceeds the print pixel limit.");
         return PdfDocument.CreateFromImages([new PdfImageDocumentSource(bytes)], new ImagePdfExportOptions(), token);
     }
 

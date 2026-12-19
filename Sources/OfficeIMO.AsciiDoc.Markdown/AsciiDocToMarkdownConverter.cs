@@ -65,7 +65,7 @@ internal static class AsciiDocToMarkdownConverter {
         AsciiDocMarkdownExportOptions options,
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics,
         int depth = 0) {
-        if (depth >= options.MaxBlockNestingDepth) throw new System.IO.InvalidDataException("AsciiDoc conversion exceeds MaxBlockNestingDepth.");
+        if (depth >= options.MaxBlockNestingDepth) throw new OfficeLimitExceededException("asciidoc", "MaxBlockNestingDepth", options.MaxBlockNestingDepth, message: "AsciiDoc conversion exceeds MaxBlockNestingDepth.");
         switch (block) {
             case AsciiDocBlankLine:
             case AsciiDocAttributeEntry:
@@ -342,7 +342,7 @@ internal static class AsciiDocToMarkdownConverter {
             .SelectMany(static list => list.Items).SelectMany(static item => item.AttachedBlocks));
         int diagnosticStart = diagnostics.Count;
         int remainingDepth = options.MaxBlockNestingDepth - depth - 1;
-        if (remainingDepth < 1) throw new System.IO.InvalidDataException("AsciiDoc conversion exceeds MaxBlockNestingDepth.");
+        if (remainingDepth < 1) throw new OfficeLimitExceededException("asciidoc", "MaxBlockNestingDepth", null, message: "AsciiDoc conversion exceeds MaxBlockNestingDepth.");
         foreach (AsciiDocBlockContext child in children.GetBlockContextsFromSnapshot(attributes, true, remainingDepth))
             if (!attached.Contains(child.Block)) AddBlock(result, child.Block, child.Attributes, options, diagnostics, depth + 1);
         // Child documents retain local syntax spans. Map conversion evidence back

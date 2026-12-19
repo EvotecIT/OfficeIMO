@@ -15,7 +15,7 @@ internal static partial class PowerPointSlideImageRenderer {
             if (background.Kind == PowerPointSlideBackgroundKind.Image) {
                 imageBudget.Consume(background.ImageByteLength);
             }
-        } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
             AddDiagnostic(
                 diagnostics,
                 imageBudget.IsExhausted ? OfficeDiagnosticCodes.EmbeddedImageLimit : PowerPointImageExportDiagnosticCodes.InvalidSlideBackgroundImage,

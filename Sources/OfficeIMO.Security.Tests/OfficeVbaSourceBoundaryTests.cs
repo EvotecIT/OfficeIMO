@@ -27,7 +27,7 @@ public sealed class OfficeVbaSourceBoundaryTests {
         Assert.True(OfficeVbaCompression.TryDecompress(compound!.Streams["VBA/dir"], 20000, out byte[] directory, out _));
         var loaded = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length });
         Assert.Single(loaded.References); Assert.Equal(bytes, loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = directory.Length }).ToBytes());
-        Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length - 1 }));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length - 1 }));
     }
 
     [Theory]

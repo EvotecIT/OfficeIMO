@@ -333,7 +333,7 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(Enumerable.Repeat(new byte[] { 0, 0, 255 }, 10).SelectMany(pixel => pixel), row.Take(30));
         page.CopyRow(29, row, 0);
         Assert.Equal(new byte[] { 255, 0, 0 }, row.Take(3));
-        Assert.Throws<InvalidOperationException>(() => new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 599));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 599));
 
         // Media fed long edge first keeps landscape sheets as they are and turns portrait ones.
         RasterJobStream.DevicePixels(raster, 3, false, false, out width, out height, default, landscapeFeed: true);

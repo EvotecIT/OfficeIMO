@@ -47,7 +47,7 @@ public class PdfLayoutDebugOverlayTests {
         byte[] source = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Raster budget")).ToBytes();
         var options = new PdfLayoutDebugOverlayOptions { MaxRasterPixels = 100 };
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             PdfLayoutDebugOverlay.ToPng(source, 1, scale: 1D, options));
 
         Assert.Contains("pixel limit", exception.Message, StringComparison.OrdinalIgnoreCase);

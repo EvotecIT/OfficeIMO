@@ -364,7 +364,7 @@ internal sealed partial class OfficeRasterCanvas {
         int pointCount = 0;
         foreach (List<OfficePoint> contour in contours) {
             if (contour.Count > maximumPointCount - pointCount) {
-                throw new InvalidOperationException("Font outline expansion exceeded the configured point budget.");
+                throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
             }
             pointCount += contour.Count;
         }

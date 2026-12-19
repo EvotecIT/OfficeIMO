@@ -78,7 +78,7 @@ namespace OfficeIMO.Visio {
                 tempPath = ExtractToTemp(inputPath);
                 ValidatePackageStructure(tempPath);
                 return _errors.Count == 0;
-            } catch (InvalidDataException ex) {
+            } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException) {
                 _errors.Add(ex.Message);
                 return false;
             } finally {
@@ -121,7 +121,7 @@ namespace OfficeIMO.Visio {
 
                 ZipFile.CreateFromDirectory(tempPath, outputPath, CompressionLevel.Optimal, includeBaseDirectory: false);
                 return true;
-            } catch (InvalidDataException ex) {
+            } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException) {
                 _errors.Add(ex.Message);
                 return false;
             } finally {
@@ -149,14 +149,14 @@ namespace OfficeIMO.Visio {
                         throw new InvalidDataException($"The VSDX package contains a link entry: {entry.FullName}");
                     }
                     if (entry.Length > _limits.MaxEntryBytes) {
-                        throw new InvalidDataException($"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxEntryBytes}-byte limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxEntryBytes", _limits.MaxEntryBytes, message: $"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxEntryBytes}-byte limit.");
                     }
                     if (entry.Length > 0 && (entry.CompressedLength <= 0 || entry.Length / (double)entry.CompressedLength > _limits.MaxCompressionRatio)) {
-                        throw new InvalidDataException($"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxCompressionRatio:0.##}:1 compression-ratio limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxCompressionRatio", null, message: $"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxCompressionRatio:0.##}:1 compression-ratio limit.");
                     }
                     totalBytes = checked(totalBytes + entry.Length);
                     if (totalBytes > _limits.MaxTotalBytes) {
-                        throw new InvalidDataException($"The VSDX package exceeds the {_limits.MaxTotalBytes}-byte aggregate extraction limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTotalBytes", _limits.MaxTotalBytes, message: $"The VSDX package exceeds the {_limits.MaxTotalBytes}-byte aggregate extraction limit.");
                     }
 
                     string relative = entry.FullName.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar);
@@ -196,14 +196,14 @@ namespace OfficeIMO.Visio {
                 total = checked(total + read);
                 aggregateBytes = checked(aggregateBytes + read);
                 if (total > _limits.MaxEntryBytes) {
-                    throw new InvalidDataException($"The VSDX entry '{entryName}' exceeds the {_limits.MaxEntryBytes}-byte limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxEntryBytes", _limits.MaxEntryBytes, message: $"The VSDX entry '{entryName}' exceeds the {_limits.MaxEntryBytes}-byte limit.");
                 }
                 if (aggregateBytes > _limits.MaxTotalBytes) {
-                    throw new InvalidDataException($"The VSDX package exceeds the {_limits.MaxTotalBytes}-byte aggregate limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTotalBytes", _limits.MaxTotalBytes, message: $"The VSDX package exceeds the {_limits.MaxTotalBytes}-byte aggregate limit.");
                 }
                 if (total > 0
                     && (compressedBytes <= 0 || total / (double)compressedBytes > _limits.MaxCompressionRatio)) {
-                    throw new InvalidDataException($"The VSDX entry '{entryName}' exceeds the {_limits.MaxCompressionRatio:0.##}:1 compression-ratio limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxCompressionRatio", null, message: $"The VSDX entry '{entryName}' exceeds the {_limits.MaxCompressionRatio:0.##}:1 compression-ratio limit.");
                 }
                 output.Write(buffer, 0, read);
             }
@@ -236,7 +236,7 @@ namespace OfficeIMO.Visio {
 
         private void ValidateArchiveLimits(ZipArchive archive) {
             if (archive.Entries.Count > _limits.MaxEntries) {
-                throw new InvalidDataException($"The VSDX package exceeds the {_limits.MaxEntries}-entry limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxEntries", _limits.MaxEntries, message: $"The VSDX package exceeds the {_limits.MaxEntries}-entry limit.");
             }
 
             long totalBytes = 0;
@@ -246,16 +246,16 @@ namespace OfficeIMO.Visio {
                     throw new InvalidDataException($"The VSDX package contains a link entry: {entry.FullName}");
                 }
                 if (entry.Length > _limits.MaxEntryBytes) {
-                    throw new InvalidDataException($"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxEntryBytes}-byte limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxEntryBytes", _limits.MaxEntryBytes, message: $"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxEntryBytes}-byte limit.");
                 }
                 if (entry.Length > 0
                     && (entry.CompressedLength <= 0
                         || entry.Length / (double)entry.CompressedLength > _limits.MaxCompressionRatio)) {
-                    throw new InvalidDataException($"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxCompressionRatio:0.##}:1 compression-ratio limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxCompressionRatio", null, message: $"The VSDX entry '{entry.FullName}' exceeds the {_limits.MaxCompressionRatio:0.##}:1 compression-ratio limit.");
                 }
                 totalBytes = checked(totalBytes + entry.Length);
                 if (totalBytes > _limits.MaxTotalBytes) {
-                    throw new InvalidDataException($"The VSDX package exceeds the {_limits.MaxTotalBytes}-byte aggregate limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxTotalBytes", _limits.MaxTotalBytes, message: $"The VSDX package exceeds the {_limits.MaxTotalBytes}-byte aggregate limit.");
                 }
             }
         }
@@ -307,7 +307,7 @@ namespace OfficeIMO.Visio {
                 ValidateStreamingPhase1(zip);
                 ValidateStreamingPhase2(zip);
                 return _errors.Count == 0;
-            } catch (InvalidDataException ex) {
+            } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException) {
                 _errors.Add(ex.Message);
                 return false;
             }
@@ -565,7 +565,7 @@ namespace OfficeIMO.Visio {
 
                 // Run streaming validation on the output
                 return ValidateFileStreaming(outputPath);
-            } catch (InvalidDataException ex) {
+            } catch (Exception ex) when (ex is InvalidDataException or OfficeLimitExceededException) {
                 try { if (File.Exists(outputPath)) File.Delete(outputPath); } catch { }
                 _errors.Add(ex.Message);
                 return false;

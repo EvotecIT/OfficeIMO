@@ -1581,7 +1581,7 @@ internal static partial class CsvParser
             }
 
             _visitor.Reset();
-            SkipOrThrowParseError(_options, CreateFieldLengthException(_options, length, lineNumber), lineNumber);
+            SkipOrThrowFieldLength(_options, length, lineNumber);
             return false;
         }
 

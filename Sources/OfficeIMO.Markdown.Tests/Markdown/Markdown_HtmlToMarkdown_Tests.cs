@@ -848,7 +848,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             MaxInputCharacters = 12
         };
 
-        var ex = Assert.Throws<ArgumentOutOfRangeException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse("<p>0123456789</p>").ToMarkdown(options));
+        var ex = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Html.HtmlConversionDocument.Parse("<p>0123456789</p>").ToMarkdown(options));
         Assert.Contains("MaxInputCharacters", ex.Message, StringComparison.Ordinal);
     }
 

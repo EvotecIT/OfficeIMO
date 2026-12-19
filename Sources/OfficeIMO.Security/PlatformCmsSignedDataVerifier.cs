@@ -101,7 +101,7 @@ internal static class PlatformCmsSignedDataVerifier {
                 new[] { signerResult },
                 Array.Empty<SecurityFinding>());
             return true;
-        } catch (Exception exception) when (exception is CryptographicException or ArgumentException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or CryptographicException or ArgumentException) {
             return false;
         }
     }

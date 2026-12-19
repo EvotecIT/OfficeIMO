@@ -21,7 +21,7 @@ internal static class CmsEnvelopedDataService {
         ArgumentNullException.ThrowIfNull(recipients);
 #endif
         options ??= new CmsEnvelopeOptions();
-        SecurityLimits.EnsureBufferWithinLimit(content, options.MaxContentBytes, nameof(content));
+        SecurityLimits.EnsureBufferWithinLimit(content, options.MaxContentBytes, nameof(options.MaxContentBytes));
         List<X509Certificate2> recipientList = recipients.ToList();
         if (recipientList.Count == 0) throw new ArgumentException("At least one recipient certificate is required.", nameof(recipients));
         SecurityLimits.EnsureCountWithinLimit(recipientList.Count, options.MaxRecipients, nameof(options.MaxRecipients));
@@ -49,7 +49,7 @@ internal static class CmsEnvelopedDataService {
         ArgumentNullException.ThrowIfNull(recipientCertificate);
 #endif
         options ??= new CmsEnvelopeOptions();
-        SecurityLimits.EnsureBufferWithinLimit(encodedCms, options.MaxEncodedBytes, nameof(encodedCms));
+        SecurityLimits.EnsureBufferWithinLimit(encodedCms, options.MaxEncodedBytes, nameof(options.MaxEncodedBytes));
         var findings = new List<SecurityFinding>();
         try {
             var envelope = new CmsEnvelopedData(encodedCms);

@@ -242,7 +242,7 @@ internal static partial class DocumentReaderEngine {
                 if (read == 0) break;
                 total += read;
                 if (maxInputBytes.HasValue && total > maxInputBytes.Value) {
-                    throw new IOException($"Input exceeds MaxInputBytes ({total.ToString(CultureInfo.InvariantCulture)} > {maxInputBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
+                    throw ReaderLimit.Document(nameof(ReaderOptions.MaxInputBytes), maxInputBytes, $"Input exceeds MaxInputBytes ({total.ToString(CultureInfo.InvariantCulture)} > {maxInputBytes.Value.ToString(CultureInfo.InvariantCulture)}).");
                 }
                 result.Write(buffer, 0, read);
             }

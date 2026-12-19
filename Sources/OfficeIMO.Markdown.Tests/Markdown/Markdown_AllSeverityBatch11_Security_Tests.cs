@@ -142,7 +142,7 @@ public sealed class MarkdownAllSeverityBatch11SecurityTests {
         const string html = "<dl><dt>a</dt><dt>b</dt><dt>c</dt><dd>one</dd><dd>two</dd></dl>";
         var options = new HtmlMarkdownExportOptions { MaxDefinitionListEntryExpansions = 5 };
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown(options));
 
         Assert.Contains("entry expansion limit", exception.Message, StringComparison.Ordinal);

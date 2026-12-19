@@ -46,8 +46,9 @@ internal static class HtmlCssIdSelectorRewriter {
             edits.Add((start, length, value));
         }
 
-        static NotSupportedException OutputLimit() =>
-            new NotSupportedException("Selector reconciliation exceeds the stylesheet output limit.");
+        Exception OutputLimit() => maximumOutputCharacters < int.MaxValue
+            ? HtmlResourcePipeline.StylesheetOutputLimit(maximumOutputCharacters)
+            : new NotSupportedException("Selector reconciliation exceeds the stylesheet output limit.");
 
         void Rules(int start, int end, int depth, bool declarations) {
             if (depth > 64) throw new NotSupportedException("Selector reconciliation exceeds 64 rule levels.");

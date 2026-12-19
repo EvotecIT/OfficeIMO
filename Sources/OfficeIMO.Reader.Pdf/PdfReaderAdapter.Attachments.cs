@@ -148,8 +148,9 @@ internal static partial class PdfReaderAdapter {
 
     // Budgets, native quotas and cancellation remain terminal, as they are for ZIP members and email attachments.
     private static bool IsRecoverableAttachmentFailure(Exception error) =>
-        error is not OperationCanceledException and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }
-            and not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } and not OfficeLimitExceededException;
+        ReaderLimit.IsReported(error)
+            ? !ReaderLimit.IsTerminal(error)
+            : error is not (OperationCanceledException or OfficeLimitExceededException);
 
     private static string GetAttachmentFileName(PdfAttachmentInfo attachment, int index) {
         string? name = !string.IsNullOrWhiteSpace(attachment.UnicodeFileName) ? attachment.UnicodeFileName

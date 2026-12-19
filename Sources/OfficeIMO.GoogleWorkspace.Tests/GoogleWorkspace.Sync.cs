@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
 
             GoogleWorkspaceChangeSourceResult source = Assert.Single(result.Sources);
             Assert.Equal(GoogleWorkspaceChangeReadStatus.Failed, source.Status);
-            Assert.IsType<InvalidDataException>(source.Exception);
+            Assert.IsType<OfficeIMO.OfficeLimitExceededException>(source.Exception);
             Assert.Empty(result.Changes);
             Assert.Equal("user-old", result.NextCheckpoint.UserChangeToken);
         }

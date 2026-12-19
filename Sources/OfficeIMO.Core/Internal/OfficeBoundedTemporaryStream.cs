@@ -42,7 +42,7 @@ internal sealed class OfficeBoundedTemporaryStream : Stream {
     }
 
     private void ThrowLimit() {
-        if (_isInput) throw new InvalidDataException($"The input exceeds the configured input limit of {_maximumBytes} bytes.");
+        if (_isInput) throw new OfficeLimitExceededException(OfficeLimitOwners.Office, "MaxInputBytes", _maximumBytes, message: $"The input exceeds the configured input limit of {_maximumBytes} bytes.");
         throw OfficeOutputLimit.Create($"The artifact exceeds the configured output limit of {_maximumBytes} bytes.");
     }
 

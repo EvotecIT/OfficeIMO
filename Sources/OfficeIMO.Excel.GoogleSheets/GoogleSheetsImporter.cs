@@ -494,7 +494,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             GoogleSheetsNativeSpreadsheet spreadsheet,
             GoogleSheetsImportOptions options) {
             if (spreadsheet.Sheets.Count > options.MaxSheets) {
-                throw new InvalidDataException($"Google Sheets native import exceeded the configured {options.MaxSheets} sheet limit.");
+                throw new OfficeLimitExceededException("google-workspace", "MaxSheets", options.MaxSheets, message: $"Google Sheets native import exceeded the configured {options.MaxSheets} sheet limit.");
             }
 
             long projectedEntries = 0;
@@ -503,14 +503,13 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 foreach (GoogleSheetsNativeGridData block in sheet.Data) {
                     long dimensionMetadataEntries = (long)block.RowMetadata.Count + block.ColumnMetadata.Count;
                     if (dimensionMetadataEntries > options.MaxCells - projectedEntries) {
-                        throw new InvalidDataException(
-                            $"Google Sheets native import exceeded the configured {options.MaxCells} cell and dimension-metadata limit.");
+                        throw new OfficeLimitExceededException("google-workspace", "MaxCells", options.MaxCells, message: $"Google Sheets native import exceeded the configured {options.MaxCells} cell and dimension-metadata limit.");
                     }
                     projectedEntries += dimensionMetadataEntries;
 
                     foreach (GoogleSheetsNativeRowData row in block.RowData) {
                         if (row.Values.Count > options.MaxCells - projectedEntries) {
-                            throw new InvalidDataException($"Google Sheets native import exceeded the configured {options.MaxCells} cell limit.");
+                            throw new OfficeLimitExceededException("google-workspace", "MaxCells", options.MaxCells, message: $"Google Sheets native import exceeded the configured {options.MaxCells} cell limit.");
                         }
                         projectedEntries += row.Values.Count;
                     }
@@ -542,8 +541,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                 long members = Math.Min(maximum, range.EndIndex) - (long)range.StartIndex;
                 if (members > options.MaxDimensionGroupMembers - total) {
-                    throw new InvalidDataException(
-                        $"Google Sheets native import exceeded the configured {options.MaxDimensionGroupMembers} dimension-group member limit.");
+                    throw new OfficeLimitExceededException("google-workspace", "MaxDimensionGroupMembers", options.MaxDimensionGroupMembers, message: $"Google Sheets native import exceeded the configured {options.MaxDimensionGroupMembers} dimension-group member limit.");
                 }
                 total += members;
             }

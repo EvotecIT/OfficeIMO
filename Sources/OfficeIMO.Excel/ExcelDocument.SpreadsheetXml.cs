@@ -154,10 +154,10 @@ public partial class ExcelDocument {
         if (!readOnly) PrepareWorkbookForSave(options: null, applyCalculationPolicy: false);
         var carriageReturns = CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this));
         var worksheetGrids = CollectLoadedWorksheetGrids();
-        using var snapshot = new OfficeBoundedContentStream(options.MaxInputBytes);
+        using var snapshot = new OfficeBoundedContentStream(options.MaxInputBytes, OfficeLimitOwners.Excel, nameof(options.MaxInputBytes));
         CopyMaterializedPackage(snapshot, isEditable: false);
         if (carriageReturns.Count == 0 && worksheetGrids.Count == 0) return snapshot.ToArray();
-        using var rewritten = new OfficeBoundedContentStream(options.MaxInputBytes);
+        using var rewritten = new OfficeBoundedContentStream(options.MaxInputBytes, OfficeLimitOwners.Excel, nameof(options.MaxInputBytes));
         RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturns, worksheetGrids);
         return rewritten.ToArray();
     }

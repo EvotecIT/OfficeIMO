@@ -15,7 +15,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode element in groupShape.XmlElement.Children()) {
                 if (WrapSlideShape(element, owner) is not { } shape) continue;
                 if (children.Count >= maximumChildren) {
-                    throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", maximumChildren, message: "The shape count exceeds the configured inspection limit.");
                 }
                 children.Add(shape);
             }
@@ -48,15 +48,15 @@ namespace OfficeIMO.PowerPoint {
                         continue;
                     }
                     if (countOnMove && ++scheduledShapeCount > maximumShapeCount) {
-                        throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", maximumShapeCount, message: "The shape count exceeds the configured inspection limit.");
                     }
                     PowerPointShape shape = enumerator.Current;
                     if (!includeHidden && shape.Hidden) continue;
                     if (depth > maximumGroupDepth) {
-                        throw new InvalidOperationException("The grouped-shape nesting depth exceeds the configured limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", maximumGroupDepth, message: "The grouped-shape nesting depth exceeds the configured limit.");
                     }
                     if (++shapeCount > maximumShapeCount) {
-                        throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", maximumShapeCount, message: "The shape count exceeds the configured inspection limit.");
                     }
                     yield return shape;
                     if (shape is not PowerPointGroupShape groupShape) continue;

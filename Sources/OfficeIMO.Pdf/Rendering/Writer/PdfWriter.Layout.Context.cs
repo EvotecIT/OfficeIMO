@@ -200,7 +200,7 @@ internal static partial class PdfWriter {
                 ? options.MaxGeneratedPages is int pageMaximum ? System.Math.Min(documentMaximum, pageMaximum) : documentMaximum
                 : options.MaxGeneratedPages;
             if (effectiveMaximumPages is int maximumPages && startedPageCount >= maximumPages)
-                throw new InvalidDataException("PDF layout exceeded the configured generated page limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Pdf, "MaxGeneratedPages", maximumPages, message: "PDF layout exceeded the configured generated page limit.");
             startedPageCount++;
             currentPageBaseOptions = options;
             currentVisiblePageNumber = ResolveNextVisiblePageNumber(pages.Count,

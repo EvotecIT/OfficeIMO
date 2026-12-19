@@ -520,7 +520,7 @@ Describe 'Expanded OfficeIMO support' {
         $boundedOutput = Join-Path $TestDrive 'bounded-xfdf.pdf'
         $failure = { Import-OfficePdfXfdf -Path $formPdfPath -XfdfPath $xfdfPath -OutputPath $boundedOutput -MaxXfdfSize 8 -ErrorAction Stop } |
             Should -Throw -PassThru
-        $failure.Exception.GetType().FullName | Should -Be 'System.IO.InvalidDataException'
+        $failure.Exception.GetType().FullName | Should -Be 'OfficeIMO.OfficeLimitExceededException'
         Test-Path -LiteralPath $boundedOutput | Should -BeFalse
 
         $pdfReadOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Pdf' -TypeName 'OfficeIMO.Pdf.PdfLoadOptions' -CommandName 'New-OfficePdfVisualComparisonOptions'

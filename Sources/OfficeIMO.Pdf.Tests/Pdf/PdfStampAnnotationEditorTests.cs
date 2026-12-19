@@ -124,7 +124,7 @@ public class PdfStampAnnotationEditorTests {
     public void ImageStampRejectsOversizedInputBeforeProducingAnArtifact() {
         byte[] source = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Source")).ToBytes();
         byte[] image = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Black), OfficeImageExportFormat.Png);
-        Assert.Throws<InvalidDataException>(() => PdfDocument.Load(source).Annotations.AddStamp(
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Load(source).Annotations.AddStamp(
             new PdfStampAnnotationOptions { ImageBytes = image, MaxEncodedImageBytes = image.Length - 1 }));
         Assert.Empty(PdfInspector.Inspect(source).Annotations);
     }

@@ -23,7 +23,7 @@ internal static class MimePgpExtractor {
                 out byte[]? source, out List<ArraySegment<byte>>? parts, out MimeValue? contentType)) return false;
         micalg = contentType!.GetParameter("micalg");
         ArraySegment<byte> signed = parts![0];
-        if (signed.Count > maximumBytes) throw new InvalidDataException("The signed MIME part exceeds the configured input limit.");
+        if (signed.Count > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", maximumBytes, message: "The signed MIME part exceeds the configured input limit.");
         signedEntity = new byte[signed.Count];
         Buffer.BlockCopy(signed.Array!, signed.Offset, signedEntity, 0, signed.Count);
         signature = MimeSmimeExtractor.DecodePart(parts[1], source!, EmailLoadOptions.Defaults, diagnostics,
@@ -70,7 +70,7 @@ internal static class MimePgpExtractor {
             return false;
         }
 
-        if (source.LongLength > maximumBytes) throw new InvalidDataException("The message exceeds the configured input limit.");
+        if (source.LongLength > maximumBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxInputBytes", maximumBytes, message: "The message exceeds the configured input limit.");
         var headers = new List<EmailHeader>();
         int bodyOffset = MimeHeaderParser.Parse(source, 0, source.Length, EmailLoadOptions.Defaults, headers, diagnostics, "message");
         contentType = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Type"), "text/plain", diagnostics, "message");

@@ -35,7 +35,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
                 model = InvoiceModelValidator.ValidateSource(source);
                 diagnostics.AddRange(source.UnmappedData);
                 diagnostics.AddRange(model.Diagnostics);
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or ArgumentException or
+            } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or XmlException or ArgumentException or
                 NotSupportedException or InvalidOperationException or OverflowException) {
                 diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-MODEL-UNAVAILABLE", exception.Message, "Model"));
             }

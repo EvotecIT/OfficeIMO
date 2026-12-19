@@ -64,7 +64,7 @@ internal static class OfficeXmlPackageSignatureService {
                     MaxOutputBytes = options.MaxSignatureBytes
                 };
                 byte[] signatureXml = securityProvider.CreateXmlSignature(request);
-                XDocument signatureDocument = LoadXml(signatureXml, options.MaxSignatureBytes);
+                XDocument signatureDocument = LoadXml(signatureXml, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes));
                 carrier.Root!.Add(signatureDocument.Root!);
             }
             using (var archive = ZipFile.Open(stagingPath, ZipArchiveMode.Update)) {
@@ -115,7 +115,7 @@ internal static class OfficeXmlPackageSignatureService {
         string carrierPath = CarrierPath(format);
         var findings = new List<string>();
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);
-        if (new FileInfo(fullPath).Length > options.MaxPackageBytes) throw new InvalidDataException("The package exceeds the configured byte limit.");
+        if (new FileInfo(fullPath).Length > options.MaxPackageBytes) throw new OfficeLimitExceededException("security", "MaxPackageBytes", options.MaxPackageBytes, message: "The package exceeds the configured byte limit.");
 
         try {
             using var archive = ZipFile.OpenRead(fullPath);
@@ -125,10 +125,10 @@ internal static class OfficeXmlPackageSignatureService {
                 return new OfficeXmlPackageSignatureValidationReport(fullPath, carrierPath, false, true,
                     Array.Empty<OfficeXmlPackageSignatureResult>(), new[] { "The package does not contain a signature carrier." });
             }
-            XDocument carrier = LoadXml(ReadEntry(carrierEntry, options.MaxSignatureBytes), options.MaxSignatureBytes);
+            XDocument carrier = LoadXml(ReadEntry(carrierEntry, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)), options.MaxSignatureBytes, nameof(options.MaxSignatureBytes));
             ValidateCarrierStructure(carrier, format);
             XElement[] signatures = carrier.Root!.Elements(Ds + "Signature").Take(options.MaxSignatures + 1).ToArray();
-            if (signatures.Length > options.MaxSignatures) throw new InvalidDataException("The signature carrier exceeds the configured signature-count limit.");
+            if (signatures.Length > options.MaxSignatures) throw new OfficeLimitExceededException("security", "MaxSignatures", options.MaxSignatures, message: "The signature carrier exceeds the configured signature-count limit.");
             var results = signatures.Select(signature => ValidateSignature(
                 archive, carrierPath, format, signature, securityProvider, options)).ToArray();
             if (results.Length == 0) findings.Add("The signature carrier does not contain XML signatures.");
@@ -153,7 +153,7 @@ internal static class OfficeXmlPackageSignatureService {
             ? int.MaxValue
             : options.MaxEntries + 1;
         OfficeXmlSignatureBinding.AuthenticatedContent authenticated = OfficeXmlSignatureBinding.Resolve(
-            signature, PackageManifestNamespace + "PackageManifest", maxAuthenticatedReferences);
+            signature, PackageManifestNamespace + "PackageManifest", maxAuthenticatedReferences, nameof(options.MaxEntries));
         if (authenticated.Payloads.Count != 1) {
             throw new InvalidDataException("The OfficeIMO XML signature profile requires exactly one authenticated package manifest.");
         }
@@ -165,18 +165,18 @@ internal static class OfficeXmlPackageSignatureService {
             var certificateBudget = new OfficePackageCertificateByteBudget(options.MaxTotalCertificateBytes);
             foreach (XElement element in signature.Descendants(Ds + "X509Certificate")) {
                 if (parsedCertificates.Count >= options.MaxCertificates) {
-                    throw new InvalidDataException("The XML signature exceeds the configured certificate-count limit.");
+                    throw new OfficeLimitExceededException("security", "MaxCertificates", options.MaxCertificates, message: "The XML signature exceeds the configured certificate-count limit.");
                 }
                 string encodedValue = element.Value.Trim();
                 if (OfficePackageBase64.ExceedsDecodedByteLimit(encodedValue, options.MaxCertificateBytes)) {
-                    throw new InvalidDataException("An XML signature certificate exceeds the configured byte limit.");
+                    throw new OfficeLimitExceededException("security", "MaxCertificateBytes", options.MaxCertificateBytes, message: "An XML signature certificate exceeds the configured byte limit.");
                 }
                 byte[] encodedCertificate = OfficeBase64.FromBase64String(encodedValue);
                 certificateBudget.Reserve(encodedCertificate.LongLength);
                 parsedCertificates.Add(OfficePackageCertificateLoader.Load(encodedCertificate));
             }
             certificates = parsedCertificates.ToArray();
-        } catch (Exception exception) when (exception is FormatException or CryptographicException or InvalidDataException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or FormatException or CryptographicException or InvalidDataException) {
             foreach (X509Certificate2 certificate in parsedCertificates) certificate.Dispose();
             findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "XmlSignerCertificateMalformed", exception.Message));
             return new OfficeXmlPackageSignatureResult(signatureId, OfficePackageSignatureValidationState.Failed,
@@ -229,7 +229,7 @@ internal static class OfficeXmlPackageSignatureService {
         XElement[] declaredEntries = manifest.Elements(PackageManifestNamespace + "Entry")
             .Take(options.MaxEntries + 1).ToArray();
         if (declaredEntries.Length > options.MaxEntries) {
-            throw new InvalidDataException("The signed manifest exceeds the configured entry-count limit.");
+            throw new OfficeLimitExceededException("security", "MaxEntries", options.MaxEntries, message: "The signed manifest exceeds the configured entry-count limit.");
         }
         foreach (XElement item in declaredEntries) {
             string path = NormalizeEntryPath((string?)item.Attribute("Path"));
@@ -244,9 +244,9 @@ internal static class OfficeXmlPackageSignatureService {
                     OfficePackageSignatureValidationState.Failed, "The signed package entry is missing."));
                 continue;
             }
-            byte[] bytes = ReadEntry(entry, options.MaxEntryBytes);
+            byte[] bytes = ReadEntry(entry, options.MaxEntryBytes, nameof(options.MaxEntryBytes));
             totalBytes = checked(totalBytes + bytes.LongLength);
-            if (totalBytes > options.MaxTotalDigestBytes) throw new InvalidDataException("Package digest work exceeds the configured aggregate limit.");
+            if (totalBytes > options.MaxTotalDigestBytes) throw new OfficeLimitExceededException("security", "MaxTotalDigestBytes", options.MaxTotalDigestBytes, message: "Package digest work exceeds the configured aggregate limit.");
             string actual = Sha256(bytes);
             string? expected = ((string?)item.Attribute("DigestValue"))?.Trim();
             bool matches = string.Equals(expected, actual, StringComparison.Ordinal);
@@ -273,11 +273,11 @@ internal static class OfficeXmlPackageSignatureService {
                 !string.Equals(NormalizeEntryPath(entry.FullName), carrierPath, StringComparison.Ordinal))
             .OrderBy(entry => entry.FullName, StringComparer.Ordinal)
             .ToArray();
-        if (entries.Length > options.MaxEntries) throw new InvalidDataException("The package exceeds the configured entry-count limit.");
+        if (entries.Length > options.MaxEntries) throw new OfficeLimitExceededException("security", "MaxEntries", options.MaxEntries, message: "The package exceeds the configured entry-count limit.");
         foreach (ZipArchiveEntry entry in entries) {
-            byte[] bytes = ReadEntry(entry, options.MaxEntryBytes);
+            byte[] bytes = ReadEntry(entry, options.MaxEntryBytes, nameof(options.MaxEntryBytes));
             totalBytes = checked(totalBytes + bytes.LongLength);
-            if (totalBytes > options.MaxTotalDigestBytes) throw new InvalidDataException("Package digest work exceeds the configured aggregate limit.");
+            if (totalBytes > options.MaxTotalDigestBytes) throw new OfficeLimitExceededException("security", "MaxTotalDigestBytes", options.MaxTotalDigestBytes, message: "Package digest work exceeds the configured aggregate limit.");
             manifest.Add(new XElement(PackageManifestNamespace + "Entry",
                 new XAttribute("Path", NormalizeEntryPath(entry.FullName)),
                 new XAttribute("DigestValue", Sha256(bytes))));
@@ -289,7 +289,7 @@ internal static class OfficeXmlPackageSignatureService {
         OfficeXmlPackageSignatureFormat format, OfficeXmlPackageSignatureOptions options) {
         ZipArchiveEntry? entry = FindEntry(archive, CarrierPath(format));
         if (entry != null) {
-            XDocument existing = LoadXml(ReadEntry(entry, options.MaxSignatureBytes), options.MaxSignatureBytes);
+            XDocument existing = LoadXml(ReadEntry(entry, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)), options.MaxSignatureBytes, nameof(options.MaxSignatureBytes));
             ValidateCarrierStructure(existing, format);
             return existing;
         }
@@ -323,7 +323,7 @@ internal static class OfficeXmlPackageSignatureService {
     private static void WriteCarrier(ZipArchive archive, string carrierPath,
         XDocument carrier, OfficeXmlPackageSignatureOptions options) {
         byte[] bytes = Encoding.UTF8.GetBytes(carrier.ToString(SaveOptions.DisableFormatting));
-        if (bytes.LongLength > options.MaxSignatureBytes) throw new InvalidDataException("The generated signature carrier exceeds the configured byte limit.");
+        if (bytes.LongLength > options.MaxSignatureBytes) throw new OfficeLimitExceededException("security", "MaxSignatureBytes", options.MaxSignatureBytes, message: "The generated signature carrier exceeds the configured byte limit.");
         FindEntry(archive, carrierPath)?.Delete();
         ZipArchiveEntry entry = archive.CreateEntry(carrierPath, CompressionLevel.Optimal);
         using Stream output = entry.Open();
@@ -331,19 +331,19 @@ internal static class OfficeXmlPackageSignatureService {
     }
 
     private static void ValidateArchive(ZipArchive archive, OfficeXmlPackageSignatureOptions options) {
-        if (archive.Entries.Count > options.MaxEntries + 1) throw new InvalidDataException("The package exceeds the configured entry-count limit.");
+        if (archive.Entries.Count > options.MaxEntries + 1) throw new OfficeLimitExceededException("security", "MaxEntries", options.MaxEntries, message: "The package exceeds the configured entry-count limit.");
         var paths = new HashSet<string>(StringComparer.Ordinal);
         foreach (ZipArchiveEntry entry in archive.Entries.Where(entry => entry.Name.Length > 0)) {
             string normalized = NormalizeEntryPath(entry.FullName);
             if (!paths.Add(normalized)) throw new InvalidDataException("The package contains duplicate entry path '" + normalized + "'.");
             if (entry.Length > options.MaxEntryBytes && !normalized.StartsWith("META-INF/", StringComparison.Ordinal)) {
-                throw new InvalidDataException("Package entry '" + normalized + "' exceeds the configured byte limit.");
+                throw new OfficeLimitExceededException("security", "MaxEntryBytes", options.MaxEntryBytes, message: "Package entry '" + normalized + "' exceeds the configured byte limit.");
             }
         }
     }
 
-    private static byte[] ReadEntry(ZipArchiveEntry entry, long maxBytes) {
-        if (entry.Length > maxBytes) throw new InvalidDataException("Package entry '" + entry.FullName + "' exceeds the configured byte limit.");
+    private static byte[] ReadEntry(ZipArchiveEntry entry, long maxBytes, string limitName) {
+        if (entry.Length > maxBytes) throw new OfficeLimitExceededException("security", limitName, maxBytes, message: "Package entry '" + entry.FullName + "' exceeds the configured byte limit.");
         using Stream input = entry.Open();
         using var output = new MemoryStream(entry.Length > int.MaxValue ? 0 : (int)entry.Length);
         var buffer = new byte[81920];
@@ -352,14 +352,14 @@ internal static class OfficeXmlPackageSignatureService {
             int read = input.Read(buffer, 0, buffer.Length);
             if (read == 0) break;
             total = checked(total + read);
-            if (total > maxBytes) throw new InvalidDataException("Package entry expanded beyond the configured byte limit.");
+            if (total > maxBytes) throw new OfficeLimitExceededException("security", limitName, maxBytes, message: "Package entry expanded beyond the configured byte limit.");
             output.Write(buffer, 0, read);
         }
         return output.ToArray();
     }
 
-    private static XDocument LoadXml(byte[] bytes, long maxBytes) {
-        if (bytes.LongLength > maxBytes) throw new InvalidDataException("XML exceeds the configured byte limit.");
+    private static XDocument LoadXml(byte[] bytes, long maxBytes, string limitName) {
+        if (bytes.LongLength > maxBytes) throw new OfficeLimitExceededException("security", limitName, maxBytes, message: "XML exceeds the configured byte limit.");
         using var stream = new MemoryStream(bytes, writable: false);
         using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,

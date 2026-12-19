@@ -56,7 +56,7 @@ public sealed partial class EpubPublication {
             // The final expanded check includes untouched entries. Count only irrevocable
             // replacements here so a later image reduction can offset earlier markup growth.
             if (replacement.LongLength > maximumReplacements - replacements)
-                throw new InvalidDataException("Reader output profile exceeds the expanded package limit.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Epub, "MaxExpandedBytes", maximumReplacements, message: "Reader output profile exceeds the expanded package limit.");
             replacements += replacement.LongLength;
             entries[path] = replacement;
         }
@@ -89,7 +89,7 @@ public sealed partial class EpubPublication {
 
     private bool HasLegacyFixedLayout(IReadOnlyDictionary<string, byte[]> entries) {
         foreach (string path in new[] { "META-INF/com.kobobooks.display-options.xml", "META-INF/com.apple.ibooks.display-options.xml" }) {
-            if (entries.TryGetValue(path, out byte[]? xml) && ParseXml(xml, Math.Min(_maximumEntryBytes, _maximumMetadataBytes))
+            if (entries.TryGetValue(path, out byte[]? xml) && ParseXml(xml, Math.Min(_maximumEntryBytes, _maximumMetadataBytes), RetainedLimitName(long.MaxValue, metadata: true))
                 .Descendants().Any(option => option.Name.LocalName == "option" &&
                     (string?)option.Attribute("name") == "fixed-layout" &&
                     string.Equals(option.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase))) return true;

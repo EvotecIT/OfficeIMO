@@ -114,16 +114,16 @@ internal static partial class OfficePackageSignatureService {
         foreach (X509Certificate2 candidate in options.CertificateValidation.ExtraCertificates) {
             if (!identities.Add(GetCertificateIdentity(candidate))) continue;
             if (certificates.Count >= options.Inspection.MaxCertificates) {
-                throw new InvalidDataException("The XML signature exceeds the " + options.Inspection.MaxCertificates + " certificate limit.");
+                throw new OfficeLimitExceededException("security", "MaxCertificates", options.Inspection.MaxCertificates, message: "The XML signature exceeds the " + options.Inspection.MaxCertificates + " certificate limit.");
             }
             byte[] raw = candidate.RawData;
             if (raw.LongLength > options.Inspection.MaxCertificateBytes) {
-                throw new InvalidDataException("A caller-supplied signature certificate exceeds the " +
+                throw new OfficeLimitExceededException("security", "MaxCertificateBytes", options.Inspection.MaxCertificateBytes, message: "A caller-supplied signature certificate exceeds the " +
                     options.Inspection.MaxCertificateBytes + " byte limit.");
             }
             totalBytes += raw.LongLength;
             if (totalBytes > options.Inspection.MaxTotalCertificateBytes) {
-                throw new InvalidDataException("Signature certificates exceed the " +
+                throw new OfficeLimitExceededException("security", "MaxTotalCertificateBytes", options.Inspection.MaxTotalCertificateBytes, message: "Signature certificates exceed the " +
                     options.Inspection.MaxTotalCertificateBytes + " byte aggregate limit.");
             }
             certificates.Add(OfficePackageCertificateLoader.Load(raw));
@@ -216,7 +216,7 @@ internal static partial class OfficePackageSignatureService {
 
         try {
             if (tokens.Count > options.MaxTimestampTokens) {
-                throw new InvalidDataException("The XML signature exceeds the " + options.MaxTimestampTokens + " timestamp-token limit.");
+                throw new OfficeLimitExceededException("security", "MaxTimestampTokens", options.MaxTimestampTokens, message: "The XML signature exceeds the " + options.MaxTimestampTokens + " timestamp-token limit.");
             }
             bool unsupported = false;
             var timestampOptions = new CmsVerificationOptions {
@@ -227,7 +227,7 @@ internal static partial class OfficePackageSignatureService {
             foreach (XmlElement token in tokens) {
                 budget.ReserveToken();
                 if (OfficePackageBase64.ExceedsDecodedByteLimit(token.InnerText, options.MaxTimestampBytes)) {
-                    throw new InvalidDataException("An embedded RFC 3161 timestamp token exceeds the " + options.MaxTimestampBytes + " byte limit.");
+                    throw new OfficeLimitExceededException("security", "MaxTimestampBytes", options.MaxTimestampBytes, message: "An embedded RFC 3161 timestamp token exceeds the " + options.MaxTimestampBytes + " byte limit.");
                 }
                 byte[] encoded;
                 try {
@@ -239,7 +239,7 @@ internal static partial class OfficePackageSignatureService {
                 }
                 // Base64 length only bounds the decoded size to a multiple of three bytes; check the exact length.
                 if (encoded.LongLength > options.MaxTimestampBytes) {
-                    throw new InvalidDataException("An embedded RFC 3161 timestamp token exceeds the " + options.MaxTimestampBytes + " byte limit.");
+                    throw new OfficeLimitExceededException("security", "MaxTimestampBytes", options.MaxTimestampBytes, message: "An embedded RFC 3161 timestamp token exceeds the " + options.MaxTimestampBytes + " byte limit.");
                 }
                 budget.ReserveBytes(encoded.LongLength);
                 byte[] timestampedData;
@@ -269,7 +269,7 @@ internal static partial class OfficePackageSignatureService {
                 return OfficePackageSignatureValidationState.Unsupported;
             }
             return OfficePackageSignatureValidationState.Passed;
-        } catch (InvalidDataException exception) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) {
             findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "OpcTimestampResourceLimitExceeded",
                 "Timestamp validation exceeds the configured resource limits: " + exception.Message));
             return OfficePackageSignatureValidationState.Failed;
@@ -351,7 +351,7 @@ internal static partial class OfficePackageSignatureService {
     }
 
     private static XmlDocument LoadSignatureXml(byte[] bytes, long maxBytes) {
-        if (bytes.LongLength > maxBytes) throw new InvalidDataException("The XML signature exceeds the " + maxBytes + " byte limit.");
+        if (bytes.LongLength > maxBytes) throw new OfficeLimitExceededException("security", "MaxSignatureBytes", maxBytes, message: "The XML signature exceeds the " + maxBytes + " byte limit.");
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,

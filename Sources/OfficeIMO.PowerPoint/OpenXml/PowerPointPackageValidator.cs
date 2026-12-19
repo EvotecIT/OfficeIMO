@@ -99,7 +99,7 @@ internal sealed class PowerPointPackageValidator {
             OfficeXmlNode root;
             try {
                 root = part.ReadRoot();
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or XmlException or InvalidDataException) {
                 Add("xml", OfficeOpenXmlValidationErrorType.Schema, exception.Message, part.View.Name, null);
                 continue;
             }
@@ -207,7 +207,7 @@ internal sealed class PowerPointPackageValidator {
         OfficeXmlNode root;
         try {
             root = master.Root;
-        } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+        } catch (Exception exception) when (exception is OfficeLimitExceededException or XmlException or InvalidDataException) {
             return;
         }
         if (root.IsNone || !root.Tree!.IsElement(root.Node, P, "sldMaster")) return;

@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
             XElement cacheBefore = PivotCacheContent(rows);
             document.GetSheet("Source").Cell(2, 2).Value(50d);
 
-            Assert.Throws<InvalidOperationException>(() => rows.MaterializePivotTable("RowsPivot",
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => rows.MaterializePivotTable("RowsPivot",
                 new ExcelMutationPlanOptions { MaxAffectedCells = 20 }));
 
             Assert.Equal(rowBefore, CapturePivotWorksheet(rows));

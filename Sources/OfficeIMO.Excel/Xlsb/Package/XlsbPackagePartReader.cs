@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
 
             int effectiveMaximumBytes = Math.Min(maximumBytes, _options.MaxPartBytes);
             if (entry.Length > effectiveMaximumBytes) {
-                throw new InvalidDataException($"The XLSB package part '{normalized}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {effectiveMaximumBytes} bytes.");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, (maximumBytes < _options.MaxPartBytes ? "MaxMetadataPartBytes" : "MaxPartBytes"), effectiveMaximumBytes, message: $"The XLSB package part '{normalized}' declares {entry.Length} decompressed bytes, exceeding the configured limit of {effectiveMaximumBytes} bytes.");
             }
 
             int length = checked((int)entry.Length);

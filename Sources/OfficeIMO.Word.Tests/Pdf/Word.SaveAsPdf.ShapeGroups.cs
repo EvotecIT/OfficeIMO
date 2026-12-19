@@ -372,7 +372,7 @@ public sealed class PdfShapeGroupTests {
                 picture.Append(group);
             });
 
-            Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
             var allowed = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 2 });
             var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(allowed.Value.ToBytes()));
             Assert.Equal(2, pdf.Images.GetPlacements().Count());

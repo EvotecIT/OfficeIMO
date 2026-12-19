@@ -30,7 +30,12 @@ public static partial class OfficeDocument {
         if (settings.Provenance != null) maximumBytes = Math.Min(maximumBytes, settings.Provenance.MaxAssetBytes);
         if (settings.PackageSignatures != null) maximumBytes = Math.Min(maximumBytes, settings.PackageSignatures.MaxPackageBytes);
         if (settings.PdfPreflight != null) maximumBytes = Math.Min(maximumBytes, settings.PdfPreflight.Limits.MaxInputBytes);
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximumBytes);
+        string limitName = maximumBytes == settings.Provenance?.MaxAssetBytes ? nameof(settings.Provenance.MaxAssetBytes)
+            : maximumBytes == settings.PackageSignatures?.MaxPackageBytes ? nameof(settings.PackageSignatures.MaxPackageBytes)
+            : nameof(settings.MaxInputBytes);
+        if (maximumBytes == settings.MaxInputBytes) limitName = nameof(settings.MaxInputBytes);
+        byte[] bytes = OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Office,
+            () => OfficeStreamReader.ReadAllBytes(source, cancellationToken, maximumBytes), limitName);
         string extension = Path.GetExtension(sourceName).ToLowerInvariant();
         var result = new OfficeDocumentInfo(sourceName);
         if (settings.PdfPreflight != null) result.PdfPreflight = PdfDocument.Preflight(bytes, settings.PdfPreflight, cancellationToken);

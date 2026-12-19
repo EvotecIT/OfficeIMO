@@ -63,7 +63,7 @@ public sealed partial class HtmlRenderingTests {
             MaxSurfaceHeight = 256
         };
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             HtmlRenderTestDriver.Render("<img style='display:block;width:1e308px;height:20px'>", options));
 
         Assert.Contains("replaced content", exception.Message, StringComparison.OrdinalIgnoreCase);
