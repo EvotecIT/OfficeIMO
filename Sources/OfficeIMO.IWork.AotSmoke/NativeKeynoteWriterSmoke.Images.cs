@@ -38,7 +38,7 @@ internal static partial class NativeKeynoteWriterSmoke {
         try {
             document.Save(unchanged, new IWorkKeynoteSaveOptions { MaxImages = 2 });
             throw new InvalidOperationException("NativeAOT image-count budget was not enforced.");
-        } catch (InvalidDataException) { }
+        } catch (OfficeLimitExceededException) { }
         Require(unchanged.ToArray().SequenceEqual(new byte[] { 9, 8, 7 }), "NativeAOT image-budget failure changed the destination.");
         Console.WriteLine($"PASS | native Keynote images | {ImageAcceptedSha256} | {bytes.Length} bytes | PNG alpha/JPEG, reserved metadata identities, stacking, deterministic creation, saved/reopened PPTX and image limits");
     }

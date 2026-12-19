@@ -49,7 +49,7 @@ public sealed class ExcelAutomaticNativeBinaryMappingTests {
             ["Text", "Single", "Id", "Flag", "Date", "Serial", "Name", "Optional"],
             [
                 [1.2345678901234567, 1.0000000596046448, "1,0", "1", "2024-01-02T03:04:05.1234567Z", 1.25, null, null],
-                [42.5, -2.25, 7.5, false, new DateTime(2026, 1, 2), 2.5, "following", 3.5]
+                [42.5, -2.25, 8d, false, new DateTime(2026, 1, 2), 2.5, "following", 4d]
             ], ExcelDateSystem.NineteenFour, styledSerialColumn: 6);
         CultureInfo culture = CultureInfo.GetCultureInfo("pl-PL");
         ExcelReaderOptions Options() => new() { NumericAsDecimal = numericAsDecimal, Culture = culture, InferSchema = inferSchema, SchemaSampleRows = 1 };

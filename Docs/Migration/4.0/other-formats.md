@@ -696,6 +696,20 @@ BibliographyDocument library = BibliographyDocument.Load("refs.txt", new Bibliog
 });
 ```
 
+## Bibliography limits stop the load
+
+A load that exceeds `MaxItemCount`, `MaxValueCount`, `MaxValueLength`, `MaxNestingDepth`, `MaxDiagnosticCount` or the character limit throws `OfficeLimitExceededException`, which names the option and the character offset. Before, it returned the records read so far with a `BIBLIM001` or `BIBLIM002` diagnostic. Those codes are gone.
+
+```csharp
+// Before
+var read = BibliographyDocument.Load(path, options);
+if (read.Diagnostics.Any(d => d.Code == "BIBLIM001")) { Report("truncated"); }
+
+// After
+try { document = BibliographyDocument.Load(path, options); }
+catch (OfficeLimitExceededException exception) { Report(exception.LimitName); }
+```
+
 ## `OneNotePage.Orientation`
 
 `OneNotePage.Orientation` takes the shared `OfficePageOrientation`, with the same `Portrait` and `Landscape` members. Replace the type name.
@@ -802,7 +816,7 @@ Use `ToBytes(options)` for the bytes, with the `OdfSaveReport` delivered through
 
 ## Bibliography text and `Write`
 
-`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format.
+`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format. The report replaces `BibliographyWriteResult`; `UsedOriginalSource` has no replacement.
 
 | Before | After |
 | --- | --- |

@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
                 // An ISO date cell holds text; its date is converted rather than the text, as the row mapping does.
                 value = ExcelTemporalValueConversion.Handles(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T))
                     && TryGetExistingCell(row, column) is { ValueType: ExcelCellValueType.Date } dateCell
-                    && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)
+                    && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, out DateTime date)
                         ? date
                         : ReadCellValueSnapshot(row, column).Value;
             }

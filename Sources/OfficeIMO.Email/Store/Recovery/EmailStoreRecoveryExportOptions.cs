@@ -5,14 +5,14 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Settings for exporting items that are only recoverable from source indexes.</summary>
 /// <remarks>
-/// A message that would lose content is not written under <see cref="OfficeLossPolicy.Fail"/>; its entry in the report says why.
+/// By default every readable message is written and the report lists what its format could not hold. Under <see cref="OfficeLossPolicy.Fail"/>
+/// a message that would lose content is not written, and the export ends with an <see cref="OfficeConversionException"/> that carries the report.
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole export and has no limit by default.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailStoreRecoveryExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
     public EmailStoreRecoveryExportOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }
 

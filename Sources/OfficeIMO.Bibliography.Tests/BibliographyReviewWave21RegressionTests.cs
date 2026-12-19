@@ -58,7 +58,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
 
         Assert.Equal("aa", field.Value);
         Assert.Equal("\"\\u0061\\u0061\"", field.RawValue);
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        Assert.False(read.HasErrors);
     }
 
     [Theory]
@@ -102,14 +102,12 @@ public sealed class BibliographyReviewWave21RegressionTests {
         string source = "TY  - JOUR\nTI  - " + value + "\n      " + value + "\nER  -";
         var options = new BibliographyLoadOptions { MaxValueLength = value.Length + 1 };
 #if !BIBLIOGRAPHY_PERFORMANCE_EVIDENCE || NET472
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris)));
 #else
         long before = GC.GetAllocatedBytesForCurrentThread();
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.Ris)));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 #endif
-
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
 #if BIBLIOGRAPHY_PERFORMANCE_EVIDENCE && !NET472
         Assert.True(allocated < 5 * 1024 * 1024, $"Oversized tagged continuation allocated {allocated:N0} bytes before rejection.");
 #endif

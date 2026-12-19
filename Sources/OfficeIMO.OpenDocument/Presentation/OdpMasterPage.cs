@@ -31,7 +31,7 @@ public sealed class OdpMasterPage {
         set {
             OdfStyle style = _presentation.Styles.EnsureAutomaticStyle(_element, OdfNamespaces.Draw + "style-name", OdfStyleFamily.DrawingPage, "ofMaster", "styles.xml");
             style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill", value.HasValue ? "solid" : null);
-            style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill-color", value?.ToString());
+            style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill-color", OdfColor.Format(value));
         }
     }
 }

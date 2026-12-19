@@ -129,7 +129,7 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
             sheet.Cell(index, 1).Number(index + 1);
         }
         OfficeChartPointStyle?[] styles = {
-            new(fillColor: OfficeColor.Parse("#228844")),
+            new(fillColor: OfficeColor.Accent1),
             new(fillColor: OfficeColor.Parse("#FFF0DD"), hatch: OfficeChartHatchPattern.WideForwardDiagonal,
                 hatchColor: OfficeColor.Parse("#D97706")),
             new(noFill: true, outlineColor: OfficeColor.Parse("#445566"), outlineWidth: global::OfficeIMO.OfficeLength.Points(2),
@@ -152,7 +152,7 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
         OdsChart chart = Assert.Single(reopened.GetSheet("Data")!.Charts);
         Assert.Equal(type == OfficeChartType.Pie ? "chart:circle" : "chart:ring", chart.ChartClass);
         OfficeChartPointStyle?[] actual = Assert.Single(chart.Series).PointStyles!.ToArray();
-        Assert.Equal(styles.Select(style => style!.FillColor), actual.Select(style => style!.FillColor));
+        Assert.Equal(new OfficeColor?[] { OfficeTheme.Default.Palette.Accent1, OfficeColor.Parse("#FFF0DD"), null }, actual.Select(style => style!.FillColor));
         Assert.Equal(OfficeChartHatchPattern.WideForwardDiagonal, actual[1]!.Hatch);
         Assert.Equal(OfficeColor.Parse("#D97706"), actual[1]!.HatchColor);
         Assert.True(actual[2]!.NoFill);

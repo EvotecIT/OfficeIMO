@@ -90,9 +90,9 @@ document.Save("mail.eml", new EmailSaveOptions {
 ## Email store exports use the shared output options
 
 - The directory, mbox, Maildir, EMLX, recovery and mailbox conversion options derive from `OfficeOutputOptions` and are set through properties. The folder, associated, orphaned and item limit settings are under `Selection`; the folder hierarchy, manifest and error handling settings are under `Output`.
-- Every export now fails on loss by default: a message that would lose content is not written, and an mbox file or converted mailbox with a loss is not published. Set `LossPolicy` to `Report` for the earlier behaviour. `EmailStoreMboxExportFidelityPolicy` is gone.
+- Every export writes what it can and reports each loss by default, mailbox conversion included. With `LossPolicy` set to `Fail` it throws `OfficeConversionException`, whose `Report` lists the losses: an mbox file or converted mailbox is not published, and a directory export keeps the messages that lost nothing. An existing mbox file under `FileConflict = Fail` and a conversion directory that is not empty throw `IOException` instead of returning a report without output. `EmailStoreMboxExportFidelityPolicy` is gone.
 - Existing files are replaced by default. Set `FileConflict` to `Fail` to keep them, which was the default before.
-- `MaxOutputBytes` limits the whole export and `Progress` reports each message. There is no item limit by default (was 100,000).
+- `MaxOutputBytes` limits the whole export, exceeding it throws `OfficeLimitExceededException`, and `Progress` reports each message. There is no item limit by default (was 100,000).
 - `ToCalendar`, `ToCalendars`, `ToVCard` and `ToVCards` return their report as `Report`, and a blocked export throws `OfficeConversionException` instead of `InvalidOperationException`.
 
 | Before | After |
@@ -111,7 +111,6 @@ session.ExportToDirectory("mail", new EmailStoreExportOptions(
 
 // After
 session.SaveAsMessages("mail", new EmailStoreExportOptions {
-    LossPolicy = OfficeLossPolicy.Report,
     Selection = { MaxItems = 500 }
 });
 ```

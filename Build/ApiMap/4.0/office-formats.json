@@ -1234,6 +1234,25 @@
           "new": "fontFamily:"
         }
       ]
+    },
+    {
+      "id": "mhtml-max-redirects-argument",
+      "title": "`CreateSameOriginProfile` takes `maxRedirects`",
+      "group": "Payloads",
+      "action": "rename",
+      "old": [
+        "MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects)"
+      ],
+      "new": [
+        "MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects)"
+      ],
+      "replacement": "The parameter has the name of the `MaxRedirects` property it sets. Positional calls still work.",
+      "renames": [
+        {
+          "old": "CreateSameOriginProfile(maximumRedirects: 2)",
+          "new": "CreateSameOriginProfile(maxRedirects: 2)"
+        }
+      ]
     }
   ]
 }

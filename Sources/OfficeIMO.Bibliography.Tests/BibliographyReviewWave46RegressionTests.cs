@@ -17,7 +17,7 @@ public sealed class BibliographyReviewWave46RegressionTests {
 
         try {
             Assert.Throws<OperationCanceledException>(() => {
-                CslJsonCodec.ParseNames(item, json.RootElement, BibliographyContributorRole.Author, items, limits, cancellation.Token);
+                CslJsonCodec.ParseNames(item, json.RootElement, BibliographyContributorRole.Author, limits, cancellation.Token);
             });
         } finally {
             cancellationThread.Join();

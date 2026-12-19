@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Bibliography"
+  ],
+  "description": "A bibliography load that exceeds a configured limit throws `OfficeLimitExceededException` instead of returning a truncated document.",
+  "breaking": [
+    "other-formats/bibliography-limits-throw"
+  ]
+}

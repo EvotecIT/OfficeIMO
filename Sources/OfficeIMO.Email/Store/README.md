@@ -265,15 +265,17 @@ EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
 ```
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
-content is not written; set `LossPolicy` to `Report` to write it and keep each loss in the report. Existing files are
+content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws
+`OfficeConversionException`, whose `Report` lists the losses: a directory export still writes the messages that lose
+nothing, and an mbox export writes no file. Existing files are
 replaced unless `FileConflict` is `Fail`. `Selection` picks the folder and items, `Output` the directory layout and
-failure handling, and `MaxOutputBytes` limits the whole export. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
+failure handling, and `MaxOutputBytes` limits the whole export: going over it throws `OfficeLimitExceededException`. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
 creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
 in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
 one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement
 `OfficeConversionReport`; inspect `Diagnostics` or call `ThrowIfLoss()` to distinguish approximations,
 omissions, and failures. A single mbox file is checked while it is
-still staged: under the default policy it is not published when the selected sequence is truncated or any entry is not preserved.
+still staged: under `Fail` it is not published when the selected sequence is truncated or any entry is not preserved.
 
 ## Create a Unicode PST
 

@@ -299,6 +299,14 @@ Payloads use one vocabulary: `ToBytes()` returns a copy, `OpenRead()` a read-onl
 | `resource.Content` | `resource.Bytes` | MHTML. |
 | `resource.LengthBytes` | `resource.Length` | EPUB. |
 
+### `CreateSameOriginProfile` takes `maxRedirects`
+
+The parameter has the name of the `MaxRedirects` property it sets. Positional calls still work.
+
+| Before | After |
+| --- | --- |
+| `CreateSameOriginProfile(maximumRedirects: 2)` | `CreateSameOriginProfile(maxRedirects: 2)` |
+
 ## Paragraph, margin and font names
 
 ### Paragraph indents use IndentStart, IndentEnd and FirstLineIndent

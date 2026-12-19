@@ -211,7 +211,7 @@ namespace OfficeIMO.Excel {
                         out _,
                         out object? objectValue);
                     if (primitiveKind == XmlDataReaderPrimitiveKind.Double) {
-                        value = Convert.ToInt64(doubleValue);
+                        value = OfficeDecimalConversion.ToInt64(doubleValue);
                         return true;
                     }
                     if (objectValue == null || objectValue == DBNull.Value) {
@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel {
                         return false;
                     }
 
-                    value = Convert.ToInt64(objectValue, _culture);
+                    value = ConvertDataReaderInt64(objectValue, _culture);
                     return true;
                 }
                 if (IsDBNull(ordinal)) {

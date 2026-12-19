@@ -709,7 +709,8 @@ ordinals, outcomes, and difference-path tokens without subjects, addresses, mess
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
 
 When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
-and Maildir output. PST and mailbox conversions refuse to publish that result unless `LossPolicy` is `Report`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
+and Maildir output. A PST conversion refuses to publish that result unless `LossPolicy` is `Report`; a mailbox
+conversion publishes it unless `LossPolicy` is `Fail`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
 Semantic verification compares the data available in the local source with the output. To include more mailbox
 content, let Outlook finish downloading it and use an updated copy of the OST.
 
@@ -722,8 +723,7 @@ the end; the destination must not exist yet or must be an empty directory.
 
 ```csharp
 EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
-    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox,
-    options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+    "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox);
 
 foreach (EmailStoreMailboxConversionFolder folder in converted.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
@@ -736,9 +736,9 @@ Mbox output writes one `mbox` file per folder inside nested `Name.mbox` director
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
 the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
 manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
-`WriteMaildirManifest = false` the state counts as a loss. With `OfficeLossPolicy.Fail`, messages that would lose content are refused and any reported
-loss discards the staged output; `Report` commits what the destination can hold and list every loss in the
-report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
+`WriteMaildirManifest = false` the state counts as a loss. By default the conversion commits what the destination can hold and lists every
+loss in the report. With `OfficeLossPolicy.Fail`, any loss discards the staged output and throws
+`OfficeConversionException` with that report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
 
 ### Import a FastTransfer message into a PST
@@ -754,7 +754,7 @@ using OfficeIMO.Email.Store;
 using var source = File.OpenRead("message.fts");
 FastTransferMessage message = FastTransferMessageReader.Read(source);
 using var writer = EmailStorePstWriter.Create("transfer.pst");
-string folder = writer.AddFolder("Imported");
+EmailStoreFolderId folder = writer.AddFolder("Imported");
 writer.AddFastTransferItem(folder, message);
 writer.Complete();
 ```

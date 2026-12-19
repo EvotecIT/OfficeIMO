@@ -1748,6 +1748,17 @@
       }
     },
     {
+      "id": "bibliography-limits-throw",
+      "title": "Bibliography limits stop the load",
+      "action": "behavior",
+      "replacement": "A load that exceeds `MaxItemCount`, `MaxValueCount`, `MaxValueLength`, `MaxNestingDepth`, `MaxDiagnosticCount` or the character limit throws `OfficeLimitExceededException`, which names the option and the character offset. Before, it returned the records read so far with a `BIBLIM001` or `BIBLIM002` diagnostic. Those codes are gone.",
+      "example": {
+        "language": "csharp",
+        "before": "var read = BibliographyDocument.Load(path, options);\nif (read.Diagnostics.Any(d => d.Code == \"BIBLIM001\")) { Report(\"truncated\"); }",
+        "after": "try { document = BibliographyDocument.Load(path, options); }\ncatch (OfficeLimitExceededException exception) { Report(exception.LimitName); }"
+      }
+    },
+    {
       "id": "onenote-page-orientation",
       "title": "`OneNotePage.Orientation`",
       "action": "merge",
@@ -2059,14 +2070,15 @@
       "action": "change",
       "old": [
         "BibliographyDocument.Write",
-        "BibliographyWriteResult"
+        "BibliographyWriteResult",
+        "BibliographyWriteResult.UsedOriginalSource"
       ],
       "new": [
         "BibliographyDocument.ToText",
         "BibliographyDocument.ToBytes",
         "BibliographyDocument.Save"
       ],
-      "replacement": "`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format.",
+      "replacement": "`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format. The report replaces `BibliographyWriteResult`; `UsedOriginalSource` has no replacement.",
       "renames": [
         {
           "old": "document.Write(options).Content",

@@ -984,3 +984,15 @@ The date of a threaded comment is `Created`, a `DateTimeOffset?`, as on Word and
 ## `ExcelSheet.Charts` and `Groups` are read-only lists
 
 Both return `IReadOnlyList<T>`, like `Images` and `Shapes`, so they have `Count` and an indexer. Code that enumerates them does not change.
+
+## Cell reads no longer round numbers or move dates
+
+Reading a number with a fraction as `int`, `long` or another integer type fails instead of rounding: `GetValue<int>()` and the data reader's `GetInt32` throw `InvalidCastException`, and row mapping treats the cell as a failed conversion. A value that is whole at the 15 digits Excel shows, such as 3.0000000000000004, is still 3. A date in a text cell reads the way row mapping reads it: text without a zone has `DateTimeKind.Unspecified`, like a date cell, and text ending in `Z` is the same time with `DateTimeKind.Utc`. Before, the first had `DateTimeKind.Local` and the second moved to the time zone of the computer.
+
+```csharp
+// Before
+int rounded = cell.GetValue<int>();
+
+// After
+int rounded = (int)Math.Round(cell.GetValue<double>());
+```

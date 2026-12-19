@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (typeHint == ExcelCellValueType.Date && rawText != null) {
-                bool isoDate = ExcelIsoDateText.TryParse(rawText, _opt.Culture, DateTimeStyles.AssumeLocal, out var dt);
+                bool isoDate = ExcelIsoDateText.TryParse(rawText, _opt.Culture, out var dt);
                 RejectedDateCellBinding rejected = ClassifyDateCell(rawText, isoDate, binding);
                 if (rejected != RejectedDateCellBinding.NotRejected) return TryConvertRejectedDateCell(rejected, rawText, out converted);
 
@@ -233,7 +233,7 @@ namespace OfficeIMO.Excel {
         private RejectedDateCellBinding ClassifyDateCell<TTarget>(string? storedText, TypedPropertyBinding<TTarget> binding) =>
             storedText == null || _opt.CellValueConverter != null || _opt.TypeConverter != null
                 ? RejectedDateCellBinding.NotRejected
-                : ClassifyDateCell(storedText, ExcelIsoDateText.TryParse(storedText, _opt.Culture, DateTimeStyles.AssumeLocal, out _), binding);
+                : ClassifyDateCell(storedText, ExcelIsoDateText.TryParse(storedText, _opt.Culture, out _), binding);
 
         /// <inheritdoc cref="ClassifyDateCell{TTarget}(string?, bool, TypedPropertyBinding{TTarget})"/>
         private RejectedDateCellBinding ClassifyDateCell<TTarget>(CellRaw raw, TypedPropertyBinding<TTarget> binding) =>
@@ -299,7 +299,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (raw.TypeHint == ExcelCellValueType.Date && raw.RawText != null) {
-                bool isoDate = ExcelIsoDateText.TryParse(raw.RawText, _opt.Culture, DateTimeStyles.AssumeLocal, out var dt);
+                bool isoDate = ExcelIsoDateText.TryParse(raw.RawText, _opt.Culture, out var dt);
                 RejectedDateCellBinding rejected = ClassifyDateCell(raw.RawText, isoDate, binding);
                 if (rejected != RejectedDateCellBinding.NotRejected) return TryConvertRejectedDateCell(rejected, raw.RawText, out converted);
 
@@ -443,7 +443,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (raw.TypeHint == ExcelCellValueType.Date && raw.RawText != null) {
-                bool isoDate = ExcelIsoDateText.TryParse(raw.RawText, _opt.Culture, DateTimeStyles.AssumeLocal, out var dateValue);
+                bool isoDate = ExcelIsoDateText.TryParse(raw.RawText, _opt.Culture, out var dateValue);
                 if (ApplyRejectedDateCell(ClassifyDateCell(raw.RawText, isoDate, binding), raw.RawText, binding, target)) return true;
 
                 if (isoDate && binding.SetDateTime != null) {
@@ -534,7 +534,7 @@ namespace OfficeIMO.Excel {
 
             if (binding.SetDateTime != null
                 && binding.BindingKind == TypedBindingKind.DateTime
-                && DateTime.TryParse(text, _opt.Culture, DateTimeStyles.AssumeLocal, out var dateValue)) {
+                && ExcelIsoDateText.TryParseText(text, _opt.Culture, out var dateValue)) {
                 binding.SetDateTime(target, dateValue);
                 return true;
             }
@@ -797,7 +797,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (destinationType == typeof(DateTime)
-                && DateTime.TryParse(text, _opt.Culture, DateTimeStyles.AssumeLocal, out var dt)) {
+                && ExcelIsoDateText.TryParseText(text, _opt.Culture, out var dt)) {
                 converted = dt;
                 return true;
             }
@@ -994,7 +994,7 @@ namespace OfficeIMO.Excel {
                         return (int)doubleValue;
                     }
 
-                    return Convert.ToInt32(value, culture);
+                    return (int)OfficeDecimalConversion.ChangeType(value, typeof(int), culture)!;
                 }
 
                 if (destType == typeof(long)) {
@@ -1004,7 +1004,7 @@ namespace OfficeIMO.Excel {
                         return exactLong;
                     }
 
-                    return Convert.ToInt64(value, culture);
+                    return (long)OfficeDecimalConversion.ChangeType(value, typeof(long), culture)!;
                 }
 
                 if (destType == typeof(double)) {

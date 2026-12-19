@@ -45,22 +45,33 @@ public sealed partial class ProvenanceDocumentContracts {
 
     [Fact]
     public void VisioOwnershipValidationBoundsRootRelationshipXml() {
-        byte[] package = CreateSignedVisioProvenancePackage(0);
-        using var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        stream.Position = 0;
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            archive.GetEntry("_rels/.rels")!.Delete();
-            string relationships =
-                "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
-                string.Concat(Enumerable.Range(0, 24).Select(index =>
-                    $"<Relationship Id=\"rId{index}\" Type=\"urn:test\" Target=\"part{index}.xml\"/>")) +
-                "</Relationships>";
-            WriteEntry(archive, "_rels/.rels", relationships, CompressionLevel.Optimal);
-        }
+        byte[] package = CopyVisioPackageReplacingEntry(CreateSignedVisioProvenancePackage(0), "_rels/.rels",
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+            string.Concat(Enumerable.Range(0, 24).Select(index =>
+                $"<Relationship Id=\"rId{index}\" Type=\"urn:test\" Target=\"part{index}.xml\"/>")) +
+            "</Relationships>");
         var options = new OfficeProvenanceRemovalOptions();
         options.Limits.MaxContainerEntries = 16;
 
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioDocument.RemoveProvenance(stream.ToArray(), "drawing.vsdx", options));
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => VisioDocument.RemoveProvenance(package, "drawing.vsdx", options));
+    }
+
+    private static byte[] CopyVisioPackageReplacingEntry(byte[] package, string name, string content) {
+        // Copies the package: updating it in place on .NET Framework damages its empty signature origin part.
+        using var output = new MemoryStream();
+        using (var source = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read))
+        using (var copy = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+            Assert.NotNull(source.GetEntry(name));
+            foreach (ZipArchiveEntry entry in source.Entries) {
+                if (entry.FullName == name) {
+                    WriteEntry(copy, name, content, CompressionLevel.Optimal);
+                    continue;
+                }
+                using var bytes = new MemoryStream();
+                using (Stream input = entry.Open()) input.CopyTo(bytes);
+                WriteEntry(copy, entry.FullName, bytes.ToArray(), CompressionLevel.Optimal);
+            }
+        }
+        return output.ToArray();
     }
 }

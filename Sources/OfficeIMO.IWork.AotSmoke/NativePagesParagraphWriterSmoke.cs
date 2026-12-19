@@ -58,7 +58,7 @@ internal static class NativePagesParagraphWriterSmoke {
         try {
             document.Save(destination, new() { MaxTabStops = 3 });
             throw new InvalidOperationException("Pages custom-tab limit was not enforced.");
-        } catch (InvalidDataException) {
+        } catch (OfficeLimitExceededException) {
             Require(destination.ToArray().SequenceEqual(new byte[] { 9 }), "Pages tab-limit rejection changed its destination.");
         }
         Console.WriteLine($"PASS | native Pages paragraph layout | {Convert.ToHexString(SHA256.HashData(bytes))} | {bytes.Length} bytes | spacing, four tab alignments, TAB text, blank metrics, resets, strict DOCX and custom-tab bounds");

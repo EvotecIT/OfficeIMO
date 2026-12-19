@@ -9,15 +9,21 @@ internal sealed class EmailStoreExportBudget {
 
     internal EmailStoreExportBudget(long maximum) => _maximum = maximum;
 
+    private OfficeLimitExceededException? _failure;
+
     /// <summary>Whether a message no longer fitted, which ends the export.</summary>
-    internal bool Exceeded { get; private set; }
+    internal bool Exceeded => _failure != null;
+
+    /// <summary>Reports the size limit to the caller once the export has cleaned up after itself.</summary>
+    internal void ThrowIfExceeded() {
+        if (_failure != null) throw EmailLimit.Exceeded(_failure.LimitName, _failure.Actual ?? _maximum, _maximum);
+    }
 
     /// <summary>Refuses a message that does not fit in what is left.</summary>
     internal void EnsureFits(long bytes) {
         long total = checked(_written + bytes);
         if (total > _maximum) {
-            Exceeded = true;
-            throw EmailLimit.Exceeded(nameof(OfficeOutputOptions.MaxOutputBytes), total, _maximum);
+            throw _failure = EmailLimit.Exceeded(nameof(OfficeOutputOptions.MaxOutputBytes), total, _maximum);
         }
     }
 

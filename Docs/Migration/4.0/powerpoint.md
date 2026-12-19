@@ -240,6 +240,7 @@ Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `St
 | `pattern.Background` | `fill.BackgroundColor` |
 | `picture.Tile` | `fill.Tile` |
 | `PowerPointLineDashStyle` | `OfficeStrokeDashStyle` |
+| `shape.SetLineEnds(start, end)` | `shape.StartArrow = start; shape.EndArrow = end;` |
 
 ```csharp
 // Before

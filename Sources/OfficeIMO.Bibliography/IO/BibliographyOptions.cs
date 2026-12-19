@@ -13,7 +13,7 @@ public sealed class BibliographyLoadOptions {
     public int MaxValueCount { get; set; } = 2_000_000;
     /// <summary>Maximum decoded length of one value. Defaults to 4 MiB.</summary>
     public int MaxValueLength { get; set; } = 4 * 1024 * 1024;
-    /// <summary>Maximum parser diagnostics before parsing stops. Defaults to 10,000.</summary>
+    /// <summary>Maximum parser diagnostics; one more stops the load with <see cref="OfficeLimitExceededException"/>. Defaults to 10,000.</summary>
     public int MaxDiagnosticCount { get; set; } = 10_000;
     /// <summary>Maximum nested BibTeX braces or JSON/XML depth. Defaults to 128.</summary>
     public int MaxNestingDepth { get; set; } = 128;

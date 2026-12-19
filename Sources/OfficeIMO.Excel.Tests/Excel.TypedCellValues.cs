@@ -38,8 +38,8 @@ public sealed class ExcelTypedCellValueTests {
         sheet.Cell(2, 1).Value("friday");
         sheet.Cell(3, 1).Value(id.ToString());
 
-        Assert.Equal(2, sheet.Cell(1, 1).GetValue<int>());
-        Assert.Equal(2, sheet.Cell(1, 1).GetValue<int?>());
+        Assert.Equal(1.5m, sheet.Cell(1, 1).GetValue<decimal?>());
+        Assert.False(sheet.Cell(1, 1).TryGetValue(out int _));
         Assert.Null(sheet.Cell(4, 1).GetValue<int?>());
         Assert.Equal(DayOfWeek.Friday, sheet.Cell(2, 1).GetValue<DayOfWeek>());
         Assert.Equal(id, sheet.Cell(3, 1).GetValue<Guid>());

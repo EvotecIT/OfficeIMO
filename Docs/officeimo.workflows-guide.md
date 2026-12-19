@@ -1866,7 +1866,7 @@ var evidence = EmailEvidenceWorkflow.Create("message.eml");
 File.WriteAllBytes("message-evidence.zip", evidence.ToZipBytes());
 
 using var mailbox = OfficeIMO.Email.Store.EmailStoreSession.Open("archive.pst");
-var selected = mailbox.EnumerateItems().First().Key;
+var selected = mailbox.EnumerateItems().First().Id;
 var dossier = EmailEvidenceWorkflow.CreateConversation(mailbox, selected,
     new EmailEvidenceOptions { MaxItemsScanned = 10_000, MaxMessages = 100 });
 File.WriteAllBytes("conversation.zip", dossier.ToZipBytes());

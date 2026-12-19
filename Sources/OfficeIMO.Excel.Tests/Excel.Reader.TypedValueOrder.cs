@@ -114,10 +114,10 @@ public partial class Excel {
             Assert.Equal(165258.24m, reader.GetDecimal(3));
             Assert.Equal(165258.24d, reader.GetDouble(3));
             Assert.Equal(165258.24m, Assert.IsType<decimal>(reader.GetValue(3)));
-            Assert.Equal(2, reader.GetInt32(4));
+            Assert.Throws<InvalidCastException>(() => reader.GetInt32(4));
             Assert.Equal((byte)2, reader.GetByte(4));
-            Assert.Equal((short)2, reader.GetInt16(4));
-            Assert.Equal(2L, reader.GetInt64(4));
+            Assert.Throws<InvalidCastException>(() => reader.GetInt16(4));
+            Assert.Throws<InvalidCastException>(() => reader.GetInt64(4));
             Assert.Equal(2.5f, reader.GetFloat(4));
             Assert.Equal(2.5m, Assert.IsType<decimal>(reader.GetValue(4)));
             Assert.Equal(1E100, reader.GetDouble(5));
@@ -127,7 +127,7 @@ public partial class Excel {
             Assert.True(reader.Read());
             Assert.Equal(expectedDate.AddDays(2), reader.GetDateTime(0));
             Assert.True(reader.IsDBNull(1));
-            Assert.Equal(4, reader.GetInt32(3));
+            Assert.Throws<InvalidCastException>(() => reader.GetInt32(3));
             var values = new object[6];
             Assert.Equal(6, reader.GetValues(values));
             Assert.Equal(expectedDate.AddDays(2), values[0]);

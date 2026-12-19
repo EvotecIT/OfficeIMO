@@ -222,27 +222,18 @@ namespace OfficeIMO.Excel {
         }
 
         private static int ConvertDataReaderInt32(object value, CultureInfo culture) {
-            if (value is int intValue) {
-                return intValue;
-            }
-
-            if (value is double doubleValue && doubleValue >= int.MinValue && doubleValue <= int.MaxValue) {
-                return ConvertDataReaderInt32(doubleValue);
-            }
-
-            return Convert.ToInt32(value, culture);
+            if (value is int intValue) return intValue;
+            if (value is double doubleValue) return OfficeDecimalConversion.ToInt32(doubleValue);
+            return (int)OfficeDecimalConversion.ChangeType(value, typeof(int), culture)!;
         }
 
-        private static int ConvertDataReaderInt32(double value) {
-            if (value >= int.MinValue && value <= int.MaxValue) {
-                int candidate = (int)value;
-                if (candidate == value) {
-                    return candidate;
-                }
-            }
-
-            return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        private static long ConvertDataReaderInt64(object value, CultureInfo culture) {
+            if (value is double doubleValue) return OfficeDecimalConversion.ToInt64(doubleValue);
+            return (long)OfficeDecimalConversion.ChangeType(value, typeof(long), culture)!;
         }
+
+        private static short ConvertDataReaderInt16(object value, CultureInfo culture) =>
+            (short)OfficeDecimalConversion.ChangeType(value, typeof(short), culture)!;
 
         private static Dictionary<string, int> CreateOrdinalMap(string[] columnNames) {
             var ordinals = new Dictionary<string, int>(columnNames.Length, StringComparer.OrdinalIgnoreCase);
@@ -638,7 +629,7 @@ namespace OfficeIMO.Excel {
 
             /// <inheritdoc />
             public override short GetInt16(int ordinal) =>
-                Convert.ToInt16(GetNonDbNullValue(ordinal, preserveDateSerial: true), _culture);
+                ConvertDataReaderInt16(GetNonDbNullValue(ordinal, preserveDateSerial: true), _culture);
 
             /// <inheritdoc />
             public override int GetInt32(int ordinal) {
@@ -648,7 +639,7 @@ namespace OfficeIMO.Excel {
 
             /// <inheritdoc />
             public override long GetInt64(int ordinal) =>
-                Convert.ToInt64(GetNonDbNullValue(ordinal, preserveDateSerial: true), _culture);
+                ConvertDataReaderInt64(GetNonDbNullValue(ordinal, preserveDateSerial: true), _culture);
 
             /// <inheritdoc />
             public override string GetName(int ordinal) => _columnNames[ordinal];

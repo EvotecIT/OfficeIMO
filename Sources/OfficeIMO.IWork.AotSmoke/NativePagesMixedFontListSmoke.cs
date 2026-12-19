@@ -27,7 +27,7 @@ internal static class NativePagesMixedFontListSmoke {
         try {
             document.Save(output, new() { MaxTextRuns = 1 });
             throw new InvalidOperationException("Mixed-family runs bypassed the save budget.");
-        } catch (InvalidDataException) { }
+        } catch (OfficeLimitExceededException) { }
         Require(output.ToArray().SequenceEqual(new byte[] { 9 }), "Run-budget rejection changed the caller stream.");
         Console.WriteLine("PASS | native Pages mixed font families | deterministic creation, nine levels, independent marker fonts, Apple edit/insertion/reopen, strict saved DOCX fonts and atomic size/run bounds");
     }

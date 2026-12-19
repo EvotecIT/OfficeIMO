@@ -27,7 +27,7 @@ internal static class NativePagesNumberedListWriterSmoke {
         try {
             document.Save(unchanged, new() { MaxNumberedLists = 1 });
             throw new InvalidOperationException("The Pages list budget was not enforced.");
-        } catch (InvalidDataException) { }
+        } catch (OfficeLimitExceededException) { }
         Require(unchanged.CanWrite && unchanged.ToArray().SequenceEqual(new byte[] { 9 }), "List rejection changed the caller stream.");
         var only = IWorkPagesDocument.Create(); var onlyList = only.CreateNumberedList();
         onlyList.AddItem("Only parent"); onlyList.AddItem("Only child", 1);

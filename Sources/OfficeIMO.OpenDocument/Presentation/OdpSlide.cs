@@ -57,7 +57,7 @@ public sealed class OdpSlide {
         set {
             OdfStyle style = EnsureDrawingPageStyle();
             style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill", value.HasValue ? "solid" : null);
-            style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill-color", value?.ToString());
+            style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill-color", OdfColor.Format(value));
         }
     }
     internal void SuppressInheritedBackground() {

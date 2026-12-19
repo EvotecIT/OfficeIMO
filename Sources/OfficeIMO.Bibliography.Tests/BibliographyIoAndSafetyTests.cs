@@ -108,33 +108,22 @@ public sealed class BibliographyIoAndSafetyTests {
     }
 
     [Fact]
-    public void Item_limit_returns_diagnostic_and_bounded_partial_model() {
+    public void Item_limit_stops_the_load() {
         var options = new BibliographyLoadOptions { MaxItemCount = 1 };
-        BibliographyDocument result = BibliographyDocument.Parse("@book{a,title={a}}\n@book{b,title={b}}", BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex));
-
-        Assert.True(result.HasErrors);
-        Assert.Single(result.Items);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxItemCount), () => BibliographyDocument.Parse("@book{a,title={a}}\n@book{b,title={b}}", BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
     }
 
     [Fact]
-    public void Nested_value_limit_returns_diagnostic() {
+    public void Nested_value_limit_stops_the_load() {
         var options = new BibliographyLoadOptions { MaxValueCount = 3 };
-        BibliographyDocument result = BibliographyDocument.Parse("[{\"id\":\"x\",\"author\":[{\"family\":\"Doe\",\"given\":\"Jane\"}]}]", BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
-
-        Assert.True(result.HasErrors);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueCount), () => BibliographyDocument.Parse("[{\"id\":\"x\",\"author\":[{\"family\":\"Doe\",\"given\":\"Jane\"}]}]", BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson)));
     }
 
     [Fact]
-    public void EndNote_xml_nesting_limit_returns_diagnostic() {
+    public void EndNote_xml_nesting_limit_stops_the_load() {
         var options = new BibliographyLoadOptions { MaxNestingDepth = 3 };
 
-        BibliographyDocument result = BibliographyDocument.Parse("<xml><records><record><titles><title>x</title></titles></record></records></xml>", BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
-
-        Assert.True(result.HasErrors);
-        Assert.Empty(result.Items);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxNestingDepth), () => BibliographyDocument.Parse("<xml><records><record><titles><title>x</title></titles></record></records></xml>", BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml)));
     }
 
     [Fact]

@@ -93,9 +93,9 @@ public sealed class EmailStoreMailboxConversionTests {
                 Assert.Contains(names, name => name.EndsWith(":2,FRS", StringComparison.Ordinal));
                 Assert.Contains(names, name => name.EndsWith(":2,T", StringComparison.Ordinal));
             } else {
-                // Without the manifest nothing holds the flags, so the default policy refuses the conversion.
-                EmailStoreMailboxConversionReport refused = EmailStoreConverter.ConvertMailbox(mbox, Path.Combine(root, "no-manifest"),
-                    EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions { WriteMaildirManifest = false });
+                // Without the manifest nothing holds the flags, so a conversion that allows no loss is refused.
+                EmailStoreMailboxConversionReport refused = Convert(mbox, Path.Combine(root, "no-manifest"), EmailStoreMailboxFormat.Maildir,
+                    new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Fail, WriteMaildirManifest = false });
                 Assert.False(refused.Committed);
                 Assert.True(refused.HasLoss);
             }
@@ -126,13 +126,8 @@ public sealed class EmailStoreMailboxConversionTests {
             Directory.CreateDirectory(destination);
             File.WriteAllText(Path.Combine(destination, "keep.txt"), "keep");
 
-            EmailStoreMailboxConversionReport report =
-                EmailStoreConverter.ConvertMailbox(mbox, destination, EmailStoreMailboxFormat.Mbox);
+            Assert.Throws<IOException>(() => EmailStoreConverter.ConvertMailbox(mbox, destination, EmailStoreMailboxFormat.Mbox));
 
-            Assert.False(report.Committed);
-            Assert.True(report.HasErrors);
-            Assert.Contains(report.NativeDiagnostics, diagnostic =>
-                diagnostic.Code == "EMAIL_STORE_MAILBOX_CONVERSION_DESTINATION_EXISTS");
             Assert.Equal(new[] { "keep.txt" }, Directory.GetFileSystemEntries(destination).Select(Path.GetFileName));
         } finally {
             Directory.Delete(root, recursive: true);
@@ -203,8 +198,8 @@ public sealed class EmailStoreMailboxConversionTests {
             string mbox = WriteTwoMessageMbox(root);
             string destination = Path.Combine(root, "out");
 
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(mbox, destination,
-                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions {
+            EmailStoreMailboxConversionReport report = Convert(mbox, destination,
+                EmailStoreMailboxFormat.Maildir, new EmailStoreMailboxConversionOptions {
                     LossPolicy = policy,
                     MaxItems = 1
                 });
@@ -256,8 +251,8 @@ public sealed class EmailStoreMailboxConversionTests {
                 "Subject: Signed\r\nDate: Mon, 05 Jan 2026 10:30:00 +0000\r\n\r\nBody\r\n", new UTF8Encoding(false));
             string destination = Path.Combine(root, "out");
 
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(maildir, destination,
-                EmailStoreMailboxFormat.Mbox, options: new EmailStoreMailboxConversionOptions { LossPolicy = policy });
+            EmailStoreMailboxConversionReport report = Convert(maildir, destination,
+                EmailStoreMailboxFormat.Mbox, new EmailStoreMailboxConversionOptions { LossPolicy = policy });
 
             if (policy == OfficeLossPolicy.Fail) {
                 Assert.False(report.Committed);
@@ -508,6 +503,14 @@ public sealed class EmailStoreMailboxConversionTests {
             if (index == 0 || text[index - 1] == '\n') count++;
         }
         return count;
+    }
+
+    /// <summary>Converts, and returns the report that the refusal of a conversion with loss carries.</summary>
+    private static EmailStoreMailboxConversionReport Convert(string source, string destination, EmailStoreMailboxFormat format,
+        EmailStoreMailboxConversionOptions options) {
+        if (options.LossPolicy == OfficeLossPolicy.Report) return EmailStoreConverter.ConvertMailbox(source, destination, format, options: options);
+        var refused = Assert.Throws<OfficeConversionException>(() => EmailStoreConverter.ConvertMailbox(source, destination, format, options: options));
+        return Assert.IsType<EmailStoreMailboxConversionReport>(refused.Report);
     }
 
     private static void AssertCommitted(EmailStoreMailboxConversionReport report) {

@@ -650,6 +650,10 @@
         {
           "old": "PowerPointLineDashStyle",
           "new": "OfficeStrokeDashStyle"
+        },
+        {
+          "old": "shape.SetLineEnds(start, end)",
+          "new": "shape.StartArrow = start; shape.EndArrow = end;"
         }
       ]
     },

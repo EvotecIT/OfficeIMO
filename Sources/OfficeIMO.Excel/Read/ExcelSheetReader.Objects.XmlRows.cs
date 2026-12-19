@@ -410,7 +410,7 @@ namespace OfficeIMO.Excel {
                     return TrySetStringTextBinding(Utilities.ExcelSanitizer.DecodeXString(rawText), binding, target);
 
                 case XmlCellKind.Date:
-                    bool isoDate = ExcelIsoDateText.TryParse(rawText, _opt.Culture, DateTimeStyles.AssumeLocal, out var dateValue);
+                    bool isoDate = ExcelIsoDateText.TryParse(rawText, _opt.Culture, out var dateValue);
                     if (ApplyRejectedDateCell(ClassifyDateCell(rawText, isoDate, binding), rawText, binding, target)) return true;
 
                     if (isoDate && binding.SetDateTime != null) {

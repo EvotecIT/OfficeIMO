@@ -9,11 +9,8 @@ public sealed class BibliographyReviewRemediationTests {
     public void Parsers_stop_after_the_configured_diagnostic_limit(BibliographyFormat format, string fragment, string separator, int limit) {
         string source = string.Join(separator, Enumerable.Repeat(fragment, 100));
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxDiagnosticCount = limit, Format = format });
-
-        Assert.True(read.HasErrors);
-        Assert.Equal(limit + 1, read.Diagnostics.Count);
-        Assert.Equal("BIBLIM002", read.Diagnostics[limit].Code);
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxDiagnosticCount), () =>
+            BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxDiagnosticCount = limit, Format = format }));
     }
 
     [Theory]
@@ -69,51 +66,40 @@ public sealed class BibliographyReviewRemediationTests {
     }
 
     [Theory]
-    [InlineData("<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>abc<empty />def</title></titles></record></records></xml>", 5, false)]
-    [InlineData("<xml><records><record><rec-number>1</rec-number><ref-type name=\"Oversized\">6</ref-type></record></records></xml>", 5, false)]
-    [InlineData("<xml><!--long--><records/></xml>", 3, false)]
-    [InlineData("<xml><?review long?><records/></xml>", 3, false)]
-    [InlineData("<records>oversized<record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></records>", 4, true)]
-    [InlineData("<records><record>oversized<rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></records>", 4, true)]
-    [InlineData("<xml><extension><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/></extension><records/></xml>", 80, false)]
-    [InlineData("<xml xmlns:ext=\"urn:extension\"><records><record><rec-number>1</rec-number><ext:data><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/></ext:data></record></records></xml>", 80, false)]
-    public void EndNote_XML_values_observe_the_value_length_limit(string source, int limit, bool requireLengthMessage) {
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = limit, Format = BibliographyFormat.EndNoteXml });
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001"
-            && (!requireLengthMessage || diagnostic.Message.Contains("value length", StringComparison.Ordinal)));
+    [InlineData("<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>abc<empty />def</title></titles></record></records></xml>", 5)]
+    [InlineData("<xml><records><record><rec-number>1</rec-number><ref-type name=\"Oversized\">6</ref-type></record></records></xml>", 5)]
+    [InlineData("<xml><!--long--><records/></xml>", 3)]
+    [InlineData("<xml><?review long?><records/></xml>", 3)]
+    [InlineData("<records>oversized<record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></records>", 4)]
+    [InlineData("<records><record>oversized<rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></records>", 4)]
+    [InlineData("<xml><extension><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/></extension><records/></xml>", 80)]
+    [InlineData("<xml xmlns:ext=\"urn:extension\"><records><record><rec-number>1</rec-number><ext:data><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/></ext:data></record></records></xml>", 80)]
+    public void EndNote_XML_values_observe_the_value_length_limit(string source, int limit) {
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = limit, Format = BibliographyFormat.EndNoteXml }));
     }
 
 
     [Fact]
-    public void EndNote_limit_diagnostics_report_character_offsets() {
+    public void EndNote_limits_report_character_offsets() {
         const string source = "<xml>\r\n  <records>\r\n    <record>\r\n      <rec-number>1</rec-number>\r\n      <ref-type name=\"Book\">6</ref-type>\r\n      <titles><title>abcdef</title></titles>\r\n    </record>\r\n  </records>\r\n</xml>";
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 5, Format = BibliographyFormat.EndNoteXml });
-
-        BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, static diagnostic => diagnostic.Code == "BIBLIM001");
-        Assert.Equal(source.IndexOf("<title>", StringComparison.Ordinal), diagnostic.Offset);
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () =>
+            BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 5, Format = BibliographyFormat.EndNoteXml }),
+            source.IndexOf("<title>", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Bib_native_entries_observe_the_value_count_limit() {
         const string source = "@comment{a}\n@comment{b}\n@comment{c}";
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 2, Format = BibliographyFormat.BibLatex });
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueCount), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 2, Format = BibliographyFormat.BibLatex }));
     }
 
     [Fact]
     public void Bib_keyword_items_observe_the_value_count_limit() {
         const string source = "@book{x,keywords={alpha,beta,gamma}}";
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 4, Format = BibliographyFormat.BibLatex });
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueCount), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 4, Format = BibliographyFormat.BibLatex }));
     }
 
     [Fact]
@@ -165,10 +151,7 @@ public sealed class BibliographyReviewRemediationTests {
     public void Empty_CSL_contributor_objects_count_toward_the_value_limit() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"author\":[{},{},{}]}]";
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 4, Format = BibliographyFormat.CslJson });
-
-        Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueCount), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 4, Format = BibliographyFormat.CslJson }));
     }
 
 
@@ -191,11 +174,10 @@ public sealed class BibliographyReviewRemediationTests {
     [Theory]
     [InlineData("TY  - BOOK\r\nTI  - abcde\r\nER  -\r\n", BibliographyFormat.Ris, "TI")]
     [InlineData("PMID- 1\r\nTI  - abcde\r\n", BibliographyFormat.Nbib, "TI")]
-    public void Tagged_limit_diagnostics_report_character_offsets(string source, BibliographyFormat format, string failingTag) {
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 4, Format = format });
-
-        BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, static diagnostic => diagnostic.Code == "BIBLIM001");
-        Assert.Equal(source.IndexOf(failingTag, StringComparison.Ordinal), diagnostic.Offset);
+    public void Tagged_limits_report_character_offsets(string source, BibliographyFormat format, string failingTag) {
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () =>
+            BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 4, Format = format }),
+            source.IndexOf(failingTag, StringComparison.Ordinal));
     }
 
     [Fact]

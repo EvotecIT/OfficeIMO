@@ -6,7 +6,6 @@ internal sealed class EndNoteBoundedXmlReader : XmlReader, IXmlLineInfo {
     private readonly XmlReader _reader;
     private readonly BibliographyLimitGuard _limits;
     private readonly BibliographyLimitGuard _materializationLimits;
-    private readonly IList<BibliographyItem> _partialItems;
     private readonly EndNoteSourceOffsetMap _offsets;
     private readonly CancellationToken _cancellationToken;
     private readonly List<string> _elementNames = new List<string>();
@@ -16,11 +15,10 @@ internal sealed class EndNoteBoundedXmlReader : XmlReader, IXmlLineInfo {
     private readonly List<int> _elementTextLengths = new List<int>();
     private readonly List<int> _elementOffsets = new List<int>();
 
-    internal EndNoteBoundedXmlReader(XmlReader reader, BibliographyLimitGuard limits, BibliographyLimitGuard materializationLimits, IList<BibliographyItem> partialItems, EndNoteSourceOffsetMap offsets, CancellationToken cancellationToken) {
+    internal EndNoteBoundedXmlReader(XmlReader reader, BibliographyLimitGuard limits, BibliographyLimitGuard materializationLimits, EndNoteSourceOffsetMap offsets, CancellationToken cancellationToken) {
         _reader = reader;
         _limits = limits;
         _materializationLimits = materializationLimits;
-        _partialItems = partialItems;
         _offsets = offsets;
         _cancellationToken = cancellationToken;
     }
@@ -32,9 +30,9 @@ internal sealed class EndNoteBoundedXmlReader : XmlReader, IXmlLineInfo {
         if (read && _reader.NodeType == XmlNodeType.Element) {
             int offset = _offsets.GetOffset(this);
             if (_elementHasChildren.Count > 0) _elementHasChildren[_elementHasChildren.Count - 1] = true;
-            _limits.CheckDepth(_partialItems, _reader.Depth + 1, offset);
-            if (IsAcceptedRecordElement()) _limits.AddItem(_partialItems, offset);
-            for (int index = 0; index < _reader.AttributeCount; index++) _materializationLimits.AddValue(_partialItems, _reader.GetAttribute(index), offset);
+            _limits.CheckDepth(_reader.Depth + 1, offset);
+            if (IsAcceptedRecordElement()) _limits.AddItem(offset);
+            for (int index = 0; index < _reader.AttributeCount; index++) _materializationLimits.AddValue(_reader.GetAttribute(index), offset);
             if (!_reader.IsEmptyElement) {
                 _elementNames.Add(_reader.LocalName);
                 _elementNamespaces.Add(_reader.NamespaceURI);
@@ -43,13 +41,13 @@ internal sealed class EndNoteBoundedXmlReader : XmlReader, IXmlLineInfo {
                 _elementTextLengths.Add(0);
                 _elementOffsets.Add(offset);
             } else {
-                _materializationLimits.AddValue(_partialItems, string.Empty, offset);
+                _materializationLimits.AddValue(string.Empty, offset);
             }
         } else if (read && _reader.NodeType == XmlNodeType.EndElement && _elementNames.Count > 0) {
             int last = _elementNames.Count - 1;
             if (!_elementHasChildren[last] || _elementHasNonWhitespaceText[last]) {
-                _materializationLimits.CheckValueLength(_partialItems, _elementTextLengths[last], _elementOffsets[last]);
-                _materializationLimits.AddValue(_partialItems, null, _elementOffsets[last]);
+                _materializationLimits.CheckValueLength(_elementTextLengths[last], _elementOffsets[last]);
+                _materializationLimits.AddValue(null, _elementOffsets[last]);
             }
             _elementNames.RemoveAt(_elementNames.Count - 1);
             _elementNamespaces.RemoveAt(_elementNamespaces.Count - 1);
@@ -59,12 +57,12 @@ internal sealed class EndNoteBoundedXmlReader : XmlReader, IXmlLineInfo {
             _elementOffsets.RemoveAt(last);
         } else if (read && _elementTextLengths.Count > 0 && (_reader.NodeType == XmlNodeType.Text || _reader.NodeType == XmlNodeType.CDATA)) {
             int last = _elementTextLengths.Count - 1;
-            _materializationLimits.CheckAdditionalValueLength(_partialItems, _elementTextLengths[last], _reader.Value.Length, _elementOffsets[last]);
+            _materializationLimits.CheckAdditionalValueLength(_elementTextLengths[last], _reader.Value.Length, _elementOffsets[last]);
             _elementTextLengths[last] += _reader.Value.Length;
             if (!_elementHasNonWhitespaceText[last] && _reader.Value.Any(static character => !char.IsWhiteSpace(character))) _elementHasNonWhitespaceText[last] = true;
         } else if (read && (_reader.NodeType == XmlNodeType.Comment || _reader.NodeType == XmlNodeType.ProcessingInstruction)) {
             int offset = _offsets.GetOffset(this);
-            _materializationLimits.AddValue(_partialItems, _reader.Value, offset);
+            _materializationLimits.AddValue(_reader.Value, offset);
         }
         return read;
     }

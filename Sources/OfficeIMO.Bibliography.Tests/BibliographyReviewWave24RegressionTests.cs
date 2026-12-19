@@ -69,9 +69,7 @@ public sealed class BibliographyReviewWave24RegressionTests {
         string large = new string('x', 100);
         string source = "@string{a={" + large + "}}\n" + string.Join("\n", Enumerable.Range(0, 8).Select(index => "@string{s" + index + "=a}"));
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxInputCharacters = 512, Format = BibliographyFormat.BibLatex });
-
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001" && diagnostic.Message.Contains("cumulative expanded", StringComparison.Ordinal));
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxInputCharacters), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxInputCharacters = 512, Format = BibliographyFormat.BibLatex }));
     }
 
     [Fact]

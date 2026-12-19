@@ -389,11 +389,9 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
-                new EmailStoreMboxExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+            Assert.Throws<IOException>(() => session.SaveAsMbox(destination,
+                new EmailStoreMboxExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
 
-            Assert.Null(report.DestinationPath);
-            Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_DESTINATION_EXISTS");
             Assert.Equal("existing", File.ReadAllText(destination));
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
@@ -408,7 +406,7 @@ public sealed class EmailStoreSessionTests {
             using EmailStoreSession session = CreateSession(new AttachmentAccessDeniedBackend());
 
             EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
-                new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report });
+                new EmailStoreMboxExportOptions());
 
             Assert.Equal(2, report.Entries.Count);
             Assert.Equal(1, report.SucceededCount);
@@ -432,8 +430,9 @@ public sealed class EmailStoreSessionTests {
         try {
             using EmailStoreSession session = CreateSession(new AttachmentAccessDeniedBackend());
 
-            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
-                new EmailStoreMboxExportOptions());
+            var refused = Assert.Throws<OfficeConversionException>(() => session.SaveAsMbox(destination,
+                new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            var report = Assert.IsType<EmailStoreMboxExportReport>(refused.Report);
 
             Assert.Null(report.DestinationPath);
             Assert.False(File.Exists(destination));
@@ -445,7 +444,6 @@ public sealed class EmailStoreSessionTests {
             Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_MBOX_STRICT_REJECTED" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Failure);
-            Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);
         } finally {
             if (File.Exists(destination)) File.Delete(destination);
         }

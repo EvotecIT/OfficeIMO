@@ -18,14 +18,14 @@ internal static class EndNoteXmlCodec {
         recordsElementName = null;
         var limits = new BibliographyLimitGuard(options);
         var materializationLimits = new BibliographyLimitGuard(options);
-        var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics, items);
+        var diagnosticGuard = new BibliographyDiagnosticGuard(options, diagnostics);
         try {
             int sourceOffset = source.Length > 0 && source[0] == '\uFEFF' ? 1 : 0;
             var offsets = new EndNoteSourceOffsetMap(source, sourceOffset, cancellationToken);
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = options.MaxInputCharacters };
             using var textReader = new EndNoteCancellableTextReader(source, cancellationToken, sourceOffset);
             using XmlReader innerReader = XmlReader.Create(textReader, settings);
-            using var reader = new EndNoteBoundedXmlReader(innerReader, limits, materializationLimits, items, offsets, cancellationToken);
+            using var reader = new EndNoteBoundedXmlReader(innerReader, limits, materializationLimits, offsets, cancellationToken);
             XDocument document = XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
             XElement? root = document.Root;
             if (root != null) foreach (XElement element in Cancellable(root.DescendantsAndSelf(), cancellationToken)) element.AddAnnotation(new EndNoteSourceOffset(offsets.GetOffset(element)));
@@ -33,14 +33,14 @@ internal static class EndNoteXmlCodec {
             recordsRoot = rootIsRecords;
             rootElementName = root?.Name.LocalName;
             if (root != null) {
-                CaptureAttributes(root, nativeEntries, items, limits, cancellationToken);
+                CaptureAttributes(root, nativeEntries, limits, cancellationToken);
                 if (!rootIsRecords) AddStructuralTextDiagnostic(root, diagnosticGuard, cancellationToken);
             }
             if (root != null && !rootIsRecords) foreach (XElement element in Cancellable(root.Elements(), cancellationToken)) {
                 if (!HasName(element, root.Name.Namespace, "records")) {
-                    ValidateAggregateValueLengths(element, items, limits, true, cancellationToken);
-                    limits.AddValue(items, null, GetOffset(element));
-                    nativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "element", SerializeBoundedElement(element, items, limits, cancellationToken), element.Name.LocalName));
+                    ValidateAggregateValueLengths(element, limits, true, cancellationToken);
+                    limits.AddValue(null, GetOffset(element));
+                    nativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "element", SerializeBoundedElement(element, limits, cancellationToken), element.Name.LocalName));
                 }
             }
             var containerList = new List<XElement>();
@@ -52,19 +52,19 @@ internal static class EndNoteXmlCodec {
             recordsElementName = containers.FirstOrDefault()?.Name.LocalName;
             foreach (XElement container in Cancellable(containers, cancellationToken)) {
                 AddStructuralTextDiagnostic(container, diagnosticGuard, cancellationToken);
-                if (!ReferenceEquals(container, root)) CaptureAttributes(container, nativeEntries, items, limits, cancellationToken);
+                if (!ReferenceEquals(container, root)) CaptureAttributes(container, nativeEntries, limits, cancellationToken);
                 foreach (XElement element in Cancellable(container.Elements(), cancellationToken)) {
                     if (!HasName(element, container.Name.Namespace, "record")) {
-                        ValidateAggregateValueLengths(element, items, limits, true, cancellationToken);
-                        limits.AddValue(items, null, GetOffset(element));
-                        nativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, RecordsElementEntryKind, SerializeBoundedElement(element, items, limits, cancellationToken), element.Name.LocalName));
+                        ValidateAggregateValueLengths(element, limits, true, cancellationToken);
+                        limits.AddValue(null, GetOffset(element));
+                        nativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, RecordsElementEntryKind, SerializeBoundedElement(element, limits, cancellationToken), element.Name.LocalName));
                     }
                 }
             }
             foreach (XElement container in Cancellable(containers, cancellationToken)) {
                 foreach (XElement record in Cancellable(container.Elements(), cancellationToken)) {
                     if (!HasName(record, container.Name.Namespace, "record")) continue;
-                    BibliographyItem item = ParseRecord(record, items, limits, diagnosticGuard, cancellationToken);
+                    BibliographyItem item = ParseRecord(record, limits, diagnosticGuard, cancellationToken);
                     items.Add(item);
                 }
             }
@@ -150,9 +150,9 @@ internal static class EndNoteXmlCodec {
         return builder.ToString();
     }
 
-    internal static BibliographyItem ParseRecord(XElement record, IList<BibliographyItem> partial, BibliographyLimitGuard limits, BibliographyDiagnosticGuard diagnostics, CancellationToken cancellationToken) {
-        ValidateAggregateValueLengths(record, partial, limits, false, cancellationToken);
-        foreach (XElement leaf in Cancellable(record.Descendants(), cancellationToken)) if (!leaf.HasElements) limits.AddValue(partial, leaf.Value, GetOffset(leaf));
+    internal static BibliographyItem ParseRecord(XElement record, BibliographyLimitGuard limits, BibliographyDiagnosticGuard diagnostics, CancellationToken cancellationToken) {
+        ValidateAggregateValueLengths(record, limits, false, cancellationToken);
+        foreach (XElement leaf in Cancellable(record.Descendants(), cancellationToken)) if (!leaf.HasElements) limits.AddValue(leaf.Value, GetOffset(leaf));
         XElement? refType = Child(record, "ref-type", cancellationToken);
         string type = refType?.Attribute("name")?.Value ?? refType?.Value ?? string.Empty;
         BibliographyItemType itemType = ParseEndNoteType(refType, type, out string nativeType);
@@ -165,8 +165,8 @@ internal static class EndNoteXmlCodec {
                 diagnostics.Add(new BibliographyDiagnostic("BIBEND004", OfficeDiagnosticSeverity.Warning, $"EndNote XML ref-type name '{type}' conflicts with numeric code '{nativeTypeNumber}'.", GetOffset(refType), itemKey: item.Key, field: "ref-type"));
         }
         if (HasElementMetadata(record) || !string.Equals(record.Name.LocalName, "record", StringComparison.Ordinal)) {
-            string recordMetadata = SerializeAttributes(record, partial, limits, cancellationToken);
-            limits.AddValue(partial, recordMetadata, GetOffset(record));
+            string recordMetadata = SerializeAttributes(record, limits, cancellationToken);
+            limits.AddValue(recordMetadata, GetOffset(record));
             item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, RecordAttributesFieldName, recordMetadata));
         }
         XElement? titles = Child(record, "titles", cancellationToken); XElement? periodical = Child(record, "periodical", cancellationToken);
@@ -177,7 +177,7 @@ internal static class EndNoteXmlCodec {
         bool retainedAdditionalPeriodical = periodical != null && secondaryTitle != null && periodicalTitle != null;
         item.Pages = OptionalValue(record, "pages", cancellationToken); item.Volume = OptionalValue(record, "volume", cancellationToken); item.Issue = OptionalValue(record, "number", cancellationToken); item.Edition = OptionalValue(record, "edition", cancellationToken);
         item.Publisher = OptionalValue(record, "publisher", cancellationToken); item.PublisherPlace = OptionalValue(record, "pub-location", cancellationToken); item.Abstract = OptionalValue(record, "abstract", cancellationToken); item.Language = OptionalValue(record, "language", cancellationToken);
-        ParseContributors(item, Child(record, "contributors", cancellationToken), cancellationToken); ParseDates(item, Child(record, "dates", cancellationToken), partial, limits, cancellationToken);
+        ParseContributors(item, Child(record, "contributors", cancellationToken), cancellationToken); ParseDates(item, Child(record, "dates", cancellationToken), limits, cancellationToken);
         foreach (XElement identifier in Cancellable(record.Elements(), cancellationToken)) {
             if (!HasNameInNamespace(identifier, record.Name.Namespace)) continue;
             if (string.Equals(identifier.Name.LocalName, "isbn", StringComparison.OrdinalIgnoreCase)) {
@@ -199,15 +199,15 @@ internal static class EndNoteXmlCodec {
             bool knownRecordElement = HasNameInNamespace(element, record.Name.Namespace) && KnownRecordElements.Contains(element.Name.LocalName);
             bool repeatedSingleValue = knownRecordElement && !IsRepeatableRecordElement(element.Name.LocalName) && Cancellable(element.ElementsBeforeSelf(), cancellationToken).Any(previous => HasName(previous, record.Name.Namespace, element.Name.LocalName));
             bool representedByRelatedUrlFields = HasName(element, record.Name.Namespace, "urls") && IsRepresentedByRelatedUrlFields(element, cancellationToken);
-            if (!knownRecordElement) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
-            else if (ReferenceEquals(element, periodical) && retainedAdditionalPeriodical) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "periodical", element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
-            else if (IsRepeatableRecordElement(element.Name.LocalName) && string.IsNullOrWhiteSpace(element.Value)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
-            else if (!representedByRelatedUrlFields && (IsEmptyKnownRecordContainer(element, cancellationToken) || HasEmptyKnownNestedContainer(element, cancellationToken) || repeatedSingleValue || HasUnsupportedNestedContent(element, cancellationToken) || HasDuplicateKnownNestedContent(element, cancellationToken))) item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
+            if (!knownRecordElement) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, limits, cancellationToken)));
+            else if (ReferenceEquals(element, periodical) && retainedAdditionalPeriodical) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "periodical", element.Value, SerializeBoundedElement(element, limits, cancellationToken)));
+            else if (IsRepeatableRecordElement(element.Name.LocalName) && string.IsNullOrWhiteSpace(element.Value)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, limits, cancellationToken)));
+            else if (!representedByRelatedUrlFields && (IsEmptyKnownRecordContainer(element, cancellationToken) || HasEmptyKnownNestedContainer(element, cancellationToken) || repeatedSingleValue || HasUnsupportedNestedContent(element, cancellationToken) || HasDuplicateKnownNestedContent(element, cancellationToken))) item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, limits, cancellationToken)));
             if (representedByRelatedUrlFields) {
                 XElement relatedUrlsElement = Child(element, "related-urls", cancellationToken)!;
                 IEnumerable<XElement> preservedUrls = Cancellable(relatedUrlsElement.Elements(), cancellationToken).Where(url => HasName(url, record.Name.Namespace, "url"));
                 if (ReferenceEquals(element, urls)) preservedUrls = preservedUrls.Skip(1);
-                foreach (XElement relatedUrl in Cancellable(preservedUrls, cancellationToken)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", relatedUrl.Value, SerializeBoundedElement(relatedUrl, partial, limits, cancellationToken)));
+                foreach (XElement relatedUrl in Cancellable(preservedUrls, cancellationToken)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", relatedUrl.Value, SerializeBoundedElement(relatedUrl, limits, cancellationToken)));
             }
         }
         if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBEND003", OfficeDiagnosticSeverity.Warning, "EndNote XML record has no rec-number."));
@@ -223,7 +223,7 @@ internal static class EndNoteXmlCodec {
         }
     }
 
-    private static void ParseDates(BibliographyItem item, XElement? dates, IList<BibliographyItem> partial, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static void ParseDates(BibliographyItem item, XElement? dates, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         if (dates == null) return;
         XElement? yearElement = Child(dates, "year", cancellationToken);
         XElement? dateElement = Child(Child(dates, "pub-dates", cancellationToken), "date", cancellationToken);
@@ -232,7 +232,7 @@ internal static class EndNoteXmlCodec {
         if (string.IsNullOrWhiteSpace(year) && string.IsNullOrWhiteSpace(pubDate)) {
             XElement retained = dateElement ?? yearElement!;
             var emptyDate = new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = retained.Value };
-            if (yearElement != null) emptyDate.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, partial, limits, cancellationToken)));
+            if (yearElement != null) emptyDate.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, limits, cancellationToken)));
             item.DateList.Add(emptyDate);
             return;
         }
@@ -241,11 +241,11 @@ internal static class EndNoteXmlCodec {
         if (yearElement == null) item.DateList.Add(parsedPublication);
         else if (dateElement == null) item.DateList.Add(parsedYear);
         else if (!parsedYear.Year.HasValue) {
-            parsedPublication.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, partial, limits, cancellationToken)));
+            parsedPublication.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, limits, cancellationToken)));
             item.DateList.Add(parsedPublication);
         }
         else if (string.IsNullOrWhiteSpace(pubDate)) {
-            parsedYear.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "date", pubDate, SerializeBoundedElement(dateElement, partial, limits, cancellationToken)));
+            parsedYear.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "date", pubDate, SerializeBoundedElement(dateElement, limits, cancellationToken)));
             item.DateList.Add(parsedYear);
         }
         else if (parsedYear.Year.HasValue && parsedPublication.Year == parsedYear.Year) item.DateList.Add(parsedPublication);
@@ -467,20 +467,20 @@ internal static class EndNoteXmlCodec {
         cancellationToken.ThrowIfCancellationRequested();
         return false;
     }
-    private static void CaptureAttributes(XElement element, IList<BibliographyNativeEntry> nativeEntries, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static void CaptureAttributes(XElement element, IList<BibliographyNativeEntry> nativeEntries, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         if (!HasElementMetadata(element)) return;
-        string serialized = SerializeAttributes(element, items, limits, cancellationToken);
-        foreach (XAttribute attribute in Cancellable(element.Attributes(), cancellationToken)) limits.AddValue(items, attribute.Value, GetOffset(element));
-        limits.AddValue(items, serialized, GetOffset(element));
+        string serialized = SerializeAttributes(element, limits, cancellationToken);
+        foreach (XAttribute attribute in Cancellable(element.Attributes(), cancellationToken)) limits.AddValue(attribute.Value, GetOffset(element));
+        limits.AddValue(serialized, GetOffset(element));
         nativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, AttributesEntryKind, serialized, element.Name.LocalName));
     }
-    private static string SerializeAttributes(XElement element, IList<BibliographyItem> partial, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
+    private static string SerializeAttributes(XElement element, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
         var attributes = Cancellable(element.Attributes(), cancellationToken).Select(static attribute => new XAttribute(attribute)).ToList();
         AddInheritedNamespaceDeclaration(element, element.Name.Namespace, attributes);
         foreach (XAttribute attribute in Cancellable(element.Attributes(), cancellationToken)) {
             if (!attribute.IsNamespaceDeclaration) AddInheritedNamespaceDeclaration(element, attribute.Name.Namespace, attributes);
         }
-        return SerializeBoundedElement(new XElement(element.Name, attributes), partial, limits, cancellationToken);
+        return SerializeBoundedElement(new XElement(element.Name, attributes), limits, cancellationToken);
     }
     private static void AddInheritedNamespaceDeclaration(XElement element, XNamespace xmlNamespace, IList<XAttribute> attributes) {
         if (xmlNamespace == XNamespace.None || xmlNamespace == XNamespace.Xml) return;
@@ -734,21 +734,21 @@ internal static class EndNoteXmlCodec {
         return false;
     }
 
-    private static int ValidateAggregateValueLengths(XElement element, IList<BibliographyItem> partial, BibliographyLimitGuard limits, bool checkCurrent, CancellationToken cancellationToken = default) {
+    private static int ValidateAggregateValueLengths(XElement element, BibliographyLimitGuard limits, bool checkCurrent, CancellationToken cancellationToken = default) {
         int length = 0;
-        foreach (XAttribute attribute in Cancellable(element.Attributes(), cancellationToken)) limits.AddValue(partial, attribute.Value, GetOffset(element));
+        foreach (XAttribute attribute in Cancellable(element.Attributes(), cancellationToken)) limits.AddValue(attribute.Value, GetOffset(element));
         foreach (XNode node in Cancellable(element.Nodes(), cancellationToken)) {
-            int nodeLength = node is XElement child ? ValidateAggregateValueLengths(child, partial, limits, ShouldCheckAggregateValue(child, cancellationToken), cancellationToken) : node is XText text ? text.Value.Length : 0;
-            if (nodeLength > int.MaxValue - length) throw new BibliographyLimitException("Maximum bibliography value length was exceeded.", partial, GetOffset(element));
+            int nodeLength = node is XElement child ? ValidateAggregateValueLengths(child, limits, ShouldCheckAggregateValue(child, cancellationToken), cancellationToken) : node is XText text ? text.Value.Length : 0;
+            if (nodeLength > int.MaxValue - length) throw limits.ValueLengthExceeded(GetOffset(element), (long)nodeLength + length);
             length += nodeLength;
         }
-        if (checkCurrent) limits.CheckValueLength(partial, length, GetOffset(element));
+        if (checkCurrent) limits.CheckValueLength(length, GetOffset(element));
         return length;
     }
-    internal static string SerializeBoundedElement(XElement element, IList<BibliographyItem> partial, BibliographyLimitGuard limits, CancellationToken cancellationToken = default) {
+    internal static string SerializeBoundedElement(XElement element, BibliographyLimitGuard limits, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var builder = new StringBuilder();
-        using (var textWriter = new EndNoteBoundedStringWriter(builder, partial, limits, GetOffset(element), cancellationToken))
+        using (var textWriter = new EndNoteBoundedStringWriter(builder, limits, GetOffset(element), cancellationToken))
         using (XmlWriter writer = XmlWriter.Create(textWriter, new XmlWriterSettings { ConformanceLevel = ConformanceLevel.Fragment, NewLineHandling = NewLineHandling.Entitize, OmitXmlDeclaration = true })) {
             WriteElementCancellable(writer, element, cancellationToken);
             writer.Flush();

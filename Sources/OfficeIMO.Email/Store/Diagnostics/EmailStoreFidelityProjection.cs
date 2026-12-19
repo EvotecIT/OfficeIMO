@@ -1,13 +1,28 @@
+using System.Globalization;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Projects Store-specific diagnostics into the common fidelity contract.</summary>
 internal static class EmailStoreFidelityProjection {
     /// <summary>Explains which loss stopped an operation whose policy is Fail, and how to accept it.</summary>
     internal static string BlockedMessage(string operation, IEnumerable<EmailStoreDiagnostic> diagnostics) {
-        EmailStoreDiagnostic? loss = diagnostics.FirstOrDefault(HasLoss);
-        return string.Concat(operation, " reported a loss and LossPolicy is Fail, so nothing was written.",
-            loss == null ? string.Empty : string.Concat(" ", loss.Code, ": ", loss.Message),
+        return string.Concat(operation, " reported a loss and LossPolicy is Fail, so nothing was written.", FirstLoss(diagnostics),
             " Set LossPolicy to Report to keep the result and its loss report.");
+    }
+
+    /// <summary>Explains why an export where every message failed wrote no mailbox.</summary>
+    internal static string NothingWrittenMessage(IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+        string.Concat("Every selected message failed, so nothing was written.", FirstLoss(diagnostics));
+
+    /// <summary>Explains which loss a directory export met after writing the messages that kept their content.</summary>
+    internal static string IncompleteMessage(int written, int attempted, IEnumerable<EmailStoreDiagnostic> diagnostics) =>
+        string.Concat("The export reported a loss and LossPolicy is Fail. It wrote ", written.ToString(CultureInfo.InvariantCulture), " of ",
+            attempted.ToString(CultureInfo.InvariantCulture), " messages.", FirstLoss(diagnostics),
+            " Set LossPolicy to Report to write every message and keep its loss in the report.");
+
+    private static string FirstLoss(IEnumerable<EmailStoreDiagnostic> diagnostics) {
+        EmailStoreDiagnostic? loss = diagnostics.FirstOrDefault(HasLoss);
+        return loss == null ? string.Empty : string.Concat(" ", loss.Code, ": ", loss.Message);
     }
 
     internal static IReadOnlyList<OfficeDiagnostic> Project(

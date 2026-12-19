@@ -57,7 +57,7 @@ closure.SetRecurrence(new ProjectRecurrenceRule {
 `GetRecurrence()` returns a detached copy. Change it and call
 `SetRecurrence(rule)` to apply the new dates to the exception.
 
-For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. Use `CalculateSchedule` to preview dates, `ApplySchedule` to accept a preview or `Recalculate` to calculate and apply in one step.
+For a new plan, calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. Use `CalculateSchedule` to preview dates, `ApplySchedule` to accept a preview or `Recalculate` to calculate and apply in one step.
 
 ## Preview a schedule change
 

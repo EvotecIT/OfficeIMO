@@ -61,12 +61,49 @@ internal static class OfficeDecimalConversion {
 
     /// <summary>
     /// Converts a value like <see cref="Convert.ChangeType(object, Type, IFormatProvider)"/>, rounding a
-    /// double or float converted to decimal the same way on every runtime.
+    /// double or float converted to decimal the same way on every runtime. A number with a fraction is not
+    /// a whole number, so it throws <see cref="InvalidCastException"/> for an integer type instead of rounding.
     /// </summary>
-    internal static object? ChangeType(object? value, Type conversionType, IFormatProvider? provider) =>
-        conversionType == typeof(decimal) && value is double or float
-            ? FromObject(value, provider)
-            : Convert.ChangeType(value, conversionType, provider);
+    internal static object? ChangeType(object? value, Type conversionType, IFormatProvider? provider) {
+        if (conversionType == typeof(decimal) && value is double or float) return FromObject(value, provider);
+        if (value is double or float or decimal && IsInteger(conversionType)) value = ToWholeNumber(value, provider);
+        return Convert.ChangeType(value, conversionType, provider);
+    }
+
+    /// <summary>Converts a number to a 64-bit integer, or throws <see cref="InvalidCastException"/> when it has a fraction.</summary>
+    internal static long ToInt64(double value) {
+        if (value >= long.MinValue && value < 9223372036854775808d) {
+            long whole = (long)value;
+            if (whole == value) return whole;
+        }
+        return Convert.ToInt64(ToWholeNumber(value, null), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Converts a number to a 32-bit integer, or throws <see cref="InvalidCastException"/> when it has a fraction.</summary>
+    internal static int ToInt32(double value) {
+        if (value >= int.MinValue && value <= int.MaxValue) {
+            int whole = (int)value;
+            if (whole == value) return whole;
+        }
+        return Convert.ToInt32(ToWholeNumber(value, null), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Returns the number when it is whole at the 15 significant digits that spreadsheets show, so a computed
+    /// 3.0000000000000004 is 3, and throws <see cref="InvalidCastException"/> when it has a fraction.
+    /// </summary>
+    private static object ToWholeNumber(object value, IFormatProvider? provider) {
+        double number = value switch { double d => d, float f => f, _ => 0 };
+        // Not finite or beyond every integer type: the integer conversion reports the overflow.
+        if (value is not decimal && (Math.Truncate(number) == number || double.IsNaN(number) || double.IsInfinity(number))) return value;
+        decimal exact = FromObject(value, provider);
+        if (decimal.Truncate(exact) != exact) {
+            throw new InvalidCastException("The number has a fraction, so it cannot be read as a whole number.");
+        }
+        return exact;
+    }
+
+    private static bool IsInteger(Type type) => !type.IsEnum && Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.UInt64;
 
     /// <summary>Converts a double to decimal rounded to 15 significant digits.</summary>
     /// <returns><see langword="false"/> when the value is NaN, infinite, or outside the decimal range.</returns>

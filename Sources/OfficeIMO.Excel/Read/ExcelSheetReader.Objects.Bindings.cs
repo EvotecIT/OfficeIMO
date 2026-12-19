@@ -277,7 +277,7 @@ namespace OfficeIMO.Excel {
                                 return (int)doubleValue;
                             }
 
-                            return Convert.ToInt32(value, culture);
+                            return (int)OfficeDecimalConversion.ChangeType(value, typeof(int), culture)!;
                         } catch {
                             return null;
                         }
@@ -293,7 +293,7 @@ namespace OfficeIMO.Excel {
                                 return exactLong;
                             }
 
-                            return Convert.ToInt64(value, culture);
+                            return (long)OfficeDecimalConversion.ChangeType(value, typeof(long), culture)!;
                         } catch {
                             return null;
                         }

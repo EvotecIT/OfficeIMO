@@ -9,6 +9,10 @@ public sealed partial class EmailStoreSession {
     /// evidence in a manifest. An isolated corrupt item does not invalidate successful artifacts when continuation
     /// is enabled. The source store is never modified.
     /// </summary>
+    /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
+    /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
+    /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
+    /// messages before the limit are written.</exception>
     public EmailStoreRecoveryExportReport SaveRecoverableItemsAsDirectory(
         string destinationDirectory,
         EmailStoreRecoveryExportOptions? options = null,
@@ -34,7 +38,6 @@ public sealed partial class EmailStoreSession {
                 reference, effective.Format, keepsManifest, conflict, effective.LossPolicy, writer, budget, paths, cancellationToken);
             entries.Add(entry);
             budget.ReportItem(effective, entries.Count, root);
-            // The failed entry names the size limit; the report keeps the discovered items that were not attempted.
             if (budget.Exceeded || !entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
 
@@ -62,8 +65,14 @@ public sealed partial class EmailStoreSession {
                 }
             }
         }
+        budget.ThrowIfExceeded();
         budget.ReportCompleted(effective, entries.Count, root);
-        return new EmailStoreRecoveryExportReport(root, discovery, manifestPath,
+        var report = new EmailStoreRecoveryExportReport(root, discovery, manifestPath,
             entries.AsReadOnly(), discovery.Diagnostics.Concat(diagnostics).ToArray());
+        if (effective.LossPolicy == OfficeLossPolicy.Fail && entries.Any(static entry => entry.Diagnostics.Any(EmailStoreFidelityProjection.HasLoss))) {
+            throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(entries.Count(static entry => entry.Succeeded),
+                entries.Count, entries.SelectMany(static entry => entry.Diagnostics)), report);
+        }
+        return report;
     }
 }

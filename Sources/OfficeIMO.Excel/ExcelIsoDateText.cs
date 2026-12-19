@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Parses date cell text. ISO text is parsed invariantly; other text keeps the reader's culture.
         /// </summary>
-        internal static bool TryParse(string? text, CultureInfo culture, DateTimeStyles styles, out DateTime value) {
+        internal static bool TryParse(string? text, CultureInfo culture, out DateTime value) {
             if (TryParseTimeOfDay(text, out TimeSpan time, out bool isTimeOfDay)) {
                 value = TimeOnlyBase + time;
                 return true;
@@ -40,17 +40,31 @@ namespace OfficeIMO.Excel {
                 return DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
             }
 
-            return DateTime.TryParse(text, culture, styles, out value);
+            return TryParseWallClock(text, culture, out value);
+        }
+
+        /// <summary>
+        /// Reads a date from the text of an ordinary text cell as row mapping does: text without a zone has no kind, like a
+        /// date cell, and text with a zone keeps its moment (<c>Z</c> reads as UTC).
+        /// </summary>
+        internal static bool TryParseText(string text, CultureInfo culture, out DateTime value) =>
+            DateTime.TryParse(text, LooksLikeIsoDate(text) ? CultureInfo.InvariantCulture : culture, DateTimeStyles.RoundtripKind, out value)
+            || DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out value);
+
+        private static bool TryParseWallClock(string text, CultureInfo culture, out DateTime value) {
+            bool parsed = DateTimeOffset.TryParse(text, culture, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out DateTimeOffset date);
+            value = date.DateTime;
+            return parsed;
         }
 
         /// <summary>Converts date cell text to a serial in the workbook's date system; a time of day is its fraction.</summary>
-        internal static bool TryGetSerial(string? text, ExcelDateSystem dateSystem, DateTimeStyles styles, out double serial) {
+        internal static bool TryGetSerial(string? text, ExcelDateSystem dateSystem, out double serial) {
             if (TryParseTimeOfDay(text, out TimeSpan time, out bool isTimeOfDay)) {
                 serial = ExcelDateSystemConverter.ToSerial(time);
                 return true;
             }
 
-            if (!isTimeOfDay && text != null && TryParse(text, CultureInfo.InvariantCulture, styles, out DateTime date)) {
+            if (!isTimeOfDay && text != null && TryParse(text, CultureInfo.InvariantCulture, out DateTime date)) {
                 serial = ExcelDateSystemConverter.ToSerial(date, dateSystem);
                 return true;
             }
@@ -70,7 +84,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!isTimeOfDay && text != null && TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out date)) {
+            if (!isTimeOfDay && text != null && TryParse(text, CultureInfo.InvariantCulture, out date)) {
                 serial = ExcelDateSystemConverter.ToSerialForDisplay(date, dateSystem);
                 return true;
             }

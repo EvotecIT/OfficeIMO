@@ -8,6 +8,10 @@ public sealed partial class EmailStoreSession {
     /// Saves selected messages as one mbox file through the OfficeIMO.Email mbox writer into a same-directory temporary file,
     /// then commits the completed mailbox. The source store is never modified.
     /// </summary>
+    /// <exception cref="OfficeConversionException">No selected message could be written, or one lost content while
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>. The destination is unchanged.</exception>
+    /// <exception cref="OfficeLimitExceededException">The mailbox exceeds <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The destination is unchanged.</exception>
+    /// <exception cref="IOException">The destination exists and <see cref="OfficeOutputOptions.FileConflict"/> is Fail, or it cannot be written.</exception>
     public EmailStoreMboxExportReport SaveAsMbox(string destinationPath,
         EmailStoreMboxExportOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -15,13 +19,16 @@ public sealed partial class EmailStoreSession {
         ThrowIfDisposed();
         EmailStoreMboxExportOptions effective = EmailStoreMboxExportOptions.Snapshot(options);
         return SaveAsMbox(destinationPath, effective, new EmailStoreExportBudget(effective.MaxOutputBytes),
-            effective.LossPolicy == OfficeLossPolicy.Fail, cancellationToken);
+            throwOnFailure: true, cancellationToken);
     }
 
+    // throwOnFailure is false for one folder of a mailbox conversion, which decides about loss and failure once, over all folders.
+
     private EmailStoreMboxExportReport SaveAsMbox(string destinationPath, EmailStoreMboxExportOptions effective,
-        EmailStoreExportBudget budget, bool rejectLoss, CancellationToken cancellationToken) {
+        EmailStoreExportBudget budget, bool throwOnFailure, CancellationToken cancellationToken) {
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "Mbox export");
+        if (throwOnFailure) OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), destination);
         string directory = Path.GetDirectoryName(destination) ?? Path.GetFullPath(".");
         Directory.CreateDirectory(directory);
         var reportDiagnostics = new List<EmailStoreDiagnostic>();
@@ -40,6 +47,7 @@ public sealed partial class EmailStoreSession {
         var entries = new List<EmailStoreMboxExportEntry>();
         bool truncated = false;
         bool commit = false;
+        string? refusal = null;
         try {
             using (var output = new FileStream(
                 temporary, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 64 * 1024)) {
@@ -69,13 +77,15 @@ public sealed partial class EmailStoreSession {
                 }
                 output.Flush();
             }
+            if (throwOnFailure) budget.ThrowIfExceeded();
 
             IReadOnlyList<EmailStoreDiagnostic> candidateDiagnostics =
                 Diagnostics.Concat(reportDiagnostics).ToArray();
             var candidateReport = new EmailStoreMboxExportReport(
                 destination, truncated, entries, candidateDiagnostics);
-            if (rejectLoss &&
-                candidateReport.HasLoss) {
+            if (throwOnFailure && effective.LossPolicy == OfficeLossPolicy.Fail && candidateReport.HasLoss) {
+                refusal = EmailStoreFidelityProjection.BlockedMessage("Mbox export",
+                    candidateDiagnostics.Concat(entries.SelectMany(static entry => entry.Diagnostics)));
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_MBOX_STRICT_REJECTED",
                     "The staged mailbox reported fidelity loss and was not committed because LossPolicy is Fail.",
@@ -87,6 +97,7 @@ public sealed partial class EmailStoreSession {
                 commit = true;
                 budget.ReportCompleted(effective, entries.Count, destination);
             } else {
+                refusal = EmailStoreFidelityProjection.NothingWrittenMessage(entries.SelectMany(static entry => entry.Diagnostics));
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
                     "Every selected item failed, so no mailbox was committed.",
@@ -94,7 +105,7 @@ public sealed partial class EmailStoreSession {
                     destination));
             }
         } catch (Exception exception) when (
-            exception is IOException || exception is UnauthorizedAccessException) {
+            !throwOnFailure && (exception is IOException || exception is UnauthorizedAccessException)) {
             reportDiagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_COMMIT_FAILED",
                 exception.Message,
@@ -115,17 +126,25 @@ public sealed partial class EmailStoreSession {
             }
         }
 
-        return new EmailStoreMboxExportReport(
+        var report = new EmailStoreMboxExportReport(
             commit ? destination : null,
             truncated,
             entries,
             Diagnostics.Concat(reportDiagnostics).ToArray());
+        if (throwOnFailure && refusal != null) throw new OfficeConversionException(refusal, report);
+        return report;
     }
 
     /// <summary>
     /// Saves selected items one file per item through OfficeIMO.Email writers and records preservation diagnostics.
-    /// The source store is never modified. Use <see cref="SaveAsMailDirectory"/> for a Maildir or EMLX tree.
+    /// The source store is never modified. Use <see cref="SaveAsMailDirectory(string, EmailStoreNativeDirectoryExportOptions, CancellationToken)"/> for a Maildir or EMLX tree.
     /// </summary>
+    /// <remarks>A message that cannot be read or written stays in the report as a failed entry, and the export goes on when
+    /// <see cref="EmailStoreOutput.ContinueOnError"/> is set.</remarks>
+    /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
+    /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
+    /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
+    /// messages before the limit are written.</exception>
     public EmailStoreExportReport SaveAsMessages(string destinationDirectory,
         EmailStoreExportOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -186,13 +205,21 @@ public sealed partial class EmailStoreSession {
             }
         }
 
+        budget.ThrowIfExceeded();
         budget.ReportCompleted(effective, entries.Count, root);
-        return new EmailStoreExportReport(
+        return AcceptDirectoryExport(new EmailStoreExportReport(
             root,
             truncated,
             manifestPath,
             entries,
-            Diagnostics.Concat(exportDiagnostics).ToArray());
+            Diagnostics.Concat(exportDiagnostics).ToArray()), effective.LossPolicy);
+    }
+
+    /// <summary>Returns the report, or throws it when the caller asked for a loss to be an error.</summary>
+    private static EmailStoreExportReport AcceptDirectoryExport(EmailStoreExportReport report, OfficeLossPolicy lossPolicy) {
+        if (lossPolicy != OfficeLossPolicy.Fail || !report.HasLoss) return report;
+        throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(report.SucceededCount, report.Entries.Count,
+            report.Entries.SelectMany(static entry => entry.Diagnostics).Concat(report.NativeDiagnostics)), report);
     }
 
     private void ThrowIfStoreSourceDestination(string destinationPath, string operation) {

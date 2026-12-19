@@ -278,10 +278,8 @@ public sealed class BibliographyReviewRegressionTests {
         if (valueLimit != 0) options.MaxValueCount = valueLimit;
         if (lengthLimit != 0) options.MaxValueLength = lengthLimit;
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
-
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "BIBEND002");
+        string expected = itemLimit != 0 ? nameof(options.MaxItemCount) : valueLimit != 0 ? nameof(options.MaxValueCount) : nameof(options.MaxValueLength);
+        BibliographyTestOptions.AssertLimit(expected, () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml)));
     }
 
     [Fact]
@@ -341,10 +339,8 @@ public sealed class BibliographyReviewRegressionTests {
         if (valueLimit != 0) options.MaxValueCount = valueLimit;
         if (lengthLimit != 0) options.MaxValueLength = lengthLimit;
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
-
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Code == "BIBCSL002");
+        string expected = itemLimit != 0 ? nameof(options.MaxItemCount) : valueLimit != 0 ? nameof(options.MaxValueCount) : nameof(options.MaxValueLength);
+        BibliographyTestOptions.AssertLimit(expected, () => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson)));
     }
 
 
@@ -503,10 +499,10 @@ public sealed class BibliographyReviewRegressionTests {
         const string source = "[{\"id\":\"x\",\"custom\":{\"text\":\"😀\"}}]";
 
         BibliographyDocument accepted = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 13, Format = BibliographyFormat.CslJson });
-        BibliographyDocument rejected = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 12, Format = BibliographyFormat.CslJson });
 
         Assert.False(accepted.HasErrors);
-        Assert.Contains(rejected.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueLength), () =>
+            BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 12, Format = BibliographyFormat.CslJson }));
     }
 
     [Theory]

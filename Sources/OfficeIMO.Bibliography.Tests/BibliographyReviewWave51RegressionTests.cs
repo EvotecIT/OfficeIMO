@@ -23,9 +23,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
     public void CSL_non_item_root_array_elements_count_toward_the_value_limit(string value) {
         string source = "[" + value + "," + value + "]";
 
-        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 1, Format = BibliographyFormat.CslJson });
-
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
+        BibliographyTestOptions.AssertLimit(nameof(BibliographyLoadOptions.MaxValueCount), () => BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 1, Format = BibliographyFormat.CslJson }));
     }
 
     [Theory]

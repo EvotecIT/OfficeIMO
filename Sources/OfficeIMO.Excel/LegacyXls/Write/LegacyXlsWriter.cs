@@ -1026,7 +1026,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryParseOpenXmlDateSerial(string text, ExcelDateSystem dateSystem, out double serial) =>
-            ExcelIsoDateText.TryGetSerial(text, dateSystem, DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.RoundtripKind, out serial);
+            ExcelIsoDateText.TryGetSerial(text, dateSystem, out serial);
 
         private static string ToA1Address(ushort zeroBasedRow, ushort zeroBasedColumn) {
             int column = zeroBasedColumn + 1;

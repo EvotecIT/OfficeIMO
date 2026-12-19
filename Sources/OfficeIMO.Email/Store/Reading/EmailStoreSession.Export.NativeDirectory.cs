@@ -9,14 +9,26 @@ public sealed partial class EmailStoreSession {
     /// <param name="options">The native layout and export settings. Use <see cref="SaveAsMessages(string, EmailStoreExportOptions?, CancellationToken)"/>
     /// for one EML, MSG, OFT or TNEF file per item.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
+    /// <exception cref="OfficeConversionException">A message lost content while <see cref="OfficeOutputOptions.LossPolicy"/> is
+    /// <see cref="OfficeLossPolicy.Fail"/>. The messages without loss are written, and the exception carries the report.</exception>
+    /// <exception cref="OfficeLimitExceededException">The messages exceed <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The
+    /// messages before the limit are written.</exception>
     public EmailStoreExportReport SaveAsMailDirectory(string destinationDirectory,
         EmailStoreNativeDirectoryExportOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
         EmailStoreNativeDirectoryExportOptions effective = EmailStoreNativeDirectoryExportOptions.Snapshot(options);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict));
         var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
+        EmailStoreExportReport report = SaveAsMailDirectory(destinationDirectory, effective, budget, cancellationToken);
+        budget.ThrowIfExceeded();
+        budget.ReportCompleted(effective, report.Entries.Count, report.DestinationDirectory);
+        return AcceptDirectoryExport(report, effective.LossPolicy);
+    }
+
+    private EmailStoreExportReport SaveAsMailDirectory(string destinationDirectory, EmailStoreNativeDirectoryExportOptions effective,
+        EmailStoreExportBudget budget, CancellationToken cancellationToken) {
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict));
         string root = Path.GetFullPath(destinationDirectory);
         ThrowIfStoreSourceDestination(root, "Native directory export");
         Directory.CreateDirectory(root);
@@ -84,8 +96,6 @@ public sealed partial class EmailStoreSession {
                 : MaildirFlagsNotWritten(root, "Messages affected: " + string.Join(", ", maildirItemsWithoutFlags.Take(20)) +
                     (maildirItemsWithoutFlags.Count > 20 ? " and " + (maildirItemsWithoutFlags.Count - 20).ToString(CultureInfo.InvariantCulture) + " more." : ".")));
         }
-        // A conversion still has to move this staged tree into place and reports completion itself.
-        if (!effective.SkipSearchFolders) budget.ReportCompleted(effective, entries.Count, root);
         return new EmailStoreExportReport(root, truncated, manifestPath, entries,
             Diagnostics.Concat(exportDiagnostics).ToArray());
     }

@@ -111,7 +111,7 @@ var options = new OfficeConversionOptions { FileConflict = OfficeFileConflictPol
 
 ## Charts from a list of objects
 
-The `AddChart` overloads that took rows directly are gone. Build the data with `OfficeChartData.From(rows, category, series)` and pass it to the one `AddChart(type, data, options)`. `From` takes property names or selectors, as the overloads did, and lives in `OfficeIMO.Drawing`.
+The `AddChart` overloads that took rows directly are gone. Build the data with `OfficeChartData.From(rows, category, series)` and pass it to the one `AddChart(type, data, options)`. `From` takes property names or selectors, as the overloads did, and lives in the `OfficeIMO` namespace.
 
 | Before | After |
 | --- | --- |

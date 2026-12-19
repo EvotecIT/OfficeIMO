@@ -10,12 +10,12 @@ public sealed class ExcelAutomaticTypedMappingValuesTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AutomaticNativeFieldsPreserveAliasesOrderRoundingAndStructAssignments(bool valueModel) {
+    public void AutomaticNativeFieldsPreserveAliasesOrderAndStructAssignments(bool valueModel) {
         string path = CreateWorkbook(
             "<row r=\"2\"><c r=\"A2\"><v>1.125</v></c><c r=\"B2\" t=\"inlineStr\"><is><t>Żółw 🐢</t></is></c>" +
-            "<c r=\"C2\" s=\"1\"><v>45292.25</v></c><c r=\"D2\"><v>7.5</v></c></row>" +
+            "<c r=\"C2\" s=\"1\"><v>45292.25</v></c><c r=\"D2\"><v>8</v></c></row>" +
             "<row r=\"3\"><c r=\"A3\"><v>-2.25</v></c><c r=\"B3\" t=\"inlineStr\"><is><t>second</t></is></c>" +
-            "<c r=\"C3\" s=\"1\"><v>45293.5</v></c><c r=\"D3\"><v>-1.5</v></c></row>" +
+            "<c r=\"C3\" s=\"1\"><v>45293.5</v></c><c r=\"D3\"><v>-2</v></c></row>" +
             "<row r=\"4\"><c r=\"A4\"><v>77</v></c><c r=\"C4\" s=\"1\"><v>45294</v></c><c r=\"D4\"><v>5</v></c></row>",
             new[] { "value", "Name", "Date", "Order Id" }, 4);
         try {

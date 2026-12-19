@@ -42,7 +42,7 @@ internal static class NativePagesTableWriterSmoke {
         try {
             document.Save(output, new() { MaxTableCells = 12 });
             throw new InvalidOperationException("Pages dense-grid bound was not enforced.");
-        } catch (InvalidDataException) {
+        } catch (OfficeLimitExceededException) {
             Require(output.CanWrite && before.SequenceEqual(output.ToArray()), "Pages budget rejection changed its caller stream.");
         }
         var only = IWorkPagesDocument.Create(); only.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Table only"));
