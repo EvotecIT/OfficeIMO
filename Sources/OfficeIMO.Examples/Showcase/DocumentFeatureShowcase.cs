@@ -46,7 +46,7 @@ internal static partial class DocumentFeatureShowcase {
         document.AddParagraph("A compact technical guide authored with the Markdown builder.");
         document.AddHeading("1. Describe the document", 2);
         document.AddParagraph("Keep data, document construction, and delivery as separate steps.");
-        document.AddCode("csharp", "var report = MarkdownDocument.Create()\n    .H1(\"Weekly delivery\")\n    .Paragraph(\"Generated from application data.\");");
+        document.AddCode("csharp", "var report = MarkdownDocument.Create();\nreport.AddHeading(\"Weekly delivery\", 1);\nreport.AddParagraph(\"Generated from application data.\");");
         document.AddHeading("2. Check the output", 2);
         document.AddTable(table => table.Headers("Check", "Purpose")
             .Row("Source text", "Keep an editable, portable input")
