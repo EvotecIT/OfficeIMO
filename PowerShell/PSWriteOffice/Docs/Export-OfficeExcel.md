@@ -11,17 +11,17 @@ Exports PowerShell objects to an Excel workbook using an operator-friendly surfa
 ## SYNTAX
 ### Create (Default)
 ```powershell
-Export-OfficeExcel [-Path] <string> [-InputObject <Object>] [-Sheet <OfficeSheetSelector>] [-TableName <string>] [-Title <string>] [-Address <string>] [-Theme <OfficeThemeInput>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FreezeFirstColumn] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Decimals <int>] [-Culture <cultureinfo>] [-IgnoreMissingColumnFormat] [-Property <string[]>] [-ExcludeProperty <string[]>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-DocumentProperty <hashtable>] [-DateSystem <ExcelDateSystem>] [-DateTimeOffsetMode <ExcelDateTimeOffsetWriteMode>] [-SaveOptions <ExcelSaveOptions>] [-Show] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeExcel [-Path] <string> [-InputObject <Object>] [-Sheet <OfficeSheetSelector>] [-TableName <string>] [-Title <string>] [-Address <string>] [-Theme <OfficeThemeInput>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FreezeFirstColumn] [-FirstColumn] [-LastColumn] [-BandedColumns] [-NoBandedRows] [-ColumnFormat <hashtable>] [-Decimals <int>] [-Culture <cultureinfo>] [-IgnoreMissingColumnFormat] [-Property <string[]>] [-ExcludeProperty <string[]>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-DocumentProperty <hashtable>] [-DateSystem <ExcelDateSystem>] [-DateTimeOffsetMode <ExcelDateTimeOffsetWriteMode>] [-SaveOptions <ExcelSaveOptions>] [-Show] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Append
 ```powershell
-Export-OfficeExcel [-Path] <string> -Append [-InputObject <Object>] [-Sheet <OfficeSheetSelector>] [-TableName <string>] [-Title <string>] [-Address <string>] [-Theme <OfficeThemeInput>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FreezeFirstColumn] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Decimals <int>] [-Culture <cultureinfo>] [-IgnoreMissingColumnFormat] [-Property <string[]>] [-ExcludeProperty <string[]>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-DocumentProperty <hashtable>] [-DateSystem <ExcelDateSystem>] [-DateTimeOffsetMode <ExcelDateTimeOffsetWriteMode>] [-SaveOptions <ExcelSaveOptions>] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeExcel [-Path] <string> -Append [-InputObject <Object>] [-Sheet <OfficeSheetSelector>] [-TableName <string>] [-Title <string>] [-Address <string>] [-Theme <OfficeThemeInput>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FreezeFirstColumn] [-FirstColumn] [-LastColumn] [-BandedColumns] [-NoBandedRows] [-ColumnFormat <hashtable>] [-Decimals <int>] [-Culture <cultureinfo>] [-IgnoreMissingColumnFormat] [-Property <string[]>] [-ExcludeProperty <string[]>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-DocumentProperty <hashtable>] [-DateSystem <ExcelDateSystem>] [-DateTimeOffsetMode <ExcelDateTimeOffsetWriteMode>] [-SaveOptions <ExcelSaveOptions>] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ReplaceSheet
 ```powershell
-Export-OfficeExcel [-Path] <string> -ReplaceSheet [-InputObject <Object>] [-Sheet <OfficeSheetSelector>] [-TableName <string>] [-Title <string>] [-Address <string>] [-Theme <OfficeThemeInput>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FreezeFirstColumn] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Decimals <int>] [-Culture <cultureinfo>] [-IgnoreMissingColumnFormat] [-Property <string[]>] [-ExcludeProperty <string[]>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-DocumentProperty <hashtable>] [-DateSystem <ExcelDateSystem>] [-DateTimeOffsetMode <ExcelDateTimeOffsetWriteMode>] [-SaveOptions <ExcelSaveOptions>] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeExcel [-Path] <string> -ReplaceSheet [-InputObject <Object>] [-Sheet <OfficeSheetSelector>] [-TableName <string>] [-Title <string>] [-Address <string>] [-Theme <OfficeThemeInput>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-FreezeFirstColumn] [-FirstColumn] [-LastColumn] [-BandedColumns] [-NoBandedRows] [-ColumnFormat <hashtable>] [-Decimals <int>] [-Culture <cultureinfo>] [-IgnoreMissingColumnFormat] [-Property <string[]>] [-ExcludeProperty <string[]>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-DocumentProperty <hashtable>] [-DateSystem <ExcelDateSystem>] [-DateTimeOffsetMode <ExcelDateTimeOffsetWriteMode>] [-SaveOptions <ExcelSaveOptions>] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -98,6 +98,22 @@ Aliases: None
 Possible values:
 
 Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -BandedColumns
+Enables alternating column bands; explicit false clears them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Create, Append, ReplaceSheet
+Aliases: None
+Possible values:
+
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -264,6 +280,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -FirstColumn
+Emphasizes the first table column; explicit false removes the emphasis.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Create, Append, ReplaceSheet
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -FreezeFirstColumn
 Freeze the first exported column.
 
@@ -309,6 +341,22 @@ Required: False
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -LastColumn
+Emphasizes the last table column; explicit false removes the emphasis.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Create, Append, ReplaceSheet
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -376,6 +424,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoBandedRows
+Disables alternating row bands. An explicit false value enables them.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Create, Append, ReplaceSheet
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -NoClobber
 Do not overwrite an existing workbook.
 
@@ -410,22 +474,6 @@ Accept wildcard characters: False
 
 ### -NoHeader
 Writes data without a header row.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Create, Append, ReplaceSheet
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoRowStripes
-Disables alternating row bands. An explicit false value enables them.
 
 ```yaml
 Type: SwitchParameter
@@ -570,54 +618,6 @@ Accept wildcard characters: False
 
 ### -Show
 Open the saved file in its registered application after a local block completes.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Create, Append, ReplaceSheet
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowColumnStripes
-Enables alternating column bands; explicit false clears them.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Create, Append, ReplaceSheet
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowFirstColumn
-Emphasizes the first table column; explicit false removes the emphasis.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Create, Append, ReplaceSheet
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -ShowLastColumn
-Emphasizes the last table column; explicit false removes the emphasis.
 
 ```yaml
 Type: SwitchParameter

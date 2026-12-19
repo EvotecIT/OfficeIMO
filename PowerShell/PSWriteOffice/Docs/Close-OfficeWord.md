@@ -11,7 +11,7 @@ Closes one or more tracked Word documents without saving them.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeWord [-Document <WordDocument>] [<CommonParameters>]
+Close-OfficeWord -Document <WordDocument> [<CommonParameters>]
 ```
 
 ### All
@@ -35,10 +35,10 @@ Saves updates to Report-final.docx, then releases the document.
 
 ### EXAMPLE 2
 ```powershell
-Close-OfficeWord
+Close-OfficeWord -All
 ```
 
-Closes the current tracked document when a document is not passed explicitly.
+Releases every tracked document in the session without saving.
 
 ## PARAMETERS
 
@@ -59,7 +59,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Word document to close; omission closes the current tracked document.
+Word document to close.
 
 ```yaml
 Type: WordDocument
@@ -67,7 +67,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: False
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)

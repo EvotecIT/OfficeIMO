@@ -60,7 +60,8 @@ $pack = Open-OfficeExcel -Path .\Reports\Board-Pack.xlsx
 foreach ($file in Get-ChildItem -Path .\Regions -Filter *.xlsx) {
     Copy-OfficeExcelSheet -Document $pack -Source $file.FullName -Sheet Summary -Name "$($file.BaseName) summary"
 }
-Save-OfficeExcel -Document $pack -PassThru | Close-OfficeExcel
+Save-OfficeExcel -Document $pack
+Close-OfficeExcel -Document $pack
 ```
 
 Copies the Summary sheet of each regional workbook into the board pack, prefixed with the region name.

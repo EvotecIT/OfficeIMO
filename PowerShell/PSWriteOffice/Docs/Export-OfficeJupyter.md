@@ -6,17 +6,17 @@ schema: 2.0.0
 ---
 # Export-OfficeJupyter
 ## SYNOPSIS
-Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx, and returns the conversion report.
+Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Export-OfficeJupyter [-Path] <string> -Document <JupyterDocument> [-FailOnLoss] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeJupyter [-Path] <string> -Document <JupyterDocument> [-FailOnLoss] [-NoClobber] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### SavedTable
 ```powershell
-Export-OfficeJupyter [-Path] <string> -Output <JupyterOutput> [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeJupyter [-Path] <string> -Output <JupyterOutput> [-NoClobber] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,6 +31,13 @@ $notebook | Export-OfficeJupyter -Path ./lab.ps1 -FailOnLoss
 
 
 ### EXAMPLE 2
+```powershell
+$notebook | Export-OfficeJupyter -Path ./lab.ps1 -ReportVariable report
+$report.Diagnostics
+```
+
+
+### EXAMPLE 3
 ```powershell
 $tableMime = 'application/vnd.dataresource+json'
 $notebook | Get-OfficeJupyterCell -Index 3 | Get-OfficeJupyterOutput |
@@ -121,6 +128,22 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -PassThru
+Return the written file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document, SavedTable
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Path
 Output file: .ps1 for a notebook, .csv or .xlsx for a saved structured output.
 
@@ -137,6 +160,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -ReportVariable
+Variable that receives the conversion report.
+
+```yaml
+Type: String
+Parameter Sets: Document, SavedTable
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -147,7 +186,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.OfficeConversionReport`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

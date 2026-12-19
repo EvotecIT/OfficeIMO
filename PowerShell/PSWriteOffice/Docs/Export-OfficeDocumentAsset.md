@@ -11,12 +11,12 @@ Writes document media, tables or visuals using the native Reader materializers.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficeDocumentAsset [-Path] <string[]> -OutputDirectory <string> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeDocumentAsset [-Path] <string[]> -OutputDirectory <string> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-PassThru] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeDocumentAsset -OutputDirectory <string> -LiteralPath <string[]> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeDocumentAsset -OutputDirectory <string> -LiteralPath <string[]> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-PassThru] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -141,7 +141,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoClobber
-Leave existing output files unchanged and return skipped materialization results.
+Leave existing output files unchanged. -PassThru reports them as skipped.
 
 ```yaml
 Type: SwitchParameter
@@ -214,6 +214,22 @@ Aliases: None
 Possible values:
 
 Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return one record per asset, including those left unwritten by -NoClobber.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False

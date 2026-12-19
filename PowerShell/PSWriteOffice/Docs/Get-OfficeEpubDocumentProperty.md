@@ -62,7 +62,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `System.Management.Automation.PSObject`
+- `PSWriteOffice.Models.OfficeEpubDocumentPropertyInfo`: The primary metadata of an EPUB publication, named as the parameters of Set-OfficeEpubDocumentProperty.
 
 ## RELATED LINKS
 

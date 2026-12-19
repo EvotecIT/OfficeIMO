@@ -40,7 +40,8 @@ foreach ($target in 'NW-APP-01', 'NW-APP-02', 'NW-APP-03') {
     [pscustomobject]@{ Server = $target; Release = '2026.10.2'; Finished = Get-Date; Status = $result.Status } |
         Add-OfficeExcelTableRow -Document $book -Sheet Log -Table Deployments
 }
-Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel
+Save-OfficeExcel -Document $book
+Close-OfficeExcel -Document $book
 ```
 
 Appends one row per completed deployment to the Deployments table of a workbook kept open for the whole run.

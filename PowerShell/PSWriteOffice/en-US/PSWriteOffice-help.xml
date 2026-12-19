@@ -3323,13 +3323,13 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Date</maml:name>
+          <maml:name>Created</maml:name>
           <maml:description>
-            <maml:para>Optional timestamp for the threaded comment.</maml:para>
+            <maml:para>When the threaded comment was written. The current time when omitted.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
           <dev:type>
-            <maml:name>DateTime</maml:name>
+            <maml:name>DateTimeOffset</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -3458,13 +3458,13 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>Date</maml:name>
+        <maml:name>Created</maml:name>
         <maml:description>
-          <maml:para>Optional timestamp for the threaded comment.</maml:para>
+          <maml:para>When the threaded comment was written. The current time when omitted.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">DateTime</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">DateTimeOffset</command:parameterValue>
         <dev:type>
-          <maml:name>DateTime</maml:name>
+          <maml:name>DateTimeOffset</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -4096,6 +4096,10 @@
             <command:parameterValue required="false" variableLength="false">FiveArrowsGray</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FiveRating</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FiveQuarters</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ThreeStars</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ThreeTriangles</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FiveBoxes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NoIcons</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelIconSet</maml:name>
@@ -5129,6 +5133,10 @@
             <command:parameterValue required="false" variableLength="false">FiveArrowsGray</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FiveRating</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FiveQuarters</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ThreeStars</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ThreeTriangles</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FiveBoxes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NoIcons</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelIconSet</maml:name>
@@ -5370,6 +5378,10 @@
             <command:parameterValue required="false" variableLength="false">FiveArrowsGray</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FiveRating</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">FiveQuarters</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ThreeStars</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ThreeTriangles</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FiveBoxes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">NoIcons</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelIconSet</maml:name>
@@ -5596,6 +5608,10 @@
           <command:parameterValue required="false" variableLength="false">FiveArrowsGray</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">FiveRating</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">FiveQuarters</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ThreeStars</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ThreeTriangles</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FiveBoxes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">NoIcons</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ExcelIconSet</maml:name>
@@ -5938,7 +5954,7 @@
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Excel.ExcelConditionalFormattingInfo</maml:name>
+          <maml:name>OfficeIMO.Excel.ExcelConditionalFormat</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -11913,6 +11929,18 @@
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Add-OfficeExcelReportTable</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>BandedColumns</maml:name>
+          <maml:description>
+            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CollectionSeparator</maml:name>
           <maml:description>
             <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -11972,6 +12000,18 @@
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FirstColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
@@ -11980,6 +12020,18 @@
           <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
             <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -12069,9 +12121,9 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoFreeze</maml:name>
+          <maml:name>NoBandedRows</maml:name>
           <maml:description>
-            <maml:para>Keeps the header row scrollable.</maml:para>
+            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -12081,9 +12133,9 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoRowStripes</maml:name>
+          <maml:name>NoFreeze</maml:name>
           <maml:description>
-            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+            <maml:para>Keeps the header row scrollable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -12112,42 +12164,6 @@
           <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowColumnStripes</maml:name>
-          <maml:description>
-            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowFirstColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowLastColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -12243,6 +12259,18 @@
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>BandedColumns</maml:name>
+        <maml:description>
+          <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CollectionSeparator</maml:name>
         <maml:description>
           <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -12302,6 +12330,18 @@
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FirstColumn</maml:name>
+        <maml:description>
+          <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
@@ -12310,6 +12350,18 @@
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
           <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LastColumn</maml:name>
+        <maml:description>
+          <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -12399,9 +12451,9 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoFreeze</maml:name>
+        <maml:name>NoBandedRows</maml:name>
         <maml:description>
-          <maml:para>Keeps the header row scrollable.</maml:para>
+          <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -12411,9 +12463,9 @@
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoRowStripes</maml:name>
+        <maml:name>NoFreeze</maml:name>
         <maml:description>
-          <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+          <maml:para>Keeps the header row scrollable.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -12442,42 +12494,6 @@
         <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowColumnStripes</maml:name>
-        <maml:description>
-          <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowFirstColumn</maml:name>
-        <maml:description>
-          <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowLastColumn</maml:name>
-        <maml:description>
-          <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -15424,6 +15440,18 @@
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>BandedColumns</maml:name>
+          <maml:description>
+            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CalculatedColumn</maml:name>
           <maml:description>
             <maml:para>Maps column headers to table formulas such as =[@Qty]*[@Price]. Each column becomes an Excel calculated
@@ -15508,6 +15536,18 @@ column; a header missing from the input is added as a new column.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FirstColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>InputObject</maml:name>
           <maml:description>
@@ -15516,6 +15556,18 @@ column; a header missing from the input is added as a new column.</maml:para>
           <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
           <dev:type>
             <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -15581,6 +15633,18 @@ column; a header missing from the input is added as a new column.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoBandedRows</maml:name>
+          <maml:description>
+            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoFreeze</maml:name>
           <maml:description>
             <maml:para>Keeps the header row scrollable.</maml:para>
@@ -15596,18 +15660,6 @@ column; a header missing from the input is added as a new column.</maml:para>
           <maml:name>NoHeader</maml:name>
           <maml:description>
             <maml:para>Writes data without a header row.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoRowStripes</maml:name>
-          <maml:description>
-            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -15672,42 +15724,6 @@ column; a header missing from the input is added as a new column.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
           <dev:type>
             <maml:name>OfficeSheetSelector</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowColumnStripes</maml:name>
-          <maml:description>
-            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowFirstColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowLastColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -15819,6 +15835,18 @@ column; a header missing from the input is added as a new column.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>BandedColumns</maml:name>
+        <maml:description>
+          <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CalculatedColumn</maml:name>
         <maml:description>
           <maml:para>Maps column headers to table formulas such as =[@Qty]*[@Price]. Each column becomes an Excel calculated
@@ -15903,6 +15931,18 @@ column; a header missing from the input is added as a new column.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FirstColumn</maml:name>
+        <maml:description>
+          <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
         <maml:name>InputObject</maml:name>
         <maml:description>
@@ -15911,6 +15951,18 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameterValue required="true" variableLength="false">Object</command:parameterValue>
         <dev:type>
           <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LastColumn</maml:name>
+        <maml:description>
+          <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -15976,6 +16028,18 @@ column; a header missing from the input is added as a new column.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoBandedRows</maml:name>
+        <maml:description>
+          <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoFreeze</maml:name>
         <maml:description>
           <maml:para>Keeps the header row scrollable.</maml:para>
@@ -15991,18 +16055,6 @@ column; a header missing from the input is added as a new column.</maml:para>
         <maml:name>NoHeader</maml:name>
         <maml:description>
           <maml:para>Writes data without a header row.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoRowStripes</maml:name>
-        <maml:description>
-          <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -16067,42 +16119,6 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
         <dev:type>
           <maml:name>OfficeSheetSelector</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowColumnStripes</maml:name>
-        <maml:description>
-          <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowFirstColumn</maml:name>
-        <maml:description>
-          <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowLastColumn</maml:name>
-        <maml:description>
-          <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -16788,7 +16804,8 @@ column; a header missing from the input is added as a new column.</maml:para>
                 [pscustomobject]@{ Server = $target; Release = '2026.10.2'; Finished = Get-Date; Status = $result.Status } |
                     Add-OfficeExcelTableRow -Document $book -Sheet Log -Table Deployments
             }
-            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</dev:code>
+            Save-OfficeExcel -Document $book
+            Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Appends one row per completed deployment to the Deployments table of a workbook kept open for the whole run.</maml:para>
         </dev:remarks>
@@ -18451,7 +18468,7 @@ column; a header missing from the input is added as a new column.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Excel.ExcelDataValidationInfo</maml:name>
+          <maml:name>OfficeIMO.Excel.ExcelDataValidation</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -30016,7 +30033,7 @@ They are rendered behind generated content and should usually use restrained opa
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>StartNumber</maml:name>
+          <maml:name>Start</maml:name>
           <maml:description>
             <maml:para>First number of a numbered list; 1 by default.</maml:para>
           </maml:description>
@@ -30100,7 +30117,7 @@ They are rendered behind generated content and should usually use restrained opa
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>StartNumber</maml:name>
+          <maml:name>Start</maml:name>
           <maml:description>
             <maml:para>First number of a numbered list; 1 by default.</maml:para>
           </maml:description>
@@ -30160,7 +30177,7 @@ They are rendered behind generated content and should usually use restrained opa
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>StartNumber</maml:name>
+          <maml:name>Start</maml:name>
           <maml:description>
             <maml:para>First number of a numbered list; 1 by default.</maml:para>
           </maml:description>
@@ -30244,7 +30261,7 @@ They are rendered behind generated content and should usually use restrained opa
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>StartNumber</maml:name>
+          <maml:name>Start</maml:name>
           <maml:description>
             <maml:para>First number of a numbered list; 1 by default.</maml:para>
           </maml:description>
@@ -30340,7 +30357,7 @@ They are rendered behind generated content and should usually use restrained opa
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>StartNumber</maml:name>
+        <maml:name>Start</maml:name>
         <maml:description>
           <maml:para>First number of a numbered list; 1 by default.</maml:para>
         </maml:description>
@@ -40679,7 +40696,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Rotation</maml:name>
           <maml:description>
-            <maml:para>Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.</maml:para>
+            <maml:para>Clockwise rotation in degrees, as in PdfWatermarkOptions.Rotation. Defaults to -35, rising from left to right.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -40742,7 +40759,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Rotation</maml:name>
         <maml:description>
-          <maml:para>Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.</maml:para>
+          <maml:para>Clockwise rotation in degrees, as in PdfWatermarkOptions.Rotation. Defaults to -35, rising from left to right.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -67016,7 +67033,8 @@ cells. This keeps existing-document editing simple without forcing callers back 
             foreach ($sheet in 'Orders', 'Returns', 'Customers') {
                 Clear-OfficeExcelAutoFilter -Document $book -Sheet $sheet
             }
-            Save-OfficeExcel -Document $book -Path .\Outbox\Q3-Sales.xlsx -PassThru | Close-OfficeExcel</dev:code>
+            Save-OfficeExcel -Document $book -Path .\Outbox\Q3-Sales.xlsx
+            Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Removes the filters left on the working sheets so recipients see every row.</maml:para>
         </dev:remarks>
@@ -69143,12 +69161,12 @@ $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb</dev:code>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
         <maml:name>Close-OfficeWord</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
           <maml:name>Document</maml:name>
           <maml:description>
-            <maml:para>Word document to close; omission closes the current tracked document.</maml:para>
+            <maml:para>Word document to close.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordDocument</command:parameterValue>
+          <command:parameterValue required="true" variableLength="false">WordDocument</command:parameterValue>
           <dev:type>
             <maml:name>WordDocument</maml:name>
             <maml:uri />
@@ -69185,12 +69203,12 @@ $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
-          <maml:para>Word document to close; omission closes the current tracked document.</maml:para>
+          <maml:para>Word document to close.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordDocument</command:parameterValue>
+        <command:parameterValue required="true" variableLength="false">WordDocument</command:parameterValue>
         <dev:type>
           <maml:name>WordDocument</maml:name>
           <maml:uri />
@@ -69228,10 +69246,10 @@ $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb</dev:code>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Close the most recently tracked document.</maml:title>
-        <dev:code>Close-OfficeWord</dev:code>
+        <maml:title>Close everything a script left open.</maml:title>
+        <dev:code>Close-OfficeWord -All</dev:code>
         <dev:remarks>
-          <maml:para>Closes the current tracked document when a document is not passed explicitly.</maml:para>
+          <maml:para>Releases every tracked document in the session without saving.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -81895,7 +81913,8 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
             foreach ($file in Get-ChildItem -Path .\Regions -Filter *.xlsx) {
                 Copy-OfficeExcelSheet -Document $pack -Source $file.FullName -Sheet Summary -Name "$($file.BaseName) summary"
             }
-            Save-OfficeExcel -Document $pack -PassThru | Close-OfficeExcel</dev:code>
+            Save-OfficeExcel -Document $pack
+            Close-OfficeExcel -Document $pack</dev:code>
         <dev:remarks>
           <maml:para>Copies the Summary sheet of each regional workbook into the board pack, prefixed with the region name.</maml:para>
         </dev:remarks>
@@ -83253,7 +83272,8 @@ the returned worksheet's Document with Close-OfficeExcel when finished.</maml:pa
                     $row.Set('RenewalDate', $row.Get[datetime]('StartDate').AddYears(1))
                 }
             }
-            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</dev:code>
+            Save-OfficeExcel -Document $book
+            Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Sets the renewal date of each active licence to one year after its start date in a live workbook, which the script then saves.</maml:para>
         </dev:remarks>
@@ -85636,7 +85656,7 @@ SkippedFiles lists the files kept.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Leave existing output files unchanged and return skipped materialization results.</maml:para>
+            <maml:para>Leave existing output files unchanged. -PassThru reports them as skipped.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -85689,6 +85709,18 @@ SkippedFiles lists the files kept.</maml:para>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one record per asset, including those left unwritten by -NoClobber.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -85899,7 +85931,7 @@ SkippedFiles lists the files kept.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Leave existing output files unchanged and return skipped materialization results.</maml:para>
+            <maml:para>Leave existing output files unchanged. -PassThru reports them as skipped.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -85952,6 +85984,18 @@ SkippedFiles lists the files kept.</maml:para>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one record per asset, including those left unwritten by -NoClobber.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -86150,7 +86194,7 @@ SkippedFiles lists the files kept.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoClobber</maml:name>
         <maml:description>
-          <maml:para>Leave existing output files unchanged and return skipped materialization results.</maml:para>
+          <maml:para>Leave existing output files unchanged. -PassThru reports them as skipped.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -86203,6 +86247,18 @@ SkippedFiles lists the files kept.</maml:para>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return one record per asset, including those left unwritten by -NoClobber.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -86379,7 +86435,7 @@ SkippedFiles lists the files kept.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Inputs that would share image names in OutputDirectory, such as report.docx and report.xlsx, are refused before anything
-is written unless AutoRename numbers them. OutputPath on each result is the file that was written.</maml:para>
+is written unless AutoRename numbers them.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -86487,6 +86543,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
           <dev:type>
             <maml:name>OfficePageRange</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -86655,6 +86723,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -86835,6 +86915,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -87044,6 +87136,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -87236,6 +87340,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -87387,6 +87503,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -87555,6 +87683,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -87752,6 +87892,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -87944,6 +88096,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -88107,6 +88271,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -88287,6 +88463,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -88496,6 +88684,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -88688,6 +88888,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -88839,6 +89051,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -89007,6 +89231,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -89204,6 +89440,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -89384,6 +89632,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -89535,6 +89795,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -89703,6 +89975,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -89900,6 +90184,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -90080,6 +90376,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -90231,6 +90539,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -90399,6 +90719,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -90596,6 +90928,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -90776,6 +91120,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -90951,6 +91307,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
           <dev:type>
             <maml:name>OfficePageRange</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -91184,6 +91552,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return one result per image, with its size and the OutputPath that was written.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Password</maml:name>
         <maml:description>
           <maml:para>Password used only when opening encrypted source files.</maml:para>
@@ -91343,6 +91723,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>BandedColumns</maml:name>
+          <maml:description>
+            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CollectionSeparator</maml:name>
           <maml:description>
             <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -91471,6 +91863,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FirstColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FreezeFirstColumn</maml:name>
           <maml:description>
             <maml:para>Freeze the first exported column.</maml:para>
@@ -91502,6 +91906,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
             <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -91555,6 +91971,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoBandedRows</maml:name>
+          <maml:description>
+            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
             <maml:para>Do not overwrite an existing workbook.</maml:para>
@@ -91582,18 +92010,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <maml:name>NoHeader</maml:name>
           <maml:description>
             <maml:para>Writes data without a header row.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoRowStripes</maml:name>
-          <maml:description>
-            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -91690,42 +92106,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <maml:name>Show</maml:name>
           <maml:description>
             <maml:para>Open the saved file in its registered application after a local block completes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowColumnStripes</maml:name>
-          <maml:description>
-            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowFirstColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowLastColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -91895,6 +92275,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>BandedColumns</maml:name>
+          <maml:description>
+            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CollectionSeparator</maml:name>
           <maml:description>
             <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -92023,6 +92415,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FirstColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FreezeFirstColumn</maml:name>
           <maml:description>
             <maml:para>Freeze the first exported column.</maml:para>
@@ -92054,6 +92458,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
             <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -92107,6 +92523,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoBandedRows</maml:name>
+          <maml:description>
+            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoFreeze</maml:name>
           <maml:description>
             <maml:para>Keeps the header row scrollable.</maml:para>
@@ -92122,18 +92550,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <maml:name>NoHeader</maml:name>
           <maml:description>
             <maml:para>Writes data without a header row.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoRowStripes</maml:name>
-          <maml:description>
-            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -92230,42 +92646,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <maml:name>Show</maml:name>
           <maml:description>
             <maml:para>Open the saved file in its registered application after a local block completes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowColumnStripes</maml:name>
-          <maml:description>
-            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowFirstColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowLastColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -92423,6 +92803,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>BandedColumns</maml:name>
+          <maml:description>
+            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CollectionSeparator</maml:name>
           <maml:description>
             <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -92551,6 +92943,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>FirstColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FreezeFirstColumn</maml:name>
           <maml:description>
             <maml:para>Freeze the first exported column.</maml:para>
@@ -92582,6 +92986,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
           <dev:type>
             <maml:name>Object</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LastColumn</maml:name>
+          <maml:description>
+            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -92635,6 +93051,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoBandedRows</maml:name>
+          <maml:description>
+            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoFreeze</maml:name>
           <maml:description>
             <maml:para>Keeps the header row scrollable.</maml:para>
@@ -92650,18 +93078,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <maml:name>NoHeader</maml:name>
           <maml:description>
             <maml:para>Writes data without a header row.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoRowStripes</maml:name>
-          <maml:description>
-            <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -92770,42 +93186,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           <maml:name>Show</maml:name>
           <maml:description>
             <maml:para>Open the saved file in its registered application after a local block completes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowColumnStripes</maml:name>
-          <maml:description>
-            <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowFirstColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowLastColumn</maml:name>
-          <maml:description>
-            <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -92975,6 +93355,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>BandedColumns</maml:name>
+        <maml:description>
+          <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CollectionSeparator</maml:name>
         <maml:description>
           <maml:para>Text inserted between collection values flattened into one cell.</maml:para>
@@ -93103,6 +93495,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>FirstColumn</maml:name>
+        <maml:description>
+          <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>FreezeFirstColumn</maml:name>
         <maml:description>
           <maml:para>Freeze the first exported column.</maml:para>
@@ -93134,6 +93538,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
         <dev:type>
           <maml:name>Object</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LastColumn</maml:name>
+        <maml:description>
+          <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -93187,6 +93603,18 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoBandedRows</maml:name>
+        <maml:description>
+          <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoClobber</maml:name>
         <maml:description>
           <maml:para>Do not overwrite an existing workbook.</maml:para>
@@ -93214,18 +93642,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <maml:name>NoHeader</maml:name>
         <maml:description>
           <maml:para>Writes data without a header row.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoRowStripes</maml:name>
-        <maml:description>
-          <maml:para>Disables alternating row bands. An explicit false value enables them.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -93334,42 +93750,6 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         <maml:name>Show</maml:name>
         <maml:description>
           <maml:para>Open the saved file in its registered application after a local block completes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowColumnStripes</maml:name>
-        <maml:description>
-          <maml:para>Enables alternating column bands; explicit false clears them.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowFirstColumn</maml:name>
-        <maml:description>
-          <maml:para>Emphasizes the first table column; explicit false removes the emphasis.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowLastColumn</maml:name>
-        <maml:description>
-          <maml:para>Emphasizes the last table column; explicit false removes the emphasis.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -94013,7 +94393,7 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
       <command:verb>Export</command:verb>
       <command:noun>OfficeJupyter</command:noun>
       <maml:description>
-        <maml:para>Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx, and returns the conversion report.</maml:para>
+        <maml:para>Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -94058,12 +94438,36 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Output file: .ps1 for a notebook, .csv or .xlsx for a saved structured output.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Variable that receives the conversion report.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -94119,12 +94523,36 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Output file: .ps1 for a notebook, .csv or .xlsx for a saved structured output.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Variable that receives the conversion report.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
@@ -94204,12 +94632,36 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the written file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Path</maml:name>
         <maml:description>
           <maml:para>Output file: .ps1 for a notebook, .csv or .xlsx for a saved structured output.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReportVariable</maml:name>
+        <maml:description>
+          <maml:para>Variable that receives the conversion report.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
           <maml:uri />
@@ -94232,7 +94684,7 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.OfficeConversionReport</maml:name>
+          <maml:name>System.IO.FileInfo</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -94245,6 +94697,14 @@ is written unless AutoRename numbers them. OutputPath on each result is the file
       <command:example>
         <maml:title>Extract PowerShell source without running the notebook.</maml:title>
         <dev:code>$notebook | Export-OfficeJupyter -Path ./lab.ps1 -FailOnLoss</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>See what a script export leaves out.</maml:title>
+        <dev:code>$notebook | Export-OfficeJupyter -Path ./lab.ps1 -ReportVariable report
+$report.Diagnostics</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -94283,7 +94743,7 @@ $notebook | Get-OfficeJupyterCell -Index 3 | Get-OfficeJupyterOutput |
       <command:verb>Export</command:verb>
       <command:noun>OfficePdfAttachment</command:noun>
       <maml:description>
-        <maml:para>Writes the files embedded in a PDF to a folder and returns the files.</maml:para>
+        <maml:para>Writes the files embedded in a PDF to a folder.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -94349,6 +94809,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -94475,6 +94947,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password that opens an encrypted file.</maml:para>
@@ -94555,6 +95039,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -94669,6 +95165,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the written files.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Password</maml:name>
         <maml:description>
           <maml:para>Password that opens an encrypted file.</maml:para>
@@ -94741,7 +95249,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
       <command:verb>Export</command:verb>
       <command:noun>OfficePdfImage</command:noun>
       <maml:description>
-        <maml:para>Writes the image resources of a PDF to files in a folder and returns the files.</maml:para>
+        <maml:para>Writes the image resources of a PDF to files in a folder.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -94819,6 +95327,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
           <dev:type>
             <maml:name>OfficePageRange</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -94957,6 +95477,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
             <maml:para>Password that opens an encrypted file.</maml:para>
@@ -95049,6 +95581,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
           <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
           <dev:type>
             <maml:name>OfficePageRange</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return the written files.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -95170,6 +95714,18 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
         <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
         <dev:type>
           <maml:name>OfficePageRange</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return the written files.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -97748,7 +98304,7 @@ An existing file is replaced; -NoClobber leaves it and reports an error.</maml:p
     </command:details>
     <maml:description>
       <maml:para>The report uses the rows you supply, or the rows saved in a Crystal report. No queries are run.
-The result lists every difference from the report, or the export fails with FailOnLoss.</maml:para>
+ReportVariable receives every difference from the report, or the export fails with FailOnLoss.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -97808,7 +98364,7 @@ The result lists every difference from the report, or the export fails with Fail
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FailOnLoss</maml:name>
           <maml:description>
-            <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+            <maml:para>Fail instead of listing differences from the report in -ReportVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -97915,6 +98471,18 @@ The result lists every difference from the report, or the export fails with Fail
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return each written file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -97923,6 +98491,18 @@ The result lists every difference from the report, or the export fails with Fail
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Variable that receives the conversion report. Several exports give it one report each.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -98043,7 +98623,7 @@ The result lists every difference from the report, or the export fails with Fail
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FailOnLoss</maml:name>
           <maml:description>
-            <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+            <maml:para>Fail instead of listing differences from the report in -ReportVariable.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -98158,6 +98738,30 @@ The result lists every difference from the report, or the export fails with Fail
           <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
           <dev:type>
             <maml:name>Hashtable</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PassThru</maml:name>
+          <maml:description>
+            <maml:para>Return each written file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReportVariable</maml:name>
+          <maml:description>
+            <maml:para>Variable that receives the conversion report. Several exports give it one report each.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -98278,7 +98882,7 @@ The result lists every difference from the report, or the export fails with Fail
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>FailOnLoss</maml:name>
         <maml:description>
-          <maml:para>Fail instead of listing differences from the report in the result.</maml:para>
+          <maml:para>Fail instead of listing differences from the report in -ReportVariable.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -98397,6 +99001,18 @@ The result lists every difference from the report, or the export fails with Fail
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PassThru</maml:name>
+        <maml:description>
+          <maml:para>Return each written file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue)" position="0" aliases="none">
         <maml:name>Path</maml:name>
         <maml:description>
@@ -98405,6 +99021,18 @@ The result lists every difference from the report, or the export fails with Fail
         <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
         <dev:type>
           <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReportVariable</maml:name>
+        <maml:description>
+          <maml:para>Variable that receives the conversion report. Several exports give it one report each.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -98456,7 +99084,7 @@ The result lists every difference from the report, or the export fails with Fail
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.OfficeConversionReport</maml:name>
+          <maml:name>System.IO.FileInfo</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -105660,8 +106288,11 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>System.Management.Automation.PSObject</maml:name>
+          <maml:name>PSWriteOffice.Models.OfficeEpubDocumentPropertyInfo</maml:name>
         </dev:type>
+        <maml:description>
+          <maml:para>The primary metadata of an EPUB publication, named as the parameters of Set-OfficeEpubDocumentProperty.</maml:para>
+        </maml:description>
       </command:returnValue>
     </command:returnValues>
     <maml:alertSet>
@@ -106496,7 +107127,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Excel.ExcelConditionalFormattingInfo</maml:name>
+          <maml:name>OfficeIMO.Excel.ExcelConditionalFormat</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -109570,7 +110201,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Excel.ExcelDataValidationInfo</maml:name>
+          <maml:name>OfficeIMO.Excel.ExcelDataValidation</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -135994,7 +136625,8 @@ and require an explicit save. The result reports the actual copied rows and colu
             foreach ($month in 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October') {
                 Move-OfficeExcelSheet -Document $book -Sheet $month -Position 1
             }
-            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</dev:code>
+            Save-OfficeExcel -Document $book
+            Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Moves the sheet for each month to the front in turn, so the most recent month ends up first.</maml:para>
         </dev:remarks>
@@ -150048,7 +150680,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       </command:example>
       <command:example>
         <maml:title>Build an offline documentation site.</maml:title>
-        <dev:code>$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
+        <dev:code>$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GitHubLike -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
             Get-ChildItem .\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\Site -Options $html</dev:code>
         <dev:remarks>
           <maml:para>Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.</maml:para>
@@ -153570,7 +154202,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       <command:verb>New</command:verb>
       <command:noun>OfficeOneNoteLoadOptions</command:noun>
       <maml:description>
-        <maml:para>Creates native OneNoteLoadOptions settings for document operations.</maml:para>
+        <maml:para>Creates native OneNoteLoadOptions settings for reading sections and whole notebooks.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -153579,6 +154211,18 @@ $notebook | Close-OfficeJupyter</dev:code>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficeOneNoteLoadOptions</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludeRecycleBin</maml:name>
+          <maml:description>
+            <maml:para>IncludeRecycleBin override; omission preserves the native default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxAssetBytes</maml:name>
           <maml:description>
@@ -153604,9 +154248,33 @@ $notebook | Close-OfficeJupyter</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxNotebookEntries</maml:name>
+          <maml:description>
+            <maml:para>MaxNotebookEntries override; omission preserves the native default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxObjects</maml:name>
           <maml:description>
             <maml:para>MaxObjects override; omission preserves the native default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxSectionGroupDepth</maml:name>
+          <maml:description>
+            <maml:para>MaxSectionGroupDepth override; omission preserves the native default.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -153640,6 +154308,30 @@ $notebook | Close-OfficeJupyter</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoSectionContent</maml:name>
+          <maml:description>
+            <maml:para>NoSectionContent override; omission preserves the native default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoSectionGroupRecursion</maml:name>
+          <maml:description>
+            <maml:para>NoSectionGroupRecursion override; omission preserves the native default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoStrictHeaderValidation</maml:name>
           <maml:description>
             <maml:para>NoStrictHeaderValidation override; omission preserves the native default.</maml:para>
@@ -153663,9 +154355,33 @@ $notebook | Close-OfficeJupyter</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StopOnSectionError</maml:name>
+          <maml:description>
+            <maml:para>StopOnSectionError override; omission preserves the native default.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludeRecycleBin</maml:name>
+        <maml:description>
+          <maml:para>IncludeRecycleBin override; omission preserves the native default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxAssetBytes</maml:name>
         <maml:description>
@@ -153691,9 +154407,33 @@ $notebook | Close-OfficeJupyter</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxNotebookEntries</maml:name>
+        <maml:description>
+          <maml:para>MaxNotebookEntries override; omission preserves the native default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxObjects</maml:name>
         <maml:description>
           <maml:para>MaxObjects override; omission preserves the native default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxSectionGroupDepth</maml:name>
+        <maml:description>
+          <maml:para>MaxSectionGroupDepth override; omission preserves the native default.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -153727,6 +154467,30 @@ $notebook | Close-OfficeJupyter</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoSectionContent</maml:name>
+        <maml:description>
+          <maml:para>NoSectionContent override; omission preserves the native default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoSectionGroupRecursion</maml:name>
+        <maml:description>
+          <maml:para>NoSectionGroupRecursion override; omission preserves the native default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoStrictHeaderValidation</maml:name>
         <maml:description>
           <maml:para>NoStrictHeaderValidation override; omission preserves the native default.</maml:para>
@@ -153742,6 +154506,18 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:name>NoUnknownData</maml:name>
         <maml:description>
           <maml:para>NoUnknownData override; omission preserves the native default.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StopOnSectionError</maml:name>
+        <maml:description>
+          <maml:para>StopOnSectionError override; omission preserves the native default.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -153786,203 +154562,10 @@ $notebook | Close-OfficeJupyter</dev:code>
           <maml:para>Cap embedded asset sizes when reading sections from a shared drive.</maml:para>
         </dev:remarks>
       </command:example>
-    </command:examples>
-    <command:relatedLinks />
-  </command:command>
-  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
-    <command:details>
-      <command:name>New-OfficeOneNoteNotebookOptions</command:name>
-      <command:verb>New</command:verb>
-      <command:noun>OfficeOneNoteNotebookOptions</command:noun>
-      <maml:description>
-        <maml:para>Creates native OneNoteLoadOptions notebook settings for document operations.</maml:para>
-      </maml:description>
-    </command:details>
-    <maml:description>
-      <maml:para>Creates native OneNoteNotebookReaderOptions settings for document operations.</maml:para>
-    </maml:description>
-    <command:syntax>
-      <command:syntaxItem parameterSetName="Default">
-        <maml:name>New-OfficeOneNoteNotebookOptions</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeRecycleBin</maml:name>
-          <maml:description>
-            <maml:para>IncludeRecycleBin override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaxNotebookEntries</maml:name>
-          <maml:description>
-            <maml:para>MaxNotebookEntries override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaxSectionGroupDepth</maml:name>
-          <maml:description>
-            <maml:para>MaxSectionGroupDepth override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSectionContent</maml:name>
-          <maml:description>
-            <maml:para>NoSectionContent override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSectionGroupRecursion</maml:name>
-          <maml:description>
-            <maml:para>NoSectionGroupRecursion override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>StopOnSectionError</maml:name>
-          <maml:description>
-            <maml:para>StopOnSectionError override; omission preserves the native default.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-      </command:syntaxItem>
-    </command:syntax>
-    <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeRecycleBin</maml:name>
-        <maml:description>
-          <maml:para>IncludeRecycleBin override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaxNotebookEntries</maml:name>
-        <maml:description>
-          <maml:para>MaxNotebookEntries override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-        <dev:type>
-          <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaxSectionGroupDepth</maml:name>
-        <maml:description>
-          <maml:para>MaxSectionGroupDepth override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-        <dev:type>
-          <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSectionContent</maml:name>
-        <maml:description>
-          <maml:para>NoSectionContent override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSectionGroupRecursion</maml:name>
-        <maml:description>
-          <maml:para>NoSectionGroupRecursion override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>StopOnSectionError</maml:name>
-        <maml:description>
-          <maml:para>StopOnSectionError override; omission preserves the native default.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-    </command:parameters>
-    <command:inputTypes>
-      <command:inputType>
-        <dev:type>
-          <maml:name>None</maml:name>
-        </dev:type>
-      </command:inputType>
-    </command:inputTypes>
-    <command:returnValues>
-      <command:returnValue>
-        <dev:type>
-          <maml:name>OfficeIMO.OneNote.OneNoteLoadOptions</maml:name>
-        </dev:type>
-      </command:returnValue>
-    </command:returnValues>
-    <maml:alertSet>
-      <maml:alert>
-        <maml:para></maml:para>
-      </maml:alert>
-    </maml:alertSet>
-    <command:examples>
-      <command:example>
-        <maml:title>Create default settings.</maml:title>
-        <dev:code>$options = New-OfficeOneNoteNotebookOptions</dev:code>
-        <dev:remarks>
-          <maml:para></maml:para>
-        </dev:remarks>
-      </command:example>
       <command:example>
         <maml:title>Read a whole notebook strictly.</maml:title>
-        <dev:code>$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin
-            Open-OfficeOneNote -Path .\Notebooks\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)</dev:code>
+        <dev:code>$options = New-OfficeOneNoteLoadOptions -StopOnSectionError -IncludeRecycleBin -MaxObjects 2000000
+            Open-OfficeOneNote -Path .\Notebooks\Operations -LoadOptions $options</dev:code>
         <dev:remarks>
           <maml:para>Stop at the first unreadable section and include the recycle bin.</maml:para>
         </dev:remarks>
@@ -178833,7 +179416,7 @@ the original, copy it first or open it without a block and use Save-OfficePdf -P
       <command:example>
         <maml:title>Open a file from outside with the untrusted limits and save the edit elsewhere.</maml:title>
         <dev:code>$document = Open-OfficePdf -Path ./upload.pdf -Untrusted
-            Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload'
+            $document = Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload' -PassThru
             Save-OfficePdf -Document $document -Path ./checked.pdf
             Close-OfficePdf -Document $document</dev:code>
         <dev:remarks>
@@ -186071,8 +186654,8 @@ the decoded TAR passes 8 MiB, and a stream input is copied to one when it is ove
 files are read into memory. Documents inside ZIP, TAR and ISO archives are decoded one at a time; 7z, CAB, MSI and solid RAR
 archives decode all selected documents together. By default an archive above 512 MiB is refused before it is read, a member
 above 128 MiB is skipped with a warning (7z, CAB and MSI end the read instead), the read ends once the selected documents reach
-512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass ReaderArchiveOptions,
-with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options to raise these limits for archives you trust.</maml:para>
+512 MiB (a ZIP stops with a warning instead), and each read has a cumulative budget of 1 GiB input and 4 GiB decompression work. Pass a ReaderArchiveOptions
+object with its OperationBudget and Traversal limits set to -Options to raise these limits for archives you trust.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -187571,9 +188154,9 @@ with an ArchiveOperationBudget, and ArchiveTraversalOptions objects to -Options 
       <command:example>
         <maml:title>Read the documents inside a 1 GB ZIP.</maml:title>
         <dev:code>$limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
-            $archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
             $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
-            Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text</dev:code>
+            $archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits); Traversal = $traversal }
+            Read-OfficeDocument ./exports.zip -Options $archive -As Text</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -189121,7 +189704,8 @@ only when the new one is complete.</maml:para>
         <maml:title>Drop last year's monthly sheets</maml:title>
         <dev:code>$book = Open-OfficeExcel -Path .\Reports\Tickets.xlsx
             $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }
-            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</dev:code>
+            Save-OfficeExcel -Document $book
+            Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Removes every sheet whose name starts with 2025- from a workbook kept open.</maml:para>
         </dev:remarks>
@@ -219711,7 +220295,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Excel.ExcelDataValidationInfo</maml:name>
+          <maml:name>OfficeIMO.Excel.ExcelDataValidation</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -220136,7 +220720,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -220281,7 +220865,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -220486,7 +221070,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -220691,7 +221275,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -220896,7 +221480,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -221101,7 +221685,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -221306,7 +221890,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -221511,7 +222095,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -221716,7 +222300,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -221921,7 +222505,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Color</maml:name>
           <maml:description>
-            <maml:para>Replacement annotation RGB color.</maml:para>
+            <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
           <dev:type>
@@ -222066,7 +222650,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Color</maml:name>
         <maml:description>
-          <maml:para>Replacement annotation RGB color.</maml:para>
+          <maml:para>Replacement annotation color. It must be opaque; use -Opacity for transparency.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeColor</command:parameterValue>
         <dev:type>
@@ -249910,7 +250494,7 @@ screen tips are updated when requested.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="2" aliases="InputPath,FilePath">
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="2" aliases="FilePath">
           <maml:name>Path</maml:name>
           <maml:description>
             <maml:para>Path to the .docx file to update in place.</maml:para>
@@ -250200,7 +250784,7 @@ screen tips are updated when requested.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="2" aliases="InputPath,FilePath">
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue)" position="2" aliases="FilePath">
         <maml:name>Path</maml:name>
         <maml:description>
           <maml:para>Path to the .docx file to update in place.</maml:para>

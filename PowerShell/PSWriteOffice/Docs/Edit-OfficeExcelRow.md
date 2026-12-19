@@ -48,7 +48,8 @@ Edit-OfficeExcelRow -Document $book -Sheet Licences -Range A1:F400 -ScriptBlock 
         $row.Set('RenewalDate', $row.Get[datetime]('StartDate').AddYears(1))
     }
 }
-Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel
+Save-OfficeExcel -Document $book
+Close-OfficeExcel -Document $book
 ```
 
 Sets the renewal date of each active licence to one year after its start date in a live workbook, which the script then saves.

@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Export-OfficePdfImage
 ## SYNOPSIS
-Writes the image resources of a PDF to files in a folder and returns the files.
+Writes the image resources of a PDF to files in a folder.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficePdfImage [-Path] <string[]> [-OutputDirectory] <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Page <OfficePageRange>] [-BaseName <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficePdfImage [-Path] <string[]> [-OutputDirectory] <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Page <OfficePageRange>] [-BaseName <string>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficePdfImage [-OutputDirectory] <string> -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Page <OfficePageRange>] [-BaseName <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficePdfImage [-OutputDirectory] <string> -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Page <OfficePageRange>] [-BaseName <string>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Export-OfficePdfImage [-OutputDirectory] <string> -Document <PdfDocument> [-Page <OfficePageRange>] [-BaseName <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficePdfImage [-OutputDirectory] <string> -Document <PdfDocument> [-Page <OfficePageRange>] [-BaseName <string>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -161,6 +161,22 @@ Pages to read, such as 1, 2-4 or 1,3. All pages by default.
 
 ```yaml
 Type: OfficePageRange
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return the written files.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, LiteralPath, Document
 Aliases: None
 Possible values:

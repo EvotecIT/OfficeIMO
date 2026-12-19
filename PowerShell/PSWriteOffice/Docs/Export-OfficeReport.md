@@ -11,17 +11,17 @@ Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV,
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficeReport [-Path] <string[]> [-OutputPath <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeReport [-Path] <string[]> [-OutputPath <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ReportVariable <string>] [-PassThru] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeReport -LiteralPath <string[]> [-OutputPath <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeReport -LiteralPath <string[]> [-OutputPath <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ReportVariable <string>] [-PassThru] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 The report uses the rows you supply, or the rows saved in a Crystal report. No queries are run.
-The result lists every difference from the report, or the export fails with FailOnLoss.
+ReportVariable receives every difference from the report, or the export fails with FailOnLoss.
 
 ## EXAMPLES
 
@@ -114,7 +114,7 @@ Accept wildcard characters: False
 ```
 
 ### -FailOnLoss
-Fail instead of listing differences from the report in the result.
+Fail instead of listing differences from the report in -ReportVariable.
 
 ```yaml
 Type: SwitchParameter
@@ -257,6 +257,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -PassThru
+Return each written file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Path
 Gets or sets input paths with provider wildcard expansion.
 
@@ -271,6 +287,22 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
+```
+
+### -ReportVariable
+Variable that receives the conversion report. Several exports give it one report each.
+
+```yaml
+Type: String
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -Show
@@ -330,7 +362,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.OfficeConversionReport`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 
