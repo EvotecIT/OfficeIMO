@@ -238,7 +238,7 @@ internal sealed partial class OlmStoreReader {
             EmailStoreItem projected;
             long attachmentBytes = _totalAttachmentBytes;
             try {
-                projected = CreateItem(item, kind, id, folder.Id, entry.FullName, location);
+                projected = CreateItem(item, kind, id, folder.Id.Value, entry.FullName, location);
             } catch (Exception exception) when (_isolateItemFailures && (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                                                          exception is InvalidDataException ||
                                                                          exception is FormatException ||
@@ -338,7 +338,7 @@ internal sealed partial class OlmStoreReader {
                 _folders.Add(currentPath, folder);
                 _store.MutableFolders.Add(folder);
             }
-            parentId = folder.Id;
+            parentId = folder.Id.Value;
         }
         return folder!;
     }

@@ -53,10 +53,10 @@ internal sealed partial class ThunderbirdMailboxMigration {
         int committed = state.FolderItems;
         int ordinal = 0;
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (EmailStoreItemReference reference in session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder.Info.Key), cancellationToken)) {
+        foreach (EmailStoreItemReference reference in session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder.Info.Id), cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (ordinal++ < committed) {
-                seenIds.Add(reference.Id);
+                seenIds.Add(reference.Id.Value);
                 continue;
             }
             if (state.InspectedItems == _options.MaxItems) {
@@ -67,7 +67,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                     OfficeDiagnosticSeverity.Warning);
                 return true;
             }
-            if (!seenIds.Add(reference.Id)) {
+            if (!seenIds.Add(reference.Id.Value)) {
                 SkipItem(reference, folderIndex, state, journal, "EMAIL_STORE_MAILBOX_MIGRATION_DUPLICATE_ITEM",
                     "The source folder contains more than one row for this item.");
             } else if (WriteItem(session, reference, folderIndex, state, writer, output, journal, cancellationToken)) {
@@ -85,7 +85,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT", "1");
             Add("EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT",
                 "The source folder's declared count does not match the discovered normal items.",
-                OfficeDiagnosticSeverity.Warning, "folder/" + folder.Info.Id);
+                OfficeDiagnosticSeverity.Warning, "folder/" + folder.Info.Id.Value);
         }
         return false;
     }
@@ -120,7 +120,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             }
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_ITEM_LOSS",
                 "The output preserves the readable message and records source content or state loss in the manifest.",
-                OfficeDiagnosticSeverity.Warning, "item/" + reference.Id);
+                OfficeDiagnosticSeverity.Warning, "item/" + reference.Id.Value);
         }
         ThunderbirdMboxStatus.RemoveHeaders(document);
         // A PST text body remains message content even when the item also projects a vCard or calendar part.
@@ -144,7 +144,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         foreach (EmailDiagnostic diagnostic in write.NativeDiagnostics) {
             OfficeDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Warning;
             if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) severity = OfficeDiagnosticSeverity.Information;
-            string location = "item/" + reference.Id;
+            string location = "item/" + reference.Id.Value;
             if (diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml && diagnostic.Location != null)
                 location += "/" + diagnostic.Location;
             Add(diagnostic.Code, diagnostic.Message, severity, location);
@@ -159,7 +159,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         state.HasLoss |= lossCodes.Length > 0;
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
-            ThunderbirdMigrationJournal.Encode(reference.Id), ThunderbirdMigrationJournal.Number(write.BytesWritten),
+            ThunderbirdMigrationJournal.Encode(reference.Id.Value), ThunderbirdMigrationJournal.Number(write.BytesWritten),
             rawFingerprint, ThunderbirdMigrationJournal.Number(flags),
             ThunderbirdMigrationJournal.Number(evidence.AttachmentCount), evidence.Digest,
             string.Join(",", lossCodes), ThunderbirdMigrationJournal.Number(evidence.BodyFields.GetValueOrDefault()),
@@ -173,10 +173,10 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private bool SkipItem(EmailStoreItemReference reference, int folderIndex, ThunderbirdMigrationCheckpoint state,
         ThunderbirdMigrationJournal journal, string code, string message, string[]? details = null) {
         state.HasLoss = true;
-        Add(code, message, OfficeDiagnosticSeverity.Warning, "item/" + reference.Id);
+        Add(code, message, OfficeDiagnosticSeverity.Warning, "item/" + reference.Id.Value);
         string codes = details == null || details.Length == 0 ? code : code + "," + string.Join(",", details);
         journal.Append("skip", ThunderbirdMigrationJournal.Number(folderIndex),
-            ThunderbirdMigrationJournal.Encode(reference.Id), codes);
+            ThunderbirdMigrationJournal.Encode(reference.Id.Value), codes);
         return false;
     }
 

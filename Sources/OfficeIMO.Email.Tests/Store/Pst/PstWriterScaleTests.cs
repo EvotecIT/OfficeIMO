@@ -32,7 +32,7 @@ public sealed class PstWriterScaleTests {
                     MaxIndexRecordsInMemory = 256,
                     RetainCheckpointOnDispose = false
                 });
-            string folder = writer.AddFolder("Scale");
+            EmailStoreFolderId folder = writer.AddFolder("Scale");
             ForceCollection();
             long retainedBefore = GC.GetTotalMemory(forceFullCollection: false);
             var stopwatch = Stopwatch.StartNew();
@@ -86,7 +86,7 @@ public sealed class PstWriterScaleTests {
         int read = 0;
         foreach (PstConversionItemMap mapping in journal.ReadAll()) {
             read++;
-            if (read == 1) Assert.Equal("source-00000000", mapping.Source.Id);
+            if (read == 1) Assert.Equal("source-00000000", mapping.Source.Id.Value);
             if (read == mappingCount) Assert.Equal("destination-item-0001869F", mapping.DestinationItemId);
         }
 

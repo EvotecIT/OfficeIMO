@@ -48,8 +48,8 @@ internal static class ThunderbirdMailboxScaleProbe {
             MaxIndexRecordsInMemory = 256,
             RetainCheckpointOnDispose = false
         })) {
-            string parent = writer.AddFolder(ParentFolder);
-            string nested = writer.AddFolder(NestedFolder, parent);
+            EmailStoreFolderId parent = writer.AddFolder(ParentFolder);
+            EmailStoreFolderId nested = writer.AddFolder(NestedFolder, parent);
             writer.AddFolder(EmptyFolder, parent);
             for (int index = 0; index < count; index++) {
                 var message = EmailDocument.Create()
@@ -68,7 +68,7 @@ internal static class ThunderbirdMailboxScaleProbe {
                         Length = AttachmentSize
                     });
                 }
-                writer.AddItem(IsNested(index) ? nested : parent, message);
+                writer.AddItem(new EmailStoreFolderId(IsNested(index) ? nested.Value : parent.Value), message);
             }
             if (writer.Complete().ItemCount != count) throw new InvalidDataException("The PST writer did not create the requested count.");
         }

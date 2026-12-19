@@ -38,22 +38,22 @@ internal static class ThunderbirdMailboxLayout {
         ArgumentNullException.ThrowIfNull(folders);
         var catalog = new Dictionary<string, EmailStoreFolderInfo>(StringComparer.Ordinal);
         foreach (EmailStoreFolderInfo folder in folders) {
-            if (catalog.ContainsKey(folder.Id)) {
+            if (catalog.ContainsKey(folder.Id.Value)) {
                 throw new InvalidDataException("The mailbox folder catalog contains a duplicate folder identifier.");
             }
-            catalog.Add(folder.Id, folder);
+            catalog.Add(folder.Id.Value, folder);
         }
 
         var paths = new Dictionary<string, string>(StringComparer.Ordinal);
         var namesByDirectory = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         // Resolve name collisions by stable source identity even when a provider returns folders in a different order.
-        foreach (EmailStoreFolderInfo folder in folders.OrderBy(static item => item.Id, StringComparer.Ordinal)) {
+        foreach (EmailStoreFolderInfo folder in folders.OrderBy(static item => item.Id.Value, StringComparer.Ordinal)) {
             PlanPath(folder, catalog, paths, namesByDirectory);
         }
 
         var result = new List<ThunderbirdMailboxFolder>(folders.Count);
         foreach (EmailStoreFolderInfo folder in folders) {
-            if (!folder.IsSearchFolder) result.Add(new ThunderbirdMailboxFolder(folder, paths[folder.Id]));
+            if (!folder.IsSearchFolder) result.Add(new ThunderbirdMailboxFolder(folder, paths[folder.Id.Value]));
         }
         return result.AsReadOnly();
     }
@@ -61,25 +61,25 @@ internal static class ThunderbirdMailboxLayout {
     private static void PlanPath(EmailStoreFolderInfo folder,
         IReadOnlyDictionary<string, EmailStoreFolderInfo> catalog, Dictionary<string, string> paths,
         Dictionary<string, HashSet<string>> namesByDirectory) {
-        if (paths.ContainsKey(folder.Id)) return;
+        if (paths.ContainsKey(folder.Id.Value)) return;
         var chain = new Stack<EmailStoreFolderInfo>();
         var chainIds = new HashSet<string>(StringComparer.Ordinal);
         string parentPath;
         EmailStoreFolderInfo current = folder;
         while (true) {
-            if (paths.TryGetValue(current.Id, out string? plannedPath)) {
+            if (paths.TryGetValue(current.Id.Value, out string? plannedPath)) {
                 parentPath = plannedPath;
                 break;
             }
-            if (!chainIds.Add(current.Id)) {
+            if (!chainIds.Add(current.Id.Value)) {
                 throw new InvalidDataException("The mailbox folder catalog contains a parent cycle.");
             }
             chain.Push(current);
-            if (current.ParentId == null) {
+            if (current.ParentId is not { } parentId) {
                 parentPath = string.Empty;
                 break;
             }
-            if (!catalog.TryGetValue(current.ParentId, out EmailStoreFolderInfo? parent)) {
+            if (!catalog.TryGetValue(parentId.Value, out EmailStoreFolderInfo? parent)) {
                 throw new InvalidDataException("The mailbox folder catalog refers to a parent that is missing.");
             }
             current = parent;
@@ -101,7 +101,7 @@ internal static class ThunderbirdMailboxLayout {
                 }
                 parentPath = baseDirectory + name;
             }
-            paths.Add(next.Id, parentPath);
+            paths.Add(next.Id.Value, parentPath);
         }
     }
 

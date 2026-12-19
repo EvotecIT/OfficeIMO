@@ -15,7 +15,7 @@ public sealed class EmailStoreSessionTests {
             EmailStoreFolderInfo inbox = Assert.Single(session.Folders, folder => folder.Name == "Inbox");
 
             reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = inbox.Key, MaxItems = 1 }));
+                new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 1 }));
             EmailStoreItem item = session.ReadItem(reference);
 
             Assert.Equal("Synthetic PST message", item.Document.Subject);
@@ -32,9 +32,9 @@ public sealed class EmailStoreSessionTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
         EmailStoreFolderInfo root = Assert.Single(session.Folders, folder => folder.Name == "Root");
 
-        Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = root.Key }));
+        Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = root.Id }));
         Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions {
-            FolderId = root.Key,
+            FolderId = root.Id,
             IncludeDescendants = true
         }));
     }
@@ -282,7 +282,7 @@ public sealed class EmailStoreSessionTests {
             Assert.Contains("Inbox", entry.DestinationPath!);
             Assert.NotNull(report.ManifestPath);
             Assert.True(File.Exists(report.ManifestPath!));
-            Assert.Contains(entry.Reference.Id, File.ReadAllText(report.ManifestPath!));
+            Assert.Contains(entry.Reference.Id.Value, File.ReadAllText(report.ManifestPath!));
 
             EmailDocument exported = EmailDocument.Load(entry.DestinationPath!);
             Assert.Equal("Synthetic PST message", exported.Subject);
@@ -550,9 +550,9 @@ public sealed class EmailStoreSessionTests {
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             var document = EmailDocument.Create()
-                .Subject(reference.Id == "denied" ? "Denied" : "Valid")
+                .Subject(reference.Id.Value == "denied" ? "Denied" : "Valid")
                 .Body(mailBody => { mailBody.Text = "Body"; });
-            if (reference.Id == "denied") {
+            if (reference.Id.Value == "denied") {
                 document.AddAttachment(new EmailAttachment {
                     FileName = "denied.bin",
                     ContentType = "application/octet-stream",
@@ -560,7 +560,7 @@ public sealed class EmailStoreSessionTests {
                     ContentSource = new DeniedContentSource()
                 });
             }
-            return new EmailStoreItem(reference.Id, reference.FolderId, document,
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, document,
                 format: EmailStoreFormat.Mbox);
         }
 
@@ -612,7 +612,7 @@ public sealed class EmailStoreSessionTests {
                     _headerReceived.Value.ToString("ddd, dd MMM yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
                     " +0000")));
             }
-            return new EmailStoreItem(reference.Id, reference.FolderId, document, format: Format);
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, document, format: Format);
         }
 
         public void Dispose() { }

@@ -4,11 +4,11 @@ namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStorePstMutationTransaction {
     /// <summary>Creates a folder and returns its transaction-local identifier.</summary>
-    public string CreateFolder(string name, string? parentFolderId = null,
+    public EmailStoreFolderId CreateFolder(string name, EmailStoreFolderId? parentFolderId = null,
         string? containerClass = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ThrowIfUnavailable();
-        string parent = parentFolderId ?? RootFolderId;
+        EmailStoreFolderId parent = parentFolderId ?? RootFolderId;
         FolderState parentFolder = GetFolder(parent);
         if (parentFolder.IsSearchFolder) {
             throw new InvalidOperationException("A normal folder cannot be created below a search folder.");
@@ -23,12 +23,12 @@ public sealed partial class EmailStorePstMutationTransaction {
         do {
             id = string.Concat("mutation-folder:", Guid.NewGuid().ToString("N"));
         } while (_folders.ContainsKey(id));
-        _folders.Add(id, new FolderState(id, parent, name, containerClass));
-        return id;
+        _folders.Add(id, new FolderState(id, parent.Value, name, containerClass));
+        return new EmailStoreFolderId(id);
     }
 
     /// <summary>Changes a non-mandatory folder's display name.</summary>
-    public void RenameFolder(string folderId, string name) {
+    public void RenameFolder(EmailStoreFolderId folderId, string name) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ThrowIfUnavailable();
         FolderState folder = GetFolder(folderId);
@@ -39,7 +39,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>Moves a non-mandatory folder below another active folder.</summary>
-    public void MoveFolder(string folderId, string newParentFolderId) {
+    public void MoveFolder(EmailStoreFolderId folderId, EmailStoreFolderId newParentFolderId) {
         ThrowIfUnavailable();
         FolderState folder = GetFolder(folderId);
         FolderState parent = GetFolder(newParentFolderId);
@@ -74,7 +74,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     /// Deletes a non-mandatory folder. A non-empty folder requires <paramref name="recursive"/>.
     /// Recursive deletion includes active descendants and their items.
     /// </summary>
-    public void DeleteFolder(string folderId, bool recursive = false,
+    public void DeleteFolder(EmailStoreFolderId folderId, bool recursive = false,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         FolderState folder = GetFolder(folderId);
@@ -113,7 +113,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>Adds an item and returns its transaction-local identifier.</summary>
-    public string AddItem(string folderId, EmailDocument document, bool isAssociated = false,
+    public EmailStoreItemId AddItem(EmailStoreFolderId folderId, EmailDocument document, bool isAssociated = false,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ThrowIfUnavailable();
@@ -129,12 +129,12 @@ public sealed partial class EmailStorePstMutationTransaction {
         do {
             id = string.Concat("mutation-item:", Guid.NewGuid().ToString("N"));
         } while (_items.ContainsKey(id));
-        _items.Add(id, new ItemState(id, folderId, document, isAssociated));
-        return id;
+        _items.Add(id, new ItemState(id, folderId.Value, document, isAssociated));
+        return new EmailStoreItemId(id);
     }
 
     /// <summary>Replaces the semantic document for an existing or newly staged item.</summary>
-    public void ReplaceItem(string itemId, EmailDocument document,
+    public void ReplaceItem(EmailStoreItemId itemId, EmailDocument document,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ThrowIfUnavailable();
@@ -144,7 +144,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>Copies an existing source item into another folder and returns a transaction-local identifier.</summary>
-    public string CopyItem(string itemId, string destinationFolderId, bool? isAssociated = null,
+    public EmailStoreItemId CopyItem(EmailStoreItemId itemId, EmailStoreFolderId destinationFolderId, bool? isAssociated = null,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         EnsureWritableItemFolder(GetFolder(destinationFolderId));
@@ -158,14 +158,14 @@ public sealed partial class EmailStorePstMutationTransaction {
             PreferStreamingAttachmentContent = true
         };
         EmailDocument copy = _source!.ReadItem(source.Source!, readOptions, cancellationToken).Document;
-        string copyId = AddItem(destinationFolderId, copy,
+        EmailStoreItemId copyId = AddItem(destinationFolderId, copy,
             isAssociated ?? source.IsAssociated, cancellationToken);
-        _items![copyId].CopiedFromId = source.Id;
+        _items![copyId.Value].CopiedFromId = source.Id;
         return copyId;
     }
 
     /// <summary>Copies a source folder, optionally including its complete subtree and items.</summary>
-    public EmailStorePstFolderCopyResult CopyFolder(string folderId, string destinationParentFolderId,
+    public EmailStorePstFolderCopyResult CopyFolder(EmailStoreFolderId folderId, EmailStoreFolderId destinationParentFolderId,
         bool includeDescendants = true,
         EmailStorePstCopyConflictPolicy conflictPolicy = EmailStorePstCopyConflictPolicy.Fail,
         CancellationToken cancellationToken = default) {
@@ -220,22 +220,21 @@ public sealed partial class EmailStorePstMutationTransaction {
             string parent = ReferenceEquals(source, sourceRoot)
                 ? destinationParent.Id
                 : folderMap[source.ParentId!];
-            folderMap.Add(source.Id, CreateFolder(source.Name, parent, source.ContainerClass));
+            folderMap.Add(source.Id, CreateFolder(source.Name, new EmailStoreFolderId(parent), source.ContainerClass).Value);
         }
         var itemMap = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (ItemState source in _items.Values.Where(item => !item.Deleted && !item.IsCreated &&
             folderMap.ContainsKey(item.FolderId)).OrderBy(item => item.Id, StringComparer.Ordinal).ToArray()) {
             cancellationToken.ThrowIfCancellationRequested();
-            itemMap.Add(source.Id, CopyItem(source.Id, folderMap[source.FolderId],
-                source.IsAssociated, cancellationToken));
+            itemMap.Add(source.Id, CopyItem(new EmailStoreItemId(source.Id), new EmailStoreFolderId(folderMap[source.FolderId]),
+                source.IsAssociated, cancellationToken).Value);
         }
-        return new EmailStorePstFolderCopyResult(folderMap[sourceRoot.Id],
-            new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(folderMap),
-            new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(itemMap));
+        return new EmailStorePstFolderCopyResult(new EmailStoreFolderId(folderMap[sourceRoot.Id]),
+            ToFolderIdMap(folderMap), ToItemIdMap(itemMap));
     }
 
     /// <summary>Applies one reusable typed patch to an item.</summary>
-    public void PatchItem(string itemId, EmailStoreItemPatch patch,
+    public void PatchItem(EmailStoreItemId itemId, EmailStoreItemPatch patch,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(patch);
         ThrowIfUnavailable();
@@ -271,14 +270,14 @@ public sealed partial class EmailStorePstMutationTransaction {
                 throw new InvalidOperationException(
                     "The bounded mutation query reached MaxItemsScanned; no selected item was patched.");
             }
-            selected.AddRange(page.Rows.Select(row => row.Reference.Key));
+            selected.AddRange(page.Rows.Select(row => row.Reference.Id));
             if (page.NextToken == null) break;
             pageQuery = query.ContinueFrom(page.NextToken);
         }
         var targets = new List<Tuple<ItemState, EmailDocument>>(selected.Count);
         foreach (EmailStoreItemId itemId in selected) {
             cancellationToken.ThrowIfCancellationRequested();
-            ItemState item = GetItem(itemId.Value, cancellationToken);
+            ItemState item = GetItem(itemId, cancellationToken);
             EmailDocument document = GetMutableDocument(item, cancellationToken);
             patch.Validate(document);
             targets.Add(Tuple.Create(item, document));
@@ -296,7 +295,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     /// <summary>
     /// Applies exact typed MAPI property changes after normal semantic projection when the item is rewritten.
     /// </summary>
-    public void PatchItemProperties(string itemId, MapiPropertyPatch patch,
+    public void PatchItemProperties(EmailStoreItemId itemId, MapiPropertyPatch patch,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(patch);
         ThrowIfUnavailable();
@@ -308,7 +307,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>Applies ordered, bounds-checked attachment changes to an item.</summary>
-    public void PatchItemAttachments(string itemId, EmailAttachmentPatch patch,
+    public void PatchItemAttachments(EmailStoreItemId itemId, EmailAttachmentPatch patch,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(patch);
         ThrowIfUnavailable();
@@ -371,16 +370,16 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>Moves an existing or newly staged item to another active folder.</summary>
-    public void MoveItem(string itemId, string destinationFolderId,
+    public void MoveItem(EmailStoreItemId itemId, EmailStoreFolderId destinationFolderId,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         EnsureWritableItemFolder(GetFolder(destinationFolderId));
         ItemState item = GetItem(itemId, cancellationToken);
-        item.FolderId = destinationFolderId;
+        item.FolderId = destinationFolderId.Value;
     }
 
     /// <summary>Moves an item between normal contents and folder-associated contents.</summary>
-    public void SetItemAssociated(string itemId, bool isAssociated,
+    public void SetItemAssociated(EmailStoreItemId itemId, bool isAssociated,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ItemState item = GetItem(itemId, cancellationToken);
@@ -388,7 +387,7 @@ public sealed partial class EmailStorePstMutationTransaction {
     }
 
     /// <summary>Deletes an existing or newly staged item.</summary>
-    public void DeleteItem(string itemId, CancellationToken cancellationToken = default) {
+    public void DeleteItem(EmailStoreItemId itemId, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ItemState item = GetItem(itemId, cancellationToken);
         item.Deleted = true;

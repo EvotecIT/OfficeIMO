@@ -69,7 +69,7 @@ public sealed class PstWriterTests {
                     writer.AddFolder(name, role, containerClass: "IPF.Note");
                 }
                 Assert.Throws<InvalidOperationException>(() => writer.AddFolder(
-                    "Second Inbox", EmailStoreSpecialFolderKind.Inbox));
+                    "Second Inbox", EmailStoreSpecialFolderKind.Inbox).Value);
                 writer.Complete();
             }
 
@@ -86,12 +86,6 @@ public sealed class PstWriterTests {
     }
 
     [Fact]
-    public void AddFolderRetainsTheOriginalThreeParameterClrOverload() {
-        Assert.NotNull(typeof(EmailStorePstWriter).GetMethod(nameof(EmailStorePstWriter.AddFolder),
-            new[] { typeof(string), typeof(string), typeof(string) }));
-    }
-
-    [Fact]
     public void Unmapped_named_property_is_preserved_under_a_diagnostic_placeholder_mapping() {
         string path = TemporaryPstPath();
         try {
@@ -101,7 +95,7 @@ public sealed class PstWriterTests {
             EmailStorePstWriteReport report;
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { LossPolicy = OfficeLossPolicy.Report })) {
-                string folder = writer.AddFolder("Mailbox");
+                EmailStoreFolderId folder = writer.AddFolder("Mailbox");
                 writer.AddItem(folder, document);
                 report = writer.Complete();
             }
@@ -184,15 +178,15 @@ public sealed class PstWriterTests {
 
             string folderId;
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                folderId = writer.AddFolder("Inbox", containerClass: "IPF.Note");
-                writer.AddItem(folderId, document);
+                folderId = writer.AddFolder("Inbox", containerClass: "IPF.Note").Value;
+                writer.AddItem(new EmailStoreFolderId(folderId), document);
                 writer.Complete();
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Inbox");
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = folder.Key }));
+                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
             EmailStoreItem item = session.ReadItem(reference);
             Assert.Equal(document.Subject, item.Document.Subject);
             Assert.Equal(document.Body.Text, item.Document.Body.Text);
@@ -219,7 +213,7 @@ public sealed class PstWriterTests {
         string path = TemporaryPstPath();
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                string folder = writer.AddFolder("Mailbox");
+                EmailStoreFolderId folder = writer.AddFolder("Mailbox");
                 for (int index = 0; index < 2; index++) {
                     var document = EmailDocument.Create().Subject("Item " + index);
                     document.AddAttachment(new EmailAttachment {
@@ -303,7 +297,7 @@ public sealed class PstWriterTests {
         string manifestPath = string.Concat(destinationPath, ".verification.tsv");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
-                string folder = writer.AddFolder("Mailbox");
+                EmailStoreFolderId folder = writer.AddFolder("Mailbox");
                 var document = EmailDocument.Create()
                     .Subject(privateSubject)
                     .From(new EmailAddress(privateAddress))
@@ -412,7 +406,7 @@ public sealed class PstWriterTests {
         const string originalManifest = "existing-manifest";
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
-                string folder = writer.AddFolder("Mailbox");
+                EmailStoreFolderId folder = writer.AddFolder("Mailbox");
                 var document = EmailDocument.Create().Subject("verification failure");
                 document.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin",
@@ -462,14 +456,14 @@ public sealed class PstWriterTests {
                     CheckpointIntervalItems = 1,
                     Progress = progress
                 })) {
-                folderId = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
-                writer.AddItem(folderId, EmailDocument.Create().Subject("first"));
+                folderId = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox).Value;
+                writer.AddItem(new EmailStoreFolderId(folderId), EmailDocument.Create().Subject("first"));
                 Assert.True(File.Exists(checkpoint));
             }
             Assert.False(File.Exists(path));
 
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint, progress)) {
-                resumed.AddItem(folderId, EmailDocument.Create().Subject("second"));
+                resumed.AddItem(new EmailStoreFolderId(folderId), EmailDocument.Create().Subject("second"));
                 EmailStorePstWriteReport report = resumed.Complete();
                 Assert.Equal(2, report.ItemCount);
             }
@@ -507,7 +501,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = int.MaxValue })) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 writer.AddItem(folder, EmailDocument.Create().Subject("first"));
                 writer.Checkpoint(expectedState);
             }
@@ -612,7 +606,7 @@ public sealed class PstWriterTests {
         string checkpoint = Path.Combine(directory, "migration.checkpoint");
         try {
             using (EmailStorePstWriter sourceWriter = EmailStorePstWriter.Create(source)) {
-                string folder = sourceWriter.AddFolder("Inbox");
+                EmailStoreFolderId folder = sourceWriter.AddFolder("Inbox");
                 for (int index = 1; index <= 3; index++) {
                     sourceWriter.AddItem(folder, EmailDocument.Create().Subject("Message " + index));
                 }
@@ -670,7 +664,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
-                folderId = writer.AddFolder("Legacy folder");
+                folderId = writer.AddFolder("Legacy folder").Value;
                 var document = EmailDocument.Create().Subject("before upgrade");
                 for (int index = 0; index < 1010; index++) {
                     document.AddAttachment(new EmailAttachment {
@@ -679,12 +673,12 @@ public sealed class PstWriterTests {
                         Length = 1
                     });
                 }
-                writer.AddItem(folderId, document);
+                writer.AddItem(new EmailStoreFolderId(folderId), document);
             }
             if (legacyVersionOne) DowngradeCheckpointToVersionOne(checkpoint);
 
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint)) {
-                resumed.AddItem(folderId, EmailDocument.Create().Subject("after upgrade"));
+                resumed.AddItem(new EmailStoreFolderId(folderId), EmailDocument.Create().Subject("after upgrade"));
                 resumed.Complete();
             }
 
@@ -796,7 +790,7 @@ public sealed class PstWriterTests {
             File.WriteAllText(unrelated, "keep");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
-                string folder = writer.AddFolder("Mailbox");
+                EmailStoreFolderId folder = writer.AddFolder("Mailbox");
                 writer.AddItem(folder, EmailDocument.Create().Subject("checkpointed"));
                 writer.Checkpoint();
             }
@@ -941,7 +935,7 @@ public sealed class PstWriterTests {
         string existingManifest = Path.Combine(directory, "existing.tsv");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 writer.AddItem(folder, EmailDocument.Create().Subject("preflight"));
                 writer.Complete();
             }
@@ -987,7 +981,7 @@ public sealed class PstWriterTests {
         try {
             Directory.CreateDirectory(destinationDirectory);
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 writer.AddItem(folder, EmailDocument.Create().Subject("alias preflight"));
                 writer.Complete();
             }
@@ -1057,9 +1051,9 @@ public sealed class PstWriterTests {
 
             string folderId;
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-                folderId = writer.AddFolder("Mailbox");
-                writer.AddItem(folderId, document);
-                writer.AddItem(folderId, EmailDocument.Create()
+                folderId = writer.AddFolder("Mailbox").Value;
+                writer.AddItem(new EmailStoreFolderId(folderId), document);
+                writer.AddItem(new EmailStoreFolderId(folderId), EmailDocument.Create()
                     .Subject("Associated configuration")
                     .MessageClass("IPM.Configuration.Test"), isAssociated: true);
                 writer.Complete();
@@ -1068,7 +1062,7 @@ public sealed class PstWriterTests {
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreFolderInfo folder = Assert.Single(session.Folders, item => item.Name == "Mailbox");
             EmailStoreItemReference visible = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = folder.Key }));
+                new EmailStoreEnumerationOptions { FolderId = folder.Id }));
             EmailStoreItem item = session.ReadItem(visible);
             Assert.Equal(document.Body.Rtf, item.Document.Body.Rtf);
             Assert.Equal(payload, item.Document.Attachments.Single(
@@ -1077,7 +1071,7 @@ public sealed class PstWriterTests {
                 attachment => attachment.FileName == "embedded.msg").EmbeddedDocument?.Subject);
             EmailStoreItemReference[] all = session.EnumerateItems(
                 new EmailStoreEnumerationOptions {
-                    FolderId = folder.Key,
+                    FolderId = folder.Id,
                     IncludeAssociatedItems = true
                 }).ToArray();
             Assert.Equal(2, all.Length);

@@ -161,7 +161,7 @@ internal sealed class EmailStorePstMerger {
                     break;
                 }
                 _inspected++;
-                if (!folderMap.TryGetValue(reference.FolderId, out string? destinationFolder)) {
+                if (!folderMap.TryGetValue(reference.FolderId.Value, out string? destinationFolder)) {
                     _skipped++;
                     AddDiagnostic(new EmailStoreDiagnostic(
                         "EMAIL_STORE_MERGE_FOLDER_UNMAPPED",
@@ -194,9 +194,9 @@ internal sealed class EmailStorePstMerger {
                     ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
                     continue;
                 }
-                string destinationItem = writer.AddItem(destinationFolder, prepared.Item.Document,
+                EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), prepared.Item.Document,
                     reference.IsAssociated, _cancellationToken);
-                mappings.Add(_written + 1, reference, destinationFolder, destinationItem, prepared.ExpectedFingerprint);
+                mappings.Add(_written + 1, reference, destinationFolder, destinationItem.Value, prepared.ExpectedFingerprint);
                 if (prepared.Digest != null && !deduplication!.Add(prepared.Digest)) {
                     throw new InvalidDataException("The semantic deduplication index changed unexpectedly.");
                 }
@@ -232,7 +232,7 @@ internal sealed class EmailStorePstMerger {
             _cancellationToken.ThrowIfCancellationRequested();
             try {
                 return EmailStoreSession.Open(source.Path, source.ReaderOptions, _cancellationToken);
-            } catch (IOException) when (attempt < _options.MaxRetries) {
+            } catch (IOException exception) when (exception is not OfficeLimitExceededException && attempt < _options.MaxRetries) {
                 attempt++;
                 _retries++;
                 DelayRetry();
@@ -254,7 +254,7 @@ internal sealed class EmailStorePstMerger {
                 byte[] expectedFingerprint = EmailSemanticComparer.CreateFingerprint(
                     item.Document, verificationOptions, _cancellationToken).Digest;
                 return new PreparedItem(item, digest, expectedFingerprint);
-            } catch (IOException) when (attempt < _options.MaxRetries) {
+            } catch (IOException exception) when (exception is not OfficeLimitExceededException && attempt < _options.MaxRetries) {
                 attempt++;
                 _retries++;
                 DelayRetry();
@@ -267,12 +267,12 @@ internal sealed class EmailStorePstMerger {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         if (_options.FolderMode == EmailStoreMergeFolderMode.Flatten) {
             foreach (EmailStoreFolderInfo folder in session.Folders) {
-                if (!folder.IsSearchFolder || _options.IncludeSearchFolders) map[folder.Id] = writer.RootFolderId;
+                if (!folder.IsSearchFolder || _options.IncludeSearchFolders) map[folder.Id.Value] = writer.RootFolderId.Value;
             }
             return map;
         }
 
-        string baseFolder = writer.RootFolderId;
+        EmailStoreFolderId baseFolder = writer.RootFolderId;
         if (_options.FolderMode == EmailStoreMergeFolderMode.SeparateSourceRoots) {
             string label = CreateUniqueSourceRootName(source, session, sourceIndex);
             baseFolder = writer.AddFolder(label, writer.RootFolderId);
@@ -281,11 +281,11 @@ internal sealed class EmailStorePstMerger {
             if (folder.ClassificationSource == EmailStoreFolderClassificationSource.SourceIdentifier &&
                 (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root ||
                  folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree)) {
-                map[folder.Id] = baseFolder;
+                map[folder.Id.Value] = baseFolder.Value;
             }
         }
 
-        var pending = session.Folders.Where(folder => !map.ContainsKey(folder.Id)).ToList();
+        var pending = session.Folders.Where(folder => !map.ContainsKey(folder.Id.Value)).ToList();
         bool madeProgress;
         do {
             madeProgress = false;
@@ -297,9 +297,9 @@ internal sealed class EmailStorePstMerger {
                     continue;
                 }
                 string parent;
-                if (folder.ParentId == null) parent = baseFolder;
-                else if (!map.TryGetValue(folder.ParentId, out parent!)) continue;
-                map[folder.Id] = MapFolder(writer, parent, folder);
+                if (folder.ParentId is not { } parentId) parent = baseFolder.Value;
+                else if (!map.TryGetValue(parentId.Value, out parent!)) continue;
+                map[folder.Id.Value] = MapFolder(writer, parent, folder);
                 if (folder.IsSearchFolder) {
                     AddDiagnostic(new EmailStoreDiagnostic(
                         "EMAIL_STORE_MERGE_SEARCH_FOLDER_STATIC",
@@ -313,7 +313,7 @@ internal sealed class EmailStorePstMerger {
 
         foreach (EmailStoreFolderInfo folder in pending) {
             if (folder.IsSearchFolder && !_options.IncludeSearchFolders) continue;
-            map[folder.Id] = MapFolder(writer, baseFolder, folder);
+            map[folder.Id.Value] = MapFolder(writer, baseFolder.Value, folder);
             AddDiagnostic(new EmailStoreDiagnostic(
                 "EMAIL_STORE_MERGE_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to its source root.",
@@ -335,7 +335,7 @@ internal sealed class EmailStorePstMerger {
             string? candidate = null;
             if (_options.FolderMode != EmailStoreMergeFolderMode.Flatten && !folder.IsSearchFolder &&
                 PstStoreWriterCore.CanAssignUserSpecialFolder(role)) {
-                folderMap.TryGetValue(folder.Id, out candidate);
+                folderMap.TryGetValue(folder.Id.Value, out candidate);
             }
             if (_folderRoleCandidates.TryGetValue(role, out string? previous) &&
                 !string.Equals(previous, candidate, StringComparison.Ordinal)) {
@@ -365,7 +365,7 @@ internal sealed class EmailStorePstMerger {
 
     private string MapFolder(EmailStorePstWriter writer, string parent, EmailStoreFolderInfo folder) {
         if (_options.FolderMode != EmailStoreMergeFolderMode.MergeByFolderPath) {
-            return writer.AddFolder(folder.Name, parent, folder.ContainerClass);
+            return writer.AddFolder(folder.Name, new EmailStoreFolderId(parent), folder.ContainerClass).Value;
         }
         string key = string.Concat(parent, "\0", folder.Name);
         if (_mergedFolders.TryGetValue(key, out DestinationFolder? existing)) {
@@ -378,9 +378,9 @@ internal sealed class EmailStorePstMerger {
             }
             return existing.Id;
         }
-        string id = writer.AddFolder(folder.Name, parent, folder.ContainerClass);
-        _mergedFolders.Add(key, new DestinationFolder(id, folder.ContainerClass));
-        return id;
+        EmailStoreFolderId id = writer.AddFolder(folder.Name, new EmailStoreFolderId(parent), folder.ContainerClass);
+        _mergedFolders.Add(key, new DestinationFolder(id.Value, folder.ContainerClass));
+        return id.Value;
     }
 
     private string CreateUniqueSourceRootName(EmailStoreMergeSource source,

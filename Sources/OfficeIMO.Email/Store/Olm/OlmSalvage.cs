@@ -736,7 +736,7 @@ internal sealed class OlmSalvage {
             EmailStoreReadResult catalog = reader.ReadArchive(archive, _archiveName, rebuilt.Length, _cancellationToken,
                 (item, path, index, kind) => {
                     if (entries.Count == 0 || entries[entries.Count - 1].Path != path)
-                        entries.Add(new RecoveryEntry(path, EntryOffset(path), item.FolderId, kind));
+                        entries.Add(new RecoveryEntry(path, EntryOffset(path), item.FolderId.Value, kind));
 
                     // The path, folder and kind are shared by the collection. Retain only the entry
                     // index and ordinal for each projected record, and construct its ID at export time.
@@ -769,7 +769,7 @@ internal sealed class OlmSalvage {
                     _diagnostics.Add(diagnostic);
                 }
             }
-            var folders = catalog.Store.Folders.Select(folder => new EmailStoreFolderInfo(folder.Id, folder.ParentId, folder.Name, 0, 0));
+            var folders = catalog.Store.Folders.Select(folder => new EmailStoreFolderInfo(folder.Id.Value, folder.ParentId?.Value, folder.Name, 0, 0));
             var paths = new EmailStoreExportPathBuilder(_output.Root, folders, preserveHierarchy: true);
             EmailFileFormat format = _options.Format ?? EmailFileFormat.OutlookMsg;
             // Successes and failures share the same bound and are reported in source order. Each
@@ -836,7 +836,7 @@ internal sealed class OlmSalvage {
         try {
             // Attachment content is staged inside the destination, in files that live only while this item is written.
             workspace = new EmailReadWorkspace(Path.Combine(_output.Root, ".officeimo-read-" + Guid.NewGuid().ToString("N")));
-            EmailStoreItem item = reader.ReadSelected(entry.Path, index, entry.Kind, reference.Id, reference.FolderId,
+            EmailStoreItem item = reader.ReadSelected(entry.Path, index, entry.Kind, reference.Id.Value, reference.FolderId.Value,
                 new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }, workspace, _cancellationToken);
             kind = item.Document.OutlookItemKind;
             subject = item.Document.Subject;
@@ -862,12 +862,12 @@ internal sealed class OlmSalvage {
                     OfficeDiagnosticSeverity.Warning, location));
             }
             string path = _output.ResolvePath(paths, reference, subject, format);
-            long written = _output.WriteDocument(item.Document, path, format, reference.Id, diagnostics);
+            long written = _output.WriteDocument(item.Document, path, format, reference.Id.Value, diagnostics);
             if (written < 0)
-                return new EmailStoreSalvageEntry(reference.Id, EmailStoreSalvageStatus.NotRecovered, location,
+                return new EmailStoreSalvageEntry(reference.Id.Value, EmailStoreSalvageStatus.NotRecovered, location,
                     sourceOffset, 0, null, null, damageOffset, damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED",
                     kind, subject, null, 0, diagnostics.AsReadOnly());
-            return new EmailStoreSalvageEntry(reference.Id,
+            return new EmailStoreSalvageEntry(reference.Id.Value,
                 damageCode == null ? EmailStoreSalvageStatus.Recovered : EmailStoreSalvageStatus.Partial,
                 location, sourceOffset, item.DecodedPropertyBytes ?? 0, null, null, damageOffset, damageCode, kind, subject,
                 path, written, diagnostics.AsReadOnly());
@@ -876,7 +876,7 @@ internal sealed class OlmSalvage {
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
                 OfficeDiagnosticSeverity.Error, location));
-            return new EmailStoreSalvageEntry(reference.Id, EmailStoreSalvageStatus.NotRecovered, location,
+            return new EmailStoreSalvageEntry(reference.Id.Value, EmailStoreSalvageStatus.NotRecovered, location,
                 sourceOffset, 0, null, null, damageOffset, damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED",
                 kind, subject, null, 0, diagnostics.AsReadOnly());
         } finally {

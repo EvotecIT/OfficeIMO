@@ -219,8 +219,8 @@ public sealed class PstMigrationCompletionTests {
         using EmailStoreSession output = EmailStoreSession.Open(destination);
         EmailStoreFolderInfo trash = Assert.Single(output.Folders, folder => folder.Name == "Trash");
         Assert.Equal("IPF.Appointment", trash.ContainerClass);
-        Assert.Equal("Project archive", output.FolderCatalog.GetParent(trash.Key)?.Name);
-        EmailStoreItemReference item = Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(trash.Key)));
+        Assert.Equal("Project archive", output.FolderCatalog.GetParent(trash.Id)?.Name);
+        EmailStoreItemReference item = Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(trash.Id)));
         Assert.Equal("Kept item", output.ReadSummary(item).Subject);
     }
 
@@ -241,7 +241,7 @@ public sealed class PstMigrationCompletionTests {
 
         using EmailStoreSession input = EmailStoreSession.Open(source);
         EmailStoreFolderInfo trash = Assert.Single(input.Folders, folder => folder.Name == "Trash");
-        EmailStoreFolderInfo project = Assert.IsType<EmailStoreFolderInfo>(input.FolderCatalog.GetParent(trash.Key));
+        EmailStoreFolderInfo project = Assert.IsType<EmailStoreFolderInfo>(input.FolderCatalog.GetParent(trash.Id));
         WriteLegacyCheckpoint(input, project, trash, destination, checkpoint, options, collapsedTrash);
 
         if (collapsedTrash) {
@@ -256,8 +256,8 @@ public sealed class PstMigrationCompletionTests {
             Assert.True(report.WasResumed);
             using EmailStoreSession output = EmailStoreSession.Open(destination);
             EmailStoreFolderInfo copiedTrash = Assert.Single(output.Folders, folder => folder.Name == "Trash");
-            Assert.Equal(project.Name, output.FolderCatalog.GetParent(copiedTrash.Key)?.Name);
-            Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(copiedTrash.Key)));
+            Assert.Equal(project.Name, output.FolderCatalog.GetParent(copiedTrash.Id)?.Name);
+            Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(copiedTrash.Id)));
             Assert.False(File.Exists(checkpoint));
         }
     }
@@ -281,24 +281,24 @@ public sealed class PstMigrationCompletionTests {
             if (folder.ClassificationSource != EmailStoreFolderClassificationSource.SourceIdentifier) continue;
             if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Root ||
                 folder.SpecialFolderKind == EmailStoreSpecialFolderKind.IpmSubtree)
-                state.FolderMap.Add(folder.Id, writer.RootFolderId);
+                state.FolderMap.Add(folder.Id.Value, writer.RootFolderId.Value);
             else if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.DeletedItems)
-                state.FolderMap.Add(folder.Id, writer.DeletedItemsFolderId);
+                state.FolderMap.Add(folder.Id.Value, writer.DeletedItemsFolderId);
             else if (folder.SpecialFolderKind == EmailStoreSpecialFolderKind.SearchRoot)
-                state.FolderMap.Add(folder.Id, writer.SearchRootFolderId);
+                state.FolderMap.Add(folder.Id.Value, writer.SearchRootFolderId.Value);
         }
 
-        string parent = writer.AddFolder(project.Name);
-        state.FolderMap.Add(project.Id, parent);
-        state.FolderMap.Add(trash.Id, collapsedTrash ? writer.DeletedItemsFolderId :
-            writer.AddFolder(trash.Name, parent, trash.ContainerClass));
+        EmailStoreFolderId parent = writer.AddFolder(project.Name);
+        state.FolderMap.Add(project.Id.Value, parent.Value);
+        state.FolderMap.Add(trash.Id.Value, collapsedTrash ? writer.DeletedItemsFolderId :
+            writer.AddFolder(trash.Name, parent, trash.ContainerClass).Value);
         writer.Checkpoint(state.Serialize());
     }
 
     private static void CreatePstWithOrdinaryTrash(string path) {
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
-        string parent = writer.AddFolder("Project archive");
-        string folder = writer.AddFolder("Trash", parent, "IPF.Appointment");
+        EmailStoreFolderId parent = writer.AddFolder("Project archive");
+        EmailStoreFolderId folder = writer.AddFolder("Trash", parent, "IPF.Appointment");
         var document = EmailDocument.Create().Subject("Kept item").MessageClass("IPM.Note");
         document.Body.Text = "Only the folder display name resembles a default role.";
         writer.AddItem(folder, document);
@@ -318,10 +318,10 @@ public sealed class PstMigrationCompletionTests {
         string itemId;
         EmailStorePstWriteReport staged;
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-            folder = writer.AddFolder("Expected folder");
-            otherFolder = writer.AddFolder("Different folder");
-            itemId = writer.AddItem(folder, EmailDocument.Create().Subject("Test membership").MessageClass("IPM.Note"),
-                isAssociated: associated);
+            folder = writer.AddFolder("Expected folder").Value;
+            otherFolder = writer.AddFolder("Different folder").Value;
+            itemId = writer.AddItem(new EmailStoreFolderId(folder), EmailDocument.Create().Subject("Test membership").MessageClass("IPM.Note"),
+                isAssociated: associated).Value;
             staged = writer.Complete();
         }
 
@@ -336,15 +336,15 @@ public sealed class PstMigrationCompletionTests {
         EmailStoreItemReference found = Assert.Single(input.EnumerateItems(
             new EmailStoreEnumerationOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true }));
         // A tolerant session still offers navigation or recovery from the unchanged item node.
-        Assert.Equal(folder, found.FolderId);
-        Assert.Equal(itemId, found.Id);
+        Assert.Equal(folder, found.FolderId.Value);
+        Assert.Equal(itemId, found.Id.Value);
         Assert.False(found.IsOrphaned);
         var directReference = new EmailStoreItemReference(itemId, crossedFolder ? otherFolder : folder, associated, false);
         EmailDocument readable = input.ReadItem(directReference).Document;
         EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Defaults;
         using var mappings = new PstConversionMappingJournal(path, includeSourceFingerprint: true);
         byte[] digest = EmailSemanticComparer.CreateFingerprint(readable, semantic).Digest;
-        mappings.Add(1, directReference, directReference.FolderId, directReference.Id, digest);
+        mappings.Add(1, directReference, directReference.FolderId.Value, directReference.Id.Value, digest);
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
             EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
                 new List<EmailStoreDiagnostic>(), CancellationToken.None));
@@ -359,8 +359,8 @@ public sealed class PstMigrationCompletionTests {
         EmailStorePstWriteReport staged = CreatePst(damaged, itemCount: 2);
         uint removedNid;
         using (EmailStoreSession original = EmailStoreSession.Open(damaged)) {
-            string removedId = original.EnumerateItems().Last().Id;
-            removedNid = ParsePstId(removedId);
+            EmailStoreItemId removedId = original.EnumerateItems().Last().Id;
+            removedNid = ParsePstId(removedId.Value);
         }
 
         // Preserve the contents row and page CRC while making its ordinary item node unavailable.
@@ -388,7 +388,7 @@ public sealed class PstMigrationCompletionTests {
         EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Defaults;
         using var mappings = new PstConversionMappingJournal(damaged, includeSourceFingerprint: true);
         byte[] digest = EmailSemanticComparer.CreateFingerprint(input.ReadItem(readable).Document, semantic).Digest;
-        mappings.Add(1, readable, readable.FolderId, readable.Id, digest);
+        mappings.Add(1, readable, readable.FolderId.Value, readable.Id.Value, digest);
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
             EmailStoreSession.VerifyStagedPst(staged, mappings, semantic, maxVerificationIssues: 10,
                 new List<EmailStoreDiagnostic>(), CancellationToken.None));
@@ -425,7 +425,7 @@ public sealed class PstMigrationCompletionTests {
 
     private static EmailStorePstWriteReport CreatePst(string path, int itemCount = 3) {
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
-        string folder = writer.AddFolder("Archive sample");
+        EmailStoreFolderId folder = writer.AddFolder("Archive sample");
         writer.AddFolder("Terminkalender", EmailStoreSpecialFolderKind.Calendar, containerClass: "IPF.Appointment");
         for (int item = 0; item < itemCount; item++) {
             var document = EmailDocument.Create().Subject("Archive message " + item).MessageClass("IPM.Note");

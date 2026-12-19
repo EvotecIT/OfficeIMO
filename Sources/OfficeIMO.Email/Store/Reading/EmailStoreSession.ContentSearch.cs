@@ -93,7 +93,7 @@ public sealed partial class EmailStoreSession {
                         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                             ? OfficeDiagnosticSeverity.Warning
                             : OfficeDiagnosticSeverity.Error,
-                        string.Concat("item/", reference.Id)));
+                        string.Concat("item/", reference.Id.Value)));
                 }
                 ReportProgressIfDue(query, progress, scanned, results.Count, skipped);
             }

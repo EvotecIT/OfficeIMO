@@ -63,7 +63,7 @@ public sealed partial class EmailStoreSession {
             if (scanned >= effective.MaxItems) { limit = true; break; }
             scanned++;
             EmailStoreFolderInfo? folder = Folders.FirstOrDefault(item =>
-                string.Equals(item.Id, reference.FolderId, StringComparison.Ordinal));
+                item.Id == reference.FolderId);
             if (folder?.IsSearchFolder == true && !effective.IncludeSearchFolders) {
                 excludedSearch++;
                 continue;

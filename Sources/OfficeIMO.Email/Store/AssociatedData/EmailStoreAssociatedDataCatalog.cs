@@ -62,9 +62,9 @@ public sealed class EmailStoreAssociatedDataCatalog {
         return Configurations
             .Where(item => string.Equals(item.Document.MessageClass, messageClass,
                 StringComparison.OrdinalIgnoreCase) &&
-                (!folderId.HasValue || item.Folder.Key == folderId.Value))
+                (!folderId.HasValue || item.Folder.Id == folderId.Value))
             .OrderByDescending(item => item.ModifiedAt ?? DateTimeOffset.MinValue)
-            .ThenByDescending(item => item.Reference.Id, StringComparer.Ordinal)
+            .ThenByDescending(item => item.Reference.Id.Value, StringComparer.Ordinal)
             .FirstOrDefault();
     }
 

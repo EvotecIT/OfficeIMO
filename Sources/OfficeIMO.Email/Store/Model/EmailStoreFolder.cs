@@ -12,8 +12,8 @@ public sealed class EmailStoreFolder {
         EmailStoreFolderClassificationSource classificationSource = EmailStoreFolderClassificationSource.None,
         string? containerClass = null, bool isSearchFolder = false,
         IEnumerable<MapiProperty>? mapiProperties = null) {
-        Id = id;
-        ParentId = parentId;
+        Id = new EmailStoreFolderId(id);
+        ParentId = parentId == null ? null : new EmailStoreFolderId(parentId);
         Name = name;
         if (specialFolderKind == EmailStoreSpecialFolderKind.Unknown) {
             specialFolderKind = EmailStoreSpecialFolderClassifier.FromDisplayName(name);
@@ -29,10 +29,10 @@ public sealed class EmailStoreFolder {
     }
 
     /// <summary>Stable source identifier.</summary>
-    public string Id { get; }
+    public EmailStoreFolderId Id { get; }
 
     /// <summary>Parent folder identifier, or null for a root.</summary>
-    public string? ParentId { get; }
+    public EmailStoreFolderId? ParentId { get; }
 
     /// <summary>Display name.</summary>
     public string Name { get; internal set; }

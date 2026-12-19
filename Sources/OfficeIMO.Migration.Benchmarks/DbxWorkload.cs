@@ -55,7 +55,7 @@ internal sealed class DbxWorkload : MigrationWorkload {
         var diagnostics = new List<string>();
         AddDiagnostics(_session.Diagnostics, diagnostics);
         if (_session.Format != EmailStoreFormat.Dbx || _session.Folders.Count != 1 ||
-            _session.Folders[0].Id != FolderId || _session.Folders[0].ParentId != null ||
+            _session.Folders[0].Id.Value != FolderId || _session.Folders[0].ParentId != null ||
             _session.Folders[0].Name != "Migration")
             throw new InvalidDataException("The DBX folder identity changed.");
 
@@ -66,7 +66,7 @@ internal sealed class DbxWorkload : MigrationWorkload {
                 throw new InvalidDataException("The DBX search did not exhaust the complete input.");
             for (int index = 0; index < Units; index++) {
                 EmailStoreContentSearchResult result = _search.Results[index];
-                ValidateReference(result.Reference.Id, result.Reference.FolderId, index);
+                ValidateReference(result.Reference.Id.Value, result.Reference.FolderId.Value, index);
                 ValidateSummary(result.Summary, index);
                 if (result.MatchedFields != EmailStoreContentSearchFields.TextBody ||
                     result.Snippet?.Contains(SearchNeedle, StringComparison.Ordinal) != true)
@@ -79,12 +79,12 @@ internal sealed class DbxWorkload : MigrationWorkload {
                 _read.Store.Folders.Count != 1 || _read.Store.ItemCount != Units)
                 throw new InvalidDataException("The DBX read did not materialize the complete input.");
             EmailStoreFolder folder = _read.Store.Folders[0];
-            if (folder.Id != FolderId || folder.AssociatedItems.Count != 0 || folder.Items.Count != Units)
+            if (folder.Id.Value != FolderId || folder.AssociatedItems.Count != 0 || folder.Items.Count != Units)
                 throw new InvalidDataException("The DBX materialized folder scope changed.");
             AddDiagnostics(_read.Diagnostics, diagnostics);
             for (int index = 0; index < Units; index++) {
                 EmailStoreItem item = folder.Items[index];
-                ValidateReference(item.Id, item.FolderId, index);
+                ValidateReference(item.Id.Value, item.FolderId.Value, index);
                 if (item.IsAssociated || item.IsOrphaned)
                     throw new InvalidDataException("The DBX item classification changed.");
                 ValidateDocument(item.Document, index);

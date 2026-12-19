@@ -71,7 +71,7 @@ public static class EmailStoreItemReader {
             IReadOnlyDictionary<string, string> folderPaths =
                 EmailStoreReaderProjection.BuildFolderPaths(
                     session.Folders.Select(folder => new FolderPathNode(
-                        folder.Id, folder.ParentId, folder.Name)).ToArray(),
+                        folder.Id.Value, folder.ParentId?.Value, folder.Name)).ToArray(),
                     hierarchyDiagnostics,
                     cancellationToken);
             EmailDiagnostic[] openingDiagnostics = hierarchyDiagnostics
@@ -129,7 +129,7 @@ public static class EmailStoreItemReader {
             IReadOnlyDictionary<string, string> folderPaths =
                 EmailStoreReaderProjection.BuildFolderPaths(
                     session.Folders.Select(folder => new FolderPathNode(
-                        folder.Id, folder.ParentId, folder.Name)).ToArray(),
+                        folder.Id.Value, folder.ParentId?.Value, folder.Name)).ToArray(),
                     hierarchyDiagnostics,
                     cancellationToken);
             EmailDiagnostic[] openingDiagnostics = hierarchyDiagnostics
@@ -145,7 +145,7 @@ public static class EmailStoreItemReader {
                     },
                     cancellationToken)
                 .FirstOrDefault(candidate =>
-                    string.Equals(candidate.Id, itemId, StringComparison.Ordinal));
+                    string.Equals(candidate.Id.Value, itemId, StringComparison.Ordinal));
             if (reference == null) {
                 throw new KeyNotFoundException("Email-store item '" + itemId + "' was not found.");
             }
@@ -178,11 +178,11 @@ public static class EmailStoreItemReader {
         EmailDocumentProjectionCursor cursor,
         ref int diagnosticCursor,
         CancellationToken cancellationToken) {
-        string folderPath = folderPaths.TryGetValue(reference.FolderId, out string? value)
+        string folderPath = folderPaths.TryGetValue(reference.FolderId.Value, out string? value)
             ? value
             : "_unknown-folder";
         string logicalPath = EmailStoreReaderProjection.BuildItemPath(
-            path, folderPath, reference.Id, reference.IsAssociated, reference.IsOrphaned);
+            path, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned);
         EmailStoreItemSummary? summary = reference.Summary;
         try {
             summary = summary ?? session.ReadSummary(reference, cancellationToken);
@@ -217,7 +217,7 @@ public static class EmailStoreItemReader {
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
                     ? OfficeDiagnosticSeverity.Warning
                     : OfficeDiagnosticSeverity.Error,
-                string.Concat("item/", reference.Id)));
+                string.Concat("item/", reference.Id.Value)));
             return new ReaderEmailStoreItemResult(
                 reference, summary, logicalPath,
                 Array.Empty<ReaderChunk>(), itemDiagnostics,

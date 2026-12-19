@@ -130,12 +130,12 @@ public sealed class EmailStoreNativeDirectoryExportTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-export-paths");
         string unicode = new string('\u754c', 80);
         var folder = new EmailStoreFolderInfo("folder-id", null, unicode);
-        var reference = new EmailStoreItemReference(unicode, folder.Id, false, false);
+        var reference = new EmailStoreItemReference(unicode, folder.Id.Value, false, false);
         var paths = new EmailStoreExportPathBuilder(root, new[] { folder }, preserveHierarchy: true);
 
         string path = paths.GetItemPath(reference, unicode, extension);
         string fileName = Path.GetFileName(path);
-        string folderName = Path.GetFileName(paths.GetFolderPath(folder.Id));
+        string folderName = Path.GetFileName(paths.GetFolderPath(folder.Id.Value));
 
         Assert.True(Encoding.UTF8.GetByteCount(fileName) +
             EmailStoreExportPathBuilder.AtomicTemporarySuffixBytes <=
@@ -320,8 +320,8 @@ public sealed class EmailStoreNativeDirectoryExportTests {
         };
         var paths = new EmailStoreExportPathBuilder(root, folders, preserveHierarchy: true);
 
-        string first = paths.GetFolderPath(folders[0].Id);
-        string second = paths.GetFolderPath(folders[1].Id);
+        string first = paths.GetFolderPath(folders[0].Id.Value);
+        string second = paths.GetFolderPath(folders[1].Id.Value);
 
         Assert.NotEqual(first, second);
         Assert.StartsWith(root, first, StringComparison.Ordinal);

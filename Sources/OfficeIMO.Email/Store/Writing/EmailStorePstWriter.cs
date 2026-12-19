@@ -70,20 +70,20 @@ public sealed class EmailStorePstWriter : IDisposable {
     }
 
     /// <summary>Identifier of the mandatory Top of Personal Folders container.</summary>
-    public string RootFolderId {
-        get { ThrowIfUnavailable(); return _core.RootFolderId; }
+    public EmailStoreFolderId RootFolderId {
+        get { ThrowIfUnavailable(); return new EmailStoreFolderId(_core.RootFolderId); }
     }
 
     internal string DeletedItemsFolderId {
         get { ThrowIfUnavailable(); return _core.DeletedItemsFolderId; }
     }
 
-    internal string SearchRootFolderId {
-        get { ThrowIfUnavailable(); return _core.SearchRootFolderId; }
+    internal EmailStoreFolderId SearchRootFolderId {
+        get { ThrowIfUnavailable(); return new EmailStoreFolderId(_core.SearchRootFolderId); }
     }
 
-    internal string MessageStoreRootFolderId {
-        get { ThrowIfUnavailable(); return _core.MessageStoreRootFolderId; }
+    internal EmailStoreFolderId MessageStoreRootFolderId {
+        get { ThrowIfUnavailable(); return new EmailStoreFolderId(_core.MessageStoreRootFolderId); }
     }
 
     internal string SpamSearchFolderId {
@@ -110,11 +110,11 @@ public sealed class EmailStorePstWriter : IDisposable {
     /// The folder would exceed <see cref="EmailStorePstWriterOptions.MaxFolders"/> or
     /// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing is added and the writer stays usable.
     /// </exception>
-    public string AddFolder(string name, string? parentFolderId = null,
+    public EmailStoreFolderId AddFolder(string name, EmailStoreFolderId? parentFolderId = null,
         string? containerClass = null) {
         ThrowIfUnavailable();
-        return _core.AddFolder(name, parentFolderId, containerClass,
-            EmailStoreSpecialFolderKind.Unknown);
+        return new EmailStoreFolderId(_core.AddFolder(name, parentFolderId?.Value, containerClass,
+            EmailStoreSpecialFolderKind.Unknown));
     }
 
     /// <summary>Adds a folder with a supported standard Outlook default-folder identity.</summary>
@@ -122,10 +122,10 @@ public sealed class EmailStorePstWriter : IDisposable {
     /// The folder would exceed <see cref="EmailStorePstWriterOptions.MaxFolders"/> or
     /// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing is added and the writer stays usable.
     /// </exception>
-    public string AddFolder(string name, EmailStoreSpecialFolderKind specialFolderKind,
-        string? parentFolderId = null, string? containerClass = null) {
+    public EmailStoreFolderId AddFolder(string name, EmailStoreSpecialFolderKind specialFolderKind,
+        EmailStoreFolderId? parentFolderId = null, string? containerClass = null) {
         ThrowIfUnavailable();
-        return _core.AddFolder(name, parentFolderId, containerClass, specialFolderKind);
+        return new EmailStoreFolderId(_core.AddFolder(name, parentFolderId?.Value, containerClass, specialFolderKind));
     }
 
     /// <summary>Writes one message or typed Outlook item into a folder.</summary>
@@ -133,11 +133,11 @@ public sealed class EmailStorePstWriter : IDisposable {
     /// The item would exceed <see cref="EmailStorePstWriterOptions.MaxItems"/> or take <see cref="ProjectedLength"/>
     /// past <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing of the item is kept and the writer stays usable.
     /// </exception>
-    public string AddItem(string folderId, EmailDocument document, bool isAssociated = false,
+    public EmailStoreItemId AddItem(EmailStoreFolderId folderId, EmailDocument document, bool isAssociated = false,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(document);
-        return _core.AddItem(folderId, document, isAssociated, cancellationToken);
+        return new EmailStoreItemId(_core.AddItem(folderId.Value, document, isAssociated, cancellationToken));
     }
 
     /// <summary>
@@ -148,11 +148,11 @@ public sealed class EmailStorePstWriter : IDisposable {
     /// The item would exceed <see cref="EmailStorePstWriterOptions.MaxItems"/> or take <see cref="ProjectedLength"/>
     /// past <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing of the item is kept and the writer stays usable.
     /// </exception>
-    public string AddFastTransferItem(string folderId, FastTransferMessage message,
+    public EmailStoreItemId AddFastTransferItem(EmailStoreFolderId folderId, FastTransferMessage message,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(message);
-        return _core.AddFastTransferItem(folderId, message, cancellationToken);
+        return new EmailStoreItemId(_core.AddFastTransferItem(folderId.Value, message, cancellationToken));
     }
 
     /// <summary>Flushes all working data and atomically commits a resumable integrity-checked checkpoint.</summary>

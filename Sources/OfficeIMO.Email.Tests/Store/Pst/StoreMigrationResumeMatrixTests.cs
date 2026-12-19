@@ -81,7 +81,7 @@ public sealed class StoreMigrationResumeMatrixTests {
             case EmailStoreFormat.Pst:
                 string pst = Path.Combine(directory, "source.pst");
                 using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
-                    string folder = writer.AddFolder("Inbox");
+                    EmailStoreFolderId folder = writer.AddFolder("Inbox");
                     writer.AddItem(folder, CreateDocument("pst-one"));
                     writer.AddItem(folder, CreateDocument("pst-two"));
                     writer.Complete();

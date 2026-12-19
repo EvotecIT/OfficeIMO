@@ -47,8 +47,8 @@ internal sealed class EmailConversationGraphBuilder {
 
         EmailConversationEdge[] edges = _edges.Values
             .OrderBy(edge => edge.Kind)
-            .ThenBy(edge => edge.Source.Node.Reference.Id, StringComparer.Ordinal)
-            .ThenBy(edge => edge.Target.Node.Reference.Id, StringComparer.Ordinal)
+            .ThenBy(edge => edge.Source.Node.Reference.Id.Value, StringComparer.Ordinal)
+            .ThenBy(edge => edge.Target.Node.Reference.Id.Value, StringComparer.Ordinal)
             .Select(edge => edge.ToImmutable())
             .ToArray();
         EmailConversation[] conversations = BuildConversations(states, edges);
@@ -128,14 +128,14 @@ internal sealed class EmailConversationGraphBuilder {
                 string.Concat("References exceeded MaxReferencesPerItem=",
                     _options.MaxReferencesPerItem.ToString(CultureInfo.InvariantCulture), "."),
                 OfficeDiagnosticSeverity.Warning,
-                reference.Id));
+                reference.Id.Value));
         }
         string? messageId = NormalizeMessageId(summary.MessageId);
         string? inReplyTo = ParseMessageIds(summary.InReplyToId, 1, out _).FirstOrDefault();
         string? normalizedSubject = NormalizeSubject(summary.NormalizedSubject ?? summary.Subject);
         string? topic = CollapseWhitespace(summary.ConversationTopic);
         string? conversationId = Hex(summary.ConversationId);
-        string? conversationIndex = ValidConversationIndex(summary.ConversationIndex, reference.Id);
+        string? conversationIndex = ValidConversationIndex(summary.ConversationIndex, reference.Id.Value);
         string? conversationIndexRoot = conversationIndex?.Substring(0, 44);
         string? meetingKey = Hex(summary.MeetingCleanGlobalObjectId) ?? Hex(summary.MeetingGlobalObjectId);
         var node = new EmailConversationNode(reference, summary, messageId, internetReferences,
@@ -219,7 +219,7 @@ internal sealed class EmailConversationGraphBuilder {
                     "EMAIL_STORE_CONVERSATION_INDEX_PARENT_AMBIGUOUS",
                     "Multiple items published the exact parent conversation index; no parent was guessed.",
                     OfficeDiagnosticSeverity.Warning,
-                    child.Node.Reference.Id));
+                    child.Node.Reference.Id.Value));
             }
         }
     }
@@ -250,7 +250,7 @@ internal sealed class EmailConversationGraphBuilder {
         EmailConversationLinkReason reason, bool authoritative) {
         foreach (List<NodeState> group in groups.Values.Where(items => items.Count > 1)) {
             NodeState[] ordered = group.OrderBy(StateTimestamp)
-                .ThenBy(state => state.Node.Reference.Id, StringComparer.Ordinal)
+                .ThenBy(state => state.Node.Reference.Id.Value, StringComparer.Ordinal)
                 .ToArray();
             NodeState anchor = ordered[0];
             if (authoritative) {
@@ -266,7 +266,7 @@ internal sealed class EmailConversationGraphBuilder {
         EmailConversationLinkReason reason) {
         if (source == target) return;
         string key = string.Concat(((int)kind).ToString(CultureInfo.InvariantCulture), "\u001F",
-            source.Node.Reference.Id, "\u001F", target.Node.Reference.Id);
+            source.Node.Reference.Id.Value, "\u001F", target.Node.Reference.Id.Value);
         if (_edges.TryGetValue(key, out MutableEdge? existing)) {
             existing.AddReason(reason);
             return;
@@ -280,23 +280,23 @@ internal sealed class EmailConversationGraphBuilder {
 
     private EmailConversation[] BuildConversations(IReadOnlyList<NodeState> states,
         IReadOnlyList<EmailConversationEdge> edges) {
-        var union = new UnionFind(states.Select(state => state.Node.Reference.Id));
+        var union = new UnionFind(states.Select(state => state.Node.Reference.Id.Value));
         foreach (EmailConversationEdge edge in edges) {
-            union.Union(edge.Source.Reference.Id, edge.Target.Reference.Id);
+            union.Union(edge.Source.Reference.Id.Value, edge.Target.Reference.Id.Value);
         }
-        var edgesByRoot = edges.GroupBy(edge => union.Find(edge.Source.Reference.Id))
+        var edgesByRoot = edges.GroupBy(edge => union.Find(edge.Source.Reference.Id.Value))
             .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
-        var components = states.GroupBy(state => union.Find(state.Node.Reference.Id))
+        var components = states.GroupBy(state => union.Find(state.Node.Reference.Id.Value))
             .Select(group => {
                 EmailConversationNode[] nodes = OrderNodes(group.Select(state => state.Node)).ToArray();
                 IReadOnlyList<EmailConversationEdge> componentEdges = edgesByRoot.TryGetValue(group.Key,
                     out EmailConversationEdge[]? found) ? found : Array.Empty<EmailConversationEdge>();
                 var childIds = new HashSet<string>(componentEdges
                     .Where(edge => edge.Kind == EmailConversationEdgeKind.ParentChild)
-                    .Select(edge => edge.Target.Reference.Id), StringComparer.Ordinal);
-                EmailConversationNode[] roots = nodes.Where(node => !childIds.Contains(node.Reference.Id)).ToArray();
+                    .Select(edge => edge.Target.Reference.Id.Value), StringComparer.Ordinal);
+                EmailConversationNode[] roots = nodes.Where(node => !childIds.Contains(node.Reference.Id.Value)).ToArray();
                 if (roots.Length == 0 && nodes.Length > 0) roots = new[] { nodes[0] };
-                return new EmailConversation(string.Concat("conversation:", nodes[0].Reference.Id),
+                return new EmailConversation(string.Concat("conversation:", nodes[0].Reference.Id.Value),
                     nodes, roots, componentEdges);
             })
             .OrderBy(conversation => conversation.Nodes[0].Summary.ReceivedAt ??
@@ -413,7 +413,7 @@ internal sealed class EmailConversationGraphBuilder {
         "EMAIL_STORE_CONVERSATION_ITEM_READ",
         string.Concat("Conversation graph could not read item ", part, ": ", exception.Message),
         OfficeDiagnosticSeverity.Error,
-        reference.Id);
+        reference.Id.Value);
 
     private static DateTimeOffset StateTimestamp(NodeState state) =>
         state.Node.Summary.ReceivedAt ?? state.Node.Summary.SentAt ?? DateTimeOffset.MaxValue;
@@ -421,7 +421,7 @@ internal sealed class EmailConversationGraphBuilder {
     private static IOrderedEnumerable<EmailConversationNode> OrderNodes(
         IEnumerable<EmailConversationNode> nodes) => nodes
         .OrderBy(node => node.Summary.ReceivedAt ?? node.Summary.SentAt ?? DateTimeOffset.MaxValue)
-        .ThenBy(node => node.Reference.Id, StringComparer.Ordinal);
+        .ThenBy(node => node.Reference.Id.Value, StringComparer.Ordinal);
 
     private sealed class NodeState {
         internal NodeState(EmailConversationNode node) { Node = node; }

@@ -11,8 +11,8 @@ public sealed class EmailStoreFolderInfo {
         EmailStoreFolderClassificationSource classificationSource = EmailStoreFolderClassificationSource.None,
         string? containerClass = null, bool isSearchFolder = false,
         IEnumerable<MapiProperty>? mapiProperties = null) {
-        Id = id ?? throw new ArgumentNullException(nameof(id));
-        ParentId = parentId;
+        Id = new EmailStoreFolderId(id);
+        ParentId = parentId == null ? null : new EmailStoreFolderId(parentId);
         Name = name ?? throw new ArgumentNullException(nameof(name));
         ItemCount = itemCount;
         AssociatedItemCount = associatedItemCount;
@@ -30,16 +30,10 @@ public sealed class EmailStoreFolderInfo {
     }
 
     /// <summary>Stable source identifier.</summary>
-    public string Id { get; }
-
-    /// <summary>Typed stable source identifier.</summary>
-    public EmailStoreFolderId Key => new EmailStoreFolderId(Id);
+    public EmailStoreFolderId Id { get; }
 
     /// <summary>Parent folder identifier, or null for a root.</summary>
-    public string? ParentId { get; }
-
-    /// <summary>Typed parent folder identifier, or null for a root.</summary>
-    public EmailStoreFolderId? ParentKey => ParentId == null ? (EmailStoreFolderId?)null : new EmailStoreFolderId(ParentId);
+    public EmailStoreFolderId? ParentId { get; }
 
     /// <summary>Folder display name.</summary>
     public string Name { get; }

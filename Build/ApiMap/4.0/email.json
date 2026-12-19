@@ -1019,6 +1019,67 @@
         "IReadOnlyList<MapiProperty>"
       ],
       "replacement": "Folder information is a snapshot, so its property list can be read but not changed."
+    },
+    {
+      "id": "typed-store-identifiers",
+      "title": "Typed store identifiers",
+      "action": "change",
+      "old": [
+        "EmailStoreFolderInfo.Key",
+        "EmailStoreItem.Key",
+        "EmailStoreItemReference.Key",
+        "EmailStoreFolderInfo.ParentKey",
+        "EmailStoreItem.FolderKey",
+        "EmailStoreItemReference.FolderKey",
+        "EmailStoreFolder.Id",
+        "EmailStorePstWriter.AddFolder",
+        "EmailStorePstWriter.AddItem",
+        "EmailStorePstWriter.RootFolderId",
+        "EmailStorePstMutationTransaction",
+        "EmailStorePstFolderCopyResult",
+        "EmailStorePstMutationReport.FolderIdMap",
+        "EmailStoreMailboxConversionFolder.SourceFolderId",
+        "EmailStorePstVerificationIssue.SourceItemId",
+        "EmailStoreSalvageEntry.ItemId",
+        "EmailArchiveLargeAttachment.ItemId",
+        "EmailArchiveDuplicateCandidateGroup.ItemIds"
+      ],
+      "new": [
+        "EmailStoreFolderId",
+        "EmailStoreItemId"
+      ],
+      "replacement": "Folder and item identifiers are `EmailStoreFolderId` and `EmailStoreItemId` everywhere in `OfficeIMO.Email.Store`, so a folder identifier can no longer be passed where an item is expected. `Id`, `ParentId` and `FolderId` on folders and items have these types and replace the second set of properties in the table. `EmailStorePstWriter` and `EmailStorePstMutationTransaction` take and return them, and the maps in `EmailStorePstMutationReport` and `EmailStorePstFolderCopyResult` use them. There is no conversion from or to `string`: use `new EmailStoreItemId(text)` to create one and `.Value` for the text, which is the same as before. `EmailStorePstMutationPlanOperation.EntityId` stays text because it names a folder or an item.",
+      "renames": [
+        {
+          "old": "EmailStoreFolderInfo.Key",
+          "new": "EmailStoreFolderInfo.Id"
+        },
+        {
+          "old": "EmailStoreItem.Key",
+          "new": "EmailStoreItem.Id"
+        },
+        {
+          "old": "EmailStoreItemReference.Key",
+          "new": "EmailStoreItemReference.Id"
+        },
+        {
+          "old": "EmailStoreFolderInfo.ParentKey",
+          "new": "EmailStoreFolderInfo.ParentId",
+          "note": "Null for a root folder."
+        },
+        {
+          "old": "EmailStoreItem.FolderKey",
+          "new": "EmailStoreItem.FolderId"
+        },
+        {
+          "old": "EmailStoreItemReference.FolderKey",
+          "new": "EmailStoreItemReference.FolderId"
+        }
+      ],
+      "example": {
+        "before": "string inbox = writer.AddFolder(\"Inbox\");\nwriter.AddItem(inbox, message);\nConsole.WriteLine(reference.Id);",
+        "after": "EmailStoreFolderId inbox = writer.AddFolder(\"Inbox\");\nwriter.AddItem(inbox, message);\nConsole.WriteLine(reference.Id.Value);"
+      }
     }
   ]
 }

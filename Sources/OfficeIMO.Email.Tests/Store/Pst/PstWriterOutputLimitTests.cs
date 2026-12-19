@@ -20,7 +20,7 @@ public sealed class PstWriterOutputLimitTests {
                 var options = new EmailStorePstWriterOptions { MaxOutputBytes = limit, CheckpointPath = checkpoint };
                 EmailStorePstWriter writer = EmailStorePstWriter.Create(path, options);
                 try {
-                    string folder = writer.AddFolder("Inbox", containerClass: "IPF.Note");
+                    EmailStoreFolderId folder = writer.AddFolder("Inbox", containerClass: "IPF.Note");
                     long projected = writer.ProjectedLength;
                     while (next < itemCount) {
                         try {
@@ -73,15 +73,15 @@ public sealed class PstWriterOutputLimitTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { MaxFolders = 1, MaxItems = 2 })) {
-                string folder = writer.AddFolder("Inbox");
+                EmailStoreFolderId folder = writer.AddFolder("Inbox");
                 OfficeLimitExceededException folderLimit = Assert.Throws<OfficeLimitExceededException>(
-                    () => writer.AddFolder("Archive"));
+                    () => writer.AddFolder("Archive").Value);
                 Assert.Equal(nameof(EmailStorePstWriterOptions.MaxFolders), folderLimit.LimitName);
 
                 writer.AddItem(folder, EmailDocument.Create().Subject("First"));
                 writer.AddItem(folder, EmailDocument.Create().Subject("Second"));
                 OfficeLimitExceededException itemLimit = Assert.Throws<OfficeLimitExceededException>(
-                    () => writer.AddItem(folder, EmailDocument.Create().Subject("Third")));
+                    () => writer.AddItem(folder, EmailDocument.Create().Subject("Third")).Value);
                 Assert.Equal(nameof(EmailStorePstWriterOptions.MaxItems), itemLimit.LimitName);
 
                 writer.Complete();

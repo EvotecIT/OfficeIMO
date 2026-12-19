@@ -145,12 +145,12 @@ public sealed partial class DbxStoreReaderTests {
             using EmailStoreSession session = EmailStoreSession.Open(catalogPath);
             EmailStoreFolderInfo local = Assert.Single(session.FolderCatalog.Roots);
             Assert.Equal("Local Folders", local.Name);
-            EmailStoreFolderInfo archive = Assert.Single(session.FolderCatalog.GetChildren(local.Key));
+            EmailStoreFolderInfo archive = Assert.Single(session.FolderCatalog.GetChildren(local.Id));
             Assert.Equal("Client archive", archive.Name);
             Assert.Equal(EmailStoreSpecialFolderKind.Inbox, archive.SpecialFolderKind);
             Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier, archive.ClassificationSource);
             Assert.Equal(catalog.LongLength + mailbox.LongLength, session.SourceLength);
-            EmailStoreItemReference[] items = session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(local.Key, includeDescendants: true)).ToArray();
+            EmailStoreItemReference[] items = session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(local.Id, includeDescendants: true)).ToArray();
             Assert.Equal(2, items.Length);
             Assert.All(items, item => Assert.Equal(archive.Id, item.FolderId));
             EmailStoreItem selected = session.ReadItem(items[0],

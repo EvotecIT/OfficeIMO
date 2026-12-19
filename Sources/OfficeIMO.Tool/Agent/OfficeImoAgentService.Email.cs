@@ -20,8 +20,8 @@ internal sealed partial class OfficeImoAgentService {
         var folders = session.Folders
             .Take(folderSampleLimit)
             .Select(folder => new AgentFolderSummary {
-                Id = folder.Id,
-                ParentId = folder.ParentId,
+                Id = folder.Id.Value,
+                ParentId = folder.ParentId?.Value,
                 Name = AgentJson.Limit(folder.Name, 192),
                 ItemCount = folder.ItemCount,
                 AssociatedItemCount = folder.AssociatedItemCount,
@@ -93,14 +93,14 @@ internal sealed partial class OfficeImoAgentService {
         bool hasMore = page.Length > take;
         if (page.Length > take) page = page.Take(take).ToArray();
         var hits = page.Select(result => new AgentSearchHit {
-            Id = AgentOpaqueId.Encode("mail", result.Reference.Id),
+            Id = AgentOpaqueId.Encode("mail", result.Reference.Id.Value),
             Title = AgentJson.Limit(result.Summary.Subject, 192),
             Snippet = AgentJson.Limit(CreateEmailSummary(result.Summary), 320),
             Sender = AgentJson.Limit(
                 result.Summary.From?.ToString() ?? result.Summary.Sender?.ToString(),
                 192),
             Timestamp = result.Summary.ReceivedAt ?? result.Summary.SentAt,
-            FolderId = result.Reference.FolderId
+            FolderId = result.Reference.FolderId.Value
         }).ToList();
         return new AgentSearchResult {
             SourceId = source.SourceId,
@@ -156,7 +156,7 @@ internal sealed partial class OfficeImoAgentService {
         AddMetadata(metadata, "receivedAt", item.Summary?.ReceivedAt?.ToString("O"));
         AddMetadata(metadata, "sentAt", item.Summary?.SentAt?.ToString("O"));
         AddMetadata(metadata, "hasAttachments", item.Summary?.HasAttachments?.ToString());
-        AddMetadata(metadata, "folderId", item.Reference.FolderId);
+        AddMetadata(metadata, "folderId", item.Reference.FolderId.Value);
         return new AgentFetchResult {
             ContentSafety = AgentContentSafetySummary.FromDiagnostics(item.Diagnostics.Select(value => value.Code)),
             SourceId = source.SourceId,

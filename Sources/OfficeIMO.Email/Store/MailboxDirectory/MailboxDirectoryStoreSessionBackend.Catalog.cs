@@ -32,7 +32,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 var backend = new MboxStoreSessionBackend(() => OpenRegularMailboxFile(candidate.Path),
                     candidate.RelativePath, _options, cancellationToken, _resources);
                 foreach (EmailStoreItemReference inner in backend.EnumerateItems(new EmailStoreEnumerationOptions(), cancellationToken)) {
-                    string itemId = string.Concat(id, ":", inner.Id);
+                    string itemId = string.Concat(id, ":", inner.Id.Value);
                     AddItem(new EmailStoreItemReference(itemId, folderId, false, false), cancellationToken);
                     _aggregateItems.Add(itemId, new AggregateItem(backend, inner, folderId, candidate.RelativePath));
                 }
@@ -182,7 +182,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         do {
             added = false;
             foreach (EmailStoreFolderInfo folder in _folders) {
-                if (folder.ParentId != null && result.Contains(folder.ParentId) && result.Add(folder.Id)) {
+                if (folder.ParentId is { } parentId && result.Contains(parentId.Value) && result.Add(folder.Id.Value)) {
                     added = true;
                 }
             }

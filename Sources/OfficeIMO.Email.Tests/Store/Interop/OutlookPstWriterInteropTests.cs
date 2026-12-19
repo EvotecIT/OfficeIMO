@@ -68,7 +68,7 @@ public sealed partial class OutlookPstWriterInteropTests {
 
     private static void WriteContentsStore(string path, int rowCount) {
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
-        string folder = writer.AddFolder("OfficeIMO Large Table");
+        EmailStoreFolderId folder = writer.AddFolder("OfficeIMO Large Table");
         for (int index = 0; index < rowCount; index++) {
             var document = EmailDocument.Create()
                 .Subject($"Large table item {index:D4}")
@@ -294,7 +294,7 @@ public sealed partial class OutlookPstWriterInteropTests {
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
             new EmailStorePstWriterOptions { DisplayName = "OfficeIMO Interop" })) {
             if (!empty) {
-                string folder = writer.AddFolder("OfficeIMO Synthetic");
+                EmailStoreFolderId folder = writer.AddFolder("OfficeIMO Synthetic");
                 var document = EmailDocument.Create()
                     .Subject("OfficeIMO synthetic interoperability item")
                     .MessageClass("IPM.Note")

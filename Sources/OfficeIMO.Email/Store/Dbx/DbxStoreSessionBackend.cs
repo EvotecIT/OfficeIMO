@@ -104,7 +104,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
         ApplyIndexedMetadata(document, record, _options.MaxDecodedPropertyBytesPerItem, 0, cancellationToken);
         _guard.Validate(input, cancellationToken, verifyFingerprint: !_bulkReadActive);
         document.ReceivedDate ??= receivedDate;
-        CopyDiagnostics(diagnostics, reference.Id);
+        CopyDiagnostics(diagnostics, reference.Id.Value);
         bool? hasAttachments = flags.HasValue ? (flags.Value & AttachmentFlag) != 0 : null;
         bool? isRead = flags.HasValue ? (flags.Value & ReadFlag) != 0 : document.MessageMetadata.IsRead;
         return new EmailStoreItemSummary(document, hasAttachments, isRead, isHeaderOnly: false);
@@ -135,13 +135,13 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
             result.ProcessingBudget.DecodedPropertyBytes, cancellationToken);
         _guard.Validate(input, cancellationToken, verifyFingerprint: !_bulkReadActive);
         _resources.Adopt(result);
-        CopyDiagnostics(result.Diagnostics, reference.Id);
+        CopyDiagnostics(result.Diagnostics, reference.Id.Value);
 
         EmailDocument document = result.Document;
         document.ReceivedDate ??= receivedDate;
         document.Properties["EmailStore:Format"] = Format.ToString();
         document.Properties["EmailStore:FolderId"] = FolderId;
-        document.Properties["EmailStore:ItemId"] = reference.Id;
+        document.Properties["EmailStore:ItemId"] = reference.Id.Value;
         if (flags.HasValue) {
             document.MessageMetadata.IsRead = (flags.Value & ReadFlag) != 0;
             document.MessageMetadata.IsDraft = (flags.Value & 0x08) != 0;
@@ -150,7 +150,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
         EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
         if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
         if (!includeEmbedded) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
-        return new EmailStoreItem(reference.Id, FolderId, document, loadedParts: loaded, format: Format);
+        return new EmailStoreItem(reference.Id.Value, FolderId, document, loadedParts: loaded, format: Format);
     }
 
     private Stream OpenIndexedMessage(Stream input, uint address, CancellationToken cancellationToken,
@@ -232,11 +232,11 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
     }
 
     private uint GetAddress(EmailStoreItemReference reference) {
-        if (!string.Equals(reference.FolderId, FolderId, StringComparison.Ordinal) ||
+        if (!string.Equals(reference.FolderId.Value, FolderId, StringComparison.Ordinal) ||
             reference.IsAssociated || reference.IsOrphaned ||
-            !reference.Id.StartsWith(MessageIdPrefix, StringComparison.Ordinal) ||
-            reference.Id.Length != MessageIdPrefix.Length + 8 ||
-            !uint.TryParse(reference.Id.Substring(MessageIdPrefix.Length), NumberStyles.AllowHexSpecifier,
+            !reference.Id.Value.StartsWith(MessageIdPrefix, StringComparison.Ordinal) ||
+            reference.Id.Value.Length != MessageIdPrefix.Length + 8 ||
+            !uint.TryParse(reference.Id.Value.Substring(MessageIdPrefix.Length), NumberStyles.AllowHexSpecifier,
                 CultureInfo.InvariantCulture, out uint address) || !_recordAddresses.Contains(address)) {
             throw new KeyNotFoundException("The item reference does not belong to this DBX session.");
         }

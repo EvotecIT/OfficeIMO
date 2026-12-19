@@ -187,11 +187,11 @@ public sealed class EmailConversationGraph {
         ItemLimitReached = itemLimitReached;
         EdgeLimitReached = edgeLimitReached;
         IsComplete = isComplete;
-        _nodesById = nodes.ToDictionary(node => node.Reference.Key);
+        _nodesById = nodes.ToDictionary(node => node.Reference.Id);
         _conversationsByNode = new Dictionary<EmailStoreItemId, EmailConversation>();
         foreach (EmailConversation conversation in conversations) {
             foreach (EmailConversationNode node in conversation.Nodes) {
-                _conversationsByNode[node.Reference.Key] = conversation;
+                _conversationsByNode[node.Reference.Id] = conversation;
             }
         }
     }
@@ -234,18 +234,18 @@ public sealed class EmailConversationGraph {
     /// <summary>Returns direct children selected by explicit Internet or Outlook conversation-index evidence.</summary>
     public IReadOnlyList<EmailConversationNode> GetChildren(EmailStoreItemId itemId) => Edges
         .Where(edge => edge.Kind == EmailConversationEdgeKind.ParentChild &&
-            edge.Source.Reference.Key == itemId)
+            edge.Source.Reference.Id == itemId)
         .Select(edge => edge.Target)
         .OrderBy(node => node.Summary.ReceivedAt ?? node.Summary.SentAt)
-        .ThenBy(node => node.Reference.Id, StringComparer.Ordinal)
+        .ThenBy(node => node.Reference.Id.Value, StringComparer.Ordinal)
         .ToArray();
 
     /// <summary>Returns direct parents selected by explicit Internet or Outlook conversation-index evidence.</summary>
     public IReadOnlyList<EmailConversationNode> GetParents(EmailStoreItemId itemId) => Edges
         .Where(edge => edge.Kind == EmailConversationEdgeKind.ParentChild &&
-            edge.Target.Reference.Key == itemId)
+            edge.Target.Reference.Id == itemId)
         .Select(edge => edge.Source)
         .OrderBy(node => node.Summary.ReceivedAt ?? node.Summary.SentAt)
-        .ThenBy(node => node.Reference.Id, StringComparer.Ordinal)
+        .ThenBy(node => node.Reference.Id.Value, StringComparer.Ordinal)
         .ToArray();
 }

@@ -206,7 +206,7 @@ public sealed class ReaderIntegrityRegressionsTests {
             using var iterator = reader.ReadEmailStoreItems(directory, Options(first.Chunks.Count)).GetEnumerator();
             Assert.True(iterator.MoveNext());
             Assert.Throws<OfficeLimitExceededException>(() => iterator.MoveNext());
-            Assert.Throws<OfficeLimitExceededException>(() => reader.ReadEmailStoreItem(directory, first.Reference.Id, Options(0)));
+            Assert.Throws<OfficeLimitExceededException>(() => reader.ReadEmailStoreItem(directory, first.Reference.Id.Value, Options(0)));
         } finally { Directory.Delete(directory, recursive: true); }
     }
 

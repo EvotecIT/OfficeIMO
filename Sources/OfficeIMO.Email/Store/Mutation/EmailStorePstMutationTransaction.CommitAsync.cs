@@ -53,11 +53,11 @@ public sealed partial class EmailStorePstMutationTransaction {
                     }
                     EmailDocument document = item.Document ??
                         _source.ReadItem(item.Source!, readOptions, cancellationToken).Document;
-                    string destinationItem = writer.AddItem(destinationFolder, document,
+                    EmailStoreItemId destinationItem = writer.AddItem(new EmailStoreFolderId(destinationFolder), document,
                         item.IsAssociated, cancellationToken);
-                    itemMap.Add(item.Id, destinationItem);
+                    itemMap.Add(item.Id, destinationItem.Value);
                     verificationMappings.Add(new VerificationMapping(item,
-                        destinationFolder, destinationItem));
+                        destinationFolder, destinationItem.Value));
                     if (item.Source?.IsOrphaned == true) {
                         _diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",

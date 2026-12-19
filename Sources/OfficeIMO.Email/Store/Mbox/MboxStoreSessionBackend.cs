@@ -210,8 +210,8 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
         };
 
     private MboxItem GetItem(EmailStoreItemReference reference) {
-        if (!_itemsById.TryGetValue(reference.Id, out MboxItem? item) ||
-            !string.Equals(reference.FolderId, FolderId, StringComparison.Ordinal) ||
+        if (!_itemsById.TryGetValue(reference.Id.Value, out MboxItem? item) ||
+            !string.Equals(reference.FolderId.Value, FolderId, StringComparison.Ordinal) ||
             reference.IsAssociated || reference.IsOrphaned) {
             throw new KeyNotFoundException("The item reference does not belong to this mbox session.");
         }

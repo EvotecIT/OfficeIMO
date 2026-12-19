@@ -11,8 +11,8 @@ public sealed class EmailStoreItem {
         EmailStoreItemReadParts loadedParts = EmailStoreItemReadParts.All,
         EmailStoreFormat format = EmailStoreFormat.Unknown,
         EmailStoreItemSummary? summary = null) {
-        Id = id;
-        FolderId = folderId;
+        Id = new EmailStoreItemId(id);
+        FolderId = new EmailStoreFolderId(folderId);
         Document = document ?? throw new ArgumentNullException(nameof(document));
         IsAssociated = isAssociated;
         IsOrphaned = isOrphaned;
@@ -22,16 +22,10 @@ public sealed class EmailStoreItem {
     }
 
     /// <summary>Stable source identifier.</summary>
-    public string Id { get; }
-
-    /// <summary>Typed stable source identifier.</summary>
-    public EmailStoreItemId Key => new EmailStoreItemId(Id);
+    public EmailStoreItemId Id { get; }
 
     /// <summary>Containing folder identifier.</summary>
-    public string FolderId { get; }
-
-    /// <summary>Typed containing-folder identifier.</summary>
-    public EmailStoreFolderId FolderKey => new EmailStoreFolderId(FolderId);
+    public EmailStoreFolderId FolderId { get; }
 
     /// <summary>Format-neutral projected item.</summary>
     public EmailDocument Document { get; }

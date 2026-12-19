@@ -17,7 +17,7 @@ public sealed partial class DbxStoreReaderTests {
                 Path.Combine(CorpusRoot, "dbx-metadata-unknown-producer", "Inbox.dbx"), destination);
 
             EmailStoreSalvageEntry entry = Assert.Single(report.Entries);
-            Assert.Equal(WelcomeItem, entry.ItemId);
+            Assert.Equal(WelcomeItem, entry.ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, entry.Status);
             Assert.Equal(true, entry.IsInActiveIndex);
             Assert.Equal(0x2e10, entry.SourceOffset);
@@ -38,7 +38,7 @@ public sealed partial class DbxStoreReaderTests {
                 DamagedFixture("Inbox-truncated.dbx"), destination);
 
             EmailStoreSalvageEntry entry = Assert.Single(report.Entries);
-            Assert.Equal(WelcomeItem, entry.ItemId);
+            Assert.Equal(WelcomeItem, entry.ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Partial, entry.Status);
             Assert.Null(entry.IsInActiveIndex);
             Assert.Equal(7 * FragmentPayload + 100, entry.RecoveredBytes);
@@ -107,14 +107,14 @@ public sealed partial class DbxStoreReaderTests {
 
             Assert.Collection(report.Entries,
                 record => {
-                    Assert.Equal(WelcomeItem, record.ItemId);
+                    Assert.Equal(WelcomeItem, record.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.NotRecovered, record.Status);
                     Assert.Equal(true, record.IsInActiveIndex);
                     Assert.Equal("EMAIL_STORE_DBX_SALVAGE_RECORD_INVALID", record.DamageCode);
                     Assert.Null(record.DestinationPath);
                 },
                 chain => {
-                    Assert.Equal("dbx:chain:0000ead4", chain.ItemId);
+                    Assert.Equal("dbx:chain:0000ead4", chain.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.Recovered, chain.Status);
                     Assert.Equal(false, chain.IsInActiveIndex);
                     Assert.Equal("Welcome to Outlook Express 6", chain.Subject);
@@ -140,7 +140,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(EmailStoreFormat.Dbx, report.SourceFormat);
             Assert.Collection(report.Entries,
                 indexed => {
-                    Assert.Equal(WelcomeItem, indexed.ItemId);
+                    Assert.Equal(WelcomeItem, indexed.ItemId.Value);
                     Assert.Equal(true, indexed.IsInActiveIndex);
                     Assert.Equal(EmailStoreSalvageStatus.NotRecovered, indexed.Status);
                     Assert.Null(indexed.DestinationPath);
@@ -167,7 +167,7 @@ public sealed partial class DbxStoreReaderTests {
 
             Assert.Collection(report.Entries,
                 first => {
-                    Assert.Equal("dbx:item:00003100", first.ItemId);
+                    Assert.Equal("dbx:item:00003100", first.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.Partial, first.Status);
                     Assert.Equal(512, first.RecoveredBytes);
                     Assert.Equal(0x4800, first.DamageOffset);
@@ -176,7 +176,7 @@ public sealed partial class DbxStoreReaderTests {
                     Assert.Equal(true, message.Document.MessageMetadata.IsRead);
                 },
                 second => {
-                    Assert.Equal("dbx:item:00003140", second.ItemId);
+                    Assert.Equal("dbx:item:00003140", second.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.Recovered, second.Status);
                     Assert.EndsWith(".msg", second.DestinationPath, StringComparison.Ordinal);
                     using EmailReadResult message = new EmailDocumentReader().ReadDocument(second.DestinationPath!);
@@ -202,13 +202,13 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Collection(report.Entries,
                 first => Assert.Equal(EmailStoreSalvageStatus.Recovered, first.Status),
                 second => {
-                    Assert.Equal("dbx:item:00003140", second.ItemId);
+                    Assert.Equal("dbx:item:00003140", second.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.NotRecovered, second.Status);
                     Assert.Equal("EMAIL_STORE_DBX_SALVAGE_NO_PAYLOAD", second.DamageCode);
                 },
                 orphan => {
                     // The body the second record no longer points at is rebuilt from its fragments.
-                    Assert.Equal("dbx:chain:00003720", orphan.ItemId);
+                    Assert.Equal("dbx:chain:00003720", orphan.ItemId.Value);
                     Assert.Equal(EmailStoreSalvageStatus.Recovered, orphan.Status);
                     Assert.Equal("Other message", orphan.Subject);
                 });
@@ -218,7 +218,7 @@ public sealed partial class DbxStoreReaderTests {
             using var input = new MemoryStream(CreateDatabase(), writable: false);
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
                 new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxItemCount = 1 } });
-            Assert.Equal("dbx:item:00003100", Assert.Single(report.Entries).ItemId);
+            Assert.Equal("dbx:item:00003100", Assert.Single(report.Entries).ItemId.Value);
             Assert.True(report.StoppedAtLimit);
         });
 
@@ -320,7 +320,7 @@ public sealed partial class DbxStoreReaderTests {
                 new EmailStoreSalvageOptions { IncludeUnindexedFragmentChains = false });
 
             EmailStoreSalvageEntry second = report.Entries[1];
-            Assert.Equal("dbx:item:00003140", second.ItemId);
+            Assert.Equal("dbx:item:00003140", second.ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, second.Status);
             Assert.Equal(true, second.IsInActiveIndex);
             Assert.Equal("Subject: Other message\r\n\r\nBody\r\n", File.ReadAllText(second.DestinationPath!));
@@ -338,7 +338,7 @@ public sealed partial class DbxStoreReaderTests {
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
 
             EmailStoreSalvageEntry orphan = report.Entries[2];
-            Assert.Equal("dbx:chain:00003720", orphan.ItemId);
+            Assert.Equal("dbx:chain:00003720", orphan.ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Partial, orphan.Status);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_FRAGMENT_CYCLE", orphan.DamageCode);
             Assert.Equal("Subject: Other message\r\n\r\nBody\r\n", File.ReadAllText(orphan.DestinationPath!));
@@ -357,7 +357,7 @@ public sealed partial class DbxStoreReaderTests {
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination,
                 new EmailStoreSalvageOptions { ReaderOptions = new EmailStoreReaderOptions { MaxNodeCount = 5 } });
 
-            Assert.Equal("dbx:chain:00003720", report.Entries[2].ItemId);
+            Assert.Equal("dbx:chain:00003720", report.Entries[2].ItemId.Value);
             Assert.Equal(EmailStoreSalvageStatus.Recovered, report.Entries[2].Status);
             Assert.False(report.DiscoveryCompleted);
             Assert.Contains(report.NativeDiagnostics, diagnostic =>
@@ -399,10 +399,10 @@ public sealed partial class DbxStoreReaderTests {
             using var input = new MemoryStream(database, writable: false);
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(input, "Inbox.dbx", destination);
 
-            EmailStoreSalvageEntry other = Assert.Single(report.Entries, entry => entry.ItemId == "dbx:chain:00003720");
+            EmailStoreSalvageEntry other = Assert.Single(report.Entries, entry => entry.ItemId.Value == "dbx:chain:00003720");
             Assert.Equal(EmailStoreSalvageStatus.Recovered, other.Status);
             Assert.Equal("Subject: Other message\r\n\r\nBody\r\n", File.ReadAllText(other.DestinationPath!));
-            EmailStoreSalvageEntry spliced = Assert.Single(report.Entries, entry => entry.ItemId == "dbx:chain:00003a00");
+            EmailStoreSalvageEntry spliced = Assert.Single(report.Entries, entry => entry.ItemId.Value == "dbx:chain:00003a00");
             Assert.Equal(EmailStoreSalvageStatus.Partial, spliced.Status);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_FRAGMENT_CONFLICT", spliced.DamageCode);
             Assert.Equal(Encoding.ASCII.GetString(third), File.ReadAllText(spliced.DestinationPath!));
@@ -484,7 +484,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_FRAGMENT_CONFLICT", first.DamageCode);
             Assert.Equal(OtherMessage, first.DamageOffset);
             Assert.Equal(expected, File.ReadAllBytes(first.DestinationPath!));
-            EmailStoreSalvageEntry orphan = Assert.Single(report.Entries, entry => entry.ItemId == "dbx:chain:00003720");
+            EmailStoreSalvageEntry orphan = Assert.Single(report.Entries, entry => entry.ItemId.Value == "dbx:chain:00003720");
             Assert.Equal(EmailStoreSalvageStatus.Recovered, orphan.Status);
             Assert.Equal("Subject: Other message\r\n\r\nBody\r\n", File.ReadAllText(orphan.DestinationPath!));
         });

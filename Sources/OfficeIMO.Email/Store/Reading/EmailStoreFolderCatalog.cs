@@ -14,20 +14,20 @@ public sealed class EmailStoreFolderCatalog {
         var roots = new List<EmailStoreFolderInfo>();
 
         foreach (EmailStoreFolderInfo folder in folders) {
-            if (_byId.ContainsKey(folder.Key)) {
-                throw new InvalidDataException(string.Concat("The store exposes duplicate folder identifier '", folder.Id, "'."));
+            if (_byId.ContainsKey(folder.Id)) {
+                throw new InvalidDataException(string.Concat("The store exposes duplicate folder identifier '", folder.Id.Value, "'."));
             }
-            _byId.Add(folder.Key, folder);
+            _byId.Add(folder.Id, folder);
         }
 
         foreach (EmailStoreFolderInfo folder in folders) {
-            if (!folder.ParentKey.HasValue || !_byId.ContainsKey(folder.ParentKey.Value)) {
+            if (!folder.ParentId.HasValue || !_byId.ContainsKey(folder.ParentId.Value)) {
                 roots.Add(folder);
                 continue;
             }
-            if (!children.TryGetValue(folder.ParentKey.Value, out List<EmailStoreFolderInfo>? list)) {
+            if (!children.TryGetValue(folder.ParentId.Value, out List<EmailStoreFolderInfo>? list)) {
                 list = new List<EmailStoreFolderInfo>();
-                children.Add(folder.ParentKey.Value, list);
+                children.Add(folder.ParentId.Value, list);
             }
             list.Add(folder);
         }
@@ -58,7 +58,7 @@ public sealed class EmailStoreFolderCatalog {
     /// <summary>Gets the resolvable parent, or null for a root or dangling source parent.</summary>
     public EmailStoreFolderInfo? GetParent(EmailStoreFolderId id) {
         EmailStoreFolderInfo folder = Get(id);
-        return folder.ParentKey.HasValue && _byId.TryGetValue(folder.ParentKey.Value, out EmailStoreFolderInfo? parent)
+        return folder.ParentId.HasValue && _byId.TryGetValue(folder.ParentId.Value, out EmailStoreFolderInfo? parent)
             ? parent
             : null;
     }
@@ -80,15 +80,15 @@ public sealed class EmailStoreFolderCatalog {
         var pending = new Queue<EmailStoreFolderInfo>(GetChildren(id));
         while (pending.Count > 0) {
             EmailStoreFolderInfo folder = pending.Dequeue();
-            if (!visited.Add(folder.Key)) continue;
+            if (!visited.Add(folder.Id)) continue;
             result.Add(folder);
             if (result.Count >= maxFolders) {
-                if (pending.Count > 0 || GetChildren(folder.Key).Count > 0) {
+                if (pending.Count > 0 || GetChildren(folder.Id).Count > 0) {
                     throw EmailStoreLimit.Exceeded(nameof(maxFolders), result.Count + 1L, maxFolders);
                 }
                 break;
             }
-            foreach (EmailStoreFolderInfo child in GetChildren(folder.Key)) pending.Enqueue(child);
+            foreach (EmailStoreFolderInfo child in GetChildren(folder.Id)) pending.Enqueue(child);
         }
         return result.AsReadOnly();
     }
@@ -100,14 +100,14 @@ public sealed class EmailStoreFolderCatalog {
         var visited = new HashSet<EmailStoreFolderId>();
         EmailStoreFolderInfo? current = Get(id);
         while (current != null) {
-            if (!visited.Add(current.Key)) {
-                throw new InvalidDataException(string.Concat("Folder parent links contain a cycle at '", current.Id, "'."));
+            if (!visited.Add(current.Id)) {
+                throw new InvalidDataException(string.Concat("Folder parent links contain a cycle at '", current.Id.Value, "'."));
             }
             reverse.Add(current);
             if (reverse.Count > maxDepth) {
                 throw EmailStoreLimit.Exceeded(nameof(maxDepth), reverse.Count, maxDepth);
             }
-            current = current.ParentKey.HasValue && _byId.TryGetValue(current.ParentKey.Value, out EmailStoreFolderInfo? parent)
+            current = current.ParentId.HasValue && _byId.TryGetValue(current.ParentId.Value, out EmailStoreFolderInfo? parent)
                 ? parent
                 : null;
         }

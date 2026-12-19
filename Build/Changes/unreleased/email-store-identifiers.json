@@ -1,0 +1,11 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Folder and item identifiers in `OfficeIMO.Email.Store` are `EmailStoreFolderId` and `EmailStoreItemId` everywhere, including the PST writer and mutation transactions. `Id` replaces the separate `Key` properties.",
+  "breaking": [
+    "email/typed-store-identifiers"
+  ]
+}

@@ -97,7 +97,7 @@ public sealed partial class EmailStoreSession {
         EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
         CancellationToken cancellationToken) {
         IReadOnlyList<EmailStoreFolderInfo> sourceFolders = Folders;
-        var byId = sourceFolders.ToDictionary(static folder => folder.Id, StringComparer.Ordinal);
+        var byId = sourceFolders.ToDictionary(static folder => folder.Id.Value, StringComparer.Ordinal);
         var directories = new Dictionary<string, string>(StringComparer.Ordinal);
         var usedNames = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         int remaining = options.MaxItems;
@@ -123,11 +123,11 @@ public sealed partial class EmailStoreSession {
                 truncated |= (folder.ItemCount ?? 1) > 0;
                 Directory.CreateDirectory(folderDirectory);
                 File.WriteAllBytes(stagedFile, Array.Empty<byte>());
-                results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name,
+                results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
                     finalFile, 0, 0, 0, Array.Empty<EmailStoreDiagnostic>()));
                 continue;
             }
-            folderOptions.Selection.FolderId = folder.Key;
+            folderOptions.Selection.FolderId = folder.Id;
             folderOptions.Selection.MaxItems = remaining;
             // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
             EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, rejectLoss: false, cancellationToken);
@@ -142,7 +142,7 @@ public sealed partial class EmailStoreSession {
                 Directory.CreateDirectory(folderDirectory);
                 if (!File.Exists(stagedFile)) File.WriteAllBytes(stagedFile, Array.Empty<byte>());
             }
-            results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name, finalFile,
+            results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name, finalFile,
                 published ? report.SucceededCount : 0,
                 published ? report.FailedCount : report.Entries.Count,
                 published ? report.BytesWritten : 0,
@@ -159,16 +159,16 @@ public sealed partial class EmailStoreSession {
     private string GetMboxFolderDirectory(EmailStoreFolderInfo folder, string staging,
         IReadOnlyDictionary<string, EmailStoreFolderInfo> byId, IDictionary<string, string> directories,
         IDictionary<string, HashSet<string>> usedNames) {
-        if (directories.TryGetValue(folder.Id, out string? existing)) return existing;
+        if (directories.TryGetValue(folder.Id.Value, out string? existing)) return existing;
         var chain = new Stack<EmailStoreFolderInfo>();
         var visited = new HashSet<string>(StringComparer.Ordinal);
         EmailStoreFolderInfo? current = folder;
         string basePath = staging;
         while (current != null) {
-            if (directories.TryGetValue(current.Id, out string? known)) { basePath = known; break; }
-            if (!visited.Add(current.Id)) break;
+            if (directories.TryGetValue(current.Id.Value, out string? known)) { basePath = known; break; }
+            if (!visited.Add(current.Id.Value)) break;
             chain.Push(current);
-            current = current.ParentId != null && byId.TryGetValue(current.ParentId, out EmailStoreFolderInfo? next)
+            current = current.ParentId is { } parentId && byId.TryGetValue(parentId.Value, out EmailStoreFolderInfo? next)
                 ? next : null;
         }
         while (chain.Count > 0) {
@@ -186,7 +186,7 @@ public sealed partial class EmailStoreSession {
                 candidate = string.Concat(name, "-", suffix.ToString(CultureInfo.InvariantCulture));
             }
             basePath = Path.Combine(basePath, candidate + MboxFolderSuffix);
-            directories[item.Id] = basePath;
+            directories[item.Id.Value] = basePath;
         }
         return basePath;
     }
@@ -233,19 +233,19 @@ public sealed partial class EmailStoreSession {
             truncated |= expected == null || report.Entries.Count < expected.Value;
         }
         var paths = new EmailStoreExportPathBuilder(staging, Folders, preserveHierarchy: true);
-        var entriesByFolder = report.Entries.GroupBy(static entry => entry.Reference.FolderId, StringComparer.Ordinal)
+        var entriesByFolder = report.Entries.GroupBy(static entry => entry.Reference.FolderId.Value, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.ToArray(), StringComparer.Ordinal);
         foreach (EmailStoreFolderInfo folder in Folders) {
             cancellationToken.ThrowIfCancellationRequested();
             if (folder.IsSearchFolder) continue;
-            string stagedFolder = paths.GetFolderPath(folder.Id);
+            string stagedFolder = paths.GetFolderPath(folder.Id.Value);
             // Keep empty folders: a Maildir folder exists once it has cur, new and tmp.
             Directory.CreateDirectory(Path.Combine(stagedFolder, "cur"));
             Directory.CreateDirectory(Path.Combine(stagedFolder, "new"));
             Directory.CreateDirectory(Path.Combine(stagedFolder, "tmp"));
-            entriesByFolder.TryGetValue(folder.Id, out EmailStoreExportEntry[]? entries);
+            entriesByFolder.TryGetValue(folder.Id.Value, out EmailStoreExportEntry[]? entries);
             entries ??= Array.Empty<EmailStoreExportEntry>();
-            results.Add(new EmailStoreMailboxConversionFolder(folder.Id, folder.ParentId, folder.Name,
+            results.Add(new EmailStoreMailboxConversionFolder(folder.Id.Value, folder.ParentId?.Value, folder.Name,
                 string.Concat(destination, stagedFolder.Substring(staging.Length)),
                 entries.Count(static entry => entry.Succeeded), entries.Count(static entry => !entry.Succeeded),
                 entries.Sum(static entry => entry.BytesWritten),

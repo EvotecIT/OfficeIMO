@@ -88,7 +88,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     private void AppendFolders(IncrementalHash fingerprint) {
         AppendInt64(fingerprint, _folders.Count);
-        foreach (EmailStoreFolderInfo folder in _folders) AppendFingerprint(fingerprint, folder.Id);
+        foreach (EmailStoreFolderInfo folder in _folders) AppendFingerprint(fingerprint, folder.Id.Value);
     }
 
     private static void AppendInt64(IncrementalHash fingerprint, long value) {

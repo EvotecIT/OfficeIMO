@@ -40,11 +40,11 @@ public sealed partial class EmailStoreSession {
         int attempted = 0;
         HashSet<string>? searchFolders = effective.SkipSearchFolders
             ? new HashSet<string>(Folders.Where(static folder => folder.IsSearchFolder)
-                .Select(static folder => folder.Id), StringComparer.Ordinal)
+                .Select(static folder => folder.Id.Value), StringComparer.Ordinal)
             : null;
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (searchFolders != null && searchFolders.Contains(reference.FolderId)) continue;
+            if (searchFolders != null && searchFolders.Contains(reference.FolderId.Value)) continue;
             if (attempted >= effective.Selection.MaxItems) { truncated = true; break; }
             attempted++;
             EmailStoreExportEntry entry = effective.Format == EmailStoreNativeDirectoryFormat.Maildir
@@ -106,7 +106,7 @@ public sealed partial class EmailStoreSession {
             AddOstContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
-                reference.Id, diagnostics);
+                reference.Id.Value, diagnostics);
             string folder = paths.GetItemDirectory(reference);
             string currentDirectory = Path.Combine(folder, "cur");
             string newDirectory = Path.Combine(folder, "new");
@@ -119,9 +119,9 @@ public sealed partial class EmailStoreSession {
             maildirFlags = flags;
             bool supportsInfoSuffix = GetMaildirInfoSuffixSupport(temporaryDirectory, infoSuffixSupport) &&
                                       GetMaildirInfoSuffixSupport(currentDirectory, infoSuffixSupport);
-            if (flags.Length > 0 && !supportsInfoSuffix && !writesManifest) diagnostics.Add(MaildirFlagsNotWritten("item/" + reference.Id));
+            if (flags.Length > 0 && !supportsInfoSuffix && !writesManifest) diagnostics.Add(MaildirFlagsNotWritten("item/" + reference.Id.Value));
             bool useCurrent = supportsInfoSuffix;
-            string fileName = BuildMaildirFileName(reference.Id, useCurrent ? flags : null);
+            string fileName = BuildMaildirFileName(reference.Id.Value, useCurrent ? flags : null);
             string finalDirectory = useCurrent ? currentDirectory : newDirectory;
             string candidate = Path.Combine(finalDirectory, fileName);
             if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists)
@@ -135,22 +135,22 @@ public sealed partial class EmailStoreSession {
                 stream.Flush();
             }
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
-                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
-            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
+                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
+            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id.Value, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);
                 OfficeFileCommit.CommitTemporaryFile(temporaryPath, candidate, conflict);
                 temporaryPath = null;
                 destinationPath = candidate;
                 bytesWritten = result.BytesWritten;
                 budget.Add(bytesWritten);
-                if (writesManifest && flags.Length > 0 && !supportsInfoSuffix) itemsWithoutFlags.Add(reference.Id);
+                if (writesManifest && flags.Length > 0 && !supportsInfoSuffix) itemsWithoutFlags.Add(reference.Id.Value);
             }
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException ||
                                              exception is IOException || exception is UnauthorizedAccessException ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_EXPORT_FAILED", exception.Message,
-                OfficeDiagnosticSeverity.Error, "item/" + reference.Id));
+                OfficeDiagnosticSeverity.Error, "item/" + reference.Id.Value));
         } finally {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);
         }
@@ -208,7 +208,7 @@ public sealed partial class EmailStoreSession {
             EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Emlx, writesManifest,
-                reference.Id, diagnostics, includeEmlxMetadata: includeMetadata);
+                reference.Id.Value, diagnostics, includeEmlxMetadata: includeMetadata);
             string extension = PropertyFlag(item.Document, "Emlx:IsPartial") ? ".partial.emlx" : ".emlx";
             string path = paths.GetItemPath(reference, item.Document.Subject, extension);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -221,8 +221,8 @@ public sealed partial class EmailStoreSession {
                 stream.Flush();
             }
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics)
-                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
-            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id, diagnostics)) {
+                diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
+            if (!result.HasErrors && !RefusesLoss(lossPolicy, reference.Id.Value, diagnostics)) {
                 budget.EnsureFits(result.BytesWritten);
                 OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, conflict);
                 temporaryPath = null;
@@ -235,7 +235,7 @@ public sealed partial class EmailStoreSession {
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_EXPORT_FAILED", exception.Message,
-                OfficeDiagnosticSeverity.Error, "item/" + reference.Id));
+                OfficeDiagnosticSeverity.Error, "item/" + reference.Id.Value));
         } finally {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);
         }

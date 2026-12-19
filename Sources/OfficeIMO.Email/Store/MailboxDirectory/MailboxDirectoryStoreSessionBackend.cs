@@ -67,7 +67,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         int count = 0;
         foreach (EmailStoreItemReference item in _items) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (folders != null && !folders.Contains(item.FolderId)) continue;
+            if (folders != null && !folders.Contains(item.FolderId.Value)) continue;
             if (++count > options.MaxItems) yield break;
             yield return item;
         }
@@ -82,7 +82,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             ValidateDbxCatalog(cancellationToken);
             return summary;
         }
-        if (!_filesById.TryGetValue(reference.Id, out MailboxFile? file) || file.FolderId != reference.FolderId ||
+        if (!_filesById.TryGetValue(reference.Id.Value, out MailboxFile? file) || file.FolderId != reference.FolderId.Value ||
             reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
         if (file.Summary != null) {
             using FileStream input = OpenRegularMailboxFile(file.Path);
@@ -102,18 +102,18 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             ValidateDbxCatalog(cancellationToken);
             EmailStoreItem item = aggregate.Backend.ReadItem(aggregate.Reference, options, cancellationToken);
             ValidateDbxCatalog(cancellationToken);
-            ApplyDirectoryProperties(item.Document, reference.Id, reference.FolderId, aggregate.RelativePath);
+            ApplyDirectoryProperties(item.Document, reference.Id.Value, reference.FolderId.Value, aggregate.RelativePath);
             foreach (EmailStoreDiagnostic diagnostic in aggregate.Backend.Diagnostics) {
                 AddDiagnostic(diagnostic, aggregate.RelativePath);
             }
             EmailStoreItemSummary summary = aggregate.Backend is DbxStoreSessionBackend
                 ? EmailStoreItemSummary.FromItem(item)
                 : aggregate.Backend.ReadSummary(aggregate.Reference, cancellationToken);
-            return new EmailStoreItem(reference.Id, reference.FolderId, item.Document,
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, item.Document,
                 loadedParts: item.LoadedParts, format: Format, summary: summary);
         }
-        if (!_filesById.TryGetValue(reference.Id, out MailboxFile? file) ||
-            file.FolderId != reference.FolderId || reference.IsAssociated || reference.IsOrphaned) {
+        if (!_filesById.TryGetValue(reference.Id.Value, out MailboxFile? file) ||
+            file.FolderId != reference.FolderId.Value || reference.IsAssociated || reference.IsOrphaned) {
             throw new KeyNotFoundException(
                 "The item reference does not belong to this mailbox-directory session.");
         }
@@ -178,9 +178,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
 
     private bool TryGetAggregate(EmailStoreItemReference reference, out AggregateItem aggregate) {
         aggregate = null!;
-        if (!_aggregateItems.TryGetValue(reference.Id, out AggregateItem? found)) return false;
+        if (!_aggregateItems.TryGetValue(reference.Id.Value, out AggregateItem? found)) return false;
         aggregate = found;
-        if (reference.FolderId != aggregate.FolderId || reference.IsAssociated || reference.IsOrphaned) {
+        if (reference.FolderId.Value != aggregate.FolderId || reference.IsAssociated || reference.IsOrphaned) {
             throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
         }
         return true;

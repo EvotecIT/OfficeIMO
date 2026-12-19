@@ -9,8 +9,8 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
         EmailStorePstWriteReport writeReport, EmailStorePstMutationVerificationReport? verification,
         int createdFolders, int renamedFolders, int movedFolders, int deletedFolders,
         int addedItems, int copiedItems, int replacedItems, int patchedItems, int movedItems, int deletedItems,
-        IReadOnlyDictionary<string, string> folderIdMap,
-        IReadOnlyDictionary<string, string> itemIdMap,
+        IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> folderIdMap,
+        IReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> itemIdMap,
         IReadOnlyList<EmailStorePstMutationOperationResult> operationResults,
         IReadOnlyList<EmailStoreDiagnostic> diagnostics) {
         SourcePath = sourcePath;
@@ -93,10 +93,10 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
     public int DeletedItems { get; }
 
     /// <summary>Maps retained source and transaction folder identifiers to identifiers in the rewritten PST.</summary>
-    public IReadOnlyDictionary<string, string> FolderIdMap { get; }
+    public IReadOnlyDictionary<EmailStoreFolderId, EmailStoreFolderId> FolderIdMap { get; }
 
     /// <summary>Maps retained source and transaction item identifiers to identifiers in the rewritten PST.</summary>
-    public IReadOnlyDictionary<string, string> ItemIdMap { get; }
+    public IReadOnlyDictionary<EmailStoreItemId, EmailStoreItemId> ItemIdMap { get; }
 
     /// <summary>One successful result for every effective operation in <see cref="Plan"/>.</summary>
     public IReadOnlyList<EmailStorePstMutationOperationResult> OperationResults { get; }

@@ -16,7 +16,7 @@ public sealed class EmailStoreReminderQueueTests {
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
         EmailStoreReminderQueueItem item = Assert.Single(queue.Items);
-        Assert.Equal("included", item.Reference.Id);
+        Assert.Equal("included", item.Reference.Id.Value);
         Assert.Equal(1, queue.ScannedItems);
         Assert.Equal(2, queue.ExcludedFolders);
         Assert.True(queue.IsComplete);
@@ -35,7 +35,7 @@ public sealed class EmailStoreReminderQueueTests {
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
-        Assert.Equal("excluded-draft", Assert.Single(queue.Items).Reference.Id);
+        Assert.Equal("excluded-draft", Assert.Single(queue.Items).Reference.Id.Value);
         Assert.Equal(1, queue.ScannedItems);
         Assert.Equal(0, queue.ExcludedFolders);
         Assert.False(queue.IsComplete);
@@ -52,7 +52,7 @@ public sealed class EmailStoreReminderQueueTests {
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
-        Assert.Equal("included", Assert.Single(queue.Items).Reference.Id);
+        Assert.Equal("included", Assert.Single(queue.Items).Reference.Id.Value);
         Assert.True(queue.IsComplete);
         Assert.Equal(2, queue.ScannedItems);
         Assert.DoesNotContain(queue.Diagnostics, diagnostic =>
@@ -69,7 +69,7 @@ public sealed class EmailStoreReminderQueueTests {
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
-        Assert.Equal("included", Assert.Single(queue.Items).Reference.Id);
+        Assert.Equal("included", Assert.Single(queue.Items).Reference.Id.Value);
         Assert.False(queue.IsComplete);
         Assert.Equal(2, queue.ScannedItems);
         Assert.Contains(queue.Diagnostics, diagnostic =>
@@ -128,11 +128,11 @@ public sealed class EmailStoreReminderQueueTests {
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
             IEnumerable<EmailStoreItemReference> selected = options.FolderId != null
                 ? _references.Where(reference => string.Equals(
-                    reference.FolderId, options.FolderId?.Value, StringComparison.Ordinal))
+                    reference.FolderId.Value, options.FolderId?.Value, StringComparison.Ordinal))
                 : _references;
             if (!_includeExtraReference)
                 selected = selected.Where(reference => !string.Equals(
-                    reference.Id, "included-extra", StringComparison.Ordinal));
+                    reference.Id.Value, "included-extra", StringComparison.Ordinal));
             foreach (EmailStoreItemReference reference in selected.Take(options.MaxItems)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return reference;
@@ -147,17 +147,17 @@ public sealed class EmailStoreReminderQueueTests {
         public EmailStoreItem ReadItem(EmailStoreItemReference reference,
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            _readItemIds.Add(reference.Id);
+            _readItemIds.Add(reference.Id.Value);
             var signal = new DateTimeOffset(2026, 7, 20, 9, 0, 0, TimeSpan.Zero);
-            var document = EmailDocument.Create().Subject(reference.Id + " reminder");
-            if (!string.Equals(reference.Id, "included-extra", StringComparison.Ordinal) ||
+            var document = EmailDocument.Create().Subject(reference.Id.Value + " reminder");
+            if (!string.Equals(reference.Id.Value, "included-extra", StringComparison.Ordinal) ||
                 _additionalReminder) {
                 document.MessageMetadata.Reminder.IsSet = true;
                 document.MessageMetadata.Reminder.SignalTime = signal;
                 document.Mapi.Set(MapiKnownProperties.PidLid.ReminderSet, true);
                 document.Mapi.Set(MapiKnownProperties.PidLid.ReminderSignalTime, signal);
             }
-            return new EmailStoreItem(reference.Id, reference.FolderId, document,
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, document,
                 loadedParts: options.Parts, format: Format);
         }
 

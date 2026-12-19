@@ -19,7 +19,7 @@ public sealed partial class OutlookPstWriterInteropTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
-                string folder = writer.AddFolder("FPMap boundary");
+                EmailStoreFolderId folder = writer.AddFolder("FPMap boundary");
                 for (int index = 0; index < messageCount; index++) {
                     var document = EmailDocument.Create().Subject($"Synthetic FPMap {index:D2}").MessageClass("IPM.Note");
                     document.Body.Text = $"Synthetic body {index:D2}";

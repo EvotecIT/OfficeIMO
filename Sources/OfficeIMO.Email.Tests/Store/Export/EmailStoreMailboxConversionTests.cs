@@ -16,8 +16,8 @@ public sealed class EmailStoreMailboxConversionTests {
         try {
             string pst = Path.Combine(root, "source.pst");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
-                string inbox = writer.AddFolder("Inbox");
-                string projects = writer.AddFolder("Projects", inbox);
+                EmailStoreFolderId inbox = writer.AddFolder("Inbox");
+                EmailStoreFolderId projects = writer.AddFolder("Projects", inbox);
                 writer.AddFolder("Empty");
                 writer.AddItem(inbox, Message("Read and flagged", FirstDate, read: true, flagged: true));
                 writer.AddItem(projects, Message("Unread child", SecondDate, read: false, flagged: false));
@@ -54,9 +54,9 @@ public sealed class EmailStoreMailboxConversionTests {
             Assert.Contains(reopened.Folders, folder => folder.Name.StartsWith("Empty", StringComparison.Ordinal));
 
             string childFolder = FolderPath(reopened, reopened.EnumerateItems()
-                .Single(reference => reopened.ReadSummary(reference).Subject == "Unread child").FolderId);
+                .Single(reference => reopened.ReadSummary(reference).Subject == "Unread child").FolderId.Value);
             string parentFolder = FolderPath(reopened, reopened.EnumerateItems()
-                .Single(reference => reopened.ReadSummary(reference).Subject == "Read and flagged").FolderId);
+                .Single(reference => reopened.ReadSummary(reference).Subject == "Read and flagged").FolderId.Value);
             Assert.StartsWith(parentFolder + "/", childFolder, StringComparison.Ordinal);
             Assert.Contains("Projects", childFolder, StringComparison.Ordinal);
             EmailStoreMailboxConversionFolder empty = Assert.Single(report.Folders, folder => folder.Name == "Empty");
@@ -408,7 +408,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
             AssertCommitted(report);
             Assert.Equal(1, report.SucceededCount);
-            Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId == "search-folder");
+            Assert.DoesNotContain(report.Folders, folder => folder.SourceFolderId.Value == "search-folder");
         } finally {
             Directory.Delete(root, recursive: true);
         }
@@ -485,7 +485,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
             CancellationToken cancellationToken) =>
-            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId == options.FolderId?.Value))
+            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId.Value == options.FolderId?.Value))
                 .Take(options.MaxItems);
 
         public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference, CancellationToken cancellationToken) =>
@@ -493,8 +493,8 @@ public sealed class EmailStoreMailboxConversionTests {
 
         public EmailStoreItem ReadItem(EmailStoreItemReference reference, EmailStoreItemReadOptions options,
             CancellationToken cancellationToken) {
-            if (reference.FolderId == "search-folder") throw new KeyNotFoundException("The referenced node is not in this folder.");
-            return new EmailStoreItem(reference.Id, reference.FolderId, _document, loadedParts: options.Parts,
+            if (reference.FolderId.Value == "search-folder") throw new KeyNotFoundException("The referenced node is not in this folder.");
+            return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, _document, loadedParts: options.Parts,
                 format: Format, summary: reference.Summary);
         }
 
@@ -523,10 +523,10 @@ public sealed class EmailStoreMailboxConversionTests {
             .ToDictionary(document => document.Subject ?? string.Empty, StringComparer.Ordinal);
 
     private static string FolderPath(EmailStoreSession session, string folderId) {
-        var byId = session.Folders.ToDictionary(folder => folder.Id, StringComparer.Ordinal);
+        var byId = session.Folders.ToDictionary(folder => folder.Id.Value, StringComparer.Ordinal);
         var parts = new List<string>();
         for (string? current = folderId; current != null && byId.TryGetValue(current, out EmailStoreFolderInfo? folder);
-             current = folder.ParentId) {
+             current = folder.ParentId?.Value) {
             parts.Insert(0, folder.Name);
         }
         return string.Join("/", parts);

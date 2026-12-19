@@ -80,13 +80,13 @@ public sealed partial class DbxStoreReaderTests {
         if (catalog) {
             Assert.Equal(new[] { "dbx:folder:00000001", "dbx:folder:00000004", "dbx:folder:00000005",
                 "dbx:folder:00000006", "dbx:folder:00000007", "dbx:folder:00000008" },
-                session.Folders.Select(folder => folder.Id));
+                session.Folders.Select(folder => folder.Id.Value));
             Assert.Equal(new[] { "Local Folders", "Inbox", "Outbox", "Sent Items", "Deleted Items", "Drafts" },
                 session.Folders.Select(folder => folder.Name));
-            Assert.All(session.Folders.Skip(1), folder => Assert.Equal("dbx:folder:00000001", folder.ParentId));
+            Assert.All(session.Folders.Skip(1), folder => Assert.Equal("dbx:folder:00000001", folder.ParentId?.Value));
         }
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        Assert.Equal(catalog ? "dbx:folder:00000004:dbx:item:00002e10" : "dbx:item:00002e10", reference.Id);
+        Assert.Equal(catalog ? "dbx:folder:00000004:dbx:item:00002e10" : "dbx:item:00002e10", reference.Id.Value);
         EmailStoreItemSummary summary = session.ReadSummary(reference);
         Assert.Equal("Welcome to Outlook Express 6", summary.NormalizedSubject);
         Assert.Equal(10139, summary.DeclaredSize);
@@ -240,7 +240,7 @@ public sealed partial class DbxStoreReaderTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-metadata-" + Guid.NewGuid().ToString("N"));
         try {
             EmailStoreExportReport export = session.SaveAsMessages(Path.Combine(root, "eml"));
-            AssertReceivedManifest(export, reference.Id, expected);
+            AssertReceivedManifest(export, reference.Id.Value, expected);
             using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(export.Entries.Last().DestinationPath!);
             Assert.Equal(hasMimeReceived ? mimeReceived : null, reopened.Document.ReceivedDate);
             Assert.True(reopened.Document.MessageMetadata.IsDraft);
@@ -249,7 +249,7 @@ public sealed partial class DbxStoreReaderTests {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
                 EmailStoreExportReport native = session.SaveAsMailDirectory(Path.Combine(root, format.ToString()),
                     new EmailStoreNativeDirectoryExportOptions { Format = format });
-                AssertReceivedManifest(native, reference.Id, expected);
+                AssertReceivedManifest(native, reference.Id.Value, expected);
             }
             EmailStoreExportReport withoutManifest = session.SaveAsMessages(Path.Combine(root, "no-manifest"),
                 new EmailStoreExportOptions { Output = { WriteManifest = false } });
@@ -316,7 +316,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(omitted, entry.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
             Assert.Equal(rounded, entry.Diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_PRECISION"));
             if (writeManifest)
-                AssertReceivedManifest(export, session.EnumerateItems().Last().Id, hasMimeReceived ? mimeReceived : nativeReceived);
+                AssertReceivedManifest(export, session.EnumerateItems().Last().Id.Value, hasMimeReceived ? mimeReceived : nativeReceived);
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }

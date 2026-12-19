@@ -173,7 +173,7 @@ public sealed class PstMergeTests {
             EmailStoreFolderInfo projects = Assert.Single(merged.Folders,
                 folder => folder.Name == "Projects");
             Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
-                FolderId = projects.Key,
+                FolderId = projects.Id,
                 IncludeDescendants = false
             }).Count());
         } finally {
@@ -239,7 +239,7 @@ public sealed class PstMergeTests {
                 folder => folder.Name == "Projects");
             Assert.Equal("IPF.Note", projects.ContainerClass);
             Assert.Equal(2, merged.EnumerateItems(new EmailStoreEnumerationOptions {
-                FolderId = projects.Key,
+                FolderId = projects.Id,
                 IncludeDescendants = false
             }).Count());
         } finally {
@@ -442,7 +442,7 @@ public sealed class PstMergeTests {
 
     private static void CreateSource(string path, string displayName, params EmailDocument[] documents) {
         using var writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions { DisplayName = displayName });
-        string folder = writer.AddFolder("Projects");
+        EmailStoreFolderId folder = writer.AddFolder("Projects");
         foreach (EmailDocument document in documents) writer.AddItem(folder, document);
         writer.Complete();
     }
@@ -450,7 +450,7 @@ public sealed class PstMergeTests {
     private static void CreateSourceWithFolderClass(string path, string displayName,
         string containerClass, params EmailDocument[] documents) {
         using var writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions { DisplayName = displayName });
-        string folder = writer.AddFolder("Projects", containerClass: containerClass);
+        EmailStoreFolderId folder = writer.AddFolder("Projects", containerClass: containerClass);
         foreach (EmailDocument document in documents) writer.AddItem(folder, document);
         writer.Complete();
     }

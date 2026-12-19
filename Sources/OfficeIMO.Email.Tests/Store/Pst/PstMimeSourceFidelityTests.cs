@@ -137,7 +137,7 @@ public sealed class PstMimeSourceFidelityTests {
         string destination = Path.Combine(root, "many.pst");
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(destination,
             new EmailStorePstWriterOptions { MaxDiagnostics = 2 });
-        string folder = writer.AddFolder("Inbox");
+        EmailStoreFolderId folder = writer.AddFolder("Inbox");
         for (int index = 0; index < 5; index++) {
             var document = EmailDocument.Create().Subject("Message");
             document.Properties["Emlx:Metadata"] = new Dictionary<string, object?> { ["remote-id"] = "42" };

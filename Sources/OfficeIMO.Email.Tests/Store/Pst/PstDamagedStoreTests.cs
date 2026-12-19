@@ -36,7 +36,7 @@ public sealed class PstDamagedStoreTests {
         using EmailStoreSession session = EmailStoreSession.Open(new MemoryStream(Fixture("duplicate-node-id.pst.gz")), "mailbox.pst");
 
         Assert.NotEmpty(session.Folders);
-        Assert.Equal(session.Folders.Count, session.Folders.Select(folder => folder.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(session.Folders.Count, session.Folders.Select(folder => folder.Id.Value).Distinct(StringComparer.Ordinal).Count());
     }
 
     private static IReadOnlyList<EmailStoreDiagnostic> ReadAll(byte[] store) {

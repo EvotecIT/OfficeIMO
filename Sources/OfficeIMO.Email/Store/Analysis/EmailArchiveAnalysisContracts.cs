@@ -45,9 +45,9 @@ public sealed class EmailArchiveDistributionBucket {
 
 /// <summary>Items with matching projected semantics and attachment metadata. Payload equality is unverified.</summary>
 public sealed class EmailArchiveDuplicateCandidateGroup {
-    internal EmailArchiveDuplicateCandidateGroup(IReadOnlyList<string> ids, int count, long bytes) { ItemIds = ids; ItemCount = count; EstimatedDeclaredBytes = bytes; }
+    internal EmailArchiveDuplicateCandidateGroup(IReadOnlyList<string> ids, int count, long bytes) { ItemIds = Array.AsReadOnly(ids.Select(static id => new EmailStoreItemId(id)).ToArray()); ItemCount = count; EstimatedDeclaredBytes = bytes; }
     /// <summary>Bounded source IDs, in enumeration order. No item is selected for deletion.</summary>
-    public IReadOnlyList<string> ItemIds { get; }
+    public IReadOnlyList<EmailStoreItemId> ItemIds { get; }
     /// <summary>Total candidate members, including IDs omitted by the result bound.</summary>
     public int ItemCount { get; }
     /// <summary>Whether some member IDs were omitted.</summary>
@@ -59,10 +59,10 @@ public sealed class EmailArchiveDuplicateCandidateGroup {
 /// <summary>A large attachment identified from available metadata, without opening its payload.</summary>
 public sealed class EmailArchiveLargeAttachment {
     internal EmailArchiveLargeAttachment(string id, int index, string? name, long bytes, bool embedded) {
-        ItemId = id; AttachmentIndex = index; FileName = name; DeclaredBytes = bytes; IsEmbeddedItem = embedded;
+        ItemId = new EmailStoreItemId(id); AttachmentIndex = index; FileName = name; DeclaredBytes = bytes; IsEmbeddedItem = embedded;
     }
     /// <summary>Owning source item ID.</summary>
-    public string ItemId { get; }
+    public EmailStoreItemId ItemId { get; }
     /// <summary>Zero-based attachment index on the selected item.</summary>
     public int AttachmentIndex { get; }
     /// <summary>Filename preview, limited to 256 UTF-16 units without splitting a surrogate pair.</summary>

@@ -6,18 +6,18 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStorePstVerificationIssue {
     internal EmailStorePstVerificationIssue(string sourceItemId, string destinationItemId,
         bool isAssociated, string code, IReadOnlyList<EmailSemanticDifference> differences) {
-        SourceItemId = sourceItemId;
-        DestinationItemId = destinationItemId;
+        SourceItemId = new EmailStoreItemId(sourceItemId);
+        DestinationItemId = new EmailStoreItemId(destinationItemId);
         IsAssociated = isAssociated;
         Code = code;
         Differences = differences;
     }
 
     /// <summary>Stable source-session item identifier.</summary>
-    public string SourceItemId { get; }
+    public EmailStoreItemId SourceItemId { get; }
 
     /// <summary>Stable destination PST item identifier.</summary>
-    public string DestinationItemId { get; }
+    public EmailStoreItemId DestinationItemId { get; }
 
     /// <summary>Whether the item is folder-associated information.</summary>
     public bool IsAssociated { get; }

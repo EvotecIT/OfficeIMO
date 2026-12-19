@@ -15,7 +15,7 @@ public sealed partial class EmailStoreSession {
         HashSet<EmailStoreFolderId> excluded = effective.IncludeExcludedFolders
             ? new HashSet<EmailStoreFolderId>()
             : new HashSet<EmailStoreFolderId>(scopedFolders.Where(IsOutsideReminderDomain)
-                .Select(folder => folder.Key));
+                .Select(folder => folder.Id));
         var rows = new List<EmailStoreReminderQueueItem>();
         var diagnostics = new List<EmailStoreDiagnostic>();
         bool complete = true;
@@ -26,11 +26,11 @@ public sealed partial class EmailStoreSession {
             MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem
         };
 
-        foreach (EmailStoreFolderInfo folder in scopedFolders.Where(folder => !excluded.Contains(folder.Key))) {
+        foreach (EmailStoreFolderInfo folder in scopedFolders.Where(folder => !excluded.Contains(folder.Id))) {
             int remaining = effective.MaxItemsScanned - scanned;
             int enumerationLimit = remaining == int.MaxValue ? int.MaxValue : remaining + 1;
             var enumeration = new EmailStoreEnumerationOptions {
-                FolderId = folder.Key,
+                FolderId = folder.Id,
                 IncludeDescendants = false,
                 IncludeAssociatedItems = false,
                 IncludeOrphanedItems = false,
@@ -71,7 +71,7 @@ public sealed partial class EmailStoreSession {
                         break;
                     }
                     rows.Add(new EmailStoreReminderQueueItem(reference,
-                        FolderCatalog.Get(reference.FolderKey),
+                        FolderCatalog.Get(reference.FolderId),
                         EmailStoreItemSummary.FromItem(item), Clone(source), signal, signalSource, state));
                 } catch (OperationCanceledException) {
                     throw;
@@ -81,7 +81,7 @@ public sealed partial class EmailStoreSession {
                     complete = false;
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_ITEM_FAILED",
                         exception.Message, OfficeDiagnosticSeverity.Error,
-                        string.Concat("folder/", reference.FolderId, "/item/", reference.Id)));
+                        string.Concat("folder/", reference.FolderId.Value, "/item/", reference.Id.Value)));
                 }
             }
             if (stopped) break;
@@ -89,8 +89,8 @@ public sealed partial class EmailStoreSession {
 
         EmailStoreReminderQueueItem[] sorted = rows
             .OrderBy(row => row.SignalTime ?? DateTimeOffset.MaxValue)
-            .ThenBy(row => row.Reference.FolderId, StringComparer.Ordinal)
-            .ThenBy(row => row.Reference.Id, StringComparer.Ordinal)
+            .ThenBy(row => row.Reference.FolderId.Value, StringComparer.Ordinal)
+            .ThenBy(row => row.Reference.Id.Value, StringComparer.Ordinal)
             .ToArray();
         return new EmailStoreReminderQueue(sorted, diagnostics.AsReadOnly(), asOf,
             scanned, excluded.Count, complete);
@@ -101,12 +101,12 @@ public sealed partial class EmailStoreSession {
         if (!options.FolderId.HasValue) return Folders;
         EmailStoreFolderInfo selected = FolderCatalog.Get(options.FolderId.Value);
         if (!options.IncludeDescendants) return new[] { selected };
-        var included = new HashSet<EmailStoreFolderId> { selected.Key };
+        var included = new HashSet<EmailStoreFolderId> { selected.Id };
         foreach (EmailStoreFolderInfo descendant in FolderCatalog.GetDescendants(
-            selected.Key, int.MaxValue)) {
-            included.Add(descendant.Key);
+            selected.Id, int.MaxValue)) {
+            included.Add(descendant.Id);
         }
-        return Folders.Where(folder => included.Contains(folder.Key)).ToArray();
+        return Folders.Where(folder => included.Contains(folder.Id)).ToArray();
     }
 
     private static bool IsOutsideReminderDomain(EmailStoreFolderInfo folder) {

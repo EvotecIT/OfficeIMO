@@ -172,10 +172,10 @@ public sealed partial class EmailStoreSession : IDisposable {
         var store = new EmailStore { Format = Format, DisplayName = DisplayName };
         var folders = new Dictionary<string, EmailStoreFolder>(StringComparer.Ordinal);
         foreach (EmailStoreFolderInfo info in Folders) {
-            var folder = new EmailStoreFolder(info.Id, info.ParentId, info.Name,
+            var folder = new EmailStoreFolder(info.Id.Value, info.ParentId?.Value, info.Name,
                 info.SpecialFolderKind, info.ClassificationSource,
                 info.ContainerClass, info.IsSearchFolder, info.MapiProperties);
-            folders.Add(info.Id, folder);
+            folders.Add(info.Id.Value, folder);
             store.MutableFolders.Add(folder);
         }
 
@@ -203,7 +203,7 @@ public sealed partial class EmailStoreSession : IDisposable {
                 totalAttachmentBytes = EmailStoreAttachmentBudget.AddDocument(
                     item.Document, totalAttachmentBytes, _options.MaxTotalAttachmentBytes);
             }
-            EmailStoreFolder folder = folders[reference.FolderId];
+            EmailStoreFolder folder = folders[reference.FolderId.Value];
             if (reference.IsAssociated) folder.MutableAssociatedItems.Add(item);
             else folder.MutableItems.Add(item);
         }
