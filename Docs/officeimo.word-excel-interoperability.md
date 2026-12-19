@@ -59,9 +59,12 @@ those content classes. Both Word and Excel use the same policy before parsing
 Open XML ZIP packages or legacy compound binary files.
 
 Use `OfficePackageSecurityInspector.Inspect(...)` when you need an inventory
-without opening a Word or Excel model. `Validate(...)` throws a typed
-`OfficePackageSecurityException`; its `Rule`, `PartName`, `ObservedValue`, and
-`Limit` properties are suitable for logs and rejection responses.
+without opening a Word or Excel model. `Validate(...)` throws
+`OfficeLimitExceededException` for a package over one of the limits, with the
+name of the `OfficePackageSecurityOptions` property in `LimitName` and the values
+in `Limit` and `Actual`. Content that the policy refuses throws
+`OfficePackageSecurityException` with the `Rule` and `PartName`. Both are suitable
+for logs and rejection responses.
 
 ## Preflight the operation, not just the file
 

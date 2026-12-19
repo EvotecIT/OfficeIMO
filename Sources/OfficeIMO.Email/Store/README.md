@@ -24,7 +24,7 @@ using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
 
 EmailStoreFolderInfo inbox = session.Folders.Single(folder => folder.Name == "Inbox");
 foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions { FolderId = inbox.Key, MaxItems = 100 })) {
+    new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 100 })) {
     EmailStoreItem item = session.ReadItem(reference);
     Console.WriteLine(item.Document.Subject);
 }
@@ -43,7 +43,7 @@ Both scanning and returned results are bounded:
 using EmailStoreSession session = EmailStoreSession.Open("mailbox.ost");
 
 EmailStoreSearchReport report = session.Search(new EmailStoreQuery(
-    folderId: session.Folders.Single(folder => folder.Name == "Inbox").Key,
+    folderId: session.Folders.Single(folder => folder.Name == "Inbox").Id,
     subjectContains: "quarterly report",
     since: DateTimeOffset.UtcNow.AddYears(-1),
     maxItemsScanned: 250_000,
@@ -96,7 +96,7 @@ stable keyset paging instead of a runtime string filter:
 
 ```csharp
 var query = new EmailStoreTableQuery(
-    folderId: session.FolderCatalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox)!.Key,
+    folderId: session.FolderCatalog.FindSpecialFolder(EmailStoreSpecialFolderKind.Inbox)!.Id,
     filter: EmailStoreFields.Subject.Contains("invoice") &
             EmailStoreFields.HasAttachments.EqualTo(true),
     sorts: new[] {
