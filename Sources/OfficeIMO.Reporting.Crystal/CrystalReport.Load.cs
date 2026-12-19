@@ -33,7 +33,7 @@ public static partial class CrystalReport {
             var (definition, rows) = LoadReport(stream, options.FormatKey, options.UseSavedData, options.MarginTwips,
                 options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
-        } catch (ReportException error) when (error.GetBaseException() is InvalidDataException or EndOfStreamException or DecoderFallbackException) {
+        } catch (ReportException error) when (error.GetBaseException() is InvalidDataException or EndOfStreamException or DecoderFallbackException or System.Xml.XmlException) {
             throw new OfficeInvalidFileException("Crystal", "Invalid Crystal report content.", error, error.Code, item: error.Location);
         } catch (ReportException error) when (error.Code is "CRYSTAL_DATA_UNSUPPORTED" or "CRYSTAL_SUBREPORT_UNSUPPORTED"
             or "CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED" or "CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED") {

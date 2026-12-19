@@ -48,7 +48,7 @@ The stream parameter of `SaveAsCsv`, `SaveAsExcel`, `SaveAsHtml`, `SaveAsPdf`, `
 
 ## Crystal load uses the shared file exceptions
 
-When calling `CrystalReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for damaged content or another file format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for unsupported report features. Preview code may have caught `ReportException` for damaged or unsupported inputs.
+When calling `CrystalReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for damaged content or another file format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for unsupported report features. `ReportException` still reports encrypted content without a format key and a request for saved rows the report does not have. Preview code may have caught `ReportException` for damaged or unsupported inputs.
 
 ## Report files convert through `OfficeConverter`
 

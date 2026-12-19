@@ -55,7 +55,7 @@ public sealed class ProjectAssignmentCollection : IReadOnlyList<ProjectAssignmen
         var result = new ProjectAssignment(_document, _document.NextAssignmentUid()) {
             Task = task, Resource = resource, SourceTaskUid = task.Uid, SourceResourceUid = resource.Uid,
             Units = units ?? ProjectUnits.Percent(100),
-            CanDefaultRemainingWork = true
+            CanDefaultRemainingWork = !_document.Loading
         };
         Items.Add(result); _document.AssignmentIndex.Add(result.Uid, result); _document.AssignmentPairs.Add(key); _document.Touch(true, true); return result;
     }

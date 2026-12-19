@@ -212,7 +212,7 @@ internal sealed partial class ProjectNativeWriter {
             // A new assignment can omit the scalar. Only write the derived value if
             // the native curve validates the schedule with that same amount.
             ProjectWork? remainingWork = assignment.RemainingWork;
-            if (_new && assignment.CanDefaultRemainingWork && assignment.Work is ProjectWork work &&
+            if (!remainingWork.HasValue && assignment.CanDefaultRemainingWork && assignment.Work is ProjectWork work &&
                 (assignment.ActualWork?.Minutes ?? 0m) <= work.Minutes)
                 remainingWork = assignment.ActualWork is ProjectWork actual ? ProjectWork.Subtract(work, actual) : work;
             if (_new && assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue &&
@@ -263,6 +263,9 @@ internal sealed partial class ProjectNativeWriter {
                 // Project can reset the task duration and work on open even when the scalar fields survive a binary read.
                 Loss("PROJECT_NATIVE_WORK_CURVE", "Project can discard assignment work and change task dates without dated work records. Supply supported progress data or calculate unstarted assignments before saving.", path + "/Work");
             }
+            // A later save must not keep the amount derived from the earlier totals.
+            if (!_new && (added || Changed(path + "/Work") || Changed(path + "/ActualWork") || Changed(path + "/RemainingWork")))
+                WriteDefaultRemainingWork();
             if (invalidDelay)
                 Loss("PROJECT_NATIVE_ASSIGNMENT_DELAY", "The assignment start does not match the task start and working delay. Recalculate with CalculateAssignments enabled before saving.", path + "/DelayMinutes");
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));

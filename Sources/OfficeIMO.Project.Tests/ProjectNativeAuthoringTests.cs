@@ -1,6 +1,57 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeAuthoringTests {
+    [Fact]
+    public void ImportedMpxAssignmentKeepsMissingRemainingWork() {
+        using var mpx = new MemoryStream();
+        using (var source = ProjectDocument.Create()) {
+            source.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            source.Calendar = source.Calendars.AddStandardWorkingWeek();
+            var task = source.Tasks.Add("Design");
+            task.Duration = ProjectDuration.WorkingDays(1);
+            task.Start = source.Settings.StartDate;
+            task.Finish = new DateTime(2026, 10, 5, 17, 0, 0);
+            var assignment = source.Assignments.Add(task, source.Resources.AddWork("Engineer"), ProjectUnits.Percent(100));
+            assignment.Work = ProjectWork.Hours(8);
+            assignment.Start = task.Start;
+            assignment.Finish = task.Finish;
+            source.Save(mpx, new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report });
+        }
+        mpx.Position = 0;
+        using var imported = ProjectDocument.Load(mpx);
+        Assert.Equal(ProjectWork.Hours(8), Assert.Single(imported.Assignments).Work);
+        using var mpp = new MemoryStream();
+
+        imported.Save(mpp, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report });
+
+        mpp.Position = 0;
+        using var reopened = ProjectDocument.Load(mpp);
+        Assert.NotEqual(ProjectWork.Hours(8), Assert.Single(reopened.Assignments).RemainingWork);
+    }
+
+    [Fact]
+    public void ClearingRemainingWorkAfterAnMpp9SaveRestoresTheDerivedAmount() {
+        using var project = Create();
+        var assignment = project.Assignments.Single();
+        assignment.RemainingWork = null;
+        Assert.Equal(assignment.Work, RemainingAfterSave());
+        assignment.RemainingWork = ProjectWork.Hours(1);
+        Assert.Equal(ProjectWork.Hours(1), RemainingAfterSave());
+        assignment.RemainingWork = null;
+        Assert.Equal(assignment.Work, RemainingAfterSave());
+
+        ProjectWork? RemainingAfterSave() {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
+            try {
+                project.Save(path, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp9, LossPolicy = OfficeLossPolicy.Report });
+                using var reopened = ProjectDocument.Load(path);
+                return Assert.Single(reopened.Assignments).RemainingWork;
+            } finally {
+                File.Delete(path);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(0, true)]
@@ -69,6 +120,21 @@ public sealed class ProjectNativeAuthoringTests {
             Assert.Equal(assignment.ActualWork, saved.ActualWork);
             Assert.Equal(ProjectWork.Hours(8 - actualHours), saved.RemainingWork);
             Assert.Equal(task.Duration, saved.Task?.Duration);
+
+            if (actualHours > 0) return;
+            assignment.RemainingWork = ProjectWork.Hours(1);
+            assignment.RemainingWork = null;
+            Assert.Equal(ProjectWork.Hours(8), RemainingAfterSave());
+            assignment.Work = ProjectWork.Hours(4);
+            task.Finish = assignment.Finish = new DateTime(2026, 10, 5, 12, 0, 0);
+            task.Duration = ProjectDuration.WorkingDays(0.5m);
+            Assert.Equal(ProjectWork.Hours(4), RemainingAfterSave());
+
+            ProjectWork? RemainingAfterSave() {
+                project.Save(path, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+                using var again = ProjectDocument.Load(path);
+                return Assert.Single(again.Assignments).RemainingWork;
+            }
         } finally {
             File.Delete(path);
         }
