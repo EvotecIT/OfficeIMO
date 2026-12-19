@@ -42,10 +42,10 @@ This is a new semantic projection, not recovery of the original slide deck. Orig
 
 The default editable mode writes the slide's one largest heading as its title, joins the lines of a wrapped paragraph in one text box, turns recognized bullets and numbers into native PowerPoint lists, and carries `http`, `https` and `mailto` links and links between imported pages onto the text. Lines it cannot group safely, such as rotated text, stay in text boxes of their own.
 
-Slides are scaled so the longer side is 10 inches. Set `KeepSourcePageSize = true` to keep the size of the first PDF page, and with it the original font sizes, when that page fits PowerPoint's 1 to 56 inch range:
+Slides take the size of the first PDF page, and with it the original font sizes, when that page fits PowerPoint's 1 to 56 inch range. Set `KeepSourcePageSize = false` to scale them so the longer side is 10 inches:
 
 ```csharp
-pdf.SaveAsPowerPoint("handout.pptx", new PdfPowerPointExportOptions { KeepSourcePageSize = true });
+pdf.SaveAsPowerPoint("handout.pptx", new PdfPowerPointExportOptions { KeepSourcePageSize = false });
 ```
 
 Use hybrid mode when the original page must remain visible while detected tables stay editable. Row and column caps split a large overlay across duplicate visual-page slides, and each overlay keeps the same centered, aspect-preserving page geometry as its background:

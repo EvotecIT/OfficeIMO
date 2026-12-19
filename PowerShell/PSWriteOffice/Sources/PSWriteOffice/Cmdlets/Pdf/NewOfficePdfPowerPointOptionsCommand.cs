@@ -33,8 +33,8 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
     [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaxOutputBytes { get; set; }
     /// <summary>Maximum editable objects reconstructed per page.</summary>
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxEditableObjectsPerPage { get; set; }
-    /// <summary>Keep the size of the first PDF page instead of scaling slides to 10 inches on the longer side.</summary>
-    [Parameter] public SwitchParameter KeepSourcePageSize { get; set; }
+    /// <summary>Scale slides to 10 inches on the longer side instead of keeping the size of the first PDF page.</summary>
+    [Parameter] public SwitchParameter NoSourcePageSize { get; set; }
     /// <summary>Maximum body rows imported per table; omit to import all rows.</summary>
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxRows { get; set; }
     /// <summary>Merge compatible table segments across pages.</summary>
@@ -80,7 +80,7 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
         if (TableStyle.HasValue) options.TableStyle = TableStyle.Value;
         options.TableContinuation = PdfTableContinuation.Create(options.TableContinuation, BoundSwitch(nameof(MergePageContinuations)),
             BoundSwitch(nameof(SuppressRepeatedBodyHeaderRows)), null, null);
-        Apply(nameof(KeepSourcePageSize), value => options.KeepSourcePageSize = value);
+        Apply(nameof(NoSourcePageSize), value => options.KeepSourcePageSize = !value);
         Apply(nameof(IncludeSourceTitles), value => options.IncludeSourceTitles = value);
         Apply(nameof(IncludeColumnHeaderRows), value => options.IncludeColumnHeaderRows = value);
         Apply(nameof(BandedRows), value => options.BandedRows = value);

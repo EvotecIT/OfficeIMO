@@ -72,16 +72,17 @@ public sealed class PowerPointPdfEditableDefaultContracts {
     }
 
     [Theory]
+    [InlineData(null, 400, 1)]
     [InlineData(false, 720, 1.8)]
-    [InlineData(true, 400, 1)]
-    public void SourcePageSizeIsKeptOnRequest(bool keepSourcePageSize, double expectedWidth, double expectedScale) {
+    public void SourcePageSizeIsKeptUnlessTurnedOff(bool? keepSourcePageSize, double expectedWidth, double expectedScale) {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = { Size = new OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(300)) },
                 DefaultFontSize = OfficeIMO.OfficeLength.Points(20)
             })
             .Paragraph(paragraph => paragraph.AddText("Twenty points"))
             .ToBytes();
-        var options = new PdfPowerPointExportOptions { KeepSourcePageSize = keepSourcePageSize };
+        var options = new PdfPowerPointExportOptions();
+        if (keepSourcePageSize.HasValue) options.KeepSourcePageSize = keepSourcePageSize.Value;
 
         using OfficeIMO.PowerPoint.PowerPointDocument presentation = PdfCore.PdfDocument.Load(pdf).ToPowerPoint(options);
 

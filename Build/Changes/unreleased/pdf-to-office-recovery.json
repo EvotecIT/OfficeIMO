@@ -1,6 +1,6 @@
 {
   "$schema": "../changes.schema.json",
-  "kind": "added",
+  "kind": "changed",
   "packages": [
     "OfficeIMO.Pdf",
     "OfficeIMO.Pdf.Word",
@@ -12,5 +12,6 @@
     "OfficeIMO.OpenDocument.Odp.Pdf",
     "PSWriteOffice"
   ],
-  "description": "PDF files recover more of their structure in Word, Excel, PowerPoint and OpenDocument. Running headers, footers and tagged footnotes become native Word ones with page-number fields, and tagged paragraphs stay separate. Slides get titles, native lists, wrapped paragraphs and links, and `PdfPowerPointExportOptions.KeepSourcePageSize` keeps the PDF page size. Tables whose headings are tagged as data get a header row and typed columns. `SaveAsOdt`, `SaveAsOds` and `SaveAsOdp` write to a path again. Text with control characters no longer stops a Word import. Set `PdfWordExportOptions.ImportHeadersAndFooters` to `false` to leave running text out. In PowerShell these are `-KeepSourcePageSize` and `-NoHeadersAndFooters`."
+  "description": "PDF files recover more of their structure in Word, Excel, PowerPoint and OpenDocument. Running headers, footers and tagged footnotes become native Word ones with page-number fields, and tagged paragraphs stay separate. Slides get titles, native lists, wrapped paragraphs and links, and they keep the PDF page size; set `PdfPowerPointExportOptions.KeepSourcePageSize` to `false` to scale them to 10 inches. Tables whose headings are tagged as data get a header row and typed columns. `SaveAsOdt`, `SaveAsOds` and `SaveAsOdp` write to a path again. Text with control characters no longer stops a Word import. Set `PdfWordExportOptions.ImportHeadersAndFooters` to `false` to leave running text out. In PowerShell these are `-NoSourcePageSize` and `-NoHeadersAndFooters`.",
+  "breaking": ["pdf/pdf-slides-keep-the-page-size"]
 }

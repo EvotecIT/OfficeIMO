@@ -110,10 +110,10 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     public int MaxEditableObjectsPerPage { get; set; } = DefaultMaxEditableObjectsPerPage;
 
     /// <summary>
-    /// When true, editable-content slides take the size of the first source page, so text and shapes keep their source sizes.
-    /// When false (default), or when PowerPoint does not allow the size (1 to 56 inches on each side), the longer side becomes 10 inches.
+    /// When true (default), editable-content slides take the size of the first source page, so text and shapes keep their source sizes.
+    /// When false, or when PowerPoint does not allow the size (1 to 56 inches on each side), the longer side becomes 10 inches.
     /// </summary>
-    public bool KeepSourcePageSize { get; set; }
+    public bool KeepSourcePageSize { get; set; } = true;
 
     /// <summary>Maximum body rows to import per detected table. Null imports all rows; a value must be positive.</summary>
     public int? MaxRows { get; set; }

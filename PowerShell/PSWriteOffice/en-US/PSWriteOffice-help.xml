@@ -159024,18 +159024,6 @@ $notebook | Close-OfficeJupyter</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>KeepSourcePageSize</maml:name>
-          <maml:description>
-            <maml:para>Keep the size of the first PDF page instead of scaling slides to 10 inches on the longer side.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxColumnsPerSlide</maml:name>
           <maml:description>
             <maml:para>Maximum columns written to one slide; omit to keep all columns on one slide.</maml:para>
@@ -159163,6 +159151,18 @@ $notebook | Close-OfficeJupyter</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoSourcePageSize</maml:name>
+          <maml:description>
+            <maml:para>Scale slides to 10 inches on the longer side instead of keeping the size of the first PDF page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Page</maml:name>
           <maml:description>
             <maml:para>Optional one-based page ranges such as 1-3,5.</maml:para>
@@ -159277,18 +159277,6 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:name>IncludeSourceTitles</maml:name>
         <maml:description>
           <maml:para>Add source-page titles.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>KeepSourcePageSize</maml:name>
-        <maml:description>
-          <maml:para>Keep the size of the first PDF page instead of scaling slides to 10 inches on the longer side.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -159420,6 +159408,18 @@ $notebook | Close-OfficeJupyter</dev:code>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>PowerPointPdfImportMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoSourcePageSize</maml:name>
+        <maml:description>
+          <maml:para>Scale slides to 10 inches on the longer side instead of keeping the size of the first PDF page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
