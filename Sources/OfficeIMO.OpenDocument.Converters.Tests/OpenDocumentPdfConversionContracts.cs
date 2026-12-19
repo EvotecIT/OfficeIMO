@@ -32,6 +32,27 @@ public sealed class OpenDocumentPdfConversionContracts {
     }
 
     [Fact]
+    public void RecoveredPdfContentSavesToOpenDocumentPaths() {
+        using PdfDocument pdf = PdfDocument.Load(PdfDocument.Create()
+            .Paragraph(paragraph => paragraph.AddText("Stock list"))
+            .Table(new[] { new[] { "Item", "Count" }, new[] { "Pears", "12" }, new[] { "Plums", "7" } })
+            .ToBytes());
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            string text = Path.Combine(folder, "stock.odt"), sheet = Path.Combine(folder, "stock.ods"), slides = Path.Combine(folder, "stock.odp");
+            pdf.SaveAsOdt(text);
+            pdf.SaveAsOds(sheet);
+            pdf.SaveAsOdp(slides);
+
+            Assert.Contains(OdtDocument.Load(text).Paragraphs, static paragraph => paragraph.Text == "Stock list");
+            Assert.Equal("Pears", Assert.Single(OdsDocument.Load(sheet).Sheets).Cell(1, 0).Value.DisplayText);
+            Assert.Single(OdpDocument.Load(slides).Slides);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OdsFacadeUsesExcelPdfEngineAndExposesInformationEvidence() {
         OdsDocument source = OdsDocument.Create();
         source.AddSheet("Revenue").Cell(0, 0).Text("Quarter total");

@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
+using P = DocumentFormat.OpenXml.Presentation;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
@@ -35,6 +36,59 @@ public sealed class PowerPointPdfEditableDefaultContracts {
             .ToArray();
         Assert.Contains(text, value => value.Contains("Visible text", StringComparison.Ordinal));
         Assert.DoesNotContain(text, value => value.Contains("Hidden OCR text", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TitleWrappedParagraphListAndLinksBecomeNativeSlideText() {
+        byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
+                PageSetup = { Size = new OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(300)) }
+            })
+            .H1("Quarterly plan")
+            .Paragraph(paragraph => paragraph.AddText("The first delivery covers every region that asked for it, and the second delivery follows once the review of the first one has closed."))
+            .Bullets(new[] { "Confirm the dates", "Book the venue" })
+            .Paragraph(paragraph => paragraph.AddHyperlink("Read the guide", "https://example.org/guide"))
+            .ToBytes();
+
+        PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence();
+        using var stream = new MemoryStream();
+        using (result.Value) result.Value.Save(stream);
+        using PresentationDocument package = PresentationDocument.Open(new MemoryStream(stream.ToArray()), false);
+        SlidePart slide = Assert.Single(package.PresentationPart!.SlideParts);
+        A.Paragraph[] paragraphs = slide.Slide!.Descendants<A.Paragraph>().Where(static paragraph => paragraph.InnerText.Length > 0).ToArray();
+
+        Assert.Equal(new[] {
+            "Quarterly plan",
+            "The first delivery covers every region that asked for it, and the second delivery follows once the review of the first one has closed.",
+            "Confirm the dates",
+            "Book the venue",
+            "Read the guide"
+        }, paragraphs.Select(static paragraph => paragraph.InnerText));
+        P.Shape title = Assert.Single(slide.Slide.Descendants<P.Shape>(), static shape =>
+            shape.NonVisualShapeProperties?.ApplicationNonVisualDrawingProperties?.PlaceholderShape?.Type?.Value == P.PlaceholderValues.Title);
+        Assert.Equal("Quarterly plan", title.TextBody!.InnerText);
+        Assert.All(paragraphs.Skip(2).Take(2), static paragraph => Assert.NotNull(paragraph.ParagraphProperties?.GetFirstChild<A.CharacterBullet>()));
+        Assert.Equal("https://example.org/guide", Assert.Single(slide.HyperlinkRelationships).Uri.OriginalString);
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(package));
+    }
+
+    [Theory]
+    [InlineData(false, 720, 1.8)]
+    [InlineData(true, 400, 1)]
+    public void SourcePageSizeIsKeptOnRequest(bool keepSourcePageSize, double expectedWidth, double expectedScale) {
+        byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
+                PageSetup = { Size = new OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(300)) },
+                DefaultFontSize = OfficeIMO.OfficeLength.Points(20)
+            })
+            .Paragraph(paragraph => paragraph.AddText("Twenty points"))
+            .ToBytes();
+        var options = new PdfPowerPointExportOptions { KeepSourcePageSize = keepSourcePageSize };
+
+        using OfficeIMO.PowerPoint.PowerPointDocument presentation = PdfCore.PdfDocument.Load(pdf).ToPowerPoint(options);
+
+        Assert.Equal(expectedWidth, presentation.SlideSize.Width.ToPoints(), 1);
+        double size = presentation.Slides[0].TextBoxes.SelectMany(static box => box.Paragraphs).SelectMany(static paragraph => paragraph.Runs)
+            .First(static run => run.Text.Contains("Twenty", StringComparison.Ordinal)).FontSize!.Value.ToPoints();
+        Assert.Equal(20D * expectedScale, size, 1);
     }
 
     [Fact]
