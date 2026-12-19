@@ -184,6 +184,46 @@ internal sealed class YamlNodeTable {
         }
     }
 
+    /// <summary>Collections up to this size have no slot array: finding a child's record by walking its siblings is as cheap.</summary>
+    private const int UnindexedLimit = 8;
+
+    /// <summary>Stands for the slots of a small loaded collection, whose child records are found by walking them.</summary>
+    internal static readonly int[] Unindexed = new int[0];
+
+    /// <summary>The key record of a loaded mapping's entry, from its slots or by walking its records.</summary>
+    internal int KeyRecord(YamlMapping mapping, int[] slots, int index) {
+        if (!ReferenceEquals(slots, Unindexed)) return slots[index];
+        int child = mapping._record + 1;
+        for (int i = 0; i < index; i++) child = Next(Next(child));
+        return child;
+    }
+
+    /// <summary>The record of a loaded sequence's item, from its slots or by walking its records.</summary>
+    internal int ItemRecord(YamlSequence sequence, int[] slots, int index) {
+        if (!ReferenceEquals(slots, Unindexed)) return slots[index];
+        int child = sequence._record + 1;
+        for (int i = 0; i < index; i++) child = Next(child);
+        return child;
+    }
+
+    /// <summary>Gives a small mapping real slots, before an edit moves its entries away from their records' order.</summary>
+    internal static void IndexSlots(YamlMapping mapping) {
+        if (!ReferenceEquals(mapping._slots, Unindexed)) return;
+        YamlNodeTable table = mapping._part!._document._table!;
+        var slots = new int[mapping._entries!.Length];
+        for (int i = 0; i < mapping._count; i++) slots[i] = table.KeyRecord(mapping, Unindexed, i);
+        mapping._slots = slots;
+    }
+
+    /// <summary>Gives a small sequence real slots, before an edit moves its items away from their records' order.</summary>
+    internal static void IndexSlots(YamlSequence sequence) {
+        if (!ReferenceEquals(sequence._slots, Unindexed)) return;
+        YamlNodeTable table = sequence._part!._document._table!;
+        var slots = new int[sequence._items!.Length];
+        for (int i = 0; i < sequence._count; i++) slots[i] = table.ItemRecord(sequence, Unindexed, i);
+        sequence._slots = slots;
+    }
+
     /// <summary>The node object for the root of a part, created on first use.</summary>
     public YamlNode MaterializeRoot(YamlDocumentPart part, int record) {
         lock (this) {
@@ -205,9 +245,15 @@ internal sealed class YamlNodeTable {
             YamlMappingEntry[]? existing = mapping._entries;
             if (existing is not null && index < existing.Length) return existing;
             ThrowIfReleased();
+            if (mapping._count <= UnindexedLimit) {
+                mapping._slots = Unindexed;
+                var small = new YamlMappingEntry[mapping._count];
+                Volatile.Write(ref mapping._entries, small);
+                return small;
+            }
             // An early exit from a mapping walk may touch only its first entry.
             // Promote once, keeping the objects (and edits) already observed.
-            int length = existing is null && index == 0 && mapping._count > 3 ? 1 : mapping._count;
+            int length = existing is null && index == 0 ? 1 : mapping._count;
             var slots = new int[length];
             int child = mapping._record + 1;
             for (int i = 0; i < slots.Length; i++) {
@@ -229,11 +275,30 @@ internal sealed class YamlNodeTable {
             YamlMappingEntry entry = entries[index];
             if (entry.Key is not null && entry.Value is not null) return entry;
             ThrowIfReleased();
-            int key = mapping._slots![index];
-            entry = new YamlMappingEntry(CreateKey(mapping, key, index), Create(mapping._part!, Next(key), mapping, index));
+            int key = KeyRecord(mapping, mapping._slots!, index);
+            // Code that reads a small mapping's second entry in a row is enumerating it: create the rest in one step.
+            if (index > 0 && ReferenceEquals(mapping._slots, Unindexed) && entries[index - 1].Key is not null) {
+                LoadRest(mapping, entries, key, index);
+                return entries[index];
+            }
+            entry = CreateEntry(mapping, key, index);
             entries[index] = entry;
             return entry;
         }
+    }
+
+    private YamlMappingEntry CreateEntry(YamlMapping mapping, int key, int index) =>
+        new YamlMappingEntry(CreateKey(mapping, key, index), Create(mapping._part!, Next(key), mapping, index));
+
+    private void LoadRest(YamlMapping mapping, YamlMappingEntry[] entries, int key, int index) {
+        for (int i = index; i < mapping._count; i++) {
+            if (entries[i].Key is null) entries[i] = CreateEntry(mapping, key, i);
+            key = Next(Next(key));
+        }
+        for (int i = 0; i < index; i++) {
+            if (entries[i].Key is null) return;
+        }
+        Volatile.Write(ref mapping._slots, null);
     }
 
     /// <summary>Creates the objects of every entry of a loaded mapping that has none yet.</summary>
@@ -251,6 +316,12 @@ internal sealed class YamlNodeTable {
             YamlNode?[]? existing = sequence._items;
             if (existing is not null && index < existing.Length) return existing;
             ThrowIfReleased();
+            if (sequence._count <= UnindexedLimit) {
+                sequence._slots = Unindexed;
+                var small = new YamlNode?[sequence._count];
+                Volatile.Write(ref sequence._items, small);
+                return small;
+            }
             const int prefix = 16;
             int length = existing is null && sequence._count > 128 && index < prefix ? prefix : sequence._count;
             var slots = new int[length];
@@ -274,7 +345,7 @@ internal sealed class YamlNodeTable {
             YamlNode?[] items = sequence._items!;
             if (items[index] is { } existing) return existing;
             ThrowIfReleased();
-            YamlNode item = Create(sequence._part!, sequence._slots![index], sequence, index);
+            YamlNode item = Create(sequence._part!, ItemRecord(sequence, sequence._slots!, index), sequence, index);
             Volatile.Write(ref items[index], item);
             return item;
         }
@@ -293,7 +364,7 @@ internal sealed class YamlNodeTable {
     private YamlNode CreateKey(YamlMapping mapping, int record, int index) {
         YamlNode key = Create(mapping._part!, record, mapping, index);
         if (key is YamlScalar scalar && YamlScalarDecoder.IsVerbatim(scalar._style, scalar._flags)) {
-            scalar._verbatimKey = true;
+            scalar._state |= YamlNodeState.VerbatimKey;
         }
         return key;
     }
@@ -345,7 +416,7 @@ internal sealed class YamlNodeTable {
                 if (current is YamlMapping mapping) {
                     for (int i = 0; i < mapping._count && next is null; i++) {
                         if (!mapping.IsLoaded(i)) {
-                            int key = mapping._slots![i];
+                            int key = KeyRecord(mapping, mapping._slots!, i);
                             if (record < key || record >= Next(Next(key))) continue;
                         }
                         YamlMappingEntry entry = mapping.EntryAt(i);
@@ -355,7 +426,7 @@ internal sealed class YamlNodeTable {
                 } else if (current is YamlSequence sequence) {
                     for (int i = 0; i < sequence._count && next is null; i++) {
                         if (!sequence.IsLoaded(i)) {
-                            int item = sequence._slots![i];
+                            int item = ItemRecord(sequence, sequence._slots!, i);
                             if (record < item || record >= Next(item)) continue;
                         }
                         YamlNode node = sequence.ItemAt(i);
@@ -375,20 +446,19 @@ internal sealed class YamlNodeTable {
         YamlNode node;
         switch (r.Kind) {
             case YamlRecordKind.Scalar:
-                node = new YamlScalar(part, r.Style, r.Start, r.End, r.ValueStart, r.ValueEnd, r.Count, r.Chomping, r.Flags);
+                node = new YamlScalar(part, parent, r.Style, r.Start, r.End, r.ValueStart, r.ValueEnd, r.Count, r.Chomping, r.Flags);
                 break;
             case YamlRecordKind.Mapping:
-                node = new YamlMapping(part, r.Style, r.Start, r.End, r.ValueStart, r.Count);
+                node = new YamlMapping(part, parent, r.Style, r.Start, r.End, r.ValueStart, r.Count);
                 break;
             case YamlRecordKind.Sequence:
-                node = new YamlSequence(part, r.Style, r.Start, r.End, r.ValueStart, r.Count);
+                node = new YamlSequence(part, parent, r.Style, r.Start, r.End, r.ValueStart, r.Count);
                 break;
             default:
-                node = new YamlAlias(part, r.Start, r.End, _source.Substring(r.ValueStart, r.ValueEnd - r.ValueStart), r.Count);
+                node = new YamlAlias(part, parent, r.Start, r.End, _source.Substring(r.ValueStart, r.ValueEnd - r.ValueStart), r.Count);
                 break;
         }
         node._record = record;
-        node._parent = parent;
         node._index = position;
         if (r.Props >= 0) {
             ref YamlRecordProperties p = ref Properties[r.Props];

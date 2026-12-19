@@ -10,7 +10,9 @@ public sealed class YamlAlias : YamlNode {
     /// <summary>The anchored node's record for a loaded alias, found on first use.</summary>
     private readonly int _targetRecord = -1;
 
-    internal YamlAlias(YamlDocumentPart part, int start, int end, string name, int targetRecord) : base(part, YamlStyle.None, start, end) {
+    internal override YamlNodeProperties? _properties { get; set; }
+
+    internal YamlAlias(YamlDocumentPart part, YamlNode? parent, int start, int end, string name, int targetRecord) : base(part, parent, YamlStyle.None, start, end) {
         _name = name;
         _targetRecord = targetRecord;
     }

@@ -12,17 +12,47 @@ namespace OfficeIMO.Yaml;
 public sealed class YamlScalar : YamlNode {
     internal int _valueStart;
     internal int _valueEnd;
-    internal int _indent;
     internal YamlChomping _chomping;
     internal YamlTokenFlags _flags;
-    internal string? _value;
-    internal bool _verbatimKey;
+    /// <summary>
+    /// The value as a string once it was read or set, or, for the few scalars with an anchor, tag, comment edit or block
+    /// indentation, the properties that also hold it. Most nodes of a document are scalars, so they share one field.
+    /// </summary>
+    private object? _content;
 
-    internal YamlScalar(YamlDocumentPart part, YamlStyle style, int start, int end, int valueStart, int valueEnd, int indent, YamlChomping chomping, YamlTokenFlags flags)
-        : base(part, style, start, end) {
+    internal string? _value {
+        get => _content is YamlNodeProperties properties ? properties.ScalarValue : (string?)_content;
+        set {
+            if (_content is YamlNodeProperties properties) properties.ScalarValue = value;
+            else _content = value;
+        }
+    }
+
+    internal override YamlNodeProperties? _properties {
+        get => _content as YamlNodeProperties;
+        set {
+            if (value is not null && !ReferenceEquals(value, _content)) {
+                value.ScalarValue = _value;
+                value.ScalarIndent = _indent;
+            }
+            _content = value is null ? _value : value;
+        }
+    }
+
+    /// <summary>The indentation of a loaded block scalar's content, or 0.</summary>
+    internal int _indent {
+        get => _content is YamlNodeProperties properties ? properties.ScalarIndent : 0;
+        set {
+            if (_content is YamlNodeProperties properties) properties.ScalarIndent = value;
+            else if (value != 0) (_properties = new YamlNodeProperties()).ScalarIndent = value;
+        }
+    }
+
+    internal YamlScalar(YamlDocumentPart part, YamlNode? parent, YamlStyle style, int start, int end, int valueStart, int valueEnd, int indent, YamlChomping chomping, YamlTokenFlags flags)
+        : base(part, parent, style, start, end) {
         _valueStart = valueStart;
         _valueEnd = valueEnd;
-        _indent = indent;
+        if (style is YamlStyle.Literal or YamlStyle.Folded) _indent = indent;
         _chomping = chomping;
         _flags = flags;
     }
@@ -151,7 +181,11 @@ public sealed class YamlScalar : YamlNode {
         return _valueEnd - _valueStart == 2 && source[_valueStart] == '<' && source[_valueStart + 1] == '<';
     }
 
-    private string Decode() => _verbatimKey
+    /// <summary>Values up to this length, such as <c>true</c>, <c>null</c> and small numbers, repeat often enough to share their strings.</summary>
+    private const int SharedValueLength = 5;
+
+    private string Decode() => (_state & YamlNodeState.VerbatimKey) != 0
+        || (_valueEnd - _valueStart <= SharedValueLength && YamlScalarDecoder.IsVerbatim(_style, _flags))
         ? Document!._table!.KeyText(_valueStart, _valueEnd - _valueStart)
         : DecodeValue(Document!._source, _valueStart, _valueEnd, _style, _flags, _chomping, _indent);
 

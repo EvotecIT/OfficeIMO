@@ -154,6 +154,7 @@ internal static class YamlEdit {
         }
         Snapshot(mapping);
         // Entries without objects move with their slots.
+        YamlNodeTable.IndexSlots(mapping);
         if (mapping.Slots.Length == mapping._count) {
             int size = Math.Max(4, mapping._count * 2);
             Array.Resize(ref mapping._entries, size);
@@ -177,6 +178,7 @@ internal static class YamlEdit {
         RequireDetached(item);
         Snapshot(sequence);
         // Items without objects move with their slots.
+        YamlNodeTable.IndexSlots(sequence);
         if (sequence.Slots.Length == sequence._count) {
             int size = Math.Max(4, sequence._count * 2);
             Array.Resize(ref sequence._items, size);
@@ -203,6 +205,7 @@ internal static class YamlEdit {
             if (entry.Value.HasSourceSpan) Materialize(entry.Value);
             if (entry.Key.HasSourceSpan) Materialize(entry.Key);
             YamlMappingEntry[] entries = mapping.Slots;
+            YamlNodeTable.IndexSlots(mapping);
             Array.Copy(entries, index + 1, entries, index, mapping._count - index - 1);
             if (mapping._slots is { } slots) Array.Copy(slots, index + 1, slots, index, mapping._count - index - 1);
             mapping._entries![--mapping._count] = default;
@@ -217,6 +220,7 @@ internal static class YamlEdit {
             Snapshot(sequence);
             if (item.HasSourceSpan) Materialize(item);
             YamlNode?[] items = sequence.Slots;
+            YamlNodeTable.IndexSlots(sequence);
             Array.Copy(items, index + 1, items, index, sequence._count - index - 1);
             if (sequence._slots is { } slots) Array.Copy(slots, index + 1, slots, index, sequence._count - index - 1);
             items[--sequence._count] = null;
@@ -318,13 +322,12 @@ internal static class YamlEdit {
     /// anchors and aliases against the document, and decides the styles its new scalars left open.
     /// </summary>
     private static void Adopt(YamlNode node, YamlNode? parent, YamlDocumentPart? rootOf = null) {
+        // A scalar's part is its parent's, so read where the node came from before it moves.
+        YamlDocumentPart? previous = node._part;
         node._parent = parent;
         YamlDocumentPart? part = rootOf ?? parent?._part;
-        if (part is null) return;
-        if (!ReferenceEquals(node._part, part) || HasUnresolvedStyles(node)) Join(node, part);
+        if (part is not null && !ReferenceEquals(previous, part)) Join(node, part);
     }
-
-    private static bool HasUnresolvedStyles(YamlNode node) => node._part is null;
 
     /// <summary>Joins a new subtree to a document part. Runs once per subtree, so its cost follows the inserted nodes.</summary>
     private static void Join(YamlNode root, YamlDocumentPart part) {

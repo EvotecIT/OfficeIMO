@@ -7,17 +7,22 @@ public sealed class YamlSequence : YamlNode, IReadOnlyList<YamlNode> {
     /// <summary>
     /// The items, initially null for a loaded sequence. Large sequences can index just a prefix until
     /// code reaches a later item or changes the shape. While <see cref="_slots"/> is set, an item
-    /// whose object was not created yet is null and its record is in the slot of the same position.
+    /// whose object was not created yet is null and its record is the one <see cref="YamlNodeTable.ItemRecord"/> gives.
     /// </summary>
     internal YamlNode?[]? _items = Array.Empty<YamlNode>();
-    /// <summary>The record of each item while some items have no object yet; null once all have.</summary>
+    /// <summary>
+    /// The record of each item while some items have no object yet, or <see cref="YamlNodeTable.Unindexed"/> for a small
+    /// sequence, whose records are found by walking them; null once all items have objects.
+    /// </summary>
     internal int[]? _slots;
     internal int _count;
     internal int _contentStart;
-    /// <summary>The loaded items as (start, end) source pairs, kept from the first insertion or removal so saving can find their source text.</summary>
-    internal int[]? _original;
 
-    internal YamlSequence(YamlDocumentPart part, YamlStyle style, int start, int end, int contentStart, int count) : base(part, style, start, end) {
+    internal override YamlDocumentPart? _part { get; set; }
+    internal override YamlNodeProperties? _properties { get; set; }
+
+    internal YamlSequence(YamlDocumentPart part, YamlNode? parent, YamlStyle style, int start, int end, int contentStart, int count) : base(part, parent, style, start, end) {
+        _part = part;
         _contentStart = contentStart;
         _count = count;
         _items = count == 0 ? Array.Empty<YamlNode>() : null;
@@ -57,11 +62,11 @@ public sealed class YamlSequence : YamlNode, IReadOnlyList<YamlNode> {
 
     /// <summary>Where the item starts in the source; reads no object for an item that has none.</summary>
     internal int ItemStart(int index) => !IsLoaded(index) && Volatile.Read(ref _slots) is { } slots
-        ? Table.Records[slots[index]].Start : ItemAt(index)._start;
+        ? Table.Records[Table.ItemRecord(this, slots, index)].Start : ItemAt(index)._start;
 
     /// <summary>Where the item ends in the source; reads no object for an item that has none.</summary>
     internal int ItemEnd(int index) => !IsLoaded(index) && Volatile.Read(ref _slots) is { } slots
-        ? Table.Records[slots[index]].End : ItemAt(index)._end;
+        ? Table.Records[Table.ItemRecord(this, slots, index)].End : ItemAt(index)._end;
 
     /// <summary>Creates an empty block sequence. Inside a flow collection it is written as flow.</summary>
     public YamlSequence() : base(YamlStyle.Block) {
