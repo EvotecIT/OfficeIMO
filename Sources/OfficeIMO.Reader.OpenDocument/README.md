@@ -55,6 +55,7 @@ For one native load shared by Reader projection and selected payload reads, call
 
 ```csharp
 using OfficeIMO.OpenDocument;
+using OfficeIMO.Reader;
 using OfficeIMO.Reader.OpenDocument;
 
 OdtDocument native = OdtDocument.Load("report.odt", new OdfLoadOptions { DeferBinaryPayloads = true });

@@ -67,7 +67,11 @@ Console.WriteLine(result.WebViewLink);
 Content set to `UnsupportedFeatureMode.Rasterize` is added as PNG images of the document's pages. The package does not render pages itself: set `GoogleDocsSaveOptions.PageRenderer`, usually with the `OfficeIMO.Word.Pdf` package. Without a renderer, the plan reports the content as an error and export stops before anything is sent to Google.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.GoogleWorkspace;
+using OfficeIMO.Word;
+using OfficeIMO.Word.GoogleDocs;
 using OfficeIMO.Word.Pdf;
 
 var options = new GoogleDocsSaveOptions {

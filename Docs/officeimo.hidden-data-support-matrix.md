@@ -6,7 +6,7 @@
 
 | You have | To see what leaves with it | To clean it |
 | --- | --- | --- |
-| A loaded document | `document.InspectHiddenData()` | `document.RemoveHiddenData(options)`, then save; for a PDF, write `result.ToArray()` |
+| A loaded document | `document.InspectHiddenData()` | `document.RemoveHiddenData(options)`, then save; for a PDF, write `result.ToBytes()` |
 | A file | `OfficeDocument.InspectHiddenData(path)` | `OfficeDocument.RemoveHiddenData(inputPath, outputPath, options)` |
 | Bytes, such as an upload in a browser | `OfficeDocument.InspectHiddenData(data, fileName)` | `OfficeDocument.RemoveHiddenData(data, fileName, options)` |
 | A file, with content and summaries too | `OfficeDocument.Inspect(path, new OfficeInspectOptions { IncludeHiddenData = true })` | |

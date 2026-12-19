@@ -9,6 +9,7 @@ dotnet add package OfficeIMO.Chm.Markdown
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Chm;
 
 ChmDocument book = ChmDocument.Load("manual.chm");

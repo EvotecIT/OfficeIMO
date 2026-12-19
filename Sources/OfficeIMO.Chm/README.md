@@ -25,7 +25,7 @@ foreach (ChmTopic topic in book.Topics) {
 foreach (ChmNavigationItem item in book.TableOfContents) {
     Console.WriteLine($"{item.Name}: {item.Children.Count} children");
 }
-byte[] image = book.FindEntry("/images/logo.png")!.GetBytes();
+byte[] image = book.FindEntry("/images/logo.png")!.ToBytes();
 ```
 
 `Load` accepts paths, bytes, and streams; `LoadAsync` accepts paths and streams. Seekable streams are read from the beginning, restored to their original position, and left open. Forward-only streams are consumed from their current position and left open. The result owns an independent snapshot. `GetBytes()` returns a copy; `OpenRead()` exposes a read-only stream.

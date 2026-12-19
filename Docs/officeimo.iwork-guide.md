@@ -17,7 +17,7 @@ var presentation = IWorkKeynoteDocument.Create(); // 960 × 540 points
 var slide = presentation.AddSlide(OfficeColor.Parse("E6F2FF"));
 slide.AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100),
     OfficeLength.Points(840), OfficeLength.Points(260),
-    fontName: "Arial", fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
+    fontFamily: "Arial", fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
 slide.AddRichText(new[] {
     new IWorkTextRunData("Bold ", bold: true),
     new IWorkTextRunData("then plain"),
@@ -43,7 +43,7 @@ var values = IWorkTableData.Create(2, 3)
     .SetText(1, 1, "Product").SetText(1, 2, "Amount").SetText(1, 3, "Active")
     .SetText(2, 1, "Widget").SetNumber(2, 2, 1200.5).SetBoolean(2, 3, true);
 slide.AddTable(values, OfficeLength.Points(60), OfficeLength.Points(120),
-    OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), "003366");
+    OfficeLength.Points(840), OfficeLength.Points(300), "Values", "Arial", OfficeLength.Points(24), OfficeColor.Parse("003366"));
 ```
 
 Each axis supports 1–256 cells. Tables use equal row heights and column widths, a uniform font/size/color, white cell fills, solid black one-point borders, four-point padding and top alignment. Text beginning with `=` remains literal text. Header/footer regions, merges, formulas, comments and per-cell fonts/fills/borders are not authored. Numeric display formats use the [shared format API](#format-numeric-cells-in-new-tables). `MaxTables` and `MaxTableCells` bound aggregate tables and grid positions, including unset cells; table names and set text cells count toward the text budget. The [table reference](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-created-tables-v15.4.json) records independent decoding, native style presets, all-slide open/export and text/numeric edits that survive native save/reopen. The reader and destination adapters retain the [qualified solid/invisible border profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#table-borders), including borders of unset cells.
@@ -375,7 +375,7 @@ Path, stream, and byte `Load` overloads accept a `CancellationToken` after the r
 ```csharp
 using var cancellation = new CancellationTokenSource();
 IWorkDocument source = IWorkDocument.Load(
-    "budget.numbers", IWorkDocumentKind.Numbers, options: null,
+    "budget.numbers", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers },
     cancellationToken: cancellation.Token);
 IWorkNumbersProjection workbook = source.ReadNumbers();
 ```

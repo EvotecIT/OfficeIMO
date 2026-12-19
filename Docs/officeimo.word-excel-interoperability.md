@@ -30,6 +30,7 @@ For files received from users, mail, or external systems, select a package polic
 explicitly:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;
@@ -166,6 +167,7 @@ ActiveX content:
 
 ```csharp
 using System.Collections.Generic;
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 
@@ -225,6 +227,7 @@ alternative content, SmartArt, or ActiveX:
 
 ```csharp
 using System.Collections.Generic;
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 

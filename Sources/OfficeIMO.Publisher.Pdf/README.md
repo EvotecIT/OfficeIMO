@@ -35,6 +35,8 @@ For example:
 
 ```csharp
 using OfficeIMO.Drawing;
+using OfficeIMO.Publisher;
+using OfficeIMO.Publisher.Pdf;
 
 var fonts = new OfficeFontFaceCollection()
     .Add("Arial", File.ReadAllBytes("assets/Arial.ttf"));

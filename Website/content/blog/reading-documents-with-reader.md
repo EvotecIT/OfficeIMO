@@ -56,7 +56,7 @@ var first = chunks.First();
 
 Console.WriteLine($"Path:      {first.Location.Path}");
 Console.WriteLine($"Heading:   {first.Location.HeadingPath}");
-Console.WriteLine($"Page:      {first.Location.Page}");
+Console.WriteLine($"Page:      {first.Location.PageNumber}");
 Console.WriteLine($"Slide:     {first.Location.Slide}");
 Console.WriteLine($"SourceId:  {first.SourceId}");
 Console.WriteLine($"ChunkHash: {first.ChunkHash}");

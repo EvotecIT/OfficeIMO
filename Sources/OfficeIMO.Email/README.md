@@ -522,6 +522,7 @@ write is blocked by default because regenerating the wrapper would invalidate it
 
 ```csharp
 using System.Security.Cryptography.X509Certificates;
+using OfficeIMO.Email;
 using OfficeIMO.Security;
 using X509Certificate2 recipient = LoadRecipientCertificate();
 using X509Certificate2 signingCertificate = LoadSigningCertificate();
@@ -588,6 +589,7 @@ which `OfficeSecurityProvider` from `OfficeIMO.Security` implements. Read messag
 a document without its original bytes is reported as not verifiable.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Security;
 
 EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
@@ -621,6 +623,7 @@ Keys are only those you pass in `OfficeOpenPgpKeySet`. Nothing reads a GnuPG key
 `OfficeSecurityProvider` from `OfficeIMO.Security` implements `IOfficeOpenPgpProvider` with BouncyCastle.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Security;
 
 EmailDocument message = EmailDocument.Load("encrypted.eml");
@@ -653,6 +656,7 @@ PST, OST, Outlook for Mac OLM, and Apple Mail EMLX containers are included in `O
 `EmailStoreSession.IsPstPasswordProtected` and `EmailStoreInspectionReport.IsPstPasswordProtected` expose the PST header's password-protection state. PST uses a checksum-based access deterrent, not cryptographic content encryption; these properties do not claim confidentiality or decrypt content.
 
 ```csharp
+using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 
 using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
@@ -760,11 +764,11 @@ code page for unlabelled String8 values. The PST writer stores their decoded tex
 This input format is the documented
 [MS-OXCFXICS message structure](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcfxics/24efaecc-0431-4276-9c14-17f478b04fd5).
 Microsoft Graph [documents its mailbox export stream as opaque](https://learn.microsoft.com/en-us/graph/api/mailbox-exportitems?view=graph-rest-1.0).
-See the [email support matrix](../../Docs/officeimo.email-support-matrix.md) for the import scope.
+See the [email support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md) for the import scope.
 
 ### Verified migration to Thunderbird
 
-The [Outlook PST to Thunderbird workflow](Store/README.md#migrate-an-outlook-pst-to-thunderbird)
+The [Outlook PST to Thunderbird workflow](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Email/Store/README.md#migrate-an-outlook-pst-to-thunderbird)
 creates a Thunderbird Local Folders archive with source-bound checkpoints, a
 loss policy, and a verification manifest. The same workflow is available in
 the .NET API, the OfficeIMO CLI, and PSWriteOffice.
@@ -926,7 +930,7 @@ decoded sibling length. Metadata reads also use a bounded temporary reconstructi
 derive actual payload lengths. Selected streaming reads return session-owned content sources.
 Offline recovery cannot establish whether further content exists remotely, so partial
 sources retain a completeness diagnostic; `Fail` rejects the conversion, while `Report`
-accepts it with that diagnostic. The [qualification runner](../../Build/Email/README.md)
+accepts it with that diagnostic. The [qualification runner](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/Email/README.md)
 distinguishes the pinned independent storage fixture from native Apple Mail acceptance.
 
 OLM sessions retain summaries and one bounded XML entry, then project selected records. They
@@ -1053,7 +1057,7 @@ For exact pass-through of an ordinary unprotected artifact, read with `preserveR
 - **Optional security:** install `OfficeIMO.Security` for S/MIME CMS/X.509 signing, encryption, verification, and decryption, or provide another `IOfficeSecurityProvider`. It is not a transitive Email dependency.
 - **Optional HTML:** install `OfficeIMO.Email.Html` for safe body/resource projection. HTML and RTF-to-HTML dependencies remain outside this core package.
 
-See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

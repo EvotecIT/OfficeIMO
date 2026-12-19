@@ -26,7 +26,7 @@ var imageOptions1 = new EpubImageExportOptions();
 imageOptions1.Mode = HtmlRenderMode.Paged;
 imageOptions1.Format = OfficeImageExportFormat.Png;
 imageOptions1.PageSelector = OfficePageSelector.Parse("1-3"); // chapters 1 to 3; null exports every chapter
-IReadOnlyList<OfficeImageExportResult> pages = await book.ToImagesAsync(imageOptions1);
+IReadOnlyList<OfficeImageExportResult> pages = (await book.ToImagesAsync(imageOptions1)).Value;
 ```
 
 When raw HTML or resource bytes were not retained, export remains available through a diagnosed plain-text or missing-resource fallback.

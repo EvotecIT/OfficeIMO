@@ -38,6 +38,8 @@ Stream and file input detects byte-order marks and HTML `meta charset` declarati
 
 ```csharp
 using System.Text;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.Html;
 
 ReaderHtmlOptions htmlOptions = ReaderHtmlOptions.CreatePortableProfile();
 htmlOptions.Encoding = Encoding.GetEncoding("iso-8859-1");

@@ -14,6 +14,7 @@ dotnet add package OfficeIMO.PowerPoint.GoogleSlides
 ## Create a Google presentation
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.GoogleWorkspace;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.GoogleSlides;

@@ -260,7 +260,7 @@ using var presentation = PowerPointDocument.Load("review.pptx", new PowerPointLo
 });
 Console.WriteLine(presentation.SourcePackageSecurityReport?.ContainerKind);
 Console.WriteLine(presentation.SourcePackageSecurityScope);
-var loadedSafety = presentation.InspectLoadedContentSafety();
+var loadedSafety = presentation.InspectContentSafety();
 ```
 
 The captured package report stays attached to the original source scope when the
@@ -303,6 +303,7 @@ Set `OnReport` on the load options when an import gate needs parser diagnostics 
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Legacy;
 
 OfficeIMO.OfficeConversionReport report = null!;
@@ -328,6 +329,7 @@ macro-enabled package type and VBA as well.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Legacy;
 
 using var presentation = PowerPointDocument.Create("simple-deck.ppt");
@@ -469,7 +471,7 @@ text.FontSize = OfficeIMO.OfficeLength.Points(18.5);
 text.TextMargins(OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4),
     OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4));
 text.ApplyParagraphStyle(new PowerPointParagraphStyle(
-    hanging: OfficeIMO.OfficeLength.Points(18),
+    hangingIndent: OfficeIMO.OfficeLength.Points(18),
     spacingAfter: OfficeIMO.OfficeLength.Points(6), lineSpacing: OfficeLineSpacing.Multiple(1.15)));
 text.Paragraphs[0].Runs[0].CharacterSpacing = OfficeIMO.OfficeLength.Points(0.25);
 ```
@@ -635,7 +637,6 @@ Clearing axis-label text styling restores the theme defaults and retains rotatio
 ```csharp
 using OfficeIMO.PowerPoint;
 using OfficeIMO;
-using DocumentFormat.OpenXml.Drawing.Charts;
 using OfficeIMO.Drawing;
 
 var metrics = new[] {
@@ -660,8 +661,8 @@ slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPo
     .CategoryAxisTitle("Quarter")
     .ValueAxisTitle("Value")
     .Legend(OfficeChartLegendPosition.Bottom)
-    .ChartAreaStyle(fillColor: "FFFFFF", lineColor: "D9E2F3")
-    .PlotAreaStyle(fillColor: "F8FAFC", lineColor: "D9E2F3");
+    .ChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("D9E2F3"))
+    .PlotAreaStyle(fillColor: OfficeColor.Parse("F8FAFC"), lineColor: OfficeColor.Parse("D9E2F3"));
 
 record MetricRow(string Quarter, double Revenue, double Margin);
 ```
@@ -917,6 +918,7 @@ validated, bounded compound-storage content. `GetVbaProject()` and the typed
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.PowerPoint;
 
 var project = OfficeVbaProject.Create("Automation");
 project.AddModule("Helpers",
@@ -1050,6 +1052,7 @@ and the rhythm report can be evaluated before the deck is created.
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
 
 var chartStory = new PowerPointChartStoryContent(
     OfficeChartType.ColumnClustered,
@@ -1144,6 +1147,7 @@ Slides and presentation batches can be exported as PNG, JPEG, TIFF, lossless Web
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
 
 byte[] jpeg = slide.ToImage(new PowerPointImageExportOptions {
     Format = OfficeImageExportFormat.Jpeg,

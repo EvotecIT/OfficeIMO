@@ -100,7 +100,7 @@ The core never fetches external resources. `RtfLoadOptions.CreateCompatibilityPr
 ## Defer picture and object bytes
 
 
-Set `RtfLoadOptions.DeferBinaryPayloads` to keep picture and object data as immutable source fragments during parsing. The parser still enforces source, group, token, binary declaration and semantic payload limits. Native `RtfImage.Data`, `RtfObject.Data` and semantic writing decode bytes when needed. The option defaults to `false` and does not enable `ReadEmbeddedObjects`, which remains `false` by default.
+Set `RtfLoadOptions.DeferBinaryPayloads` to keep picture and object data as immutable source fragments during parsing. The parser still enforces source, group, token, binary declaration and semantic payload limits. Native `RtfImage.ToBytes()`, `RtfObject.ToBytes()` and semantic writing decode bytes when needed. The option defaults to `false` and does not enable `ReadEmbeddedObjects`, which remains `false` by default.
 
 ```csharp
 using OfficeIMO;

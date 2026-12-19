@@ -32,7 +32,7 @@ using OfficeIMO.Printing;
 
 var printers = new PrintService();
 PrintRequest request = PrintRequest.FromFile("report.pdf", "Office printer");
-request.Layout.Pages = OfficePageSelector.Parse("1-8");
+request.Layout.PageSelector = OfficePageSelector.Parse("1-8");
 request.Layout.PagesPerSheet = 2;
 request.Layout.PaperSize = OfficePageSizes.A4;
 request.Layout.Margin = OfficeLength.Millimeters(10);

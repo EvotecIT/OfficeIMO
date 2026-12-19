@@ -932,6 +932,8 @@ multi-page PDF conversion.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Legacy;
+using OfficeIMO.Publisher;
 
 var options = new PublisherLoadOptions {
     MaxPages = 100,

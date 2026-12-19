@@ -8,6 +8,7 @@ dotnet add package OfficeIMO.Word.IWork
 
 ```csharp
 using OfficeIMO.IWork;
+using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
 
 IWorkDocument source = IWorkDocument.Load("source.pages");

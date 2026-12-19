@@ -84,6 +84,7 @@ Each visual-review slide embeds an SVG snapshot whose text is measured and drawn
 
 ```csharp
 using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint.Html;
 
 var options = new PowerPointHtmlExportOptions {
     ExportProfile = PowerPointHtmlExportProfile.VisualReview,

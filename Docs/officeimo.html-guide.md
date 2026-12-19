@@ -47,6 +47,7 @@ precedence over `index.htm`; otherwise a single HTML entry is selected. Specify
 
 ```csharp
 using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
 
 using Stream source = File.OpenRead("saved-site.zip");
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync(source,
@@ -210,6 +211,7 @@ Cascade explanations are opt-in so normal rendering does not retain candidate gr
 every element:
 
 ```csharp
+using OfficeIMO.Html;
 using OfficeIMO.Html.Css;
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(
@@ -1017,6 +1019,7 @@ already belongs to the body, `TitleHeading` is null; read it from `Blocks`.
 Current OfficeIMO semantic exports identify schema `2` and public-safe restoration metadata. Public-safe envelopes can be imported from untrusted input. A target-specific envelope marked `trusted-target` restores private target metadata only when the prepared input is trusted; otherwise the adapter uses the shared generic semantic path and reports the boundary. Schema `1` remains readable.
 
 ```csharp
+using OfficeIMO.Html;
 using OfficeIMO.Word.Html;
 
 HtmlRoundTripScore score = HtmlRoundTripScorer.Compare(sourceHtml, exportedHtml);

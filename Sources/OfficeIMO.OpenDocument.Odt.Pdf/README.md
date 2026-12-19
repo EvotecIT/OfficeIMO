@@ -9,6 +9,7 @@ dotnet add package OfficeIMO.OpenDocument.Odt.Pdf
 ```
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenDocument.Odt.Pdf;
 using OfficeIMO.Pdf;

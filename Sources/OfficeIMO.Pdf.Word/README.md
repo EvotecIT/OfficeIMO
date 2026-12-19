@@ -32,6 +32,8 @@ For selected pages, Fast versus Structured reconstruction, or custom semantic bu
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Word;
 OfficeConversionReport report = pdf.SaveAsWord(
     "packet-selection.docx",
     new PdfWordExportOptions {
@@ -49,6 +51,7 @@ For table-only recovery, use the same façade with the explicit profile:
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Pdf.Word;
 pdf.SaveAsWord(
     "statement-tables.docx",
     PdfWordExportOptions.CreateTablesOnly());

@@ -25,6 +25,8 @@ Current pages are the default ingestion surface. Conflict copies and version-his
 
 ```csharp
 using OfficeIMO.OneNote;
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.OneNote;
 
 var oneNoteOptions = new ReaderOneNoteOptions {
     IncludeConflictPages = true,

@@ -1,8 +1,8 @@
 # OfficeIMO.Comic
 
 Read CBZ, CBT, CB7 and CBR comics as sequences of numbered page images.
-CBR supports RAR5 comics, including [supported solid groups and ordered volume sets](../OfficeIMO.Archives/SUPPORT.md#rar5-reading).
-It also supports [single-volume stored legacy RAR](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading).
+CBR supports RAR5 comics, including [supported solid groups and ordered volume sets](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#rar5-reading).
+It also supports [single-volume stored legacy RAR](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading).
 An optional `ComicInfo.xml`
 provides the title, contributors, cover and page bookmarks.
 A comic named `.cbr` can also contain ZIP or 7z data.
