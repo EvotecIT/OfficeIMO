@@ -242,7 +242,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         };
         // The constructor has parsed the file and kept the result, so this costs no second read.
         try {
-            source.ThrowIfNotPdf();
+            source.ThrowIfUnreadable();
         } catch {
             document.Dispose();
             throw;
@@ -522,12 +522,12 @@ public sealed partial class PdfDocument : IOfficeDocument {
         return new PdfDocument(PdfDocumentSource.FromOwnedBytes(pdf, readOptions));
     }
 
-    /// <summary>
-    /// Adopts an internal operation result while carrying the source document's read contract forward.
-    /// </summary>
     /// <summary>Resolves theme color roles against this document's theme while the returned scope is open.</summary>
     internal PdfThemeColors.Scope UseThemeColors() => PdfThemeColors.Use(Volatile.Read(ref _optionsStorage)?.Theme);
 
+    /// <summary>
+    /// Adopts an internal operation result while carrying the source document's read contract forward.
+    /// </summary>
     internal PdfDocument ApplyMutation(
         Func<byte[], byte[]> mutation,
         PdfLoadOptions? readOptions = null,

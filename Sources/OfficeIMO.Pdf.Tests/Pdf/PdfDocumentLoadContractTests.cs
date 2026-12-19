@@ -1,6 +1,8 @@
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Pdf;
+using OfficeIMO.Security;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -99,10 +101,48 @@ public sealed class PdfDocumentLoadContractTests {
         Assert.Contains("Visible", document.ExtractText());
     }
 
+    [Theory]
+    [InlineData(PdfInputMode.Buffered)]
+    [InlineData(PdfInputMode.Seekable)]
+    public async Task LoadReportsPasswordCertificateAndLimitFailures(PdfInputMode mode) {
+        byte[] locked = TwoPages(new PdfCreateOptions().Encryption("open", "owner"));
+        using X509Certificate2 recipient = PublicKeyEncryptedPdfFixture.CreateRecipient("OfficeIMO PDF recipient");
+        using X509Certificate2 stranger = PublicKeyEncryptedPdfFixture.CreateRecipient("OfficeIMO other recipient");
+        byte[] addressed = PublicKeyEncryptedPdfFixture.Create(new PublicKeyEncryptedPdfFixture.Settings(), recipient);
+
+        await Rejects(locked, new PdfLoadOptions(), OfficePasswordFailureReason.Required);
+        await Rejects(locked, new PdfLoadOptions { Password = "wrong" }, OfficePasswordFailureReason.Incorrect);
+        await Rejects(addressed, new PdfLoadOptions(), OfficePasswordFailureReason.CertificateRequired);
+        await Rejects(addressed, new PdfLoadOptions {
+            PublicKeyDecryption = new PdfPublicKeyDecryptionOptions(OfficeSecurityProvider.Default, stranger)
+        }, OfficePasswordFailureReason.CertificateNotRecipient);
+        var limited = new PdfLoadOptions { InputMode = mode, Limits = new PdfReadLimits { MaxIndirectObjects = 1 } };
+        Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(new MemoryStream(TwoPages()), limited));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => PdfDocument.LoadAsync(new MemoryStream(TwoPages()), limited));
+
+        async Task Rejects(byte[] pdf, PdfLoadOptions options, OfficePasswordFailureReason reason) {
+            options.InputMode = mode;
+            Assert.Equal(reason, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(new MemoryStream(pdf), options)).Reason);
+            Assert.Equal(reason, (await Assert.ThrowsAsync<OfficePasswordException>(() => PdfDocument.LoadAsync(new MemoryStream(pdf), options))).Reason);
+        }
+    }
+
+    [Theory]
+    [InlineData(PdfInputMode.Buffered)]
+    [InlineData(PdfInputMode.Seekable)]
+    public void AnEmptyUserPasswordOpensWithoutAsking(PdfInputMode mode) {
+        byte[] source = PdfEncryptedReadTests.EncryptedPdfFixture.CreateRevision2(string.Empty, "owner", "No password needed");
+
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(source), new PdfLoadOptions { InputMode = mode });
+
+        Assert.Contains("No password needed", document.ExtractText(), StringComparison.Ordinal);
+        Assert.True(document.Inspect().Security.HasEncryption);
+    }
+
     private static MemoryStream Rewound(MemoryStream stream) { stream.Position = 0; return stream; }
 
-    private static byte[] TwoPages() => PdfDocument.Create(document => {
+    private static byte[] TwoPages(PdfCreateOptions? options = null) => PdfDocument.Create(document => {
         document.Page(page => page.Content(content => content.Paragraph(text => text.AddText("First"))));
         document.Page(page => page.Content(content => content.Paragraph(text => text.AddText("Second"))));
-    }).ToBytes();
+    }, options).ToBytes();
 }

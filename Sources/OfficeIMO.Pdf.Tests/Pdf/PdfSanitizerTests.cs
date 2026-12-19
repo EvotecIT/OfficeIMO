@@ -323,7 +323,7 @@ public partial class PdfSanitizerTests {
             ActionKindsToRemove = PdfSanitizationActionKind.JavaScript
         };
 
-        PdfSanitizationReport report = PdfDocument.Load(source, readOptions).InspectSanitization(policy);
+        PdfSanitizationReport report = PdfDocument.LoadOwned(source, readOptions).InspectSanitization(policy);
 
         Assert.Equal(1, report.ActionCounts.JavaScript);
         Assert.Equal(0, report.CategoryCounts.EmbeddedFiles);

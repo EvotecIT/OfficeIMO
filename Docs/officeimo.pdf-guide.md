@@ -858,7 +858,7 @@ Console.WriteLine(result.ExtractMarkdown());
 ```
 <!-- /powerforge:code -->
 
-`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input that is not a PDF, or is too damaged to recover any page, fails at `Load` with `OfficeInvalidFileException`. Damage the lenient reader can repair still opens: `RepairReport` lists what was repaired, and the same findings are the diagnostics of the `PdfLoadOptions.OnReport` report.
+`PdfDocument.Load` accepts a path, stream or bytes and parses the file once; reuse the same `PdfDocument` for `Read`, `Inspect`, `Analyze`, compliance checks and page operations. Seekable input streams are read from the beginning and restored to their original position; non-seekable streams are read forward. Input that is not a PDF, or is too damaged to recover any page, fails at `Load` with `OfficeInvalidFileException`. A missing or wrong password or recipient certificate fails there with `OfficePasswordException`, and a file over a read limit with `OfficeLimitExceededException`. Damage the lenient reader can repair still opens: `RepairReport` lists what was repaired, and the same findings are the diagnostics of the `PdfLoadOptions.OnReport` report.
 
 `Save()` writes back to the path the document was loaded from. A document loaded from a writable, seekable stream replaces that stream's contents and leaves it open, as Word, Excel and PowerPoint do. A read-only or forward-only stream, and a stream read in place with `PdfInputMode.Seekable`, is only read; save that document to a path or another stream.
 
@@ -1862,6 +1862,15 @@ File.WriteAllBytes("Service-review-protected.pdf", protectedPdf.Pdf);
 `Security.Encrypt` applies Standard security, AES-256 by default, with typed permissions and Unicode passwords; read `PdfSecurityMutationResult.Pdf` for the protected bytes and `PreservationReport` for what the rewrite kept. `Security.Decrypt(ownerPassword)` removes protection. To protect a new document as it is written, pass `new PdfCreateOptions().SetEncryption("open-password", ownerPassword: "owner-password")` to `PdfDocument.Create`.
 
 ### Opening password-protected PDFs
+
+`Load` throws `OfficePasswordException` when the password is missing or wrong, so ask for it there. To look at a file without its password, use `OfficeDocument.Inspect` from the `OfficeIMO` package. It opens what it can and does not throw for a locked file:
+
+```csharp
+OfficeDocumentInfo info = OfficeDocument.Inspect("incoming.pdf", new OfficeInspectOptions { IncludeSummary = true, IncludeContent = false });
+if (info.IsEncrypted == true && info.PdfPreflight?.CanRead == false) {
+    Console.WriteLine("This PDF needs a password.");
+}
+```
 
 `PdfLoadOptions.Password` opens Standard security revisions 2 to 7: RC4, AES-128, AES-256 and the AES-256-GCM crypt filter of ISO/TS 32003 (`/AESV4`, revision 7). Revision 5 and later passwords pass through SASLprep (RFC 4013) before UTF-8 encoding, as ISO 32000-2 requires, so a password typed with a feminine ordinal (U+00AA) and a soft hyphen (U+00AD), `"S\u00AASL\u00ADprep"`, matches `"SaSLprep"`. OfficeIMO writes passwords the same way; a password that SASLprep prohibits, such as one with control characters, keeps its plain NFKC form, and files whose producer skipped SASLprep still open.
 

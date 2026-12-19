@@ -3451,7 +3451,7 @@
         "PdfDocument.Load",
         "PdfDocument.LoadAsync"
       ],
-      "replacement": "`Load` and `LoadAsync` throw `OfficeInvalidFileException` for empty input, input that is not a PDF and a PDF too damaged to recover any page, where they used to return a document that failed later or saved the same bytes again. With `PdfParsingMode.Strict` a structural defect also fails at load. Damaged files with a recoverable page still open, and `RepairReport` and the `OnReport` report list the repairs. Call the static `PdfDocument.Preflight(bytes)` to examine a file that may not open."
+      "replacement": "`Load` and `LoadAsync` throw `OfficeInvalidFileException` for empty input, input that is not a PDF and a PDF too damaged to recover any page, where they used to return a document that failed later or saved the same bytes again. They also throw `OfficePasswordException` for a missing or wrong password or recipient certificate and `OfficeLimitExceededException` for a read limit, instead of the first operation that reads the content, so put the `catch` around `Load`. A PDF with an empty user password, or with only its embedded files encrypted, still loads without one. With `PdfParsingMode.Strict` a structural defect also fails at load. Damaged files with a recoverable page still open, and `RepairReport` and the `OnReport` report list the repairs. To examine a file that does not open, such as one whose password you do not have, call `OfficeDocument.Inspect(path, new OfficeInspectOptions { IncludeSummary = true, IncludeContent = false })` from the `OfficeIMO` package and read `IsEncrypted` and `PdfPreflight`."
     },
     {
       "id": "pdf-save-to-source-stream",

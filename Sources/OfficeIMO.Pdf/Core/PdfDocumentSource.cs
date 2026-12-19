@@ -381,14 +381,11 @@ internal sealed class PdfDocumentSource : IDisposable {
     }
 
     /// <summary>
-    /// Throws when the opened input holds no readable PDF. Encrypted input and input over a read limit still open, so
-    /// callers can inspect them; the operations that need their content report the password or the limit.
+    /// Throws when the opened input cannot be read: its password or certificate is missing or wrong, it exceeds a read
+    /// limit, or it holds no readable PDF. <see cref="PdfDocument.Preflight(byte[], PdfLoadOptions?)"/> examines such input.
     /// </summary>
-    internal void ThrowIfNotPdf() {
-        if (_readFailure is { } failure) {
-            if (failure.SourceException is OfficeInvalidFileException || OfficeInvalidFile.IsContentFailure(failure.SourceException)) failure.Throw();
-            return;
-        }
+    internal void ThrowIfUnreadable() {
+        _readFailure?.Throw();
         PdfReadDocument document = Read();
         if (document.Pages.Count > 0) return;
         if (document.CatalogDictionary is null)
@@ -398,9 +395,8 @@ internal sealed class PdfDocumentSource : IDisposable {
             throw PdfInvalidFile.Create("no-readable-page", "The PDF is damaged or incomplete and no page could be recovered from it.");
     }
 
-    /// <summary>What the lenient reader repaired, or nothing when the content could not be read yet.</summary>
-    internal IReadOnlyList<PdfRepairDiagnostic> ReadRepairs() =>
-        _readFailure is null ? Read().RepairReport.Diagnostics : Array.Empty<PdfRepairDiagnostic>();
+    /// <summary>What the lenient reader repaired.</summary>
+    internal IReadOnlyList<PdfRepairDiagnostic> ReadRepairs() => Read().RepairReport.Diagnostics;
 
     /// <summary>
     /// Captures the opened artifact while priming and reusing the source's canonical parse.

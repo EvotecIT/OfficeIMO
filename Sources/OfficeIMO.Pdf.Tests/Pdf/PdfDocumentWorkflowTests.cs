@@ -649,7 +649,7 @@ public class PdfDocumentWorkflowTests {
         Assert.NotNull(malformedSplit.Exception);
         Assert.Contains("Page number cannot be empty", string.Join(" ", malformedSplit.Diagnostics), StringComparison.Ordinal);
 
-        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfDocument locked = PdfDocument.LoadOwned(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
         PdfOperationResult<PdfDocument> blocked = locked.Pages.ExtractResult(OfficePageSelector.From(1));
 
         Assert.False(blocked.CanAttempt);
@@ -789,7 +789,7 @@ public class PdfDocumentWorkflowTests {
         Assert.True(flattened.Succeeded);
         Assert.Empty(flattened.RequireValue().Inspect().FormFields);
 
-        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfDocument locked = PdfDocument.LoadOwned(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
         PdfOperationResult<string> blockedText = locked.Reader.TextResult();
         Assert.False(blockedText.CanAttempt);
         Assert.NotEmpty(blockedText.Diagnostics);
@@ -849,7 +849,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Empty(result.Diagnostics);
 
         PdfOperationResult<IReadOnlyList<PdfExtractedAttachment>> blocked = PdfDocument
-            .Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }))
+            .LoadOwned(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }))
             .Reader
             .AttachmentsResult();
 
@@ -895,7 +895,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Empty(safeActions.RequireValue());
 
         PdfOperationResult<IReadOnlyList<PdfAnnotation>> blocked = PdfDocument
-            .Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }))
+            .LoadOwned(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }))
             .Reader
             .AnnotationsResult();
 
@@ -1087,7 +1087,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(PdfPreflightCapability.ManipulatePages, imported.Capability);
         Assert.Contains("First page body", imported.RequireValue().Reader.Text(), StringComparison.Ordinal);
 
-        PdfDocument locked = PdfDocument.Load(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
+        PdfDocument locked = PdfDocument.LoadOwned(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") }));
         PdfOperationResult<PdfDocument> blocked = locked.Pages.AppendResult(PdfDocument.Load(new System.IO.MemoryStream(source)));
         Assert.False(blocked.CanAttempt);
         Assert.False(blocked.Succeeded);
@@ -1273,7 +1273,7 @@ public class PdfDocumentWorkflowTests {
         var onePageLimit = new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxPages = 1 }
         };
-        PdfDocument constrained = PdfDocument.Load(new System.IO.MemoryStream(twoPages), onePageLimit);
+        PdfDocument constrained = PdfDocument.LoadOwned(twoPages, onePageLimit);
 
         PdfMutationBlockedException mergeException = Assert.Throws<PdfMutationBlockedException>(
             () => PdfDocument.Merge(PdfDocument.Load(new System.IO.MemoryStream(onePage)), constrained));
@@ -1380,7 +1380,7 @@ public class PdfDocumentWorkflowTests {
     [Fact]
     public async System.Threading.Tasks.Task SaveResult_ReportsOutputWithoutRequiringReadablePdfContent() {
         byte[] lockedPdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Locked")).ToBytes(new PdfSaveOptions { Encryption = new PdfStandardEncryptionOptions("open-me") });
-        PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(lockedPdf));
+        PdfDocument document = PdfDocument.LoadOwned(lockedPdf);
         using var stream = new MemoryStream();
 
         Assert.Empty(document.AnalyzeTextEncoding());
