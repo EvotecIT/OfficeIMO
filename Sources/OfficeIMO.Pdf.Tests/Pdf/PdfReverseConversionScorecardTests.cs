@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfReverseConversionScorecardTests {
     [Fact]
-    public void Scorecard_ExecutesFiftySixCrossProducerReverseConversions() {
+    public void Scorecard_ExecutesEveryCrossProducerReverseConversion() {
         string repositoryRoot = FindRepositoryRoot();
         using JsonDocument scorecard = JsonDocument.Parse(File.ReadAllBytes(
             Path.Combine(repositoryRoot, "Docs", "pdf-reverse-conversion-scorecard.json")));
@@ -36,7 +36,7 @@ public sealed class PdfReverseConversionScorecardTests {
             .Select(static route => route.GetProperty("id").GetString()!)
             .ToArray();
 
-        Assert.Equal(7, producers.Length);
+        Assert.Equal(15, producers.Length);
         Assert.Equal(new[] {
             "pdf-to-docx", "pdf-to-html", "pdf-to-xlsx", "pdf-to-pptx",
             "pdf-to-odt", "pdf-to-ods", "pdf-to-odp", "pdf-to-png"
@@ -69,7 +69,70 @@ public sealed class PdfReverseConversionScorecardTests {
             }
         }
 
-        Assert.Equal(56, executed.Count);
+        Assert.Equal(120, executed.Count);
+    }
+
+    [Fact]
+    public void Scorecard_RecoversTheOfficeFilesThatProducersExported() {
+        string repositoryRoot = FindRepositoryRoot();
+        using JsonDocument scorecard = JsonDocument.Parse(File.ReadAllBytes(
+            Path.Combine(repositoryRoot, "Docs", "pdf-reverse-conversion-scorecard.json")));
+        JsonElement[] originals = scorecard.RootElement.GetProperty("officeOriginals").EnumerateArray().ToArray();
+        Assert.Equal(9, originals.Length);
+
+        foreach (JsonElement item in originals) {
+            string id = item.GetProperty("id").GetString()!;
+            byte[] original = File.ReadAllBytes(Path.Combine(repositoryRoot, item.GetProperty("original").GetString()!));
+            using PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(Path.Combine(repositoryRoot, item.GetProperty("path").GetString()!));
+            using var recovered = new MemoryStream();
+            string extension = Path.GetExtension(item.GetProperty("original").GetString()!);
+            if (extension == ".docx") pdf.SaveAsWord(recovered);
+            else if (extension == ".xlsx") pdf.SaveAsExcel(recovered);
+            else pdf.SaveAsPowerPoint(recovered);
+
+            Dictionary<string, List<string>> expected = ReadOfficeContent(original, extension);
+            Dictionary<string, List<string>> actual = ReadOfficeContent(recovered.ToArray(), extension);
+            foreach (JsonProperty minimum in item.GetProperty("minimumRecall").EnumerateObject()) {
+                List<string> remaining = actual[minimum.Name];
+                Assert.NotEmpty(expected[minimum.Name]);
+                string[] missing = expected[minimum.Name].Where(value => !remaining.Remove(value)).ToArray();
+                double recall = 1D - missing.Length / (double)expected[minimum.Name].Count;
+                Assert.True(recall >= minimum.Value.GetDouble(),
+                    id + " recovered " + recall.ToString("P1", System.Globalization.CultureInfo.InvariantCulture) + " of its " + minimum.Name + ". Missing: " + string.Join(" | ", missing));
+            }
+        }
+    }
+
+    private static Dictionary<string, List<string>> ReadOfficeContent(byte[] file, string extension) {
+        using var stream = new MemoryStream(file);
+        var content = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        if (extension == ".docx") {
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
+            content["paragraphs"] = WordTexts(package.MainDocumentPart!.Document!.Body!);
+            content["footnotes"] = package.MainDocumentPart.FootnotesPart?.Footnotes?.Elements<DocumentFormat.OpenXml.Wordprocessing.Footnote>()
+                .Where(static note => note.Type == null || note.Type.Value == DocumentFormat.OpenXml.Wordprocessing.FootnoteEndnoteValues.Normal)
+                .Select(static note => string.Join("|", WordTexts(note))).ToList() ?? new List<string>();
+        } else if (extension == ".xlsx") {
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
+            content["typedNumbers"] = package.WorkbookPart!.WorksheetParts.SelectMany(static part => part.Worksheet!.Descendants<S.Cell>())
+                .Where(static cell => cell.CellValue != null && (cell.DataType == null || cell.DataType.Value == S.CellValues.Number))
+                .Select(static cell => double.Parse(cell.CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture)
+                    .ToString("G6", System.Globalization.CultureInfo.InvariantCulture))
+                .ToList();
+        } else {
+            using PresentationDocument package = PresentationDocument.Open(stream, false);
+            content["paragraphs"] = package.PresentationPart!.SlideParts.SelectMany(static part => part.Slide!.Descendants<A.Paragraph>())
+                .Where(static paragraph => !paragraph.Ancestors<A.Table>().Any())
+                .Select(static paragraph => Normalize(string.Concat(paragraph.Descendants<A.Text>().Select(static text => text.Text))))
+                .Where(static text => text.Length > 0).ToList();
+        }
+        return content;
+
+        static List<string> WordTexts(DocumentFormat.OpenXml.OpenXmlElement container) => container.Descendants<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
+            .Select(static paragraph => Normalize(string.Concat(paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Select(static text => text.Text))))
+            .Where(static text => text.Length > 0).ToList();
+
+        static string Normalize(string text) => Regex.Replace(text, @"\s+", " ").Trim();
     }
 
     [Fact]
@@ -178,7 +241,7 @@ public sealed class PdfReverseConversionScorecardTests {
                 string html = logical.ToHtml(new PdfHtmlExportOptions { Profile = PdfHtmlProfile.Semantic });
                 Assert.Contains("<!doctype html", html, StringComparison.OrdinalIgnoreCase);
                 Assert.Equal(logical.Pages.Count, Regex.Matches(html, "class=\"pdf-page\"[^>]*data-page-number=", RegexOptions.CultureInvariant).Count);
-                AssertTokenRecall(sourceTokens, Regex.Replace(html, "<[^>]+>", " "), routeConfiguration.GetProperty("minimumTokenRecall").GetDouble(), route);
+                AssertTokenRecall(sourceTokens, System.Net.WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), routeConfiguration.GetProperty("minimumTokenRecall").GetDouble(), route);
                 return;
             case "pdf-to-xlsx":
                 using (var stream = new MemoryStream()) {
