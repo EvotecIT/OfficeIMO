@@ -209,6 +209,12 @@ internal sealed partial class ProjectNativeWriter {
                 editor.Integer(assignment.Uid, 0x0f400037, 7);
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
+            // A new assignment can omit the scalar. Only write the derived value if
+            // the native curve validates the schedule with that same amount.
+            ProjectWork? remainingWork = assignment.RemainingWork;
+            if (!remainingWork.HasValue && assignment.CanDefaultRemainingWork && assignment.Work is ProjectWork work &&
+                (assignment.ActualWork?.Minutes ?? 0m) <= work.Minutes)
+                remainingWork = assignment.ActualWork is ProjectWork actual ? ProjectWork.Subtract(work, actual) : work;
             if (_new && assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue &&
                 assignment.Start.HasValue && assignment.Stop == assignment.Start && assignment.Resume == assignment.Start)
                 Loss("PROJECT_NATIVE_STOP_RESUME_DEFAULT", "Project treats stop and resume at the unstarted assignment start as absent.", path + "/Stop");
@@ -228,9 +234,10 @@ internal sealed partial class ProjectNativeWriter {
                 assignment.TimephasedData.Count == 0 && assignment.Units?.Value == 1m) &&
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 curvesReady && assignment.TimephasedData.All(t => t.Type != ProjectTimephasedType.AssignmentActualWork) &&
-                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _profile, _token, out var curve, out invalidDelay)) {
+                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, remainingWork, _profile, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
-                if (!assignment.RemainingWork.HasValue)
+                WriteDefaultRemainingWork();
+                if (!remainingWork.HasValue)
                     Loss("PROJECT_NATIVE_REMAINING_WORK", "Project reads absent remaining work as zero. For unstarted flat assignments set RemainingWork to Work or calculate assignments before saving.", path + "/RemainingWork");
                 if (assignment.WorkContour == ProjectWorkContour.Custom)
                     editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.AssignmentContourFlag, new byte[] { 1 });
@@ -241,10 +248,11 @@ internal sealed partial class ProjectNativeWriter {
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 editor.HasField(ProjectNativeSchedulingProfile.HasActualWorkCurve) &&
                 editor.HasField(ProjectNativeSchedulingProfile.ActualWorkCurve) &&
-                curvesReady && ProjectNativeSchedulingProfile.TryEncodeProgress(assignment, _profile, _token, out var completed, out var pending)) {
+                curvesReady && ProjectNativeSchedulingProfile.TryEncodeProgress(assignment, remainingWork, _profile, _token, out var completed, out var pending)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.HasActualWorkCurve, new byte[] { 1 });
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.ActualWorkCurve, completed);
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, pending);
+                WriteDefaultRemainingWork();
                 HandleTree(path + "/Timephased");
                 Handle(path + "/WorkContour");
                 Handle(path + "/PercentWorkComplete");
@@ -255,6 +263,11 @@ internal sealed partial class ProjectNativeWriter {
                 // Project can reset the task duration and work on open even when the scalar fields survive a binary read.
                 Loss("PROJECT_NATIVE_WORK_CURVE", "Project can discard assignment work and change task dates without dated work records. Supply supported progress data or calculate unstarted assignments before saving.", path + "/Work");
             }
+            // A later save must not keep the amount derived from the earlier totals, so it is replaced or cleared.
+            // Generation 8 never stores a derived amount.
+            if (!_new && _profile != ProjectNativeProfile.Mpp8 && assignment.CanDefaultRemainingWork && !assignment.RemainingWork.HasValue &&
+                (added || Changed(path + "/Work") || Changed(path + "/ActualWork") || Changed(path + "/RemainingWork")))
+                Field(editor, assignment.Uid, path, "RemainingWork", AssignmentRemainingWork, Kind.Work, force: true, defaultValue: remainingWork);
             if (invalidDelay)
                 Loss("PROJECT_NATIVE_ASSIGNMENT_DELAY", "The assignment start does not match the task start and working delay. Recalculate with CalculateAssignments enabled before saving.", path + "/DelayMinutes");
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));
@@ -262,6 +275,12 @@ internal sealed partial class ProjectNativeWriter {
             WriteNotes(editor, assignment, path);
             WriteBaselines(editor, assignment.Uid, path, assignment.Baselines, 2);
             EditBaselineCosts(editor, assignment, path, assignment.Baselines, assignment.TimephasedData);
+
+            void WriteDefaultRemainingWork() {
+                if (!assignment.RemainingWork.HasValue && remainingWork is ProjectWork inferred)
+                    Field(editor, assignment.Uid, path, "RemainingWork", AssignmentRemainingWork, Kind.Work,
+                        force: true, defaultValue: inferred);
+            }
         }
         editor.Export(_replacements);
     }

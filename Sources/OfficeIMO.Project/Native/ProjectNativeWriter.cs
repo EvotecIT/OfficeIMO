@@ -232,7 +232,8 @@ internal sealed partial class ProjectNativeWriter {
         var keep = new HashSet<int>(retained);
         foreach (int uid in editor.Uids.ToArray()) if (!keep.Contains(uid) && (!preserveZero || uid != 0)) { editor.Delete(uid); HandleTree("/" + kind + "[UID=" + uid + "]"); }
     }
-    private void Field(IProjectNativeTableEditor editor, int uid, string path, string name, uint id, Kind kind = Kind.Integer, decimal scale = 1, uint format = 0, bool force = false) {
+    private void Field(IProjectNativeTableEditor editor, int uid, string path, string name, uint id, Kind kind = Kind.Integer,
+        decimal scale = 1, uint format = 0, bool force = false, object? defaultValue = null) {
         string key = path + "/" + name;
         if (!editor.HasField(id)) {
             if (!_current.TryGetValue(key, out var absent) || absent == null) Handle(key);
@@ -241,6 +242,7 @@ internal sealed partial class ProjectNativeWriter {
         Handle(key);
         if (!force && !Changed(key)) return;
         _current.TryGetValue(key, out var value);
+        value ??= defaultValue;
         if (value == null) {
             if (kind == Kind.Guid) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_GUID_REQUIRED", OfficeDiagnosticSeverity.Error, "An existing native relationship identity cannot be cleared.", key));
             else editor.Set(uid, id, null);

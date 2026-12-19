@@ -290,9 +290,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Assert.NotNull(task.Duration); Assert.NotNull(assignment.Work); Assert.Null(assignment.RemainingWork);
 
         var report = document.AssessSave(Native(format));
-        if (format is not (ProjectFileFormat.Mpp8 or ProjectFileFormat.Mpt8))
-            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_REMAINING_WORK" &&
-                diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location == "/Assignment[UID=1]/RemainingWork");
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_REMAINING_WORK");
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
             && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsManual", StringComparison.Ordinal) == true);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
@@ -303,7 +301,9 @@ public sealed class ProjectNativeBoundaryClosureTests {
         task = reopened.Tasks.GetByUid(2); assignment = reopened.Assignments.Single();
         Assert.Null(task.Priority); Assert.Null(task.Type); Assert.Null(task.ConstraintType);
         Assert.False(task.IsManual); Assert.True(task.IsActive); Assert.Null(task.RemainingDuration);
-        Assert.NotNull(task.Duration); Assert.NotNull(assignment.Work); Assert.Null(assignment.RemainingWork);
+        Assert.NotNull(task.Duration); Assert.NotNull(assignment.Work);
+        // Generation 8 has no dated work records to check a derived amount against.
+        Assert.Equal(format is ProjectFileFormat.Mpp8 or ProjectFileFormat.Mpt8 ? null : assignment.Work, assignment.RemainingWork);
     }
 
     [Theory]

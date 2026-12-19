@@ -85,7 +85,8 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("directory")]
     public void MonthlyChartRequiresQualifiedScopeAndScalarParameters(string mutation) {
         using var native = MonthlyReport(mutation);
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.Load(native)).Code);
+        var failure = Assert.Throws<NotSupportedException>(() => CrystalReport.Load(native));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.IsType<ReportException>(failure.InnerException).Code);
     }
 
     [Fact]

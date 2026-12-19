@@ -118,6 +118,8 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "RemainingCost", 0x0c400000u | 0x15, Kind.Number, 100);
         Field(editor, uid, path, "MaxUnits", 0x0c400000u | 0x04, Kind.Units, 1);
     }
+    private const uint AssignmentRemainingWork = 0x0f40000c;
+
     private void WriteAssignmentFields(IProjectNativeTableEditor editor, int uid, string path) {
         Field(editor, uid, path, "Task", 0x0f400000u | 0x01, Kind.Integer, 1);
         Field(editor, uid, path, "Resource", 0x0f400000u | 0x02, Kind.Integer, 1);
@@ -134,7 +136,7 @@ internal sealed partial class ProjectNativeWriter {
         // producer map. The model inventory applies the explicit unsupported-field policy.
         Field(editor, uid, path, "Work", 0x0f400000u | 0x08, Kind.Work, 1);
         Field(editor, uid, path, "ActualWork", 0x0f400000u | 0x0a, Kind.Work, 1);
-        Field(editor, uid, path, "RemainingWork", 0x0f400000u | 0x0c, Kind.Work, 1);
+        Field(editor, uid, path, "RemainingWork", AssignmentRemainingWork, Kind.Work, 1);
         Field(editor, uid, path, "OvertimeWork", 0x0f400000u | 0x09, Kind.Work, 1);
         Field(editor, uid, path, "ActualOvertimeWork", 0x0f400000u | 0x0d, Kind.Work, 1);
         Field(editor, uid, path, "Cost", 0x0f400000u | 0x1a, Kind.Number, 100);

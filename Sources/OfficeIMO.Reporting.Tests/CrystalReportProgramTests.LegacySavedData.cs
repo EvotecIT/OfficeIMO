@@ -20,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = LegacySavedRowsReport(selection: Formula("Record Selection", 1, "Unknown({Orders.Id})",
             dependency: Reference("Orders.Id", 0, 2))).Source;
         var options = new CrystalReportLoadOptions { FormatKey = new byte[16], UseSavedData = true };
-        Assert.Throws<ReportException>(() => CrystalReport.Load(source, options));
+        Assert.Throws<NotSupportedException>(() => CrystalReport.Load(source, options));
 
         source.Position = 0;
         var selection = CrystalReport.ReadFormulas(source, options).Single(f => f.Kind == 1);
