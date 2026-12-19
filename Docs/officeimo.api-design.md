@@ -423,7 +423,8 @@ One name, one meaning, everywhere. The set below is fixed; a new command does no
 | `-Dpi` | Raster resolution of visual output |
 | `-LoadOptions` / `-SaveOptions` / `-Options` | An options object, or a hashtable of its property names, converted to the type the command needs; unknown keys are errors. Explicit switches override it |
 | `-Untrusted` | Open with the format's `UntrustedDefaults` |
-| `-AllowLoss` | Accept a save or conversion that leaves content out |
+| `-AllowLoss` | On a command that refuses loss by default: accept a save that leaves content out |
+| `-FailOnLoss` | On a command that reports loss by default: refuse instead, before anything is written |
 | `-ReportVariable` | Name of a variable that receives the report |
 | `-Password` | `SecureString`. Argument transformation also accepts a plain string (with a warning) or a `PSCredential`, whose password is used |
 | `-Culture` | Culture for parsing and formatting numbers and dates in data commands. Lengths and other parameters always parse invariantly |
@@ -438,6 +439,8 @@ One name, one meaning, everywhere. The set below is fixed; a new command does no
 
 Other rules:
 
+- **One loss switch per command.** `Save-`, `New-` and `Open-` blocks write a document the caller expects back unchanged, so they refuse loss and offer `-AllowLoss`. `Convert-`, `Export-` and `Publish-` go to another format, where some loss is normal, so they report it and offer `-FailOnLoss`. `Export-OfficeCsv` and the mailbox migration commands write stored data and refuse. A command that does two jobs, such as `Open-OfficeJupyter` (import, then a content block that saves), has each switch for its own job.
+- **`Export-` writes a file and nothing else.** `-PassThru` returns what was written: a `FileInfo`, or a record per item where the item says more, as `Export-OfficeDocumentImage` and `Export-OfficeDocumentAsset` do. A conversion report goes to `-ReportVariable`. Without an output path the content itself is the result (`Export-OfficePdfXfdf`), and an export to an online service returns the created document, because its address is known only from the result.
 - **Positions are 1-based** everywhere: pages, slides, sheets, sections, table rows and columns, list items and insert positions, matching how Office numbers them.
 - **Parameter sets instead of runtime checks.** Mutually exclusive inputs (`-Path` / `-LiteralPath` / `-Document`, `-Text` / content block) are parameter sets with a sensible default, so tab completion and `Get-Help` show only valid combinations.
 - **Switches for on/off.** A shared base class reads `BoundParameters` to tell "not given" from `-Bold:$false`, so formatting can still be turned off explicitly. Defaults that are on are turned off with `-No{Feature}` switches (`-NoFreeze`, `-NoAutoFit`). Numeric and enum parameters keep their types.

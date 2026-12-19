@@ -20,7 +20,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// finally { $documents | Close-OfficePdf }</code></example>
 /// <example><summary>Open a file from outside with the untrusted limits and save the edit elsewhere.</summary>
 /// <code>$document = Open-OfficePdf -Path ./upload.pdf -Untrusted
-/// Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload'
+/// $document = Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload' -PassThru
 /// Save-OfficePdf -Document $document -Path ./checked.pdf
 /// Close-OfficePdf -Document $document</code></example>
 [Cmdlet(VerbsCommon.Open, "OfficePdf", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]

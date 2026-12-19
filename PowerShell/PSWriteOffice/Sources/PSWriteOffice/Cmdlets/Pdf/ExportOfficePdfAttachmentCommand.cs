@@ -6,7 +6,7 @@ using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Writes the files embedded in a PDF to a folder and returns the files.</summary>
+/// <summary>Writes the files embedded in a PDF to a folder.</summary>
 /// <para>Each file keeps its embedded file name, made safe for the file system; names repeated in one run are numbered.
 /// An existing file is replaced; -NoClobber leaves it and reports an error.</para>
 /// <example><summary>Extract every attachment.</summary>
@@ -51,6 +51,10 @@ public sealed class ExportOfficePdfAttachmentCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
+    /// <summary>Return the written files.</summary>
+    [Parameter]
+    public SwitchParameter PassThru { get; set; }
+
     private PdfExtractionOutput? _output;
 
     /// <inheritdoc />
@@ -60,7 +64,7 @@ public sealed class ExportOfficePdfAttachmentCommand : PSCmdlet {
             foreach (var attachment in document.Attachments.Extract()) {
                 if (!PdfAttachmentSelection.Matches(attachment, Name)) continue;
                 string name = string.IsNullOrWhiteSpace(attachment.UnicodeFileName) ? attachment.FileName : attachment.UnicodeFileName!;
-                if (_output.Write(name, attachment.Bytes, "Export PDF attachment") is FileInfo file) WriteObject(file);
+                if (_output.Write(name, attachment.Bytes, "Export PDF attachment") is FileInfo file && PassThru) WriteObject(file);
             }
         }, _output);
     }

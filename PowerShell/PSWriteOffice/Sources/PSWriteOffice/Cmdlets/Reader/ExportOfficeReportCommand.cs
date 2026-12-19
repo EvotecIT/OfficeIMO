@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Reader;
 
 /// <summary>Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV, JSON or XML.</summary>
 /// <remarks>The report uses the rows you supply, or the rows saved in a Crystal report. No queries are run.
-/// The result lists every difference from the report, or the export fails with FailOnLoss.</remarks>
+/// ReportVariable receives every difference from the report, or the export fails with FailOnLoss.</remarks>
 /// <example><summary>Save a PDF from objects.</summary>
 /// <code>$sales = [pscustomobject]@{ Region = 'North'; Amount = 10 }, [pscustomobject]@{ Region = 'South'; Amount = 7.5 }
 /// Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales</code>
@@ -24,7 +24,7 @@ namespace PSWriteOffice.Cmdlets.Reader;
 /// Get-ChildItem ./Reports -Filter *.rpt | Export-OfficeReport -OutputDirectory ./Pdf -UseSavedData -FormatKey $key</code>
 /// <para>Crystal Reports encrypts saved data with a key that belongs to the file format. The module does not include it.</para></example>
 [Cmdlet(VerbsData.Export, "OfficeReport", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
-[OutputType(typeof(OfficeConversionReport))]
+[OutputType(typeof(FileInfo))]
 public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
     private readonly List<string> _inputs = new();
 
@@ -80,7 +80,7 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
     [Parameter]
     public ReportHtmlLayout HtmlLayout { get; set; }
 
-    /// <summary>Fail instead of listing differences from the report in the result.</summary>
+    /// <summary>Fail instead of listing differences from the report in -ReportVariable.</summary>
     [Parameter]
     public SwitchParameter FailOnLoss { get; set; }
 
@@ -91,6 +91,14 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
     /// <summary>Open each exported file in its default application.</summary>
     [Parameter]
     public SwitchParameter Show { get; set; }
+
+    /// <summary>Variable that receives the conversion report. Several exports give it one report each.</summary>
+    [Parameter]
+    public string? ReportVariable { get; set; }
+
+    /// <summary>Return each written file.</summary>
+    [Parameter]
+    public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
     protected override Task ProcessRecordAsync() {
@@ -133,12 +141,17 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
             if (ShouldProcess(output, "Export report")) work.Add((input, output));
         }
         OfficeWorkflow.RegisterConversions();
-        await RunBatchAsync(work, async (item, token) => {
+        var reports = new OfficeConversionReport?[work.Count];
+        await RunBatchAsync(work.Select((item, index) => (item.Input, item.Output, Index: index)), async (item, token) => {
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(item.Output)!);
             var report = await OfficeConverter.ConvertAsync(item.Input, item.Output, conversion, token).ConfigureAwait(false);
             if (Show) FileOpenService.Open(report.OutputPath!);
-            return report;
+            reports[item.Index] = report;
+            return PassThru ? new FileInfo(report.OutputPath!) : null;
         }, "Exporting reports").ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(ReportVariable)) return;
+        var written = reports.OfType<OfficeConversionReport>().ToArray();
+        SessionState.PSVariable.Set(ReportVariable, written.Length == 1 ? written[0] : written);
     }
 
     private Dictionary<string, object?>? ReadParameters() => Parameter?.Cast<DictionaryEntry>().ToDictionary(

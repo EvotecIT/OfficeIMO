@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Build an offline documentation site.</summary>
-///   <code>$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
+///   <code>$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GitHubLike -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
 /// Get-ChildItem .\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\Site -Options $html</code>
 ///   <para>Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.</para>
 /// </example>

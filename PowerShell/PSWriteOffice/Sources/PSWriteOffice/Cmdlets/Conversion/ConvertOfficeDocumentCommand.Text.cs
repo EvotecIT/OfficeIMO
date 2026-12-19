@@ -56,7 +56,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
     private async Task ConvertTextAsync(string text) {
         if (NoClobber && AutoRename) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
         string sourceExtension = OfficeFormatSelection.Parse(From)!.Extension;
-        string targetExtension = OfficeFormatSelection.Parse(To)!.Extension;
+        string targetExtension = OfficeFormatSelection.Parse(To)!.For(new[] { "source" + sourceExtension }, OutputPath).Extension;
         if (!IsTextExtension(sourceExtension)) throw new PSArgumentException("Text requires a text source format, such as Markdown, Html or Text.");
         bool outputText = AsString.IsPresent || OutputPath == null;
         if (outputText && !IsTextExtension(targetExtension)) throw new PSArgumentException("A binary target requires OutputPath.");

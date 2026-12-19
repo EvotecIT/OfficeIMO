@@ -48,8 +48,8 @@ New-OfficeVisio -Path $path -Title 'Service architecture map' -Author 'PSWriteOf
     VisioConnector -From sql -To monitor -Kind Straight -FromSide Right -ToSide Left -EndArrow Triangle -StrokeColor '#E11D48'
 }
 
-Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath | Out-Null
-Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath | Out-Null
+Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath
+Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath
 
 if ($Open) {
     Invoke-Item $svgPath

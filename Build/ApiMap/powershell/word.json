@@ -459,7 +459,7 @@
             {
               "name": "Document",
               "type": "WordDocument",
-              "mandatory": false,
+              "mandatory": true,
               "pipeline": "byValue"
             }
           ]

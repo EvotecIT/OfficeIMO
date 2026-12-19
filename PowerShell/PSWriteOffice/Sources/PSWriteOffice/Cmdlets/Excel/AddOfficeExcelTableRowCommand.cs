@@ -31,7 +31,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///     [pscustomobject]@{ Server = $target; Release = '2026.10.2'; Finished = Get-Date; Status = $result.Status } |
 ///         Add-OfficeExcelTableRow -Document $book -Sheet Log -Table Deployments
 /// }
-/// Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</code>
+/// Save-OfficeExcel -Document $book
+/// Close-OfficeExcel -Document $book</code>
 /// <para>Appends one row per completed deployment to the Deployments table of a workbook kept open for the whole run.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelTableRow", DefaultParameterSetName = "Default")]

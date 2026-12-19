@@ -7,10 +7,14 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Jupyter;
 
-/// <summary>Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx, and returns the conversion report.</summary>
+/// <summary>Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx.</summary>
 /// <para>The command never runs cells and leaves an existing destination unchanged if the export fails. To render a notebook as PDF, HTML, Markdown or Word, use Convert-OfficeDocument.</para>
 /// <example><summary>Extract PowerShell source without running the notebook.</summary><code>
 /// $notebook | Export-OfficeJupyter -Path ./lab.ps1 -FailOnLoss
+/// </code></example>
+/// <example><summary>See what a script export leaves out.</summary><code>
+/// $notebook | Export-OfficeJupyter -Path ./lab.ps1 -ReportVariable report
+/// $report.Diagnostics
 /// </code></example>
 /// <example><summary>Export the first saved inline table with rows from the third cell.</summary><code>
 /// $tableMime = 'application/vnd.dataresource+json'
@@ -34,7 +38,7 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 ///     Export-OfficeJupyter -Path ./results.xlsx
 /// </code><para>This example skips file references and tables without rows. The exporter validates the schema and cell values.</para></example>
 [Cmdlet(VerbsData.Export, "OfficeJupyter", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
-[OutputType(typeof(OfficeConversionReport))]
+[OutputType(typeof(FileInfo))]
 public sealed class ExportOfficeJupyterCommand : AsyncPSCmdlet {
     /// <summary>Live notebook whose PowerShell source is written to a .ps1 script.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
@@ -56,12 +60,21 @@ public sealed class ExportOfficeJupyterCommand : AsyncPSCmdlet {
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
+    /// <summary>Variable that receives the conversion report.</summary>
+    [Parameter]
+    public string? ReportVariable { get; set; }
+
+    /// <summary>Return the written file.</summary>
+    [Parameter]
+    public SwitchParameter PassThru { get; set; }
+
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
         string destination = OfficePath.ResolveOutput(SessionState, Path, directory: false);
         string extension = System.IO.Path.GetExtension(destination).ToLowerInvariant();
         var write = ParameterSetName == "SavedTable" ? CaptureTableExport(extension) : CaptureDocumentExport(extension);
         if (!ShouldProcess(destination, "Export notebook content")) return;
+        if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, null);
 
         try {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
@@ -69,7 +82,8 @@ public sealed class ExportOfficeJupyterCommand : AsyncPSCmdlet {
             await OfficeFile.WriteAsync(destination, async (stream, token) => {
                 report = await write(stream, token).ConfigureAwait(false);
             }, NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, CancelToken).ConfigureAwait(false);
-            WriteObject(report!.WithOutputPath(destination));
+            if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, report!.WithOutputPath(destination));
+            if (PassThru) WriteObject(new FileInfo(destination));
         } catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {
             WriteError(OfficeError.Create(error, "notebook-export-failed", destination));
         }

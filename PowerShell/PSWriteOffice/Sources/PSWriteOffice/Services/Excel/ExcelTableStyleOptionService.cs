@@ -14,17 +14,17 @@ internal static class ExcelTableStyleOptionService
         ExcelSheet sheet,
         string? tableOrRange,
         ExcelTableStyle style,
-        bool? showFirstColumn,
-        bool? showLastColumn,
-        bool? noRowStripes,
-        bool? showColumnStripes)
+        bool? firstColumn,
+        bool? lastColumn,
+        bool? noBandedRows,
+        bool? bandedColumns)
     {
         if (string.IsNullOrWhiteSpace(tableOrRange))
         {
             return;
         }
 
-        if (!showFirstColumn.HasValue && !showLastColumn.HasValue && !noRowStripes.HasValue && !showColumnStripes.HasValue)
+        if (!firstColumn.HasValue && !lastColumn.HasValue && !noBandedRows.HasValue && !bandedColumns.HasValue)
         {
             return;
         }
@@ -32,9 +32,9 @@ internal static class ExcelTableStyleOptionService
         sheet.TableStyle(
             tableOrRange!,
             style,
-            showFirstColumn: showFirstColumn,
-            showLastColumn: showLastColumn,
-            showRowStripes: noRowStripes.HasValue ? !noRowStripes.Value : (bool?)null,
-            showColumnStripes: showColumnStripes);
+            firstColumn: firstColumn,
+            lastColumn: lastColumn,
+            bandedRows: noBandedRows.HasValue ? !noBandedRows.Value : (bool?)null,
+            bandedColumns: bandedColumns);
     }
 }

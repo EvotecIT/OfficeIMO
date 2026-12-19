@@ -15,9 +15,9 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Saves updates to <c>Report-final.docx</c>, then releases the document.</para>
 /// </example>
 /// <example>
-///   <summary>Close the most recently tracked document.</summary>
-///   <code>Close-OfficeWord</code>
-///   <para>Closes the current tracked document when a document is not passed explicitly.</para>
+///   <summary>Close everything a script left open.</summary>
+///   <code>Close-OfficeWord -All</code>
+///   <para>Releases every tracked document in the session without saving.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeWord", DefaultParameterSetName = ParameterSetDocument)]
 [OutputType(typeof(void))]
@@ -25,9 +25,9 @@ public sealed class CloseOfficeWordCommand : OfficeCmdlet {
     private const string ParameterSetDocument = "Document";
     private const string ParameterSetAll = "All";
 
-    /// <summary>Word document to close; omission closes the current tracked document.</summary>
-    [Parameter(ValueFromPipeline = true, ParameterSetName = ParameterSetDocument), ValidateNotNull]
-    public WordDocument? Document { get; set; }
+    /// <summary>Word document to close.</summary>
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument), ValidateNotNull]
+    public WordDocument Document { get; set; } = null!;
 
     /// <summary>Close all tracked documents for the current runspace.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetAll)]
@@ -43,12 +43,7 @@ public sealed class CloseOfficeWordCommand : OfficeCmdlet {
             return;
         }
 
-        var document = Document ?? WordDocumentService.GetCurrentTrackedDocument();
-        if (document == null) {
-            throw new PSInvalidOperationException("No tracked Word document was found. Pass -Document or open a document with Open-OfficeWord/New-OfficeWord first.");
-        }
-
-        CloseSingleDocument(document);
+        CloseSingleDocument(Document);
     }
 
     private void CloseSingleDocument(WordDocument document) {

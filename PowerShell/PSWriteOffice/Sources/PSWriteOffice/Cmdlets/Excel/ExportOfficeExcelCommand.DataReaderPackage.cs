@@ -69,10 +69,10 @@ public sealed partial class ExportOfficeExcelCommand
             !BoldTopRow.IsPresent &&
             !FreezeTopRow.IsPresent &&
             !FreezeFirstColumn.IsPresent &&
-            !ShowFirstColumn.IsPresent &&
-            !ShowLastColumn.IsPresent &&
-            !NoRowStripes.IsPresent &&
-            !ShowColumnStripes.IsPresent &&
+            !FirstColumn.IsPresent &&
+            !LastColumn.IsPresent &&
+            !NoBandedRows.IsPresent &&
+            !BandedColumns.IsPresent &&
             !HasWorkbookProperties();
     }
 

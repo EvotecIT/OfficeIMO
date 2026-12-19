@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Renders native pages, slides, sheets, ranges or charts and saves each image atomically.</summary>
 /// <para>Inputs that would share image names in OutputDirectory, such as report.docx and report.xlsx, are refused before anything
-/// is written unless AutoRename numbers them. OutputPath on each result is the file that was written.</para>
+/// is written unless AutoRename numbers them.</para>
 /// <example>
 /// <summary>Export selected slides.</summary>
 /// <code>Export-OfficeDocumentImage -Path ./review.pptx -Page 1-3 -Format Svg -OutputDirectory ./slides</code>
@@ -163,8 +163,14 @@ public sealed class ExportOfficeDocumentImageCommand : OfficeDocumentImageCmdlet
     [Parameter(Mandatory = true, ParameterSetName = "DocumentFileChart")]
     public override string? Chart { get; set; }
 
+    /// <summary>Return one result per image, with its size and the OutputPath that was written.</summary>
+    [Parameter]
+    public SwitchParameter PassThru { get; set; }
+
     /// <inheritdoc />
     protected override bool WritesFiles => true;
+    /// <inheritdoc />
+    protected override bool ReturnsImages => PassThru.IsPresent;
     /// <inheritdoc />
     protected override string? ImageOutputPath => OutputPath;
     /// <inheritdoc />

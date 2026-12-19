@@ -52,7 +52,7 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
     [Parameter] public SwitchParameter Indented { get; set; }
     /// <summary>Validate media payload hashes when the source supplies them.</summary>
     [Parameter] public SwitchParameter ValidatePayloadHash { get; set; }
-    /// <summary>Leave existing output files unchanged and return skipped materialization results.</summary>
+    /// <summary>Leave existing output files unchanged. -PassThru reports them as skipped.</summary>
     [Parameter] public SwitchParameter NoClobber { get; set; }
     /// <summary>Worksheet name, one-based position or sheet object.</summary>
     [Parameter] [OfficeSheetTransformation]
@@ -67,6 +67,10 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
     /// <summary>Typed common and format read policies, or common/format-keyed hashtables.</summary>
     [Parameter] [OfficeReadOptionsTransformation]
     public object[]? Options { get; set; }
+
+    /// <summary>Return one record per asset, including those left unwritten by -NoClobber.</summary>
+    [Parameter]
+    public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
     protected override Task BeginProcessingAsync() {
@@ -118,29 +122,33 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
                 if (!ShouldProcess(_directory, "Export document assets from " + path)) return null;
                 OfficeDocumentReadResult document = await _reader.ReadDocumentAsync(path, _configuration.Common, token).ConfigureAwait(false);
                 if (_types.Contains(OfficeDocumentAssetType.Media)) {
-                    WriteObject(document.WriteAssetsToDirectory(_directory, new OfficeDocumentAssetMaterializationOptions {
+                    Return(document.WriteAssetsToDirectory(_directory, new OfficeDocumentAssetMaterializationOptions {
                         FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, ValidatePayloadHash = ValidatePayloadHash,
                         Predicate = asset => Matches(_kinds, asset.Kind) && Matches(_mediaTypes, asset.MediaType) && Matches(_extensions, asset.Extension)
-                    }, token), true);
+                    }, token));
                 }
                 if (_types.Contains(OfficeDocumentAssetType.Table)) {
-                    WriteObject(document.ExportTables(Indented, token)
+                    Return(document.ExportTables(Indented, token)
                         .WriteTableExportsToDirectory(_directory, new ReaderTableExportMaterializationOptions {
                             FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
                             IncludeCsv = _formats.Contains(OfficeTableExportFormat.Csv),
                             IncludeMarkdown = _formats.Contains(OfficeTableExportFormat.Markdown),
                             IncludeJson = _formats.Contains(OfficeTableExportFormat.Json)
-                        }, token), true);
+                        }, token));
                 }
                 if (_types.Contains(OfficeDocumentAssetType.Visual)) {
-                    WriteObject(document.ExportVisuals(Indented, token)
+                    Return(document.ExportVisuals(Indented, token)
                         .WriteVisualExportsToDirectory(_directory, new ReaderVisualExportMaterializationOptions {
                             FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, IncludePayload = !NoPayload, IncludeJson = !NoMetadata
-                        }, token), true);
+                        }, token));
                 }
                 return null;
             }, "Export document assets", "asset-export-failed").ConfigureAwait(false);
         } finally { _configuration.Common.OpenPassword = null; }
+    }
+
+    private void Return<T>(IReadOnlyList<T> written) {
+        if (PassThru) WriteObject(written, true);
     }
 
     private static string[] Normalize(string[]? values) => (values ?? Array.Empty<string>())

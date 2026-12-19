@@ -334,7 +334,7 @@ Describe 'Reader cmdlets' {
         $exports[0].Json | Should -Match '"columns":\["Name","Score"\]'
 
         $outputDirectory = Join-Path $TestDrive 'table-exports'
-        $materialized = @(Export-OfficeDocumentAsset -Type Table -Path $path -OutputDirectory $outputDirectory)
+        $materialized = @(Export-OfficeDocumentAsset -PassThru -Type Table -Path $path -OutputDirectory $outputDirectory)
         $materialized | Should -HaveCount 3
         $materialized.Written | Should -Not -Contain $false
         Test-Path -LiteralPath (Join-Path $outputDirectory 'table-table-0000.csv') | Should -BeTrue
@@ -360,7 +360,7 @@ Describe 'Reader cmdlets' {
         $assets[0].PayloadBytes.Length | Should -BeGreaterThan 0
 
         $outputDirectory = Join-Path $TestDrive 'asset-exports'
-        $materialized = @(Export-OfficeDocumentAsset -Path $path -Kind image -OutputDirectory $outputDirectory -ValidatePayloadHash)
+        $materialized = @(Export-OfficeDocumentAsset -PassThru -Path $path -Kind image -OutputDirectory $outputDirectory -ValidatePayloadHash)
         ($materialized | Where-Object Written).Count | Should -BeGreaterThan 0
         Test-Path -LiteralPath $materialized[0].Path | Should -BeTrue
     }

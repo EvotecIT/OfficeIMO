@@ -58,7 +58,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 $html = '<h1>Native image evidence</h1>'
                 Export-OfficeDocumentImage -Text $html -From Html -OutputPath $outputPath -WhatIf -ErrorAction Stop
                 if (Test-Path -LiteralPath (Split-Path $outputPath)) { throw 'WhatIf created a destination' }
-                Export-OfficeDocumentImage -Text $html -From Html -OutputPath $outputPath -NoClobber -ErrorAction Stop
+                Export-OfficeDocumentImage -Text $html -From Html -OutputPath $outputPath -NoClobber -PassThru -ErrorAction Stop
                 $first = [IO.File]::ReadAllBytes($outputPath)
                 $refused = $false
                 try { Export-OfficeDocumentImage -Text '<p>Replacement</p>' -From Html -OutputPath $outputPath -NoClobber -ErrorAction Stop }

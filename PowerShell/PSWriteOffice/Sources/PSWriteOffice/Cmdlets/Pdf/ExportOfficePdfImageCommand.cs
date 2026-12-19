@@ -6,7 +6,7 @@ using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Writes the image resources of a PDF to files in a folder and returns the files.</summary>
+/// <summary>Writes the image resources of a PDF to files in a folder.</summary>
 /// <para>Images are named BaseName-0001 and so on, with the extension of their encoding. Images without a standalone file encoding are skipped.
 /// An existing file is replaced; -NoClobber leaves it and reports an error.</para>
 /// <example><summary>Extract the images of a report.</summary>
@@ -55,6 +55,10 @@ public sealed class ExportOfficePdfImageCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 
+    /// <summary>Return the written files.</summary>
+    [Parameter]
+    public SwitchParameter PassThru { get; set; }
+
     private PdfExtractionOutput? _output;
 
     /// <inheritdoc />
@@ -65,7 +69,7 @@ public sealed class ExportOfficePdfImageCommand : PSCmdlet {
             foreach (var image in Page == null ? document.Images.Extract() : document.Images.Extract(Page.Selection)) {
                 if (!image.IsImageFile || string.IsNullOrWhiteSpace(image.FileExtension)) continue;
                 string name = BaseName + "-" + (++index).ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + "." + image.FileExtension!.TrimStart('.');
-                if (_output.Write(name, image.Bytes, "Export PDF image") is FileInfo file) WriteObject(file);
+                if (_output.Write(name, image.Bytes, "Export PDF image") is FileInfo file && PassThru) WriteObject(file);
             }
         }, _output);
     }

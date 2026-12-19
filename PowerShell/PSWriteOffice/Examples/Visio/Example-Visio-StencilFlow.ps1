@@ -40,8 +40,8 @@ New-OfficeVisio -Path $path -Title 'Customer onboarding flow' -Author 'PSWriteOf
     VisioConnector -From rework -To validate -Kind Straight -FromSide Left -ToSide Bottom -EndArrow Triangle -StrokeColor '#E11D48'
 }
 
-Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath | Out-Null
-Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath | Out-Null
+Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath
+Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath
 
 if ($Open) {
     Invoke-Item $svgPath

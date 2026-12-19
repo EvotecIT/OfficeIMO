@@ -97,10 +97,10 @@ public sealed partial class ExportOfficeExcelCommand {
             sheet,
             tableOrRange,
             style,
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowFirstColumn), ShowFirstColumn),
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowLastColumn), ShowLastColumn),
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoRowStripes), NoRowStripes),
-            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(ShowColumnStripes), ShowColumnStripes));
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(FirstColumn), FirstColumn),
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(LastColumn), LastColumn),
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(NoBandedRows), NoBandedRows),
+            ExcelTableStyleOptionService.IsSwitchPresent(this, nameof(BandedColumns), BandedColumns));
     }
 
     private int? ResolveColumnFormatHeaderRow(

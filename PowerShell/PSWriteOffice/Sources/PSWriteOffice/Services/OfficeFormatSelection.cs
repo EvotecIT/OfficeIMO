@@ -45,6 +45,23 @@ internal sealed class OfficeFormatSelection {
         return known;
     }
 
+    /// <summary>
+    /// Settles the OpenDocument family on one physical format: the output file names it, otherwise the sources do, so a Word file
+    /// becomes .odt, a workbook .ods and a presentation .odp. Other selections are returned unchanged.
+    /// </summary>
+    internal OfficeFormatSelection For(IEnumerable<string> sources, string? outputPath = null) {
+        if (_family != OfficeDocumentFormat.OpenDocument) return this;
+        if (outputPath != null && Matches(System.IO.Path.GetExtension(outputPath)))
+            return new OfficeFormatSelection(null, System.IO.Path.GetExtension(outputPath));
+        string[] targets = { ".odt", ".ods", ".odp" };
+        foreach (string source in sources.Select(System.IO.Path.GetExtension).Distinct(StringComparer.OrdinalIgnoreCase)!)
+            targets = targets.Where(target => OfficeConversionCapabilityCatalog.All.Any(route =>
+                route.SourceExtensions.Contains(source, StringComparer.OrdinalIgnoreCase) &&
+                string.Equals(route.TargetExtension, target, StringComparison.OrdinalIgnoreCase))).ToArray();
+        if (targets.Length == 1) return new OfficeFormatSelection(null, targets[0]);
+        throw new PSArgumentException("OpenDocument covers text, spreadsheet and presentation files. Use -To Odt, Ods or Odp for this selection.");
+    }
+
     internal bool Matches(string extension) {
         if (_extension != null) return string.Equals(extension, _extension, StringComparison.OrdinalIgnoreCase);
         OfficeDocumentFormat converterFamily = OfficeConverter.GetFormat(extension);

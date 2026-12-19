@@ -30,8 +30,8 @@ New-OfficeVisio -Path $visioPath -Title 'Customer onboarding flow' -UseMastersBy
 }
 
 (Get-OfficeDocumentInfo -Path $visioPath -Detailed).Details.ToText()
-Export-OfficeDocumentImage -Path $visioPath -Page 1 -OutputPath $svgPath | Out-Null
-Export-OfficeDocumentImage -Path $visioPath -Page 1 -OutputPath $pngPath | Out-Null
+Export-OfficeDocumentImage -Path $visioPath -Page 1 -OutputPath $svgPath
+Export-OfficeDocumentImage -Path $visioPath -Page 1 -OutputPath $pngPath
 ```
 
 ## What this demonstrates
