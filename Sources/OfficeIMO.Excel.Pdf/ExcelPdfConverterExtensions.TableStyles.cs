@@ -71,7 +71,9 @@ namespace OfficeIMO.Excel.Pdf {
                 ? options.PdfOptions.DefaultTableStyle
                 : null;
             if (configuredStyle != null) {
-                return configuredStyle.Clone();
+                PdfCore.PdfTableStyle configured = configuredStyle.Clone();
+                configured.CentersCompleteLineBoxes = true;
+                return configured;
             }
 
             return new PdfCore.PdfTableStyle {
@@ -81,7 +83,8 @@ namespace OfficeIMO.Excel.Pdf {
                 CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3),
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(230, 238, 247),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121),
-                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                CentersCompleteLineBoxes = true
             };
         }
 

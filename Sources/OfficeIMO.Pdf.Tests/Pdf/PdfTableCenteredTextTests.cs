@@ -1,0 +1,80 @@
+using OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+public sealed class PdfTableCenteredTextTests {
+    private const double FontSize = 11D;
+    private const double PageHeight = 220D;
+    private const double Margin = 20D;
+
+    /// <summary>The free space above and below centered text is equal, whatever the line height is.</summary>
+    [Theory]
+    [InlineData(1D, 40D, false, 1)]
+    [InlineData(1.4D, 40D, false, 1)]
+    [InlineData(2D, 40D, false, 1)]
+    [InlineData(1.4D, 40D, true, 1)]
+    [InlineData(2D, 40D, true, 1)]
+    [InlineData(1.4D, 40D, false, 2)]
+    [InlineData(2D, 40D, false, 2)]
+    [InlineData(1.4D, 0D, false, 1)]
+    [InlineData(2D, 0D, false, 1)]
+    public void CenteredTextHasEqualSpaceAboveAndBelow(double lineHeight, double rowHeight, bool canvas, int rowSpan) {
+        PdfTableStyle style = CreateStyle(lineHeight, rowHeight, OfficeTextVerticalAlignment.Center, rowSpan);
+        double measuredRow = rowHeight > 0D ? rowHeight * rowSpan : FontSize * lineHeight + 4D;
+        var rows = rowSpan == 1
+            ? new[] { new[] { PdfTableCell.TextCell("H") } }
+            : new[] {
+                new[] { PdfTableCell.Merge("H", rowSpan: 2), PdfTableCell.TextCell("") },
+                new[] { PdfTableCell.TextCell("") }
+            };
+
+        double baseline = ReadBaseline(rows, style, canvas, measuredRow);
+
+        double above = PageHeight - Margin - baseline - FontSize * .74D;
+        double below = measuredRow - above - FontSize * .96D;
+        Assert.Equal(below, above, 1);
+    }
+
+    [Theory]
+    [InlineData(OfficeTextVerticalAlignment.Top)]
+    [InlineData(OfficeTextVerticalAlignment.Center)]
+    public void TextTallerThanItsRowStaysAtTheTop(OfficeTextVerticalAlignment alignment) {
+        PdfTableStyle style = CreateStyle(1.4D, 12D, alignment);
+
+        double baseline = ReadBaseline(new[] { new[] { PdfTableCell.TextCell("H") } }, style, canvas: true, 12D);
+
+        Assert.Equal(PageHeight - Margin - 2D - FontSize * .74D, baseline, 1);
+    }
+
+    private static PdfTableStyle CreateStyle(double lineHeight, double rowHeight, OfficeTextVerticalAlignment alignment, int rowCount = 1) {
+        var style = new PdfTableStyle {
+            HeaderRowCount = 0,
+            FontSize = OfficeLength.Points(FontSize),
+            LineHeight = lineHeight,
+            CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> { [(0, 0)] = alignment },
+            CellPaddingTop = OfficeLength.Points(2D),
+            CellPaddingBottom = OfficeLength.Points(2D),
+            SpacingBefore = OfficeLength.Points(0D)
+        };
+        if (rowHeight > 0D)
+            style.FixedRowHeights = Enumerable.Repeat<OfficeLength?>(OfficeLength.Points(rowHeight), rowCount).ToArray();
+        return style;
+    }
+
+    private static double ReadBaseline(PdfTableCell[][] rows, PdfTableStyle style, bool canvas, double height) {
+        OfficeLength margin = OfficeLength.Points(Margin);
+        var options = new PdfCreateOptions {
+            PageSetup = {
+                Size = new OfficePageSize(OfficeLength.Points(240D), OfficeLength.Points(PageHeight)),
+                Margins = { Top = margin, Bottom = margin, Left = margin, Right = margin }
+            }
+        };
+        PdfDocument document = PdfDocument.Create(options);
+        byte[] bytes = canvas
+            ? document.Canvas(c => c.Table(rows, margin, margin, OfficeLength.Points(100D), OfficeLength.Points(height), style)).ToBytes()
+            : document.Table(rows, style: style).ToBytes();
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        return Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "H").StartBaseLine.Y;
+    }
+}

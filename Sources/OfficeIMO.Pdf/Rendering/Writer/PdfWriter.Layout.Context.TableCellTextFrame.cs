@@ -32,7 +32,9 @@ internal static partial class PdfWriter {
                     // Word aligns a cell within the fragment where its row starts; continued fragments start at the top.
                     OfficeTextVerticalAlignment alignment = sourceStartLine > 0 ? OfficeTextVerticalAlignment.Top
                         : GetTableCellVerticalAlignment(style, rowIndex, column);
-                    if (alignment == OfficeTextVerticalAlignment.Center) verticalOffset = unused / 2D;
+                    if (alignment == OfficeTextVerticalAlignment.Center)
+                        verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight,
+                            GetTrailingLineSpacing(style, cell, lines, sourceStartLine, visibleCount, rowLeading));
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
                 }
             }

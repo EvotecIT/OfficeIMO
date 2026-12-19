@@ -32,7 +32,8 @@ internal static partial class PdfWriter {
             double contentHeight = textHeight + (objectsHeight > 0D ? objectsHeight + (string.IsNullOrEmpty(cell.Text) ? 0D : TableCellCheckBoxGap) : 0D);
             double unused = Math.Max(0D, height - contentHeight);
             double offset = GetTableCellVerticalAlignment(style, row, column) switch {
-                OfficeTextVerticalAlignment.Center => unused / 2D,
+                OfficeTextVerticalAlignment.Center => GetCenteredTableCellOffset(height, contentHeight,
+                    GetTrailingLineSpacing(style, cell, layout, 0, count, leading)),
                 OfficeTextVerticalAlignment.Bottom => unused,
                 _ => 0D
             };

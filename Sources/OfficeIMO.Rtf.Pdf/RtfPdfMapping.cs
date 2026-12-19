@@ -181,6 +181,7 @@ internal static class RtfPdfMapping {
             BandedRowFill = null
         };
         style.DropPaddingInNarrowColumns = true;
+        style.CentersCompleteLineBoxes = true;
         int headerRowCount = GetRenderableHeaderRowCount(table);
         style.HeaderRowCount = headerRowCount;
         style.RepeatHeaderRowCount = headerRowCount;

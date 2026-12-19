@@ -292,6 +292,23 @@ internal static partial class PdfWriter {
         return height;
     }
 
+    /// <summary>
+    /// Returns the line spacing left below the glyphs of the last visible line. Centered text ignores it,
+    /// because it separates lines and would otherwise lift the text above the middle of the cell.
+    /// </summary>
+    private static double GetTrailingLineSpacing(PdfTableStyle style, TableCellLayout cell, TableCellTextLayout layout,
+        int startLine, int lineCount, double fallbackLeading) {
+        if (style.CentersCompleteLineBoxes || cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0) return 0D;
+        int last = System.Math.Min(startLine + lineCount, layout.Lines.Count) - 1;
+        if (last < startLine || layout.Lines[last] is not RichLine { MinimumContentHeight: > 0D } line) return 0D;
+        double advance = last < layout.LineBoxHeights.Count ? layout.LineBoxHeights[last] : fallbackLeading;
+        return System.Math.Max(0D, advance - line.MinimumContentHeight);
+    }
+
+    /// <summary>Centers the visible text in the cell; content that is taller than the cell stays at the top.</summary>
+    private static double GetCenteredTableCellOffset(double availableHeight, double contentHeight, double trailingLineSpacing) =>
+        System.Math.Max(0D, availableHeight - contentHeight + trailingLineSpacing) / 2D;
+
     private static double MeasureTableCellTextHeight(TableCellTextLayout layout, int startLine, int lineCount, double fallbackLeading) {
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
