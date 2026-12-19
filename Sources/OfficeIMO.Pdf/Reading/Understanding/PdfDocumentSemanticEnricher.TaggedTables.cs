@@ -726,7 +726,12 @@ internal static partial class PdfDocumentSemanticEnricher {
             readPage ??= document.Pages[pageNumber - 1];
             if (!readPage.IsPageContentStreamObjectNumber(key.ContentStreamObjectNumber)) return true;
             if (textless is null && !textlessByPage.TryGetValue(pageNumber, out textless)) {
-                textless = readPage.GetTextlessPageMarkedContent(() => workBudget.Consume(), workBudget.CancellationToken);
+                try {
+                    textless = readPage.GetTextlessPageMarkedContent(() => workBudget.Consume(), workBudget.CancellationToken);
+                } catch (Exception failure) when (failure is InvalidDataException or NotSupportedException) {
+                    // Nothing on a page that cannot be decoded is known to be empty, so its tagged cells count as filled.
+                    textless = new Dictionary<int, int?>();
+                }
                 textlessByPage.Add(pageNumber, textless);
             }
             bool isTextless = textless.TryGetValue(key.MarkedContentId, out int? stream) &&

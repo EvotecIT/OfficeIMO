@@ -525,15 +525,17 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void SelectedContinuationIsReadWhenTheFirstPageIsDamaged(bool taggedHeader) {
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void SelectedContinuationIsReadWhenTheFirstPageIsDamaged(bool taggedHeader, bool singleRow) {
         (int, string, int)[][] Rows(params (string Name, string Amount)[] rows) =>
             rows.Select(static row => new[] { (0, row.Name, 1), (1, row.Amount, 1) }).ToArray();
         string text = PdfEncoding.Latin1GetString(CreateTaggedDocument(
             canvas => GridPage(canvas, taggedHeader ? new[] { new[] { "Name", "Amount" } } : Array.Empty<string[]>(),
                 taggedHeader ? Rows(("Alpha", "10"), ("Beta", "20")) : Rows(("Name", "Amount"), ("Alpha", "10"), ("Beta", "20"))),
-            canvas => GridPage(canvas, Array.Empty<string[]>(), Rows(("Gamma", "30"), ("Delta", "40")))));
+            canvas => GridPage(canvas, Array.Empty<string[]>(), singleRow ? Rows(("Gamma", "30")) : Rows(("Gamma", "30"), ("Delta", "40")))));
         // The first page's content claims a compression it does not have; the stream gives up as many bytes as the entry adds.
         const string filter = "/Filter /FlateDecode ";
         Match first = Regex.Matches(text, @"<<\s*/Length (\d+)\s*>>\s*stream\r?\n").Cast<Match>()
@@ -546,7 +548,7 @@ public sealed class PdfTaggedTableReconstructionTests {
 
         PdfLogicalTable table = Assert.Single(Assert.Single(document.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }).Pages).Tables);
 
-        Assert.Equal(new[] { "Gamma|30", "Delta|40" }, table.Rows.Select(static row => string.Join("|", row)));
+        Assert.Equal(singleRow ? new[] { "Gamma|30" } : new[] { "Gamma|30", "Delta|40" }, table.Rows.Select(static row => string.Join("|", row)));
     }
 
     [Fact]

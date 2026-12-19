@@ -43,6 +43,32 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void HeadersThatLinkDifferentWordsAreKeptApart() {
+        string page = "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 600 Td (Body text) Tj ET EMC\n" + HeaderArtifact.Replace("Company", "See Alpha Beta End");
+
+        using WordprocessingDocument word = ToWordPackage(CreatePages(new[] { page, page }, linked: true, linkArea: "70 756 97 772", secondLinkArea: "98 756 120 772"));
+
+        string[] linked = word.MainDocumentPart!.HeaderParts.SelectMany(static part => part.Header!.Descendants<Hyperlink>())
+            .Select(static link => link.InnerText.Trim()).OrderBy(static text => text, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "Alpha", "Beta" }, linked);
+    }
+
+    [Theory]
+    [InlineData("Page 1", "PAGE")]
+    [InlineData("1 of 1", "PAGE,NUMPAGES")]
+    public void LinkedPageNumberKeepsItsLink(string text, string fields) {
+        string page = "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 600 Td (Body text) Tj ET EMC\n" + HeaderArtifact.Replace("Company", text);
+
+        using WordprocessingDocument word = ToWordPackage(CreatePages(new[] { page }, linked: true, linkArea: "48 756 90 772"));
+
+        Header header = Assert.Single(word.MainDocumentPart!.HeaderParts, static part => part.Header!.InnerText.Length > 0).Header!;
+        Assert.Equal(text, header.InnerText);
+        Assert.Equal(text, string.Concat(header.Descendants<Hyperlink>().Select(static link => link.InnerText)));
+        Assert.Equal(fields.Split(','), header.Descendants<Hyperlink>().SelectMany(static link => link.Descendants<SimpleField>())
+            .Select(static field => field.Instruction!.Value!.Trim().Split(' ')[0]));
+    }
+
+    [Fact]
     public void FormIsReadForArtifactsOncePerSetOfCallerResources() {
         static string Form(string content, string resources = "") =>
             "<< /Type /XObject /Subtype /Form /BBox [0 0 612 792] " + resources + " /Length " + content.Length + " >>\nstream\n" + content + "endstream";
@@ -121,7 +147,7 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     /// <summary>Tagged pages whose paragraphs use the content ids in order; /Fm1 draws <paramref name="form"/>.</summary>
-    private static byte[] CreatePages(string[] contents, string form = "", bool bookmarked = false, bool note = false, bool linked = false, string linkArea = "48 596 110 612") {
+    private static byte[] CreatePages(string[] contents, string form = "", bool bookmarked = false, bool note = false, bool linked = false, string linkArea = "48 596 110 612", string? secondLinkArea = null) {
         const string fonts = "/Font << /F1 5 0 R /F2 6 0 R >>";
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 3 0 R" + (bookmarked ? " /Outlines 8 0 R" : "") + " >>",
@@ -140,9 +166,11 @@ public partial class PdfUnderstandingPipelineTests {
         foreach (string content in contents) {
             int page = objects.Count + 1;
             pages.Add(page);
+            bool ownLink = secondLinkArea != null && pages.Count == 2;
             objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << " + fonts + " /XObject << /Fm1 4 0 R >> >> /Contents " +
-                (page + 1) + " 0 R /StructParents " + (pages.Count - 1) + (linked ? " /Annots [7 0 R]" : "") + " >>");
+                (page + 1) + " 0 R /StructParents " + (pages.Count - 1) + (linked ? " /Annots [" + (ownLink ? page + 2 : 7) + " 0 R]" : "") + " >>");
             objects.Add("<< /Length " + content.Length + " >>\nstream\n" + content + "endstream");
+            if (ownLink) objects.Add(objects[6].Replace(linkArea, secondLinkArea));
             var owners = new List<string>();
             for (int id = 0; content.Contains("/MCID " + id + " ", StringComparison.Ordinal); id++) {
                 int element = objects.Count + 1;
