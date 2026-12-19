@@ -11,7 +11,7 @@ Creates discoverable PDF-to-Word reconstruction settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfWordOptions [-TablesOnly] [-IncludeMetadata] [-PreservePageBreaks] [-IncludeEmptyPages] [-NoHeadings] [-NoParagraphs] [-ReadingOrder <PdfWordReadingOrder>] [-NoLists] [-NoTables] [-NoUriLinks] [-NoInternalLinks] [-BookmarkPrefix <string>] [-AllowedHyperlinkUriScheme <string[]>] [-ImageImport <PdfWordImageImport>] [-ImagePlacement <PdfWordImagePlacement>] [-IncludeFormFieldPlaceholders] [-MaxTableRows <Int32>] [-TableStyle <WordTableStyle>] [-RepeatHeaderRows] [-FitTablesToPageWidth] [-AlignNumericColumns] [-EmptyDocumentMessage <string>] [<CommonParameters>]
+New-OfficePdfWordOptions [-TablesOnly] [-IncludeMetadata] [-PreservePageBreaks] [-IncludeEmptyPages] [-NoHeadings] [-NoParagraphs] [-ReadingOrder <PdfWordReadingOrder>] [-NoLists] [-NoTables] [-NoHeadersAndFooters] [-NoUriLinks] [-NoInternalLinks] [-BookmarkPrefix <string>] [-AllowedHyperlinkUriScheme <string[]>] [-ImageImport <PdfWordImageImport>] [-ImagePlacement <PdfWordImagePlacement>] [-IncludeFormFieldPlaceholders] [-MaxTableRows <Int32>] [-TableStyle <WordTableStyle>] [-RepeatHeaderRows] [-FitTablesToPageWidth] [-AlignNumericColumns] [-EmptyDocumentMessage <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -200,6 +200,22 @@ Maximum body rows imported per table; omit to import all rows.
 
 ```yaml
 Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoHeadersAndFooters
+Exclude running headers and footers.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
