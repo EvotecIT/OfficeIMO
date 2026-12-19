@@ -135,7 +135,7 @@ public static partial class OdtPdfConverterExtensions {
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions settings = options ?? new PdfOdtExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Text, conflict);
         var timer = Stopwatch.StartNew();
         using OdtDocument value = source.ToOdt(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -162,7 +162,7 @@ public static partial class OdtPdfConverterExtensions {
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions settings = options ?? new PdfOdtExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Text, conflict);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdtDocument> converted = await source.ToOdtAsync(options, cancellationToken).ConfigureAwait(false);
         using OdtDocument value = converted.Value;
@@ -227,7 +227,7 @@ public static partial class OdtPdfConverterExtensions {
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions settings = options ?? new PdfOdtExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Text, conflict);
         var timer = Stopwatch.StartNew();
         using OdtDocument value = source.ToOdt(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -254,7 +254,7 @@ public static partial class OdtPdfConverterExtensions {
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions settings = options ?? new PdfOdtExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Text, conflict);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdtDocument> converted = await source.ToOdtAsync(options, cancellationToken).ConfigureAwait(false);
         using OdtDocument value = converted.Value;
