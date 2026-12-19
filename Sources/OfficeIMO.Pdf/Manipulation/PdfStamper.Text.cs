@@ -24,7 +24,7 @@ internal static partial class PdfStamper {
             throw new ArgumentException("PDF does not contain any pages.", nameof(pdf));
         }
 
-        var selectedPages = NormalizePageNumbers(effectiveOptions.PageNumbers, document.Pages.Count);
+        var selectedPages = ResolveTargetPages(effectiveOptions.TargetPages, document.Pages.Count);
         var selectedSet = new HashSet<int>(selectedPages);
         var pageObjectNumbers = document.Pages.Select(page => page.ObjectNumber).ToArray();
         int nextObjectNumber = objects.Count == 0 ? 1 : objects.Keys.Max() + 1;
@@ -35,7 +35,7 @@ internal static partial class PdfStamper {
         var overrides = new Dictionary<int, Dictionary<string, PdfObject>>();
         string fontResourceName = GetAvailableFontResourceName(objects, pageObjectNumbers);
         string? graphicsStateResourceName = PrepareStampOpacity(objects, pageObjectNumbers,
-            effectiveOptions.Opacity * effectiveOptions.Color.Resolve(OfficeTheme.Default).A / 255D,
+            effectiveOptions.Opacity * PdfThemeColors.Literal(effectiveOptions.Color).A / 255D,
             ref nextObjectNumber, out int graphicsStateObjectNumber);
 
         for (int i = 0; i < document.Pages.Count; i++) {
@@ -158,7 +158,7 @@ internal static partial class PdfStamper {
             throw new ArgumentException("PDF does not contain any pages.", nameof(pdf));
         }
 
-        var selectedPages = NormalizePageNumbers(effectiveOptions.PageNumbers, document.Pages.Count);
+        var selectedPages = ResolveTargetPages(effectiveOptions.TargetPages, document.Pages.Count);
         var selectedSet = new HashSet<int>(selectedPages);
         var pageObjectNumbers = document.Pages.Select(page => page.ObjectNumber).ToArray();
         int nextObjectNumber = objects.Count == 0 ? 1 : objects.Keys.Max() + 1;
@@ -169,7 +169,7 @@ internal static partial class PdfStamper {
         var overrides = new Dictionary<int, Dictionary<string, PdfObject>>();
         string fontResourceName = GetAvailableFontResourceName(objects, pageObjectNumbers);
         string? graphicsStateResourceName = PrepareStampOpacity(objects, pageObjectNumbers,
-            effectiveOptions.Opacity * effectiveOptions.Color.Resolve(OfficeTheme.Default).A / 255D,
+            effectiveOptions.Opacity * PdfThemeColors.Literal(effectiveOptions.Color).A / 255D,
             ref nextObjectNumber, out int graphicsStateObjectNumber);
 
         for (int i = 0; i < document.Pages.Count; i++) {
@@ -312,7 +312,7 @@ internal static partial class PdfStamper {
             return new PdfTextStampOptions {
                 FontSize = global::OfficeIMO.OfficeLength.Points(64),
                 Color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.9D, 0.9D),
-                RotationDegrees = -45,
+                Rotation = 45,
                 Font = PdfStandardFont.HelveticaBold
             };
         }

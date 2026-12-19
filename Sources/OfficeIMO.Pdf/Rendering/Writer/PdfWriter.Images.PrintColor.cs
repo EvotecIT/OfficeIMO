@@ -119,9 +119,9 @@ internal static partial class PdfWriter {
                 if (flattenTransparency && alpha != 255) {
                     double opacity = alpha / 255D;
                     color = OfficeColor.FromRgb(
-                        Composite(color.R, background.ToNormalizedRgb().R, opacity),
-                        Composite(color.G, background.ToNormalizedRgb().G, opacity),
-                        Composite(color.B, background.ToNormalizedRgb().B, opacity));
+                        Composite(color.R, PdfThemeColors.Rgb(background).R, opacity),
+                        Composite(color.G, PdfThemeColors.Rgb(background).G, opacity),
+                        Composite(color.B, PdfThemeColors.Rgb(background).B, opacity));
                 }
 
                 transform.Convert(color, components);

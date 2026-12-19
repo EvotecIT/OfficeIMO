@@ -19,8 +19,8 @@ public sealed class ReaderDjVuOptions {
     public DjVuLoadOptions LoadOptions { get; set; } = new DjVuLoadOptions();
     /// <summary>Page-image policy. Text-only ingestion is the default.</summary>
     public ReaderDjVuImageMode ImageMode { get; set; }
-    /// <summary>One-based source pages in requested output order. Null selects all pages; duplicates are rejected.</summary>
-    public IReadOnlyList<int>? PageNumbers { get; set; }
+    /// <summary>Source pages in output order. Null selects all pages; a page selected more than once is rejected.</summary>
+    public OfficePageSelector? PageSelector { get; set; }
     /// <summary>Complete-page image settings. The default is 150 DPI; regions and disabled rotation are not allowed for Reader assets.</summary>
     public DjVuRenderOptions RenderOptions { get; set; } = new DjVuRenderOptions { Dpi = 150 };
     /// <summary>Maximum emitted page images. Zero rejects any requested image; use ImageMode.None for text-only ingestion.</summary>
@@ -34,7 +34,6 @@ public sealed class ReaderDjVuOptions {
         var copy = (ReaderDjVuOptions)MemberwiseClone();
         copy.LoadOptions = (LoadOptions ?? throw new ArgumentNullException(nameof(LoadOptions))).Clone();
         copy.RenderOptions = (RenderOptions ?? throw new ArgumentNullException(nameof(RenderOptions))).Clone();
-        copy.PageNumbers = PageNumbers == null ? null : Array.AsReadOnly(PageNumbers.ToArray());
         if (!Enum.IsDefined(typeof(ReaderDjVuImageMode), ImageMode)) throw new ArgumentOutOfRangeException(nameof(ImageMode));
         if (RenderOptions.Region.HasValue || RenderOptions.Rotation != DjVuImageRotation.Declared) throw new ArgumentException("Reader page images require the complete, display-oriented page.", nameof(RenderOptions));
         ArgumentOutOfRangeException.ThrowIfNegative(MaxPageImages);

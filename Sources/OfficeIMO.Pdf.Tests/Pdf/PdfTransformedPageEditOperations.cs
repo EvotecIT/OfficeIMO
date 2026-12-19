@@ -62,7 +62,7 @@ internal static class PdfTransformedPageEditOperations {
                 (double x, double y, double w, double h) = UserRectangle(f, 200, 60, 250, 90);
                 byte[] annotated = PdfDocument.Load(f.Bytes).Annotations.Add(new PdfAnnotationCreateOptions {
                     PageNumber = 1, Subtype = "Square", Rectangle = new[] { x, y, x + w, y + h },
-                    Color = new double[] { 1, 0, 0 }, InteriorColor = new double[] { 1, 0, 0 }, GenerateAppearance = true
+                    Color = OfficeColor.Red, InteriorColor = OfficeColor.Red, GenerateAppearance = true
                 }).Bytes;
                 return PdfDocument.Load(annotated).Annotations.Flatten().Bytes;
             }
@@ -70,7 +70,7 @@ internal static class PdfTransformedPageEditOperations {
                 (double x, double y, double w, double h) = UserRectangle(f, 60, 120, 260, 160);
                 byte[] annotated = PdfDocument.Load(f.Bytes).Annotations.Add(new PdfAnnotationCreateOptions {
                     PageNumber = 1, Subtype = "FreeText", Contents = "NOTEMARK", Rectangle = new[] { x, y, x + w, y + h },
-                    Color = new double[] { 1, 0, 0 }, GenerateAppearance = true
+                    Color = OfficeColor.Red, GenerateAppearance = true
                 }).Bytes;
                 return PdfDocument.Load(annotated).Annotations.Flatten().Bytes;
             }

@@ -101,7 +101,7 @@ internal static class DjVuReaderAdapter {
             Value = document.Pages.Count.ToString(CultureInfo.InvariantCulture), ValueType = "count" });
         long assetBytes = 0, chunkCharacters = 0, blockCharacters = 0;
         var pageImageTime = reader.LayoutTimeout == Timeout.InfiniteTimeSpan ? null : new PageImageTime(reader.LayoutTimeout);
-        foreach (var page in DjVuPageSelection.Select(document, options.PageNumbers, options.LoadOptions.MaxPages, token)) {
+        foreach (var page in DjVuPageSelection.Select(document, options.PageSelector?.Resolve(document.Pages.Count), options.LoadOptions.MaxPages, token)) {
             token.ThrowIfCancellationRequested();
             int pageOrder = pages.Count + 1;
             var location = new ReaderLocation { Path = source.Path, PageNumber = page.Number, LogicalOrder = pageOrder };

@@ -12,7 +12,7 @@ public sealed class PdfImageTransformTests {
         byte[] source = PdfDocument.Create().Paragraph(text => text.AddText("Keep this text")).ToBytes();
         byte[] image = PdfPngTestImages.CreateRgbPng(255, 0, 0);
         source = PdfStamper.StampImage(source, image, new PdfImageStampOptions {
-            PageNumbers = new[] { 1 }, X = global::OfficeIMO.OfficeLength.Points(100), Y = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40), RotationDegrees = rotation
+            TargetPages = OfficePageSelector.From(1), X = global::OfficeIMO.OfficeLength.Points(100), Y = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40), Rotation = -rotation
         });
         PdfDocument document = PdfDocument.Load(source).Images.Add(new PdfPageRegion(1, 300, 300, 30, 30), image).Document;
         PdfImagePlacement before = document.Images.GetPlacements()[0];

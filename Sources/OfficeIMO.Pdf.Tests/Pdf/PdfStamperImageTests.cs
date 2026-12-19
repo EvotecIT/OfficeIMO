@@ -12,7 +12,7 @@ public partial class PdfStamperTests {
         byte[] image = CreateMinimalRgbPng();
 
         byte[] stamped = PdfStamper.StampImage(source, image, new PdfImageStampOptions {
-            PageNumbers = new[] { 2 },
+            TargetPages = OfficePageSelector.From(2),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -41,9 +41,9 @@ public partial class PdfStamperTests {
                 X = global::OfficeIMO.OfficeLength.Points(24),
                 Y = global::OfficeIMO.OfficeLength.Points(24),
                 Width = global::OfficeIMO.OfficeLength.Points(8),
-                Height = global::OfficeIMO.OfficeLength.Points(8)
-            }
-            .PageRange(2, 2));
+                Height = global::OfficeIMO.OfficeLength.Points(8),
+                TargetPages = OfficePageSelector.Parse("2-2")
+            });
 
         Assert.DoesNotContain("/OIMOStampIm1 Do", string.Join("\n", GetPageContentStreams(stamped, 1)));
         Assert.Contains("/OIMOStampIm1 Do", string.Join("\n", GetPageContentStreams(stamped, 2)));
@@ -54,7 +54,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampImage(source, CreateMinimalRgbaPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -74,7 +74,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampImage(source, CreateMinimalIndexedColorPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -94,7 +94,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampImage(source, CreateMinimalRgbTransparencyPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),
@@ -114,7 +114,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampImage(source, CreateMinimalPackedGrayscalePng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),

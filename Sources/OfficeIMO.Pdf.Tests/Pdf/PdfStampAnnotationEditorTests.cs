@@ -159,7 +159,7 @@ public class PdfStampAnnotationEditorTests {
         Assert.Equal(252, stamp.X2);
         Assert.Equal(694, stamp.Y2);
         Assert.True(stamp.HasNormalAppearance);
-        Assert.Equal(new[] { 0.7D, 0.05D, 0.05D }, stamp.Color);
+        Assert.Equal(new[] { 0.7D, 0.05D, 0.05D }, stamp.ColorComponents);
         Assert.Contains("/Subtype /Form", PdfEncoding.Latin1GetString(result.Bytes), StringComparison.Ordinal);
         Assert.Contains("/BaseFont /Helvetica", PdfEncoding.Latin1GetString(result.Bytes), StringComparison.Ordinal);
     }

@@ -187,7 +187,7 @@ internal static partial class PdfWriter {
         hasStroke = shape.Kind == OfficeIMO.Drawing.OfficeShapeKind.Line
             || shape.StrokeWidth > 0D && (shape.StrokeColor.HasValue || shape.StrokeGradient != null || shape.StrokeRadialGradient != null);
         hasFill = shape.Kind != OfficeIMO.Drawing.OfficeShapeKind.Line
-            && (shape.FillColor.HasValue && shape.FillColor.Value.A > 0 || shape.FillGradient != null || shape.FillRadialGradient != null);
+            && (shape.FillColor.HasValue && PdfThemeColors.Literal(shape.FillColor.Value).A > 0 || shape.FillGradient != null || shape.FillRadialGradient != null);
         if (!hasFill && !hasStroke && shape.Kind != OfficeIMO.Drawing.OfficeShapeKind.Line) hasFill = true;
     }
 

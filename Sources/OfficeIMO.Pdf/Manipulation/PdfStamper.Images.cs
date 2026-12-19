@@ -102,7 +102,7 @@ internal static partial class PdfStamper {
             throw new ArgumentException("PDF does not contain any pages.", nameof(pdf));
         }
 
-        var selectedPages = NormalizePageNumbers(effectiveOptions.PageNumbers, document.Pages.Count);
+        var selectedPages = ResolveTargetPages(effectiveOptions.TargetPages, document.Pages.Count);
         var selectedSet = new HashSet<int>(selectedPages);
         var pageObjectNumbers = document.Pages.Select(page => page.ObjectNumber).ToArray();
         string imageResourceName = GetAvailableXObjectResourceName(objects, pageObjectNumbers);
@@ -432,12 +432,12 @@ internal static partial class PdfStamper {
 
         var effective = new PdfImageStampOptions {
             CancellationToken = options.CancellationToken,
-            PageNumbers = options.PageNumbers,
+            TargetPages = options.TargetPages,
             X = options.X,
             Y = options.Y,
             Width = options.Width,
             Height = options.Height,
-            RotationDegrees = options.RotationDegrees,
+            Rotation = options.Rotation,
             Opacity = options.Opacity,
             MaxEncodedImageBytes = options.MaxEncodedImageBytes,
             BehindContent = true

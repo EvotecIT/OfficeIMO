@@ -5,6 +5,27 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfIncrementalAnnotationEditorTests {
     [Fact]
+    public void UpdatingOnePropertyKeepsTheStoredColorSpaceOfTheOthers() {
+        byte[] source = System.Text.Encoding.ASCII.GetBytes(
+            "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R] >>\nendobj\n" +
+            "4 0 obj\n<< /Type /Annot /Subtype /Square /Rect [20 20 80 80] /C [0 1 1 0] /IC [0.5] /Contents (Old) >>\nendobj\n" +
+            "trailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF\n");
+        PdfDocument document = PdfDocument.Load(source);
+
+        document.Annotations.Update(4, new PdfAnnotationUpdateOptions { Contents = "New", RegenerateAppearance = true });
+
+        PdfAnnotation annotation = Assert.Single(document.Reader.Annotations());
+        Assert.Equal("New", annotation.Contents);
+        Assert.Equal(new[] { 0D, 1D, 1D, 0D }, annotation.ColorComponents);
+        Assert.Equal(new[] { 0.5D }, annotation.InteriorColorComponents);
+        Assert.True(annotation.Color!.Value.ToNormalizedRgb().R > 0.8D && annotation.Color.Value.ToNormalizedRgb().G < 0.3D);
+        Assert.Equal(OfficeColor.FromNormalizedRgb(0.5, 0.5, 0.5), annotation.InteriorColor);
+        Assert.Throws<ArgumentException>(() => document.Annotations.Update(4, new PdfAnnotationUpdateOptions { Color = OfficeColor.FromRgba(255, 0, 0, 128) }));
+    }
+
+    [Fact]
     public void CertifiedP3AnnotationUpdateUsesAppendOnlyRevision() {
         (byte[] signedPdf, int annotationObjectNumber) = BuildCertifiedAnnotatedPdf(
             PdfCertificationPermissionLevel.FormFillingAnnotationsAndSignatures);
@@ -114,7 +135,7 @@ public class PdfIncrementalAnnotationEditorTests {
         PdfAnnotationEditResult created = PdfDocument.Load(source).Annotations.Add(new PdfAnnotationCreateOptions {
             Subtype = "Square",
             Rectangle = new[] { 20D, 30D, 140D, 80D },
-            InteriorColor = new[] { 0.2D, 0.4D, 0.6D },
+            InteriorColor = OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.6D),
             Opacity = 0.65D,
             BorderWidth = 3D,
             BorderStyle = PdfBorderStyle.Dashed,
@@ -122,21 +143,21 @@ public class PdfIncrementalAnnotationEditorTests {
         });
         PdfAnnotation annotation = Assert.Single(PdfInspector.Inspect(created.Bytes).GetAnnotationsBySubtype("Square"));
 
-        Assert.Equal(new[] { 0.2D, 0.4D, 0.6D }, annotation.InteriorColor);
+        Assert.Equal(new[] { 0.2D, 0.4D, 0.6D }, annotation.InteriorColorComponents);
         Assert.Equal(0.65D, annotation.Opacity);
         Assert.Equal(3D, annotation.BorderWidth);
         Assert.Equal("Dashed", annotation.BorderStyle);
         Assert.Equal(new[] { 5D, 2D }, annotation.BorderDashPattern);
 
         PdfAnnotationEditResult updated = PdfDocument.Load(created.Bytes).Annotations.Update(annotation.ObjectNumber!.Value, new PdfAnnotationUpdateOptions {
-            InteriorColor = new[] { 0.8D },
+            InteriorColor = OfficeColor.FromRgb(204, 204, 204),
             Opacity = 0.4D,
             BorderWidth = 1.5D,
             BorderStyle = PdfBorderStyle.Underline
         });
         PdfAnnotation readback = Assert.Single(PdfInspector.Inspect(updated.Bytes).GetAnnotationsBySubtype("Square"));
 
-        Assert.Equal(new[] { 0.8D }, readback.InteriorColor);
+        Assert.Equal(OfficeColor.FromRgb(204, 204, 204), readback.InteriorColor);
         Assert.Equal(0.4D, readback.Opacity);
         Assert.Equal(1.5D, readback.BorderWidth);
         Assert.Equal("Underline", readback.BorderStyle);

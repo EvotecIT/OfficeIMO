@@ -23,17 +23,20 @@ public sealed class PdfDocumentAnnotations {
     public PdfAnnotationEditResult Add(PdfAnnotationCreateOptions options, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: false, cancellationToken)!;
         Guard.NotNull(options, nameof(options));
+        using PdfThemeColors.Scope themeColors = _document.UseThemeColors();
         return _document.ApplyEdit(PdfAnnotationEditor.AddAnnotation(_document.GetBytesForOperation(options.CancellationToken), options, _document.ReadOptions, cancellationToken: cancellationToken), nameof(Add), cancellationToken);
     }
     /// <summary>Adds a text or image-backed Stamp annotation without changing page content.</summary>
     public PdfAnnotationEditResult AddStamp(PdfStampAnnotationOptions options, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: false, cancellationToken)!;
+        using PdfThemeColors.Scope themeColors = _document.UseThemeColors();
         return _document.ApplyEdit(PdfAnnotationEditor.AddStampAnnotation(_document.GetBytesForOperation(options?.CancellationToken ?? default), options, _document.ReadOptions, cancellationToken: cancellationToken), nameof(AddStamp), cancellationToken);
     }
     /// <summary>Updates one indirect annotation.</summary>
     public PdfAnnotationEditResult Update(int objectNumber, PdfAnnotationUpdateOptions options, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: false, cancellationToken)!;
         Guard.NotNull(options, nameof(options));
+        using PdfThemeColors.Scope themeColors = _document.UseThemeColors();
         return _document.ApplyEdit(PdfAnnotationEditor.UpdateAnnotation(_document.GetBytesForOperation(options.CancellationToken), objectNumber, options, _document.ReadOptions, cancellationToken: cancellationToken), nameof(Update), cancellationToken);
     }
     /// <summary>Moves one annotation and all supported subtype geometry by a user-space offset.</summary>
@@ -63,6 +66,7 @@ public sealed class PdfDocumentAnnotations {
     /// <summary>Adds a reply to one indirect annotation.</summary>
     public PdfAnnotationEditResult AddReply(int parentObjectNumber, string contents, PdfAnnotationReplyOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        using PdfThemeColors.Scope themeColors = _document.UseThemeColors();
         return _document.ApplyEdit(PdfAnnotationReviewEditor.AddReply(_document.GetBytesForOperation(options?.CancellationToken ?? default), parentObjectNumber, contents, options, _document.ReadOptions, cancellationToken: cancellationToken), nameof(AddReply), cancellationToken);
     }
     /// <summary>Sets the standard review state on one indirect annotation.</summary>

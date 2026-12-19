@@ -35,16 +35,17 @@ internal static partial class PdfWriter {
         double x1,
         double y1,
         bool isOpacityData) {
+        IReadOnlyList<OfficeGradientStop> stops = PdfThemeColors.Literal(gradient.Stops);
         for (int index = 0; index < shadings.Count; index++) {
             PageShading existing = shadings[index];
-            if (existing.IsOpacityData == isOpacityData && existing.InterpolateAlphaSeparately == gradient.InterpolateAlphaSeparately && existing.ColorInterpolation == gradient.ColorInterpolation && existing.MatchesAxial(x0, y0, x1, y1, gradient.Stops)) return existing.Name;
+            if (existing.IsOpacityData == isOpacityData && existing.InterpolateAlphaSeparately == gradient.InterpolateAlphaSeparately && existing.ColorInterpolation == gradient.ColorInterpolation && existing.MatchesAxial(x0, y0, x1, y1, stops)) return existing.Name;
         }
 
         string name = "SH" + (shadings.Count + 1).ToString(CultureInfo.InvariantCulture);
         shadings.Add(new PageShading {
             Name = name,
             IsOpacityData = isOpacityData,
-            Stops = new System.Collections.Generic.List<OfficeGradientStop>(gradient.Stops),
+            Stops = new System.Collections.Generic.List<OfficeGradientStop>(stops),
             ColorInterpolation = gradient.ColorInterpolation,
             InterpolateAlphaSeparately = gradient.InterpolateAlphaSeparately,
             X0 = x0,
@@ -59,6 +60,8 @@ internal static partial class PdfWriter {
         System.Collections.Generic.IList<PageShading> shadings,
         OfficeRadialGradient gradient,
         bool isOpacityData) {
+        IReadOnlyList<OfficeGradientStop> stops = PdfThemeColors.Literal(gradient.Stops);
+        OfficeColor? outsideColor = gradient.OutsideColor is { } outside ? PdfThemeColors.Literal(outside) : null;
         bool elliptical = !gradient.EndRadiusX.Equals(gradient.EndRadiusY);
         // Put the end focus at the coordinate origin. Large native brush maps
         // otherwise subtract nearly equal numbers in a consumer's float matrix,
@@ -71,7 +74,7 @@ internal static partial class PdfWriter {
         double r1 = elliptical ? 1D : gradient.EndRadius;
         for (int index = 0; index < shadings.Count; index++) {
             PageShading existing = shadings[index];
-            if (existing.IsOpacityData == isOpacityData && existing.InterpolateAlphaSeparately == gradient.InterpolateAlphaSeparately && existing.SpreadMode == gradient.SpreadMode && existing.ColorInterpolation == gradient.ColorInterpolation && existing.MatchesRadial(x0, y0, r0, x1, y1, r1, gradient.Stops, gradient.OutsideColor)) return existing.Name;
+            if (existing.IsOpacityData == isOpacityData && existing.InterpolateAlphaSeparately == gradient.InterpolateAlphaSeparately && existing.SpreadMode == gradient.SpreadMode && existing.ColorInterpolation == gradient.ColorInterpolation && existing.MatchesRadial(x0, y0, r0, x1, y1, r1, stops, outsideColor)) return existing.Name;
         }
 
         string name = "SH" + (shadings.Count + 1).ToString(CultureInfo.InvariantCulture);
@@ -80,8 +83,8 @@ internal static partial class PdfWriter {
             IsOpacityData = isOpacityData,
             IsRadial = true,
             SpreadMode = gradient.SpreadMode,
-            OutsideColor = gradient.OutsideColor,
-            Stops = new System.Collections.Generic.List<OfficeGradientStop>(gradient.Stops),
+            OutsideColor = outsideColor,
+            Stops = new System.Collections.Generic.List<OfficeGradientStop>(stops),
             ColorInterpolation = gradient.ColorInterpolation,
             InterpolateAlphaSeparately = gradient.InterpolateAlphaSeparately,
             X0 = x0,

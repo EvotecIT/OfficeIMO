@@ -41,7 +41,7 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     public global::OfficeIMO.OfficeLength Height { get; set; } = global::OfficeIMO.OfficeLength.Points(100D);
 
     /// <summary>Clockwise rotation around the rectangle center, in degrees.</summary>
-    public double RotationDegrees { get; set; } = -35D;
+    public double Rotation { get; set; } = -35D;
 
     /// <summary>Opacity between zero and one, for either text or image content.</summary>
     public double Opacity { get; set; } = 0.35D;
@@ -91,7 +91,7 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
         Positive(Width, nameof(Width));
         Positive(Height, nameof(Height));
         Positive(FontSize, nameof(FontSize));
-        Finite(RotationDegrees, nameof(RotationDegrees));
+        Finite(Rotation, nameof(Rotation));
         _ = new PdfCanvasStampOptions { Opacity = Opacity };
         _ = new PdfCanvasTextBoxStyle { Font = Font };
         if (ImageBytes is null && string.IsNullOrWhiteSpace(Text))
@@ -114,11 +114,11 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
         FontSize = FontSize,
         Color = Color,
         Opacity = Opacity,
-        RotationAngle = -RotationDegrees
+        RotationAngle = -Rotation
     };
 
     internal PdfImageWatermark? ToImageWatermark() => ImageBytes is { } image
-        ? new PdfImageWatermark(image, Width, Height) { Opacity = Opacity, RotationAngle = -RotationDegrees }
+        ? new PdfImageWatermark(image, Width, Height) { Opacity = Opacity, RotationAngle = -Rotation }
         : null;
 
     private static void Positive(global::OfficeIMO.OfficeLength value, string name) {

@@ -118,7 +118,7 @@ public class PdfEncryptedReadTests {
     public void StandardPasswordEncryptedPdf_TrySplitUsesSuppliedPassword() {
         byte[] pdf = EncryptedPdfFixture.CreateRevision2("open", "owner", "Secret PDF Text");
 
-        PdfOperationResult<IReadOnlyList<PdfDocument>> result = PdfDocument.Load(pdf).Pages.SplitResult(new PdfLoadOptions { Password = "open" });
+        PdfOperationResult<IReadOnlyList<PdfDocument>> result = PdfDocument.Load(pdf, new PdfLoadOptions { Password = "open" }).Pages.SplitResult();
 
         Assert.True(result.CanAttempt);
         Assert.True(result.Succeeded);
@@ -188,7 +188,7 @@ public class PdfEncryptedReadTests {
         Assert.Equal("Ada", Assert.Single(explicitlyAuthorized.Inspect().FormFields).Value);
     }
 
-    private static class EncryptedPdfFixture {
+    internal static class EncryptedPdfFixture {
         private static readonly byte[] PasswordPadding = new byte[] {
             0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41,
             0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,

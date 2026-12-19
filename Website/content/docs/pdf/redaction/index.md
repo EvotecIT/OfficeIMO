@@ -68,11 +68,11 @@ The recipe and decision file formats are described in [PDF workflows in the CLI]
 Restrict the search to specific pages, form fields, or case-sensitive matches:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 var options = new PdfRedactionSearchOptions { MatchCase = true }.AddLiteral("Internal only");
-options.PageNumbers.Add(1);
-options.PageNumbers.Add(2);
+options.PageSelector = OfficePageSelector.From(1, 2);
 
 PdfRedactionPlan plan = PdfDocument.Load("memo.pdf").Redactions.Search(options);
 ```

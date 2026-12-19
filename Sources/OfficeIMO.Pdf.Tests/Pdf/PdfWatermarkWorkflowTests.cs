@@ -27,7 +27,7 @@ public sealed class PdfWatermarkWorkflowTests {
             .Margin(global::OfficeIMO.OfficeLength.Points(10))
             .Content(content => content.Paragraph("Label")))).ToBytes();
         var settings = new PdfWatermarkOptions {
-            Text = "CONFIDENTIAL", FontSize = global::OfficeIMO.OfficeLength.Points(42), RotationDegrees = 0,
+            Text = "CONFIDENTIAL", FontSize = global::OfficeIMO.OfficeLength.Points(42), Rotation = 0,
             ImageBytes = image ? PdfPngTestImages.CreateRgbPng(240, 20, 20) : null
         };
 
@@ -221,7 +221,7 @@ public sealed class PdfWatermarkWorkflowTests {
         Assert.Equal(original.Height, saved.Height);
         Assert.Equal(original.FontSize, saved.FontSize);
         Assert.Equal(original.Font, saved.Font);
-        Assert.Equal(original.RotationDegrees, saved.RotationDegrees);
+        Assert.Equal(original.Rotation, saved.Rotation);
         Assert.Equal(original.Opacity, saved.Opacity);
         Assert.Equal(original.Color, saved.Color);
         Assert.True(saved.BehindContent);
@@ -440,7 +440,7 @@ public sealed class PdfWatermarkWorkflowTests {
     public void TextWatermarkIsTransparentWithoutABorderAndUsesClockwiseRotation() {
         var source = PdfDocument.Load(Source());
         var options = Options(false);
-        options.RotationDegrees = 35;
+        options.Rotation = 35;
         var output = source.Edited(copy => copy.Stamp.Watermark(options));
         Assert.Equal(source.Read().Pages[1].VectorPrimitiveCount, output.Read().Pages[1].VectorPrimitiveCount);
         var text = Assert.Single(PdfReadDocument.Open(output.ToBytes()).Pages[1].GetTextSpans(), span => span.Text == "REVIEW");
@@ -479,9 +479,9 @@ public sealed class PdfWatermarkWorkflowTests {
     public void RotationAndColorChangeTheRenderedWatermark() {
         byte[] source = Source();
         var options = Options(false);
-        options.RotationDegrees = 0D;
+        options.Rotation = 0D;
         byte[] initial = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(options)).ToBytes();
-        options.RotationDegrees = 70D;
+        options.Rotation = 70D;
         options.Color = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 240);
         byte[] changed = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(options)).ToBytes();
         Assert.False(Render(initial, 2).SequenceEqual(Render(changed, 2)));
@@ -489,7 +489,7 @@ public sealed class PdfWatermarkWorkflowTests {
 
     private static PdfWatermarkOptions Options(bool image) => new() {
         Text = "REVIEW", ImageBytes = image ? PdfPngTestImages.CreateRgbPng(240, 20, 20) : null,
-        X = global::OfficeIMO.OfficeLength.Points(100), Y = global::OfficeIMO.OfficeLength.Points(160), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(60), FontSize = global::OfficeIMO.OfficeLength.Points(24), RotationDegrees = 35,
+        X = global::OfficeIMO.OfficeLength.Points(100), Y = global::OfficeIMO.OfficeLength.Points(160), Width = global::OfficeIMO.OfficeLength.Points(160), Height = global::OfficeIMO.OfficeLength.Points(60), FontSize = global::OfficeIMO.OfficeLength.Points(24), Rotation = 35,
         Color = global::OfficeIMO.OfficeColor.FromRgb(240, 20, 20), Opacity = 0.5, TargetPages = OfficePageSelector.Parse("2")
     };
 

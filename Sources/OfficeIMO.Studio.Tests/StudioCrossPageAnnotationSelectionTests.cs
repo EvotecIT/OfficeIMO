@@ -312,7 +312,7 @@ public sealed class StudioCrossPageAnnotationSelectionTests {
                 var rectangle = pages[page - 1].MapVisualRectangleToUserSpace(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
                 document.Annotations.Add(new PdfAnnotationCreateOptions { PageNumber = page, Subtype = subtype, Name = name,
                     Rectangle = new[] { rectangle.Left, rectangle.Bottom, rectangle.Right, rectangle.Top },
-                    Color = new[] { 0.2D, 0.4D, 0.9D }, GenerateAppearance = true });
+                    Color = OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.9D), GenerateAppearance = true });
             }
         }
         return document.ToBytes();

@@ -597,16 +597,14 @@ public sealed class ContentSafetyContracts {
     public void PdfInvisibleRenderingInspectionAndCleanupPreserveVisibleText() {
         byte[] pdf = CreatePdfSafetyFixture();
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
         OfficeContentSafetyFinding prompt = Assert.Single(report.Findings, item => item.IsInstructionLike);
         Assert.Equal(OfficeContentConcealmentKind.InvisibleRenderingMode, prompt.Kind);
         Assert.Contains(report.Findings, item =>
             item.Kind == OfficeContentConcealmentKind.LowContrastText &&
             item.TextPreview.Contains("white disclosure", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = PdfDocument.RemoveSelectedContent(
-            pdf,
-            new OfficeContentCleanupSelection(new[] { prompt.Id }));
+        OfficeContentCleanupResult cleaned = PdfDocument.Load(pdf).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { prompt.Id }));
 
         PdfDocument reopened = PdfDocument.Load(new System.IO.MemoryStream(cleaned.Output));
         string text = string.Join(" ", reopened.Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
@@ -618,10 +616,10 @@ public sealed class ContentSafetyContracts {
     [Fact]
     public void PdfCleanupRestampsVisibleTextThatOverlapsAnInvisibleTarget() {
         byte[] pdf = CreatePdfOverlappingSafetyFixture();
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
         OfficeContentSafetyFinding prompt = Assert.Single(report.Findings, item => item.IsInstructionLike);
 
-        OfficeContentCleanupResult cleaned = PdfDocument.RemoveSelectedContent(pdf, new OfficeContentCleanupSelection(new[] { prompt.Id }));
+        OfficeContentCleanupResult cleaned = PdfDocument.Load(pdf).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { prompt.Id }));
 
         string text = string.Join(" ", PdfDocument.Load(new System.IO.MemoryStream(cleaned.Output)).Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
         Assert.Contains("visible neighbor", text, StringComparison.Ordinal);

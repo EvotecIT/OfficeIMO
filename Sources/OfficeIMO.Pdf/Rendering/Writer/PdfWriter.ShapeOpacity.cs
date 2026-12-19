@@ -10,8 +10,8 @@ internal static partial class PdfWriter {
         bool hasStroke = shape.StrokeColor.HasValue && shape.StrokeWidth > 0;
         // Gradient stop alpha is handled by the gradient resource, independently of solid-color alpha.
         double fillColorOpacity = shape.FillGradient == null && shape.FillRadialGradient == null && shape.FillColor.HasValue
-            ? shape.FillColor.Value.A / 255D : 1D;
-        double strokeColorOpacity = shape.StrokeColor.HasValue ? shape.StrokeColor.Value.A / 255D : 1D;
+            ? PdfThemeColors.Literal(shape.FillColor.Value).A / 255D : 1D;
+        double strokeColorOpacity = shape.StrokeColor.HasValue ? PdfThemeColors.Literal(shape.StrokeColor.Value).A / 255D : 1D;
         return (hasFill ? (shape.FillOpacity ?? 1D) * fillColorOpacity : 1D,
             hasStroke ? (shape.StrokeOpacity ?? 1D) * strokeColorOpacity : 1D);
     }

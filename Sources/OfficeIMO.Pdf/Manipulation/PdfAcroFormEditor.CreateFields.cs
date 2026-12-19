@@ -354,7 +354,7 @@ internal static partial class PdfAcroFormEditor {
     private static bool IsEditableChoice(PdfFormFieldCreateOptions options) =>
         options.Style?.IsEditableChoice == true || (options.FieldFlags & FieldFlagEdit) != 0;
 
-    private static PdfArray CreateColorArray(global::OfficeIMO.OfficeColor color) => CreateNumberArray(color.ToNormalizedRgb().R, color.ToNormalizedRgb().G, color.ToNormalizedRgb().B);
+    private static PdfArray CreateColorArray(global::OfficeIMO.OfficeColor color) => CreateNumberArray(PdfThemeColors.Rgb(color).R, PdfThemeColors.Rgb(color).G, PdfThemeColors.Rgb(color).B);
 
     private static PdfArray CreateNumberArray(params double[] values) {
         var array = new PdfArray();
@@ -364,9 +364,9 @@ internal static partial class PdfAcroFormEditor {
 
     private static string BuildDefaultAppearance(string fontResourceName, double fontSize, global::OfficeIMO.OfficeColor textColor) =>
         "/" + PdfSyntaxEscaper.Name(fontResourceName) + " " + fontSize.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " Tf " +
-        textColor.ToNormalizedRgb().R.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " +
-        textColor.ToNormalizedRgb().G.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " +
-        textColor.ToNormalizedRgb().B.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " rg";
+        PdfThemeColors.Rgb(textColor).R.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " +
+        PdfThemeColors.Rgb(textColor).G.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " +
+        PdfThemeColors.Rgb(textColor).B.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " rg";
 
     private static string GetBorderStyleName(PdfBorderStyle style) => style switch {
         PdfBorderStyle.Dashed => "D",

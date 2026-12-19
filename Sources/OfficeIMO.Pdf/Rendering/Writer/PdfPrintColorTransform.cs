@@ -141,7 +141,7 @@ internal sealed class PdfPrintColorTransform {
     }
 
     private void Convert(global::OfficeIMO.OfficeColor color, out double cyan, out double magenta, out double yellow, out double black) {
-        bool isNeutral = NearlyEqual(color.ToNormalizedRgb().R, color.ToNormalizedRgb().G) && NearlyEqual(color.ToNormalizedRgb().G, color.ToNormalizedRgb().B);
+        bool isNeutral = NearlyEqual(PdfThemeColors.Rgb(color).R, PdfThemeColors.Rgb(color).G) && NearlyEqual(PdfThemeColors.Rgb(color).G, PdfThemeColors.Rgb(color).B);
         if (_blackPreservationMode == PdfBlackPreservationMode.NeutralAxis && isNeutral) {
             cyan = 0D;
             magenta = 0D;
@@ -149,7 +149,7 @@ internal sealed class PdfPrintColorTransform {
             black = GetProfileDerivedNeutralBlack(color);
             return;
         }
-        if (_blackPreservationMode == PdfBlackPreservationMode.PureBlack && isNeutral && NearlyEqual(color.ToNormalizedRgb().R, 0D)) {
+        if (_blackPreservationMode == PdfBlackPreservationMode.PureBlack && isNeutral && NearlyEqual(PdfThemeColors.Rgb(color).R, 0D)) {
             cyan = 0D;
             magenta = 0D;
             yellow = 0D;

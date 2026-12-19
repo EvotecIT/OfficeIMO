@@ -21,6 +21,7 @@ public sealed partial class PdfDocumentRedactions {
         if (options.Region.Areas.Any(static area => area.RequiresGlyphRewrite))
             throw new InvalidOperationException("A search mark can't be saved as a redaction annotation because it removes exact characters, not a rectangle. Apply it directly, or draw the area by hand.");
         // Each area is one annotation edit; they go into a working copy so a failure leaves this document unchanged.
+        using PdfThemeColors.Scope themeColors = _document.UseThemeColors();
         using PdfDocument current = PdfDocument.LoadOwned(_document.GetBytesForOperation(cancellationToken), _document.ReadOptions, cancellationToken);
         for (int index = 0; index < options.Region.Areas.Count; index++) {
             options.CancellationToken.ThrowIfCancellationRequested();

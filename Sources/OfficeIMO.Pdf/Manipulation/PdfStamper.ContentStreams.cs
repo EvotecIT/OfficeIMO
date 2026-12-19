@@ -31,7 +31,7 @@ internal static partial class PdfStamper {
         if (options.X.HasValue) x = options.X.Value.ToPoints() / userUnit;
         if (options.Y.HasValue) y = options.Y.Value.ToPoints() / userUnit;
         // Rotation is relative to the displayed page, so text reads upright on rotated pages.
-        double radians = (options.RotationDegrees + frame.Rotation) * Math.PI / 180D;
+        double radians = (frame.Rotation - options.Rotation) * Math.PI / 180D;
         double cos = Math.Cos(radians), sin = Math.Sin(radians);
         if (options.Alignment != OfficeAlignment.Left) {
             double offset = options.Alignment == OfficeAlignment.Center ? width / 2D : width;
@@ -42,7 +42,7 @@ internal static partial class PdfStamper {
         var sb = new StringBuilder();
         var content = new ContentStreamBuilder(sb).SaveState();
         if (graphicsStateResourceName != null) content.GraphicsState(graphicsStateResourceName);
-        content.FillColor(options.Color.Resolve(OfficeTheme.Default))
+        content.FillColor(options.Color)
             .BeginText()
             .Font(fontResourceName, fontSize, preserveLogicalPrecision: true)
             .TextMatrix(cos, sin, -sin, cos, x, y, precisePosition: true)
@@ -77,7 +77,7 @@ internal static partial class PdfStamper {
         OfficeTransform imageTransform = new OfficeImageProjection(
             new OfficeImagePlacement(x, y, imageWidth, imageHeight),
             // Rotation is relative to the displayed page unless an editor replays an existing user-space placement.
-            rotationDegrees: options.RotationDegrees + (options.RotationInUserSpace ? 0 : frame.Rotation),
+            rotationDegrees: (options.RotationInUserSpace ? 0 : frame.Rotation) - options.Rotation,
             rotationCenterX: x,
             rotationCenterY: y)
             .CreateUnitSquareTransform();

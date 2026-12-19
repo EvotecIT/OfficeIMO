@@ -17,8 +17,8 @@ public sealed class InvoicePdfLayoutOptions {
     private string _dateFormat = "yyyy-MM-dd";
     private CultureInfo _formattingCulture = CultureInfo.InvariantCulture;
     private byte[]? _logoBytes;
-    private double _logoWidth = 150D;
-    private double _logoHeight = 30D;
+    private OfficeLength _logoWidth = OfficeLength.Points(150D);
+    private OfficeLength _logoHeight = OfficeLength.Points(30D);
     private OfficeImageFit _logoFit = OfficeImageFit.Contain;
     private int _maxInvoiceXmlBytes = 256 * 1024;
     private int _maxLineTextCharacters = 4_096;
@@ -66,16 +66,16 @@ public sealed class InvoicePdfLayoutOptions {
         }
     }
 
-    /// <summary>Logo width in points. Defaults to 150.</summary>
-    public double LogoWidth {
+    /// <summary>Logo width. Defaults to 150 points.</summary>
+    public OfficeLength LogoWidth {
         get => _logoWidth;
-        set => _logoWidth = PositiveFinite(value, nameof(value));
+        set => _logoWidth = Positive(value, nameof(value));
     }
 
-    /// <summary>Logo height in points. Defaults to 30.</summary>
-    public double LogoHeight {
+    /// <summary>Logo height. Defaults to 30 points.</summary>
+    public OfficeLength LogoHeight {
         get => _logoHeight;
-        set => _logoHeight = PositiveFinite(value, nameof(value));
+        set => _logoHeight = Positive(value, nameof(value));
     }
 
     /// <summary>How the logo fits its width and height box. Defaults to <see cref="OfficeImageFit.Contain"/> to preserve aspect ratio.</summary>
@@ -174,11 +174,8 @@ public sealed class InvoicePdfLayoutOptions {
 
     internal byte[]? LogoBytesSnapshot => _logoBytes;
 
-    private static double PositiveFinite(double value, string paramName) {
-        if (value <= 0D || double.IsNaN(value) || double.IsInfinity(value))
-            throw new ArgumentOutOfRangeException(paramName, "The value must be a positive finite number.");
-        return value;
-    }
+    private static OfficeLength Positive(OfficeLength value, string paramName) => value > OfficeLength.Zero
+        ? value : throw new ArgumentOutOfRangeException(paramName, "The length must be positive.");
 
     private static int Positive(int value, string paramName) => value > 0
         ? value : throw new ArgumentOutOfRangeException(paramName);

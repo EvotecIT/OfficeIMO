@@ -65,10 +65,10 @@ public sealed class PdfRedactionSearchPageTests {
         var options = new PdfRedactionSearchOptions { MaxCandidates = 1 };
         options.AddLiteral("Private account");
         Assert.Throws<InvalidOperationException>(() => document.Redactions.Search(options));
-        options.PageNumbers.Add(2);
+        options.PageSelector = OfficePageSelector.From(2);
         PdfRedactionPlan plan = document.Redactions.Search(options);
         Assert.Equal(2, Assert.Single(plan.Areas).PageNumber);
-        options.PageNumbers.Add(3);
+        options.PageSelector = OfficePageSelector.From(3);
         Assert.Throws<ArgumentOutOfRangeException>(() => document.Redactions.Search(options));
     }
 }

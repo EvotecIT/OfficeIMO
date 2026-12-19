@@ -12,7 +12,7 @@ internal static partial class PdfTextEditor {
             options.Font ?? detected?.SuggestedFont ?? PdfStandardFont.Helvetica,
             options.FontSize ?? detected?.FontSize ?? 12D,
             options.Color ?? detected?.Color ?? global::OfficeIMO.OfficeColor.Black,
-            options.RotationDegrees ?? detected?.RotationDegrees ?? 0D,
+            (options.Rotation.HasValue ? -options.Rotation.Value : detected?.RotationDegrees) ?? 0D,
             detected?.Spans.Count > 0 && detected.Spans.All(static span => span.TextRenderingMode == 3) ? 3 : 0,
             sourceFont);
     }

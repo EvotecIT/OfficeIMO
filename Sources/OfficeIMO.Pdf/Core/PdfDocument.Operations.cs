@@ -284,6 +284,7 @@ public sealed partial class PdfDocument {
         byte[] source = GetBytesForOperation(applyCancellation);
         PdfMutationPlan mutationPlan = PdfMutationPlanner.RequireFullRewrite(source, PdfMutationOperation.Redact, readOptions);
         applyCancellation.ThrowIfCancellationRequested();
+        using PdfThemeColors.Scope themeColors = UseThemeColors();
         byte[] output = PdfRedactionApplier.Apply(
             source,
             plan,
@@ -730,6 +731,7 @@ public sealed partial class PdfDocument {
     /// Appends an external-signature placeholder as an incremental revision for a later CMS, CAdES, or timestamp signature.
     /// </summary>
     internal PdfExternalSignaturePreparation PrepareExternalSignature(PdfExternalSignatureOptions? signatureOptions = null) {
+        using PdfThemeColors.Scope themeColors = UseThemeColors();
         return PdfIncrementalUpdater.PrepareExternalSignature(GetBytesForOperation(), signatureOptions, ReadOptions);
     }
 
@@ -746,6 +748,7 @@ public sealed partial class PdfDocument {
         IPdfExternalSigner signer,
         PdfExternalSignatureOptions? signatureOptions = null) {
         Guard.NotNull(signer, nameof(signer));
+        using PdfThemeColors.Scope themeColors = UseThemeColors();
         return PdfIncrementalUpdater.SignExternal(GetBytesForOperation(), signer, signatureOptions, ReadOptions);
     }
 

@@ -362,7 +362,7 @@ public class PdfDocumentPngImageTests {
             .ToBytes();
 
         byte[] stamped = PdfStamper.StampImage(source, PdfPngTestImages.Create16BitRgbaPng(), new PdfImageStampOptions {
-            PageNumbers = new[] { 1 },
+            TargetPages = OfficePageSelector.From(1),
             X = global::OfficeIMO.OfficeLength.Points(72),
             Y = global::OfficeIMO.OfficeLength.Points(650),
             Width = global::OfficeIMO.OfficeLength.Points(24),

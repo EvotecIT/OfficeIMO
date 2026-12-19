@@ -13,7 +13,7 @@ public partial class PdfFormFillerTests {
             Subtype = "FreeText",
             Contents = "Flatten annotation",
             Rectangle = new[] { 150D, 80D, 260D, 110D },
-            InteriorColor = new[] { 0.9D, 0.95D, 1D },
+            InteriorColor = OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
             Opacity = 0.75D,
             BorderWidth = 2D,
             BorderStyle = PdfBorderStyle.Dashed,

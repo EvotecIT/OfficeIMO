@@ -233,9 +233,9 @@ public sealed class StudioAnnotationSelectionTests {
             content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Annotation selection workspace"),
                 style: new PdfParagraphStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(360) })))));
         document = document.Annotations.Add(new PdfAnnotationCreateOptions { Subtype = "Square", Name = "square", Contents = "Review box",
-            Rectangle = new[] { 60D, 600D, 140D, 660D }, Color = new[] { 0.9D, 0.2D, 0.2D }, GenerateAppearance = true }).ToDocument();
+            Rectangle = new[] { 60D, 600D, 140D, 660D }, Color = OfficeColor.FromNormalizedRgb(0.9D, 0.2D, 0.2D), GenerateAppearance = true }).ToDocument();
         document = document.Annotations.Add(new PdfAnnotationCreateOptions { Subtype = "Circle", Name = "circle", Contents = "Review circle",
-            Rectangle = new[] { 160D, 600D, 240D, 660D }, Color = new[] { 0.2D, 0.4D, 0.9D }, GenerateAppearance = true }).ToDocument();
+            Rectangle = new[] { 160D, 600D, 240D, 660D }, Color = OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.9D), GenerateAppearance = true }).ToDocument();
         return document.Annotations.Add(new PdfAnnotationCreateOptions { Subtype = "Line", Name = "line", Contents = "Separate line",
             Rectangle = new[] { 120D, 480D, 220D, 500D }, Line = new[] { 125D, 485D, 215D, 495D }, GenerateAppearance = true }).Bytes;
     }

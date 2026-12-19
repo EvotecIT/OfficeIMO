@@ -63,6 +63,7 @@ internal sealed partial class ContentStreamBuilder {
     }
 
     public ContentStreamBuilder FillColor(global::OfficeIMO.OfficeColor color) {
+        color = PdfThemeColors.Literal(color);
         if (SyncTextState() && T._fillColor.HasValue && T._fillColor.Value.Equals(color)) return this;
         _paintFillColor = color;
         _sb.Append(F(color.ToNormalizedRgb().R)).Append(' ').Append(F(color.ToNormalizedRgb().G)).Append(' ').Append(F(color.ToNormalizedRgb().B)).Append(" rg\n");
@@ -83,6 +84,7 @@ internal sealed partial class ContentStreamBuilder {
     }
 
     public ContentStreamBuilder StrokeColor(global::OfficeIMO.OfficeColor color) {
+        color = PdfThemeColors.Literal(color);
         _sb.Append(F(color.ToNormalizedRgb().R)).Append(' ').Append(F(color.ToNormalizedRgb().G)).Append(' ').Append(F(color.ToNormalizedRgb().B)).Append(" RG\n");
         return this;
     }

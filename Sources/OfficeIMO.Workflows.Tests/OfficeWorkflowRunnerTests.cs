@@ -306,10 +306,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         });
 
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => {
-            using PdfDocument locked = PdfDocument.Load(output);
-            _ = locked.Inspect();
-        }).Reason);
+        Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(output)).Reason);
         var readOptions = new PdfLoadOptions { Password = "reader" };
         using PdfDocument reopened = PdfDocument.Load(output, readOptions);
         Assert.True(reopened.Inspect(readOptions).PageCount > 0);

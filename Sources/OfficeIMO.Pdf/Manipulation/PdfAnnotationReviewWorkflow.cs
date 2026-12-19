@@ -23,8 +23,8 @@ public sealed class PdfAnnotationReplyOptions : IPdfOperationCancellation {
     /// <summary>Optional 18-point reply icon rectangle. Defaults to the lower-left corner of the parent.</summary>
     public IReadOnlyList<double>? Rectangle { get; set; }
 
-    /// <summary>Optional RGB annotation color.</summary>
-    public IReadOnlyList<double>? Color { get; set; }
+    /// <summary>Optional opaque annotation color.</summary>
+    public OfficeColor? Color { get; set; }
 
     /// <summary>Text annotation icon name.</summary>
     public string IconName { get; set; } = "Comment";

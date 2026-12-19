@@ -6,7 +6,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private static global::OfficeIMO.OfficeColor? ToPdfColor(OfficeIMO.OfficeColor? color) =>
-            color.HasValue ? (color.Value.A == 0 ? (global::OfficeIMO.OfficeColor?)null : color.Value) : null;
+            color.HasValue && PdfThemeColors.Literal(color.Value) is { A: > 0 } paint ? paint : null;
 
         private string? EnsureGraphicsState(double fillOpacity, double strokeOpacity, OfficeBlendMode blendMode = OfficeBlendMode.Normal) {
             if (fillOpacity >= 1D && strokeOpacity >= 1D && blendMode == OfficeBlendMode.Normal) {
@@ -109,6 +109,7 @@ internal static partial class PdfWriter {
         private void DrawShapeGeometryAt(OfficeIMO.Drawing.OfficeShape shape, double xShape, double bottomY) {
             if (shape.ClipPath?.Kind == OfficeClipPathKind.Empty) return;
 
+            shape = PdfThemeColors.WithLiteralEffects(shape);
             DrawShapeGlowAt(shape, xShape, bottomY);
             DrawShapeShadowAt(shape, xShape, bottomY);
 

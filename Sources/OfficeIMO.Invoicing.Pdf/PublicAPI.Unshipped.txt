@@ -45,9 +45,9 @@ OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoBytes.get -> byte[]?
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoBytes.set -> void
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoFit.get -> OfficeIMO.OfficeImageFit
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoFit.set -> void
-OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoHeight.get -> double
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoHeight.get -> OfficeIMO.OfficeLength
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoHeight.set -> void
-OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoWidth.get -> double
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoWidth.get -> OfficeIMO.OfficeLength
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoWidth.set -> void
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxInvoiceLines.get -> int
 OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxInvoiceLines.set -> void
@@ -174,7 +174,7 @@ OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Accent.get -> OfficeIMO.OfficeColor
 OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Accent.set -> void
 OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Border.get -> OfficeIMO.OfficeColor
 OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Border.set -> void
-OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.CornerRadius.get -> double
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.CornerRadius.get -> OfficeIMO.OfficeLength
 OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.CornerRadius.set -> void
 OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.InvoicePdfTheme() -> void
 OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.MutedText.get -> OfficeIMO.OfficeColor
@@ -242,8 +242,8 @@ static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LineColumns(this Of
 static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoAltText(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, string? value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoBytes(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, byte[]? value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoFit(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.OfficeImageFit value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
-static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoHeight(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, double value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
-static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoWidth(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, double value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoHeight(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoWidth(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.MaxInvoiceLines(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, int value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.MaxInvoiceXmlBytes(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, int value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.MaxLineTextCharacters(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, int value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
@@ -254,7 +254,7 @@ static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.UnitCodeDisplay(thi
 static OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Modern(OfficeIMO.OfficeColor accent) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Accent(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Border(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
-static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.CornerRadius(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, double value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.CornerRadius(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeLength value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.MutedText(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Surface(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
 static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Text(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!

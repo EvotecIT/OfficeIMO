@@ -174,7 +174,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     slide.AddTitle(BuildTitle(extraction, segmentIndex, segments.Count));
                 }
 
-                PptCore.PowerPointTable table = slide.AddTableAt(tableRowCount, segment.ColumnCount, global::OfficeIMO.OfficeLength.Emus(options.TableLeft), global::OfficeIMO.OfficeLength.Emus(options.TableTop), global::OfficeIMO.OfficeLength.Emus(options.TableWidth), global::OfficeIMO.OfficeLength.Emus(options.TableHeight));
+                PptCore.PowerPointTable table = slide.AddTableAt(tableRowCount, segment.ColumnCount, options.TableLeft, options.TableTop, options.TableWidth, options.TableHeight);
                 table.ApplyStyle(ResolveReconstructedTableStyle(options.TableStyle));
                 PopulateTable(table, extraction.Table, data, segment, headerRowIncluded, options, cancellationToken);
 

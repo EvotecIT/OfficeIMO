@@ -24,6 +24,11 @@ public sealed class PdfRepairReport {
         "unreadable-indirect-object" or "missing-end-object" or "incorrect-stream-length" or
         "missing-stream-length" or "duplicate-object-identifier");
 
+    // A missing cross-reference or an unresolved name does not mean that pages were lost; these defects do.
+    internal bool HasLostPages => Diagnostics.Any(static diagnostic => diagnostic.Code is
+        "broken-page-tree-root" or "missing-page-tree-kids" or "invalid-page-tree-kid" or "incorrect-page-tree-count" or
+        "unreadable-indirect-object" or "missing-end-object");
+
     internal bool HasUnreadableObjects => Diagnostics.Any(static diagnostic => diagnostic.Code == "unreadable-indirect-object");
 
     internal PdfRepairReport Append(IEnumerable<PdfRepairDiagnostic> diagnostics) {

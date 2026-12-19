@@ -281,6 +281,7 @@ public sealed class PdfDocumentForms {
         Guard.NotNull(edit, nameof(edit));
         appearanceOptions = PdfOperationCancellation.Bind(appearanceOptions, createWhenNull: false, cancellationToken);
         byte[] input = _document.GetBytesForOperation(cancellationToken);
+        using PdfThemeColors.Scope themeColors = _document.UseThemeColors();
         PdfAcroFormEditResult result = appearanceOptions is null
             ? PdfAcroFormEditor.Edit(input, edit, _document.ReadOptions, cancellationToken: cancellationToken)
             : PdfAcroFormEditor.Edit(input, edit, _document.ReadOptions, appearanceOptions, cancellationToken: cancellationToken);

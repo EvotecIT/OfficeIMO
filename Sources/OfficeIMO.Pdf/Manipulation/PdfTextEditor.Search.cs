@@ -16,10 +16,9 @@ internal static partial class PdfTextEditor {
         PdfTextSearchOptions snapshot = (options ?? new PdfTextSearchOptions()).Snapshot();
         PdfReadLimits limits = readOptions?.Limits ?? new PdfReadLimits();
         PdfReadDocument document = PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);
-        int[] pages = snapshot.PageNumbers == null || snapshot.PageNumbers.Length == 0
+        int[] pages = snapshot.PageSelector is null
             ? Enumerable.Range(1, document.Pages.Count).ToArray()
-            : snapshot.PageNumbers;
-        for (int index = 0; index < pages.Length; index++) ValidatePage(pages[index], document.Pages.Count, nameof(options));
+            : snapshot.PageSelector.Resolve(document.Pages.Count).Distinct().ToArray();
         StringComparison comparison = snapshot.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         string[] queries = PdfTextSearchNormalization.NormalizeQueries(text);
         var hits = new List<TextSearchHit>();

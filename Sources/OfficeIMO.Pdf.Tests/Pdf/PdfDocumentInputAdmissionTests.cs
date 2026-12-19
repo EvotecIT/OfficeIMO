@@ -13,11 +13,9 @@ namespace OfficeIMO.Tests.Pdf
             byte[] bytes = Encoding.ASCII.GetBytes(input);
 
             AssertNoObjects(() => PdfReadDocument.Open(bytes));
-            PdfDocument document = PdfDocument.Load(bytes);
-            AssertNoObjects(() => document.InspectForViewing());
-            AssertNoObjects(() => document.Read());
+            AssertNoObjects(() => PdfDocument.Load(bytes));
 
-            PdfDocumentPreflight preflight = document.Preflight();
+            PdfDocumentPreflight preflight = PdfDocument.Preflight(bytes);
             Assert.False(preflight.CanRead);
             Assert.True(preflight.HasReadBlocker(input.StartsWith("%PDF-", StringComparison.Ordinal)
                 ? PdfReadBlockerKind.ParserUnsupported : PdfReadBlockerKind.MissingHeader));
@@ -30,17 +28,18 @@ namespace OfficeIMO.Tests.Pdf
             File.WriteAllBytes(path, bytes);
             try {
                 AssertNoObjects(() => PdfReadDocument.Open(path));
-                AssertNoObjects(() => PdfDocument.Load(path).InspectForViewing());
-                PdfDocument asyncFile = await PdfDocument.LoadAsync(path);
-                AssertNoObjects(() => asyncFile.InspectForViewing());
+                AssertNoObjects(() => PdfDocument.Load(path));
+                await Assert.ThrowsAsync<OfficeInvalidFileException>(() => PdfDocument.LoadAsync(path));
+                AssertNoObjects(() => PdfDocument.Load(path, new PdfLoadOptions { InputMode = PdfInputMode.Seekable }));
+                // A failed load lets go of the file.
+                using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
 
                 using MemoryStream stream = new MemoryStream(bytes);
                 stream.Position = 5;
                 AssertNoObjects(() => PdfReadDocument.Open(stream));
                 Assert.Equal(5, stream.Position);
-                AssertNoObjects(() => PdfDocument.Load(stream).InspectForViewing());
-                PdfDocument asyncStream = await PdfDocument.LoadAsync(stream);
-                AssertNoObjects(() => asyncStream.InspectForViewing());
+                AssertNoObjects(() => PdfDocument.Load(stream));
+                await Assert.ThrowsAsync<OfficeInvalidFileException>(() => PdfDocument.LoadAsync(stream));
                 Assert.True(stream.CanRead);
                 Assert.Equal(5, stream.Position);
             } finally { File.Delete(path); }
@@ -88,31 +87,6 @@ namespace OfficeIMO.Tests.Pdf
         }
 
         [Theory]
-        [InlineData("")]
-        [InlineData("This is not a PDF document.")]
-        [InlineData("%PDF-1.7\nbroken")]
-        public void MutationReportsBlockUnreadableInputWithoutThrowingOrChangingBytes(string input) {
-            byte[] bytes = Encoding.ASCII.GetBytes(input);
-            PdfDocument document = PdfDocument.Load(bytes);
-
-            PdfMutationPlan plan = document.PlanMutation(PdfMutationOperation.ExtractPages);
-            Assert.False(plan.CanExecute);
-            Assert.False(plan.Preflight.CanRead);
-            Assert.NotEmpty(plan.Diagnostics);
-
-            PdfMutationPortfolioReport portfolio = document.AssessMutations();
-            Assert.False(portfolio.Preflight.CanRead);
-            Assert.Empty(portfolio.ExecutablePlans);
-            Assert.NotEmpty(portfolio.BlockedPlans);
-            Assert.All(portfolio.Plans, blocked => {
-                Assert.False(blocked.CanExecute);
-                Assert.NotEmpty(blocked.Diagnostics);
-                Assert.Same(portfolio.Preflight, blocked.Preflight);
-            });
-            Assert.Equal(bytes, document.ToBytes());
-        }
-
-        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void MutationReportsCaptureWrongPasswordsWithoutAuthorizingOperations(bool withOutline) {
@@ -120,7 +94,7 @@ namespace OfficeIMO.Tests.Pdf
                 .H1("Protected report input")),
                 new PdfCreateOptions { CreateOutlineFromHeadings = withOutline }.Encryption("open", "owner")).ToBytes();
             PdfLoadOptions incorrect = new PdfLoadOptions { Password = "incorrect" };
-            PdfDocument document = PdfDocument.Load(bytes, incorrect);
+            PdfDocument document = PdfDocument.LoadOwned(bytes, incorrect);
 
             Assert.True(document.Preflight().HasReadBlocker(PdfReadBlockerKind.Encryption));
             Assert.True(PdfDocument.Preflight(bytes, incorrect).HasReadBlocker(PdfReadBlockerKind.Encryption));
@@ -145,12 +119,14 @@ namespace OfficeIMO.Tests.Pdf
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void MetadataReportsRetainStrictParserBlockersWithoutReparsingInvalidInput(bool withStartXref) {
+        public void StrictLoadRejectsAMissingCatalogThatPreflightReports(bool withStartXref) {
             byte[] bytes = Encoding.ASCII.GetBytes("%PDF-1.7\ntrailer\n<< /Root 1 0 R /Size 2 >>\n" +
                 (withStartXref ? "startxref\n0\n" : string.Empty) + "%%EOF\n");
-            PdfDocument document = PdfDocument.Load(bytes, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict });
+            var strict = new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict };
+            Assert.Throws<OfficeInvalidFileException>(() => PdfDocument.Load(bytes, strict));
 
-            PdfDocumentPreflight preflight = document.Preflight();
+            PdfDocumentPreflight preflight = PdfDocument.Preflight(bytes, strict);
+            Assert.True(preflight.HasReadBlocker(PdfReadBlockerKind.ParserUnsupported));
             Assert.False(preflight.CanRead);
             Assert.False(preflight.CanAppendMetadataRevision);
             Assert.False(preflight.CanAppendFormFieldRevision);
@@ -158,26 +134,6 @@ namespace OfficeIMO.Tests.Pdf
             Assert.False(preflight.Can(PdfPreflightCapability.AppendMetadataRevision));
             Assert.False(preflight.Can(PdfPreflightCapability.AppendFormFieldRevision));
             Assert.False(preflight.Can(PdfPreflightCapability.PrepareExternalSignatureRevision));
-            PdfMutationOperation[] operations = { PdfMutationOperation.UpdateMetadata, PdfMutationOperation.SynchronizeMetadata };
-            foreach (PdfMutationOperation operation in operations) {
-                PdfMutationPlan plan = document.PlanMutation(operation);
-                Assert.False(plan.CanExecute);
-                Assert.Contains("Read.ParserUnsupported", plan.BlockerCodes);
-            }
-            PdfMutationPortfolioReport portfolio = document.AssessMutations();
-            Assert.Empty(portfolio.ExecutablePlans);
-            PdfOperationResult<PdfDocument>[] results = {
-                document.UpdateMetadataResult(title: "Blocked update"),
-                document.SynchronizeMetadataResult(title: "Blocked synchronization")
-            };
-            foreach (PdfOperationResult<PdfDocument> result in results) {
-                Assert.False(result.CanAttempt);
-                Assert.False(result.Succeeded);
-                Assert.Null(result.Value);
-                Assert.NotEmpty(result.Diagnostics);
-                Assert.True(result.Preflight.HasReadBlocker(PdfReadBlockerKind.ParserUnsupported));
-            }
-            Assert.Equal(bytes, document.ToBytes());
         }
 
         [Fact]

@@ -233,7 +233,7 @@ public class PdfMutationPlannerTests {
         var ownerOptions = new PdfLoadOptions { Password = "owner" };
 
         PdfMutationPlan plan = PdfMutationPlanner.Plan(source, PdfMutationOperation.UpdateMetadata, ownerOptions);
-        PdfOperationResult<PdfDocument> result = PdfDocument.Load(source)
+        PdfOperationResult<PdfDocument> result = PdfDocument.Load(source, ownerOptions)
             .UpdateMetadataResult(title: "Owner-planned update", options: ownerOptions);
 
         Assert.True(plan.CanExecute);
@@ -314,14 +314,14 @@ public class PdfMutationPlannerTests {
             PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
         };
 
-        PdfOperationResult<PdfDocument> appended = PdfDocument.Load(target).Pages.AppendResult(
+        PdfOperationResult<PdfDocument> appended = PdfDocument.Load(target, new PdfLoadOptions { Password = "open" }).Pages.AppendResult(
             incoming,
             options: targetReadOptions);
-        PdfOperationResult<PdfDocument> prepended = PdfDocument.Load(target).Pages.PrependResult(
+        PdfOperationResult<PdfDocument> prepended = PdfDocument.Load(target, new PdfLoadOptions { Password = "open" }).Pages.PrependResult(
             incoming,
             OfficePageSelector.From(2),
             options: targetReadOptions);
-        PdfOperationResult<PdfDocument> inserted = PdfDocument.Load(target).Pages.InsertResult(
+        PdfOperationResult<PdfDocument> inserted = PdfDocument.Load(target, new PdfLoadOptions { Password = "open" }).Pages.InsertResult(
             2,
             incoming,
             OfficePageSelector.From(1),

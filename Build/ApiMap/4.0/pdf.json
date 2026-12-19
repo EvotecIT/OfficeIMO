@@ -218,12 +218,12 @@
         },
         {
           "old": "UsePageRange(...)",
-          "new": "PageRange(...)",
+          "new": "TargetPages(OfficePageSelector.FromRange(first, last))",
           "note": "On stamp and overlay options."
         },
         {
           "old": "UsePageRanges(...)",
-          "new": "PageRanges(...)",
+          "new": "TargetPages(OfficePageSelector.Parse(\"1-3,7\"))",
           "note": "On stamp and overlay options."
         },
         {
@@ -482,7 +482,7 @@
         "PdfPageBuilder.SuppressFirstPageWatermark",
         "PdfPageBuilder.SuppressEvenPagesWatermark"
       ],
-      "replacement": "`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), on new and existing pages; `PdfTextWatermark`, `PdfImageWatermark` and their fluent extensions are removed, each slot holds one watermark, text or image, and passing `null` to a page builder slot clears it. New-page watermarks use the `PdfWatermarkOptions` defaults, Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`RotationDegrees = -35`), where the old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees, so set `FontSize`, `Opacity`, `Color` and `RotationDegrees = 35` to keep that look; `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time. `Stamp.Watermark` centers on the page unless `X` and `Y` are set, and they place the top-left corner of the `Width` by `Height` text box rather than the text baseline the old methods used, so move a positioned watermark to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates; `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.",
+      "replacement": "`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), on new and existing pages; `PdfTextWatermark`, `PdfImageWatermark` and their fluent extensions are removed, each slot holds one watermark, text or image, and passing `null` to a page builder slot clears it. New-page watermarks use the `PdfWatermarkOptions` defaults, Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`Rotation = -35`), where the old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees, so set `FontSize`, `Opacity`, `Color` and `Rotation = 35` to keep that look; `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time. `Stamp.Watermark` centers on the page unless `X` and `Y` are set, and they place the top-left corner of the `Width` by `Height` text box rather than the text baseline the old methods used, so move a positioned watermark to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates; `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.",
       "renames": [
         {
           "old": "PdfCreateOptions.TextWatermark = new PdfTextWatermark(\"DRAFT\") { ... }",
@@ -491,7 +491,7 @@
         {
           "old": "PdfCreateOptions.ImageWatermark",
           "new": "PdfCreateOptions.Watermark = new PdfWatermarkOptions { ImageBytes = png, Width = ..., Height = ... }",
-          "note": "Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `RotationDegrees = 0` to keep them."
+          "note": "Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `Rotation = 0` to keep them."
         },
         {
           "old": "PdfCreateOptions.FirstPageTextWatermark",
@@ -511,8 +511,8 @@
         },
         {
           "old": "PdfTextWatermark.RotationAngle",
-          "new": "PdfWatermarkOptions.RotationDegrees",
-          "note": "Counterclockwise became clockwise, so negate the value: `RotationAngle = -35` is `RotationDegrees = 35`."
+          "new": "PdfWatermarkOptions.Rotation",
+          "note": "Counterclockwise became clockwise, so negate the value: `RotationAngle = -35` is `Rotation = 35`."
         },
         {
           "old": "PdfTextWatermark.Bold",
@@ -568,7 +568,7 @@
       "example": {
         "language": "csharp",
         "before": "var options = new PdfCreateOptions { TextWatermark = new PdfTextWatermark(\"DRAFT\") { RotationAngle = 35 } };",
-        "after": "var options = new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = \"DRAFT\", RotationDegrees = -35 } };"
+        "after": "var options = new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = \"DRAFT\", Rotation = -35 } };"
       }
     },
     {
@@ -1029,11 +1029,11 @@
         },
         {
           "old": "PageRange(new PdfPageRange(2, 4))",
-          "new": "PageRange(2, 4)"
+          "new": "TargetPages = OfficePageSelector.FromRange(2, 4)"
         },
         {
           "old": "PageRanges(range1, range2)",
-          "new": "PageNumbers = [...]"
+          "new": "TargetPages = OfficePageSelector.Parse(\"1-3,7\")"
         },
         {
           "old": "TargetPages(\"1-3\")",
@@ -3290,6 +3290,208 @@
         {
           "old": "pdf.Inspect(options, token)",
           "new": "PdfDocument.Load(source, options).Inspect(token)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-option-rotation",
+      "title": "PDF stamp, overlay, watermark and text edit rotation",
+      "action": "change",
+      "old": [
+        "PdfTextStampOptions.RotationDegrees",
+        "PdfImageStampOptions.RotationDegrees",
+        "PdfPageOverlayOptions.RotationDegrees",
+        "PdfTextEditOptions.RotationDegrees",
+        "PdfWatermarkOptions.RotationDegrees"
+      ],
+      "replacement": "`RotationDegrees` is `Rotation` on these options, and a positive value turns clockwise everywhere, as it does for images, shapes and canvas content. Text stamps, image stamps, page overlays and text edits used to turn counter-clockwise, so negate their values. Watermarks already turned clockwise and keep their value. Read results such as `PdfTextSpan.RotationDegrees` and the page rotation are unchanged.",
+      "renames": [
+        {
+          "old": "new PdfTextStampOptions { RotationDegrees = 30 }",
+          "new": "new PdfTextStampOptions { Rotation = -30 }",
+          "note": "Change the sign."
+        },
+        {
+          "old": "new PdfImageStampOptions { RotationDegrees = 30 }",
+          "new": "new PdfImageStampOptions { Rotation = -30 }",
+          "note": "Change the sign."
+        },
+        {
+          "old": "new PdfPageOverlayOptions { RotationDegrees = 30 }",
+          "new": "new PdfPageOverlayOptions { Rotation = -30 }",
+          "note": "Change the sign."
+        },
+        {
+          "old": "new PdfTextEditOptions { RotationDegrees = 30 }",
+          "new": "new PdfTextEditOptions { Rotation = -30 }",
+          "note": "Change the sign."
+        },
+        {
+          "old": "new PdfWatermarkOptions { RotationDegrees = -35 }",
+          "new": "new PdfWatermarkOptions { Rotation = -35 }",
+          "note": "Same value."
+        }
+      ]
+    },
+    {
+      "id": "pdf-option-page-selectors",
+      "title": "Page selection on PDF and DjVu options",
+      "action": "change",
+      "old": [
+        "PdfTextStampOptions.PageNumbers",
+        "PdfImageStampOptions.PageNumbers",
+        "PdfTextSearchOptions.PageNumbers",
+        "PdfRedactionSearchOptions.PageNumbers",
+        "DjVuPdfExportOptions.PageNumbers",
+        "ReaderDjVuOptions.PageNumbers"
+      ],
+      "new": [
+        "OfficePageSelector"
+      ],
+      "replacement": "Page selection on these options is an `OfficePageSelector`, and `null` selects every page. Stamp options call it `TargetPages`, as overlays and watermarks do; search, export and reader options call it `PageSelector`. Page numbers stay one-based. A page named twice is stamped or searched once.",
+      "renames": [
+        {
+          "old": "new PdfTextStampOptions { PageNumbers = new[] { 1, 3 } }",
+          "new": "new PdfTextStampOptions { TargetPages = OfficePageSelector.From(1, 3) }"
+        },
+        {
+          "old": "new PdfImageStampOptions { PageNumbers = new[] { 1, 3 } }",
+          "new": "new PdfImageStampOptions { TargetPages = OfficePageSelector.From(1, 3) }"
+        },
+        {
+          "old": "new PdfTextSearchOptions { PageNumbers = new[] { 2 } }",
+          "new": "new PdfTextSearchOptions { PageSelector = OfficePageSelector.From(2) }"
+        },
+        {
+          "old": "redactionSearch.PageNumbers.Add(2)",
+          "new": "redactionSearch.PageSelector = OfficePageSelector.From(2)"
+        },
+        {
+          "old": "new DjVuPdfExportOptions { PageNumbers = new[] { 2, 1 } }",
+          "new": "new DjVuPdfExportOptions { PageSelector = OfficePageSelector.From(2, 1) }"
+        },
+        {
+          "old": "new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } }",
+          "new": "new ReaderDjVuOptions { PageSelector = OfficePageSelector.From(2, 1) }"
+        }
+      ]
+    },
+    {
+      "id": "pdf-annotation-colors",
+      "title": "PDF annotation and redline colors",
+      "action": "change",
+      "old": [
+        "PdfAnnotationCreateOptions.Color",
+        "PdfAnnotationCreateOptions.InteriorColor",
+        "PdfAnnotationUpdateOptions.Color",
+        "PdfAnnotationUpdateOptions.InteriorColor",
+        "PdfAnnotationReplyOptions.Color",
+        "PdfRedactionAnnotationOptions.Color",
+        "PdfRedactionAnnotationOptions.InteriorColor",
+        "PdfTextRedlineOptions.InsertionColor",
+        "PdfTextRedlineOptions.ReplacementColor",
+        "PdfTextRedlineOptions.MoveColor",
+        "PdfTextRedlineOptions.DeletionColor",
+        "PdfAnnotation.Color",
+        "PdfAnnotation.InteriorColor"
+      ],
+      "new": [
+        "PdfAnnotation.ColorComponents",
+        "PdfAnnotation.InteriorColorComponents"
+      ],
+      "replacement": "Colors on these options are `OfficeColor` instead of a list of numbers from 0 to 1, and accept theme roles. They must be opaque; annotation transparency is `Opacity`. `PdfAnnotation.Color` and `InteriorColor` are `OfficeColor?`, converted for display from gray, RGB or CMYK and `null` when the annotation stores no color; `ColorComponents` and `InteriorColorComponents` return the stored numbers. Updating one property leaves the stored color space of the others as it was.",
+      "renames": [
+        {
+          "old": "Color = new[] { 1D, 0D, 0D }",
+          "new": "Color = OfficeColor.Red"
+        },
+        {
+          "old": "Color = new[] { 0.2D, 0.4D, 0.6D }",
+          "new": "Color = OfficeColor.FromNormalizedRgb(0.2, 0.4, 0.6)"
+        },
+        {
+          "old": "annotation.Color[0]",
+          "new": "annotation.ColorComponents[0]"
+        },
+        {
+          "old": "annotation.Color.Count == 0",
+          "new": "annotation.Color is null"
+        }
+      ]
+    },
+    {
+      "id": "pdf-content-safety-instance",
+      "title": "PDF content safety works on the open document",
+      "action": "change",
+      "old": [
+        "PdfDocument.InspectContentSafety(byte[], ...)",
+        "PdfDocument.RemoveSelectedContent(byte[], ...)"
+      ],
+      "new": [
+        "PdfDocument.InspectContentSafety(options, cancellationToken)",
+        "PdfDocument.RemoveSelectedContent(selection, options, cancellationToken)"
+      ],
+      "replacement": "Both are methods of a loaded `PdfDocument` and use the password and limits it was loaded with. `RemoveSelectedContent` changes that document, so save it afterwards; an empty selection or a failed removal leaves it unchanged.",
+      "renames": [
+        {
+          "old": "PdfDocument.InspectContentSafety(bytes, options)",
+          "new": "PdfDocument.Load(bytes).InspectContentSafety(options)"
+        },
+        {
+          "old": "PdfDocument.RemoveSelectedContent(bytes, selection)",
+          "new": "pdf.RemoveSelectedContent(selection)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-load-rejects-unreadable-input",
+      "title": "PdfDocument.Load rejects unreadable input",
+      "action": "change",
+      "old": [
+        "PdfDocument.Load",
+        "PdfDocument.LoadAsync"
+      ],
+      "replacement": "`Load` and `LoadAsync` throw `OfficeInvalidFileException` for empty input, input that is not a PDF and a PDF too damaged to recover any page, where they used to return a document that failed later or saved the same bytes again. They also throw `OfficePasswordException` for a missing or wrong password or recipient certificate and `OfficeLimitExceededException` for a read limit, instead of the first operation that reads the content, so put the `catch` around `Load`. A PDF with an empty user password, or with only its embedded files encrypted, still loads without one. With `PdfParsingMode.Strict` a structural defect also fails at load. Damaged files with a recoverable page still open, and `RepairReport` and the `OnReport` report list the repairs. To examine a file that does not open, such as one whose password you do not have, call `OfficeDocument.Inspect(path, new OfficeInspectOptions { IncludeSummary = true, IncludeContent = false })` from the `OfficeIMO` package and read `IsEncrypted` and `PdfPreflight`."
+    },
+    {
+      "id": "pdf-save-to-source-stream",
+      "title": "Saving a PDF loaded from a stream",
+      "action": "change",
+      "old": [
+        "PdfDocument.Load(Stream, ...)",
+        "PdfDocument.Save()"
+      ],
+      "replacement": "`Save()` on a document loaded from a writable, seekable stream replaces the contents of that stream and leaves it open, as Word, Excel and PowerPoint do; it used to throw. Keep the stream open until you have saved. Read-only and forward-only streams, and streams read with `PdfInputMode.Seekable`, are still only read, so save those documents to a path or another stream."
+    },
+    {
+      "id": "pdf-converter-lengths",
+      "title": "Lengths on PDF converter options",
+      "action": "change",
+      "old": [
+        "PdfPowerPointExportOptions.TableLeft",
+        "PdfPowerPointExportOptions.TableTop",
+        "PdfPowerPointExportOptions.TableWidth",
+        "PdfPowerPointExportOptions.TableHeight",
+        "InvoicePdfLayoutOptions.LogoWidth",
+        "InvoicePdfLayoutOptions.LogoHeight",
+        "InvoicePdfTheme.CornerRadius"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "These options are `OfficeLength` values instead of raw EMUs (PDF to PowerPoint tables) or points (invoice layout and theme).",
+      "renames": [
+        {
+          "old": "new PdfPowerPointExportOptions { TableLeft = 457200 }",
+          "new": "new PdfPowerPointExportOptions { TableLeft = OfficeLength.Inches(0.5) }"
+        },
+        {
+          "old": "new InvoicePdfLayoutOptions { LogoWidth = 150 }",
+          "new": "new InvoicePdfLayoutOptions { LogoWidth = OfficeLength.Points(150) }"
+        },
+        {
+          "old": "new InvoicePdfTheme { CornerRadius = 7 }",
+          "new": "new InvoicePdfTheme { CornerRadius = OfficeLength.Points(7) }"
         }
       ]
     }

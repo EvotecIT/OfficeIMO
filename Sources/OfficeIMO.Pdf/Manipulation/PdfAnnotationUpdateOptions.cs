@@ -26,11 +26,15 @@ public sealed class PdfAnnotationUpdateOptions : IPdfOperationCancellation {
     /// <summary>Replacement /F annotation flags. Null leaves the value unchanged.</summary>
     public int? Flags { get; set; }
 
-    /// <summary>Replacement RGB /C color values in the 0..1 range. Null leaves the value unchanged.</summary>
-    public IReadOnlyList<double>? Color { get; set; }
+    /// <summary>
+    /// Replacement opaque /C color, written as RGB. Null leaves the stored color unchanged, in the color space the file uses.
+    /// </summary>
+    public OfficeColor? Color { get; set; }
 
-    /// <summary>Replacement gray, RGB, or CMYK /IC interior color values in the 0..1 range. Null leaves the value unchanged.</summary>
-    public IReadOnlyList<double>? InteriorColor { get; set; }
+    /// <summary>
+    /// Replacement opaque /IC interior color, written as RGB. Null leaves the stored color unchanged, in the color space the file uses.
+    /// </summary>
+    public OfficeColor? InteriorColor { get; set; }
 
     /// <summary>Replacement /CA annotation opacity in the 0..1 range. Null leaves the value unchanged.</summary>
     public double? Opacity { get; set; }

@@ -21,6 +21,7 @@ public sealed class PdfIndependentCorpusTests {
     // Current defects found by the independent corpus run. Each entry must still fail at
     // every listed stage and nowhere else; the test fails once a defect is fixed so the entry gets removed.
     private static readonly Dictionary<string, KnownFailure> KnownFailures = new(StringComparer.Ordinal) {
+        ["qpdf-deep-pages"] = new KnownFailure("the page tree ends in a cycle and reaches no page", Stage.Load)
     };
 
     private static readonly Lazy<IReadOnlyDictionary<string, CorpusEntry>> Entries = new(LoadEntries);

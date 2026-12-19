@@ -14,7 +14,7 @@ public sealed class PdfHiddenContentInspectionTests {
         PdfReadPage.HiddenOptionalContentInspectionObserverForTesting = () => hiddenInspectionCalls++;
 
         try {
-            OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+            OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
 
             Assert.Equal(0, hiddenInspectionCalls);
             Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Contains("Optional-content", StringComparison.Ordinal));
@@ -28,7 +28,7 @@ public sealed class PdfHiddenContentInspectionTests {
         byte[] pdf = BuildHiddenOptionalContentPdf();
 
         string visibleText = PdfDocument.Load(pdf).Read().Text;
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
         OfficeContentSafetyFinding[] hidden = report.Findings
             .Where(finding => finding.Kind == OfficeContentConcealmentKind.HiddenContainer)
             .ToArray();
@@ -46,7 +46,7 @@ public sealed class PdfHiddenContentInspectionTests {
     public void ContentSafetyTreatsUnsupportedOptionalContentViewIntentAsInconclusive() {
         byte[] pdf = BuildHiddenOptionalContentPdf(unsupportedViewIntent: true);
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
 
         Assert.DoesNotContain(
             report.Findings,
@@ -75,12 +75,8 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(
-            Encoding.ASCII.GetBytes(pdf),
-            new OfficeContentSafetyOptions { IncludeNonPrimaryContent = false });
-        OfficeContentSafetyReport layered = PdfDocument.InspectContentSafety(
-            BuildHiddenOptionalContentPdf(),
-            new OfficeContentSafetyOptions { IncludeNonPrimaryContent = false });
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety(new OfficeContentSafetyOptions { IncludeNonPrimaryContent = false });
+        OfficeContentSafetyReport layered = PdfDocument.Load(BuildHiddenOptionalContentPdf()).InspectContentSafety(new OfficeContentSafetyOptions { IncludeNonPrimaryContent = false });
 
         Assert.DoesNotContain(report.Findings, finding => finding.TextPreview.Contains("HIDDEN-ANNOTATION", StringComparison.Ordinal));
         Assert.DoesNotContain(report.Findings, finding => finding.TextPreview.Contains("HIDDEN-FIELD-VALUE", StringComparison.Ordinal));
@@ -107,7 +103,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -132,7 +128,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -156,7 +152,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -179,7 +175,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal) &&
@@ -202,7 +198,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal) &&
@@ -236,7 +232,7 @@ public sealed class PdfHiddenContentInspectionTests {
         objects.Add("trailer\n<< /Root 1 0 R /Size " + (appearanceContent is null ? "8" : "9") + " >>");
         objects.Add("%%EOF");
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(string.Join("\n", objects)));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(string.Join("\n", objects))).InspectContentSafety();
 
         bool concealed = report.Findings.Any(finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal) &&
@@ -272,7 +268,7 @@ public sealed class PdfHiddenContentInspectionTests {
         objects.Add("trailer\n<< /Root 1 0 R /Size 10 >>");
         objects.Add("%%EOF");
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(string.Join("\n", objects)));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(string.Join("\n", objects))).InspectContentSafety();
 
         bool concealed = report.Findings.Any(finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal) &&
@@ -303,7 +299,7 @@ public sealed class PdfHiddenContentInspectionTests {
         objects.Add("trailer\n<< /Root 1 0 R /Size 81 >>");
         objects.Add("%%EOF");
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(string.Join("\n", objects)));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(string.Join("\n", objects))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal));
@@ -324,7 +320,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal));
@@ -353,7 +349,7 @@ public sealed class PdfHiddenContentInspectionTests {
         };
 
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf), readOptions: readOptions));
+            PdfDocument.Load(Encoding.ASCII.GetBytes(pdf), readOptions).InspectContentSafety());
 
         Assert.Equal(nameof(PdfReadLimitKind.Type3GlyphInvocations), failure.LimitName);
         Assert.Equal(2, failure.Actual);
@@ -375,7 +371,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenWidgetValue", StringComparison.Ordinal));
@@ -403,7 +399,7 @@ public sealed class PdfHiddenContentInspectionTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf), readOptions: readOptions));
+            PdfDocument.Load(Encoding.ASCII.GetBytes(pdf), readOptions).InspectContentSafety());
 
         Assert.Equal(nameof(PdfReadLimitKind.PageContentBytes), exception.LimitName);
     }
@@ -424,7 +420,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenChoiceExportValue", StringComparison.Ordinal) &&
@@ -449,7 +445,7 @@ public sealed class PdfHiddenContentInspectionTests {
 
         byte[] bytes = Encoding.ASCII.GetBytes(pdf);
         PdfFormField field = Assert.Single(PdfReadDocument.Open(bytes).FormFields);
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(bytes);
+        OfficeContentSafetyReport report = PdfDocument.Load(bytes).InspectContentSafety();
 
         Assert.True(field.HasRichValue);
         Assert.Contains("RICH-SECRET", field.RichValuePlainText, StringComparison.Ordinal);
@@ -472,7 +468,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Location.EndsWith("/HiddenRichValue", StringComparison.Ordinal));
@@ -491,7 +487,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.Contains("/HiddenAnnotation[", StringComparison.Ordinal) &&
@@ -511,7 +507,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.Contains("/HiddenAnnotation[", StringComparison.Ordinal) &&
@@ -531,7 +527,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.Contains("/HiddenAnnotation[", StringComparison.Ordinal) &&
@@ -554,7 +550,7 @@ public sealed class PdfHiddenContentInspectionTests {
         });
         byte[] source = Encoding.ASCII.GetBytes(pdf);
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(source);
+        OfficeContentSafetyReport report = PdfDocument.Load(source).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Location.Contains("/HiddenAnnotation[", StringComparison.Ordinal) &&
@@ -580,7 +576,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -607,7 +603,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -635,7 +631,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         OfficeContentSafetyFinding finding = Assert.Single(report.Findings, item =>
             item.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -665,7 +661,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         OfficeContentSafetyFinding finding = Assert.Single(report.Findings, item =>
             item.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -688,7 +684,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("WIDGETLESS-SECRET", StringComparison.Ordinal));
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("WIDGETLESS-DEFAULT", StringComparison.Ordinal));
@@ -710,7 +706,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -736,7 +732,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -761,7 +757,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -774,7 +770,7 @@ public sealed class PdfHiddenContentInspectionTests {
             fieldEntries: "/FT /Tx /Ff 8192 /T (PasswordField) /V (PASSWORD-SECRET)",
             widgetRectangle: "20 20 220 40");
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
@@ -790,7 +786,7 @@ public sealed class PdfHiddenContentInspectionTests {
             fieldEntries: "/FT /Tx /T (PositionedField) /V (POSITIONED-VALUE)",
             widgetRectangle);
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(pdf);
+        OfficeContentSafetyReport report = PdfDocument.Load(pdf).InspectContentSafety();
         bool concealed = report.Findings.Any(finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
             finding.TextPreview.Contains("POSITIONED-VALUE", StringComparison.Ordinal));
@@ -818,7 +814,7 @@ public sealed class PdfHiddenContentInspectionTests {
             "%%EOF"
         });
 
-        OfficeContentSafetyReport report = PdfDocument.InspectContentSafety(Encoding.ASCII.GetBytes(pdf));
+        OfficeContentSafetyReport report = PdfDocument.Load(Encoding.ASCII.GetBytes(pdf)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("RICH-OPTIONAL-SECRET", StringComparison.Ordinal));
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("PLAIN-OPTIONAL-SECRET", StringComparison.Ordinal));

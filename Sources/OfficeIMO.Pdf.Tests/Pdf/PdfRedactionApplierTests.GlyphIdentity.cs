@@ -909,7 +909,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void PageLimitedSearchLeavesAnnotationsOnOtherPages() {
             PdfDocument source = PdfDocument.Load(BuildAnnotatedPages());
             PdfRedactionSearchOptions options = PreciseOptions().AddLiteral("secret");
-            options.PageNumbers.Add(1);
+            options.PageSelector = OfficePageSelector.From(1);
             PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(options));
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.Contains("secret plan", PdfEncoding.Latin1GetString(result.Pdf), StringComparison.Ordinal);
@@ -1055,7 +1055,7 @@ namespace OfficeIMO.Tests.Pdf {
                 TextWidget(10, "/FT /Tx /T (First) /V (secret first)"), "12 0 obj\n<< /FT /Tx /T (Orphan) /V (secret orphan) /Kids [] >>\nendobj" });
             PdfDocument source = PdfDocument.Load(bytes);
             PdfRedactionSearchOptions options = PreciseOptions().AddLiteral("secret");
-            options.PageNumbers.Add(1);
+            options.PageSelector = OfficePageSelector.From(1);
             PdfRedactionPlan plan = source.Redactions.Search(options);
             Assert.Equal("First", Assert.Single(plan.Matches, static match => match.Kind == PdfRedactionMatchKind.FormField).Text);
             PdfRedactionApplyResult result = source.Redactions.Apply(plan);
@@ -1075,7 +1075,7 @@ namespace OfficeIMO.Tests.Pdf {
             bytes = PdfEncoding.Latin1GetBytes(PdfEncoding.Latin1GetString(bytes).Replace("/Annots [11 0 R]", "/Annots [12 0 R]"));
             PdfDocument source = PdfDocument.Load(bytes);
             PdfRedactionSearchOptions options = PreciseOptions().AddLiteral("secret");
-            options.PageNumbers.Add(1);
+            options.PageSelector = OfficePageSelector.From(1);
             PdfRedactionApplyResult result = source.Redactions.Apply(source.Redactions.Search(options));
             Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
             Assert.DoesNotContain("secret shared", PdfEncoding.Latin1GetString(result.Pdf), StringComparison.Ordinal);

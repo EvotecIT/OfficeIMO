@@ -224,7 +224,7 @@ internal static partial class PdfWriter {
     }
 
     private static string FormatAppearanceColor(global::OfficeIMO.OfficeColor color) =>
-        FormatAppearanceNumber(color.ToNormalizedRgb().R) + " " + FormatAppearanceNumber(color.ToNormalizedRgb().G) + " " + FormatAppearanceNumber(color.ToNormalizedRgb().B);
+        FormatAppearanceNumber(PdfThemeColors.Rgb(color).R) + " " + FormatAppearanceNumber(PdfThemeColors.Rgb(color).G) + " " + FormatAppearanceNumber(PdfThemeColors.Rgb(color).B);
 
     private static string FormatAppearanceNumber(double value) =>
         value.ToString("0.###", CultureInfo.InvariantCulture);

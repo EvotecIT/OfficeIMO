@@ -79,7 +79,7 @@ public sealed partial class SetOfficePdfAnnotationCommand {
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "DocumentUri")]
     public int? Flags { get; set; }
-    /// <summary>Replacement annotation RGB color.</summary>
+    /// <summary>Replacement annotation color. It must be opaque; use -Opacity for transparency.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "PathUri")]

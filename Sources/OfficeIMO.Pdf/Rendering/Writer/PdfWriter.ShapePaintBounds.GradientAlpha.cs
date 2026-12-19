@@ -10,11 +10,11 @@ internal static partial class PdfWriter {
         IReadOnlyList<OfficeGradientStop>? stops = radial?.Stops ?? linear?.Stops;
         if (stops == null) return true;
         chargePoints?.Invoke(stops.Count);
-        stops = PdfVisualResourceDictionaryBuilder.NormalizeGradientStops(stops);
+        stops = PdfVisualResourceDictionaryBuilder.NormalizeGradientStops(PdfThemeColors.Literal(stops));
         bool transparent = false, visible = false;
         foreach (var stop in stops) { transparent |= stop.Color.A == 0; visible |= stop.Color.A > 0; }
         if (!transparent) return true;
-        if (!visible && radial?.OutsideColor?.A is not > 0) { contours = new(); return true; }
+        if (!visible && !(radial?.OutsideColor is { } outside && PdfThemeColors.Literal(outside).A > 0)) { contours = new(); return true; }
 
         double left = double.PositiveInfinity, top = double.PositiveInfinity;
         double right = double.NegativeInfinity, bottom = double.NegativeInfinity;

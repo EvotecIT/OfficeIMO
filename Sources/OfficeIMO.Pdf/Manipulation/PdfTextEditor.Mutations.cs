@@ -65,7 +65,7 @@ internal static partial class PdfTextEditor {
         PdfTextEditOptions snapshot = (options ?? new PdfTextEditOptions()).Snapshot();
         // New text reads upright on the displayed page unless the caller chooses a rotation.
         int pageRotation = (int)(Math.Round(document.Pages[region.PageNumber - 1].RotationDegrees / 90D) % 4D) * 90;
-        if (!snapshot.RotationDegrees.HasValue) snapshot.RotationDegrees = pageRotation;
+        if (!snapshot.Rotation.HasValue) snapshot.Rotation = -pageRotation;
         PdfResolvedTextStyle style = ResolveStyle(snapshot, detected: null);
         style = FitStyleToRegion(style, text, region, snapshot, out string? fitWarning);
         // Quarter-turned text starts one font size below the region corner that is top-left in its own direction; other

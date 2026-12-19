@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Theme color roles such as `OfficeColor.Accent1` work in PDF text, headings, rules, tables, shapes with their gradients, shadows and glows, watermarks, backgrounds, form fields, annotations and stamps. They take their color from `PdfCreateOptions.Theme`, or from the default theme when none is set."
+}

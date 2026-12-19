@@ -53,7 +53,7 @@ internal sealed partial class PdfWorkspace {
                     (matchCase ? System.Text.RegularExpressions.RegexOptions.None : System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             };
             if (regex) search.AddRegex(text); else search.AddLiteral(text);
-            if (pages is not null) foreach (int page in pages) search.PageNumbers.Add(page);
+            if (pages is not null && pages.Any()) search.PageSelector = OfficePageSelector.From(pages.ToArray());
             PdfRedactionPlan plan = snapshot.Redactions.Search(search, cancellationToken: cancellationToken);
             if (!plan.IsReviewable) {
                 throw new InvalidOperationException(string.Join(" ", plan.Findings

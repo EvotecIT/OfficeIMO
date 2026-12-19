@@ -37,7 +37,7 @@ public static partial class OfficeDocument {
                 ".docx" or ".docm" or ".dotx" or ".dotm" => WordDocument.InspectContentSafety(source, settings.ContentSafety, cancellationToken),
                 ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xlsb" or ".xls" or ".xlam" => ExcelDocument.InspectContentSafety(source, settings.ContentSafety),
                 ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" => PowerPointDocument.InspectContentSafety(source, settings.ContentSafety),
-                ".pdf" => PdfDocument.InspectContentSafety(source, settings.ContentSafety, AssignedPdfLoadOptions(settings.Formats.Pdf)),
+                ".pdf" => InspectPdfContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(source, settings.ContentSafety, inspectZipPackage: false, cancellationToken), settings, cancellationToken),
                 _ => throw new NotSupportedException("Concealed-content inspection is not supported for this source format.")
             };
         }
