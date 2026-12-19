@@ -106,6 +106,15 @@ internal static class MarkdownObjectTreeBinder {
                 if (index >= definitionList.Groups.Count) return true;
                 item = definitionList.Groups[index];
                 break;
+            case DefinitionListGroup group:
+                int definitionIndex = index - group.TermItems.Count;
+                if (definitionIndex >= group.Definitions.Count) return true;
+                item = definitionIndex < 0 ? group.TermItems[index] : group.Definitions[definitionIndex];
+                break;
+            case DefinitionListDefinition definition:
+                if (index >= definition.ChildBlocks.Count) return true;
+                item = definition.ChildBlocks[index];
+                break;
             default:
                 // Containers of blocks, some of them after a title, summary or front matter.
                 int blockIndex = index - (parent is CalloutBlock or MarkdownDocument or DetailsBlock { Summary: not null } ? 1 : 0);
@@ -348,18 +357,50 @@ internal static class MarkdownObjectTreeBinder {
     /// <summary>Adds a block to a container's list and places it and the blocks after it in the object tree.</summary>
     internal static IMarkdownBlock AddChildBlock(MarkdownObject parent, List<IMarkdownBlock> blocks, IMarkdownBlock block, int? index) {
         blocks.AddChild(block, index, nameof(block));
-        var node = block as MarkdownObject;
+        // A container added to itself keeps its place in the tree; conversions report the cycle.
+        if (block is not MarkdownObject node || IsSelfOrAncestor(node, parent)) return block;
+
         // Appending leaves every earlier position as it was.
         if (blocks.Count > 1 && ReferenceEquals(blocks[blocks.Count - 1], block) &&
             blocks[blocks.Count - 2] is MarkdownObject previous && ReferenceEquals(previous.Parent, parent) &&
             previous.IndexInParent is int previousIndex) {
-            if (node != null) BindObject(node, parent, previousIndex + 1, visited: null);
-            return block;
+            node.SetTreePosition(parent, previousIndex + 1);
+        } else {
+            PlaceChildren(parent);
         }
 
-        PlaceChildren(parent);
-        if (node != null) BindObject(node, parent, node.IndexInParent, visited: null);
+        BindAddedSubtree(node, parent);
         return block;
+    }
+
+    // A container outside a document is bound when it joins one. The added blocks can hold each other in a
+    // cycle, so every object is placed once.
+    private static void BindAddedSubtree(MarkdownObject node, MarkdownObject parent) {
+        if (IsLeafObject(node)) return;
+        MarkdownObject root = parent;
+        while (root.Parent is { } next) root = next;
+        if (root is not MarkdownDocument) return;
+
+        var placed = new HashSet<MarkdownObject>(node.AncestorsAndSelf());
+        var pending = new Stack<MarkdownObject>();
+        pending.Push(node);
+        while (pending.Count > 0) {
+            MarkdownObject current = pending.Pop();
+            IReadOnlyList<MarkdownObject> children = GetChildObjects(current);
+            for (int i = 0; i < children.Count; i++) {
+                if (!placed.Add(children[i])) continue;
+                children[i].SetTreePosition(current, i);
+                pending.Push(children[i]);
+            }
+        }
+    }
+
+    private static bool IsSelfOrAncestor(MarkdownObject node, MarkdownObject of) {
+        for (MarkdownObject? current = of; current != null; current = current.Parent) {
+            if (ReferenceEquals(current, node)) return true;
+        }
+
+        return false;
     }
 
     /// <summary>Removes a block from a container's list and places the blocks after it again.</summary>
@@ -372,7 +413,9 @@ internal static class MarkdownObjectTreeBinder {
 
     private static void PlaceChildren(MarkdownObject parent) {
         IReadOnlyList<MarkdownObject> children = GetChildObjects(parent);
-        for (int i = 0; i < children.Count; i++) children[i].SetTreePosition(parent, i);
+        for (int i = 0; i < children.Count; i++) {
+            if (ReferenceEquals(children[i].Parent, parent) || !IsSelfOrAncestor(children[i], parent)) children[i].SetTreePosition(parent, i);
+        }
     }
 
     /// <summary>Places an inline just added to a sequence that is already part of a bound tree.</summary>

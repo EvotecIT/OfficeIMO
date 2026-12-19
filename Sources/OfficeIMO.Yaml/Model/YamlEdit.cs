@@ -117,6 +117,7 @@ internal static class YamlEdit {
         }
         RequireDetached(node);
         CheckRemovable(old);
+        CheckJoin(collection._part, old, node);
         bool hadRegion = old._start >= 0 && collection.HasSourceSpan;
         bool replacesBlock = hadRegion && old is YamlMapping or YamlSequence && old._style == YamlStyle.Block;
         int start = old._start, end = old._end;
@@ -152,6 +153,7 @@ internal static class YamlEdit {
         if (key.Resolved is YamlScalar keyScalar && keyScalar._value is { } keyText && mapping.IndexOf(keyText) >= 0) {
             throw new ArgumentException("The mapping already has the key '" + keyText + "'.", nameof(key));
         }
+        CheckJoin(mapping._part, null, key, value);
         Snapshot(mapping);
         // Entries without objects move with their slots.
         YamlNodeTable.IndexSlots(mapping);
@@ -176,6 +178,7 @@ internal static class YamlEdit {
 
     public static YamlNode InsertItem(YamlSequence sequence, int index, YamlNode item) {
         RequireDetached(item);
+        CheckJoin(sequence._part, null, item);
         Snapshot(sequence);
         // Items without objects move with their slots.
         YamlNodeTable.IndexSlots(sequence);
@@ -261,9 +264,10 @@ internal static class YamlEdit {
         YamlNode? old = part.RootNode;
         if (ReferenceEquals(old, node)) return;
         RequireDetached(node);
+        if (old is not null) CheckRemovable(old);
+        CheckJoin(part, old, node);
         int start = -1, end = -1;
         if (old is not null) {
-            CheckRemovable(old);
             start = old._start;
             end = old._end;
             if (old.HasSourceSpan) Materialize(old);
@@ -318,8 +322,8 @@ internal static class YamlEdit {
     }
 
     /// <summary>
-    /// Makes a node a child of a collection (or the root of a part): sets its parent, joins it to the document, checks
-    /// anchors and aliases against the document, and decides the styles its new scalars left open.
+    /// Makes a node a child of a collection (or the root of a part): sets its parent, joins it to the document and
+    /// decides the styles its new scalars left open. <see cref="CheckJoin"/> runs before the tree changes.
     /// </summary>
     private static void Adopt(YamlNode node, YamlNode? parent, YamlDocumentPart? rootOf = null) {
         // A scalar's part is its parent's, so read where the node came from before it moves.
@@ -335,23 +339,46 @@ internal static class YamlEdit {
         }
     }
 
+    /// <summary>
+    /// Checks the anchors and aliases of nodes about to join a document part, so a refused edit changes nothing.
+    /// <paramref name="replaced"/> is the node they take the place of.
+    /// </summary>
+    private static void CheckJoin(YamlDocumentPart? part, YamlNode? replaced, YamlNode first, YamlNode? second = null) {
+        if (part is null) return;
+        HashSet<string>? anchors = null;
+        Check(first);
+        if (second is not null) Check(second);
+        if (anchors is null) return;
+        // A repeated anchor name would capture aliases after it on the next load.
+        foreach (YamlNode existing in part.RootNode?.Descendants() ?? default) {
+            if (existing.Anchor is { } name && anchors.Contains(name) && (replaced is null || !IsInside(existing, replaced))) ThrowRepeated(name);
+        }
+
+        void Check(YamlNode root) {
+            if (ReferenceEquals(root._part, part)) return;
+            HashSet<string>? own = null;
+            foreach (YamlNode node in root.Descendants()) {
+                if (node is YamlAlias alias && alias.Target._part is { RootNode: not null } target && !ReferenceEquals(target, part)
+                    && !IsInside(alias.Target, first) && (second is null || !IsInside(alias.Target, second))) {
+                    throw new ArgumentException("The alias *" + alias.Name + " refers to an anchor in another document.");
+                }
+                if (node.Anchor is not { } anchor) continue;
+                if (anchors?.Contains(anchor) == true) ThrowRepeated(anchor);
+                (own ??= new HashSet<string>(StringComparer.Ordinal)).Add(anchor);
+            }
+            if (own is null) return;
+            if (anchors is null) anchors = own;
+            else anchors.UnionWith(own);
+        }
+
+        static void ThrowRepeated(string name) => throw new ArgumentException("The document already has an anchor named '" + name + "'.");
+    }
+
     /// <summary>Joins a new subtree to a document part. Runs once per subtree, so its cost follows the inserted nodes.</summary>
     private static void Join(YamlNode root, YamlDocumentPart part) {
-        YamlDocument document = part._document;
-        HashSet<string>? anchors = null;
+        // Loaded aliases find their anchored nodes through the part they came from, so look them up before it changes.
         foreach (YamlNode node in root.Descendants()) {
-            if (node is YamlAlias alias && alias.Target._part is not null && !ReferenceEquals(alias.Target._part, part) && alias.Target._part.RootNode is not null) {
-                throw new ArgumentException("The alias *" + alias.Name + " refers to an anchor in another document.");
-            }
-            if (node.Anchor is { } anchor) (anchors ??= new HashSet<string>(StringComparer.Ordinal)).Add(anchor);
-        }
-        if (anchors is not null) {
-            // A repeated anchor name would capture aliases after it on the next load.
-            foreach (YamlNode existing in part.RootNode?.Descendants() ?? default) {
-                if (existing.Anchor is { } name && anchors.Contains(name) && !IsInside(existing, root)) {
-                    throw new ArgumentException("The document already has an anchor named '" + name + "'.");
-                }
-            }
+            if (node is YamlAlias alias) _ = alias.Target;
         }
         foreach (YamlNode node in root.Descendants()) {
             node._part = part;

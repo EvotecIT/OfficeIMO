@@ -374,6 +374,36 @@ public sealed class Markdown_Reader_Semantic_Parse_Tests {
     }
 
     [Fact]
+    public void Blocks_Added_Inside_Themselves_Do_Not_Change_Their_Place() {
+        var outer = new QuoteBlock();
+        var document = MarkdownDocument.Create();
+        document.Add(outer);
+        var inner = new QuoteBlock();
+        outer.AddChildBlock(inner);
+
+        inner.AddChildBlock(outer);
+        inner.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("text")), 0);
+        outer.AddChildBlock(outer);
+
+        Assert.Same(document, outer.Parent);
+        Assert.Same(outer, inner.Parent);
+        Assert.Same(document, inner.Document);
+    }
+
+    [Fact]
+    public void Siblings_In_A_Definition_List_Follow_Its_Terms_And_Definitions() {
+        var options = new MarkdownLoadOptions { DefinitionLists = true };
+        var list = Assert.Single(MarkdownDocument.Parse("Term\n:   First\n:   Second\n", options).Blocks.OfType<DefinitionListBlock>());
+        IReadOnlyList<MarkdownObject> children = list.Groups[0].ChildObjects;
+        Assert.Equal(3, children.Count);
+
+        for (int i = 0; i < children.Count; i++) {
+            Assert.Same(i == 0 ? null : children[i - 1], children[i].PreviousSibling);
+            Assert.Same(i == children.Count - 1 ? null : children[i + 1], children[i].NextSibling);
+        }
+    }
+
+    [Fact]
     public void Siblings_In_A_List_Item_Follow_Its_Paragraphs_And_Nested_Blocks() {
         var list = Assert.IsType<UnorderedListBlock>(Assert.Single(MarkdownDocument.Parse("- A\n\n  B\n\n  C\n\n  - D\n").Blocks));
         IReadOnlyList<MarkdownObject> children = list.Items[0].ChildObjects;

@@ -256,6 +256,37 @@ public class YamlDocumentEditingTests {
     }
 
     [Fact]
+    public void SubtreeWithItsOwnAnchorAndAliasMovesToAnotherDocument() {
+        YamlMapping source = YamlDocument.Parse("part:\n  base: &a 1\n  ref: *a\n").Root!.AsMapping();
+        YamlNode part = source["part"];
+        source.Remove("part");
+        YamlDocument target = YamlDocument.Parse("items: 1\n");
+
+        target.Root!.AsMapping().Add("part", part);
+
+        YamlMapping moved = YamlDocument.Parse(target.ToString()).Root!.AsMapping()["part"].AsMapping();
+        Assert.Same(moved["base"], ((YamlAlias)moved["ref"]).Target);
+    }
+
+    [Fact]
+    public void RefusedNodeLeavesTheDocumentAndTheNodeUnchanged() {
+        const string text = "base: &a 1\nitems: [x]\n";
+        YamlDocument target = YamlDocument.Parse(text);
+        YamlMapping root = target.Root!.AsMapping();
+        YamlMapping source = YamlDocument.Parse("base: &a 1\nref: *a\n").Root!.AsMapping();
+        YamlNode alias = source["ref"];
+        source.Remove("ref");
+
+        Assert.Throws<ArgumentException>(() => root.Add("ref", alias));
+        Assert.Throws<ArgumentException>(() => root["items"].AsSequence().Add(alias));
+        Assert.Throws<ArgumentException>(() => root.Set("items", alias));
+
+        Assert.Equal(text, target.ToString());
+        source.Add("again", alias);
+        Assert.Same(source["base"], ((YamlAlias)source["again"]).Target);
+    }
+
+    [Fact]
     public void ScalarMovedToANewCollectionKeepsTheSchemaItWasLoadedWith() {
         YamlMapping root = YamlDocument.Parse("%YAML 1.1\n---\nflag: yes\n").Root!.AsMapping();
         YamlNode flag = root["flag"];
