@@ -84,5 +84,5 @@ public sealed class PdfThemeColorTests {
 
     // Everything but the file identifier and the creation dates, which differ between two saves.
     private static string Body(byte[] pdf) =>
-        System.Text.RegularExpressions.Regex.Replace(Encoding.Latin1.GetString(pdf), @"/ID\s*\[[^\]]*\]|\(D:[^)]*\)|\d{4}-\d\d-\d\dT[0-9:.+Z-]*|uuid:[0-9a-f-]+|/NM\s*\([^)]*\)|/NM\s*<[^>]*>", string.Empty);
+        System.Text.RegularExpressions.Regex.Replace(Encoding.GetEncoding(28591).GetString(pdf), @"/ID\s*\[[^\]]*\]|\(D:[^)]*\)|\d{4}-\d\d-\d\dT[0-9:.+Z-]*|uuid:[0-9a-f-]+|/NM\s*\([^)]*\)|/NM\s*<[^>]*>", string.Empty);
 }

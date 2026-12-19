@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             var oneFrame = new OfficeRasterDecodeOptions { MaxFrames = 1 };
             Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(encoded, out OfficeRasterFrames? rejected, oneFrame));
             Assert.Null(rejected);
-            Assert.Throws<InvalidDataException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded, oneFrame));
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded, oneFrame));
             Assert.Throws<NotSupportedException>(() => OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Png, options));
         }
 

@@ -59,8 +59,9 @@ public sealed class PdfDocumentLoadContractTests {
     [InlineData(true)]
     public async Task SaveReplacesTheContentsOfAWritableSourceStream(bool asynchronous) {
         using var stream = new MemoryStream();
-        stream.Write(TwoPages());
-        stream.Write(new byte[4096]); // Content past the saved PDF must not survive.
+        byte[] source = TwoPages();
+        stream.Write(source, 0, source.Length);
+        stream.Write(new byte[4096], 0, 4096); // Content past the saved PDF must not survive.
         stream.Position = 0;
         PdfDocument document = asynchronous ? await PdfDocument.LoadAsync(stream) : PdfDocument.Load(stream);
         document.Pages.Remove(OfficePageSelector.From(1));
@@ -78,7 +79,7 @@ public sealed class PdfDocumentLoadContractTests {
         byte[] source = TwoPages();
         using var readOnly = new MemoryStream(source, writable: false);
         using var writable = new MemoryStream();
-        writable.Write(source);
+        writable.Write(source, 0, source.Length);
 
         Assert.Throws<InvalidOperationException>(() => PdfDocument.Load(readOnly).Save());
         using PdfDocument inPlace = PdfDocument.Load(Rewound(writable), new PdfLoadOptions { InputMode = PdfInputMode.Seekable });

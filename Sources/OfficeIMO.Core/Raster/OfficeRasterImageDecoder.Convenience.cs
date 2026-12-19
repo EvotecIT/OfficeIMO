@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing {
         /// <summary>Decodes the requested static frame.</summary>
         /// <remarks>
         /// Throws <see cref="OfficeRasterDecodeException"/> when a required system codec is unavailable and
-        /// <see cref="InvalidDataException"/> for unsupported input, rejection, or limits; the message carries the reason.
+        /// <see cref="InvalidDataException"/> for unsupported or rejected input; the message carries the reason. Input over a limit in the options throws <see cref="OfficeLimitExceededException"/>.
         /// The returned image's <see cref="OfficeRasterImage.DecodeInfo"/> holds the source format, frame, loss, and orientation evidence.
         /// Use <see cref="TryDecode(byte[], out OfficeRasterImage, OfficeRasterDecodeOptions, CancellationToken)"/> when failure is an expected result.
         /// </remarks>
@@ -14,7 +14,7 @@ namespace OfficeIMO.Drawing {
         public static OfficeRasterImage Decode(byte[] bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(bytes);
-            if (!TryDecode(bytes, options.WithCancellation(cancellationToken), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) throw DecodeException(info);
+            if (!TryDecode(bytes, options.WithCancellation(cancellationToken), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) throw DecodeException(info, options);
             image.DecodeInfo = info;
             return image;
         }
@@ -27,7 +27,7 @@ namespace OfficeIMO.Drawing {
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static OfficeRasterImage Decode(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-            if (!TryDecode(stream, options.WithCancellation(cancellationToken), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) throw DecodeException(info);
+            if (!TryDecode(stream, options.WithCancellation(cancellationToken), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) throw DecodeException(info, options);
             image.DecodeInfo = info;
             return image;
         }
@@ -45,7 +45,7 @@ namespace OfficeIMO.Drawing {
         public static OfficeRasterFrames DecodeFrames(byte[] bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(bytes);
-            if (!TryDecodeFrames(bytes, options.WithCancellation(cancellationToken), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) throw DecodeException(info);
+            if (!TryDecodeFrames(bytes, options.WithCancellation(cancellationToken), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) throw DecodeException(info, options);
             frames.DecodeInfo = info;
             return frames;
         }
@@ -58,7 +58,7 @@ namespace OfficeIMO.Drawing {
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static OfficeRasterFrames DecodeFrames(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-            if (!TryDecodeFrames(stream, options.WithCancellation(cancellationToken), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) throw DecodeException(info);
+            if (!TryDecodeFrames(stream, options.WithCancellation(cancellationToken), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) throw DecodeException(info, options);
             frames.DecodeInfo = info;
             return frames;
         }
@@ -88,9 +88,11 @@ namespace OfficeIMO.Drawing {
             long position = stream.CanSeek ? stream.Position : 0L;
             try {
                 if (!OfficeBoundedStreamReader.TryRead(stream, effective.MaxEncodedBytes, effective.CancellationToken,
-                        out byte[] bytes, out long retained)) {
+                        out byte[] bytes, out long retained, out bool exceedsLimit)) {
                     frames = null;
-                    info = new OfficeRasterDecodeInfo(OfficeImageFormat.Unknown, 0, 0, false, "The stream is empty, incomplete, or exceeds the encoded limit.");
+                    info = new OfficeRasterDecodeInfo(OfficeImageFormat.Unknown, 0, 0, false, "The stream is empty, incomplete, or exceeds the encoded limit.") {
+                        Failure = exceedsLimit ? OfficeRasterDecodeFailure.EncodedLimit : OfficeRasterDecodeFailure.InvalidOrUnsupported
+                    };
                     return false;
                 }
                 return TryDecodeFrames(bytes, effective.WithAdditionalRetainedManagedBytes(retained), out frames, out info);
@@ -99,9 +101,20 @@ namespace OfficeIMO.Drawing {
             }
         }
 
-        internal static Exception DecodeException(OfficeRasterDecodeInfo info) =>
-            info.CodecUnavailableReason != OfficeRasterCodecUnavailableReason.None
-                ? new OfficeRasterDecodeException(info)
-                : new InvalidDataException($"{info.Diagnostic ?? "Raster decoding failed."} [{info.Failure}; {info.Format}]");
+        internal static Exception DecodeException(OfficeRasterDecodeInfo info, OfficeRasterDecodeOptions? options) {
+            if (info.CodecUnavailableReason != OfficeRasterCodecUnavailableReason.None) return new OfficeRasterDecodeException(info);
+            options ??= new OfficeRasterDecodeOptions();
+            return info.Failure switch {
+                OfficeRasterDecodeFailure.EncodedLimit => OfficeBoundedStreamReader.EncodedLimitExceeded(options.MaxEncodedBytes),
+                OfficeRasterDecodeFailure.DecodedLimit => PixelLimitExceeded(options),
+                OfficeRasterDecodeFailure.FrameCountLimit => new OfficeLimitExceededException(OfficeLimitOwners.Office,
+                    nameof(OfficeRasterDecodeOptions.MaxFrames), options.MaxFrames, info.FrameCount, "The image has more frames or pages than MaxFrames."),
+                _ => new InvalidDataException($"{info.Diagnostic ?? "Raster decoding failed."} [{info.Failure}; {info.Format}]")
+            };
+        }
+
+        internal static OfficeLimitExceededException PixelLimitExceeded(OfficeRasterDecodeOptions options) =>
+            new OfficeLimitExceededException(OfficeLimitOwners.Office, nameof(OfficeRasterDecodeOptions.MaxDecodedPixels), options.MaxDecodedPixels,
+                message: "The image has more pixels than MaxDecodedPixels.");
     }
 }

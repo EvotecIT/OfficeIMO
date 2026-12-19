@@ -380,8 +380,8 @@ using EmailStorePstMutationTransaction mutation =
             BackupPath = "archive.before-mutation.pst"
         });
 
-string projectFolder = mutation.CreateFolder("Project", mutation.RootFolderId);
-string newItem = mutation.AddItem(projectFolder, EmailDocument.Create()
+EmailStoreFolderId projectFolder = mutation.CreateFolder("Project", mutation.RootFolderId);
+EmailStoreItemId newItem = mutation.AddItem(projectFolder, EmailDocument.Create()
     .Subject("Added through a verified rewrite")
     .MessageClass("IPM.Note"));
 
@@ -389,7 +389,7 @@ EmailStoreItemReference existing = mutation.EnumerateItems().First();
 mutation.MoveItem(existing.Id, projectFolder);
 
 EmailStorePstMutationReport mutationReport = await mutation.CommitAsync();
-string rewrittenItemId = mutationReport.ItemIdMap[newItem];
+EmailStoreItemId rewrittenItemId = mutationReport.ItemIdMap[newItem];
 ```
 
 The transaction can create, rename, move, and recursively delete non-mandatory folders; add, replace, move, and

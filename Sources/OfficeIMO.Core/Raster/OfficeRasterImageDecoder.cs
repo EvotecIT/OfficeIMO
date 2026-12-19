@@ -115,10 +115,12 @@ internal static partial class OfficeRasterImageDecoder {
         try {
             if (!OfficeBoundedStreamReader.TryRead(
                     stream, effective.MaxEncodedBytes, effective.CancellationToken,
-                    out byte[] bytes, out long retainedManagedBytes)) {
+                    out byte[] bytes, out long retainedManagedBytes, out bool exceedsLimit)) {
                 image = null;
                 info = new OfficeRasterDecodeInfo(OfficeImageFormat.Unknown, 0, effective.FrameIndex, false,
-                    "The raster stream is empty or exceeds the configured encoded-size limit.");
+                    "The raster stream is empty or exceeds the configured encoded-size limit.") {
+                    Failure = exceedsLimit ? OfficeRasterDecodeFailure.EncodedLimit : OfficeRasterDecodeFailure.InvalidOrUnsupported
+                };
                 return false;
             }
             return TryDecode(
@@ -167,9 +169,11 @@ internal static partial class OfficeRasterImageDecoder {
         if (!OfficeRasterContainerInspector.TryInspectForDecode(
                 bytes, effective, out OfficeRasterContainerInfo? container,
                 out OfficeImageFormat detectedFormat, out OfficeRasterImage? inspectedImage,
-                out OfficePngContainerValidation pngValidation) || container == null) {
+                out OfficePngContainerValidation pngValidation, out bool exceedsPixelLimit) || container == null) {
             info = new OfficeRasterDecodeInfo(detectedFormat, 0, effective.FrameIndex, succeeded: false,
-                diagnostic: "The raster container is malformed, unsupported, or outside the configured limits.");
+                diagnostic: "The raster container is malformed, unsupported, or outside the configured limits.") {
+                Failure = exceedsPixelLimit ? OfficeRasterDecodeFailure.DecodedLimit : OfficeRasterDecodeFailure.Unclassified
+            };
             return false;
         }
         OfficeImageFormat format = container.Format;
@@ -226,6 +230,9 @@ internal static partial class OfficeRasterImageDecoder {
                 ? "The selected TIFF page was decoded; remaining pages were not retained in the static raster result."
                 : decoded ? null : "The requested TIFF page could not be decoded.";
             info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, decoded, diagnostic, container) { UsedCallerCodec = callerDecoded };
+            // Inspection lists every page, so the selected page is measured here.
+            OfficeRasterFrameInfo page = container.Frames[effective.FrameIndex];
+            if (!decoded && !IsWithinPixelLimit(page.Width, page.Height, effective.MaxDecodedPixels)) info.Failure = OfficeRasterDecodeFailure.DecodedLimit;
             SetOrientationEvidence(bytes, effective, info);
             return decoded;
         }

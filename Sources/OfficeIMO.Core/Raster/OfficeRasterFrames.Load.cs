@@ -6,8 +6,8 @@ public sealed partial class OfficeRasterFrames {
     /// <summary>Loads every frame of an animation or every page of a multi-page image file.</summary>
     /// <remarks>
     /// <see cref="OfficeRasterDecodeOptions.MaxFrames"/> limits the frame or page count and <see cref="OfficeRasterDecodeOptions.MaxDecodedPixels"/>
-    /// the whole sequence. GIF and APNG frames are fully composed canvases. A single-frame file loads as one frame. Unsupported, malformed or
-    /// over-limit input throws <see cref="InvalidDataException"/>. <see cref="DecodeInfo"/> describes the source.
+    /// the whole sequence. GIF and APNG frames are fully composed canvases. A single-frame file loads as one frame. Unsupported or
+    /// malformed input throws <see cref="InvalidDataException"/>; input over a limit in the options throws <see cref="OfficeLimitExceededException"/>. <see cref="DecodeInfo"/> describes the source.
     /// </remarks>
     /// <param name="path">Image file to read.</param>
     /// <param name="options">Limits and codec policy. <see cref="OfficeRasterDecodeOptions.FrameIndex"/> must be zero.</param>
@@ -161,7 +161,7 @@ public sealed partial class OfficeRasterFrames {
 
     private static OfficeRasterFrames LoadCore(byte[] bytes, OfficeRasterDecodeOptions options) {
         if (!OfficeRasterImageDecoder.TryDecodeFrames(bytes, options, out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) {
-            throw OfficeRasterImageDecoder.DecodeException(info);
+            throw OfficeRasterImageDecoder.DecodeException(info, options);
         }
         frames.DecodeInfo = info;
         return frames;

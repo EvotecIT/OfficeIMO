@@ -23,9 +23,9 @@ internal static partial class OfficeRasterImageDecoder {
         long originalPosition = stream.CanSeek ? stream.Position : 0L;
         try {
             if (!OfficeBoundedStreamReader.TryRead(stream, effective.MaxEncodedBytes,
-                    effective.CancellationToken, out byte[] bytes, out additionallyRetainedBytes)) {
-                OfficeBoundedStreamReader.ThrowIfOverLimit(stream, effective.MaxEncodedBytes);
-                throw new InvalidDataException("Encoded image input is empty, incomplete, or exceeds the configured limits.");
+                    effective.CancellationToken, out byte[] bytes, out additionallyRetainedBytes, out bool exceedsLimit)) {
+                if (exceedsLimit) throw OfficeBoundedStreamReader.EncodedLimitExceeded(effective.MaxEncodedBytes);
+                throw new InvalidDataException("Encoded image input is empty, incomplete, or exceeds the memory limit.");
             }
             if (stream is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> buffer) &&
                 ReferenceEquals(buffer.Array, bytes)) {

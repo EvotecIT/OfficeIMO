@@ -52,7 +52,7 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeRasterImage? image;
         try {
             image = OfficeRasterImageDecoder.Decode(png);
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException) {
+        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or NotSupportedException or ArgumentException) {
             image = null;
         }
         long bytes = image == null ? 0L : (long)image.Width * image.Height * 4L;
