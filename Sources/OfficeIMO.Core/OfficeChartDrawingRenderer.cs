@@ -733,7 +733,7 @@ public static partial class OfficeChartDrawingRenderer {
         double lineWidth,
         OfficeStrokeDashStyle dashStyle) {
         foreach (double tick in ticks) {
-            if (tick <= range.Min || tick >= range.Max) {
+            if (tick <= range.Min || tick > range.Max) {
                 continue;
             }
 
@@ -755,7 +755,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeStrokeDashStyle dashStyle) {
         for (int i = ticks.Count - 1; i >= 0; i--) {
             double tick = ticks[i];
-            if (tick <= range.Min || tick >= range.Max) {
+            if (tick <= range.Min || tick > range.Max) {
                 continue;
             }
 
