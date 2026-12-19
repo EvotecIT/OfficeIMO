@@ -239,6 +239,22 @@ public class YamlDocumentEditingTests {
         Assert.Equal("a: 1\r\nb:\r\n  c: 2\r\n  d:\r\n  - x\r\n", document.ToString());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AliasMovedToAnotherCollectionKeepsItsTarget(bool sameDocument) {
+        YamlMapping root = YamlDocument.Parse("base: &a 1\nref: *a\nitems: []\n").Root!.AsMapping();
+        YamlNode anchored = root["base"];
+        var alias = (YamlAlias)root["ref"];
+        root.Remove("ref");
+
+        if (sameDocument) root["items"].AsSequence().Add(alias);
+        else new YamlSequence().Add(alias);
+
+        Assert.Same(anchored, alias.Target);
+        Assert.Equal("a", alias.Name);
+    }
+
     [Fact]
     public void ScalarMovedToANewCollectionKeepsTheSchemaItWasLoadedWith() {
         YamlMapping root = YamlDocument.Parse("%YAML 1.1\n---\nflag: yes\n").Root!.AsMapping();

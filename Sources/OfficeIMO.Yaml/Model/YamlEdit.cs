@@ -324,6 +324,8 @@ internal static class YamlEdit {
     private static void Adopt(YamlNode node, YamlNode? parent, YamlDocumentPart? rootOf = null) {
         // A scalar's part is its parent's, so read where the node came from before it moves.
         YamlDocumentPart? previous = node._part;
+        // A loaded alias finds its anchored node through that part, so look it up before the move as well.
+        if (node is YamlAlias alias) _ = alias.Target;
         node._parent = parent;
         YamlDocumentPart? part = rootOf ?? parent?._part;
         if (part is not null && !ReferenceEquals(previous, part)) Join(node, part);
