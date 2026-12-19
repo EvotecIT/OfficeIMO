@@ -42,6 +42,7 @@ public sealed class PdfTableCenteredTextTests {
     [InlineData(OfficeTextVerticalAlignment.Center, "H", 12D, true)]
     [InlineData(OfficeTextVerticalAlignment.Top, "H\nI", 26D, false)]
     [InlineData(OfficeTextVerticalAlignment.Center, "H\nI", 26D, false)]
+    [InlineData(OfficeTextVerticalAlignment.Center, "H\nI", 30D, false)]
     public void TextTallerThanItsRowStaysAtTheTop(OfficeTextVerticalAlignment alignment, string text, double rowHeight, bool canvas) {
         PdfTableStyle style = CreateStyle(canvas ? 1.4D : 2D, rowHeight, alignment);
 

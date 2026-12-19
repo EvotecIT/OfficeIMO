@@ -27,16 +27,19 @@ internal static partial class PdfWriter {
                 visibleTextHeight = MeasureTableCellTextHeight(lines, sourceStartLine, visibleCount, rowLeading);
                 double contentHeight = MeasureTableCellContentHeight(cell, lines, sourceStartLine,
                     visibleCount, rowLeading, innerWidth);
-                // Text that does not fit as a whole keeps its place at the top.
-                double trailing = sourceStartLine == 0 && visibleCount == lines.LineCount
+                bool isComplete = sourceStartLine == 0 && (visibleCount == lines.LineCount || cell.TextRotation != 0);
+                double trailing = isComplete
                     ? GetTrailingLineSpacing(style, cell, lines, 0, visibleCount, rowLeading) : 0D;
                 if (!verticalOffsetOverride.HasValue) {
                     double unused = Math.Max(0D, availableHeight - contentHeight);
                     // Word aligns a cell within the fragment where its row starts; continued fragments start at the top.
                     OfficeTextVerticalAlignment alignment = sourceStartLine > 0 ? OfficeTextVerticalAlignment.Top
                         : GetTableCellVerticalAlignment(style, rowIndex, column);
-                    if (alignment == OfficeTextVerticalAlignment.Center)
-                        verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight, trailing);
+                    if (alignment == OfficeTextVerticalAlignment.Center) {
+                        // Text that does not fit as a whole keeps its place at the top.
+                        if (isComplete || style.CentersCompleteLineBoxes)
+                            verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight, trailing);
+                    }
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
                 } else if (trailing > verticalOffset && Math.Abs(availableHeight - contentHeight) <= .001D &&
                     GetTableCellVerticalAlignment(style, rowIndex, column) == OfficeTextVerticalAlignment.Center) {
