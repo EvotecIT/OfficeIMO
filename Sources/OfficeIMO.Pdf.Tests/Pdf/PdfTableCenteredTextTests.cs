@@ -51,6 +51,21 @@ public sealed class PdfTableCenteredTextTests {
         Assert.Equal(PageHeight - Margin - 2D - FontSize * .74D, baseline, 1);
     }
 
+    /// <summary>Rows that keep partly visible lines show every line, so the text still has to fit to be centered.</summary>
+    [Theory]
+    [InlineData("H\nI", 26D, true)]
+    [InlineData("H", 20D, false)]
+    public void RowThatKeepsPartialLinesCentersOnlyTextThatFits(string text, double rowHeight, bool atTop) {
+        PdfTableStyle style = CreateStyle(2D, rowHeight, OfficeTextVerticalAlignment.Center);
+        style.PreservePartialCellLines = true;
+
+        double baseline = ReadBaseline(new[] { new[] { PdfTableCell.TextCell(text) } }, style, canvas: false, rowHeight);
+
+        double top = PageHeight - Margin - 2D - FontSize * .74D;
+        if (atTop) Assert.Equal(top, baseline, 1);
+        else Assert.True(baseline < top - 1D);
+    }
+
     private static PdfTableStyle CreateStyle(double lineHeight, double rowHeight, OfficeTextVerticalAlignment alignment, int rowCount = 1) {
         var style = new PdfTableStyle {
             HeaderRowCount = 0,

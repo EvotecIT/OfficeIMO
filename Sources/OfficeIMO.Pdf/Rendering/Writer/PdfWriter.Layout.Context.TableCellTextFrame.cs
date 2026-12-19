@@ -37,7 +37,10 @@ internal static partial class PdfWriter {
                         : GetTableCellVerticalAlignment(style, rowIndex, column);
                     if (alignment == OfficeTextVerticalAlignment.Center) {
                         // Text that does not fit as a whole keeps its place at the top.
-                        if (isComplete || style.CentersCompleteLineBoxes)
+                        // Partial lines are kept in exact-height rows, so there every line can be visible without fitting.
+                        bool fits = isComplete && (cell.TextRotation != 0 || !style.PreservePartialCellLines ||
+                            contentHeight - trailing <= availableHeight + .001D);
+                        if (fits || style.CentersCompleteLineBoxes)
                             verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight, trailing);
                     }
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
