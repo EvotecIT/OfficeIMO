@@ -15,7 +15,7 @@ namespace OfficeIMO.Pdf.Word {
             private readonly bool _sectionPerPage;
             private string? _writtenSignature;
 
-            internal RunningStories(PdfCore.PdfDocumentReadResult source, PdfWordExportOptions options) {
+            internal RunningStories(PdfCore.PdfDocumentReadResult source, PdfWordExportOptions options, ImportNavigationMap navigation) {
                 _pages = new RunningStory?[source.Pages.Count];
                 _sectionPerPage = options.PreservePageBreaks && options.PreserveSourcePageSize;
                 if (!options.ImportHeadersAndFooters || !options.ImportParagraphs) return;
@@ -26,6 +26,7 @@ namespace OfficeIMO.Pdf.Word {
                     PdfCore.PdfLogicalRunningText text = source.Pages[index].GetRunningText();
                     if (text.IsEmpty) continue;
                     var story = new RunningStory(source.Pages[index], text, index + 1, _pages.Length);
+                    story.FindLinks(options, navigation);
                     _pages[index] = story;
                     foreach (string template in story.PageNumberTemplates()) {
                         templates[template] = templates.TryGetValue(template, out int count) ? count + 1 : 1;
@@ -42,7 +43,8 @@ namespace OfficeIMO.Pdf.Word {
             internal RunningStory? this[int pageIndex] => _pages[pageIndex];
 
             /// <summary>Writes the page's header and footer unless the section already inherits the same ones.</summary>
-            internal void Write(WordSection section, int pageIndex, bool sourcePageSizeApplied, double typographyScale) {
+            internal void Write(WordSection section, int pageIndex, bool sourcePageSizeApplied, PdfWordExportOptions options,
+                ImportNavigationMap navigation, double typographyScale) {
                 RunningStory? story = _pages[pageIndex];
                 if (_sectionPerPage ? story == null && _writtenSignature == null : story == null || _writtenSignature != null) return;
                 if (story != null && sourcePageSizeApplied) story.ApplyDistances(section);
@@ -53,7 +55,7 @@ namespace OfficeIMO.Pdf.Word {
                 // Reading the stories creates them, so a page without running text stops the inheritance.
                 WordHeader header = section.PageSetup.Header;
                 WordFooter footer = section.PageSetup.Footer;
-                story?.Write(section, header, footer, typographyScale);
+                story?.Write(section, header, footer, options, navigation, typographyScale);
             }
         }
 
@@ -65,6 +67,9 @@ namespace OfficeIMO.Pdf.Word {
             private readonly List<List<PdfCore.PdfLogicalTextBlock>> _footer;
             private readonly Dictionary<PdfCore.PdfLogicalTextBlock, List<PageNumberText>> _candidates = new();
             private readonly Dictionary<PdfCore.PdfLogicalTextBlock, PageNumberText> _pageNumbers = new();
+            private readonly Dictionary<PdfCore.PdfLogicalTextBlock, IReadOnlyList<PdfCore.PdfLogicalInlineSegment>> _linkedText = new();
+            private readonly Dictionary<PdfCore.PdfLogicalTextBlock, string> _linkTargets = new();
+            private readonly HashSet<PdfCore.PdfLogicalLinkAnnotation> _links = new();
             private readonly int _ordinal;
             private readonly int _pageCount;
 
@@ -79,7 +84,25 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             internal int ArtifactSpanCount { get; }
+            /// <summary>The links drawn over the header and footer text.</summary>
+            internal IReadOnlyCollection<PdfCore.PdfLogicalLinkAnnotation> Links => _links;
             internal string Signature { get; private set; } = string.Empty;
+
+            internal void FindLinks(PdfWordExportOptions options, ImportNavigationMap navigation) {
+                foreach (PdfCore.PdfLogicalTextBlock block in Blocks()) {
+                    if (SegmentImportableLinks(_page, new[] { block }, options, navigation, _links) is not { } segments) continue;
+                    _linkedText[block] = segments;
+                    // Page numbers change the length of the text, so only the order of the targets counts.
+                    var targets = new List<string>();
+                    foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
+                        string target = segment.Link != null && TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget resolved)
+                            ? resolved.Uri?.AbsoluteUri ?? "#" + resolved.Anchor
+                            : string.Empty;
+                        if (targets.Count == 0 || targets[targets.Count - 1] != target) targets.Add(target);
+                    }
+                    _linkTargets[block] = string.Join(" ", targets);
+                }
+            }
 
             internal IEnumerable<string> PageNumberTemplates() =>
                 _candidates.Values.SelectMany(static list => list).Select(static candidate => candidate.Template).Distinct(StringComparer.Ordinal);
@@ -112,7 +135,9 @@ namespace OfficeIMO.Pdf.Word {
                 OfficeLength Distance(double value) => OfficeLength.Points(Math.Round(Math.Max(0D, Math.Min(144D, value * scale)), 1));
             }
 
-            internal void Write(WordSection section, WordHeader header, WordFooter footer, double typographyScale) {
+            internal void Write(WordSection section, WordHeader header, WordFooter footer, PdfWordExportOptions options,
+                ImportNavigationMap navigation, double typographyScale) {
+                var reported = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
                 double pageWidth = section.PageSetup.Size.Width?.ToPoints() ?? 612D;
                 double left = section.PageSetup.Margins.Left?.ToPoints() ?? 72D;
                 double right = section.PageSetup.Margins.Right?.ToPoints() ?? 72D;
@@ -129,7 +154,7 @@ namespace OfficeIMO.Pdf.Word {
                     if (row.Count == 1) {
                         OfficeAlignment alignment = AlignmentOf(row[0]);
                         if (alignment != OfficeAlignment.Left) paragraph.Alignment = alignment;
-                        WriteBlock(paragraph, row[0], typographyScale);
+                        WriteBlock(paragraph, row[0], options, navigation, typographyScale, reported);
                         return;
                     }
 
@@ -139,7 +164,7 @@ namespace OfficeIMO.Pdf.Word {
                     for (int index = 0; index < row.Count; index++) {
                         if (index > 0 && alignments[index] == alignments[index - 1]) paragraph.AddText(" ");
                         else if (alignments[index] != OfficeAlignment.Left) paragraph.AddText("\t");
-                        WriteBlock(paragraph, row[index], typographyScale);
+                        WriteBlock(paragraph, row[index], options, navigation, typographyScale, reported);
                     }
                 }
             }
@@ -150,6 +175,7 @@ namespace OfficeIMO.Pdf.Word {
                 string.Join("\n", rows.Select(row => string.Join("\t", row.Select(block =>
                     ((int)AlignmentOf(block)).ToString(CultureInfo.InvariantCulture) + ":" +
                     Math.Round(block.FontSize, 1).ToString(CultureInfo.InvariantCulture) + ":" + DescribeFormatting(block) + ":" +
+                    (_linkTargets.TryGetValue(block, out string? targets) ? targets : string.Empty) + ":" +
                     (_pageNumbers.TryGetValue(block, out PageNumberText number) ? number.Template : block.Text)))));
 
             // Page numbers change the length of the text from page to page, so only the order of the formats counts.
@@ -173,31 +199,43 @@ namespace OfficeIMO.Pdf.Word {
                 return block.XStart > center ? OfficeAlignment.Right : OfficeAlignment.Left;
             }
 
-            private void WriteBlock(WordParagraph paragraph, PdfCore.PdfLogicalTextBlock block, double typographyScale) {
+            private void WriteBlock(WordParagraph paragraph, PdfCore.PdfLogicalTextBlock block, PdfWordExportOptions options,
+                ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported) {
+                bool linked = _linkedText.TryGetValue(block, out IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? segments);
                 if (!_pageNumbers.TryGetValue(block, out PageNumberText number)) {
-                    AppendStyledRuns(paragraph, block.Runs, block.Text, block.FontSize, typographyScale);
+                    if (!linked) {
+                        AppendStyledRuns(paragraph, block.Runs, block.Text, block.FontSize, typographyScale);
+                        return;
+                    }
+                    foreach (PdfCore.PdfLogicalInlineSegment segment in segments!) WriteSegment(segment);
                     return;
                 }
+                segments ??= block.Runs.Select(static run => new PdfCore.PdfLogicalInlineSegment(run.Text, run, null)).ToArray();
 
                 int position = 0;
                 bool written = false;
-                foreach (PdfCore.PdfLogicalTextRun run in block.Runs) {
-                    int end = position + run.Text.Length;
+                foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
+                    int end = position + segment.Text.Length;
                     string before = Slice(position, Math.Min(end, number.Start));
                     string after = Slice(Math.Max(position, number.Start + number.Length), end);
-                    if (before.Length > 0) AppendStyledRun(paragraph, before, run, block.FontSize, typographyScale);
+                    if (before.Length > 0) WriteSegment(new PdfCore.PdfLogicalInlineSegment(before, segment.Run, segment.Link));
                     if (!written && end > number.Start) {
                         written = true;
-                        AppendStyledRun(paragraph, string.Empty, run, block.FontSize, typographyScale).AddPageNumber(new WordPageNumberOptions {
+                        WordParagraph field = segment.Run == null ? paragraph.AddText(string.Empty)
+                            : AppendStyledRun(paragraph, string.Empty, segment.Run, block.FontSize, typographyScale);
+                        field.AddPageNumber(new WordPageNumberOptions {
                             IncludeTotalPages = number.Separator != null,
                             Separator = number.Separator ?? string.Empty
                         });
                     }
-                    if (after.Length > 0) AppendStyledRun(paragraph, after, run, block.FontSize, typographyScale);
+                    if (after.Length > 0) WriteSegment(new PdfCore.PdfLogicalInlineSegment(after, segment.Run, segment.Link));
                     position = end;
 
-                    string Slice(int from, int to) => to > from ? run.Text.Substring(from - position, to - from) : string.Empty;
+                    string Slice(int from, int to) => to > from ? segment.Text.Substring(from - position, to - from) : string.Empty;
                 }
+
+                void WriteSegment(PdfCore.PdfLogicalInlineSegment segment) =>
+                    AddInlineSegment(paragraph, segment, block.FontSize, options, navigation, typographyScale, reported);
             }
 
             private static List<PageNumberText> FindPageNumbers(string text, int ordinal, int pageCount) {

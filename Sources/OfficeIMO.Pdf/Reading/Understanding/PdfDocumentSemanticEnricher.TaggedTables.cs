@@ -751,7 +751,10 @@ internal static partial class PdfDocumentSemanticEnricher {
         return combined.Any(static text => text.Length > 0) ? combined : null;
     }
 
-    /// <summary>Reads the cell texts of rows that all sit on one page outside the selection.</summary>
+    /// <summary>
+    /// Reads the cell texts of rows that all sit on one page outside the selection. Returns none when that page's
+    /// content cannot be decoded, so it does not fail the pages that were selected.
+    /// </summary>
     private static List<string[]> ReadRowsOutsideSelection(
         PdfReadDocument document,
         IEnumerable<TaggedGridRow> source,
@@ -760,9 +763,14 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfUnderstandingWorkBudget workBudget) {
         TaggedGridRow[] rows = source.ToArray();
         PdfReadPage readPage = document.Pages[rows[0].PageNumber - 1];
-        IReadOnlyList<PdfTextSpan> spans = readPage.GetTextSpans(workBudget.CancellationToken);
-        var markedRuns = new MarkedRunIndex(readPage, spans, workBudget);
         var result = new List<string[]>(rows.Length);
+        IReadOnlyList<PdfTextSpan> spans;
+        try {
+            spans = readPage.GetTextSpans(workBudget.CancellationToken);
+        } catch (Exception failure) when (failure is InvalidDataException or NotSupportedException) {
+            return result;
+        }
+        var markedRuns = new MarkedRunIndex(readPage, spans, workBudget);
         foreach (TaggedGridRow row in rows) {
             var texts = new string[columnCount];
             for (int index = 0; index < texts.Length; index++) texts[index] = string.Empty;

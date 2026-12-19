@@ -41,13 +41,13 @@ namespace OfficeIMO.Pdf.Word {
             var sourceLists = new SourceListNumbering(target);
             ImportNavigationMap navigation = BuildNavigationMap(source, options);
             var imageOverlapBudget = new ImageOverlapBudget(options);
-            var runningStories = new RunningStories(source, options);
+            var runningStories = new RunningStories(source, options, navigation);
             var pageItems = new List<ImportItem>[source.Pages.Count];
             for (int pageIndex = 0; pageIndex < source.Pages.Count; pageIndex++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 PdfCore.PdfLogicalPage page = source.Pages[pageIndex];
                 ReportPageReconstructionBoundaries(page, options, runningStories[pageIndex]?.ArtifactSpanCount ?? 0);
-                List<ImportItem> pageImportItems = BuildImportItems(page, options, navigation, runningStories[pageIndex] != null);
+                List<ImportItem> pageImportItems = BuildImportItems(page, options, navigation, runningStories[pageIndex]);
                 pageImportItems.Sort(CompareImportItems);
                 pageItems[pageIndex] = pageImportItems;
             }
@@ -90,7 +90,7 @@ namespace OfficeIMO.Pdf.Word {
                         provisionalPageBreak?.Remove();
                         provisionalSection?.Remove();
                     } else {
-                        runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, typographyScale);
+                        runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, options, navigation, typographyScale);
                     }
                     emittedContent |= pageEmitted;
                     continue;
@@ -156,7 +156,7 @@ namespace OfficeIMO.Pdf.Word {
                     provisionalPageBreak?.Remove();
                     provisionalSection?.Remove();
                 } else {
-                    runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, typographyScale);
+                    runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, options, navigation, typographyScale);
                 }
                 emittedContent |= pageEmitted;
             }
@@ -170,9 +170,11 @@ namespace OfficeIMO.Pdf.Word {
             }
         }
 
-        private static List<ImportItem> BuildImportItems(PdfCore.PdfLogicalPage page, PdfWordExportOptions options, ImportNavigationMap navigation, bool hasRunningStory) {
+        private static List<ImportItem> BuildImportItems(PdfCore.PdfLogicalPage page, PdfWordExportOptions options, ImportNavigationMap navigation, RunningStory? runningStory) {
             var items = new List<ImportItem>();
+            // Links drawn over the page's header or footer are written there.
             var consumedLinks = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
+            if (runningStory != null) consumedLinks.UnionWith(runningStory.Links);
             IReadOnlyList<PdfCore.PdfLogicalReadingOrderItem> projection = PdfCore.PdfLogicalReadingOrderAnalysis.Analyze(
                 page, PdfCore.PdfLogicalReadingOrderScope.PageContent);
             var projectedLists = new HashSet<int>(projection.Where(static item => item.Kind == PdfCore.PdfLogicalReadingOrderKind.ListItem)
@@ -228,7 +230,7 @@ namespace OfficeIMO.Pdf.Word {
 
                 for (int i = 0; i < page.TextBlocks.Count; i++) {
                     PdfCore.PdfLogicalTextBlock block = page.TextBlocks[i];
-                    if (hasRunningStory && block.Kind is (PdfCore.PdfLogicalElementKind.Header or PdfCore.PdfLogicalElementKind.Footer)) continue;
+                    if (runningStory != null && block.Kind is (PdfCore.PdfLogicalElementKind.Header or PdfCore.PdfLogicalElementKind.Footer)) continue;
                     if (figureLabels.Contains(block)) {
                         NoteFigureLabel(block, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.TextBlock, i));
                         continue;

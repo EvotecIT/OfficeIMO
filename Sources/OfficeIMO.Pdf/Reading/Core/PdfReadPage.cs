@@ -1772,8 +1772,8 @@ public sealed partial class PdfReadPage {
     /// read counts as one that may. Forms that are only declared are not decoded.
     /// </summary>
     private bool FormsMentionArtifacts(PdfContentSource content, PdfDictionary? resources, PageContentBudget budget) {
-        var visited = new HashSet<PdfStream>();
-        var textClippingBudget = new PdfTextClippingBudget();
+        // A form without its own resources looks names up in its caller's, so it is read once per caller.
+        var visited = new HashSet<(PdfStream Form, PdfDictionary? Names)>();
         var pending = new Stack<(PdfContentSource Content, PdfDictionary? Resources)>();
         pending.Push((content, resources));
         while (pending.Count > 0) {
@@ -1785,10 +1785,12 @@ public sealed partial class PdfReadPage {
                 maxNestingDepth: _limits.MaxContentNestingDepth,
                 maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
                 maxOperands: _limits.MaxContentOperands,
-                textClippingBudget: textClippingBudget,
+                textClippingBudget: budget.AnalysisClippingBudget,
                 inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(names, name),
                 cancellationCheck: budget.CancellationToken.ThrowIfCancellationRequested)) {
-                if (!TryGetFormStream(names, invocation.Name, out PdfStream form) || !visited.Add(form)) continue;
+                if (!TryGetFormStream(names, invocation.Name, out PdfStream form)) continue;
+                PdfDictionary? formNames = (form.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? ResolveDictionary(own) : null) ?? names;
+                if (!visited.Add((form, formNames))) continue;
                 PdfContentSource formContent;
                 try {
                     formContent = PdfEncoding.Latin1GetString(budget.Decode(form));
@@ -1796,8 +1798,7 @@ public sealed partial class PdfReadPage {
                     return true;
                 }
                 if (formContent.IndexOf("/Artifact") >= 0) return true;
-                PdfDictionary? own = form.Dictionary.Items.TryGetValue("Resources", out PdfObject? nested) ? ResolveDictionary(nested) : null;
-                pending.Push((formContent, own ?? names));
+                pending.Push((formContent, formNames));
             }
         }
         return false;
