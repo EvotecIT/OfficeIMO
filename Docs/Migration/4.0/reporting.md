@@ -46,6 +46,10 @@ The stream parameter of `SaveAsCsv`, `SaveAsExcel`, `SaveAsHtml`, `SaveAsPdf`, `
 | --- | --- |
 | `destination:` | `stream:` |
 
+## Crystal load uses the shared file exceptions
+
+When calling `CrystalReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for damaged content or another file format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for unsupported report features. Preview code may have caught `ReportException` for damaged or unsupported inputs.
+
 ## Report files convert through `OfficeConverter`
 
 Call `OfficeWorkflow.RegisterConversions()` once, then convert RPT, RDL and RDLC files with `OfficeConverter.ConvertAsync(source, destination, options)`. Put the rows, parameter values, Crystal settings, dataset name and layouts in an `OfficeReportExportOptions` and pass it as `OfficeConversionOptions.RouteOptions`. The loss policy, output limit, file conflict handling and publication guard move to `OfficeConversionOptions`; `OfficeReportExportOptions` no longer derives from `OfficeOutputOptions` and has no progress setting. To preview or save a loaded report, load it with `CrystalReport.Load` or `RdlReport.Load`, attach `options.ReadData(report)` with `WithData`, and call the typed save methods. The supported outputs are the `report-*` routes in `OfficeConversionCapabilityCatalog`; `.htm` is no longer accepted as an HTML destination.

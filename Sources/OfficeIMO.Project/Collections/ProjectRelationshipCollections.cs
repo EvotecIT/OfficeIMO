@@ -54,7 +54,8 @@ public sealed class ProjectAssignmentCollection : IReadOnlyList<ProjectAssignmen
         if (_document.AssignmentPairs.Contains(key)) throw new ArgumentException("This resource is already assigned to the task.");
         var result = new ProjectAssignment(_document, _document.NextAssignmentUid()) {
             Task = task, Resource = resource, SourceTaskUid = task.Uid, SourceResourceUid = resource.Uid,
-            Units = units ?? ProjectUnits.Percent(100)
+            Units = units ?? ProjectUnits.Percent(100),
+            CanDefaultRemainingWork = true
         };
         Items.Add(result); _document.AssignmentIndex.Add(result.Uid, result); _document.AssignmentPairs.Add(key); _document.Touch(true, true); return result;
     }

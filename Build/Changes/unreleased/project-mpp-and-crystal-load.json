@@ -1,0 +1,7 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Project", "OfficeIMO.Reporting.Crystal"],
+  "description": "Native Project saves fill in omitted remaining work on new assignments when the dated work records agree. Crystal loads report damaged files and other formats with `OfficeInvalidFileException`, unsupported report features with `NotSupportedException`, and configured read limits with `OfficeLimitExceededException`.",
+  "breaking": ["reporting/crystal-load-exceptions"]
+}

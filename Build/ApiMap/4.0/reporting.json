@@ -112,6 +112,12 @@
       ]
     },
     {
+      "id": "crystal-load-exceptions",
+      "title": "Crystal load uses the shared file exceptions",
+      "action": "behavior",
+      "replacement": "When calling `CrystalReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for damaged content or another file format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for unsupported report features. Preview code may have caught `ReportException` for damaged or unsupported inputs."
+    },
+    {
       "id": "reporting-workflow-export-route",
       "title": "Report files convert through `OfficeConverter`",
       "action": "remove",

@@ -1,14 +1,14 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    internal static bool TryEncodeProgress(ProjectAssignment assignment, ProjectNativeProfile profile, CancellationToken token,
+    internal static bool TryEncodeProgress(ProjectAssignment assignment, ProjectWork? remainingWork, ProjectNativeProfile profile, CancellationToken token,
         out byte[] completed, out byte[] pending) {
         completed = pending = Array.Empty<byte>();
         if (assignment.Task is not ProjectTask task || assignment.Resource?.Type != ProjectResourceType.Work ||
             assignment.DelayMinutes > 0 || assignment.WorkContour is not (null or ProjectWorkContour.Flat) ||
             assignment.Units?.Value is not (1m or .5m) || assignment.Work is not ProjectWork work ||
             assignment.ActualWork is not ProjectWork actual || actual.Minutes <= 0 ||
-            assignment.RemainingWork is not ProjectWork remaining || remaining.Minutes < 0 ||
+            remainingWork is not ProjectWork remaining || remaining.Minutes < 0 ||
             work.Minutes != actual.Minutes + remaining.Minutes ||
             assignment.PercentWorkComplete is not int percent || percent != task.PercentWorkComplete ||
             percent * work.Minutes != 100m * actual.Minutes ||

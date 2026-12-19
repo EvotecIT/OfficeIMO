@@ -11,7 +11,10 @@ public static partial class CrystalReport {
     /// <param name="options">Load settings, such as the format key and whether to use the saved data. Null uses the defaults.</param>
     /// <param name="cancellationToken">Cancels loading.</param>
     /// <remarks>No database connection is opened. Attach the rows with <see cref="ReportDocument.WithData"/>, or set <see cref="CrystalReportLoadOptions.UseSavedData"/>.</remarks>
-    /// <exception cref="ReportException">The file is not a supported report, or it is encrypted and no format key was supplied.</exception>
+    /// <exception cref="OfficeInvalidFileException">The file is damaged or is of another format.</exception>
+    /// <exception cref="OfficeLimitExceededException">A configured input or content limit was exceeded.</exception>
+    /// <exception cref="NotSupportedException">The file uses an unsupported report feature.</exception>
+    /// <exception cref="ReportException">Encrypted content needs a format key or saved data was requested from a report with no saved rows.</exception>
     public static ReportDocument Load(string path, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -20,21 +23,26 @@ public static partial class CrystalReport {
     }
 
     /// <summary>Loads a Crystal Reports file from the current stream position and leaves the stream open.</summary>
-    /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
-    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Crystal", options?.OnReport, () => {
+    /// <inheritdoc cref="Load(string, CrystalReportLoadOptions, CancellationToken)" path="/exception"/>
+    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument("Crystal", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new CrystalReportLoadOptions();
         options.Validate();
-        return ReadNative(() => {
+        try {
             var (definition, rows) = LoadReport(stream, options.FormatKey, options.UseSavedData, options.MarginTwips,
                 options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
-        });
+        } catch (ReportException error) when (error.GetBaseException() is InvalidDataException or EndOfStreamException or DecoderFallbackException) {
+            throw new OfficeInvalidFileException("Crystal", "Invalid Crystal report content.", error, error.Code, item: error.Location);
+        } catch (ReportException error) when (error.Code is "CRYSTAL_DATA_UNSUPPORTED" or "CRYSTAL_SUBREPORT_UNSUPPORTED"
+            or "CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED" or "CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED") {
+            throw new NotSupportedException(error.Message, error);
+        }
     });
 
     /// <summary>Asynchronously reads and loads a Crystal Reports file.</summary>
-    /// <exception cref="ReportException">The file is not a supported report, or it is encrypted and no format key was supplied.</exception>
+    /// <inheritdoc cref="Load(string, CrystalReportLoadOptions, CancellationToken)" path="/exception"/>
     public static async Task<ReportDocument> LoadAsync(string path, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -43,7 +51,7 @@ public static partial class CrystalReport {
     }
 
     /// <summary>Asynchronously reads and loads a Crystal Reports file from the current stream position. Leaves the stream open.</summary>
-    /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
+    /// <inheritdoc cref="Load(string, CrystalReportLoadOptions, CancellationToken)" path="/exception"/>
     public static async Task<ReportDocument> LoadAsync(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();

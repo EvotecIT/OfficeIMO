@@ -40,8 +40,8 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("operand")]
     public void XiMapGridRejectsUnboundReferencesAndMalformedBoundaries(string mutation) {
         using var native = MapGridReport(2, mutation);
-        var failure = Assert.Throws<ReportException>(() => CrystalReport.Load(native));
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
+        var failure = Assert.Throws<NotSupportedException>(() => CrystalReport.Load(native));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.IsType<ReportException>(failure.InnerException).Code);
     }
 
     private static MemoryStream MapGridReport(int dimensions, string mutation = "") {

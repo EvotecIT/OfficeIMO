@@ -4,6 +4,40 @@ using OfficeIMO.Reporting.Crystal;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PublicLoadReportsInvalidCrystalInput(bool compoundContainer) {
+        byte[] bytes = compoundContainer
+            ? OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", [1, 2, 3])])
+            : "<Report />"u8.ToArray();
+        using var source = new MemoryStream(bytes);
+
+        var sync = Assert.Throws<OfficeInvalidFileException>(() => CrystalReport.Load(source));
+        Assert.Equal("Crystal", sync.Owner);
+
+        source.Position = 0;
+        var asyncFailure = await Assert.ThrowsAsync<OfficeInvalidFileException>(() => CrystalReport.LoadAsync(source));
+        Assert.Equal(sync.Owner, asyncFailure.Owner);
+        Assert.True(source.CanRead);
+    }
+
+    [Fact]
+    public async Task PublicLoadReportsTheConfiguredCrystalInputLimit() {
+        using var source = BlankSectionReport(DeclarativeDefinition());
+        var options = new CrystalReportLoadOptions { MaxInputBytes = source.Length - 1 };
+
+        var sync = Assert.Throws<OfficeLimitExceededException>(() => CrystalReport.Load(source, options));
+        Assert.Equal("Crystal", sync.Owner);
+        Assert.Equal(nameof(CrystalReportLoadOptions.MaxInputBytes), sync.LimitName);
+        Assert.Equal(options.MaxInputBytes, sync.Limit);
+
+        source.Position = 0;
+        var asyncFailure = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => CrystalReport.LoadAsync(source, options));
+        Assert.Equal(sync.LimitName, asyncFailure.LimitName);
+        Assert.Equal(sync.Limit, asyncFailure.Limit);
+    }
+
     [Fact]
     public void SavedReportWithoutReportInfoCanBeInspectedAndRunWithoutRebinding() {
         using var source = LegacySavedRowsReport().Source;
@@ -40,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
         var result = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal("Saved", Assert.Single(result.Tables).Rows[0]["Items.Label"]);
         using var invalid = BlankSectionReport([.. DeclarativeDefinition(), .. start, .. Record(0x0006, [1])]);
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReport.Load(invalid)).Code);
+        Assert.Throws<OfficeInvalidFileException>(() => CrystalReport.Load(invalid));
     }
 
     [Fact]

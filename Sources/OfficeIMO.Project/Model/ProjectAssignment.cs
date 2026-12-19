@@ -36,8 +36,15 @@ public sealed partial class ProjectAssignment : ProjectEntity, IProjectNoteOwner
     public ProjectWork? ActualWork { get => _actualWork; set => Set(ref _actualWork, value, true); }
 
     private ProjectWork? _remainingWork;
+    internal bool CanDefaultRemainingWork { get; set; }
     /// <summary>Work still to do.</summary>
-    public ProjectWork? RemainingWork { get => _remainingWork; set => Set(ref _remainingWork, value, true); }
+    public ProjectWork? RemainingWork {
+        get => _remainingWork;
+        set {
+            Set(ref _remainingWork, value, true);
+            CanDefaultRemainingWork = false;
+        }
+    }
 
     private ProjectWork? _overtimeWork;
     /// <summary>The part of the work done as overtime.</summary>
