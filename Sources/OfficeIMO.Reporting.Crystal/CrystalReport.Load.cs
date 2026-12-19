@@ -6,6 +6,8 @@ using OfficeIMO.Legacy;
 namespace OfficeIMO.Reporting.Crystal;
 
 public static partial class CrystalReport {
+    private const string Owner = "crystal";
+
     /// <summary>Loads a Crystal Reports file.</summary>
     /// <param name="path">The .rpt file.</param>
     /// <param name="options">Load settings, such as the format key and whether to use the saved data. Null uses the defaults.</param>
@@ -24,7 +26,7 @@ public static partial class CrystalReport {
 
     /// <summary>Loads a Crystal Reports file from the current stream position and leaves the stream open.</summary>
     /// <inheritdoc cref="Load(string, CrystalReportLoadOptions, CancellationToken)" path="/exception"/>
-    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument("Crystal", options?.OnReport, () => {
+    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(Owner, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new CrystalReportLoadOptions();
@@ -34,7 +36,7 @@ public static partial class CrystalReport {
                 options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
         } catch (ReportException error) when (error.GetBaseException() is InvalidDataException or EndOfStreamException or DecoderFallbackException or System.Xml.XmlException) {
-            throw new OfficeInvalidFileException("Crystal", "Invalid Crystal report content.", error, error.Code, item: error.Location);
+            throw new OfficeInvalidFileException(Owner, "Invalid Crystal report content.", error, error.Code, item: error.Location);
         } catch (ReportException error) when (error.Code is "CRYSTAL_DATA_UNSUPPORTED" or "CRYSTAL_SUBREPORT_UNSUPPORTED"
             or "CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED" or "CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED") {
             throw new NotSupportedException(error.Message, error);
@@ -56,7 +58,7 @@ public static partial class CrystalReport {
         ArgumentNullException.ThrowIfNull(stream);
         var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
         // One byte over the limit is enough for the loader to report the file as too large.
-        byte[] bytes = await ReadBoundedAsync(stream, limits.InputByteBudget(), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = await OfficeInvalidFile.ReadAsync(Owner, () => ReadBoundedAsync(stream, limits.InputByteBudget(), cancellationToken)).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }

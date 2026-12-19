@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = new MemoryStream(bytes);
 
         var sync = Assert.Throws<OfficeInvalidFileException>(() => CrystalReport.Load(source));
-        Assert.Equal("Crystal", sync.Owner);
+        Assert.Equal("crystal", sync.Owner);
 
         source.Position = 0;
         var asyncFailure = await Assert.ThrowsAsync<OfficeInvalidFileException>(() => CrystalReport.LoadAsync(source));
@@ -23,12 +23,22 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public async Task PublicLoadReportsAStreamThatCannotBeDecoded() {
+        static Stream Damaged() => new System.IO.Compression.GZipStream(new MemoryStream([1, 2, 3, 4]), System.IO.Compression.CompressionMode.Decompress);
+
+        using var source = Damaged();
+        Assert.Throws<OfficeInvalidFileException>(() => CrystalReport.Load(source));
+        using var asyncSource = Damaged();
+        await Assert.ThrowsAsync<OfficeInvalidFileException>(() => CrystalReport.LoadAsync(asyncSource));
+    }
+
+    [Fact]
     public async Task PublicLoadReportsTheConfiguredCrystalInputLimit() {
         using var source = BlankSectionReport(DeclarativeDefinition());
         var options = new CrystalReportLoadOptions { MaxInputBytes = source.Length - 1 };
 
         var sync = Assert.Throws<OfficeLimitExceededException>(() => CrystalReport.Load(source, options));
-        Assert.Equal("Crystal", sync.Owner);
+        Assert.Equal("crystal", sync.Owner);
         Assert.Equal(nameof(CrystalReportLoadOptions.MaxInputBytes), sync.LimitName);
         Assert.Equal(options.MaxInputBytes, sync.Limit);
 

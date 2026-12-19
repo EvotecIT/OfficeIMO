@@ -263,9 +263,11 @@ internal sealed partial class ProjectNativeWriter {
                 // Project can reset the task duration and work on open even when the scalar fields survive a binary read.
                 Loss("PROJECT_NATIVE_WORK_CURVE", "Project can discard assignment work and change task dates without dated work records. Supply supported progress data or calculate unstarted assignments before saving.", path + "/Work");
             }
-            // A later save must not keep the amount derived from the earlier totals.
-            if (!_new && (added || Changed(path + "/Work") || Changed(path + "/ActualWork") || Changed(path + "/RemainingWork")))
-                WriteDefaultRemainingWork();
+            // A later save must not keep the amount derived from the earlier totals, so it is replaced or cleared.
+            // Generation 8 never stores a derived amount.
+            if (!_new && _profile != ProjectNativeProfile.Mpp8 && assignment.CanDefaultRemainingWork && !assignment.RemainingWork.HasValue &&
+                (added || Changed(path + "/Work") || Changed(path + "/ActualWork") || Changed(path + "/RemainingWork")))
+                Field(editor, assignment.Uid, path, "RemainingWork", AssignmentRemainingWork, Kind.Work, force: true, defaultValue: remainingWork);
             if (invalidDelay)
                 Loss("PROJECT_NATIVE_ASSIGNMENT_DELAY", "The assignment start does not match the task start and working delay. Recalculate with CalculateAssignments enabled before saving.", path + "/DelayMinutes");
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));

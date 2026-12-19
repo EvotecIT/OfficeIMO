@@ -29,21 +29,28 @@ public sealed class ProjectNativeAuthoringTests {
         Assert.NotEqual(ProjectWork.Hours(8), Assert.Single(reopened.Assignments).RemainingWork);
     }
 
-    [Fact]
-    public void ClearingRemainingWorkAfterAnMpp9SaveRestoresTheDerivedAmount() {
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp8)]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    public void LaterSavesFollowTheDerivedRemainingWork(ProjectFileFormat format) {
         using var project = Create();
         var assignment = project.Assignments.Single();
+        ProjectWork? Derived() => format == ProjectFileFormat.Mpp8 ? null : assignment.Work;
         assignment.RemainingWork = null;
-        Assert.Equal(assignment.Work, RemainingAfterSave());
+        Assert.Equal(Derived(), RemainingAfterSave());
         assignment.RemainingWork = ProjectWork.Hours(1);
         Assert.Equal(ProjectWork.Hours(1), RemainingAfterSave());
         assignment.RemainingWork = null;
-        Assert.Equal(assignment.Work, RemainingAfterSave());
+        Assert.Equal(Derived(), RemainingAfterSave());
+        assignment.Work = ProjectWork.Hours(4);
+        Assert.Equal(Derived(), RemainingAfterSave());
+        assignment.Work = null;
+        Assert.Null(RemainingAfterSave());
 
         ProjectWork? RemainingAfterSave() {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
             try {
-                project.Save(path, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp9, LossPolicy = OfficeLossPolicy.Report });
+                project.Save(path, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
                 using var reopened = ProjectDocument.Load(path);
                 return Assert.Single(reopened.Assignments).RemainingWork;
             } finally {
