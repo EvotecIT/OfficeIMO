@@ -95,8 +95,17 @@ internal static class MarkdownObjectTreeBinder {
                 if (index >= row.Cells.Count) return true;
                 item = row.Cells[index];
                 break;
+            case DefinitionListBlock definitionList:
+                if (index >= definitionList.Groups.Count) return true;
+                item = definitionList.Groups[index];
+                break;
             default:
-                return false;
+                // Containers of blocks, some of them after a title, summary or front matter.
+                int blockIndex = index - (parent is CalloutBlock or MarkdownDocument or DetailsBlock { Summary: not null } ? 1 : 0);
+                var blocks = parent is MarkdownDocument headed ? headed.Blocks : (parent as IChildMarkdownBlockContainer)?.ChildBlocks;
+                if (blocks == null || blockIndex < 0 || blockIndex >= blocks.Count) return false;
+                item = blocks[blockIndex];
+                break;
         }
 
         child = item as MarkdownObject;
