@@ -275,7 +275,7 @@ namespace OfficeIMO.Excel.Pdf {
             return 0;
         }
 
-        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<StructuredTableVisualData> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null) {
+        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<StructuredTableVisualData> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null) {
             int endColumn = Math.Min(values.GetLength(1), startColumn + columnCount);
             for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                 int row = rowIndexes[localRow];
@@ -298,7 +298,7 @@ namespace OfficeIMO.Excel.Pdf {
                         // Overflowing text, and its link, are painted over the neighbours instead.
                         if (text.Length == 0) hyperlink = null;
                     } else {
-                        text = FormatCellValue(values[row, column], style, emptyCellText, dateSystem);
+                        text = formattedTexts?[row, column] ?? FormatCellValue(values[row, column], style, emptyCellText, dateSystem);
                     }
                     MergeSpan? span = mergedCells?.GetSpan(row, column);
                     string? cellDestinationName = TryGetCellDestinationName(cellReferences, row, column, sheetName, cellDestinations, out string? destinationName)
@@ -364,18 +364,20 @@ namespace OfficeIMO.Excel.Pdf {
                     strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
                 : new[] { PdfCore.PdfTextRun.Create(text) };
 
-            PdfCore.PdfTableCell cell = PdfCore.PdfTableCell.RichTextCell(
+            bool wraps = style?.WrapText == true;
+            return new PdfCore.PdfTableCell(
                 runs,
-                linkUri,
-                linkContents,
+                paragraphs: null,
                 columnSpan: columnSpan,
+                linkUri: linkUri,
+                linkContents: linkContents,
                 rowSpan: rowSpan,
                 images: pdfImages,
                 linkDestinationName: linkDestinationName,
-                namedDestinationName: cellDestinationName);
-            if (span?.Viewport != null) cell = cell.WithViewport(span.Viewport);
-            if (style?.ShrinkToFit == true && style.WrapText != true) cell = cell.WithShrinkTextToFit();
-            return preserveWorksheetNoWrap ? cell.WithNoWrap(style?.WrapText != true) : cell;
+                namedDestinationName: cellDestinationName,
+                noWrap: preserveWorksheetNoWrap && !wraps,
+                viewport: span?.Viewport,
+                shrinkTextToFit: style?.ShrinkToFit == true && !wraps);
         }
 
         private static OfficeTextDecorationStyle MapExcelPdfUnderline(OfficeTextDecorationStyle? style) => style switch {
