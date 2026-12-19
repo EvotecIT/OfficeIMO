@@ -9,17 +9,34 @@ internal static partial class ProjectNativeCodec {
     private static (OfficeCompoundFile File, ProjectNativeInfo Info, Dictionary<uint, ProjectNativeValue> Properties)
         ReadContainer(byte[] bytes, ProjectLoadOptions options, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        var limits = new OfficeCompoundReadOptions(options.MaxCompoundEntries, options.MaxCompoundStreams, options.MaxInputBytes, options.MaxInputBytes);
-        if (!OfficeCompoundFileReader.TryRead(bytes, limits, token, out var file, out var error) || file == null)
-            throw new InvalidDataException("MPP compound container: " + error);
+        OfficeCompoundFile? file;
+        try {
+            if (!OfficeCompoundFileReader.TryRead(bytes, CompoundOptions(options), token, out file, out var error) || file == null)
+                throw new InvalidDataException("MPP compound container: " + error);
+        } catch (OfficeCompoundStreamLimitExceededException exception) { throw CompoundLimit(exception); }
         token.ThrowIfCancellationRequested();
         return ReadMetadata(file, token);
     }
 
+    private static OfficeCompoundReadOptions CompoundOptions(ProjectLoadOptions options) =>
+        new(options.MaxCompoundEntries, options.MaxCompoundStreams, options.MaxInputBytes, options.MaxInputBytes, preserveResourceLimits: true);
+
+    private static Exception CompoundLimit(OfficeCompoundStreamLimitExceededException exception) {
+        // The input is within its byte limit here, so a container whose streams are larger declares damaged sizes.
+        string? limitName = OfficeInspectionLimit.CompoundOption(exception,
+            nameof(ProjectLoadOptions.MaxCompoundEntries), nameof(ProjectLoadOptions.MaxCompoundStreams));
+        return limitName == null
+            ? new InvalidDataException("MPP compound container: " + exception.Message, exception)
+            : OfficeInspectionLimit.Exceeded(OfficeLimitOwners.Project, limitName, exception.MaximumValue, exception);
+    }
+
     internal static ProjectNativeInfo InspectContainer(Stream input, ProjectLoadOptions options, CancellationToken token) {
-        var limits = new OfficeCompoundReadOptions(options.MaxCompoundEntries, options.MaxCompoundStreams,
-            options.MaxInputBytes, options.MaxInputBytes);
-        using var session = new OfficeCompoundFileReader.ReadSession(input, limits, true, token);
+        try { return InspectContainerCore(input, options, token); }
+        catch (OfficeCompoundStreamLimitExceededException exception) { throw CompoundLimit(exception); }
+    }
+
+    private static ProjectNativeInfo InspectContainerCore(Stream input, ProjectLoadOptions options, CancellationToken token) {
+        using var session = new OfficeCompoundFileReader.ReadSession(input, CompoundOptions(options), true, token);
         session.ValidateAllocation();
         if (session.HasInvalidDirectoryTree)
             throw new InvalidDataException("Invalid Project compound directory.");

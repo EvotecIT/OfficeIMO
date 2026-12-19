@@ -23,7 +23,8 @@ public sealed partial class EmailStoreSession {
         bool stopped = false;
         var readOptions = new EmailStoreItemReadOptions {
             Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem,
+            DecodedPropertyLimitName = nameof(effective.MaxDecodedPropertyBytesPerItem)
         };
 
         foreach (EmailStoreFolderInfo folder in scopedFolders.Where(folder => !excluded.Contains(folder.Id))) {

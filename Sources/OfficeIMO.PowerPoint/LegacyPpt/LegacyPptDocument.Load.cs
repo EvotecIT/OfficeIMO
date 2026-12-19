@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt {
     internal sealed partial class LegacyPptDocument {
@@ -6,7 +7,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         internal static LegacyPptDocument Load(byte[] bytes, LegacyPptImportOptions? options, CancellationToken cancellationToken) {
             try { return LoadCore(bytes, options, cancellationToken); }
             catch (OfficeCompoundStreamLimitExceededException exception) {
-                throw OfficeInspectionLimit.Exceeded("powerpoint", exception.LimitName, exception.MaximumValue, exception);
+                throw LegacyPptPackage.CreateCompoundLimit(exception, options ?? new LegacyPptImportOptions());
             }
             catch (OverflowException exception) {
                 // Record sizes and offsets are validated with checked arithmetic; an overflow means a corrupt file.

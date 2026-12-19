@@ -110,7 +110,7 @@ internal sealed class Jb2Decoder {
         if (width < 0 || height < 0 || width > Maximum || height > Maximum) throw new InvalidDataException("Invalid JB2 symbol dimensions.");
         if (++_symbols > _budget.Options.MaxSymbols) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxSymbols), _budget.Options.MaxSymbols, _symbols);
         long count = (long)width * height;
-        if (count > int.MaxValue) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxCodecBytes), _budget.Options.MaxCodecBytes);
+        if (count > int.MaxValue) throw _budget.WorkingBytesLimit();
         _budget.Jb2DecodedSamples(count);
         CheckBuffers(count);
         var bitmap = new Jb2Bitmap(width, height, new byte[(int)count]);

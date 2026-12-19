@@ -8,6 +8,9 @@ namespace OfficeIMO.Word.LegacyDoc {
         /// </summary>
         public int MaxInputBytes { get; set; } = 64 * 1024 * 1024;
 
+        // The load option that set MaxInputBytes, named when the input exceeds it.
+        internal string InputLimitName { get; set; } = nameof(MaxInputBytes);
+
         /// <summary>Maximum aggregate decoded OfficeArt image bytes retained during import.</summary>
         public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
 

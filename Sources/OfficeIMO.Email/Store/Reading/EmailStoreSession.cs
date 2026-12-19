@@ -145,7 +145,17 @@ public sealed partial class EmailStoreSession : IDisposable {
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
-        return _backend.ReadItem(reference, options.Validated(), cancellationToken);
+        options.Validated();
+        try {
+            return _backend.ReadItem(reference, options, cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (
+            exception.Owner == OfficeLimitOwners.EmailStore &&
+            exception.LimitName == nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem) &&
+            options.MaxDecodedPropertyBytes < _options.MaxDecodedPropertyBytesPerItem &&
+            exception.Limit == options.MaxDecodedPropertyBytes) {
+            // Backends take the smaller of the store and read limits; the read limit is the one that stopped this item.
+            throw EmailStoreLimit.Exceeded(options.DecodedPropertyLimitName, exception.Actual, exception.Limit);
+        }
     }
 
     /// <summary>

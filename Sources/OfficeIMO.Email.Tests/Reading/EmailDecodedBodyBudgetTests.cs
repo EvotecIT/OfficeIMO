@@ -57,7 +57,7 @@ public sealed class EmailDecodedBodyBudgetTests {
             var reference = Assert.Single(session.EnumerateItems());
             var exceeded = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference,
                 new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Bodies, MaxDecodedPropertyBytes = 5 }));
-            Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), exceeded.LimitName);
+            Assert.Equal(nameof(EmailStoreItemReadOptions.MaxDecodedPropertyBytes), exceeded.LimitName);
             Assert.True(exceeded.Actual > 5);
             Assert.Contains("body beyond", session.ReadItem(reference).Document.Body.Text);
         } finally { Directory.Delete(root, recursive: true); }

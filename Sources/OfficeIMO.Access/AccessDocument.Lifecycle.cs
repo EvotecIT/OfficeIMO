@@ -34,15 +34,17 @@ namespace OfficeIMO.Access {
         public static AccessInspection Inspect(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
             using Stream stream = OpenRegularInput(path, cancellationToken);
-            AccessInspection inspection = InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
+            AccessInspection inspection = InspectBytes(ReadInspectionInput(stream, options, cancellationToken), options, cancellationToken);
             ValidateSourcePath(path, inspection); return inspection;
         }
         /// <summary>Inspects caller-owned input. Seekable input starts at zero and its position is restored.</summary>
         public static AccessInspection Inspect(Stream stream, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate();
-            return InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
+            return InspectBytes(ReadInspectionInput(stream, options, cancellationToken), options, cancellationToken);
         }
 #pragma warning restore RS0026
+        private static byte[] ReadInspectionInput(Stream stream, AccessLoadOptions options, CancellationToken cancellationToken) =>
+            OfficeInvalidFile.ReadLimited(OfficeLimitOwners.Access, () => OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes));
         private static AccessInspection InspectBytes(byte[] bytes, AccessLoadOptions options, CancellationToken cancellationToken) => AccessInspection.Read(bytes, options, cancellationToken);
         private static void ValidateSourcePath(string path, AccessInspection inspection) {
             string extension = Path.GetExtension(path).ToLowerInvariant();

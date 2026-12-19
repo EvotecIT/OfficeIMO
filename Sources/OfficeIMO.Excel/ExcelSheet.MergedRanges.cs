@@ -12,12 +12,15 @@ namespace OfficeIMO.Excel {
         /// Gets worksheet merged ranges while rejecting collections beyond the configured inspection limit.
         /// </summary>
         /// <param name="maxRanges">Maximum merge records inspected.</param>
-        public IReadOnlyList<ExcelMergedRangeInfo> GetMergedRanges(int maxRanges) {
+        public IReadOnlyList<ExcelMergedRangeInfo> GetMergedRanges(int maxRanges) => GetMergedRanges(maxRanges, nameof(maxRanges));
+
+        // limitName is the option of the calling converter that set maxRanges.
+        internal IReadOnlyList<ExcelMergedRangeInfo> GetMergedRanges(int maxRanges, string limitName) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRanges);
-            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadMergedRanges(worksheet, maxRanges));
+            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadMergedRanges(worksheet, maxRanges, limitName));
         }
 
-        private static IReadOnlyList<ExcelMergedRangeInfo> ReadMergedRanges(OfficeXmlNode worksheet, int maximumRanges) {
+        private static IReadOnlyList<ExcelMergedRangeInfo> ReadMergedRanges(OfficeXmlNode worksheet, int maximumRanges, string limitName) {
             var merges = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "mergeCells");
             if (merges.IsNone) {
                 return Array.Empty<ExcelMergedRangeInfo>();
@@ -27,7 +30,7 @@ namespace OfficeIMO.Excel {
             int inspected = 0;
             foreach (OfficeXmlNode merge in merges.Children(OfficeXmlNamespaces.SpreadsheetML, "mergeCell")) {
                 if (++inspected > maximumRanges) {
-                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "maxRanges", maximumRanges, message: "The merged-range count exceeds the configured inspection limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, limitName, maximumRanges, message: "The merged-range count exceeds the configured inspection limit.");
                 }
                 string? reference = merge.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) {

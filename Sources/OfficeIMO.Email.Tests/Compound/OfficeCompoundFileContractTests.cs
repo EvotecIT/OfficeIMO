@@ -250,12 +250,11 @@ public sealed class OfficeCompoundFileContractTests {
             MaxTotalAttachmentBytes = 1
         };
 
-        bool success = OfficeCompoundFileReader.TryRead(compound,
-            EmailCompoundReadPolicy.Create(readerOptions), out _, out string? error);
+        var exception = Assert.Throws<OfficeCompoundStreamLimitExceededException>(() => OfficeCompoundFileReader.TryRead(compound,
+            EmailCompoundReadPolicy.Create(readerOptions), out _, out _));
 
-        Assert.False(success);
-        Assert.Contains("mini stream exceeds configured or physical bounds", error,
-            StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(nameof(EmailLoadOptions.MaxDecodedPropertyBytes),
+            EmailCompoundReadPolicy.CreateLimit(exception, readerOptions)?.LimitName);
     }
 
     [Fact]

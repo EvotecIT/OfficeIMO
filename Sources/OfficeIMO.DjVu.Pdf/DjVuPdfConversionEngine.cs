@@ -44,7 +44,8 @@ internal static class DjVuPdfConversionEngine {
 
     // Each selected page becomes one PDF page, so the generated page limit bounds the selection before any page is rendered.
     private static DjVuPage[] Select(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions, CancellationToken token) {
-        return DjVuPageSelection.Select(document, settings.PageSelector?.Resolve(document.Pages.Count), pdfOptions.MaxGeneratedPages ?? int.MaxValue, token);
+        return DjVuPageSelection.Select(document, settings.PageSelector?.Resolve(document.Pages.Count), pdfOptions.MaxGeneratedPages ?? int.MaxValue,
+            nameof(pdfOptions.MaxGeneratedPages), token);
     }
 
     private static PdfDocumentConversionResult Build(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions,

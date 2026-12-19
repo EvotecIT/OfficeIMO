@@ -72,6 +72,24 @@ public class PdfFormDataTests {
 
         byte[] source = PdfDocument.Create().TextField("A", value: "before").ToBytes();
         var options = new PdfFormFillerOptions { MaxXfdfDocumentCharacters = xfdf.Length - 1 };
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => PdfDocument.Load(source).Forms.ImportXfdf(xfdf, options));
+        Assert.Equal(nameof(PdfFormFillerOptions.MaxXfdfDocumentCharacters), Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
+            PdfDocument.Load(source).Forms.ImportXfdf(xfdf, options)).LimitName);
+    }
+
+    [Theory]
+    [InlineData("maxFields")]
+    [InlineData("maxValueCharacters")]
+    [InlineData("maxDocumentCharacters")]
+    [InlineData("maxDocumentBytes")]
+    public void ParseXfdfLimitsNameTheParameter(string parameter) {
+        const string xfdf = "<xfdf xmlns='http://ns.adobe.com/xfdf/'><fields><field name='A'><value>one</value></field>"
+            + "<field name='B'><value>two</value></field></fields></xfdf>";
+        int fields = parameter == "maxFields" ? 1 : 10, value = parameter == "maxValueCharacters" ? 2 : 100;
+        int characters = parameter == "maxDocumentCharacters" ? 10 : 10_000, bytes = parameter == "maxDocumentBytes" ? 10 : 10_000;
+        Assert.Equal(parameter, Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
+            PdfFormDataSet.ParseXfdfBytes(Encoding.UTF8.GetBytes(xfdf), fields, value, characters, bytes)).LimitName);
+        if (parameter != "maxDocumentBytes")
+            Assert.Equal(parameter, Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
+                PdfFormDataSet.ParseXfdf(xfdf, fields, value, characters)).LimitName);
     }
 }

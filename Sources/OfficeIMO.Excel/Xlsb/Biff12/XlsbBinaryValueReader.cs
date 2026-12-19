@@ -1,14 +1,14 @@
 namespace OfficeIMO.Excel.Xlsb.Biff12 {
     /// <summary>Reads bounded BIFF12 scalar encodings shared by workbook and worksheet records.</summary>
     internal static class XlsbBinaryValueReader {
-        internal static string? ReadNullableWideString(XlsbBinaryCursor cursor, int maxCharacters) {
+        /// <summary>Reads a nullable string bounded by the format, and by the caller's string limit when options are given.</summary>
+        internal static string? ReadNullableWideString(XlsbBinaryCursor cursor, int formatMaximum, XlsbImportOptions? options = null) {
             ArgumentNullException.ThrowIfNull(cursor);
-            ArgumentOutOfRangeException.ThrowIfNegative(maxCharacters);
+            ArgumentOutOfRangeException.ThrowIfNegative(formatMaximum);
             uint count = cursor.ReadUInt32();
             if (count == uint.MaxValue) return null;
-            if (count > maxCharacters) {
-                throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxStringCharacters", maxCharacters, message: $"The BIFF12 nullable string declares {count} characters, exceeding the configured limit of {maxCharacters} characters.");
-            }
+            if (options != null) cursor.CheckWideString(count, options, formatMaximum);
+            else if (count > formatMaximum) throw XlsbBinaryCursor.StringLimit(count, formatMaximum, null);
             int byteCount;
             try {
                 byteCount = checked((int)count * 2);

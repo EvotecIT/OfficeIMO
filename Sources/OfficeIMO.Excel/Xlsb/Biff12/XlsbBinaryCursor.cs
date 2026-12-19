@@ -82,6 +82,20 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             return value;
         }
 
+        /// <summary>Reads a string bounded by the format and by <see cref="XlsbImportOptions.MaxStringCharacters"/>.</summary>
+        internal string ReadWideString(XlsbImportOptions options, int formatMaximum = int.MaxValue) {
+            CheckWideString(ReadUInt32(), options, formatMaximum);
+            Position -= sizeof(uint);
+            return ReadWideString(formatMaximum);
+        }
+
+        // A string longer than the format or the record allows is damaged; only an intact one is stopped by the option.
+        internal void CheckWideString(uint count, XlsbImportOptions options, int formatMaximum) {
+            if (count > formatMaximum) throw StringLimit(count, formatMaximum, null);
+            if (count > options.MaxStringCharacters && count * 2L <= Remaining)
+                throw StringLimit(count, options.MaxStringCharacters, nameof(XlsbImportOptions.MaxStringCharacters));
+        }
+
         internal byte[] ReadBytes(int count) {
             ArgumentOutOfRangeException.ThrowIfNegative(count);
             EnsureAvailable(count);

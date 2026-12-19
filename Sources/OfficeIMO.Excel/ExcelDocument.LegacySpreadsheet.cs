@@ -11,8 +11,15 @@ public partial class ExcelDocument {
             || !ExcelDocumentLoadRouting.MayBeLegacySpreadsheet(bytes)) return null;
         CancellationToken cancellationToken = options.LoadCancellationToken;
         SpreadsheetImportOptions settings = options.LegacyImport.Clone();
-        settings.MaxInputBytes = Math.Min(settings.MaxInputBytes, options.MaxLegacyInputBytes);
-        SpreadsheetImportResult? imported = SpreadsheetImporter.TryImport(bytes, settings, filePath, cancellationToken);
+        bool legacyLimitApplies = options.MaxLegacyInputBytes < settings.MaxInputBytes;
+        if (legacyLimitApplies) settings.MaxInputBytes = options.MaxLegacyInputBytes;
+        SpreadsheetImportResult? imported;
+        try {
+            imported = SpreadsheetImporter.TryImport(bytes, settings, filePath, cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (legacyLimitApplies && exception.LimitName == nameof(settings.MaxInputBytes)) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, nameof(options.MaxLegacyInputBytes), exception.Limit, exception.Actual,
+                exception.Message, exception);
+        }
         if (imported == null) return null;
         bool readOnly = options.AccessMode == OfficeDocumentAccessMode.ReadOnly;
         ExcelDocument document = imported.Value;

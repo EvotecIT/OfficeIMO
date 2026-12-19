@@ -1,6 +1,35 @@
 namespace OfficeIMO.DjVu.Tests;
 
 public sealed class RenderWorkLimitsTests {
+    [Theory]
+    [InlineData("load", nameof(DjVuLoadOptions.MaxCodecBytes))]
+    [InlineData("render-bytes", nameof(DjVuRenderOptions.MaxWorkingBytes))]
+    [InlineData("render-pixels", nameof(DjVuRenderOptions.MaxPixels))]
+    [InlineData("image-bytes", nameof(DjVuImageExportOptions.MaxWorkingBytes))]
+    [InlineData("image-pixels", nameof(DjVuImageExportOptions.MaxRasterPixels))]
+    public void RenderBudgetsNameTheOptionOfTheirEntryPoint(string route, string limitName) {
+        foreach (string fixture in new[] { "palette.djvu", "gradient.djvu" }) {
+            var loading = new DjVuLoadOptions();
+            if (route == "load") loading.MaxCodecBytes = 1024;
+            byte[] source = File.ReadAllBytes(ReaderAdapterTests.Fixture(fixture));
+            // Image export lowers the density to fit its pixel limit; a page declared at 25 DPI is still too large at 1 DPI.
+            int density = Encoding.ASCII.GetString(source).IndexOf("INFO", StringComparison.Ordinal) + 8 + 6;
+            if (route == "image-pixels") (source[density], source[density + 1]) = (25, 0);
+            var document = DjVuDocument.Load(source, loading);
+            var page = document.Pages[0];
+            OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
+                switch (route) {
+                    case "load": page.Render(); break;
+                    case "render-bytes": page.Render(new DjVuRenderOptions { MaxWorkingBytes = 1024 }); break;
+                    case "render-pixels": page.Render(new DjVuRenderOptions { MaxPixels = 10 }); break;
+                    case "image-bytes": document.ToImages(new DjVuImageExportOptions { MaxWorkingBytes = 1024 }); break;
+                    default: document.ToImages(new DjVuImageExportOptions { MaxRasterPixels = 1 }); break;
+                }
+            });
+            Assert.Equal(limitName, error.LimitName);
+        }
+    }
+
     [Fact]
     public void ProgressiveSlicesAreBoundedAcrossChunksEvenWithImplicitEntropy() {
         byte[] source = SharedComponentTests.WithoutChunks(File.ReadAllBytes(ReaderAdapterTests.Fixture("palette.djvu")), "Sjbz", "FGbz", "BG44");

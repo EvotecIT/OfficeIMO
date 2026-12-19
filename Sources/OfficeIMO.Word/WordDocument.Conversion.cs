@@ -274,6 +274,7 @@ namespace OfficeIMO.Word {
         private static LegacyDocImportOptions CreateConversionImportOptions(LegacyDocImportOptions options) {
             return new LegacyDocImportOptions {
                 MaxInputBytes = options.MaxInputBytes,
+                InputLimitName = options.InputLimitName,
                 MaxDecodedImageBytes = options.MaxDecodedImageBytes,
                 MaxDecodedCharacters = options.MaxDecodedCharacters,
                 // Conversion loss policy depends on complete unsupported-content discovery.

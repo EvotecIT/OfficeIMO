@@ -56,12 +56,9 @@ public sealed partial class PublisherDocument : IOfficeDocument {
             if (!OfficeCompoundFileReader.TryRead(buffer, compoundOptions, cancellationToken, out compound, out string? error))
                 throw new InvalidDataException(error ?? "Invalid Publisher compound document.");
         } catch (OfficeCompoundStreamLimitExceededException exception) {
-            string? limitName = exception.LimitName switch {
-                nameof(OfficeCompoundReadOptions.MaxDirectoryEntries) => nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxRecords),
-                nameof(OfficeCompoundReadOptions.MaxStreamCount) => nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams),
-                // The input is within its byte limit here, so a larger stream is a damaged size.
-                _ => null
-            };
+            // The input is within its byte limit here, so a larger stream is a damaged size.
+            string? limitName = OfficeInspectionLimit.CompoundOption(exception,
+                nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxRecords), nameof(OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams));
             if (limitName == null) throw new InvalidDataException(exception.Message, exception);
             throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, limitName, exception.MaximumValue, exception.ActualValue,
                 "The Publisher compound document exceeds the configured " + limitName + " limit.", exception);

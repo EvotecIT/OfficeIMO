@@ -82,6 +82,7 @@ public sealed class DjVuImageExportOptions : OfficeImageExportOptions {
         BackgroundColor = BackgroundColor,
         Resampling = Resampling,
         MaxPixels = MaxRasterPixels,
+        PixelLimitName = nameof(MaxRasterPixels),
         MaxWorkingBytes = MaxWorkingBytes,
         MaxMaskPaintSamples = MaxMaskPaintSamples
     };

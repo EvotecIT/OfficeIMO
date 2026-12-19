@@ -249,6 +249,7 @@ namespace OfficeIMO.Excel {
         private static LegacyXlsImportOptions CreateConversionImportOptions(LegacyXlsImportOptions options) {
             return new LegacyXlsImportOptions {
                 MaxInputBytes = options.MaxInputBytes,
+                InputLimitName = options.InputLimitName,
                 MaxDecodedImageBytes = options.MaxDecodedImageBytes,
                 Password = options.Password,
                 PreserveExternalWorkbookLinks = options.PreserveExternalWorkbookLinks,

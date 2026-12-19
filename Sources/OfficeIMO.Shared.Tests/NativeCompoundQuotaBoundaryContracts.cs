@@ -71,7 +71,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
             var load = new PowerPointLoadOptions { MaxRecordCount = options.MaxRecordCount, Password = route == "encrypted" ? "fixture-password" : null };
             using PowerPointDocument loaded = PowerPointDocument.Load(input, load);
         });
-        Assert.Equal("powerpoint", error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Limit);
+        Assert.Equal("powerpoint", error.Owner); Assert.Equal(nameof(PowerPointLoadOptions.MaxRecordCount), error.LimitName); Assert.Equal(3, error.Limit);
         Assert.Equal("OfficeCompoundStreamLimitExceededException", error.InnerException!.GetType().Name);
         Assert.Equal(3, options.MaxRecordCount);
     }
@@ -105,9 +105,9 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
                 else reader.EnumerateFolder(directory, options: options).ToArray();
             } finally { File.Delete(path); Directory.Delete(directory); }
         });
-        Assert.EndsWith(".MaxDirectoryEntries", error.LimitName, StringComparison.Ordinal); Assert.Equal(3, error.Limit);
+        Assert.EndsWith(".MaxCompoundStreams", error.LimitName, StringComparison.Ordinal); Assert.Equal(3, error.Limit);
         OfficeLimitExceededException native = Assert.IsType<OfficeLimitExceededException>(error.InnerException);
-        Assert.Equal("MaxDirectoryEntries", native.LimitName); Assert.Equal(3, native.Limit); Assert.NotNull(native.InnerException);
+        Assert.Equal(nameof(LegacyImportLimits.MaxCompoundStreams), native.LimitName); Assert.Equal(3, native.Limit); Assert.NotNull(native.InnerException);
         Assert.Equal(3, limits.MaxCompoundStreams);
     }
 
@@ -134,7 +134,7 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
         var limits = new LegacyImportLimits { MaxCompoundStreams = 3 };
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             OfficeLegacyCompoundInspector.IsValidCompound(bytes, limits));
-        Assert.NotEmpty(error.Owner); Assert.Equal("MaxDirectoryEntries", error.LimitName); Assert.Equal(3, error.Limit);
+        Assert.NotEmpty(error.Owner); Assert.Equal(nameof(LegacyImportLimits.MaxCompoundStreams), error.LimitName); Assert.Equal(3, error.Limit);
         Assert.Equal("OfficeCompoundStreamLimitExceededException", error.InnerException!.GetType().Name);
         Assert.Equal(typeof(OfficeLimitExceededException).Assembly, error.InnerException.GetType().Assembly);
         Assert.False(OfficeLegacyCompoundInspector.IsValidCompound(new byte[1024], limits));

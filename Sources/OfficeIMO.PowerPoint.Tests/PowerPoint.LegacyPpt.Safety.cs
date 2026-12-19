@@ -196,15 +196,15 @@ namespace OfficeIMO.Tests {
             using var encryptedAsyncStream = new MemoryStream(bytes,
                 writable: false);
 
-            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(loadStream, loadOptions)).LimitName);
-            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncrypted(encryptedStream,
                     "password", loadOptions)).LimitName);
-            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadAsync(loadAsyncStream,
                     loadOptions))).LimitName);
-            Assert.Equal("MaxInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", (await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 PowerPointDocument.LoadEncryptedAsync(
                     encryptedAsyncStream, "password", loadOptions))).LimitName);
 
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
             Buffer.BlockCopy(bytes, 0, paddedBytes, 0, bytes.Length);
             using var nonSeekable = new CountingNonSeekableReadStream(
                 paddedBytes);
-            Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
+            Assert.Equal("MaxLegacyInputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
                 PowerPointDocument.Load(nonSeekable, loadOptions)).LimitName);
             Assert.Equal(paddedBytes.Length, nonSeekable.BytesRead);
         }
@@ -240,8 +240,8 @@ namespace OfficeIMO.Tests {
                     .ThrowsAsync<OfficeLimitExceededException>(() =>
                         PowerPointDocument.LoadAsync(path, options));
 
-                Assert.Equal("MaxInputBytes", syncException.LimitName);
-                Assert.Equal("MaxInputBytes", asyncException.LimitName);
+                Assert.Equal("MaxLegacyInputBytes", syncException.LimitName);
+                Assert.Equal("MaxLegacyInputBytes", asyncException.LimitName);
 
                 Assert.Contains("maximum size", syncException.Message,
                     StringComparison.OrdinalIgnoreCase);

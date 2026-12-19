@@ -540,7 +540,7 @@ public sealed class LegacyWordImportTests {
             source,
             new WordProcessorImportOptions { SourceName = "archive.lwp" }));
         Assert.Equal("legacy-import", error.Owner);
-        Assert.Equal("MaxDirectoryEntries", error.LimitName);
+        Assert.Equal(nameof(LegacyImportLimits.MaxCompoundStreams), error.LimitName);
         Assert.Equal(512L, error.Limit);
 
         WordProcessorDetection detected = WordProcessorImporter.Detect(

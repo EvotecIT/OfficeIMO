@@ -88,7 +88,8 @@ namespace OfficeIMO.Access {
             HashSet<long> visited = new HashSet<long>();
             for (int depth = 0; ; depth++) {
                 cancellation.ThrowIfCancellationRequested();
-                if (depth >= MaxChainLength || !visited.Add(((long)pageNumber << 8) | (uint)rowNumber)) throw new InvalidDataException("Native Access overflow chain exceeds its limit or contains a cycle.");
+                if (!visited.Add(((long)pageNumber << 8) | (uint)rowNumber)) throw new InvalidDataException("Native Access overflow chain contains a cycle.");
+                if (depth >= MaxChainLength) throw ChainLimit("overflow chain");
                 OfficeByteView page = Page(pageNumber, 1); int directory = Layout.DataRowDirectory, count = U16(page, Layout.DataRowCount);
                 if (count > 255 || rowNumber < 0 || rowNumber >= count) throw new InvalidDataException("Native Access row reference is invalid.");
                 int slot = U16(page, directory + rowNumber * 2); int start = slot & 0x1fff;

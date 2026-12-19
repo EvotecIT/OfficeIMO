@@ -48,11 +48,7 @@ internal static class PdfFormData {
     internal static byte[] ImportXfdf(byte[] pdf, string xfdf, PdfFormFillerOptions? options,
         PdfLoadOptions? readOptions, out PdfLoadOptions outputReadOptions) {
         PdfFormFillerOptions effective = options ?? new PdfFormFillerOptions();
-        PdfFormDataSet data = PdfFormDataSet.ParseXfdf(
-            xfdf,
-            effective.MaxXfdfFields,
-            effective.MaxXfdfValueCharacters,
-            effective.MaxXfdfDocumentCharacters);
+        PdfFormDataSet data = PdfFormDataSet.ParseXfdf(xfdf, effective);
         return Import(pdf, data, effective, readOptions, out outputReadOptions);
     }
 }

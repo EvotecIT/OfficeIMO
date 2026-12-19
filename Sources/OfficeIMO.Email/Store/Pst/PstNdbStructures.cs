@@ -90,9 +90,10 @@ internal sealed class PstDataTree {
     internal IEnumerable<byte[]> EnumerateBlocks() =>
         _materializedBlocks ?? _blockFactory!();
 
-    internal byte[] ToArray(long maximum) {
+    internal byte[] ToArray(long maximum,
+        string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
         if (TotalLength > maximum || TotalLength > int.MaxValue) {
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
+            throw EmailStoreLimit.Exceeded(limitName,
                 TotalLength, Math.Min(maximum, int.MaxValue));
         }
         var result = new byte[checked((int)TotalLength)];

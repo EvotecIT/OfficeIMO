@@ -1626,6 +1626,11 @@ public sealed partial class IWorkBoundaryTests {
         return System.Text.Encoding.ASCII.GetBytes(prefix + suffix);
     }
 
+    [Fact]
+    public void Record_byte_limit_names_the_option() =>
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxRecordBytes), () =>
+            IWorkDocument.Load(Fixture("nim-iwork/simple.key"), new IWorkLoadOptions { MaxRecordBytes = 16 }));
+
     private static string Fixture(string relativePath) =>
         Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",
             relativePath.Replace('/', Path.DirectorySeparatorChar));

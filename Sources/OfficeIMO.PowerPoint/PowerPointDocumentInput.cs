@@ -17,6 +17,26 @@ namespace OfficeIMO.PowerPoint {
             string? sourceName = null) {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(options);
+            try {
+                return ReadDocumentInputBytesCore(source, options, cancellationToken, sourceName);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, options)) {
+                throw CreateLegacyInputLimit(exception);
+            }
+        }
+
+        // A binary presentation is bound by MaxLegacyInputBytes when that is lower than the package limit.
+        private static bool IsLegacyInputLimit(InvalidDataException exception, PowerPointLoadOptions options) =>
+            OfficeStreamReader.GetExceededSizeLimit(exception) is long exceeded && exceeded < ResolvePackageInputLimit(options);
+
+        private static OfficeLimitExceededException CreateLegacyInputLimit(InvalidDataException exception) =>
+            new(OfficeLimitOwners.PowerPoint, nameof(PowerPointLoadOptions.MaxLegacyInputBytes),
+                OfficeStreamReader.GetExceededSizeLimit(exception), message: exception.Message, innerException: exception);
+
+        private static byte[] ReadDocumentInputBytesCore(
+            Stream source,
+            PowerPointLoadOptions options,
+            CancellationToken cancellationToken,
+            string? sourceName) {
             if (!source.CanRead) {
                 throw new ArgumentException("Stream must be readable.",
                     nameof(source));
@@ -56,6 +76,18 @@ namespace OfficeIMO.PowerPoint {
             string? sourceName = null) {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(options);
+            try {
+                return await ReadDocumentInputBytesCoreAsync(source, options, cancellationToken, sourceName).ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (IsLegacyInputLimit(exception, options)) {
+                throw CreateLegacyInputLimit(exception);
+            }
+        }
+
+        private static async Task<byte[]> ReadDocumentInputBytesCoreAsync(
+            Stream source,
+            PowerPointLoadOptions options,
+            CancellationToken cancellationToken,
+            string? sourceName) {
             if (!source.CanRead) {
                 throw new ArgumentException("Stream must be readable.",
                     nameof(source));

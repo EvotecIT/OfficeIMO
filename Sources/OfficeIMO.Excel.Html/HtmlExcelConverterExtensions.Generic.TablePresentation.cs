@@ -9,7 +9,7 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlToExcelResult result,
         HtmlImportBudget budget) {
         ExcelA1.TryParseRange(sheet.UsedRange.Address, out _, out _, out int lastRow, out int lastColumn);
-        foreach (ExcelMergedRangeInfo merge in sheet.GetMergedRanges(budget.Limits.MaxTableCells)) {
+        foreach (ExcelMergedRangeInfo merge in sheet.GetMergedRanges(budget.Limits.MaxTableCells, nameof(budget.Limits.MaxTableCells))) {
             lastRow = Math.Max(lastRow, merge.EndRow);
             lastColumn = Math.Max(lastColumn, merge.EndColumn);
         }

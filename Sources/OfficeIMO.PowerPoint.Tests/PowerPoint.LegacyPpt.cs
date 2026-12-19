@@ -859,8 +859,8 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException boundedExcel = Assert.Throws<
                 OfficeLimitExceededException>(() => PowerPointDocument.Load(xls,
                     boundedOptions));
-            Assert.Equal("MaxInputBytes", boundedWord.LimitName);
-            Assert.Equal("MaxInputBytes", boundedExcel.LimitName);
+            Assert.Equal("MaxLegacyInputBytes", boundedWord.LimitName);
+            Assert.Equal("MaxLegacyInputBytes", boundedExcel.LimitName);
             Assert.Contains("exceeds", boundedWord.Message,
                 StringComparison.OrdinalIgnoreCase);
             Assert.Contains("exceeds", boundedExcel.Message,

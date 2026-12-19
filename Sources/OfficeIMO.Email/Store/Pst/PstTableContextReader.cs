@@ -10,11 +10,14 @@ internal sealed class PstTableContextReader {
     private readonly Action<string>? _reportCellWarning;
     private readonly long _maximumDecodedPropertyBytes;
     private readonly bool _hasMaximumDecodedPropertyBytesOverride;
+    private readonly string _propertyLimitName;
     private readonly int? _fallbackCodePage;
 
     internal PstTableContextReader(PstHeap heap, bool isUnicode, EmailStoreReaderOptions options,
         CancellationToken cancellationToken, Action<string>? reportCellWarning = null,
-        long? maximumDecodedPropertyBytes = null, int? fallbackCodePage = null) {
+        long? maximumDecodedPropertyBytes = null, int? fallbackCodePage = null,
+        string propertyLimitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        _propertyLimitName = propertyLimitName;
         _heap = heap;
         _fallbackCodePage = fallbackCodePage;
         _isUnicode = isUnicode;
@@ -68,7 +71,10 @@ internal sealed class PstTableContextReader {
         long maximumRowMatrixBytes = GetMaximumRowMatrixBytes(
             _options,
             _hasMaximumDecodedPropertyBytesOverride ? _maximumDecodedPropertyBytes : null);
-        IEnumerable<byte[]> rowBlocks = _heap.EnumerateHnidBlocks(rowsHnid, maximumRowMatrixBytes);
+        string rowMatrixLimitName = maximumRowMatrixBytes < _options.MaxDecodedTableBytes
+            ? _propertyLimitName
+            : nameof(EmailStoreReaderOptions.MaxDecodedTableBytes);
+        IEnumerable<byte[]> rowBlocks = _heap.EnumerateHnidBlocks(rowsHnid, maximumRowMatrixBytes, rowMatrixLimitName);
         long decodedBytes = 0;
         using (var cursor = new PstTableRowCursor(rowBlocks, rowSize)) {
             foreach (int rowIndex in rowIndexes.OrderBy(index => index)) {
@@ -176,7 +182,7 @@ internal sealed class PstTableContextReader {
             default:
                 uint hnid = PstBinary.UInt32(row.Bytes, offset);
                 try {
-                    rawData = _heap.ResolveHnid(hnid, _maximumDecodedPropertyBytes);
+                    rawData = _heap.ResolveHnid(hnid, _maximumDecodedPropertyBytes, _propertyLimitName);
                 } catch (InvalidDataException exception) {
                     _reportCellWarning?.Invoke(string.Concat(
                         "Table row ", rowIndex.ToString(CultureInfo.InvariantCulture),
@@ -190,7 +196,7 @@ internal sealed class PstTableContextReader {
                 decodedBytes = checked(decodedBytes + rawData.Length);
                 if (decodedBytes > _maximumDecodedPropertyBytes) {
                     throw EmailStoreLimit.Exceeded(
-                        nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem), decodedBytes,
+                        _propertyLimitName, decodedBytes,
                         _maximumDecodedPropertyBytes);
                 }
                 value = PstPropertyContextReader.DecodeVariable(type, rawData);

@@ -77,8 +77,10 @@ internal static class ChmArchiveReader {
                 token.ThrowIfCancellationRequested();
                 if (result.Count >= options.MaxEntries) throw ChmBinary.Limit("ENTRY_LIMIT", nameof(ChmLoadOptions.MaxEntries), options.MaxEntries, "The CHM directory exceeds MaxEntries.");
                 int nameLength = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
-                if (nameLength < 1 || nameLength > options.MaxPathLength || nameLength > end - position)
-                    throw ChmBinary.Error("DIRECTORY", "A CHM entry name is empty, truncated, or too long.");
+                if (nameLength < 1 || nameLength > end - position)
+                    throw ChmBinary.Error("DIRECTORY", "A CHM entry name is empty or truncated.");
+                if (nameLength > options.MaxPathLength)
+                    throw ChmBinary.Limit("PATH_LIMIT", nameof(ChmLoadOptions.MaxPathLength), options.MaxPathLength, "A CHM entry name exceeds MaxPathLength.");
                 string name;
                 try { name = utf8.GetString(archive, position, nameLength); }
                 catch (DecoderFallbackException exception) { throw ChmBinary.Error("DIRECTORY", "An entry name is not valid UTF-8.", exception); }
@@ -87,7 +89,7 @@ internal static class ChmArchiveReader {
                 int entryOffset = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 int entryLength = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 if (section != 0 && section != 1) throw ChmBinary.Unsupported("SECTION_UNSUPPORTED", "The CHM uses an unsupported storage section.");
-                if (entryLength > options.MaxEntryBytes) throw ChmBinary.Error("ENTRY_LIMIT", "An entry exceeds MaxEntryBytes: " + name);
+                if (entryLength > options.MaxEntryBytes) throw ChmBinary.Limit("ENTRY_LIMIT", nameof(ChmLoadOptions.MaxEntryBytes), options.MaxEntryBytes, "An entry exceeds MaxEntryBytes: " + name);
                 string path = ChmPaths.DirectoryPath(name);
                 if (!paths.Add(path)) throw ChmBinary.Error("DUPLICATE_PATH", "Ambiguous case-insensitive CHM entry path: " + name);
                 if (path.EndsWith("/", StringComparison.Ordinal) && entryLength != 0)

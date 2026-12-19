@@ -88,8 +88,9 @@ namespace OfficeIMO.Access {
             var owned = new HashSet<int>(database.OwnedPages(index.OwnedPages, _cancellation));
             while (pending.Count != 0) {
                 _cancellation.ThrowIfCancellationRequested(); int number = pending.Pop();
-                if (seen.Count >= database.MaxChainLength || !seen.Add(number) || !owned.Contains(number))
+                if (!seen.Add(number) || !owned.Contains(number))
                     throw new InvalidDataException("A native edited index has an invalid page graph.");
+                if (seen.Count > database.MaxChainLength) throw database.ChainLimit("edited index page graph");
                 var page = database.Page(number);
                 if ((page[0] != 3 && page[0] != 4) || I32(page, 4) != table.DefinitionPage)
                     throw new InvalidDataException("A native edited index has an invalid page owner or type.");

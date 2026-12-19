@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
 
             try {
-                InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+                OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                     ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
                         LossPolicy = OfficeConversionLossPolicy.Allow,
                         LegacyXlsImportOptions = new LegacyXlsImportOptions { MaxInputBytes = 1 }
