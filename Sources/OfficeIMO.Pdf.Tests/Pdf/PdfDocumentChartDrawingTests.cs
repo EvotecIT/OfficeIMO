@@ -2272,7 +2272,7 @@ public class PdfDocumentChartDrawingTests {
             shape.Shape.StrokeWidth == 0.5D &&
             shape.Shape.Width > 20D &&
             shape.Shape.Height <= 1D);
-        Assert.Equal(2, verticalGridLines); // Nice ticks at 0, 5, 10 and 15 leave two inner gridlines.
+        Assert.Equal(3, verticalGridLines); // Ticks at 0, 5, 10 and 15: every one but the axis itself, as Office draws them.
         Assert.Equal(0, horizontalGridLines);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
