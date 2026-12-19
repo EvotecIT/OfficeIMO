@@ -353,12 +353,16 @@ public sealed partial class PdfReadPage {
         if (_includeArtifactText) return Array.Empty<PdfTextSpan>();
         var pageContentBudget = new PageContentBudget(this, cancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
-        if (content.IndexOf("/Artifact") < 0) return Array.Empty<PdfTextSpan>();
+        if (content.IndexOf("/Artifact") < 0 && (content.IndexOf("Do") < 0 ||
+            !FormsMentionArtifacts(ResolveDictionary(GetInheritedValue("Resources")), pageContentBudget))) {
+            return Array.Empty<PdfTextSpan>();
+        }
         // These passes compare spans only. Inspection already recorded failures on its logical pass.
         Action<PdfUnsupportedTextMappingException, int?>? ignoreUnmappableText = recoverDecodableText ? static (_, _) => { } : null;
         var retained = new Dictionary<(double X, double Y, double Size, string Text), int>();
         foreach (PdfTextSpan span in GetTextSpans(includeArtifactText: false, cancellationToken,
             onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)) {
+            if (!span.IsVisible || string.IsNullOrWhiteSpace(span.Text)) continue;
             var key = (span.X, span.Y, span.FontSize, span.Text);
             retained[key] = retained.TryGetValue(key, out int count) ? count + 1 : 1;
         }
@@ -1761,6 +1765,28 @@ public sealed partial class PdfReadPage {
         if (!HasSufficientExecutionStack()) {
             throw PdfReadLimit.CallStackExhausted(_limits.MaxContentNestingDepth, contentNestingDepth);
         }
+    }
+
+    /// <summary>Whether a form the page names marks an artifact. A form that cannot be read counts as one that may.</summary>
+    private bool FormsMentionArtifacts(PdfDictionary? resources, PageContentBudget budget) {
+        var visited = new HashSet<PdfStream>();
+        var pending = new Stack<PdfDictionary>();
+        if (resources is not null) pending.Push(resources);
+        while (pending.Count > 0) {
+            PdfDictionary current = pending.Pop();
+            if (!current.Items.TryGetValue("XObject", out PdfObject? value) || ResolveDictionary(value) is not { } forms) continue;
+            foreach (string name in forms.Items.Keys) {
+                budget.CancellationToken.ThrowIfCancellationRequested();
+                if (!TryGetFormStream(current, name, out PdfStream form) || !visited.Add(form)) continue;
+                try {
+                    if (PdfEncoding.Latin1GetString(budget.Decode(form)).Contains("/Artifact", StringComparison.Ordinal)) return true;
+                } catch (Exception failure) when (failure is InvalidDataException or NotSupportedException) {
+                    return true;
+                }
+                if (form.Dictionary.Items.TryGetValue("Resources", out PdfObject? nested) && ResolveDictionary(nested) is { } nestedResources) pending.Push(nestedResources);
+            }
+        }
+        return false;
     }
 
     // Pages often name only image XObjects; their Do operators never invoke content to interpret.

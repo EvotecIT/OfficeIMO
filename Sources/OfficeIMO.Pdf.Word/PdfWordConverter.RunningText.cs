@@ -46,7 +46,8 @@ namespace OfficeIMO.Pdf.Word {
                 RunningStory? story = _pages[pageIndex];
                 if (_sectionPerPage ? story == null && _writtenSignature == null : story == null || _writtenSignature != null) return;
                 if (story != null && sourcePageSizeApplied) story.ApplyDistances(section);
-                string signature = story?.Signature ?? string.Empty;
+                string signature = story == null ? string.Empty
+                    : story.Signature + "\u0001" + typographyScale.ToString("R", CultureInfo.InvariantCulture);
                 if (string.Equals(signature, _writtenSignature, StringComparison.Ordinal)) return;
                 _writtenSignature = signature;
                 // Reading the stories creates them, so a page without running text stops the inheritance.
@@ -148,8 +149,21 @@ namespace OfficeIMO.Pdf.Word {
             private string Describe(List<List<PdfCore.PdfLogicalTextBlock>> rows) =>
                 string.Join("\n", rows.Select(row => string.Join("\t", row.Select(block =>
                     ((int)AlignmentOf(block)).ToString(CultureInfo.InvariantCulture) + ":" +
-                    Math.Round(block.FontSize, 1).ToString(CultureInfo.InvariantCulture) + ":" +
+                    Math.Round(block.FontSize, 1).ToString(CultureInfo.InvariantCulture) + ":" + DescribeFormatting(block) + ":" +
                     (_pageNumbers.TryGetValue(block, out PageNumberText number) ? number.Template : block.Text)))));
+
+            // Page numbers change the length of the text from page to page, so only the order of the formats counts.
+            private static string DescribeFormatting(PdfCore.PdfLogicalTextBlock block) {
+                var formats = new List<string>();
+                foreach (PdfCore.PdfLogicalTextRun run in block.Runs) {
+                    if (string.IsNullOrWhiteSpace(run.Text)) continue;
+                    string format = string.Join(",", run.Bold ? "b" : string.Empty, run.Italic ? "i" : string.Empty,
+                        Math.Round(run.FontSize, 1).ToString(CultureInfo.InvariantCulture), run.Color?.ToString() ?? string.Empty,
+                        PdfCore.PdfFontFamilyNames.ToFamilyName(run.BaseFont) ?? string.Empty);
+                    if (formats.Count == 0 || formats[formats.Count - 1] != format) formats.Add(format);
+                }
+                return string.Join(";", formats);
+            }
 
             private OfficeAlignment AlignmentOf(PdfCore.PdfLogicalTextBlock block) {
                 PdfCore.PdfPageBox? box = _page.Geometry.EffectiveBox;

@@ -144,9 +144,10 @@ def structure_metrics(gold: Document, out: Document) -> dict:
     # Paragraph boundaries, whatever the kind: splitting or joining source paragraphs costs both ways.
     gp = Counter(k for k in (_block_key(b) for b in gold.blocks if not b.optional) if k)
     op = Counter(k for k in (_block_key(b) for b in out.blocks if not b.optional) if k)
-    allowed = gp | Counter(k for k in (_block_key(b) for b in gold.blocks if b.optional) if k)
+    # Optional text may repeat, as a header does on every page.
+    optional = {_block_key(b) for b in gold.blocks if b.optional}
     res["paragraph_recall"] = _ratio(sum((gp & op).values()), sum(gp.values()))
-    res["paragraph_precision"] = _ratio(sum((op & allowed).values()), sum(op.values())) if gp else NA
+    res["paragraph_precision"] = _ratio(sum(n if k in optional else min(n, gp[k]) for k, n in op.items()), sum(op.values())) if gp else NA
     # Header and footer text carried in real headers and footers, counted once per distinct text.
     gr = Counter(w for text in {_block_key(b) for b in gold.blocks if b.optional} for w in text.split())
     running = Counter(w for text in {_block_key(b) for b in out.blocks if b.optional} for w in text.split())

@@ -117,16 +117,32 @@ public sealed class PdfTableTypedHeaderContractTests {
         Assert.Equal(0, structure.BodyStartRowIndex);
     }
 
-    private static byte[] CreatePlainTable(string[][] rows) =>
-        PdfDocument.Create(new PdfCreateOptions {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void InspectionOfATaggedTableHonorsTheInferenceSetting(bool infer) {
+        string[][] rows = PlainHeaderTables.First()[1] as string[][] ?? throw new InvalidOperationException();
+        using PdfDocument document = PdfDocument.Load(CreatePlainTable(rows, tagged: true));
+        PdfInspectionReadResult inspection = document.ReadForInspection(new PdfLoadOptions {
+            Pipeline = new PdfUnderstandingPipelineOptions { InferTableHeaderFromColumnTypes = infer }
+        });
+
+        Assert.Equal(infer, PdfLogicalTableAnalysis.Analyze(Assert.Single(inspection.Document.Tables)).HasHeaderRow);
+    }
+
+    private static byte[] CreatePlainTable(string[][] rows, bool tagged = false) {
+        var options = new PdfCreateOptions {
                 PageSetup = {
                     Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(520), global::OfficeIMO.OfficeLength.Points(320)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-            })
+            };
+        if (tagged) options.EnableTaggedPdfCatalogMarkers();
+        return PdfDocument.Create(options)
             .Table(rows, style: new PdfTableStyle { HeaderRowCount = 0 })
             .ToBytes();
+    }
 
     private static PdfLogicalTable ReadSingleTable(byte[] pdf, PdfUnderstandingPipelineOptions? pipeline = null) {
         using PdfDocument document = PdfDocument.Load(pdf);

@@ -62,6 +62,7 @@ public static partial class PdfPowerPointConverterExtensions {
             cancellationToken.ThrowIfCancellationRequested();
             int slideIndex = presentation.Slides.Count;
             PptCore.PowerPointSlide slide = presentation.AddSlide();
+            links.StartSlide();
             EditablePagePlacement placement = GetEditablePagePlacement(
                 drawing?.Width ?? page.GetVisualPageSize().Width,
                 drawing?.Height ?? page.GetVisualPageSize().Height,

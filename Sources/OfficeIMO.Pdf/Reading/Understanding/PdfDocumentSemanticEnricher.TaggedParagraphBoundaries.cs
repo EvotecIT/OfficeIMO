@@ -97,6 +97,8 @@ internal static partial class PdfDocumentSemanticEnricher {
     private static PdfUnderstandingSemanticElement WithoutNoteSizedHeading(PdfUnderstandingSemanticElement element, double? bodyFontSize) =>
         bodyFontSize.HasValue && element.Kind == PdfUnderstandingSemanticKind.Heading &&
         element.Evidence.Any(static evidence => evidence.Code is "semantic.large-font" or "semantic.local-font-transition") &&
+        // A bookmark that names the line confirms the heading whatever its size.
+        !element.Evidence.Any(static evidence => evidence.Code == "semantic-outline-heading") &&
         element.Region.Lines.Max(static line => line.FontSize) < bodyFontSize.Value * 1.15D
             ? new PdfUnderstandingSemanticElement(element.Region, PdfUnderstandingSemanticKind.Paragraph, element.Confidence,
                 element.Evidence.Where(static evidence => evidence.Code is not ("semantic.large-font" or "semantic.local-font-transition")))

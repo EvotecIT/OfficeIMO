@@ -47,6 +47,16 @@ public sealed class OpenDocumentPdfConversionContracts {
             Assert.Contains(OdtDocument.Load(text).Paragraphs, static paragraph => paragraph.Text == "Stock list");
             Assert.Equal("Pears", Assert.Single(OdsDocument.Load(sheet).Sheets).Cell(1, 0).Value.DisplayText);
             Assert.Single(OdpDocument.Load(slides).Slides);
+
+            // A flat extension writes a flat XML document.
+            text = Path.ChangeExtension(text, ".fodt"); sheet = Path.ChangeExtension(sheet, ".fods"); slides = Path.ChangeExtension(slides, ".fodp");
+            pdf.SaveAsOdt(text);
+            pdf.SaveAsOds(sheet);
+            pdf.SaveAsOdp(slides);
+            Assert.All(new[] { text, sheet, slides }, static path => Assert.StartsWith("<?xml", File.ReadAllText(path), StringComparison.Ordinal));
+            Assert.Contains(OdtDocument.Load(text).Paragraphs, static paragraph => paragraph.Text == "Stock list");
+            Assert.Equal("Pears", Assert.Single(OdsDocument.Load(sheet).Sheets).Cell(1, 0).Value.DisplayText);
+            Assert.Single(OdpDocument.Load(slides).Slides);
         } finally {
             Directory.Delete(folder, recursive: true);
         }

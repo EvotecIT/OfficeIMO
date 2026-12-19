@@ -1002,7 +1002,10 @@ public static class PdfLogicalTableAnalysis {
         TypedColumnHeaderSchemaConfidence);
 
     private static bool HasTypedColumnHeaderEvidence(PdfLogicalTable table) =>
-        table.Evidence.Any(static evidence => string.Equals(evidence.Code, TypedColumnHeaderEvidenceCode, StringComparison.Ordinal));
+        table.Evidence.Any(IsTypedColumnHeaderEvidence);
+
+    internal static bool IsTypedColumnHeaderEvidence(PdfInferenceEvidence evidence) =>
+        string.Equals(evidence.Code, TypedColumnHeaderEvidenceCode, StringComparison.Ordinal);
 
     /// <summary>
     /// A first row of text over a column of numbers or dates is that column's header, as spreadsheet importers infer

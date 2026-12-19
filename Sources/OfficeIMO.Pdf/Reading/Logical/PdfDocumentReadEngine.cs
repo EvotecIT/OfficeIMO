@@ -156,6 +156,7 @@ internal static partial class PdfDocumentReadEngine {
                 options.LayoutOptions,
                 pipelineOptions.MaxRegionsPerPage,
                 pipelineOptions.MaxDocumentWorkUnits,
+                pipelineOptions.InferTableHeaderFromColumnTypes,
                 cancellationToken,
                 taggedTables);
     }

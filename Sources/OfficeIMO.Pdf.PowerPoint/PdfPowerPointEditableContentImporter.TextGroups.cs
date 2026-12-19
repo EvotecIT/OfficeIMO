@@ -40,27 +40,31 @@ public static partial class PdfPowerPointConverterExtensions {
         private static readonly HashSet<string> AllowedSchemes = new(StringComparer.OrdinalIgnoreCase) {
             Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto
         };
-        private readonly List<(PptCore.PowerPointTextRun Run, int Page, PdfCore.PdfLogicalLinkAnnotation Link)> _pending = new();
-        private readonly HashSet<PdfCore.PdfLogicalLinkAnnotation> _carried = new();
+        private readonly List<(PptCore.PowerPointTextRun Run, int Page, PdfCore.PdfLogicalLinkAnnotation Link, int Slide)> _pending = new();
+        // A page selected twice puts the same annotations on two slides, and each slide counts its own.
+        private readonly HashSet<(int Slide, PdfCore.PdfLogicalLinkAnnotation Link)> _carried = new();
+        private int _slide;
 
         internal int CarriedCount => _carried.Count;
+
+        internal void StartSlide() => _slide++;
 
         internal void Apply(PptCore.PowerPointTextRun run, PdfCore.PdfLogicalLinkAnnotation link) {
             if (!string.IsNullOrWhiteSpace(link.Uri)) {
                 if (!Uri.TryCreate(link.Uri, UriKind.Absolute, out Uri? uri) || !AllowedSchemes.Contains(uri.Scheme)) return;
                 run.Hyperlink = uri;
-                _carried.Add(link);
+                _carried.Add((_slide, link));
             } else if (link.IsInternalDestinationLink && link.DestinationPageNumber is int page) {
-                _pending.Add((run, page, link));
+                _pending.Add((run, page, link, _slide));
             }
         }
 
         internal void ResolvePages(PptCore.PowerPointDocument presentation, IReadOnlyList<PdfPowerPointEditablePageEntry> pages) {
-            foreach ((PptCore.PowerPointTextRun run, int page, PdfCore.PdfLogicalLinkAnnotation link) in _pending) {
+            foreach ((PptCore.PowerPointTextRun run, int page, PdfCore.PdfLogicalLinkAnnotation link, int slide) in _pending) {
                 PdfPowerPointEditablePageEntry? target = pages.FirstOrDefault(entry => entry.PageNumber == page);
                 if (target == null) continue;
                 run.SetHyperlink(presentation.Slides[target.SlideIndex]);
-                _carried.Add(link);
+                _carried.Add((slide, link));
             }
         }
     }

@@ -9,6 +9,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfTextLayoutOptions layout,
         int maxElementsPerPage,
         long maxWorkUnits,
+        bool inferTableHeaderFromColumnTypes,
         CancellationToken cancellationToken,
         TaggedTableReads? taggedTableReads = null) {
         Guard.NotNull(document, nameof(document));
@@ -56,8 +57,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             maxElementsPerPage,
             taggedTableDiagnostics,
             workBudget,
+            inferTableHeaderFromColumnTypes,
             taggedTableReads);
-        TaggedNoteIndex? taggedNotes = BuildTaggedNoteIndex(document, taggedGraph, workBudget);
+        TaggedNoteIndex? taggedNotes = BuildTaggedNoteIndex(document, taggedGraph, pages, workBudget);
         ApplyTaggedStructureEvidence(document, pageNumbers, pages, elements, taggedRoles, taggedNotes, workBudget);
         ApplyTaggedTableHeaderEvidence(document, pageNumbers, tableCandidates, taggedRoles, workBudget);
         ApplyTaggedImageEvidence(document, pageNumbers, imageRegions, taggedRoles, workBudget);

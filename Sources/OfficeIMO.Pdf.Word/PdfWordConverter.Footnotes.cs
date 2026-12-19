@@ -197,7 +197,8 @@ namespace OfficeIMO.Pdf.Word {
             }
         }
 
-        private static void AddFootnotes(WordParagraph paragraph, List<SourceFootnote> notes, double typographyScale) {
+        private static void AddFootnotes(WordParagraph paragraph, List<SourceFootnote> notes, PdfWordExportOptions options,
+            ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported) {
             foreach (SourceFootnote note in notes) {
                 WordParagraph target = paragraph.AddFootnote(string.Empty).Paragraphs![0];
                 bool started = false;
@@ -205,28 +206,23 @@ namespace OfficeIMO.Pdf.Word {
                 string previousText = string.Empty;
                 foreach ((int page, ImportItem item) in note.Body.OrderBy(static entry => entry.Page)) {
                     // A sentence broken by the page end is one paragraph.
-                    bool hasText = started && page != previousPage && ContinuesSentence(previousText, item.Lines[0].Text);
+                    bool continues = started && page != previousPage && ContinuesSentence(previousText, item.Lines[0].Text);
                     previousPage = page;
                     previousText = item.Lines[item.Lines.Count - 1].Text;
-                    foreach (PdfCore.PdfLogicalTextBlock line in item.Lines) {
-                        string lineText = line.Text.Trim();
-                        IReadOnlyList<PdfCore.PdfLogicalTextRun> runs = line.Runs;
-                        // Word prints the number itself.
-                        if (!started && !hasText) {
-                            if (lineText == note.Mark) continue;
-                            if (lineText.StartsWith(note.Mark, StringComparison.Ordinal) && lineText.Length > note.Mark.Length &&
-                                !char.IsLetterOrDigit(lineText[note.Mark.Length])) {
-                                runs = TrimStart(line, note.Mark);
-                            }
-                        }
-                        if (!hasText && started) {
-                            target = target.AddParagraph();
-                            ApplyCompactSpacing(target);
-                        } else if (hasText) target.AddText(" ");
-                        hasText = true;
-                        AppendStyledRuns(target, runs, line.Text, line.FontSize, typographyScale);
+                    IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.LinkedText ??
+                        PdfCore.PdfLogicalInlineText.Segment(item.Lines, Array.Empty<PdfCore.PdfLogicalLinkAnnotation>());
+                    // Word prints the number itself.
+                    if (!started) segments = TrimMark(segments, note.Mark);
+                    if (segments.Count == 0) continue;
+                    if (continues) target.AddText(" ");
+                    else if (started) {
+                        target = target.AddParagraph();
+                        ApplyCompactSpacing(target);
                     }
-                    started |= hasText;
+                    foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
+                        AddInlineSegment(target, segment, item.Lines[0].FontSize, options, navigation, typographyScale, reported);
+                    }
+                    started = true;
                 }
             }
         }
@@ -238,16 +234,21 @@ namespace OfficeIMO.Pdf.Word {
                 (char.IsLetterOrDigit(before[before.Length - 1]) || before[before.Length - 1] is ',' or '-' or ';');
         }
 
-        private static IReadOnlyList<PdfCore.PdfLogicalTextRun> TrimStart(PdfCore.PdfLogicalTextBlock line, string mark) {
-            int skip = line.Text.IndexOf(mark, StringComparison.Ordinal) + mark.Length;
-            while (skip < line.Text.Length && (char.IsWhiteSpace(line.Text[skip]) || line.Text[skip] is '.' or ')')) skip++;
-            var result = new List<PdfCore.PdfLogicalTextRun>();
-            foreach (PdfCore.PdfLogicalTextRun run in line.Runs) {
-                int cut = Math.Min(skip, run.Text.Length);
-                skip -= cut;
-                if (cut < run.Text.Length) result.Add(new PdfCore.PdfLogicalTextRun(run.Text.Substring(cut), run.SourceSpan));
+        private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> TrimMark(IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments, string mark) {
+            string text = string.Concat(segments.Select(static segment => segment.Text));
+            int skip = text.Length - text.TrimStart().Length;
+            if (string.CompareOrdinal(text, skip, mark, 0, mark.Length) == 0 &&
+                (text.Length == skip + mark.Length || !char.IsLetterOrDigit(text[skip + mark.Length]))) {
+                skip += mark.Length;
+                while (skip < text.Length && (char.IsWhiteSpace(text[skip]) || text[skip] is '.' or ')')) skip++;
             }
-            return result.Count == 0 ? line.Runs : result;
+            var result = new List<PdfCore.PdfLogicalInlineSegment>(segments.Count);
+            foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
+                int cut = Math.Min(skip, segment.Text.Length);
+                skip -= cut;
+                if (cut < segment.Text.Length) result.Add(new PdfCore.PdfLogicalInlineSegment(segment.Text.Substring(cut), segment.Run, segment.Link, segment.Quad));
+            }
+            return result;
         }
     }
 }

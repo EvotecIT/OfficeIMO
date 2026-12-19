@@ -608,41 +608,44 @@ namespace OfficeIMO.Pdf.Word {
             Dictionary<int, List<SourceFootnote>>? footnotes = null) {
             WordParagraph paragraph = document.AddParagraph();
             ApplySourceParagraphSpacing(paragraph, options);
-            HashSet<PdfCore.PdfLogicalLinkAnnotation>? reported = null;
+            var reported = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
             WriteFootnotes(-1);
             for (int index = 0; index < segments.Count; index++) {
-                WriteSegment(segments[index]);
+                AddInlineSegment(paragraph, segments[index], fallbackFontSize, options, navigation, typographyScale, reported);
                 WriteFootnotes(index);
             }
             return paragraph;
 
             void WriteFootnotes(int segmentIndex) {
-                if (footnotes != null && footnotes.TryGetValue(segmentIndex, out List<SourceFootnote>? notes)) AddFootnotes(paragraph, notes, typographyScale);
+                if (footnotes != null && footnotes.TryGetValue(segmentIndex, out List<SourceFootnote>? notes)) {
+                    AddFootnotes(paragraph, notes, options, navigation, typographyScale, reported);
+                }
+            }
+        }
+
+        private static void AddInlineSegment(WordParagraph paragraph, PdfCore.PdfLogicalInlineSegment segment, double fallbackFontSize,
+            PdfWordExportOptions options, ImportNavigationMap navigation, double typographyScale, HashSet<PdfCore.PdfLogicalLinkAnnotation> reported) {
+            PdfCore.PdfLogicalTextRun? run = segment.Run;
+            double fontSize = run != null && run.FontSize > 0D ? run.FontSize : fallbackFontSize;
+            if (segment.Link == null || !TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget target)) {
+                if (run == null) {
+                    paragraph.AddText(ToWordText(segment.Text));
+                } else {
+                    AppendStyledRuns(paragraph, new[] { new PdfCore.PdfLogicalTextRun(segment.Text, run.SourceSpan) }, segment.Text, fallbackFontSize, typographyScale);
+                }
+                return;
             }
 
-            void WriteSegment(PdfCore.PdfLogicalInlineSegment segment) {
-                PdfCore.PdfLogicalTextRun? run = segment.Run;
-                double fontSize = run != null && run.FontSize > 0D ? run.FontSize : fallbackFontSize;
-                if (segment.Link == null || !TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget target)) {
-                    if (run == null) {
-                        paragraph.AddText(ToWordText(segment.Text));
-                    } else {
-                        AppendStyledRuns(paragraph, new[] { new PdfCore.PdfLogicalTextRun(segment.Text, run.SourceSpan) }, segment.Text, fallbackFontSize, typographyScale);
-                    }
-                    return;
-                }
-
-                PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
-                string page = link.PageNumber.ToString(CultureInfo.InvariantCulture);
-                WordParagraph hyperlink = target.IsUri
-                    ? paragraph.AddHyperlink(ToWordText(segment.Text), target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + page }).Paragraph
-                    : paragraph.AddBookmarkLink(ToWordText(segment.Text), target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + page }).Paragraph;
-                if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
-                if (segment.IsBold) hyperlink.Bold();
-                if (segment.IsItalic) hyperlink.Italic();
-                if ((reported ??= new HashSet<PdfCore.PdfLogicalLinkAnnotation>()).Add(link)) {
-                    ReportReconstructedLink(link, target, segment.Text, options);
-                }
+            PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
+            string page = link.PageNumber.ToString(CultureInfo.InvariantCulture);
+            WordParagraph hyperlink = target.IsUri
+                ? paragraph.AddHyperlink(ToWordText(segment.Text), target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + page }).Paragraph
+                : paragraph.AddBookmarkLink(ToWordText(segment.Text), target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + page }).Paragraph;
+            if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
+            if (segment.IsBold) hyperlink.Bold();
+            if (segment.IsItalic) hyperlink.Italic();
+            if (reported.Add(link)) {
+                ReportReconstructedLink(link, target, segment.Text, options);
             }
         }
 

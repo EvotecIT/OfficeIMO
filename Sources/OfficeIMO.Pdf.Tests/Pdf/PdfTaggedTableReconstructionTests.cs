@@ -497,6 +497,25 @@ public sealed class PdfTaggedTableReconstructionTests {
         Assert.Equal(new[] { "Alpha|10|11", "Beta|20|21" }, group.Rows.Select(static row => string.Join("|", row)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeaderInferredOnTheFirstPageCarriesOverToLaterPages(bool repeated) {
+        (int, string, int)[][] Rows(params (string Name, string Amount)[] rows) =>
+            rows.Select(static row => new[] { (0, row.Name, 1), (1, row.Amount, 1) }).ToArray();
+        var second = new List<(string, string)> { ("Gamma", "30"), ("Delta", "40") };
+        if (repeated) second.Insert(0, ("Name", "Amount"));
+        byte[] bytes = CreateTaggedDocument(
+            canvas => GridPage(canvas, Array.Empty<string[]>(), Rows(("Name", "Amount"), ("Alpha", "10"), ("Beta", "20"))),
+            canvas => GridPage(canvas, Array.Empty<string[]>(), Rows(second.ToArray())));
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
+
+        PdfLogicalTableContinuationGroup group = Assert.Single(document.Read().GetTableContinuationGroups());
+
+        Assert.Equal(new[] { "Name", "Amount" }, group.Columns);
+        Assert.Equal(new[] { "Alpha|10", "Beta|20", "Gamma|30", "Delta|40" }, group.Rows.Select(static row => string.Join("|", row)));
+    }
+
     [Fact]
     public void RowSpanContinuingOnTheNextPageStaysMergedThere() {
         byte[] bytes = CreateTaggedDocument(
