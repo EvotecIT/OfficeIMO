@@ -7580,7 +7580,6 @@ const OfficeIMO.OfficeDiagnosticCodes.XlsOlePropertiesUnreadable = "xls-ole-prop
 const OfficeIMO.OfficeDiagnosticCodes.XlsProjectionFailed = "xls-projection-failed" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsUnsupportedSheet = "xls-unsupported-sheet" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsWorkbookStreamMissing = "xls-workbook-stream-missing" -> string!
-const OfficeIMO.OfficeDiagnosticCodes.XlsWorkbookStreamTooLarge = "xls-workbook-stream-too-large" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsbAutofilterPartial = "xlsb-autofilter-partial" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsbDefinedNamePreserved = "xlsb-defined-name-preserved" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.XlsbFormulaPreserved = "xlsb-formula-preserved" -> string!

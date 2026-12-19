@@ -9260,14 +9260,6 @@
       ]
     },
     {
-      "oldCode": "XLS-WORKBOOK-STREAM-TOO-LARGE",
-      "catalogCode": "xls-workbook-stream-too-large",
-      "member": "XlsWorkbookStreamTooLarge",
-      "origins": [
-        "Sources/OfficeIMO.Excel/LegacyXls/Model/LegacyXlsWorkbook.cs:690"
-      ]
-    },
-    {
       "oldCode": "XLSB-AUTOFILTER-PARTIAL",
       "catalogCode": "xlsb-autofilter-partial",
       "member": "XlsbAutofilterPartial",

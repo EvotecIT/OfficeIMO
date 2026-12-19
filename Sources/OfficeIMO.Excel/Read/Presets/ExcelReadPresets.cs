@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     // ISO date
-                    if (ExcelIsoDateText.TryParseText(s, CultureInfo.InvariantCulture, out var iso))
+                    if (ExcelIsoDateText.TryParseText(sLocal, CultureInfo.InvariantCulture, out var iso))
                         return new ExcelCellValue(iso);
                 }
                 return ExcelCellValue.NotHandled;
