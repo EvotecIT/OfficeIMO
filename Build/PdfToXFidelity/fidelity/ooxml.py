@@ -516,7 +516,8 @@ def read_xlsx(path: str) -> Document:
                 if rid in srels and _external(srels[rid][0]):
                     doc.links.add(srels[rid][0])
             for target, _ in srels.values():
-                if "drawings/" in target:
+                # Legacy VML drawings (comments, header pictures) are not well-formed XML and hold no sheet pictures.
+                if "drawings/" in target and target.endswith(".xml"):
                     drawing = _xml(z, target)
                     if drawing is not None:
                         doc.images += sum(1 for _ in drawing.iter("{%s}pic" % NS["xdr"]))

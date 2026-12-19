@@ -136,6 +136,7 @@ internal static partial class PdfOcrLogicalDocumentBuilder {
                 layoutOptions,
                 pipelineOptions.MaxRegionsPerPage,
                 pipelineOptions.MaxDocumentWorkUnits,
+                pipelineOptions.InferTableHeaderFromColumnTypes,
                 cancellationToken)
             : analyses;
         PdfDocumentReadResult result = PdfDocumentReadResult.FromPageNumbers(

@@ -378,7 +378,7 @@ public static class PdfLogicalTableAnalysis {
         bool hasExplicitHeaderEvidence = table.Evidence.Any(static evidence =>
             string.Equals(evidence.Code, "table-header-emphasis", StringComparison.Ordinal) ||
             string.Equals(evidence.Code, "table-tagged-header-row", StringComparison.Ordinal));
-        // Column types are weaker than tags or styling, and a tagged table decides its own header rows.
+        // Column types are weaker than tags or styling; a table that tags any header cell never carries that evidence.
         if (!hasExplicitHeaderEvidence && !HasStyledHeaderRow(table) && !HasTypedColumnHeaderEvidence(table)) {
             return null;
         }
@@ -996,9 +996,16 @@ public static class PdfLogicalTableAnalysis {
     private const string TypedColumnHeaderEvidenceCode = "table-header-typed-columns";
     private const double TypedColumnHeaderSchemaConfidence = 0.75D;
 
+    internal static PdfInferenceEvidence TypedColumnHeaderEvidence() => new(
+        TypedColumnHeaderEvidenceCode,
+        "Every first-row cell is text, and a column below it consistently holds numbers or dates.",
+        TypedColumnHeaderSchemaConfidence);
+
     private static bool HasTypedColumnHeaderEvidence(PdfLogicalTable table) =>
-        table.TaggedSegment is null &&
-        table.Evidence.Any(static evidence => string.Equals(evidence.Code, TypedColumnHeaderEvidenceCode, StringComparison.Ordinal));
+        table.Evidence.Any(IsTypedColumnHeaderEvidence);
+
+    internal static bool IsTypedColumnHeaderEvidence(PdfInferenceEvidence evidence) =>
+        string.Equals(evidence.Code, TypedColumnHeaderEvidenceCode, StringComparison.Ordinal);
 
     /// <summary>
     /// A first row of text over a column of numbers or dates is that column's header, as spreadsheet importers infer

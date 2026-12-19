@@ -155,6 +155,13 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>Whether grouped logical paragraphs should be imported as Word paragraphs.</summary>
         public bool ImportParagraphs { get; set; } = true;
 
+        /// <summary>
+        /// Whether running headers and footers become Word headers and footers, with page numbers as fields. This covers text
+        /// repeated at the page edges and header or footer text a tagged PDF marks as an artifact. When false, repeated
+        /// text stays in the page body and artifact text is left out and reported, unless the read options include it. Needs <see cref="ImportParagraphs"/>.
+        /// </summary>
+        public bool ImportHeadersAndFooters { get; set; } = true;
+
         /// <summary>The order in which page content is written. Defaults to <see cref="PdfWordReadingOrder.Logical"/>.</summary>
         public PdfWordReadingOrder ReadingOrder { get; set; }
 
@@ -257,6 +264,7 @@ namespace OfficeIMO.Pdf.Word {
                 IncludeEmptyPages = IncludeEmptyPages,
                 ImportHeadings = ImportHeadings,
                 ImportParagraphs = ImportParagraphs,
+                ImportHeadersAndFooters = ImportHeadersAndFooters,
                 ReadingOrder = ReadingOrder,
                 ImportLists = ImportLists,
                 ImportTables = ImportTables,

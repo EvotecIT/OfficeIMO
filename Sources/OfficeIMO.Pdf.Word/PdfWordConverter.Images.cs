@@ -309,7 +309,7 @@ namespace OfficeIMO.Pdf.Word {
         /// a reader, so an image without either gets an empty description rather than a synthetic one.
         /// </summary>
         internal static string GetImageAlternativeText(PdfCore.PdfLogicalImage image, PdfCore.PdfImagePlacement? placement) =>
-            PdfCore.PdfImagePlacementImportPolicy.GetAlternativeText(image, placement);
+            ToWordText(PdfCore.PdfImagePlacementImportPolicy.GetAlternativeText(image, placement));
 
         private static void GetOverlappingTextPaintOrder(
             PdfCore.PdfLogicalPage page,
@@ -494,7 +494,7 @@ namespace OfficeIMO.Pdf.Word {
                 + ", "
                 + reason
                 + "]";
-            WordParagraph paragraph = document.AddParagraph(text).Italic();
+            WordParagraph paragraph = document.AddParagraph(ToWordText(text)).Italic();
             ApplySourceParagraphSpacing(paragraph, options);
         }
 

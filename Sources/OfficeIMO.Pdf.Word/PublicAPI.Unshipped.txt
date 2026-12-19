@@ -19,7 +19,9 @@ OfficeIMO.Pdf.Word.PdfWordExportOptions.ImageImport.get -> OfficeIMO.Pdf.Word.Pd
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImageImport.set -> void
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImagePlacement.get -> OfficeIMO.Pdf.Word.PdfWordImagePlacement
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImagePlacement.set -> void
+OfficeIMO.Pdf.Word.PdfWordExportOptions.ImportHeadersAndFooters.get -> bool
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImportHeadings.get -> bool
+OfficeIMO.Pdf.Word.PdfWordExportOptions.ImportHeadersAndFooters.set -> void
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImportHeadings.set -> void
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImportInternalLinks.get -> bool
 OfficeIMO.Pdf.Word.PdfWordExportOptions.ImportInternalLinks.set -> void
@@ -102,6 +104,7 @@ static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.FileConflict(this OfficeIMO
 static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.FitTablesToPageWidth(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, bool value = true) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!
 static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.ImageImport(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, OfficeIMO.Pdf.Word.PdfWordImageImport value) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!
 static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.ImagePlacement(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, OfficeIMO.Pdf.Word.PdfWordImagePlacement value) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!
+static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.ImportHeadersAndFooters(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, bool value = true) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!
 static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.ImportHeadings(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, bool value = true) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!
 static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.ImportInternalLinks(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, bool value = true) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!
 static OfficeIMO.Pdf.Word.PdfWordExportOptionsFluent.ImportLists(this OfficeIMO.Pdf.Word.PdfWordExportOptions! pdfWordExportOptions, bool value = true) -> OfficeIMO.Pdf.Word.PdfWordExportOptions!

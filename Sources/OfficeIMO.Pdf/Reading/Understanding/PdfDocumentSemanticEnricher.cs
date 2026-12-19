@@ -9,6 +9,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfTextLayoutOptions layout,
         int maxElementsPerPage,
         long maxWorkUnits,
+        bool inferTableHeaderFromColumnTypes,
         CancellationToken cancellationToken,
         TaggedTableReads? taggedTableReads = null) {
         Guard.NotNull(document, nameof(document));
@@ -56,8 +57,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             maxElementsPerPage,
             taggedTableDiagnostics,
             workBudget,
+            inferTableHeaderFromColumnTypes,
             taggedTableReads);
-        ApplyTaggedStructureEvidence(document, pageNumbers, pages, elements, taggedRoles, workBudget);
+        TaggedNoteIndex? taggedNotes = BuildTaggedNoteIndex(document, taggedGraph, pages, workBudget);
+        ApplyTaggedStructureEvidence(document, pageNumbers, pages, elements, taggedRoles, taggedNotes, workBudget);
         ApplyTaggedTableHeaderEvidence(document, pageNumbers, tableCandidates, taggedRoles, workBudget);
         ApplyTaggedImageEvidence(document, pageNumbers, imageRegions, taggedRoles, workBudget);
         ApplyTaggedFigureCaptionEvidence(document, pageNumbers, imageRegions, elements, taggedFigureCaptions, workBudget);
@@ -127,7 +130,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 contentsEntries[pageIndex]) {
                 TaggedTableDiagnostics = taggedTableDiagnostics[pageIndex] is { } pageDiagnostics
                     ? pageDiagnostics.AsReadOnly()
-                    : page.TaggedTableDiagnostics
+                    : page.TaggedTableDiagnostics,
+                TaggedNotes = BuildTaggedNoteSources(document.Pages[pageNumbers[pageIndex] - 1], page, taggedNotes, workBudget)
             };
         }
         return Array.AsReadOnly(result);
@@ -539,6 +543,10 @@ internal static partial class PdfDocumentSemanticEnricher {
                     binding.Value.AlternativeText,
                     binding.Value.ListContent,
                     binding.Value.ContentsContent);
+                index.AddParagraphOwner(
+                    pageNumber.Value,
+                    new MarkedContentKey(reference.ContentStreamObjectNumber, reference.MarkedContentId),
+                    binding.Value.ParagraphOwner);
             }
         }
         return index.IsEmpty ? null : index;
@@ -587,6 +595,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         List<PdfUnderstandingSemanticElement>[] elements,
         TaggedContentRoleIndex? taggedRoles,
+        TaggedNoteIndex? taggedNotes,
         PdfUnderstandingWorkBudget workBudget) {
         if (taggedRoles is null) return;
         var markedContentKeys = new List<MarkedContentKey>();
@@ -596,9 +605,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             PdfReadPage readPage = document.Pages[pageNumber - 1];
             if (!taggedRoles.HasPage(pageNumber)) continue;
             var enriched = new List<PdfUnderstandingSemanticElement>(elements[pageIndex].Count);
+            double? bodyFontSize = BodyFontSizeBesideNotes(pages[pageIndex], readPage, taggedNotes, workBudget);
             for (int elementIndex = 0; elementIndex < elements[pageIndex].Count; elementIndex++) {
                 workBudget.Consume();
-                PdfUnderstandingSemanticElement current = elements[pageIndex][elementIndex];
+                PdfUnderstandingSemanticElement current = WithoutNoteSizedHeading(elements[pageIndex][elementIndex], bodyFontSize);
                 var matches = new List<TaggedLineMatch>();
                 for (int lineIndex = 0; lineIndex < current.Region.Lines.Count; lineIndex++) {
                     PdfUnderstandingLine line = current.Region.Lines[lineIndex];
@@ -625,7 +635,10 @@ internal static partial class PdfDocumentSemanticEnricher {
                         }
                         listOwner = membership.Value.ObjectNumber;
                     }
-                    matches.Add(new TaggedLineMatch(line, markedContentKeys.ToArray(), bestRole.Value, listOwner));
+                    int? paragraphOwner = bestRole.Value.Kind == PdfUnderstandingSemanticKind.Paragraph
+                        ? taggedRoles.GetParagraphOwner(pageNumber, readPage, markedContentKeys)
+                        : null;
+                    matches.Add(new TaggedLineMatch(line, markedContentKeys.ToArray(), bestRole.Value, listOwner, paragraphOwner));
                 }
                 if (matches.Count == 0) {
                     enriched.Add(current);
@@ -636,7 +649,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                     matches.All(match => match.Role.Kind == matches[0].Role.Kind && match.Role.Level == matches[0].Role.Level &&
                         match.ListOwner == matches[0].ListOwner);
                 if (coversWholeRegion) {
-                    enriched.Add(WithTaggedEvidence(current, matches[0]));
+                    if (!TrySplitTaggedParagraphs(current, matches, enriched, workBudget)) {
+                        enriched.Add(WithTaggedEvidence(current, matches[0]));
+                    }
                     continue;
                 }
                 var matchByLine = matches.ToDictionary(static match => match.Line);
@@ -645,6 +660,12 @@ internal static partial class PdfDocumentSemanticEnricher {
                     PdfUnderstandingLine line = current.Region.Lines[lineIndex];
                     PdfUnderstandingSemanticElement lineElement = CreateSplitLineElement(current, line);
                     if (matchByLine.TryGetValue(line, out TaggedLineMatch match)) {
+                        int last = LastLineOfTaggedParagraph(current.Region.Lines, lineIndex, match, matchByLine);
+                        if (last > lineIndex) {
+                            workBudget.Consume(last - lineIndex);
+                            lineElement = CreateTaggedParagraph(current, lineIndex, last);
+                            lineIndex = last;
+                        }
                         enriched.Add(WithTaggedEvidence(lineElement, match));
                     } else if (lineElement.Kind == PdfUnderstandingSemanticKind.ListItem &&
                         matches.Any(static item => item.ListOwner.HasValue) && !ContentStructureExtractor.IsListItemText(line.Text)) {
@@ -905,11 +926,13 @@ internal static partial class PdfDocumentSemanticEnricher {
         bool listLabel = false;
         int? contentsOwner = null;
         int contentsDepth = 0;
+        int? paragraphOwner = null;
         while (current is not null && visited.Add(current.ObjectNumber)) {
             workBudget.Consume();
             pageObjectNumber ??= current.PageObjectNumber;
             if (!string.IsNullOrWhiteSpace(current.StructureType)) {
                 string candidate = ResolveRole(tagged, current.StructureType!);
+                if (string.Equals(candidate, "P", StringComparison.OrdinalIgnoreCase)) paragraphOwner ??= current.ObjectNumber;
                 if (!listOwner.HasValue && string.Equals(candidate, "Lbl", StringComparison.OrdinalIgnoreCase)) listLabel = true;
                 // Some producers nest an L directly under another L, without an intervening LI.
                 if (string.Equals(candidate, "L", StringComparison.OrdinalIgnoreCase)) listContainerDepth++;
@@ -935,7 +958,8 @@ internal static partial class PdfDocumentSemanticEnricher {
             ? null
             : new TaggedStructureBinding(roles, pageObjectNumber, alternativeText,
                 listOwner.HasValue ? new TaggedListContent(listOwner.Value, Math.Max(listItemDepth, listContainerDepth), listLabel) : null,
-                contentsOwner.HasValue ? new TaggedContentsContent(contentsOwner.Value, Math.Max(1, contentsDepth)) : null);
+                contentsOwner.HasValue ? new TaggedContentsContent(contentsOwner.Value, Math.Max(1, contentsDepth)) : null,
+                paragraphOwner);
     }
 
     private static bool ContainsIgnoreCase(List<string> values, string value) {
@@ -1099,7 +1123,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         int? PageObjectNumber,
         string? AlternativeText,
         TaggedListContent? ListContent,
-        TaggedContentsContent? ContentsContent);
+        TaggedContentsContent? ContentsContent,
+        int? ParagraphOwner);
 
     private sealed class OutlineLineCandidate {
         internal OutlineLineCandidate(
@@ -1244,5 +1269,6 @@ internal static partial class PdfDocumentSemanticEnricher {
         PdfUnderstandingLine Line,
         IReadOnlyList<MarkedContentKey> MarkedContent,
         TaggedRole Role,
-        int? ListOwner);
+        int? ListOwner,
+        int? ParagraphOwner);
 }

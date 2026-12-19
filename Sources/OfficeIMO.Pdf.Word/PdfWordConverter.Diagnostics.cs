@@ -232,8 +232,9 @@ namespace OfficeIMO.Pdf.Word {
                 });
         }
 
-        private static void ReportPageReconstructionBoundaries(PdfCore.PdfLogicalPage page, PdfWordExportOptions options) {
-            if (page.OmittedArtifactTextSpanCount > 0) {
+        private static void ReportPageReconstructionBoundaries(PdfCore.PdfLogicalPage page, PdfWordExportOptions options, int carriedArtifactSpans) {
+            int omittedArtifactSpans = page.OmittedArtifactTextSpanCount - carriedArtifactSpans;
+            if (omittedArtifactSpans > 0) {
                 AddWarning(
                     options,
                     "pdf-artifact-text-omitted",
@@ -242,7 +243,7 @@ namespace OfficeIMO.Pdf.Word {
                     OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
-                        ["ArtifactTextSpanCount"] = page.OmittedArtifactTextSpanCount.ToString(CultureInfo.InvariantCulture)
+                        ["ArtifactTextSpanCount"] = omittedArtifactSpans.ToString(CultureInfo.InvariantCulture)
                     });
             }
 
@@ -293,10 +294,10 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static void CopyMetadata(PdfCore.PdfDocumentProperties source, WordDocument target) {
-            target.Properties.Title = source.Title;
-            target.Properties.Author = source.Author;
-            target.Properties.Subject = source.Subject;
-            target.Properties.Keywords = source.Keywords;
+            target.Properties.Title = source.Title == null ? null : ToWordText(source.Title);
+            target.Properties.Author = source.Author == null ? null : ToWordText(source.Author);
+            target.Properties.Subject = source.Subject == null ? null : ToWordText(source.Subject);
+            target.Properties.Keywords = source.Keywords == null ? null : ToWordText(source.Keywords);
         }
 
 

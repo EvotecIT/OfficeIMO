@@ -40,6 +40,14 @@ foreach (OfficeDiagnostic finding in visualReport.Diagnostics) {
 
 This is a new semantic projection, not recovery of the original slide deck. Original charts, groups, themes, animations, notes, and authoring intent cannot be recovered reliably from arbitrary PDFs; omissions and simplifications remain explicit warnings. `OfficeConversionReport.HasLoss` and `ThrowIfLoss()` use typed approximation, omission, and failure evidence. Editable-content and visual-page modes therefore report their inherent reconstruction or non-editability instead of claiming lossless conversion.
 
+The default editable mode writes the slide's one largest heading as its title, joins the lines of a wrapped paragraph in one text box, turns recognized bullets and numbers into native PowerPoint lists, and carries `http`, `https` and `mailto` links and links between imported pages onto the text. Lines it cannot group safely, such as rotated text, stay in text boxes of their own.
+
+Slides take the size of the first PDF page, and with it the original font sizes, when that page fits PowerPoint's 1 to 56 inch range. Set `KeepSourcePageSize = false` to scale them so the longer side is 10 inches:
+
+```csharp
+pdf.SaveAsPowerPoint("handout.pptx", new PdfPowerPointExportOptions { KeepSourcePageSize = false });
+```
+
 Use hybrid mode when the original page must remain visible while detected tables stay editable. Row and column caps split a large overlay across duplicate visual-page slides, and each overlay keeps the same centered, aspect-preserving page geometry as its background:
 
 ```csharp

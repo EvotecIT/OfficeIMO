@@ -58,7 +58,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (!graph.ReachableObjectNumbers.Contains(table.ObjectNumber) || !HasResolvedRole(graph.Tagged, table, "Table")) continue;
             if (!reads.Tables.TryGetValue(table.ObjectNumber, out var read)) {
                 TaggedTableFailure? failure = TryReadTaggedTable(document, graph, table, selectedPageIndexes, pages, contentIndexes,
-                    workBudget, out List<PdfUnderstandingTableCandidate>? candidates, out HashSet<int> touchedPages);
+                    reads.InferHeaderFromColumnTypes, workBudget, out List<PdfUnderstandingTableCandidate>? candidates, out HashSet<int> touchedPages);
                 read = (failure, candidates, touchedPages);
                 reads.Tables.Add(table.ObjectNumber, read);
             }
@@ -199,6 +199,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
 
         internal TaggedStructureGraph Graph { get; }
+        /// <summary>Whether a table tagged without any header cell may take its header from its column types.</summary>
+        internal bool InferHeaderFromColumnTypes { get; set; } = true;
         /// <summary>Pages a tagged table names.</summary>
         internal HashSet<int> Pages { get; }
         internal HashSet<int>? RepeatedPages { get; set; }
@@ -225,6 +227,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         int maximumArtifactsPerPage,
         List<PdfTaggedTableDiagnostic>?[] diagnostics,
         PdfUnderstandingWorkBudget workBudget,
+        bool inferHeaderFromColumnTypes,
         TaggedTableReads? reads) {
         // Only a catalog that declares itself tagged (/MarkInfo /Marked true) is trusted for table
         // structure; untagged and unmarked files keep geometry without walking table elements.
@@ -268,6 +271,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                     selectedPageIndexes,
                     pages,
                     contentIndexes,
+                    inferHeaderFromColumnTypes,
                     workBudget,
                     out candidates,
                     out touchedPages);
@@ -365,6 +369,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         Dictionary<int, List<int>> selectedPageIndexes,
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         TaggedPageContentIndex?[] contentIndexes,
+        bool inferHeaderFromColumnTypes,
         PdfUnderstandingWorkBudget workBudget,
         out List<PdfUnderstandingTableCandidate>? candidates,
         out HashSet<int> touchedPages) {
@@ -548,6 +553,16 @@ internal static partial class PdfDocumentSemanticEnricher {
             ? CombineHeaderRows(keptRows.Take(leadingHeaderRows).Select(row => BuildTaggedRowTexts(row, columnMap, keptColumnCount)), keptColumnCount)
             : ResolveHeaderOutsideSelection(document, grid, selectedPageIndexes, columnMap, keptColumnCount, workBudget);
 
+        // Some exporters, spreadsheets among them, tag every cell as data and never say which row is the header.
+        bool mayInferHeader = inferHeaderFromColumnTypes && header is null &&
+            !grid.Any(static row => row.IsHeader || row.Cells.Any(static cell => cell.IsHeader));
+        IReadOnlyList<string>? inferredHeader = null;
+        if (mayInferHeader && grid.Find(static row => row.PageNumber != 0) is { GridIndex: 0 } firstRow && !selectedPageIndexes.ContainsKey(firstRow.PageNumber)) {
+            // The page that shows the header was not selected, but still names the columns of the pages that were.
+            List<string[]> firstPage = ReadRowsOutsideSelection(document, grid.Where(row => row.PageNumber == firstRow.PageNumber), columnMap, keptColumnCount, workBudget);
+            firstPage.RemoveAll(static row => row.All(static text => text.Length == 0));
+            if (PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(firstPage, keptColumnCount)) inferredHeader = firstPage[0];
+        }
         candidates = new List<PdfUnderstandingTableCandidate>();
         int segmentIndex = 0;
         for (int start = 0; start < keptRows.Count;) {
@@ -555,6 +570,9 @@ internal static partial class PdfDocumentSemanticEnricher {
             int end = start;
             while (end < keptRows.Count && keptRows[end].PageNumber == pageNumber) end++;
             if (selectedPageIndexes.ContainsKey(pageNumber)) {
+                int headerRows = LeadingHeaderRows(keptRows, start);
+                if (inferredHeader is not null &&
+                    BuildTaggedRowTexts(keptRows[start], columnMap, keptColumnCount).SequenceEqual(inferredHeader, StringComparer.Ordinal)) headerRows = 1;
                 PdfUnderstandingTableCandidate? candidate = BuildTaggedTableCandidate(
                     table.ObjectNumber,
                     pageNumber,
@@ -562,8 +580,10 @@ internal static partial class PdfDocumentSemanticEnricher {
                     keptRows.GetRange(start, end - start),
                     columnMap,
                     keptColumnCount,
-                    LeadingHeaderRows(keptRows, start),
-                    header,
+                    headerRows,
+                    header ?? inferredHeader,
+                    mayInferHeader && start == 0 && keptRows[0].GridIndex == 0,
+                    inferredHeader is not null,
                     workBudget);
                 if (candidate is null) {
                     candidates = null;
@@ -572,6 +592,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                         " could not be placed on the page's text lines.");
                 }
                 candidates.Add(candidate);
+                // Later pages name their columns from an inferred header too, and may repeat its row.
+                if (mayInferHeader && start == 0 && candidate.Evidence.Any(PdfLogicalTableAnalysis.IsTypedColumnHeaderEvidence)) inferredHeader = candidate.Rows[0];
             }
             segmentIndex++;
             start = end;
@@ -724,18 +746,31 @@ internal static partial class PdfDocumentSemanticEnricher {
         TaggedGridRow? first = grid.FirstOrDefault(static row => row.IsHeader && row.PageNumber != 0);
         if (first is null || selectedPageIndexes.ContainsKey(first.PageNumber)) return null;
         int headerPageNumber = first.PageNumber;
-        PdfReadPage headerPage = document.Pages[headerPageNumber - 1];
-        IReadOnlyList<PdfTextSpan> spans = headerPage.GetTextSpans(workBudget.CancellationToken);
-        var markedRuns = new MarkedRunIndex(headerPage, spans, workBudget);
-        var headerRows = new List<string[]>();
-        foreach (TaggedGridRow header in grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber)) {
+        string[] combined = CombineHeaderRows(ReadRowsOutsideSelection(
+            document, grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber), columnMap, columnCount, workBudget), columnCount);
+        return combined.Any(static text => text.Length > 0) ? combined : null;
+    }
+
+    /// <summary>Reads the cell texts of rows that all sit on one page outside the selection.</summary>
+    private static List<string[]> ReadRowsOutsideSelection(
+        PdfReadDocument document,
+        IEnumerable<TaggedGridRow> source,
+        int[] columnMap,
+        int columnCount,
+        PdfUnderstandingWorkBudget workBudget) {
+        TaggedGridRow[] rows = source.ToArray();
+        PdfReadPage readPage = document.Pages[rows[0].PageNumber - 1];
+        IReadOnlyList<PdfTextSpan> spans = readPage.GetTextSpans(workBudget.CancellationToken);
+        var markedRuns = new MarkedRunIndex(readPage, spans, workBudget);
+        var result = new List<string[]>(rows.Length);
+        foreach (TaggedGridRow row in rows) {
             var texts = new string[columnCount];
             for (int index = 0; index < texts.Length; index++) texts[index] = string.Empty;
-            foreach (TaggedGridCell cell in header.Cells) {
+            foreach (TaggedGridCell cell in row.Cells) {
                 int column = cell.Column < columnMap.Length ? columnMap[cell.Column] : -1;
                 if (column < 0) continue;
                 var cellRuns = new HashSet<PdfTextSpan>();
-                foreach (MarkedContentKey key in cell.ContentOn(header.PageNumber)) {
+                foreach (MarkedContentKey key in cell.ContentOn(row.PageNumber)) {
                     if (markedRuns.TryResolve(key, workBudget, out IReadOnlyList<PdfTextSpan> keyRuns)) {
                         cellRuns.UnionWith(keyRuns);
                     }
@@ -753,10 +788,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                     workBudget.ThrowIfCancellationRequested);
                 texts[column] = string.Join(" ", lines.Select(static line => line.Text)).Trim();
             }
-            headerRows.Add(texts);
+            result.Add(texts);
         }
-        string[] combined = CombineHeaderRows(headerRows, columnCount);
-        return combined.Any(static text => text.Length > 0) ? combined : null;
+        return result;
     }
 
     private static int LeadingHeaderRows(List<TaggedGridRow> rows, int start) {
@@ -967,6 +1001,8 @@ internal static partial class PdfDocumentSemanticEnricher {
         int columnCount,
         int headerRowCount,
         IReadOnlyList<string>? columnNames,
+        bool mayInferHeader,
+        bool headerIsInferred,
         PdfUnderstandingWorkBudget workBudget) {
         bool firstRowIsHeader = headerRowCount > 0;
         var rows = new IReadOnlyList<string>[sourceRows.Count];
@@ -1062,11 +1098,15 @@ internal static partial class PdfDocumentSemanticEnricher {
                 "A validated reachable Table, row, and cell hierarchy owns every recovered marked-content cell.",
                 0.99D)
         };
-        if (firstRowIsHeader) {
+        if (firstRowIsHeader && headerIsInferred) {
+            evidence.Add(PdfLogicalTableAnalysis.TypedColumnHeaderEvidence());
+        } else if (firstRowIsHeader) {
             evidence.Add(new PdfInferenceEvidence(
                 "table-tagged-header-row",
                 "Tagged-PDF THead or top-row TH structure identifies the first table row as column headers.",
                 0.99D));
+        } else if (mayInferHeader && PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(rows, columnCount)) {
+            evidence.Add(PdfLogicalTableAnalysis.TypedColumnHeaderEvidence());
         }
         PdfUnderstandingTableCandidate candidate = PdfUnderstandingTableCandidate.FromTagged(
             yTop,
