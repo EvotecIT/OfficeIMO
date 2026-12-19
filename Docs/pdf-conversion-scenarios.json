@@ -591,6 +591,7 @@
         "charts",
         "print-area",
         "header-footer",
+        "header-footer-picture-order",
         "hidden-rows-columns"
       ],
       "expectedSimplifications": [
@@ -1418,6 +1419,7 @@
         "tables",
         "theme-table-styles",
         "theme-typography",
+        "layout-and-master-text-inheritance",
         "images",
         "charts",
         "backgrounds"
