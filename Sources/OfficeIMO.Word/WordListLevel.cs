@@ -297,7 +297,7 @@ namespace OfficeIMO.Word {
         /// <code><![CDATA[
         /// WordList list = document.AddCustomList();
         /// WordListLevel level = new WordListLevel(WordListLevelKind.Decimal)
-        ///     .SetStartNumberingValue(3);
+        ///     .StartNumberingValue(3);
         ///
         /// list.Numbering.AddLevel(level);
         /// list.AddItem("Starts at three");

@@ -13,7 +13,7 @@ namespace OfficeIMO.Pdf;
 ///
 /// PdfDocument.Create(pdf => pdf.Content(content => content
 ///     .H1("OfficeIMO.Pdf")
-///     .Paragraph(paragraph => paragraph.Text("Hello from OfficeIMO."))))
+///     .Paragraph(paragraph => paragraph.AddText("Hello from OfficeIMO."))))
 ///     .Save("hello.pdf");
 /// </code>
 /// </example>
