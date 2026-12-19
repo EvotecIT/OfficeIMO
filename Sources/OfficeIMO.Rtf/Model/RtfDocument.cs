@@ -138,7 +138,9 @@ public sealed partial class RtfDocument {
     private static RtfDocument ParseCore(string rtf, RtfLoadOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(rtf);
         RtfSyntaxTree tree = RtfSyntaxParser.Parse(rtf, options, cancellationToken);
-        return RtfSemanticReader.Read(tree, options, cancellationToken);
+        RtfDocument document = RtfSemanticReader.Read(tree, options, cancellationToken);
+        document._loadOptions = options;
+        return document;
     }
 
     /// <summary>Loads RTF from a file, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>

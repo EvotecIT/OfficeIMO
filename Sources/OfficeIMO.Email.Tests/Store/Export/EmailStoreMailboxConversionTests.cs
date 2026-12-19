@@ -485,7 +485,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
         public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
             CancellationToken cancellationToken) =>
-            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId == options.FolderId))
+            (options.FolderId == null ? _references : _references.Where(reference => reference.FolderId == options.FolderId?.Value))
                 .Take(options.MaxItems);
 
         public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference, CancellationToken cancellationToken) =>

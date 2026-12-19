@@ -136,8 +136,8 @@ namespace OfficeIMO.PowerPoint {
             // Like a model load, the whole stream is the package whatever its current position.
             stream.Position = 0;
             long length = stream.Length;
-            if (resolved.MaxInputBytes.HasValue && length > resolved.MaxInputBytes.Value) {
-                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", resolved.MaxInputBytes, message: $"Stream exceeds the configured maximum size ({resolved.MaxInputBytes.Value} bytes).");
+            if (length > resolved.MaxInputBytes) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxInputBytes", resolved.MaxInputBytes, message: $"Stream exceeds the configured maximum size ({resolved.MaxInputBytes} bytes).");
             }
             if (!HasZipSignature(stream)) {
                 throw new NotSupportedException("Streaming slide reads require an Open XML presentation package. Load binary PPT files with PowerPointDocument.Load.");

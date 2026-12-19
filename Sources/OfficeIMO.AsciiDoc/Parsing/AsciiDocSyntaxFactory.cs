@@ -14,7 +14,7 @@ internal sealed class AsciiDocSyntaxFactory {
     internal System.Threading.CancellationToken CancellationToken { get; }
     internal AsciiDocLoadOptions Options { get; }
     internal void ReserveTableCell() {
-        if (_tableCells >= Options.MaxTableCellCount) throw new InvalidDataException("AsciiDoc source exceeds MaxTableCellCount.");
+        if (_tableCells >= Options.MaxTableCellCount) throw AsciiDocDocument.Limit("MaxTableCellCount", Options.MaxTableCellCount);
         _tableCells++;
     }
 

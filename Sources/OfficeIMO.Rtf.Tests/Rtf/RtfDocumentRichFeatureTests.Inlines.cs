@@ -121,7 +121,7 @@ public partial class RtfDocumentRichFeatureTests {
         var note = new RtfNote(RtfNoteKind.Annotation) {
             Id = "c1",
             Author = "Alice",
-            Created = new DateTime(2026, 1, 2, 3, 4, 5)
+            Created = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero)
         };
         note.AddParagraph("Review note");
         run.Note(note);
@@ -136,7 +136,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfNoteKind.Annotation, readNote.Kind);
         Assert.Equal("c1", readNote.Id);
         Assert.Equal("Alice", readNote.Author);
-        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5), readNote.Created);
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), readNote.Created);
         Assert.Equal("Review note", readNote.ToPlainText());
     }
 

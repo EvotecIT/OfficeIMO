@@ -254,9 +254,9 @@ internal sealed partial class PstStoreReader {
         EmailStoreEnumerationOptions options, CancellationToken cancellationToken, bool requireIndexedContents = false) {
         _cancellationToken = cancellationToken;
         if (_mailboxMigrationFolders != null && !requireIndexedContents && options is {
-                FolderId: string folderId, IncludeDescendants: false, IncludeRegularItems: true,
+                FolderId: { } folderId, IncludeDescendants: false, IncludeRegularItems: true,
                 IncludeAssociatedItems: false, IncludeOrphanedItems: false }) {
-            uint folderNid = ParseId(folderId);
+            uint folderNid = ParseId(folderId.Value);
             if (_mailboxMigrationFolders.Contains(folderNid)) {
                 foreach (EmailStoreItemReference reference in EnumerateMailboxMigrationFolder(folderNid, options.MaxItems,
                              cancellationToken)) yield return reference;
@@ -312,8 +312,8 @@ internal sealed partial class PstStoreReader {
     }
 
     private IReadOnlyCollection<uint> ResolveFolderNids(EmailStoreEnumerationOptions options) {
-        if (options.FolderId == null) return _folderNodes.Keys.ToArray();
-        uint requested = ParseId(options.FolderId);
+        if (options.FolderId is not { } scope) return _folderNodes.Keys.ToArray();
+        uint requested = ParseId(scope.Value);
         if (!_folderNodes.ContainsKey(requested)) {
             throw new KeyNotFoundException("The requested folder does not belong to this PST/OST session.");
         }

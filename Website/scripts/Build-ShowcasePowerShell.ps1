@@ -66,7 +66,7 @@ try {
             '.vsdx' { }
             default { $picture.Page = 1 }
         }
-        $null = Export-OfficeDocumentImage @picture
+        Export-OfficeDocumentImage @picture
         Copy-Item -LiteralPath $document -Destination (Join-Path $target "powershell$([IO.Path]::GetExtension($document))") -Force
         $card.powershell | Add-Member -NotePropertyName source_sha256 -NotePropertyValue $scriptHash -Force
         Write-Host "$($card.id): $([math]::Round((Get-Item -LiteralPath $picture.OutputPath).Length / 1KB)) KB"

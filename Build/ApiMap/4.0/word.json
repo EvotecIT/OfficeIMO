@@ -1217,7 +1217,7 @@
         "WordComment.Created",
         "WordCommentInfo.Created"
       ],
-      "replacement": "`AddComment` and `AddReply` on paragraphs, tables and ranges take the comment text first, then the author and initials. Add comments through a paragraph, table or range and read them from `WordDocument.Comments`. The comment date is `Created`.",
+      "replacement": "`AddComment` and `AddReply` on paragraphs, tables and ranges take the comment text first, then the author and initials. Add comments through a paragraph, table or range and read them from `WordDocument.Comments`. The comment date is `Created`, a `DateTimeOffset?` like the dates in document properties.",
       "example": {
         "language": "csharp",
         "before": "paragraph.AddComment(\"Ann\", \"AN\", \"Check this\");",
@@ -2425,6 +2425,61 @@
         "OfficeConversionReport"
       ],
       "replacement": "`Save` returns an `OfficeConversionReport` and `SaveAsync` a `Task<OfficeConversionReport>` instead of `void` and `Task`, like every other save. Calls that ignore the result compile unchanged; method groups passed as `Action` or `Func<Task>` need a lambda."
+    },
+    {
+      "id": "word-review-dates",
+      "title": "Review dates are `DateTimeOffset`",
+      "action": "change",
+      "old": [
+        "WordComment.DateTime",
+        "WordCommentInfo.DateTime",
+        "WordRevisionInfo.DateTime",
+        "WordCellComment.DateTime",
+        "WordRevisionFilter.DateFrom",
+        "WordRevisionFilter.DateTo",
+        "WordComparisonOptions.RevisionDate",
+        "WordParagraph.AddInsertedText",
+        "WordParagraph.AddDeletedText"
+      ],
+      "new": [
+        "WordComment.Created",
+        "WordCommentInfo.Created",
+        "WordRevisionInfo.DateTime",
+        "DateTimeOffset"
+      ],
+      "replacement": "Dates on revisions, comments and review findings are `DateTimeOffset` values read the same way in every culture. They were `DateTime` values converted to local time with the current culture. Use `.LocalDateTime` where you need local time, and `.UtcDateTime` for UTC. A date the file stores without an offset, as Word does, is read as UTC."
+    },
+    {
+      "id": "word-default-tab-stop",
+      "title": "`WordSettings.DefaultTabStop` is a length",
+      "action": "change",
+      "old": [
+        "WordSettings.DefaultTabStop"
+      ],
+      "new": [
+        "WordSettings.DefaultTabStop",
+        "OfficeLength"
+      ],
+      "replacement": "The value was a number of twips. Assign any `OfficeLength`, such as `OfficeLength.Points(36)`. Null means the document has no setting, which Word lays out as half an inch, and assigning null removes it.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Settings.DefaultTabStop = 720;",
+        "after": "document.Settings.DefaultTabStop = OfficeLength.Inches(0.5);"
+      }
+    },
+    {
+      "id": "word-options-without-shared-default",
+      "title": "Word options are created, not shared",
+      "action": "remove",
+      "old": [
+        "WordFieldUpdateOptions.Default",
+        "WordComparisonOptions.Default"
+      ],
+      "new": [
+        "new WordFieldUpdateOptions()",
+        "new WordComparisonOptions()"
+      ],
+      "replacement": "Create the options you need. `Default` returned a new object on each call, so it read like a shared setting but wasn't one."
     }
   ]
 }

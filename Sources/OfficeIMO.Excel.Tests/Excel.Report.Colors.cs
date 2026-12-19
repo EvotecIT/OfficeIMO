@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SheetColors_RequireResolvedStatusRolesWithCustomWorkbookTheme() {
+        public void SheetColors_WriteStatusRolesAsLiteralsWithCustomWorkbookTheme() {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Summary");
@@ -136,12 +136,8 @@ namespace OfficeIMO.Tests {
                     new XElement(drawing + "srgbClr", new XAttribute("val", "102030")));
                 document.WorkbookThemeXml(themeXml.ToString());
 
-                // DrawingML has no status slots. Only the report has a palette for these roles.
-                foreach (OfficeColor role in new[] { OfficeColor.Success, OfficeColor.Warning, OfficeColor.Danger }) {
-                    Assert.Throws<InvalidOperationException>(() => sheet.Cell(99, 1).FillColor(role));
-                    Assert.Throws<InvalidOperationException>(() => sheet.Range("B99:B100").ConditionalFormat().ColorScale(OfficeColor.Accent1, role));
-                    Assert.Throws<InvalidOperationException>(() => sheet.Range("C99:C100").ConditionalFormat().DataBar(role));
-                }
+                // DrawingML has no status slots, so these roles take their value from the default palette.
+                sheet.Cell(2, 1).FillColor(OfficeColor.Success);
                 sheet.Cell(1, 1).FillColor(OfficeColor.Accent1);
                 Assert.Equal("FF102030", document.ResolveThemeColorArgb(4U));
                 document.Save(output);
@@ -152,8 +148,7 @@ namespace OfficeIMO.Tests {
             WorkbookPart workbook = spreadsheet.WorkbookPart!;
             WorksheetPart worksheet = Assert.Single(workbook.WorksheetParts);
             AssertTheme(GetReportFill(workbook, worksheet, "A1").ForegroundColor!, 4U);
-            Assert.Single(worksheet.Worksheet.Descendants<Cell>());
-            Assert.Empty(worksheet.Worksheet.Descendants<ConditionalFormatting>());
+            Assert.Equal(OfficeTheme.Default.Palette.Success.ToArgbHex(), GetReportFill(workbook, worksheet, "A2").ForegroundColor!.Rgb!.Value);
         }
 
         private static PatternFill GetReportFill(WorkbookPart workbook, WorksheetPart worksheet, string reference) {

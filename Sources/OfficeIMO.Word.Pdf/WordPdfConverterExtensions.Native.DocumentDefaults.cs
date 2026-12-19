@@ -115,7 +115,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static double? GetNativeDefaultTabStopWidth(WordDocument? document) {
-            int defaultTabStopTwips = document?.Settings?.DefaultTabStop ?? 0;
+            int defaultTabStopTwips = (int)(document?.Settings?.DefaultTabStop?.ToTwips() ?? 0L);
             if (defaultTabStopTwips <= 0 || defaultTabStopTwips == 720) {
                 return null;
             }

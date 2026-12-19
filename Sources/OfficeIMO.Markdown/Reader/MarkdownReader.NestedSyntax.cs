@@ -136,8 +136,8 @@ internal static partial class MarkdownReader {
                 "MaxNestingDepth must be greater than zero.");
         }
         if (state.NestedBlockDepth >= options.MaxNestingDepth) {
-            throw new InvalidDataException(
-                $"Markdown block nesting exceeds MaxNestingDepth ({options.MaxNestingDepth}).");
+            throw new OfficeLimitExceededException(MarkdownDocument.LimitOwner, nameof(options.MaxNestingDepth), options.MaxNestingDepth,
+                message: $"Markdown block nesting exceeds MaxNestingDepth ({options.MaxNestingDepth}).");
         }
     }
 
@@ -165,8 +165,8 @@ internal static partial class MarkdownReader {
                 }
 
                 if (depth >= maximumDepth) {
-                    throw new InvalidDataException(
-                        $"Markdown inline nesting exceeds MaxNestingDepth ({maximumDepth}).");
+                    throw new OfficeLimitExceededException(MarkdownDocument.LimitOwner, nameof(options.MaxNestingDepth), maximumDepth,
+                        message: $"Markdown inline nesting exceeds MaxNestingDepth ({maximumDepth}).");
                 }
 
                 pending.Push((nested, depth + 1));

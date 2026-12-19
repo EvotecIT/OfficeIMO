@@ -291,7 +291,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             IEnumerable<EmailStoreItemReference> selected = options.FolderId == null
                 ? _references
                 : _references.Where(reference => string.Equals(
-                    reference.FolderId, options.FolderId, StringComparison.Ordinal));
+                    reference.FolderId, options.FolderId?.Value, StringComparison.Ordinal));
             foreach (EmailStoreItemReference reference in selected.Take(options.MaxItems)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return reference;

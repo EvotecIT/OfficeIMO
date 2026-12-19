@@ -95,10 +95,10 @@ namespace OfficeIMO.Excel {
                         sheet.UseCellValueNumberFormats,
                         sheet.Metadata,
                         sheet.ColumnNumberFormats,
-                        sheet.ShowFirstColumn,
-                        sheet.ShowLastColumn,
-                        sheet.ShowRowStripes,
-                        sheet.ShowColumnStripes,
+                        sheet.FirstColumn,
+                        sheet.LastColumn,
+                        sheet.BandedRows,
+                        sheet.BandedColumns,
                         sheet.IncludeCellReferences);
                 }
 
@@ -131,10 +131,10 @@ namespace OfficeIMO.Excel {
                         sheet.UseCellValueNumberFormats,
                         sheet.Metadata,
                         sheet.ColumnNumberFormats,
-                        sheet.ShowFirstColumn,
-                        sheet.ShowLastColumn,
-                        sheet.ShowRowStripes,
-                        sheet.ShowColumnStripes,
+                        sheet.FirstColumn,
+                        sheet.LastColumn,
+                        sheet.BandedRows,
+                        sheet.BandedColumns,
                         sheet.IncludeCellReferences);
                 }
 
@@ -145,10 +145,10 @@ namespace OfficeIMO.Excel {
                 string sheetName,
                 string tableOrRange,
                 ExcelTableStyle tableStyle,
-                bool? showFirstColumn,
-                bool? showLastColumn,
-                bool? showRowStripes,
-                bool? showColumnStripes,
+                bool? firstColumn,
+                bool? lastColumn,
+                bool? bandedRows,
+                bool? bandedColumns,
                 out DirectDataSetWorkbookModel model) {
                 var sheets = new DirectDataSetSheetModel[Sheets.Count];
                 bool matched = false;
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
                         && string.Equals(sheet.SheetName, sheetName, StringComparison.Ordinal)
                         && (string.Equals(sheet.Range, tableOrRange, StringComparison.OrdinalIgnoreCase)
                             || string.Equals(sheet.TableName, tableOrRange, StringComparison.OrdinalIgnoreCase))) {
-                        sheets[i] = sheet.WithTableStyle(tableStyle, showFirstColumn, showLastColumn, showRowStripes, showColumnStripes);
+                        sheets[i] = sheet.WithTableStyle(tableStyle, firstColumn, lastColumn, bandedRows, bandedColumns);
                         matched = true;
                     } else {
                         sheets[i] = sheet;
@@ -218,10 +218,10 @@ namespace OfficeIMO.Excel {
                         sheet.UseCellValueNumberFormats,
                         sheet.Metadata,
                         sheet.ColumnNumberFormats,
-                        sheet.ShowFirstColumn,
-                        sheet.ShowLastColumn,
-                        sheet.ShowRowStripes,
-                        sheet.ShowColumnStripes,
+                        sheet.FirstColumn,
+                        sheet.LastColumn,
+                        sheet.BandedRows,
+                        sheet.BandedColumns,
                         sheet.IncludeCellReferences);
                 }
 
@@ -275,10 +275,10 @@ namespace OfficeIMO.Excel {
                         sheet.UseCellValueNumberFormats,
                         sheet.Metadata,
                         sheet.ColumnNumberFormats,
-                        sheet.ShowFirstColumn,
-                        sheet.ShowLastColumn,
-                        sheet.ShowRowStripes,
-                        sheet.ShowColumnStripes,
+                        sheet.FirstColumn,
+                        sheet.LastColumn,
+                        sheet.BandedRows,
+                        sheet.BandedColumns,
                         sheet.IncludeCellReferences);
                     results[i] = new ExcelDataSetImportResult(sheet.SheetName, tableName, sheet.Range, table.RowCount, table.ColumnCount);
                 }
@@ -538,10 +538,10 @@ namespace OfficeIMO.Excel {
                 bool useCellValueNumberFormats = false,
                 DirectWorksheetMetadata? metadata = null,
                 IReadOnlyList<string?>? columnNumberFormats = null,
-                bool showFirstColumn = false,
-                bool showLastColumn = false,
-                bool showRowStripes = true,
-                bool showColumnStripes = false,
+                bool firstColumn = false,
+                bool lastColumn = false,
+                bool bandedRows = true,
+                bool bandedColumns = false,
                 bool includeCellReferences = true) {
                 Index = index;
                 SheetName = sheetName;
@@ -558,10 +558,10 @@ namespace OfficeIMO.Excel {
                 UseCellValueNumberFormats = useCellValueNumberFormats;
                 Metadata = metadata;
                 ColumnNumberFormats = columnNumberFormats;
-                ShowFirstColumn = showFirstColumn;
-                ShowLastColumn = showLastColumn;
-                ShowRowStripes = showRowStripes;
-                ShowColumnStripes = showColumnStripes;
+                FirstColumn = firstColumn;
+                LastColumn = lastColumn;
+                BandedRows = bandedRows;
+                BandedColumns = bandedColumns;
                 IncludeCellReferences = includeCellReferences;
             }
 
@@ -586,19 +586,19 @@ namespace OfficeIMO.Excel {
                     UseCellValueNumberFormats,
                     metadata,
                     ColumnNumberFormats,
-                    ShowFirstColumn,
-                    ShowLastColumn,
-                    ShowRowStripes,
-                    ShowColumnStripes,
+                    FirstColumn,
+                    LastColumn,
+                    BandedRows,
+                    BandedColumns,
                     IncludeCellReferences);
             }
 
             internal DirectDataSetSheetModel WithTableStyle(
                 ExcelTableStyle tableStyle,
-                bool? showFirstColumn,
-                bool? showLastColumn,
-                bool? showRowStripes,
-                bool? showColumnStripes) {
+                bool? firstColumn,
+                bool? lastColumn,
+                bool? bandedRows,
+                bool? bandedColumns) {
                 return new DirectDataSetSheetModel(
                     Index,
                     SheetName,
@@ -615,10 +615,10 @@ namespace OfficeIMO.Excel {
                     UseCellValueNumberFormats,
                     Metadata,
                     ColumnNumberFormats,
-                    showFirstColumn ?? ShowFirstColumn,
-                    showLastColumn ?? ShowLastColumn,
-                    showRowStripes ?? ShowRowStripes,
-                    showColumnStripes ?? ShowColumnStripes,
+                    firstColumn ?? FirstColumn,
+                    lastColumn ?? LastColumn,
+                    bandedRows ?? BandedRows,
+                    bandedColumns ?? BandedColumns,
                     IncludeCellReferences);
             }
 
@@ -654,10 +654,10 @@ namespace OfficeIMO.Excel {
                     UseCellValueNumberFormats,
                     Metadata,
                     formats,
-                    ShowFirstColumn,
-                    ShowLastColumn,
-                    ShowRowStripes,
-                    ShowColumnStripes,
+                    FirstColumn,
+                    LastColumn,
+                    BandedRows,
+                    BandedColumns,
                     IncludeCellReferences);
             }
 
@@ -691,13 +691,13 @@ namespace OfficeIMO.Excel {
 
             internal IReadOnlyList<string?>? ColumnNumberFormats { get; }
 
-            internal bool ShowFirstColumn { get; }
+            internal bool FirstColumn { get; }
 
-            internal bool ShowLastColumn { get; }
+            internal bool LastColumn { get; }
 
-            internal bool ShowRowStripes { get; }
+            internal bool BandedRows { get; }
 
-            internal bool ShowColumnStripes { get; }
+            internal bool BandedColumns { get; }
 
             internal bool IncludeCellReferences { get; }
         }

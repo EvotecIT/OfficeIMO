@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "*"
+  ],
+  "description": "Every NuGet package has an icon, a licence and a project link."
+}

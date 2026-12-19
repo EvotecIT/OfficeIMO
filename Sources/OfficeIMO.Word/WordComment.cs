@@ -111,11 +111,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Date and time when the comment was created.
+        /// Date and time when the comment was created. The file stores the value in UTC.
         /// </summary>
-        public DateTime? Created {
+        public DateTimeOffset? Created {
             get => ReadDate(CommentNode);
-            set => WriteAttribute("date", value.HasValue ? XmlConvert.ToString(value.Value, XmlDateTimeSerializationMode.RoundtripKind) : null);
+            set => WriteAttribute("date", value.HasValue ? OfficeIMO.Core.Internal.OfficeTimestamp.Format(value.Value) : null);
         }
         private void WriteAttribute(string name, string? value) {
             CommentNode.SetAttribute(W, name, value);

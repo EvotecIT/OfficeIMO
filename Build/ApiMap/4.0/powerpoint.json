@@ -1384,6 +1384,33 @@
         "PowerPointDocument.ExportSlideAsync"
       ],
       "replacement": "Use `var report = deck.ExportSlide(0, path: file, options: settings, cancellationToken: token)` or `await deck.ExportSlideAsync(0, stream: output)`. Replace named arguments `filePath` and `destination` with `path` and `stream`. Recompile positional calls and wrap void delegates in lambdas. The path extension selects the output format. Streams stay open."
+    },
+    {
+      "id": "powerpoint-max-input-bytes",
+      "title": "`PowerPointLoadOptions.MaxInputBytes` is a number, not nullable",
+      "action": "change",
+      "old": [
+        "PowerPointLoadOptions.MaxInputBytes"
+      ],
+      "new": [
+        "PowerPointLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The limit is a `long` with a default, as in the other formats. Replace null with `long.MaxValue` to read without a limit."
+    },
+    {
+      "id": "powerpoint-comment-dates",
+      "title": "Comment dates are `DateTimeOffset`",
+      "action": "change",
+      "old": [
+        "PowerPointClassicComment.Created",
+        "PowerPointModernComment.Created",
+        "PowerPointModernCommentReply.Created",
+        "PowerPointReviewComment.Created"
+      ],
+      "new": [
+        "DateTimeOffset"
+      ],
+      "replacement": "`Created` on classic and threaded comments is a `DateTimeOffset?`, matching Word, Excel and document properties. A value with an offset is stored as the same moment in UTC."
     }
   ]
 }

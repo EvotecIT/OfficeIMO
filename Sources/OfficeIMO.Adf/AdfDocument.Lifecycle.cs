@@ -5,6 +5,7 @@ namespace OfficeIMO.Adf;
 
 public sealed partial class AdfDocument : IDisposable {
     private const string FormatName = "ADF";
+    internal const string LimitOwner = "adf";
     private static readonly string[] Extensions = { ".json", ".adf" };
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
     private Stream? _destinationStream;
@@ -64,7 +65,7 @@ public sealed partial class AdfDocument : IDisposable {
     public static AdfDocument Load(Stream stream, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         long limit = (options ?? new AdfLoadOptions()).MaxInputBytes;
-        return Parse(Decode(OfficeStreamReader.ReadForwardBytes(stream, cancellationToken, limit)), options, cancellationToken);
+        return Parse(Decode(OfficeInvalidFile.ReadLimited(LimitOwner, () => OfficeStreamReader.ReadForwardBytes(stream, cancellationToken, limit))), options, cancellationToken);
     }
 
     /// <summary>Loads ADF JSON from UTF-8 bytes.</summary>
@@ -73,7 +74,7 @@ public sealed partial class AdfDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the load.</param>
     public static AdfDocument Load(ReadOnlyMemory<byte> bytes, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         long limit = (options ?? new AdfLoadOptions()).MaxInputBytes;
-        OfficeStreamReader.EnsureWithinLimit(bytes.Length, limit);
+        if (bytes.Length > limit) throw AdfGraphGuard.Limit(nameof(AdfLoadOptions.MaxInputBytes), limit);
         return Parse(Decode(bytes.Span), options, cancellationToken);
     }
 #pragma warning restore RS0026, RS0027
@@ -98,7 +99,7 @@ public sealed partial class AdfDocument : IDisposable {
     public static async Task<AdfDocument> LoadAsync(Stream stream, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         long limit = (options ?? new AdfLoadOptions()).MaxInputBytes;
-        byte[] bytes = await OfficeStreamReader.ReadForwardBytesAsync(stream, cancellationToken, limit).ConfigureAwait(false);
+        byte[] bytes = await OfficeInvalidFile.ReadLimitedAsync(LimitOwner, () => OfficeStreamReader.ReadForwardBytesAsync(stream, cancellationToken, limit)).ConfigureAwait(false);
         return Parse(Decode(bytes), options, cancellationToken);
     }
 

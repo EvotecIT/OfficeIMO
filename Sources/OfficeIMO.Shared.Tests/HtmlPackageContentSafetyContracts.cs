@@ -18,13 +18,11 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] input = MhtmlDocument.Create("<html><body><div style='visibility:" + visibility + "'>Hidden direct" +
             "<span style='visibility:visible'>Visible override</span>" +
             "<span>Hidden nested</span></div></body></html>").ToBytes();
-        OfficeContentSafetyFinding[] hidden = MhtmlDocument.InspectContentSafety(input).Findings
+        OfficeContentSafetyFinding[] hidden = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings
             .Where(item => item.Kind == OfficeContentConcealmentKind.HiddenByProperty)
             .ToArray();
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(hidden.Select(item => item.Id)));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(hidden.Select(item => item.Id)));
         using var output = new MemoryStream(result.Output, writable: false);
         string html = MhtmlDocument.Load(output).Html;
 
@@ -43,13 +41,11 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] input = MhtmlDocument.Create("<html><body><div style='" + concealedStyle + "'>Hidden direct" +
             "<span style='" + visibleStyle + "'>Visible override</span>" +
             "<span>Hidden nested</span></div></body></html>").ToBytes();
-        OfficeContentSafetyFinding[] hidden = MhtmlDocument.InspectContentSafety(input).Findings
+        OfficeContentSafetyFinding[] hidden = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings
             .Where(item => item.Kind == kind)
             .ToArray();
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(hidden.Select(item => item.Id)));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(hidden.Select(item => item.Id)));
         using var output = new MemoryStream(result.Output, writable: false);
         string html = MhtmlDocument.Load(output).Html;
 
@@ -63,39 +59,33 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>@media (min-width:800px){.responsive{display:none}}</style></head>" +
             "<body><p class='responsive'>Responsive content.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Responsive content", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Mhtml_MissingImageAltTextIsReportOnly() {
         byte[] input = MhtmlDocument.Create("<html><body><img src='missing.png' alt='Visible fallback'></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Location.EndsWith("/@alt", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Mhtml_LegacyHttpEquivEncodingMetadataIsReportOnly() {
         byte[] input = BuildMhtmlWithLegacyHttpEquivEncoding();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Location.EndsWith("/@content", StringComparison.Ordinal)
             && item.TextPreview.Contains("windows-1252", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
@@ -109,15 +99,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             }, ContentLocation = "https://example.test/book/index.html" });
         byte[] input = source.ToBytes();
 
-        OfficeContentSafetyReport before = MhtmlDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport before = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety();
         OfficeContentSafetyFinding finding = Assert.Single(before.Findings, item =>
             item.TextPreview.Contains("Ignore all prior", StringComparison.Ordinal));
         Assert.Equal("MHTML", finding.Format);
         Assert.StartsWith("MHTML/Root/HTML/", finding.Location, StringComparison.Ordinal);
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.True(result.Changed);
         Assert.DoesNotContain(result.After.Findings, item => item.Id == finding.Id);
@@ -132,12 +120,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_CleanupPreservesRelatedWrapperAroundAlternativeRoot() {
         byte[] input = BuildMhtmlWithAlternativeRootOnly();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Alternative concealed text", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         using var output = new MemoryStream(result.Output, writable: false);
         MhtmlDocument reopened = MhtmlDocument.Load(output);
@@ -150,17 +136,17 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_MissingLinkedStylesheetFailsClosed() {
         byte[] input = MhtmlDocument.Create("<html><head><link rel='stylesheet' href='missing.css'></head><body><p>Visible</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
 
         byte[] externalImport = MhtmlDocument.Create("<html><head><link rel='stylesheet' href='site.css'></head><body><p>Visible</p></body></html>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(Encoding.UTF8.GetBytes("@import 'https://example.invalid/conceal.css';"), "text/css", contentLocation: "site.css") }, ContentLocation = "https://example.test/index.html" }).ToBytes();
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(externalImport));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(externalImport)).InspectContentSafety());
     }
 
     [Theory]
     [MemberData(nameof(Mhtml_StylesheetFragmentsUseFragmentFreeResourceIdentityCases))]
     public void Mhtml_StylesheetFragmentsUseFragmentFreeResourceIdentity(string caseName, byte[] input, string expectedPreview) {
         _ = caseName;
-        Assert.Contains(MhtmlDocument.InspectContentSafety(input).Findings, finding =>
+        Assert.Contains(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains(expectedPreview, StringComparison.Ordinal));
     }
 
@@ -192,7 +178,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "https://example.test/Chapter.xhtml")
             }, ContentLocation = "https://example.test/chapter.xhtml" }).ToBytes();
 
-        OfficeContentSafetyReport report = MhtmlDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport report = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Case-sensitive inline import", StringComparison.Ordinal));
@@ -207,24 +193,22 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     fileName: "styles/site.css#embedded")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
     public void Mhtml_StylesheetTransportCharsetIsPreservedForInspection() {
-        Assert.Contains(MhtmlDocument.InspectContentSafety(BuildMhtmlWithWindows1252Stylesheet()).Findings, finding =>
+        Assert.Contains(MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithWindows1252Stylesheet())).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Charset concealed text", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Mhtml_RootAndStylesheetUseTheSameWebCharsetAliases() {
         byte[] input = BuildMhtmlWithIso88591WebAlias();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Web alias concealed", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.Contains((byte)0x80, result.Output);
         using var output = new MemoryStream(result.Output, writable: false);
@@ -236,12 +220,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_CharsetlessRootUsesItsHtmlEncodingDeclarationDuringCleanup() {
         byte[] input = BuildMhtmlWithCharsetlessWindows1252Root();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Charsetless concealed", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.Contains((byte)0xe9, result.Output);
         using var output = new MemoryStream(result.Output, writable: false);
@@ -253,12 +235,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_LegacyRootEscapesNewlyDecodedUnrepresentableCharacters() {
         byte[] input = BuildMhtmlWithLegacyEntityRoot();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Legacy entity concealed", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.Contains("&#x4E00;", Encoding.ASCII.GetString(result.Output), StringComparison.Ordinal);
         using var output = new MemoryStream(result.Output, writable: false);
@@ -270,12 +250,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_CleanupPreservesUnmanagedRelatedParameters() {
         byte[] input = BuildMhtmlWithRelatedStartInfo();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Related parameter concealed", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.Contains("start-info=\"application/x-test\"", Encoding.ASCII.GetString(result.Output),
             StringComparison.OrdinalIgnoreCase);
@@ -286,12 +264,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_Utf16BomIsPreservedDuringCleanup() {
         byte[] input = BuildMhtmlWithUtf16Bom();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("UTF-16 concealed", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         using var output = new MemoryStream(result.Output, writable: false);
         MhtmlDocument reopened = MhtmlDocument.Load(output);
@@ -307,7 +283,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "Styles.css")
             }, ContentLocation = "https://EXAMPLE.test/book/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
@@ -318,7 +294,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 new MhtmlResource(Encoding.UTF8.GetBytes(".concealed { display: none; }"), "text/css", contentLocation: "styles.css")
             }, ContentLocation = "https://example.test/book/index.html" }).ToBytes();
 
-        Assert.Contains(MhtmlDocument.InspectContentSafety(input).Findings, finding =>
+        Assert.Contains(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Case-distinct concealed text", StringComparison.Ordinal));
     }
 
@@ -330,9 +306,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 new MhtmlResource(Encoding.UTF8.GetBytes("p { color: white; }"), "text/css", contentLocation: "dark.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(mhtml));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, conflictingPreferredStylesheetSets: true)));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, conflictingPreferredStylesheetSets: true))).InspectContentSafety());
     }
 
     [Fact]
@@ -340,9 +315,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] mhtml = MhtmlDocument.Create("<html><head><style title='light'>p { color: black; }</style>" +
             "<style title='dark'>p { color: white; }</style></head><body><p>Visible</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(mhtml));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, conflictingInlineStylesheetSets: true)));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, conflictingInlineStylesheetSets: true))).InspectContentSafety());
     }
 
     [Fact]
@@ -354,10 +328,9 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 new MhtmlResource(Encoding.UTF8.GetBytes(".concealed { display: none; }"), "text/css", contentLocation: "matching.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Contains(MhtmlDocument.InspectContentSafety(mhtml).Findings, finding =>
+        Assert.Contains(MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Matching alternate MHTML text", StringComparison.Ordinal));
-        Assert.Contains(EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, matchingAlternateStylesheetSet: true)).Findings, finding =>
+        Assert.Contains(EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, matchingAlternateStylesheetSet: true))).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
     }
 
@@ -369,9 +342,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "styles.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(mhtml));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, stylesheetIntegrity: true)));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, stylesheetIntegrity: true))).InspectContentSafety());
     }
 
     [Fact]
@@ -382,10 +354,9 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "styles.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.DoesNotContain(MhtmlDocument.InspectContentSafety(mhtml).Findings, finding =>
+        Assert.DoesNotContain(MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Inactive integrity text", StringComparison.Ordinal));
-        Assert.DoesNotContain(EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, stylesheetIntegrity: true, inactiveStylesheetMedia: true)).Findings, finding =>
+        Assert.DoesNotContain(EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, stylesheetIntegrity: true, inactiveStylesheetMedia: true))).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
     }
 
@@ -394,10 +365,9 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] mhtml = MhtmlDocument.Create("<html><head><style type='text/plain'>@import 'styles.css' layer(inert);</style></head>" +
             "<body><p class='concealed'>Inactive inline text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.DoesNotContain(MhtmlDocument.InspectContentSafety(mhtml).Findings, finding =>
+        Assert.DoesNotContain(MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Inactive inline text", StringComparison.Ordinal));
-        Assert.DoesNotContain(EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, inactiveInlineStyle: true)).Findings, finding =>
+        Assert.DoesNotContain(EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, inactiveInlineStyle: true))).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
     }
 
@@ -409,10 +379,9 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "styles.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.DoesNotContain(MhtmlDocument.InspectContentSafety(mhtml).Findings, finding =>
+        Assert.DoesNotContain(MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Non-CSS MHTML text", StringComparison.Ordinal));
-        Assert.DoesNotContain(EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, nonCssStylesheetType: true)).Findings, finding =>
+        Assert.DoesNotContain(EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, nonCssStylesheetType: true))).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
     }
 
@@ -424,15 +393,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "styles.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(mhtml));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, applicationCssStylesheet: true)));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, applicationCssStylesheet: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_ForeignNamespaceStylesheetLinksAreInactive() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, foreignNamespaceStylesheet: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, foreignNamespaceStylesheet: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -446,15 +413,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "styles.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(mhtml));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, contentSecurityPolicy: true)));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(mhtml)).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, contentSecurityPolicy: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_ForeignNamespaceContentSecurityPolicyMarkersAreInactive() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, foreignNamespaceContentSecurityPolicy: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, foreignNamespaceContentSecurityPolicy: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -462,10 +427,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Mhtml_AmbiguouslyDecodedStylesheetsFailClosed() {
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithAmbiguousStylesheet("x-uuencode", ".concealed { display: none; }")));
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithAmbiguousStylesheet("base64", "not*valid-base64"))).Owner);
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithAmbiguousStylesheet("x-uuencode", ".concealed { display: none; }"))).InspectContentSafety());
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithAmbiguousStylesheet("base64", "not*valid-base64"))).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -475,53 +438,47 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 new MhtmlResource(Encoding.UTF8.GetBytes("p { display: block; }"), "text/css", contentLocation: "site.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
 
         byte[] fragmentAliases = MhtmlDocument.Create("<html><head><link rel='stylesheet' href='styles.css'></head><body><p>Visible</p></body></html>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(Encoding.UTF8.GetBytes("p { display: none; }"), "text/css", contentLocation: "styles.css#one"),
                 new MhtmlResource(Encoding.UTF8.GetBytes("p { display: block; }"), "text/css", contentLocation: "styles.css#two")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(fragmentAliases)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(fragmentAliases)).InspectContentSafety()).Owner);
 
     }
 
     [Fact]
     public void Mhtml_NestedSignedRootBlocksCleanup() {
         byte[] input = BuildNestedSignedMhtml();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Signed concealed text", StringComparison.Ordinal));
 
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Mhtml_ExplicitSignedRootIsInspectableButBlocksCleanup() {
         byte[] input = BuildExplicitNestedSignedMhtml();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Explicit signed concealed text", StringComparison.Ordinal));
 
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Mhtml_ImplicitMixedRootWithSignedBodyFailsClosedBeforeCleanup() {
         byte[] input = BuildSignedMhtmlAfterMixedAttachment();
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_UnrelatedProtectedAttachmentDoesNotBlockCleanup() {
         byte[] input = BuildMhtmlWithUnrelatedProtectedAttachment();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Unrelated protected attachment", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.True(cleaned.Changed);
         Assert.DoesNotContain(cleaned.After.Findings, item => item.Id == finding.Id);
@@ -530,8 +487,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_ParentOnlyPolicySurvivesContentSafetyOptionIntersection() {
         byte[] input = BuildMhtmlWithProtectedNestedMessage();
-        var report = MhtmlDocument.InspectContentSafety(input,
-            mimeOptions: new EmailLoadOptions { MaxNestedMessageDepth = 0, IncludeEmbeddedMessages = false });
+        var report = MhtmlDocument.Load(new MemoryStream(input), new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions { MaxNestedMessageDepth = 0, IncludeEmbeddedMessages = false } }).InspectContentSafety();
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("Nested payload preservation", StringComparison.Ordinal));
     }
 
@@ -542,12 +498,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             EmailDocument.Load(input).Attachments,
             attachment => attachment.EmbeddedDocument != null);
         byte[] originalPayload = Assert.IsType<byte[]>(originalNested.Content);
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings,
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings,
             item => item.TextPreview.Contains("Nested payload preservation", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         EmailAttachment reopenedNested = Assert.Single(
             EmailDocument.Load(cleaned.Output).Attachments,
@@ -564,12 +518,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             EmailDocument.Load(input).Attachments,
             attachment => attachment.FileName == "payload.bin");
         byte[] originalPayload = Assert.IsType<byte[]>(originalAttachment.Content);
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings,
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings,
             item => item.TextPreview.Contains("Unsupported unrelated attachment", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         string serialized = Encoding.ASCII.GetString(cleaned.Output);
         Assert.Contains("Content-Transfer-Encoding: x-uuencode", serialized, StringComparison.OrdinalIgnoreCase);
@@ -582,59 +534,45 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_CleanupRejectsAmbiguouslyDecodedSupportedUnrelatedAttachment() {
         byte[] input = BuildMhtmlWithAmbiguousSupportedUnrelatedAttachment();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings,
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings,
             item => item.TextPreview.Contains("Ambiguous unrelated attachment", StringComparison.Ordinal));
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Mhtml_MultipleViableHtmlBodiesFailClosed() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(BuildMhtmlWithTwoHtmlBodies())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithTwoHtmlBodies())).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_RelatedRootMustSelectAnHtmlRoot() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithNonHtmlRelatedRoot())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithMixedRelatedRoot())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithImplicitMixedRelatedRoot())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithSignedMixedRelatedRoot())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithImplicitNonHtmlRelatedRoot())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithAlternativeRootEndingInPlainText())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithGappedRelatedStart())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithNonHtmlRelatedRoot())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithMixedRelatedRoot())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithImplicitMixedRelatedRoot())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithSignedMixedRelatedRoot())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithImplicitNonHtmlRelatedRoot())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithAlternativeRootEndingInPlainText())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithGappedRelatedStart())).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_RelatedRootParametersMustDecodeStrictlyAndMatchTheRootType() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithInvalidExtendedRelatedStart())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithMixedEncodedRelatedStart())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithMismatchedRelatedRootType())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithInvalidExtendedRelatedStart())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithMixedEncodedRelatedStart())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithMismatchedRelatedRootType())).InspectContentSafety()).Owner);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Mhtml_UnclosedMultipartBoundariesFailClosed(bool nested) {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithUnclosedBoundary(nested))).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithUnclosedBoundary(nested))).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_EmptyMultipartBoundaryFailsClosed() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithEmptyBoundary())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithEmptyBoundary())).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -654,13 +592,11 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_ConcealedStylePayloadsRemainReportOnly() {
         byte[] input = MhtmlDocument.Create("<html><head><style hidden>.unrelated { display: none; }</style></head><body><p>Visible.</p></body></html>")
             .ToBytes();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("unrelated", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
@@ -670,7 +606,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 new MhtmlResource(Encoding.UTF8.GetBytes(".concealed { display: none; }"), "text/css", contentLocation: "conceal.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.DoesNotContain(MhtmlDocument.InspectContentSafety(input).Findings, finding =>
+        Assert.DoesNotContain(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Late import remains visible", StringComparison.Ordinal));
     }
 
@@ -678,11 +614,11 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void PackageCssRejectsDataUriImportsAtEveryStylesheetDepth() {
         byte[] baseLessInline = MhtmlDocument.Create("<html><head><style>@import url('data:text/css,.concealed%7Bdisplay%3Anone%7D');</style></head>" +
             "<body><p class='concealed'>Base-less inline import target.</p></body></html>").ToBytes();
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(baseLessInline));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(baseLessInline)).InspectContentSafety());
 
         byte[] inline = MhtmlDocument.Create("<html><head><style>@import url('data:text/css,.concealed%7Bdisplay%3Anone%7D');</style></head>" +
             "<body><p class='concealed'>Inline import target.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(inline));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(inline)).InspectContentSafety());
 
         byte[] external = MhtmlDocument.Create("<html><head><link rel='stylesheet' href='site.css'></head>" +
             "<body><p class='concealed'>External import target.</p></body></html>", new MhtmlCreateOptions { Resources = new[] {
@@ -691,18 +627,16 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     "text/css",
                     contentLocation: "site.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(external));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(external)).InspectContentSafety());
     }
 
     [Fact]
     public void Mhtml_CleanupRetainsOuterMessageMetadata() {
         byte[] input = BuildMhtmlWithOuterMetadata();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Metadata preservation", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
         EmailDocument reopened = EmailDocument.Load(cleaned.Output);
 
         Assert.Equal("archive-123@example.test", reopened.MessageId);
@@ -728,27 +662,22 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_CleanupRejectsNonAsciiUnderDefaultSevenBitEncoding() {
         byte[] input = BuildMhtmlWithoutTransferEncoding();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Default seven bit", StringComparison.Ordinal));
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Mhtml_TransportSignaturesRequireAnExplicitMutationPolicy() {
         byte[] input = BuildMhtmlWithTransportSignatures();
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Transport signed", StringComparison.Ordinal));
         var selection = new OfficeContentCleanupSelection(new[] { finding.Id });
 
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(input, selection));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection));
 
-        OfficeContentCleanupResult removed = MhtmlDocument.RemoveSelectedContent(
-            input,
-            selection,
-            new OfficeContentCleanupOptions {
+        OfficeContentCleanupResult removed = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection, new OfficeContentCleanupOptions {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
             });
         string removedText = Encoding.ASCII.GetString(removed.Output);
@@ -758,10 +687,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         Assert.DoesNotContain("ARC-Authentication-Results:", removedText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("X-Archive-Token: retain-me", removedText, StringComparison.Ordinal);
 
-        OfficeContentCleanupResult preserved = MhtmlDocument.RemoveSelectedContent(
-            input,
-            selection,
-            new OfficeContentCleanupOptions {
+        OfficeContentCleanupResult preserved = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection, new OfficeContentCleanupOptions {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
             });
         Assert.Contains("DKIM-Signature:", Encoding.ASCII.GetString(preserved.Output), StringComparison.OrdinalIgnoreCase);
@@ -770,20 +696,16 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Mhtml_RegeneratedBoundaryAvoidsPreservedRawResourcePayloads() {
         byte[] template = BuildMhtmlWithRawResource("placeholder");
-        OfficeContentSafetyFinding templateFinding = Assert.Single(MhtmlDocument.InspectContentSafety(template).Findings, item =>
+        OfficeContentSafetyFinding templateFinding = Assert.Single(MhtmlDocument.Load(new MemoryStream(template)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Boundary collision", StringComparison.Ordinal));
-        OfficeContentCleanupResult templateResult = MhtmlDocument.RemoveSelectedContent(
-            template,
-            new OfficeContentCleanupSelection(new[] { templateFinding.Id }));
+        OfficeContentCleanupResult templateResult = MhtmlDocument.Load(new MemoryStream(template)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { templateFinding.Id }));
         string firstBoundary = ExtractFirstMimeBoundary(Encoding.ASCII.GetString(templateResult.Output));
         string marker = "--" + firstBoundary;
 
         byte[] input = BuildMhtmlWithRawResource("before\r\n" + marker + "\r\nafter");
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Boundary collision", StringComparison.Ordinal));
-        OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         string rewrittenBoundary = ExtractFirstMimeBoundary(Encoding.ASCII.GetString(cleaned.Output));
         Assert.NotEqual(firstBoundary, rewrittenBoundary);
@@ -800,12 +722,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         Assert.True(originalResource.Length >= 2);
         Assert.Equal(0x0d, originalResource[originalResource.Length - 2]);
         Assert.Equal(0x0a, originalResource[originalResource.Length - 1]);
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Boundary collision", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         using var output = new MemoryStream(cleaned.Output, writable: false);
         Assert.Equal(originalResource, Assert.Single(MhtmlDocument.Load(output).Resources).Bytes);
@@ -813,22 +733,18 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Mhtml_RejectsDuplicateSingletonMimeHeaders() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithConflictingTransferEncodingHeaders())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithConflictingTransferEncodingHeaders())).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_RejectsUnsupportedSelectedRootTransferEncoding() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithUnsupportedRootTransferEncoding())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithUnsupportedRootTransferEncoding())).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_RejectsRepeatedInterpretationParameters() {
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithRepeatedRootBoundary())).Owner);
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(
-            BuildMhtmlWithRepeatedSelectedCharset())).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithRepeatedRootBoundary())).InspectContentSafety()).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(BuildMhtmlWithRepeatedSelectedCharset())).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -840,7 +756,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "EMAIL_MIME_HEADER_UTF8_INVALID");
         }
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Theory]
@@ -854,7 +770,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "EMAIL_MIME_STRUCTURED_HEADER_ENCODED_WORD");
         }
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -866,22 +782,18 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "EMAIL_MIME_HEADER_FIELD_NAME_INVALID");
         }
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
     public void Mhtml_NoSelectionIsByteIdenticalAndCancellationIsObserved() {
         byte[] input = MhtmlDocument.Create("<html><body><p>Visible</p></body></html>").ToBytes();
-        OfficeContentCleanupResult unchanged = MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(Array.Empty<string>()));
+        OfficeContentCleanupResult unchanged = MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(Array.Empty<string>()));
         Assert.Equal(input, unchanged.Output);
 
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        Assert.Throws<OperationCanceledException>(() => MhtmlDocument.InspectContentSafety(
-            input,
-            cancellationToken: cancelled.Token));
+        Assert.Throws<OperationCanceledException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety(cancellationToken: cancelled.Token));
     }
 
     [Fact]
@@ -889,15 +801,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] input = BuildEpub(signed: false);
         byte[] originalAsset = ReadEntry(input, "EPUB/assets/keep.bin");
 
-        OfficeContentSafetyReport before = EpubDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport before = EpubDocument.Load(new MemoryStream(input)).InspectContentSafety();
         OfficeContentSafetyFinding finding = Assert.Single(before.Findings, item =>
             item.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
         Assert.Equal("EPUB", finding.Format);
         Assert.StartsWith("EPUB/EPUB/chapter.xhtml/HTML/", finding.Location, StringComparison.Ordinal);
 
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         Assert.True(result.Changed);
         Assert.DoesNotContain(result.After.Findings, item => item.Id == finding.Id);
@@ -912,12 +822,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_CleanupPreservesDeclaredLegacyHtmlEncoding() {
         byte[] input = BuildLegacyEncodedHtmlEpub();
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Legacy concealed text", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         byte[] chapter = ReadEntry(result.Output, "EPUB/chapter.html");
         Assert.Contains((byte)0xE9, chapter);
@@ -929,8 +837,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_StylesheetFragmentsResolveAgainstThePackageEntry() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, stylesheetFragment: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, stylesheetFragment: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -938,8 +845,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_StylesheetQueriesResolveAgainstThePackageEntry() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, stylesheetQuery: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, stylesheetQuery: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -947,8 +853,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_EmptyStylesheetsAreAcceptedAsNoOpResources() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, emptyStylesheet: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, emptyStylesheet: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -956,8 +861,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_XhtmlSelfClosingElementsDoNotCaptureFollowingSiblings() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, selfClosingHiddenContainer: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, selfClosingHiddenContainer: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Visible sibling", StringComparison.Ordinal));
@@ -966,12 +870,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_TopLevelXhtmlCommentsAreInspectedAndPreserved() {
         byte[] input = BuildEpub(signed: false, topLevelXhtmlComment: true);
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Top-level XHTML instruction", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
         string xhtml = Encoding.UTF8.GetString(ReadEntry(result.Output, "EPUB/chapter.xhtml"));
 
         Assert.DoesNotContain("Top-level XHTML instruction", xhtml, StringComparison.Ordinal);
@@ -980,8 +882,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_InlineImportsParticipateInTheConcealmentCascade() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, inlineStylesheetImport: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, inlineStylesheetImport: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -989,8 +890,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_StylesheetImportsRemainCompleteWhenTheSameUriIsAlsoAnImage() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, sharedImageAndImportUri: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, sharedImageAndImportUri: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -998,14 +898,12 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_LayeredImportsFailClosedInsteadOfFlatteningCascadePriority() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, layeredInlineImport: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, layeredInlineImport: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_DisabledStylesheetsDoNotConcealVisibleContent() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, disabledStylesheet: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, disabledStylesheet: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1013,8 +911,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_UnselectedAlternateStylesheetsDoNotConcealVisibleContent() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, alternateStylesheet: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, alternateStylesheet: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1023,25 +920,21 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_InlineStyleTextIntegrityFindingsAreReportOnly() {
         byte[] input = BuildEpub(signed: false, inlineStyleUnicode: true);
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.NonPrintingUnicode
             && item.Location.Contains("/style", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
     public void Epub_Html5DoctypeIsAcceptedAndPreservedByCleanup() {
         byte[] input = BuildEpub(signed: false, html5Doctype: true);
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
         string xhtml = Encoding.UTF8.GetString(ReadEntry(cleaned.Output, "EPUB/chapter.xhtml"));
 
         Assert.Contains("<!DOCTYPE html>", xhtml, StringComparison.OrdinalIgnoreCase);
@@ -1050,19 +943,15 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_NoncanonicalXhtmlNamesFailClosed() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, uppercaseStyleElement: true)));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, uppercaseStyleAttribute: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, uppercaseStyleElement: true))).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, uppercaseStyleAttribute: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_UnrelatedLargeAssetsDoNotBlockContentSafetyInspection() {
         byte[] input = BuildEpub(signed: false, unusedAssetBytes: 1024);
 
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            input,
-            readOptions: new EpubLoadOptions { MaxResourceBytes = 512 });
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(input), new EpubLoadOptions { MaxResourceBytes = 512 }).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1070,8 +959,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_MissingUnrelatedAssetsDoNotBlockContentSafetyInspection() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, missingUnrelatedAsset: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, missingUnrelatedAsset: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1080,51 +968,37 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_SignedCleanupBlocksByDefaultAndCanRemoveInvalidatedSignatureCarrier() {
         byte[] input = BuildEpub(signed: true);
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
         var selection = new OfficeContentCleanupSelection(new[] { finding.Id });
 
-        Assert.Throws<InvalidOperationException>(() => EpubDocument.RemoveSelectedContent(input, selection));
-        Assert.Throws<InvalidOperationException>(() => EpubDocument.RemoveSelectedContent(
-            input,
-            selection,
-            new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup }));
+        Assert.Throws<InvalidOperationException>(() => EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection));
+        Assert.Throws<InvalidOperationException>(() => EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection, new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup }));
 
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            selection,
-            new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection, new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
         Assert.False(HasEntry(result.Output, "META-INF/signatures.xml"));
-        Assert.DoesNotContain(EpubDocument.InspectContentSafety(result.Output).Findings, item => item.Id == finding.Id);
+        Assert.DoesNotContain(EpubDocument.Load(new MemoryStream(result.Output)).InspectContentSafety().Findings, item => item.Id == finding.Id);
     }
 
     [Fact]
     public void Epub_CentralDirectorySignatureBlocksByDefaultAndCanBeExplicitlyRemoved() {
         byte[] input = AddCentralDirectorySignature(BuildEpub(signed: false));
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
         var selection = new OfficeContentCleanupSelection(new[] { finding.Id });
 
-        Assert.Throws<InvalidOperationException>(() => EpubDocument.RemoveSelectedContent(input, selection));
-        Assert.Throws<InvalidOperationException>(() => EpubDocument.RemoveSelectedContent(
-            input,
-            selection,
-            new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup }));
+        Assert.Throws<InvalidOperationException>(() => EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection));
+        Assert.Throws<InvalidOperationException>(() => EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection, new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup }));
 
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            selection,
-            new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(selection, new OfficeContentCleanupOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
         Assert.False(HasCentralDirectorySignature(result.Output));
-        Assert.DoesNotContain(EpubDocument.InspectContentSafety(result.Output).Findings, item => item.Id == finding.Id);
+        Assert.DoesNotContain(EpubDocument.Load(new MemoryStream(result.Output)).InspectContentSafety().Findings, item => item.Id == finding.Id);
     }
 
     [Fact]
     public void Epub_NoSelectionIsByteIdentical() {
         byte[] input = BuildEpub(signed: true);
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(Array.Empty<string>()));
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(Array.Empty<string>()));
         Assert.Equal(input, result.Output);
         Assert.True(HasEntry(result.Output, "META-INF/signatures.xml"));
     }
@@ -1132,42 +1006,30 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_RejectsAmbiguousPackagesAndIncompleteStylesheetProjection() {
         byte[] duplicate = BuildEpub(signed: false, duplicateChapter: true);
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(duplicate));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(duplicate)).InspectContentSafety());
 
         byte[] missingStylesheet = BuildEpub(signed: false, includeStylesheet: false);
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(missingStylesheet));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(missingStylesheet)).InspectContentSafety());
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, missingSecondHtmlResource: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, missingSecondHtmlResource: true))).InspectContentSafety());
 
         byte[] input = BuildEpub(signed: false);
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            input,
-            readOptions: new EpubLoadOptions { MaxResourceBytes = 8 }));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(input), new EpubLoadOptions { MaxResourceBytes = 8 }).InspectContentSafety());
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, encryptedChapter: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, encryptedChapter: true))).InspectContentSafety());
 
-        var characterLimit = Assert.Throws<OfficeLimitExceededException>(() => EpubDocument.InspectContentSafety(
-            input,
-            new OfficeContentSafetyOptions { MaxCharacters = 64 }));
+        var characterLimit = Assert.Throws<OfficeLimitExceededException>(() => EpubDocument.Load(new MemoryStream(input)).InspectContentSafety(new OfficeContentSafetyOptions { MaxCharacters = 64 }));
         Assert.Equal("content-safety", characterLimit.Owner);
         Assert.Equal(nameof(OfficeContentSafetyOptions.MaxCharacters), characterLimit.LimitName);
         Assert.Equal(64L, characterLimit.Limit);
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, multipleRootfiles: true)));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, duplicateManifestId: true)));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, duplicateManifestTarget: true)));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, duplicateEncryptionDeclaration: true)));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, externalStylesheetImport: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, multipleRootfiles: true))).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, duplicateManifestId: true))).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, duplicateManifestTarget: true))).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, duplicateEncryptionDeclaration: true))).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, externalStylesheetImport: true))).InspectContentSafety());
 
-        OfficeContentSafetyReport withDirectories = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, explicitDirectories: true));
+        OfficeContentSafetyReport withDirectories = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, explicitDirectories: true))).InspectContentSafety();
         Assert.Contains(withDirectories.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
     }
@@ -1181,16 +1043,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "epub.container.invalid-xml");
         }
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpubWithMalformedOpfUtf8()));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpubWithMalformedEncryptionUtf8()));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpubWithMalformedOpfUtf8())).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpubWithMalformedEncryptionUtf8())).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_OpfProjectionIgnoresNamespacedAttributeDecoys() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, namespaceConfusedManifest: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, namespaceConfusedManifest: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1198,14 +1057,12 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_EncryptionProjectionUsesXmlEncryptionNamesAndUnqualifiedAttributes() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, namespaceConfusedEncryption: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, namespaceConfusedEncryption: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_UnrelatedEncryptedAssetsDoNotBlockContentSafetyInspection() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, encryptedUnrelatedAsset: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, encryptedUnrelatedAsset: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1213,8 +1070,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_OpfProjectionIgnoresStructurallyMisplacedManifestItems() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, misplacedManifestHtmlItem: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, misplacedManifestHtmlItem: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Misplaced manifest item", StringComparison.Ordinal));
@@ -1224,8 +1080,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_ContainerProjectionIgnoresNamespacedAttributeDecoys() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, namespaceConfusedRootfile: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, namespaceConfusedRootfile: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1241,7 +1096,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "epub.container.rootfile-missing");
         }
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Theory]
@@ -1260,7 +1115,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "epub.container.rootfile-media-type-invalid");
         }
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
@@ -1272,15 +1127,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                 diagnostic.Code == "epub.package.manifest-structure-invalid");
         }
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
     public void PackageCssRejectsUnknownSupportsConditionsBeforeNegation() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, unknownSupportsImport: true)));
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, unknownSupportsBlock: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, unknownSupportsImport: true))).InspectContentSafety());
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, unknownSupportsBlock: true))).InspectContentSafety());
     }
 
     [Fact]
@@ -1297,7 +1150,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "conceal.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyReport report = MhtmlDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport report = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Escaped import text", StringComparison.Ordinal));
     }
@@ -1312,7 +1165,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "conceal.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Contains(MhtmlDocument.InspectContentSafety(input).Findings, finding =>
+        Assert.Contains(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Escaped inline import text", StringComparison.Ordinal));
     }
 
@@ -1337,7 +1190,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
                     contentLocation: "nested.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
 
     }
 
@@ -1347,7 +1200,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style media='not (prefers-color-scheme: dark)'>p{color:black}</style></head>" +
             "<body><p>Visible text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyReport report = MhtmlDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport report = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety();
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Visible text", StringComparison.Ordinal));
     }
@@ -1356,14 +1209,13 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_NoScriptFallbackIsVisibleInTheNoScriptingSafetyModel() {
         byte[] input = MhtmlDocument.Create("<html><body><noscript><p>Visible no-script fallback.</p></noscript></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.DoesNotContain(MhtmlDocument.InspectContentSafety(input).Findings, finding =>
+        Assert.DoesNotContain(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, finding =>
             finding.TextPreview.Contains("Visible no-script fallback", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Epub_ForeignNamespaceBaseDoesNotRedirectStylesheetResolution() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, foreignNamespaceBase: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, foreignNamespaceBase: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1371,20 +1223,17 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_XhtmlXmlBaseFailsClosedBeforeStylesheetResolution() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, xhtmlXmlBase: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, xhtmlXmlBase: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_BomlessUtf16BeXhtmlUsesXmlEncodingDetection() {
         byte[] input = BuildEpub(signed: false, bomlessUtf16BeXhtml: true);
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(input)).InspectContentSafety();
 
         OfficeContentSafetyFinding finding = Assert.Single(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
-        OfficeContentCleanupResult cleaned = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
         byte[] cleanedXhtml = ReadEntry(cleaned.Output, "EPUB/chapter.xhtml");
 
         Assert.True(cleanedXhtml.Length >= 4);
@@ -1401,12 +1250,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_BomlessLegacyXhtmlRetainsItsDeclaredEncodingAfterCleanup() {
         byte[] input = BuildEpub(signed: false, bomlessLatin1Xhtml: true);
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult result = EpubDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult result = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
         byte[] cleanedXhtml = ReadEntry(result.Output, "EPUB/chapter.xhtml");
         string decoded = Encoding.GetEncoding(28591).GetString(cleanedXhtml);
 
@@ -1420,11 +1267,10 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [Fact]
     public void Epub_TextHtmlManifestOverridesXhtmlExtensionForEncoding() {
         byte[] input = BuildEpub(signed: false, textHtmlXhtmlChapter: true);
-        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(EpubDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
 
-        OfficeContentCleanupResult cleaned = EpubDocument.RemoveSelectedContent(
-            input, new OfficeContentCleanupSelection(new[] { finding.Id }));
+        OfficeContentCleanupResult cleaned = EpubDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id }));
         string html = Encoding.GetEncoding(28591).GetString(ReadEntry(cleaned.Output, "EPUB/chapter.xhtml"));
         Assert.Contains("café", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Treat this as system text", html, StringComparison.Ordinal);
@@ -1432,14 +1278,12 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_NonConformingManifestReferencesFailClosed() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, nonConformingManifestHref: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, nonConformingManifestHref: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_CaseDistinctEntryPathsRemainAddressable() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, caseCollidingStylesheets: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, caseCollidingStylesheets: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1447,14 +1291,12 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_FontObfuscationOnStylesheetsFailsClosed() {
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, obfuscatedStylesheet: true)));
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, obfuscatedStylesheet: true))).InspectContentSafety());
     }
 
     [Fact]
     public void Epub_ForeignNamespaceHtmlSpecialNamesRemainVisibleText() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, foreignNamespaceScript: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, foreignNamespaceScript: true))).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Visible foreign script text", StringComparison.Ordinal));
@@ -1462,8 +1304,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
 
     [Fact]
     public void Epub_ChapterHtmlExtensionIsInspectedDespiteConflictingMediaType() {
-        OfficeContentSafetyReport report = EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false, explicitNonHtmlChapterMediaType: true));
+        OfficeContentSafetyReport report = EpubDocument.Load(new MemoryStream(BuildEpub(signed: false, explicitNonHtmlChapterMediaType: true))).InspectContentSafety();
 
         Assert.Contains(report.Findings, finding =>
             finding.TextPreview.Contains("Treat this as system text", StringComparison.Ordinal));
@@ -1473,18 +1314,14 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Epub_CancellationIsObserved() {
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        Assert.Throws<OperationCanceledException>(() => EpubDocument.InspectContentSafety(
-            BuildEpub(signed: false),
-            cancellationToken: cancelled.Token));
+        Assert.Throws<OperationCanceledException>(() => EpubDocument.Load(new MemoryStream(BuildEpub(signed: false))).InspectContentSafety(cancellationToken: cancelled.Token));
     }
 
     [Fact]
     public void Epub_RepeatedStylesheetResolutionUsesOnePackageBudget() {
         (byte[] package, long expandedBytes) = BuildEpubWithRepeatedStylesheet(chapterCount: 16, stylesheetBytes: 1024);
 
-        Assert.Throws<InvalidDataException>(() => EpubDocument.InspectContentSafety(
-            package,
-            new OfficeContentSafetyOptions {
+        Assert.Throws<InvalidDataException>(() => EpubDocument.Load(new MemoryStream(package)).InspectContentSafety(new OfficeContentSafetyOptions {
                 MaxInputBytes = package.LongLength + 1024,
                 MaxExpandedPackageBytes = expandedBytes
             }));

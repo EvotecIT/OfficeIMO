@@ -60,7 +60,7 @@ public static partial class WordRtfConverterExtensions {
         }
 
         WordComment comment = WordConverterNodes.CreateComment(wordRun._document, GetAnnotationAuthor(note), GetAnnotationInitials(note), paragraphs);
-        comment.Created = note.Created ?? DateTime.Now;
+        comment.Created = note.Created ?? DateTimeOffset.UtcNow;
         AttachCommentReference(wordRun, comment.Id!);
     }
 

@@ -1803,14 +1803,11 @@ OfficeIMO.Word.WordChartScope.SecondaryValueAxis(OfficeIMO.OfficeChartValueAxisL
 OfficeIMO.Word.WordChartScope.ValueAxisTitle(string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.ValueAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordComment.AddReply(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
-OfficeIMO.Word.WordComment.Created.get -> System.DateTime?
 OfficeIMO.Word.WordComment.Created.set -> void
 OfficeIMO.Word.WordCommentAuthor
 OfficeIMO.Word.WordCommentAuthor.Name.get -> string!
 OfficeIMO.Word.WordCommentAuthor.ProviderId.get -> string?
 OfficeIMO.Word.WordCommentAuthor.UserId.get -> string?
-OfficeIMO.Word.WordCommentInfo.Created.get -> System.DateTime?
-OfficeIMO.Word.WordCommentScope.Created(System.DateTime? value) -> OfficeIMO.Word.WordCommentScope!
 OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string?
 OfficeIMO.Word.WordCustomXmlPart
 OfficeIMO.Word.WordCustomXmlPart.RootNamespace.get -> string?
@@ -2750,7 +2747,6 @@ static OfficeIMO.Word.WordChartFluent.RadialLayout(this OfficeIMO.Word.WordChart
 static OfficeIMO.Word.WordChartFluent.SecondaryValueAxis(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.ValueAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.ValueAxisTitleTextStyle(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
-static OfficeIMO.Word.WordCommentFluent.Created(this OfficeIMO.Word.WordComment! wordComment, System.DateTime? value) -> OfficeIMO.Word.WordComment!
 static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordContentControlPictureValue.FromFile(string! path) -> OfficeIMO.Word.WordContentControlPictureValue!
 static OfficeIMO.Word.WordDocument.Create(System.IO.Stream! stream, System.Action<OfficeIMO.Word.WordDocumentScope!>! compose, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
@@ -3087,3 +3083,37 @@ OfficeIMO.Word.WordListLevel.IndentStart.set -> void
 OfficeIMO.Word.WordImage.Length.get -> long
 OfficeIMO.Word.WordParagraph.AddTableAfter(OfficeIMO.Word.WordTable! table) -> OfficeIMO.Word.WordTable!
 OfficeIMO.Word.WordDocument.RemoveVbaModule(string! name) -> bool
+*REMOVED*OfficeIMO.Word.WordCellComment.DateTime.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordCellComment.WordCellComment(OfficeIMO.Word.WordTableCell! cell, string! author, string! initials, string! text, System.DateTime? dateTime = null) -> void
+*REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionDate.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordDocument.InspectLoadedContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddDeletedText(string! text, string! author, System.DateTime? date = null) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddInsertedText(string! text, string! author, System.DateTime? date = null) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordRevisionFilter.DateFrom.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordRevisionFilter.DateTo.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordRevisionInfo.DateTime.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordSettings.DefaultTabStop.get -> int
+*REMOVED*static OfficeIMO.Word.WordComparisonOptions.Default.get -> OfficeIMO.Word.WordComparisonOptions!
+*REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionDate(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, System.DateTime? value) -> OfficeIMO.Word.WordComparisonOptions!
+*REMOVED*static OfficeIMO.Word.WordFieldUpdateOptions.Default.get -> OfficeIMO.Word.WordFieldUpdateOptions!
+*REMOVED*static OfficeIMO.Word.WordRevisionFilterFluent.DateFrom(this OfficeIMO.Word.WordRevisionFilter! wordRevisionFilter, System.DateTime? value) -> OfficeIMO.Word.WordRevisionFilter!
+*REMOVED*static OfficeIMO.Word.WordRevisionFilterFluent.DateTo(this OfficeIMO.Word.WordRevisionFilter! wordRevisionFilter, System.DateTime? value) -> OfficeIMO.Word.WordRevisionFilter!
+*REMOVED*static OfficeIMO.Word.WordSettingsFluent.DefaultTabStop(this OfficeIMO.Word.WordSettings! wordSettings, int value) -> OfficeIMO.Word.WordSettings!
+OfficeIMO.Word.WordCellComment.DateTime.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordCellComment.WordCellComment(OfficeIMO.Word.WordTableCell! cell, string! author, string! initials, string! text, System.DateTimeOffset? dateTime = null) -> void
+OfficeIMO.Word.WordComment.Created.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordCommentInfo.Created.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordCommentScope.Created(System.DateTimeOffset? value) -> OfficeIMO.Word.WordCommentScope!
+OfficeIMO.Word.WordComparisonOptions.RevisionDate.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordDocument.InspectContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+OfficeIMO.Word.WordParagraph.AddDeletedText(string! text, string! author, System.DateTimeOffset? date = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordParagraph.AddInsertedText(string! text, string! author, System.DateTimeOffset? date = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordRevisionFilter.DateFrom.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordRevisionFilter.DateTo.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordRevisionInfo.DateTime.get -> System.DateTimeOffset?
+OfficeIMO.Word.WordSettings.DefaultTabStop.get -> OfficeIMO.OfficeLength?
+static OfficeIMO.Word.WordCommentFluent.Created(this OfficeIMO.Word.WordComment! wordComment, System.DateTimeOffset? value) -> OfficeIMO.Word.WordComment!
+static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionDate(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, System.DateTimeOffset? value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordRevisionFilterFluent.DateFrom(this OfficeIMO.Word.WordRevisionFilter! wordRevisionFilter, System.DateTimeOffset? value) -> OfficeIMO.Word.WordRevisionFilter!
+static OfficeIMO.Word.WordRevisionFilterFluent.DateTo(this OfficeIMO.Word.WordRevisionFilter! wordRevisionFilter, System.DateTimeOffset? value) -> OfficeIMO.Word.WordRevisionFilter!
+static OfficeIMO.Word.WordSettingsFluent.DefaultTabStop(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!

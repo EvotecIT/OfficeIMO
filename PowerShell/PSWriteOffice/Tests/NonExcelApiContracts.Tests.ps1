@@ -20,19 +20,24 @@ Describe 'Native nonExcel mutation decisions' {
             $directory = Join-Path $TestDrive $command
             @(& $command -Path $source -OutputDirectory $directory -WhatIf).Count | Should -Be 0
             Test-Path -LiteralPath $directory | Should -BeFalse
-            @(& $command -Path $source -OutputDirectory $directory -Confirm:$false).Count | Should -BeGreaterThan 0
+            @(& $command -Path $source -OutputDirectory $directory).Count | Should -Be 0
+            @(& $command -Path $source -OutputDirectory $directory -PassThru).Count | Should -BeGreaterThan 0
             @(Get-ChildItem -LiteralPath $directory -File).Count | Should -BeGreaterThan 0
         }
     }
 
-    It 'closes the current tracked Word document when no document is passed' {
-        $document = New-OfficeWord
+    It 'closes only the Word documents it is told to' {
+        $first = New-OfficeWord
+        $second = New-OfficeWord
         try {
-            $document | Add-OfficeWordParagraph -Text 'Unsaved work'
-            Close-OfficeWord
-            $document.IsDisposed | Should -BeTrue
+            { Close-OfficeWord -Document $null } | Should -Throw
+            $first | Close-OfficeWord
+            $first.IsDisposed | Should -BeTrue
+            $second.IsDisposed | Should -BeFalse
+            Close-OfficeWord -All
+            $second.IsDisposed | Should -BeTrue
         } finally {
-            if (-not $document.IsDisposed) { Close-OfficeWord -Document $document }
+            foreach ($document in $first, $second) { if (-not $document.IsDisposed) { $document.Dispose() } }
         }
     }
 }

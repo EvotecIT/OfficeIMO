@@ -236,7 +236,7 @@ public sealed class PstMutationTransactionTests {
             EmailStoreFolderInfo duplicateFolder = Assert.Single(rewrittenMatching, folder =>
                 folder.ClassificationSource == EmailStoreFolderClassificationSource.DisplayName);
             Assert.Equal("Keep duplicate separate", Assert.Single(rewritten.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = duplicateFolder.Id })
+                new EmailStoreEnumerationOptions { FolderId = duplicateFolder.Key })
                 .Select(reference => rewritten.ReadSummary(reference))).Subject);
         } finally {
             TryDelete(path);

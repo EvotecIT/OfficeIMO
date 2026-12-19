@@ -67,7 +67,7 @@ public static partial class OfficeDocument {
         if (settings.IncludeSummary) {
             using var input = File.OpenRead(source);
             InspectSummary(result, input, settings, cancellationToken, sourceIsPath: true);
-            result.Modified = File.GetLastWriteTimeUtc(source);
+            result.Modified = new DateTimeOffset(File.GetLastWriteTimeUtc(source));
         }
         if (settings.IncludeContent && !settings.IncludeSummary) result.Content = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers(settings.Formats).Build()
             .ReadDocument(source, settings.Reader, cancellationToken);

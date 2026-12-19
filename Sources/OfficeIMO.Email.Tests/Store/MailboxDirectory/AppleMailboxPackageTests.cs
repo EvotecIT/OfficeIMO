@@ -29,7 +29,7 @@ public sealed class AppleMailboxPackageTests {
         using EmailStoreSession package = EmailStoreSession.Open(System.IO.Path.Combine(tree.Path, "Exported.mbox"));
         Assert.Equal(3, package.EnumerateItems().Count());
         EmailStoreFolderInfo packageRoot = Assert.Single(package.Folders, folder => folder.ParentId == null);
-        Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = packageRoot.Id, IncludeDescendants = true }).Count());
+        Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = packageRoot.Key, IncludeDescendants = true }).Count());
         Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(package.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
@@ -137,7 +137,7 @@ public sealed class AppleMailboxPackageTests {
         Assert.NotEqual(inboxes[0].ParentId, inboxes[1].ParentId);
         EmailStoreFolderInfo account = Assert.Single(session.Folders, folder => folder.Name == "Account-A");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-            new EmailStoreEnumerationOptions { FolderId = account.Id, IncludeDescendants = true }));
+            new EmailStoreEnumerationOptions { FolderId = account.Key, IncludeDescendants = true }));
         Assert.Equal("A", session.ReadSummary(reference).Subject);
     }
 

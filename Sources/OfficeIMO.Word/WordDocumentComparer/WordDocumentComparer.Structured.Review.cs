@@ -154,7 +154,7 @@ namespace OfficeIMO.Word {
                 revision.IsInTextBox ? "text-box" : string.Empty);
         }
 
-        private static string FormatReviewDate(DateTime? value) {
+        private static string FormatReviewDate(DateTimeOffset? value) {
             return value?.ToString("O", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         }
 

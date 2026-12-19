@@ -51,7 +51,7 @@ internal static class WordInspectionProjection {
         }
         if (builder.Options.IncludeContentSafety)
             NativeInspectionProjection.InspectContentSafety(builder, safety =>
-                document.InspectLoadedContentSafety(safety, cancellationToken), path);
+                document.InspectContentSafety(safety, cancellationToken), path);
         else if (builder.Options.IncludeVisibility)
             builder.Coverage("visibility", "not-inspected", "Word run concealment requires IncludeContentSafety; no hidden state is inferred from extracted text.", new ReaderLocation { Path = path });
         return builder.Complete(result);

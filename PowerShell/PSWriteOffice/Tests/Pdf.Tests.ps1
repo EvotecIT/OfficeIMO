@@ -54,12 +54,12 @@ Describe 'PDF cmdlets' {
         $existingPath = Join-Path $outputDirectory "proof-0001.$extension"
         [IO.File]::WriteAllText($existingPath, 'keep this file')
 
-        $written = @(Export-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof -NoClobber -ErrorAction SilentlyContinue -ErrorVariable refused)
+        $written = @(Export-OfficePdfImage -PassThru -Path $path -OutputDirectory $outputDirectory -BaseName proof -NoClobber -ErrorAction SilentlyContinue -ErrorVariable refused)
         $written.Count | Should -Be 0
         $refused.Count | Should -Be 1
         [IO.File]::ReadAllText($existingPath) | Should -Be 'keep this file'
 
-        $written = @(Export-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof)
+        $written = @(Export-OfficePdfImage -PassThru -Path $path -OutputDirectory $outputDirectory -BaseName proof)
         $written.Count | Should -Be 1
         $written[0].FullName | Should -Be (Get-Item -LiteralPath $existingPath).FullName
         $written[0].Length | Should -Be $firstImage.Bytes.Length

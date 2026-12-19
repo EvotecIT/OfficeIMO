@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Read-only typed projection of a classic or modern PowerPoint comment.</summary>
     public sealed class PowerPointReviewComment {
         internal PowerPointReviewComment(PowerPointCommentKind kind, int slideNumber, string id,
-            string? parentId, string? authorId, string? authorName, string text, DateTime? created,
+            string? parentId, string? authorId, string? authorName, string text, DateTimeOffset? created,
             string? status, uint? shapeId, long? x, long? y) {
             Kind = kind;
             SlideNumber = slideNumber;
@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Visible comment text.</summary>
         public string Text { get; }
         /// <summary>Creation timestamp when present.</summary>
-        public DateTime? Created { get; }
+        public DateTimeOffset? Created { get; }
         /// <summary>Modern comment status when present.</summary>
         public string? Status { get; }
         /// <summary>Anchored shape identifier when present.</summary>
@@ -509,8 +509,8 @@ namespace OfficeIMO.PowerPoint {
                 text.ToString(), ReadReviewDate(element, "created"), status, shapeId, null, null);
         }
 
-        private static DateTime? ReadReviewDate(OfficeXmlNode node, string attribute) =>
-            node.Attribute(attribute) is { } value ? XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.RoundtripKind) : null;
+        private static DateTimeOffset? ReadReviewDate(OfficeXmlNode node, string attribute) =>
+            OfficeIMO.Core.Internal.OfficeTimestamp.Parse(node.Attribute(attribute));
 
         internal static PowerPointAnimationKind MapAnimationKind(string localName) {
             switch (localName) {

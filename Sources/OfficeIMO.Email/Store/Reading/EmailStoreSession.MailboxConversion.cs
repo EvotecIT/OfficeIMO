@@ -127,7 +127,7 @@ public sealed partial class EmailStoreSession {
                     finalFile, 0, 0, 0, Array.Empty<EmailStoreDiagnostic>()));
                 continue;
             }
-            folderOptions.Selection.FolderId = folder.Id;
+            folderOptions.Selection.FolderId = folder.Key;
             folderOptions.Selection.MaxItems = remaining;
             // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
             EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, rejectLoss: false, cancellationToken);

@@ -171,12 +171,12 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private HashSet<string>? ResolveFolderIds(EmailStoreEnumerationOptions options) {
-        if (options.FolderId == null) return null;
-        if (!_foldersById.ContainsKey(options.FolderId)) {
+        if (options.FolderId?.Value is not { } requested) return null;
+        if (!_foldersById.ContainsKey(requested)) {
             throw new KeyNotFoundException(
                 "The requested folder does not belong to this mailbox-directory session.");
         }
-        var result = new HashSet<string>(StringComparer.Ordinal) { options.FolderId };
+        var result = new HashSet<string>(StringComparer.Ordinal) { requested };
         if (!options.IncludeDescendants) return result;
         bool added;
         do {

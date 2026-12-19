@@ -42,13 +42,13 @@ public partial class Excel {
                 part => part.RelationshipType == CustomPartRelationshipType);
             Assert.Equal(CustomPartContentType, settings.ContentType);
             Assert.Equal("final", XElement.Parse(document.Parts.ReadXml(settings.Uri)).Value);
-            using (var reader = XmlReader.Create(new MemoryStream(document.Parts.ReadBytes(settings.Uri)))) {
+            using (var reader = XmlReader.Create(new MemoryStream(document.Parts.ToBytes(settings.Uri)))) {
                 Assert.Equal("final", XElement.Load(reader).Value);
             }
 
             ExcelPackagePartInfo blob = Assert.Single(document.Parts.GetRelatedParts(null), part => part.Uri == "/custom/blob.bin");
             Assert.Equal(BinaryPartRelationshipType, blob.RelationshipType);
-            Assert.Equal(new byte[] { 1, 2, 3 }, document.Parts.ReadBytes(blob.Uri));
+            Assert.Equal(new byte[] { 1, 2, 3 }, document.Parts.ToBytes(blob.Uri));
             Assert.Single(document.Parts.GetRelatedParts(worksheetUri), part => part.RelationshipType == CustomPartRelationshipType);
 
             document.Parts.Replace(blob.Uri, new byte[] { 9 });
@@ -71,7 +71,7 @@ public partial class Excel {
 
         stream.Position = 0;
         using (var document = ExcelDocument.Load(stream)) {
-            Assert.Equal(new byte[] { 9 }, document.Parts.ReadBytes("/custom/blob.bin"));
+            Assert.Equal(new byte[] { 9 }, document.Parts.ToBytes("/custom/blob.bin"));
             Assert.Equal("Edited", document["Data"].GetCellValueSnapshots(1, 2, 2)[0]!.Text);
         }
 

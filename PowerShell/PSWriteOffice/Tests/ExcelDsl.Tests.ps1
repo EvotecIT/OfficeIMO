@@ -807,7 +807,7 @@ Describe 'Excel DSL surface' {
 
         New-OfficeExcel -Path $path {
             Add-OfficeExcelSheet -Name 'Data' -Content {
-                Add-OfficeExcelTable -InputObject $rows -Name 'Sales' -ShowFirstColumn -ShowLastColumn -NoRowStripes -ShowColumnStripes
+                Add-OfficeExcelTable -InputObject $rows -Name 'Sales' -FirstColumn -LastColumn -NoBandedRows -BandedColumns
             }
         }
 
@@ -823,9 +823,9 @@ Describe 'Excel DSL surface' {
         $falseSwitchParameters = @{
             InputObject = $rows
             Name = 'Sales'
-            ShowFirstColumn = $false
-            NoRowStripes = $false
-            ShowColumnStripes = $false
+            FirstColumn = $false
+            NoBandedRows = $false
+            BandedColumns = $false
         }
         New-OfficeExcel -Path $falseSwitchPath {
             Add-OfficeExcelSheet -Name 'Data' -Content {
@@ -841,7 +841,7 @@ Describe 'Excel DSL surface' {
         $falseSwitchTableXml | Should -Not -Match 'showRowStripes="(?:0|false)"'
 
         $exportPath = Join-Path $TestDrive 'ExportTableVisualFlags.xlsx'
-        $rows | Export-OfficeExcel -Path $exportPath -TableName 'ExportedSales' -ShowFirstColumn -ShowLastColumn -NoRowStripes -ShowColumnStripes
+        $rows | Export-OfficeExcel -Path $exportPath -TableName 'ExportedSales' -FirstColumn -LastColumn -NoBandedRows -BandedColumns
         $tableParts = @(Get-ZipEntriesLocal -Path $exportPath | Where-Object { $_ -match '^xl/tables/[^/]+\.xml$' })
         $tableParts | Should -HaveCount 1
         $exportTableXml = Read-XlsxEntryText -Path $exportPath -Entry $tableParts[0]
@@ -859,7 +859,7 @@ Describe 'Excel DSL surface' {
         [void] $dataTable.Rows.Add('EMEA', 200)
         [void] $dataSet.Tables.Add($dataTable)
         New-OfficeExcel -Path $dataSetPath {
-            Add-OfficeExcelTable -InputObject $dataSet -ShowFirstColumn -ShowLastColumn -NoRowStripes -ShowColumnStripes
+            Add-OfficeExcelTable -InputObject $dataSet -FirstColumn -LastColumn -NoBandedRows -BandedColumns
         }
 
         $tableParts = @(Get-ZipEntriesLocal -Path $dataSetPath | Where-Object { $_ -match '^xl/tables/[^/]+\.xml$' })
@@ -873,7 +873,7 @@ Describe 'Excel DSL surface' {
         $reportPath = Join-Path $TestDrive 'ReportTableVisualFlags.xlsx'
         New-OfficeExcel -Path $reportPath {
             Add-OfficeExcelReportSheet -Name 'Summary' {
-                Add-OfficeExcelReportTable -InputObject $rows -Title 'Sales' -ShowFirstColumn -ShowLastColumn -NoRowStripes -ShowColumnStripes
+                Add-OfficeExcelReportTable -InputObject $rows -Title 'Sales' -FirstColumn -LastColumn -NoBandedRows -BandedColumns
             }
         }
 

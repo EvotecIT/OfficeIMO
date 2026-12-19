@@ -132,7 +132,7 @@ public static partial class OfficeConverter {
         PowerPointLoadOptions options = settings.PowerPointLoad?.Snapshot() ?? new();
         options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
-        options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaxInputBytes);
+        options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
         options.PackageOptions = LimitXml(options.PackageOptions, settings);
         options.ReportUnsupportedContent = true;

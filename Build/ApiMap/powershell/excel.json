@@ -1079,25 +1079,25 @@
               "pipeline": "none"
             },
             {
-              "name": "ShowFirstColumn",
+              "name": "FirstColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowLastColumn",
+              "name": "LastColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowColumnStripes",
+              "name": "BandedColumns",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoRowStripes",
+              "name": "NoBandedRows",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -1309,25 +1309,25 @@
               "pipeline": "none"
             },
             {
-              "name": "ShowFirstColumn",
+              "name": "FirstColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowLastColumn",
+              "name": "LastColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowColumnStripes",
+              "name": "BandedColumns",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoRowStripes",
+              "name": "NoBandedRows",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -1539,25 +1539,25 @@
               "pipeline": "none"
             },
             {
-              "name": "ShowFirstColumn",
+              "name": "FirstColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowLastColumn",
+              "name": "LastColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowColumnStripes",
+              "name": "BandedColumns",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoRowStripes",
+              "name": "NoBandedRows",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -1858,7 +1858,7 @@
         {
           "title": "Recalculate renewal dates in an open workbook",
           "description": "Sets the renewal date of each active licence to one year after its start date in a live workbook, which the script then saves.",
-          "code": "$book = Open-OfficeExcel -Path .\\Contracts\\Licences.xlsx\nEdit-OfficeExcelRow -Document $book -Sheet Licences -Range A1:F400 -ScriptBlock {\n    param($row)\n    if ($row['State'].Value -eq 'Active') {\n        $row.Set('RenewalDate', $row.Get[datetime]('StartDate').AddYears(1))\n    }\n}\nSave-OfficeExcel -Document $book -PassThru | Close-OfficeExcel"
+          "code": "$book = Open-OfficeExcel -Path .\\Contracts\\Licences.xlsx\nEdit-OfficeExcelRow -Document $book -Sheet Licences -Range A1:F400 -ScriptBlock {\n    param($row)\n    if ($row['State'].Value -eq 'Active') {\n        $row.Set('RenewalDate', $row.Get[datetime]('StartDate').AddYears(1))\n    }\n}\nSave-OfficeExcel -Document $book\nClose-OfficeExcel -Document $book"
         },
         {
           "title": "Edit rows while building a workbook",
@@ -2084,7 +2084,7 @@
         {
           "title": "Order monthly sheets newest first",
           "description": "Moves the sheet for each month to the front in turn, so the most recent month ends up first.",
-          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Tickets-2026.xlsx\nforeach ($month in 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October') {\n    Move-OfficeExcelSheet -Document $book -Sheet $month -Position 1\n}\nSave-OfficeExcel -Document $book -PassThru | Close-OfficeExcel"
+          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Tickets-2026.xlsx\nforeach ($month in 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October') {\n    Move-OfficeExcelSheet -Document $book -Sheet $month -Position 1\n}\nSave-OfficeExcel -Document $book\nClose-OfficeExcel -Document $book"
         }
       ]
     },
@@ -2285,7 +2285,7 @@
         {
           "title": "Collect sheets from several workbooks",
           "description": "Copies the Summary sheet of each regional workbook into the board pack, prefixed with the region name.",
-          "code": "$pack = Open-OfficeExcel -Path .\\Reports\\Board-Pack.xlsx\nforeach ($file in Get-ChildItem -Path .\\Regions -Filter *.xlsx) {\n    Copy-OfficeExcelSheet -Document $pack -Source $file.FullName -Sheet Summary -Name \"$($file.BaseName) summary\"\n}\nSave-OfficeExcel -Document $pack -PassThru | Close-OfficeExcel"
+          "code": "$pack = Open-OfficeExcel -Path .\\Reports\\Board-Pack.xlsx\nforeach ($file in Get-ChildItem -Path .\\Regions -Filter *.xlsx) {\n    Copy-OfficeExcelSheet -Document $pack -Source $file.FullName -Sheet Summary -Name \"$($file.BaseName) summary\"\n}\nSave-OfficeExcel -Document $pack\nClose-OfficeExcel -Document $pack"
         }
       ]
     },
@@ -4621,25 +4621,25 @@
               "pipeline": "none"
             },
             {
-              "name": "ShowFirstColumn",
+              "name": "FirstColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowLastColumn",
+              "name": "LastColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowColumnStripes",
+              "name": "BandedColumns",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoRowStripes",
+              "name": "NoBandedRows",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4795,7 +4795,7 @@
         {
           "title": "Log each deployment as it finishes",
           "description": "Appends one row per completed deployment to the Deployments table of a workbook kept open for the whole run.",
-          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Deployments.xlsx\nforeach ($target in 'NW-APP-01', 'NW-APP-02', 'NW-APP-03') {\n    $result = Invoke-Command -ComputerName $target { & C:\\Deploy\\Install.ps1 -Release '2026.10.2' }\n    [pscustomobject]@{ Server = $target; Release = '2026.10.2'; Finished = Get-Date; Status = $result.Status } |\n        Add-OfficeExcelTableRow -Document $book -Sheet Log -Table Deployments\n}\nSave-OfficeExcel -Document $book -PassThru | Close-OfficeExcel"
+          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Deployments.xlsx\nforeach ($target in 'NW-APP-01', 'NW-APP-02', 'NW-APP-03') {\n    $result = Invoke-Command -ComputerName $target { & C:\\Deploy\\Install.ps1 -Release '2026.10.2' }\n    [pscustomobject]@{ Server = $target; Release = '2026.10.2'; Finished = Get-Date; Status = $result.Status } |\n        Add-OfficeExcelTableRow -Document $book -Sheet Log -Table Deployments\n}\nSave-OfficeExcel -Document $book\nClose-OfficeExcel -Document $book"
         }
       ]
     },
@@ -5146,7 +5146,7 @@
         {
           "title": "Clear filters before sharing a workbook",
           "description": "Removes the filters left on the working sheets so recipients see every row.",
-          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx\nforeach ($sheet in 'Orders', 'Returns', 'Customers') {\n    Clear-OfficeExcelAutoFilter -Document $book -Sheet $sheet\n}\nSave-OfficeExcel -Document $book -Path .\\Outbox\\Q3-Sales.xlsx -PassThru | Close-OfficeExcel"
+          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx\nforeach ($sheet in 'Orders', 'Returns', 'Customers') {\n    Clear-OfficeExcelAutoFilter -Document $book -Sheet $sheet\n}\nSave-OfficeExcel -Document $book -Path .\\Outbox\\Q3-Sales.xlsx\nClose-OfficeExcel -Document $book"
         }
       ]
     },
@@ -11331,8 +11331,8 @@
               "pipeline": "none"
             },
             {
-              "name": "Date",
-              "type": "datetime",
+              "name": "Created",
+              "type": "DateTimeOffset",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -14808,25 +14808,25 @@
               "pipeline": "none"
             },
             {
-              "name": "ShowFirstColumn",
+              "name": "FirstColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowLastColumn",
+              "name": "LastColumn",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoRowStripes",
+              "name": "NoBandedRows",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "ShowColumnStripes",
+              "name": "BandedColumns",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -16327,7 +16327,7 @@
         {
           "title": "Drop last year's monthly sheets",
           "description": "Removes every sheet whose name starts with 2025- from a workbook kept open.",
-          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Tickets.xlsx\n            $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }\n            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel"
+          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Tickets.xlsx\n            $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }\n            Save-OfficeExcel -Document $book\nClose-OfficeExcel -Document $book"
         }
       ],
       "shouldProcess": true
@@ -16416,7 +16416,7 @@
         "Password": null,
         "DateSystem": null
       },
-      "hint": "$workbook | Save-OfficeExcel -PassThru | Close-OfficeExcel",
+      "hint": "$workbook | Save-OfficeExcel\n$workbook | Close-OfficeExcel",
       "reason": "Close only closes. Saving has one command, Save-OfficeExcel; Close no longer needs -WhatIf because it writes nothing."
     },
     {

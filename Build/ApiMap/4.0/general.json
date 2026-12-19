@@ -1921,6 +1921,15 @@
         "before": "using var writer = CsvDocument.CreateWriter(File.Create(\"out.csv\"));",
         "after": "using var output = File.Create(\"out.csv\");\nusing var writer = CsvDocument.CreateWriter(output);"
       }
+    },
+    {
+      "id": "use-after-dispose",
+      "title": "Disposed Word and Excel documents say so",
+      "action": "behavior",
+      "new": [
+        "ObjectDisposedException"
+      ],
+      "replacement": "Reading `WordDocument.Paragraphs` or `Sections`, or `ExcelDocument.Sheets`, after `Dispose` throws `ObjectDisposedException`, as PowerPoint does. Word returned an empty list and Excel reported that the sheet was not found."
     }
   ]
 }

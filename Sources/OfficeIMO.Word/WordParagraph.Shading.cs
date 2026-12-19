@@ -34,7 +34,11 @@ namespace OfficeIMO.Word {
                 string fill = ShadingFillValue;
                 return fill.Length > 0 && OfficeIMO.OfficeColor.TryParse(fill, OfficeColorSyntax.Hex, out OfficeIMO.OfficeColor color) ? color : null;
             }
-            set => ShadingFillValue = value?.ToRgbHex() ?? string.Empty;
+            set {
+                WordNativeColor native = WordNativeColor.From(value, _document);
+                ShadingFillValue = native.Rgb ?? string.Empty;
+                if (native.ThemeToken != null) native.WriteTo(ParagraphPropertiesNode.Child(W, "shd"), "fill");
+            }
         }
 
         /// <summary>

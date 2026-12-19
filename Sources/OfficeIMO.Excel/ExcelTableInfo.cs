@@ -51,10 +51,10 @@ namespace OfficeIMO.Excel {
                 hasHeaderRow: true,
                 totalsRowShown: false,
                 hasAutoFilter: false,
-                showFirstColumn: false,
-                showLastColumn: false,
-                showRowStripes: false,
-                showColumnStripes: false,
+                firstColumn: false,
+                lastColumn: false,
+                bandedRows: false,
+                bandedColumns: false,
                 columns: null) {
         }
 
@@ -68,10 +68,10 @@ namespace OfficeIMO.Excel {
             bool hasHeaderRow,
             bool totalsRowShown,
             bool hasAutoFilter,
-            bool showFirstColumn,
-            bool showLastColumn,
-            bool showRowStripes,
-            bool showColumnStripes,
+            bool firstColumn,
+            bool lastColumn,
+            bool bandedRows,
+            bool bandedColumns,
             IReadOnlyList<ExcelTableColumnInfo>? columns) {
             Name = name ?? string.Empty;
             DisplayName = displayName ?? string.Empty;
@@ -82,10 +82,10 @@ namespace OfficeIMO.Excel {
             HasHeaderRow = hasHeaderRow;
             TotalsRowShown = totalsRowShown;
             HasAutoFilter = hasAutoFilter;
-            ShowFirstColumn = showFirstColumn;
-            ShowLastColumn = showLastColumn;
-            ShowRowStripes = showRowStripes;
-            ShowColumnStripes = showColumnStripes;
+            FirstColumn = firstColumn;
+            LastColumn = lastColumn;
+            BandedRows = bandedRows;
+            BandedColumns = bandedColumns;
             Columns = columns ?? System.Array.Empty<ExcelTableColumnInfo>();
             if (ExcelA1.TryParseRange(Range, out int startRow, out int startColumn, out int endRow, out int endColumn)) {
                 StartRow = startRow;
@@ -135,16 +135,16 @@ namespace OfficeIMO.Excel {
         public bool HasAutoFilter { get; }
 
         /// <summary>Whether the table style emphasizes the first column.</summary>
-        public bool ShowFirstColumn { get; }
+        public bool FirstColumn { get; }
 
         /// <summary>Whether the table style emphasizes the last column.</summary>
-        public bool ShowLastColumn { get; }
+        public bool LastColumn { get; }
 
         /// <summary>Whether the table style applies alternating row formatting.</summary>
-        public bool ShowRowStripes { get; }
+        public bool BandedRows { get; }
 
         /// <summary>Whether the table style applies alternating column formatting.</summary>
-        public bool ShowColumnStripes { get; }
+        public bool BandedColumns { get; }
 
         /// <summary>Table columns in display order.</summary>
         public IReadOnlyList<ExcelTableColumnInfo> Columns { get; }

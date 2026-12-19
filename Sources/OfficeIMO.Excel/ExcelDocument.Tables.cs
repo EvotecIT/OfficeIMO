@@ -73,10 +73,10 @@ namespace OfficeIMO.Excel {
                 sheetModel.IncludeHeaderRow,
                 totalsRowShown: false,
                 hasAutoFilter: sheetModel.IncludeAutoFilter && sheetModel.IncludeHeaderRow,
-                sheetModel.ShowFirstColumn,
-                sheetModel.ShowLastColumn,
-                sheetModel.ShowRowStripes,
-                sheetModel.ShowColumnStripes,
+                sheetModel.FirstColumn,
+                sheetModel.LastColumn,
+                sheetModel.BandedRows,
+                sheetModel.BandedColumns,
                 columns);
             return true;
         }

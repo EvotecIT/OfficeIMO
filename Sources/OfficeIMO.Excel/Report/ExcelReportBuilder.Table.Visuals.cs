@@ -18,10 +18,10 @@ namespace OfficeIMO.Excel {
             Sheet.SetTableStyle(
                 range,
                 style,
-                visualOptions.ShowFirstColumn,
-                visualOptions.ShowLastColumn,
-                visualOptions.ShowRowStripes,
-                visualOptions.ShowColumnStripes);
+                visualOptions.FirstColumn,
+                visualOptions.LastColumn,
+                visualOptions.BandedRows,
+                visualOptions.BandedColumns);
             if (visualOptions.FreezeHeaderRow) Sheet.FreezeCore(headerRow, 0);
 
             const int startColumn = 1;

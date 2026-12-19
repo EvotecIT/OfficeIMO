@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
             uint? index = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
             return index.HasValue
                 ? ExcelColor.FromArgb(ResolveThemeColorArgb(index.Value))
-                : ExcelColor.FromArgb(ExcelStyleColor.From(color, ColorTheme).Value);
+                : ExcelColor.FromArgb(ExcelStyleColor.From(color, EffectiveCreationTheme).Value);
         }
 
         /// <summary>

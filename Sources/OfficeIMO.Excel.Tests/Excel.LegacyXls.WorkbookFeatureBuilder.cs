@@ -860,10 +860,10 @@ namespace OfficeIMO.Tests {
                 WriteRecord(stream, (ushort)BiffRecordType.List12, BuildList12TableStylePayload(
                     idList: 7,
                     styleName: "TableStyleMedium4",
-                    showFirstColumn: true,
-                    showLastColumn: false,
-                    showRowStripes: true,
-                    showColumnStripes: true));
+                    firstColumn: true,
+                    lastColumn: false,
+                    bandedRows: true,
+                    bandedColumns: true));
                 WriteRecord(stream, (ushort)BiffRecordType.List12, BuildList12DisplayNamePayload(
                     idList: 7,
                     displayName: "LegacySalesDisplay",
@@ -969,19 +969,19 @@ namespace OfficeIMO.Tests {
             private static byte[] BuildList12TableStylePayload(
                 uint idList,
                 string styleName,
-                bool showFirstColumn,
-                bool showLastColumn,
-                bool showRowStripes,
-                bool showColumnStripes) {
+                bool firstColumn,
+                bool lastColumn,
+                bool bandedRows,
+                bool bandedColumns) {
                 using var stream = new MemoryStream();
                 WriteFutureRecordHeader(stream, (ushort)BiffRecordType.List12);
                 WriteUInt16(stream, 1);
                 WriteUInt32(stream, idList);
                 ushort flags = 0;
-                if (showFirstColumn) flags |= 0x0001;
-                if (showLastColumn) flags |= 0x0002;
-                if (showRowStripes) flags |= 0x0004;
-                if (showColumnStripes) flags |= 0x0008;
+                if (firstColumn) flags |= 0x0001;
+                if (lastColumn) flags |= 0x0002;
+                if (bandedRows) flags |= 0x0004;
+                if (bandedColumns) flags |= 0x0008;
                 WriteUInt16(stream, flags);
                 WriteUnicodeString(stream, styleName);
                 return stream.ToArray();

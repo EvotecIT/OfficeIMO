@@ -115,7 +115,7 @@ internal static partial class RtfSemanticReader {
                         note.Author = EmptyToNull(CollectPlainText(childGroup, ansiCodePage, unicodeSkipCount).Trim());
                         break;
                     case "atntime":
-                        note.Created = ReadInfoTimestamp(childGroup);
+                        note.Created = ReadPropertyTimestamp(childGroup);
                         break;
                 }
             }

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Csv;
 
@@ -393,10 +394,10 @@ public sealed partial class CsvDocument
         byte[] snapshot;
         try
         {
-            snapshot = OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(
+            snapshot = OfficeInvalidFile.ReadLimited(CsvFile.LimitOwner, () => OfficeStreamReader.ReadRemainingBytes(
                 stream,
                 options.CancellationToken,
-                options.MaxInputBytes);
+                options.MaxInputBytes));
         }
         finally
         {

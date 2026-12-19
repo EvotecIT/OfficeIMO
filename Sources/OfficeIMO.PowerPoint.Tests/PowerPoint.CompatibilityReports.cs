@@ -114,7 +114,7 @@ public sealed class PowerPointCompatibilityReportTests {
         const string expected = "Choice commentFallback comment";
         using var reopened = PowerPointDocument.Load(new MemoryStream(fixture));
         Assert.Equal(expected, Assert.Single(reopened.InspectReviewComments().Comments).Text);
-        OfficeContentSafetyReport report = reopened.InspectLoadedContentSafety(
+        OfficeContentSafetyReport report = reopened.InspectContentSafety(
             new OfficeContentSafetyOptions { IncludeNonPrimaryContent = true });
         Assert.Contains(report.Findings, item => item.Kind == OfficeContentConcealmentKind.NonPrimaryContent && item.TextPreview == expected);
     }

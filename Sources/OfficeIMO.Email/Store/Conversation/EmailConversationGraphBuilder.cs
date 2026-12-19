@@ -77,7 +77,7 @@ internal sealed class EmailConversationGraphBuilder {
     private List<EmailStoreItemReference> EnumerateReferences(out bool itemLimitReached) {
         int probeLimit = _options.MaxItems == int.MaxValue ? int.MaxValue : _options.MaxItems + 1;
         var enumeration = new EmailStoreEnumerationOptions {
-            FolderId = _options.FolderId?.Value,
+            FolderId = _options.FolderId,
             IncludeDescendants = _options.IncludeDescendants,
             IncludeAssociatedItems = _options.IncludeAssociatedItems,
             IncludeOrphanedItems = _options.IncludeOrphanedItems,

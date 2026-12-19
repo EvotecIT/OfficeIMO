@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal void SetThemeColor(OfficeColorRole role, OfficeColor color, int masterIndex = 0) =>
-            SetThemeColorHex(role.ToThemeSlot(), color.ToRgbHex(), masterIndex);
+            SetThemeColorHex(role.ToThemeSlot(), color.Resolve(OfficeTheme.Default).ToRgbHex(), masterIndex);
 
         /// <summary>
         ///     Sets the color in a theme slot on every slide master.
@@ -57,7 +57,7 @@ namespace OfficeIMO.PowerPoint {
         [PowerForge.Fluent.FluentMutator]
         internal void SetThemeColors(IReadOnlyDictionary<OfficeColorRole, OfficeColor> colors, int masterIndex = 0) {
             ArgumentNullException.ThrowIfNull(colors);
-            SetThemeColorsHex(colors.ToDictionary(pair => pair.Key.ToThemeSlot(), pair => pair.Value.ToRgbHex()), masterIndex);
+            SetThemeColorsHex(colors.ToDictionary(pair => pair.Key.ToThemeSlot(), pair => pair.Value.Resolve(OfficeTheme.Default).ToRgbHex()), masterIndex);
         }
 
         /// <summary>
@@ -66,7 +66,7 @@ namespace OfficeIMO.PowerPoint {
         [PowerForge.Fluent.FluentMutator]
         internal void SetThemeColorsForAllMasters(IReadOnlyDictionary<OfficeColorRole, OfficeColor> colors) {
             ArgumentNullException.ThrowIfNull(colors);
-            SetThemeColorsHexForAllMasters(colors.ToDictionary(pair => pair.Key.ToThemeSlot(), pair => pair.Value.ToRgbHex()));
+            SetThemeColorsHexForAllMasters(colors.ToDictionary(pair => pair.Key.ToThemeSlot(), pair => pair.Value.Resolve(OfficeTheme.Default).ToRgbHex()));
         }
 
         /// <summary>

@@ -273,7 +273,7 @@ namespace OfficeIMO.PowerPoint {
             if (!TryGetLoadedPackage(out MemoryStream? loaded) || loaded is not { } package) return null;
             try {
                 using (package) {
-                    var options = new PowerPointLoadOptions { MaxInputBytes = null, PackageOptions = _deferredPackageOptions };
+                    var options = new PowerPointLoadOptions { MaxInputBytes = long.MaxValue, PackageOptions = _deferredPackageOptions };
                     using PowerPointSlideReader reader = PowerPointSlideReader.Open(package, options, cancellationToken);
                     var chunking = new PowerPointExtractChunkingOptions { MaxChars = maxChars };
                     return PowerPointExtractionExtensions.ExtractMarkdownChunks(reader, extract, chunking, sourcePath, cancellationToken).ToList();

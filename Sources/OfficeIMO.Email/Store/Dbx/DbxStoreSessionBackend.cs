@@ -75,7 +75,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
     public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreEnumerationOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.FolderId != null && !string.Equals(options.FolderId, FolderId, StringComparison.Ordinal))
+        if (options.FolderId is { } requested && !string.Equals(requested.Value, FolderId, StringComparison.Ordinal))
             throw new KeyNotFoundException("The requested folder does not belong to this DBX session.");
         if (!options.IncludeRegularItems) yield break;
         int count = Math.Min(options.MaxItems, _records.Count);

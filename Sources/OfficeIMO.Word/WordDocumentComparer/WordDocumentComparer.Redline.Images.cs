@@ -222,12 +222,12 @@ namespace OfficeIMO.Word {
 
         private static void TrackMarkup(OfficeXmlNode control, string range, WordComparisonOptions options) {
             var start = control.Parent.InsertBefore(control.CreateElement(W, range + "Start"), control);
-            SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             control.InsertAfterSelf(control.CreateElement(W, range + "End")).SetAttribute(W, "id", start.Attribute(W, "id")!);
         }
 
         private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {
-            var content = CreateDeletedContent(source, holder, options, options.RevisionDate ?? DateTime.Now, keepPictures: HasPictures(source));
+            var content = CreateDeletedContent(source, holder, options, options.RevisionDate ?? DateTimeOffset.UtcNow, keepPictures: HasPictures(source));
             // A leading bookmark spans both alternatives. Starting it after the inserted
             // drawing would leave an empty range when the deleted text goes away.
             var shape = holder.Children(W, "ins").ToList().FirstOrDefault(run => HasDescendant(run, W, "txbxContent"));
@@ -272,7 +272,7 @@ namespace OfficeIMO.Word {
                             alternate.DescendantElements(W, "moveFrom").Any()) continue;
                         OfficeXmlNode inserted = IsolateDrawingRun(alternate.Parent, alternate);
                         insertedBoxRuns.Add(inserted);
-                        WrapUntrackedRuns(paragraph, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
+                        WrapUntrackedRuns(paragraph, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow, candidate => candidate == inserted);
                         // No paragraph in a table-only body can retain the shape's mark.
                         if (tableOnly && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) TrackParagraphMark(paragraph, "ins", options);
                     }
@@ -405,7 +405,7 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode inserted = parent.CreateElement(W, "ins");
-            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             OfficeXmlNode insertedRun = CloneImageOnlyRun(inserted, entry);
             inserted.Append(insertedRun);
             parent.InsertBefore(inserted, imageRun);
@@ -935,14 +935,14 @@ namespace OfficeIMO.Word {
 
         private static OfficeXmlNode WrapRunAsInserted(OfficeXmlNode context, OfficeXmlNode run, WordComparisonOptions options) {
             OfficeXmlNode inserted = context.CreateElement(W, "ins");
-            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             inserted.Append(run);
             return inserted;
         }
 
         private static OfficeXmlNode WrapRunAsDeleted(OfficeXmlNode context, OfficeXmlNode run, WordComparisonOptions options) {
             OfficeXmlNode deleted = context.CreateElement(W, "del");
-            SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             deleted.Append(run);
             return deleted;
         }

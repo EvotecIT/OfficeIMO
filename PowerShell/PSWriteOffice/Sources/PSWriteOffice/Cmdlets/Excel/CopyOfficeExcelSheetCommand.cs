@@ -27,7 +27,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// foreach ($file in Get-ChildItem -Path .\Regions -Filter *.xlsx) {
 ///     Copy-OfficeExcelSheet -Document $pack -Source $file.FullName -Sheet Summary -Name "$($file.BaseName) summary"
 /// }
-/// Save-OfficeExcel -Document $pack -PassThru | Close-OfficeExcel</code>
+/// Save-OfficeExcel -Document $pack
+/// Close-OfficeExcel -Document $pack</code>
 /// <para>Copies the Summary sheet of each regional workbook into the board pack, prefixed with the region name.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Copy, "OfficeExcelSheet", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]

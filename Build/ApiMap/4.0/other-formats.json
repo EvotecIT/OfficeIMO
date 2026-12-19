@@ -3609,6 +3609,27 @@
         "before": "using var document = OdtDocument.Create(\"report.odt\");",
         "after": "using var document = OdtDocument.Create(\"report.odt\", new OdfCreateOptions { Version = OdfVersion.V1_3 });"
       }
+    },
+    {
+      "id": "content-safety-on-loaded-document",
+      "title": "Content safety works on the loaded document",
+      "action": "move",
+      "old": [
+        "OdfDocument.InspectContentSafety(path, ...)",
+        "EpubDocument.InspectContentSafety(path, ...)",
+        "MhtmlDocument.InspectContentSafety(path, ...)",
+        "RtfDocument.InspectContentSafety(path, ...)"
+      ],
+      "new": [
+        "document.InspectContentSafety",
+        "document.RemoveSelectedContent"
+      ],
+      "replacement": "Load the document once with the load options you need, then call `InspectContentSafety` or `RemoveSelectedContent` on it. The static methods that took a file together with a second load options object are removed. Every method takes the security options and a cancellation token.",
+      "example": {
+        "language": "csharp",
+        "before": "var report = EpubDocument.InspectContentSafety(path, security, loadOptions);",
+        "after": "var document = EpubDocument.Load(path, loadOptions);\nvar report = document.InspectContentSafety(security);"
+      }
     }
   ]
 }

@@ -65,7 +65,7 @@ public sealed class AdfGraphContractTests {
         for (int index = 0; index < 64; index++) { var next = new AdfNode("vendor-wrapper"); current.AddContent(next); current = next; }
         var document = AdfDocuments.Of(new[] { first });
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
-        Assert.Throws<InvalidDataException>(() => document.ToJson());
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToJson());
         var paragraph = new AdfNode("paragraph", new[] { AdfNode.TextNode("Shared") });
         var shared = AdfDocuments.Of(new[] { paragraph, paragraph });
         Assert.True(shared.Validate().IsValid);

@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of sections contained in the document.
         /// </summary>
-        public IReadOnlyList<WordSection> Sections => SectionList;
+        public IReadOnlyList<WordSection> Sections => _disposed ? throw new ObjectDisposedException(nameof(WordDocument)) : SectionList;
 
         internal List<WordSection> SectionList {
             get {

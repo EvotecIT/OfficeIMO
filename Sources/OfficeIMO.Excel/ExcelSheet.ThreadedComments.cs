@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
         public string? Id { get; set; }
 
         /// <summary>Optional timestamp. UTC now is used when omitted.</summary>
-        public DateTime? Date { get; set; }
+        public DateTimeOffset? Created { get; set; }
 
         /// <summary>Marks the threaded comment as resolved/done.</summary>
         public bool Done { get; set; }
@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
         /// <returns>Results in input order.</returns>
         public IReadOnlyList<ExcelThreadedCommentResult> AddThreadedComments(IEnumerable<ExcelThreadedCommentOptions> options) {
             ArgumentNullException.ThrowIfNull(options);
-            var prepared = new List<(string Address, string Text, string Author, string Id, string? ParentId, DateTime Date, bool Done)>();
+            var prepared = new List<(string Address, string Text, string Author, string Id, string? ParentId, DateTimeOffset Created, bool Done)>();
             foreach (ExcelThreadedCommentOptions item in options) {
                 if (item == null) throw new ArgumentException("Comment options cannot contain null.", nameof(options));
                 if (string.IsNullOrWhiteSpace(item.Address)) throw new ArgumentException("Threaded comment address is required.", nameof(options));
@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel {
                     XmlConvert.VerifyXmlChars(author),
                     NormalizeThreadedId(item.Id, nameof(item.Id), generateIfMissing: true),
                     string.IsNullOrWhiteSpace(item.ParentId) ? null : NormalizeThreadedId(item.ParentId, nameof(item.ParentId), generateIfMissing: false),
-                    NormalizeThreadedTimestamp(item.Date), item.Done));
+                    item.Created ?? DateTimeOffset.UtcNow, item.Done));
             }
             if (prepared.Count == 0) return Array.Empty<ExcelThreadedCommentResult>();
             var results = new List<ExcelThreadedCommentResult>(prepared.Count);
@@ -154,17 +154,6 @@ namespace OfficeIMO.Excel {
             }
 
             return "{" + guid.ToString().ToUpperInvariant() + "}";
-        }
-
-        private static DateTime NormalizeThreadedTimestamp(DateTime? value) {
-            DateTime timestamp = value ?? DateTime.UtcNow;
-            if (timestamp.Kind == DateTimeKind.Local) {
-                return timestamp.ToUniversalTime();
-            }
-
-            return timestamp.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(timestamp, DateTimeKind.Utc)
-                : timestamp;
         }
 
         private static string BracedGuid() {

@@ -32,6 +32,8 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
     protected virtual bool PreventOverwrite => false;
     /// <summary>Gets whether a taken image name is replaced by a numbered one.</summary>
     protected virtual bool RenameOutputs => false;
+    /// <summary>Whether rendered images go to the pipeline.</summary>
+    protected virtual bool ReturnsImages => true;
 
     /// <summary>Output image encoding. File destinations infer it when omitted.</summary>
     [Parameter]
@@ -205,8 +207,9 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
                     stem + "-" + Suffix(source, request, images, index) + request.Encoding.GetFileExtension()));
             for (int index = 0; index < images.Count; index++) {
                 token.ThrowIfCancellationRequested();
-                WriteObject(paths == null ? images[index] : WithOutputPath(images[index],
-                    images[index].Save(paths[index], new OfficeImageExportOptions { FileConflict = request.Conflict }, token)));
+                if (paths == null) { WriteObject(images[index]); continue; }
+                OfficeConversionReport saved = images[index].Save(paths[index], new OfficeImageExportOptions { FileConflict = request.Conflict }, token);
+                if (ReturnsImages) WriteObject(WithOutputPath(images[index], saved));
             }
         } finally { (owned as IDisposable)?.Dispose(); }
     }

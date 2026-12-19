@@ -155,7 +155,7 @@ internal static class AsciiDocAttributeSubstitutor {
     }
 
     private static void EnforceLength(StringBuilder output, AsciiDocAttributeSubstitutionOptions options) {
-        if (output.Length > options.MaxOutputLength) throw new InvalidDataException("Attribute expansion exceeds MaxOutputLength.");
+        if (output.Length > options.MaxOutputLength) throw AsciiDocDocument.Limit("MaxOutputLength", options.MaxOutputLength, "Attribute expansion exceeds MaxOutputLength.");
     }
 
     private static void ValidateOptions(AsciiDocAttributeSubstitutionOptions options) {

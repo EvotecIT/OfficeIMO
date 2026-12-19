@@ -128,7 +128,7 @@ public sealed class EmailStoreReminderQueueTests {
             EmailStoreEnumerationOptions options, CancellationToken cancellationToken) {
             IEnumerable<EmailStoreItemReference> selected = options.FolderId != null
                 ? _references.Where(reference => string.Equals(
-                    reference.FolderId, options.FolderId, StringComparison.Ordinal))
+                    reference.FolderId, options.FolderId?.Value, StringComparison.Ordinal))
                 : _references;
             if (!_includeExtraReference)
                 selected = selected.Where(reference => !string.Equals(

@@ -28,6 +28,27 @@ internal static class OfficeInvalidFile {
     }
 
     /// <summary>
+    /// Reads input under <c>MaxInputBytes</c> and reports only an exceeded limit as <paramref name="owner"/>'s. For formats whose
+    /// parsers have their own syntax errors, which stay as they are.
+    /// </summary>
+    internal static T ReadLimited<T>(string owner, Func<T> read) {
+        try {
+            return read();
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw Translate(owner, exception);
+        }
+    }
+
+    /// <inheritdoc cref="ReadLimited{T}"/>
+    internal static async Task<T> ReadLimitedAsync<T>(string owner, Func<Task<T>> read) {
+        try {
+            return await read().ConfigureAwait(false);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+            throw Translate(owner, exception);
+        }
+    }
+
+    /// <summary>
     /// Whether the content caused the failure. A wrong password has its own exception, so a <see cref="CryptographicException"/>
     /// here is encrypted content that does not match its own checksum.
     /// </summary>

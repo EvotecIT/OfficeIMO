@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Required creation timestamp.</summary>
-        public DateTime? Created {
+        public DateTimeOffset? Created {
             get => _presentation.ReadClassicCommentCreated(RequireAttached());
             set {
                 if (!value.HasValue) throw new ArgumentNullException(nameof(value), "Classic comments require a creation timestamp.");

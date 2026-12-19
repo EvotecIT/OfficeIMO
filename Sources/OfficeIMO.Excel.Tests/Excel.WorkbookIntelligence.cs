@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
                     Text = "Please confirm the variance.",
                     Author = "Finance Reviewer",
                     Id = "{00000000-0000-0000-0000-000000000101}",
-                    Date = new DateTime(2026, 6, 22, 8, 0, 0, DateTimeKind.Utc)
+                    Created = new DateTime(2026, 6, 22, 8, 0, 0, DateTimeKind.Utc)
                 });
                 parentId = parent.Id;
 

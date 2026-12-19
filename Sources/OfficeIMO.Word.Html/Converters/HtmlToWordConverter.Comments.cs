@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.Html {
             public string Text { get; init; } = string.Empty;
             public string Author { get; init; } = string.Empty;
             public string Initials { get; init; } = string.Empty;
-            public DateTime? Date { get; init; }
+            public DateTimeOffset? Date { get; init; }
             public List<HtmlCommentInfo> Replies { get; } = new();
         }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Word.Html {
                 Text = textParagraph?.TextContent?.Trim() ?? item.TextContent?.Trim() ?? string.Empty,
                 Author = item.GetAttribute("data-author") ?? string.Empty,
                 Initials = item.GetAttribute("data-initials") ?? string.Empty,
-                Date = TryParseCommentDate(item.GetAttribute("data-date"))
+                Date = OfficeIMO.Core.Internal.OfficeTimestamp.Parse(item.GetAttribute("data-date"))
             };
 
             var repliesList = item.Children.FirstOrDefault(element =>
@@ -52,18 +52,6 @@ namespace OfficeIMO.Word.Html {
             }
 
             return comment;
-        }
-
-        private static DateTime? TryParseCommentDate(string? value) {
-            if (string.IsNullOrWhiteSpace(value)) {
-                return null;
-            }
-
-            if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date)) {
-                return date;
-            }
-
-            return null;
         }
 
         /// <summary>

@@ -24,8 +24,24 @@ public sealed partial class AsciiDocDocument {
 
     private static long ReadLimit(AsciiDocLoadOptions options) => Math.Min(options.MaxInputBytes, CharacterByteBound(options));
 
-    private static InvalidDataException CharacterLimitExceeded(AsciiDocLoadOptions options) =>
-        new("Text input exceeds the configured " + options.MaxInputCharacters + " character limit.");
+    private const string LimitOwner = "asciidoc";
+
+    /// <summary>Reports an input, parsing or processing limit of this format.</summary>
+    internal static OfficeLimitExceededException Limit(string name, long? value, string? message = null) =>
+        new(LimitOwner, name, value, message: message ?? "AsciiDoc source exceeds " + name + ".");
+
+    private static OfficeLimitExceededException CharacterLimitExceeded(AsciiDocLoadOptions options) =>
+        Limit(nameof(AsciiDocLoadOptions.MaxInputCharacters), options.MaxInputCharacters,
+            "Text input exceeds the configured " + options.MaxInputCharacters + " character limit.");
+
+    // The byte limit already holds here, so only the character limit can fail.
+    private static string DecodeText(Stream source, AsciiDocLoadOptions options, CancellationToken cancellationToken) {
+        try {
+            return OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken);
+        } catch (InvalidDataException) {
+            throw CharacterLimitExceeded(options);
+        }
+    }
 
     private static AsciiDocDocument LoadCore(Stream stream, AsciiDocLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new AsciiDocLoadOptions()).Copy();
@@ -33,12 +49,12 @@ public sealed partial class AsciiDocDocument {
         AsciiDocParser.ValidateOptions(string.Empty, options);
         byte[] bytes;
         try {
-            bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, ReadLimit(options));
+            bytes = OfficeInvalidFile.ReadLimited(LimitOwner, () => OfficeStreamReader.ReadAllBytes(stream, cancellationToken, ReadLimit(options)));
         } catch (OfficeLimitExceededException) when (CharacterLimitIsTighter(options)) {
             throw CharacterLimitExceeded(options);
         }
         using var source = new MemoryStream(bytes, writable: false);
-        return AsciiDocParser.Parse(OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken), options, cancellationToken);
+        return AsciiDocParser.Parse(DecodeText(source, options, cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Asynchronously loads an AsciiDoc file with syntax and recovery diagnostics.</summary>
@@ -69,12 +85,12 @@ public sealed partial class AsciiDocDocument {
         AsciiDocParser.ValidateOptions(string.Empty, options);
         byte[] bytes;
         try {
-            bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, ReadLimit(options)).ConfigureAwait(false);
+            bytes = await OfficeInvalidFile.ReadLimitedAsync(LimitOwner, () => OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, ReadLimit(options))).ConfigureAwait(false);
         } catch (OfficeLimitExceededException) when (CharacterLimitIsTighter(options)) {
             throw CharacterLimitExceeded(options);
         }
         using var source = new MemoryStream(bytes, writable: false);
-        string text = OfficeTextReader.ReadAllText(source, options.MaxInputCharacters, options.Encoding, cancellationToken);
+        string text = DecodeText(source, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return AsciiDocParser.Parse(text, options, cancellationToken);
     }

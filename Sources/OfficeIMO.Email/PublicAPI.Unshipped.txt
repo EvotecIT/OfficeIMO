@@ -2826,7 +2826,6 @@ OfficeIMO.Email.Store.EmailStoreDiagnostic.Severity.get -> OfficeIMO.OfficeDiagn
 OfficeIMO.Email.Store.EmailStoreDiagnostic.SuggestedAction.get -> string?
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.EmailStoreEnumerationOptions() -> void
-OfficeIMO.Email.Store.EmailStoreEnumerationOptions.FolderId.get -> string?
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.FolderId.set -> void
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.IncludeAssociatedItems.get -> bool
 OfficeIMO.Email.Store.EmailStoreEnumerationOptions.IncludeAssociatedItems.set -> void
@@ -2903,7 +2902,6 @@ OfficeIMO.Email.Store.EmailStoreFolder.Id.get -> string!
 OfficeIMO.Email.Store.EmailStoreFolder.IsSearchFolder.get -> bool
 OfficeIMO.Email.Store.EmailStoreFolder.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreItem!>!
 OfficeIMO.Email.Store.EmailStoreFolder.Mapi.get -> OfficeIMO.Email.MapiPropertyBag!
-OfficeIMO.Email.Store.EmailStoreFolder.MapiProperties.get -> System.Collections.Generic.IList<OfficeIMO.Email.MapiProperty!>!
 OfficeIMO.Email.Store.EmailStoreFolder.Name.get -> string!
 OfficeIMO.Email.Store.EmailStoreFolder.ParentId.get -> string?
 OfficeIMO.Email.Store.EmailStoreFolder.SpecialFolderKind.get -> OfficeIMO.Email.Store.EmailStoreSpecialFolderKind
@@ -2939,7 +2937,6 @@ OfficeIMO.Email.Store.EmailStoreFolderInfo.IsSearchFolder.get -> bool
 OfficeIMO.Email.Store.EmailStoreFolderInfo.ItemCount.get -> int?
 OfficeIMO.Email.Store.EmailStoreFolderInfo.Key.get -> OfficeIMO.Email.Store.EmailStoreFolderId
 OfficeIMO.Email.Store.EmailStoreFolderInfo.Mapi.get -> OfficeIMO.Email.MapiPropertyBag!
-OfficeIMO.Email.Store.EmailStoreFolderInfo.MapiProperties.get -> System.Collections.Generic.IList<OfficeIMO.Email.MapiProperty!>!
 OfficeIMO.Email.Store.EmailStoreFolderInfo.Name.get -> string!
 OfficeIMO.Email.Store.EmailStoreFolderInfo.ParentId.get -> string?
 OfficeIMO.Email.Store.EmailStoreFolderInfo.ParentKey.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
@@ -3669,8 +3666,6 @@ OfficeIMO.Email.Store.EmailStorePstWriterOptions.RetainCheckpointOnDispose.set -
 OfficeIMO.Email.Store.EmailStorePstWriterOptionsFluent
 OfficeIMO.Email.Store.EmailStoreQuery
 OfficeIMO.Email.Store.EmailStoreQuery.Before.get -> System.DateTimeOffset?
-OfficeIMO.Email.Store.EmailStoreQuery.EmailStoreQuery(string? folderId = null, bool includeDescendants = false, bool includeAssociatedItems = false, bool includeOrphanedItems = false, OfficeIMO.Email.OutlookItemKind? itemKind = null, string? subjectContains = null, string? senderContains = null, System.DateTimeOffset? since = null, System.DateTimeOffset? before = null, bool? hasAttachments = null, bool? isRead = null, int maxItemsScanned = 1000000, int maxResults = 1000) -> void
-OfficeIMO.Email.Store.EmailStoreQuery.FolderId.get -> string?
 OfficeIMO.Email.Store.EmailStoreQuery.HasAttachments.get -> bool?
 OfficeIMO.Email.Store.EmailStoreQuery.IncludeAssociatedItems.get -> bool
 OfficeIMO.Email.Store.EmailStoreQuery.IncludeDescendants.get -> bool
@@ -3779,7 +3774,6 @@ OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.NativeDiagnostics.get -> Sy
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.RecoveredCount.get -> int
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.EmailStoreRecoveryOptions() -> void
-OfficeIMO.Email.Store.EmailStoreRecoveryOptions.FolderId.get -> string?
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.FolderId.set -> void
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.IncludeAssociatedItems.get -> bool
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.IncludeAssociatedItems.set -> void
@@ -3939,7 +3933,6 @@ OfficeIMO.Email.Store.EmailStoreSearchResult.Summary.get -> OfficeIMO.Email.Stor
 OfficeIMO.Email.Store.EmailStoreSelection
 OfficeIMO.Email.Store.EmailStoreSelection.Clone() -> OfficeIMO.Email.Store.EmailStoreSelection!
 OfficeIMO.Email.Store.EmailStoreSelection.EmailStoreSelection() -> void
-OfficeIMO.Email.Store.EmailStoreSelection.FolderId.get -> string?
 OfficeIMO.Email.Store.EmailStoreSelection.FolderId.set -> void
 OfficeIMO.Email.Store.EmailStoreSelection.IncludeAssociatedItems.get -> bool
 OfficeIMO.Email.Store.EmailStoreSelection.IncludeAssociatedItems.set -> void
@@ -4068,7 +4061,6 @@ OfficeIMO.Email.Store.EmailStoreValidationMode.Shallow = 0 -> OfficeIMO.Email.St
 OfficeIMO.Email.Store.EmailStoreValidationMode.Summaries = 1 -> OfficeIMO.Email.Store.EmailStoreValidationMode
 OfficeIMO.Email.Store.EmailStoreValidationOptions
 OfficeIMO.Email.Store.EmailStoreValidationOptions.EmailStoreValidationOptions() -> void
-OfficeIMO.Email.Store.EmailStoreValidationOptions.FolderId.get -> string?
 OfficeIMO.Email.Store.EmailStoreValidationOptions.FolderId.set -> void
 OfficeIMO.Email.Store.EmailStoreValidationOptions.IncludeAssociatedItems.get -> bool
 OfficeIMO.Email.Store.EmailStoreValidationOptions.IncludeAssociatedItems.set -> void
@@ -5068,7 +5060,6 @@ static OfficeIMO.Email.Store.EmailStoreConverter.VerifyMailboxMigration(string! 
 static OfficeIMO.Email.Store.EmailStoreDiagnostic.FromLimit(OfficeIMO.OfficeLimitExceededException! exception, string! operation, string? location = null, OfficeIMO.Email.EmailDiagnosticDisposition disposition = OfficeIMO.Email.EmailDiagnosticDisposition.Stopped, string! code = "EMAIL_STORE_LIMIT_EXCEEDED") -> OfficeIMO.Email.Store.EmailStoreDiagnostic!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptions.ForAssociated(OfficeIMO.Email.Store.EmailStoreFolderId? folderId = null, bool includeDescendants = false, int maxItems = 2147483647) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptions.ForFolder(OfficeIMO.Email.Store.EmailStoreFolderId folderId, bool includeDescendants = false, bool includeAssociatedItems = false, int maxItems = 2147483647) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
-static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, string? value) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.IncludeAssociatedItems(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.IncludeDescendants(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
 static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.IncludeOrphanedItems(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
@@ -5311,7 +5302,6 @@ static OfficeIMO.Email.Store.EmailStoreRecoveryExportOptionsFluent.MessageOption
 static OfficeIMO.Email.Store.EmailStoreRecoveryExportOptionsFluent.Output(this OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions! emailStoreRecoveryExportOptions, OfficeIMO.Email.Store.EmailStoreOutput! value) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions!
 static OfficeIMO.Email.Store.EmailStoreRecoveryExportOptionsFluent.Output(this OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions! emailStoreRecoveryExportOptions, System.Action<OfficeIMO.Email.Store.EmailStoreOutput!>! configure) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions!
 static OfficeIMO.Email.Store.EmailStoreRecoveryExportOptionsFluent.Progress(this OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions! emailStoreRecoveryExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions!
-static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, string? value) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
 static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.IncludeAssociatedItems(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
 static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.IncludeDescendants(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
 static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.MaxItemsScanned(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, int value) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
@@ -5338,7 +5328,6 @@ static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.ReaderOptions(this O
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.WriteManifest(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.WriterOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.Email.EmailSaveOptions! value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.WriterOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, System.Action<OfficeIMO.Email.EmailSaveOptions!>! configure) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
-static OfficeIMO.Email.Store.EmailStoreSelectionFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, string? value) -> OfficeIMO.Email.Store.EmailStoreSelection!
 static OfficeIMO.Email.Store.EmailStoreSelectionFluent.IncludeAssociatedItems(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, bool value = true) -> OfficeIMO.Email.Store.EmailStoreSelection!
 static OfficeIMO.Email.Store.EmailStoreSelectionFluent.IncludeDescendants(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, bool value = true) -> OfficeIMO.Email.Store.EmailStoreSelection!
 static OfficeIMO.Email.Store.EmailStoreSelectionFluent.IncludeOrphanedItems(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, bool value = true) -> OfficeIMO.Email.Store.EmailStoreSelection!
@@ -5347,7 +5336,6 @@ static OfficeIMO.Email.Store.EmailStoreSession.Open(System.IO.Stream! stream, Of
 static OfficeIMO.Email.Store.EmailStoreSession.Open(string! path, OfficeIMO.Email.Store.EmailStoreReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSession!
 static OfficeIMO.Email.Store.EmailStoreSession.OpenSnapshot(System.IO.Stream! stream, OfficeIMO.Email.Store.EmailStoreReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSession!
 static OfficeIMO.Email.Store.EmailStoreSession.OpenSnapshot(string! path, OfficeIMO.Email.Store.EmailStoreReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSession!
-static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, string? value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.IncludeAssociatedItems(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.IncludeDescendants(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.IncludeOrphanedItems(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
@@ -5813,3 +5801,15 @@ OfficeIMO.Email.Store.EmailStoreSession.SaveAsMailDirectory(string! destinationD
 OfficeIMO.Email.Store.EmailStoreSession.SaveAsMbox(string! destinationPath, OfficeIMO.Email.Store.EmailStoreMboxExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreMboxExportReport!
 OfficeIMO.Email.Store.EmailStoreSession.SaveAsPst(string! destinationPath, OfficeIMO.Email.Store.EmailStorePstConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstConversionReport!
 OfficeIMO.Email.Store.EmailStoreSession.SaveRecoverableItemsAsDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportReport!
+OfficeIMO.Email.Store.EmailStoreEnumerationOptions.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreFolder.MapiProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.MapiProperty!>!
+OfficeIMO.Email.Store.EmailStoreFolderInfo.MapiProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.MapiProperty!>!
+OfficeIMO.Email.Store.EmailStoreQuery.EmailStoreQuery(OfficeIMO.Email.Store.EmailStoreFolderId? folderId = null, bool includeDescendants = false, bool includeAssociatedItems = false, bool includeOrphanedItems = false, OfficeIMO.Email.OutlookItemKind? itemKind = null, string? subjectContains = null, string? senderContains = null, System.DateTimeOffset? since = null, System.DateTimeOffset? before = null, bool? hasAttachments = null, bool? isRead = null, int maxItemsScanned = 1000000, int maxResults = 1000) -> void
+OfficeIMO.Email.Store.EmailStoreQuery.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreRecoveryOptions.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreSelection.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+OfficeIMO.Email.Store.EmailStoreValidationOptions.FolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
+static OfficeIMO.Email.Store.EmailStoreEnumerationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreEnumerationOptions! emailStoreEnumerationOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreEnumerationOptions!
+static OfficeIMO.Email.Store.EmailStoreRecoveryOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreRecoveryOptions! emailStoreRecoveryOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
+static OfficeIMO.Email.Store.EmailStoreSelectionFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreSelection! emailStoreSelection, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreSelection!
+static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.FolderId(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, OfficeIMO.Email.Store.EmailStoreFolderId? value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!

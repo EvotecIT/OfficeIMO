@@ -985,6 +985,40 @@
           "new": "session.SaveRecoverableItemsAsDirectory(path, options)"
         }
       ]
+    },
+    {
+      "id": "email-folder-id-type",
+      "title": "Folder filters take an `EmailStoreFolderId`",
+      "action": "change",
+      "old": [
+        "EmailStoreEnumerationOptions.FolderId",
+        "EmailStoreQuery.FolderId",
+        "EmailStoreSelection.FolderId",
+        "EmailStoreRecoveryOptions.FolderId",
+        "EmailStoreValidationOptions.FolderId"
+      ],
+      "new": [
+        "EmailStoreFolderInfo.Id",
+        "EmailStoreFolderId"
+      ],
+      "replacement": "`FolderId` on the enumeration, recovery, validation and selection options is `EmailStoreFolderId?`, the type the store reports on its folders, so a folder name or path can no longer be passed by mistake. Null selects the whole mailbox.",
+      "example": {
+        "language": "csharp",
+        "before": "options.FolderId = folder.Id.Value;",
+        "after": "options.FolderId = folder.Id;"
+      }
+    },
+    {
+      "id": "email-folder-info-properties-read-only",
+      "title": "`EmailStoreFolderInfo.MapiProperties` is read-only",
+      "action": "readonly",
+      "old": [
+        "EmailStoreFolderInfo.MapiProperties"
+      ],
+      "new": [
+        "IReadOnlyList<MapiProperty>"
+      ],
+      "replacement": "Folder information is a snapshot, so its property list can be read but not changed."
     }
   ]
 }

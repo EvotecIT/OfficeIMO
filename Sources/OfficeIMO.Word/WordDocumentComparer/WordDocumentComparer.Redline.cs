@@ -81,7 +81,7 @@ namespace OfficeIMO.Word {
                 TrackParagraphMark(separator, "ins", options);
                 OfficeXmlNode markProperties = separator.Child(W, "pPr").Child(W, "rPr");
                 OfficeXmlNode deleted = markProperties.CreateElement(W, "del");
-                SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
                 markProperties.Child(W, "ins").InsertAfterSelf(deleted);
             }
 
@@ -224,7 +224,7 @@ namespace OfficeIMO.Word {
                     // An empty holder replaces the whole group. Its pictures belong to
                     // the edited side, even when a logo kept its original position.
                     if (reuseMark) {
-                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now,
+                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow,
                             run => AncestorW(run, "p") == holder && HasPicture(run));
                     }
                     if ((reuseMark && last == null) || separateSection) {
@@ -608,7 +608,7 @@ namespace OfficeIMO.Word {
                             }
                         } else {
                             TrackInsertedParagraph(newLine, GetParagraphText(newLine), options);
-                            if (newKind == "box") WrapUntrackedRuns(newLine, "ins", options, options.RevisionDate ?? DateTime.Now,
+                            if (newKind == "box") WrapUntrackedRuns(newLine, "ins", options, options.RevisionDate ?? DateTimeOffset.UtcNow,
                                 run => AncestorW(run, "p") == newLine);
                             right++;
                         }
@@ -926,7 +926,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode container = objectParagraph;
                 if (sourceText == null || targetText == null) {
                     container = objectParagraph.CreateElement(W, sourceText == null ? "ins" : "del");
-                    SetRevisionAttributes(container, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                    SetRevisionAttributes(container, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
                     objectParagraph.Append(container);
                 }
                 foreach ((OfficeXmlNode run, OfficeXmlNode revision) in objectRuns) {
@@ -941,7 +941,7 @@ namespace OfficeIMO.Word {
                         continue;
                     }
                     OfficeXmlNode tracked = objectParagraph.CreateElement(W, revision.LocalName);
-                    SetRevisionAttributes(tracked, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                    SetRevisionAttributes(tracked, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
                     tracked.Append(run);
                     container.Append(tracked);
                 }
@@ -1005,7 +1005,7 @@ namespace OfficeIMO.Word {
                 if (cellProperties.IsNone) cellProperties = placed.InsertBefore(placed.CreateElement(W, "tcPr"), placed.FirstChild);
                 foreach (string name in new[] { "cellIns", "cellDel", "tcPrChange" }) cellProperties.RemoveChildren(W, name);
                 var deletion = cellProperties.Append(placed.CreateElement(W, "cellDel"));
-                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             } else {
                 AppendCellTrackedParagraphs(placed, sourceText, null, options);
                 EnsureCellHasParagraph(placed);
@@ -1183,7 +1183,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode run = inserted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidR", WordHeadersAndFooters.GenerateRsid());
             AppendRevisionText(run, "t", text, cellText);
-            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             inserted.Append(run);
             return inserted;
         }
@@ -1194,7 +1194,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode run = deleted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidDel", WordHeadersAndFooters.GenerateRsid());
             AppendRevisionText(run, "delText", text, cellText);
-            SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             deleted.Append(run);
             return deleted;
         }
@@ -1220,12 +1220,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Sets the author, date and a new revision id of a tracked change, as its typed members did.</summary>
-        private static void SetRevisionAttributes(OfficeXmlNode revision, string? author, DateTime date) {
+        private static void SetRevisionAttributes(OfficeXmlNode revision, string? author, DateTimeOffset date) {
             if (author != null) {
                 revision.SetAttribute(W, "author", author);
             }
 
-            revision.SetAttribute(W, "date", WordNumberingSignatures.FormatDateTime(date));
+            revision.SetAttribute(W, "date", OfficeIMO.Core.Internal.OfficeTimestamp.Format(date));
             revision.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
         }
 

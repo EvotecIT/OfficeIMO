@@ -1,0 +1,24 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Adf",
+    "OfficeIMO.AsciiDoc",
+    "OfficeIMO.Bibliography",
+    "OfficeIMO.Comic",
+    "OfficeIMO.Csv",
+    "OfficeIMO.Invoicing",
+    "OfficeIMO.Latex",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Reporting.Rdl",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Input limits in ADF, AsciiDoc, bibliography, CSV, invoice, LaTeX, Markdown and RDL files throw `OfficeLimitExceededException`. Damaged comic archives and RDL files throw `OfficeInvalidFileException`. A missing conversion input throws `FileNotFoundException`, and a disposed Word or Excel document throws `ObjectDisposedException`.",
+  "breaking": [
+    "reporting/rdl-load-exceptions",
+    "conversion/converter-file-errors",
+    "general/use-after-dispose"
+  ]
+}

@@ -596,7 +596,7 @@ internal static class AsciiDocParser {
 
     private static void EnforceBlockLimit(int blockCount, AsciiDocLoadOptions options) {
         if (options.MaxBlockCount.HasValue && blockCount >= options.MaxBlockCount.Value) {
-            throw new InvalidDataException("AsciiDoc source exceeds MaxBlockCount.");
+            throw AsciiDocDocument.Limit("MaxBlockCount", options.MaxBlockCount);
         }
     }
 

@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 [PowerForge.Fluent.Fluent]
 public sealed class EmailStoreSelection {
     /// <summary>Source folder identifier. Null selects every folder.</summary>
-    public string? FolderId { get; set; }
+    public EmailStoreFolderId? FolderId { get; set; }
 
     /// <summary>Whether descendants of <see cref="FolderId"/> are included.</summary>
     public bool IncludeDescendants { get; set; }
@@ -27,11 +27,14 @@ public sealed class EmailStoreSelection {
         MaxItems = MaxItems
     };
 
-    internal void Validate() => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
+    internal void Validate() {
+        if (FolderId is { IsEmpty: true }) throw new ArgumentException("The folder identifier cannot be empty.", nameof(FolderId));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
+    }
 
     /// <summary>Enumerates one item past the limit, so an export can tell a complete selection from a truncated one.</summary>
     internal EmailStoreEnumerationOptions ToEnumeration(bool unlimited = false) => new EmailStoreEnumerationOptions {
-        FolderId = string.IsNullOrWhiteSpace(FolderId) ? null : FolderId,
+        FolderId = FolderId,
         IncludeDescendants = IncludeDescendants,
         IncludeAssociatedItems = IncludeAssociatedItems,
         IncludeOrphanedItems = IncludeOrphanedItems,

@@ -283,10 +283,10 @@ public sealed partial class CsvDocument
         }
 
         var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        byte[] snapshot = OfficeStreamReader.ReadAllBytes(
+        byte[] snapshot = OfficeInvalidFile.ReadLimited(CsvFile.LimitOwner, () => OfficeStreamReader.ReadAllBytes(
             stream,
             options.CancellationToken,
-            options.MaxInputBytes);
+            options.MaxInputBytes));
         return LoadInternal(
             () => CsvFile.OpenTextReader(
                 new MemoryStream(snapshot, writable: false),
@@ -319,10 +319,10 @@ public sealed partial class CsvDocument
         CsvParsingSettings resolved = LoadSettings(options, null, cancellationToken);
         CancellationToken effectiveCancellation = cancellationToken;
         Encoding encoding = resolved.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        byte[] snapshot = await OfficeStreamReader.ReadAllBytesAsync(
+        byte[] snapshot = await OfficeInvalidFile.ReadLimitedAsync(CsvFile.LimitOwner, () => OfficeStreamReader.ReadAllBytesAsync(
             stream,
             effectiveCancellation,
-            resolved.MaxInputBytes).ConfigureAwait(false);
+            resolved.MaxInputBytes)).ConfigureAwait(false);
         return Finish(LoadInternal(
             () => CsvFile.OpenTextReader(
                 new MemoryStream(snapshot, writable: false),

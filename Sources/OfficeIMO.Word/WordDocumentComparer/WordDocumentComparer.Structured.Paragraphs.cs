@@ -480,7 +480,7 @@ namespace OfficeIMO.Word {
         }
 
         private static ParagraphTextSnapshot GetParagraphTextSnapshot(OfficeXmlNode paragraph, WordPartView? part) {
-            return GetParagraphTextSnapshot(paragraph, part, WordComparisonOptions.Default);
+            return GetParagraphTextSnapshot(paragraph, part, new WordComparisonOptions());
         }
 
         /// <summary>
@@ -680,7 +680,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetFootnoteReferenceSignature(WordPartView? part, long? noteId) {
-            return GetFootnoteReferenceSignature(part, noteId, WordComparisonOptions.Default);
+            return GetFootnoteReferenceSignature(part, noteId, new WordComparisonOptions());
         }
 
         private static string GetFootnoteReferenceSignature(WordPartView? part, long? noteId, WordComparisonOptions options) {
@@ -694,7 +694,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetEndnoteReferenceSignature(WordPartView? part, long? noteId) {
-            return GetEndnoteReferenceSignature(part, noteId, WordComparisonOptions.Default);
+            return GetEndnoteReferenceSignature(part, noteId, new WordComparisonOptions());
         }
 
         private static string GetEndnoteReferenceSignature(WordPartView? part, long? noteId, WordComparisonOptions options) {
@@ -722,7 +722,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetNoteContentSignature(WordPartView? notePart, OfficeXmlNode note) {
-            return GetNoteContentSignature(notePart, note, WordComparisonOptions.Default);
+            return GetNoteContentSignature(notePart, note, new WordComparisonOptions());
         }
 
         private static string GetNoteContentSignature(WordPartView? notePart, OfficeXmlNode note, WordComparisonOptions options) {

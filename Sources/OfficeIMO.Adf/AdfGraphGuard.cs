@@ -6,12 +6,12 @@ namespace OfficeIMO.Adf;
 internal static class AdfGraphGuard {
     internal static void Input(string text, AdfProcessingOptions options) {
         options.Check();
-        if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes) throw Limit("MaxInputBytes");
+        if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes) throw Limit("MaxInputBytes", options.MaxInputBytes);
     }
 
     internal static void Output(string text, AdfProcessingOptions options) {
         options.CancellationToken.ThrowIfCancellationRequested();
-        if (text.Length > options.MaxOutputCharacters) throw Limit("MaxOutputCharacters");
+        if (text.Length > options.MaxOutputCharacters) throw Limit("MaxOutputCharacters", options.MaxOutputCharacters);
     }
 
     internal static void Check(AdfDocument document, AdfProcessingOptions options) => AdfGraphSafety.EnsureSafe(document, options);
@@ -26,11 +26,11 @@ internal static class AdfGraphGuard {
             options.CancellationToken.ThrowIfCancellationRequested();
             var frame = pending.Pop();
             if (frame.Exit) { ancestors.Remove(frame.Node); continue; }
-            if (frame.Depth > options.MaxDepth) throw Limit("MaxDepth");
-            if (frame.Depth > 0 && ++nodes > options.MaxNodes) throw Limit("MaxNodes");
+            if (frame.Depth > options.MaxDepth) throw Limit("MaxDepth", options.MaxDepth);
+            if (frame.Depth > 0 && ++nodes > options.MaxNodes) throw Limit("MaxNodes", options.MaxNodes);
             if (!ancestors.Add(frame.Node)) throw new InvalidOperationException("Markdown content contains a cycle.");
             IReadOnlyList<MarkdownObject> children = frame.Node.ChildObjects;
-            if (children.Count > options.MaxNodes - nodes) throw Limit("MaxNodes");
+            if (children.Count > options.MaxNodes - nodes) throw Limit("MaxNodes", options.MaxNodes);
             pending.Push((frame.Node, frame.Depth, true));
             for (int i = children.Count - 1; i >= 0; i--) pending.Push((children[i], frame.Depth + 1, false));
         }
@@ -42,5 +42,6 @@ internal static class AdfGraphGuard {
         public int GetHashCode(MarkdownObject value) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value);
     }
 
-    internal static InvalidDataException Limit(string name) => new InvalidDataException("ADF operation exceeded " + name + ".");
+    internal static OfficeLimitExceededException Limit(string name, long? value = null, string? message = null) =>
+        new(AdfDocument.LimitOwner, name, value, message: message ?? "ADF operation exceeded " + name + ".");
 }

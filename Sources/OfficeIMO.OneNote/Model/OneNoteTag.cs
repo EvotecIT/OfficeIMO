@@ -117,10 +117,12 @@ public sealed class OneNoteTag {
     public DateTime? CompletedUtc { get; set; }
 
     /// <summary>Optional tag text color encoded as ARGB.</summary>
-    public OfficeColor? TextColor { get; set; }
+    public OfficeColor? TextColor { get => _textColor; set => _textColor = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _textColor;
 
     /// <summary>Optional tag highlight color encoded as ARGB.</summary>
-    public OfficeColor? HighlightColor { get; set; }
+    public OfficeColor? HighlightColor { get => _highlightColor; set => _highlightColor = value?.Resolve(OfficeTheme.Default); }
+    private OfficeColor? _highlightColor;
 
     /// <summary>Built-in tag identity derived from <see cref="ActionItemType"/>.</summary>
     public OneNoteTagKind Kind {

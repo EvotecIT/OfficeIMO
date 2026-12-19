@@ -38,7 +38,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode comment = AddWordChild(comments, "comment");
             comment.SetAttribute(W, "initials", initials);
             comment.SetAttribute(W, "author", author);
-            comment.SetAttribute(W, "date", System.Xml.XmlConvert.ToString(System.DateTime.Now, System.Xml.XmlDateTimeSerializationMode.RoundtripKind));
+            comment.SetAttribute(W, "date", OfficeIMO.Core.Internal.OfficeTimestamp.Format(DateTimeOffset.UtcNow));
             comment.SetAttribute(W, "id", id);
             if (paragraphs.Count == 0) {
                 OfficeXmlNode empty = AddWordChild(comment, "p");

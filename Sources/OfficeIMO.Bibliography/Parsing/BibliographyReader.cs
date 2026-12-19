@@ -7,7 +7,7 @@ internal static class BibliographyReader {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new BibliographyLoadOptions();
         options.Validate();
-        if (source.Length > options.MaxInputCharacters) throw new InvalidDataException($"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
+        if (source.Length > options.MaxInputCharacters) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(options.MaxInputCharacters), options.MaxInputCharacters, message: $"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
         cancellationToken.ThrowIfCancellationRequested();
 
         var diagnostics = new List<BibliographyDiagnostic>();
@@ -156,7 +156,7 @@ internal static class BibliographyFormatDetector {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new BibliographyLoadOptions();
         options.Validate();
-        if (source.Length > options.MaxInputCharacters) throw new InvalidDataException($"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
+        if (source.Length > options.MaxInputCharacters) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(options.MaxInputCharacters), options.MaxInputCharacters, message: $"Bibliography input exceeds the configured {options.MaxInputCharacters} character limit.");
         cancellationToken.ThrowIfCancellationRequested();
         int start = SkipWhitespace(source, 0, cancellationToken);
         if (start < source.Length && source[start] == '%') {
@@ -295,7 +295,7 @@ internal static class BibliographyFormatDetector {
             using XmlReader reader = XmlReader.Create(textReader, settings);
             while (reader.Read()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (reader.Depth > maximumNestingDepth) throw new InvalidDataException($"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
+                if (reader.Depth > maximumNestingDepth) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(BibliographyLoadOptions.MaxNestingDepth), maximumNestingDepth, message: $"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
                 if (reader.NodeType != XmlNodeType.Element) continue;
                 int rootDepth = reader.Depth;
                 string rootNamespace = reader.NamespaceURI;
@@ -303,7 +303,7 @@ internal static class BibliographyFormatDetector {
                 if (reader.IsEmptyElement) return false;
                 while (reader.Read()) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (reader.Depth > maximumNestingDepth) throw new InvalidDataException($"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
+                    if (reader.Depth > maximumNestingDepth) throw new OfficeLimitExceededException(BibliographyDocument.LimitOwner, nameof(BibliographyLoadOptions.MaxNestingDepth), maximumNestingDepth, message: $"Bibliography input exceeds the configured nesting depth of {maximumNestingDepth}.");
                     if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == rootDepth) return false;
                     if (reader.NodeType == XmlNodeType.Element && reader.Depth == rootDepth + 1 && string.Equals(reader.LocalName, "records", StringComparison.OrdinalIgnoreCase) && string.Equals(reader.NamespaceURI, rootNamespace, StringComparison.Ordinal)) return true;
                 }

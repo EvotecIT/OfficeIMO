@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreFolder {
     private readonly List<EmailStoreItem> _items = new List<EmailStoreItem>();
     private readonly List<EmailStoreItem> _associatedItems = new List<EmailStoreItem>();
-    private readonly List<MapiProperty> _mapiProperties;
+    private readonly System.Collections.ObjectModel.ReadOnlyCollection<MapiProperty> _mapiProperties;
     private MapiPropertyBag? _mapi;
 
     internal EmailStoreFolder(string id, string? parentId, string name,
@@ -25,7 +25,7 @@ public sealed class EmailStoreFolder {
         ClassificationSource = classificationSource;
         ContainerClass = containerClass;
         IsSearchFolder = isSearchFolder;
-        _mapiProperties = mapiProperties?.Select(MapiPropertySnapshot.Clone).ToList() ?? new List<MapiProperty>();
+        _mapiProperties = (mapiProperties?.Select(MapiPropertySnapshot.Clone).ToList() ?? new List<MapiProperty>()).AsReadOnly();
     }
 
     /// <summary>Stable source identifier.</summary>
@@ -50,9 +50,9 @@ public sealed class EmailStoreFolder {
     public bool IsSearchFolder { get; }
 
     /// <summary>Detached folder MAPI-property snapshot.</summary>
-    public IList<MapiProperty> MapiProperties => _mapiProperties;
+    public IReadOnlyList<MapiProperty> MapiProperties => _mapiProperties;
 
-    /// <summary>Typed access to the detached <see cref="MapiProperties"/> snapshot.</summary>
+    /// <summary>Typed, read-only access to the detached <see cref="MapiProperties"/> snapshot.</summary>
     public MapiPropertyBag Mapi => _mapi ?? (_mapi = new MapiPropertyBag(_mapiProperties));
 
     /// <summary>Items directly contained in this folder.</summary>

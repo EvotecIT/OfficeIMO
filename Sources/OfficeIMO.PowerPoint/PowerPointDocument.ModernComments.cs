@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointModernComment AddModernComment(PowerPointSlide slide,
             PowerPointCommentAuthor author, string text,
             PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active,
-            OfficeLength x = default, OfficeLength y = default, DateTime? created = null) {
+            OfficeLength x = default, OfficeLength y = default, DateTimeOffset? created = null) {
             EnsureCommentSlide(slide);
             ArgumentNullException.ThrowIfNull(author);
             ValidateCommentText(text);
@@ -154,12 +154,12 @@ namespace OfficeIMO.PowerPoint {
             parent.Append(CreateModernReviewElement(parent, name));
 
         internal static OfficeXmlNode CreateModernReviewRecord(OfficeXmlNode parent, string name,
-            string? author, string status, DateTime? created) {
+            string? author, string status, DateTimeOffset? created) {
             OfficeXmlNode record = CreateModernReviewElement(parent, name);
             record.SetAttribute("id", CreateModernCommentId());
             record.SetAttribute("authorId", author);
             record.SetAttribute("status", status);
-            record.SetAttribute("created", XmlConvert.ToString(created ?? DateTime.UtcNow, XmlDateTimeSerializationMode.RoundtripKind));
+            record.SetAttribute("created", OfficeIMO.Core.Internal.OfficeTimestamp.Format(created ?? DateTimeOffset.UtcNow));
             return record;
         }
 

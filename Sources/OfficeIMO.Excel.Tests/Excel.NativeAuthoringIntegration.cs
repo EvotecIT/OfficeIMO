@@ -64,7 +64,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         var sheet = document.AddSheet("Table");
         sheet.Cell(1, 1).Value("Id"); sheet.Cell(2, 1).Value(7);
         sheet.AddTable("A1:A2", name: "Data");
-        sheet.TableStyle("Data", ExcelTableStyle.None, showFirstColumn: true, showRowStripes: false);
+        sheet.TableStyle("Data", ExcelTableStyle.None, firstColumn: true, bandedRows: false);
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         var table = package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts.Single().Table;
         Assert.Null(table.TableStyleInfo!.Name);

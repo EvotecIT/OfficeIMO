@@ -19,6 +19,6 @@ public sealed partial class PowerPointDocument {
         } catch { presentation.Dispose(); throw; }
     }
     /// <summary>Inspects the currently loaded presentation without reopening, saving or running content. Source-load limits remain the caller's responsibility.</summary>
-    public OfficeContentSafetyReport InspectLoadedContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
+    public OfficeContentSafetyReport InspectContentSafety(OfficeContentSafetyOptions? options = null, CancellationToken cancellationToken = default) =>
         InspectContentSafetyDocument(this, options, targets: null, cancellationToken);
 }

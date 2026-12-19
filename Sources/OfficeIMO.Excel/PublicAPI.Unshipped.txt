@@ -2110,7 +2110,6 @@ OfficeIMO.Excel.ExcelPackageParts.Contains(string! uri) -> bool
 OfficeIMO.Excel.ExcelPackageParts.GetRelatedParts(string? sourceUri) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
 OfficeIMO.Excel.ExcelPackageParts.GetWorksheetUri(OfficeIMO.Excel.ExcelSheet! sheet) -> string!
 OfficeIMO.Excel.ExcelPackageParts.List() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
-OfficeIMO.Excel.ExcelPackageParts.ReadBytes(string! uri) -> byte[]!
 OfficeIMO.Excel.ExcelPackageParts.ReadXml(string! uri) -> string!
 OfficeIMO.Excel.ExcelPackageParts.Remove(string! uri) -> void
 OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, byte[]! content) -> void
@@ -2357,7 +2356,6 @@ OfficeIMO.Excel.ExcelSheet.GetMergedRanges(int maxRanges) -> System.Collections.
 OfficeIMO.Excel.ExcelSheet.GetNamedRanges(bool includeBuiltIn = true, bool includeHidden = true) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelNamedRangeInfo!>!
 OfficeIMO.Excel.ExcelSheet.GetShape(string! name) -> OfficeIMO.Excel.ExcelShape?
 OfficeIMO.Excel.ExcelSheet.GroupShapes(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelDrawingObject!>! drawings, string? name = null) -> OfficeIMO.Excel.ExcelGroupShape!
-OfficeIMO.Excel.ExcelSheet.Groups.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelGroupShape!>!
 OfficeIMO.Excel.ExcelSheet.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelImage!>!
 OfficeIMO.Excel.ExcelSheet.InsertDataReader(System.Data.IDataReader! reader, int startRow = 1, int startColumn = 1, bool includeHeaderRow = true, string? tableName = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, bool createTable = true, bool autoFit = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDataReaderInsertResult!
 OfficeIMO.Excel.ExcelSheet.MaterializePivotTable(string! pivotTableName, OfficeIMO.Excel.ExcelMutationPlanOptions? options = null, System.DateTime? referenceDate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelPivotMaterializationResult!
@@ -2433,7 +2431,6 @@ OfficeIMO.Excel.ExcelSheetScope.DefaultRowHeight(OfficeIMO.OfficeLength height, 
 OfficeIMO.Excel.ExcelSheetScope.FreezeRows(int rows, int columns = 0) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.RowHeight(int rowIndex, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Table(string! range, bool hasHeaderRow = true, string? name = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Sanitize, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
-OfficeIMO.Excel.ExcelSheetScope.TableStyle(string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle? style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetView.Split(OfficeIMO.OfficeLength leftPaneWidth = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength topPaneHeight = default(OfficeIMO.OfficeLength), string? topLeftCell = null, OfficeIMO.Excel.ExcelPane? activePane = null) -> OfficeIMO.Excel.ExcelSheetView!
 OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
 OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.set -> void
@@ -2469,14 +2466,6 @@ OfficeIMO.Excel.ExcelTable.HasHeaderRow.get -> bool
 OfficeIMO.Excel.ExcelTable.HasTotalsRow.get -> bool
 OfficeIMO.Excel.ExcelTable.Name.get -> string!
 OfficeIMO.Excel.ExcelTable.Remove() -> bool
-OfficeIMO.Excel.ExcelTable.ShowColumnStripes.get -> bool
-OfficeIMO.Excel.ExcelTable.ShowColumnStripes.set -> void
-OfficeIMO.Excel.ExcelTable.ShowFirstColumn.get -> bool
-OfficeIMO.Excel.ExcelTable.ShowFirstColumn.set -> void
-OfficeIMO.Excel.ExcelTable.ShowLastColumn.get -> bool
-OfficeIMO.Excel.ExcelTable.ShowLastColumn.set -> void
-OfficeIMO.Excel.ExcelTable.ShowRowStripes.get -> bool
-OfficeIMO.Excel.ExcelTable.ShowRowStripes.set -> void
 OfficeIMO.Excel.ExcelTable.Style.get -> OfficeIMO.Excel.ExcelTableStyle
 OfficeIMO.Excel.ExcelTable.Style.set -> void
 OfficeIMO.Excel.ExcelTableColumnInfo.CalculatedColumnFormula.get -> string?
@@ -2485,10 +2474,6 @@ OfficeIMO.Excel.ExcelTableInfo.EndColumn.get -> int
 OfficeIMO.Excel.ExcelTableInfo.EndRow.get -> int
 OfficeIMO.Excel.ExcelTableInfo.StartColumn.get -> int
 OfficeIMO.Excel.ExcelTableInfo.StartRow.get -> int
-OfficeIMO.Excel.ExcelTableScope.ShowColumnStripes(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
-OfficeIMO.Excel.ExcelTableScope.ShowFirstColumn(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
-OfficeIMO.Excel.ExcelTableScope.ShowLastColumn(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
-OfficeIMO.Excel.ExcelTableScope.ShowRowStripes(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
 OfficeIMO.Excel.ExcelTableScope.Style(OfficeIMO.Excel.ExcelTableStyle value) -> OfficeIMO.Excel.ExcelTableScope!
 OfficeIMO.Excel.ExcelVisualDrawingObject.EndArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
 OfficeIMO.Excel.ExcelVisualDrawingObject.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
@@ -3068,7 +3053,6 @@ static OfficeIMO.Excel.ExcelShapeOptionsFluent.VerticalFlip(this OfficeIMO.Excel
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Width(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelSheetFluent.DefaultRowHeight(this OfficeIMO.Excel.ExcelSheet! excelSheet, OfficeIMO.OfficeLength height, bool hidden = false, bool save = true) -> OfficeIMO.Excel.ExcelSheet!
 static OfficeIMO.Excel.ExcelSheetFluent.RowHeight(this OfficeIMO.Excel.ExcelSheet! excelSheet, int rowIndex, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelSheet!
-static OfficeIMO.Excel.ExcelSheetFluent.TableStyle(this OfficeIMO.Excel.ExcelSheet! excelSheet, string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle? style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelSheet!
 static OfficeIMO.Excel.ExcelSheetImportOptionsFluent.CopyExternalWorkbookReferences(this OfficeIMO.Excel.ExcelSheetImportOptions! excelSheetImportOptions, bool value = true) -> OfficeIMO.Excel.ExcelSheetImportOptions!
 static OfficeIMO.Excel.ExcelSheetImportOptionsFluent.CopyMode(this OfficeIMO.Excel.ExcelSheetImportOptions! excelSheetImportOptions, OfficeIMO.Excel.ExcelWorksheetCopyMode value) -> OfficeIMO.Excel.ExcelSheetImportOptions!
 static OfficeIMO.Excel.ExcelSheetImportOptionsFluent.MaxDefinedNameCharacters(this OfficeIMO.Excel.ExcelSheetImportOptions! excelSheetImportOptions, int value) -> OfficeIMO.Excel.ExcelSheetImportOptions!
@@ -3100,10 +3084,6 @@ static OfficeIMO.Excel.ExcelStyleDefinitionFluent.PatternColor(this OfficeIMO.Ex
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.RightBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.TopBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.UnderlineStyle(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelTableFluent.ShowColumnStripes(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
-static OfficeIMO.Excel.ExcelTableFluent.ShowFirstColumn(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
-static OfficeIMO.Excel.ExcelTableFluent.ShowLastColumn(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
-static OfficeIMO.Excel.ExcelTableFluent.ShowRowStripes(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
 static OfficeIMO.Excel.ExcelTableFluent.Style(this OfficeIMO.Excel.ExcelTable! excelTable, OfficeIMO.Excel.ExcelTableStyle value) -> OfficeIMO.Excel.ExcelTable!
 static OfficeIMO.Excel.ExcelTemplateImage.FromUrlAsync(string! url, OfficeIMO.OfficeRemoteLoadOptions! remoteImageOptions, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength), string? name = null, string? altText = null, bool lockAspectRatio = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelTemplateImage!>!
 static OfficeIMO.Excel.ExcelWaterfallChartOptionsFluent.IncludeTotal(this OfficeIMO.Excel.ExcelWaterfallChartOptions! excelWaterfallChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelWaterfallChartOptions!
@@ -3726,3 +3706,99 @@ OfficeIMO.Excel.ExcelSheet.AddHyperlink(int row, int column, System.Uri! uri, Of
 OfficeIMO.Excel.ExcelSheet.AddHyperlink(int row, int column, OfficeIMO.Excel.ExcelSheet! target, string! targetA1, OfficeIMO.Excel.ExcelHyperlinkOptions? options = null) -> void
 OfficeIMO.Excel.ExcelSheet.AddHyperlink(string! a1, System.Uri! uri, OfficeIMO.Excel.ExcelHyperlinkOptions? options = null) -> void
 OfficeIMO.Excel.ExcelSheet.AddHyperlink(string! a1, OfficeIMO.Excel.ExcelSheet! target, string! targetA1, OfficeIMO.Excel.ExcelHyperlinkOptions? options = null) -> void
+*REMOVED*OfficeIMO.Excel.ExcelDocument.InspectLoadedContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.Charts.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelChart!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ReplyToThreadedComment(string! parentId, string! text, string! author = "OfficeIMO", System.DateTime? date = null, string? id = null) -> OfficeIMO.Excel.ExcelThreadedCommentResult!
+*REMOVED*OfficeIMO.Excel.ExcelTableInfo.ShowColumnStripes.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableInfo.ShowFirstColumn.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableInfo.ShowLastColumn.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableInfo.ShowRowStripes.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowColumnStripes.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowColumnStripes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowFirstColumn.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowFirstColumn.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowLastColumn.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowLastColumn.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowRowStripes.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelTableVisualOptions.ShowRowStripes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelThreadedCommentInfo.Date.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelThreadedCommentOptions.Date.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelThreadedCommentOptions.Date.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions.Date.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions.Date.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowColumnStripes.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowColumnStripes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowFirstColumn.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowFirstColumn.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowLastColumn.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowLastColumn.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowRowStripes.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.ShowRowStripes.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.ShowColumnStripes(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.ShowFirstColumn(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.ShowLastColumn(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.ShowRowStripes(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelThreadedCommentOptionsFluent.Date(this OfficeIMO.Excel.ExcelThreadedCommentOptions! excelThreadedCommentOptions, System.DateTime? value) -> OfficeIMO.Excel.ExcelThreadedCommentOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelThreadedCommentUpdateOptionsFluent.Date(this OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions! excelThreadedCommentUpdateOptions, System.DateTime? value) -> OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.ShowColumnStripes(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.ShowFirstColumn(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.ShowLastColumn(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.ShowRowStripes(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelDocument.InspectContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+OfficeIMO.Excel.ExcelPackageParts.ToBytes(string! uri) -> byte[]!
+OfficeIMO.Excel.ExcelSheet.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChart!>!
+OfficeIMO.Excel.ExcelSheet.Groups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelGroupShape!>!
+OfficeIMO.Excel.ExcelSheet.ReplyToThreadedComment(string! parentId, string! text, string! author = "OfficeIMO", System.DateTimeOffset? created = null, string? id = null) -> OfficeIMO.Excel.ExcelThreadedCommentResult!
+OfficeIMO.Excel.ExcelSheetScope.TableStyle(string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle? style, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null, bool? bandedColumns = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelTable.BandedColumns.get -> bool
+OfficeIMO.Excel.ExcelTable.BandedColumns.set -> void
+OfficeIMO.Excel.ExcelTable.BandedRows.get -> bool
+OfficeIMO.Excel.ExcelTable.BandedRows.set -> void
+OfficeIMO.Excel.ExcelTable.FirstColumn.get -> bool
+OfficeIMO.Excel.ExcelTable.FirstColumn.set -> void
+OfficeIMO.Excel.ExcelTable.LastColumn.get -> bool
+OfficeIMO.Excel.ExcelTable.LastColumn.set -> void
+OfficeIMO.Excel.ExcelTableInfo.BandedColumns.get -> bool
+OfficeIMO.Excel.ExcelTableInfo.BandedRows.get -> bool
+OfficeIMO.Excel.ExcelTableInfo.FirstColumn.get -> bool
+OfficeIMO.Excel.ExcelTableInfo.LastColumn.get -> bool
+OfficeIMO.Excel.ExcelTableScope.BandedColumns(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
+OfficeIMO.Excel.ExcelTableScope.BandedRows(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
+OfficeIMO.Excel.ExcelTableScope.FirstColumn(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
+OfficeIMO.Excel.ExcelTableScope.LastColumn(bool value = true) -> OfficeIMO.Excel.ExcelTableScope!
+OfficeIMO.Excel.ExcelTableVisualOptions.BandedColumns.get -> bool
+OfficeIMO.Excel.ExcelTableVisualOptions.BandedColumns.set -> void
+OfficeIMO.Excel.ExcelTableVisualOptions.BandedRows.get -> bool
+OfficeIMO.Excel.ExcelTableVisualOptions.BandedRows.set -> void
+OfficeIMO.Excel.ExcelTableVisualOptions.FirstColumn.get -> bool
+OfficeIMO.Excel.ExcelTableVisualOptions.FirstColumn.set -> void
+OfficeIMO.Excel.ExcelTableVisualOptions.LastColumn.get -> bool
+OfficeIMO.Excel.ExcelTableVisualOptions.LastColumn.set -> void
+OfficeIMO.Excel.ExcelThreadedCommentInfo.Created.get -> System.DateTimeOffset?
+OfficeIMO.Excel.ExcelThreadedCommentOptions.Created.get -> System.DateTimeOffset?
+OfficeIMO.Excel.ExcelThreadedCommentOptions.Created.set -> void
+OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions.Created.get -> System.DateTimeOffset?
+OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions.Created.set -> void
+OfficeIMO.Excel.ExcelWriterOptions.BandedColumns.get -> bool
+OfficeIMO.Excel.ExcelWriterOptions.BandedColumns.set -> void
+OfficeIMO.Excel.ExcelWriterOptions.BandedRows.get -> bool
+OfficeIMO.Excel.ExcelWriterOptions.BandedRows.set -> void
+OfficeIMO.Excel.ExcelWriterOptions.FirstColumn.get -> bool
+OfficeIMO.Excel.ExcelWriterOptions.FirstColumn.set -> void
+OfficeIMO.Excel.ExcelWriterOptions.LastColumn.get -> bool
+OfficeIMO.Excel.ExcelWriterOptions.LastColumn.set -> void
+static OfficeIMO.Excel.ExcelSheetFluent.TableStyle(this OfficeIMO.Excel.ExcelSheet! excelSheet, string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle? style, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null, bool? bandedColumns = null) -> OfficeIMO.Excel.ExcelSheet!
+static OfficeIMO.Excel.ExcelTableFluent.BandedColumns(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
+static OfficeIMO.Excel.ExcelTableFluent.BandedRows(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
+static OfficeIMO.Excel.ExcelTableFluent.FirstColumn(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
+static OfficeIMO.Excel.ExcelTableFluent.LastColumn(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
+static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.BandedColumns(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.BandedRows(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.FirstColumn(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+static OfficeIMO.Excel.ExcelTableVisualOptionsFluent.LastColumn(this OfficeIMO.Excel.ExcelTableVisualOptions! excelTableVisualOptions, bool value = true) -> OfficeIMO.Excel.ExcelTableVisualOptions!
+static OfficeIMO.Excel.ExcelThreadedCommentOptionsFluent.Created(this OfficeIMO.Excel.ExcelThreadedCommentOptions! excelThreadedCommentOptions, System.DateTimeOffset? value) -> OfficeIMO.Excel.ExcelThreadedCommentOptions!
+static OfficeIMO.Excel.ExcelThreadedCommentUpdateOptionsFluent.Created(this OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions! excelThreadedCommentUpdateOptions, System.DateTimeOffset? value) -> OfficeIMO.Excel.ExcelThreadedCommentUpdateOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.BandedColumns(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.BandedRows(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.FirstColumn(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.LastColumn(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!

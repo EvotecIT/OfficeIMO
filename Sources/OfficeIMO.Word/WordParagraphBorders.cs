@@ -26,13 +26,16 @@ namespace OfficeIMO.Word {
             [W, W, W, W, W, W], ["top", "left", "bottom", "right", "between", "bar"]);
         private static readonly string[] Sides = ["top", "left", "bottom", "right"];
 
+        private readonly WordDocument _document;
         private readonly Func<OfficeXmlNode> _readProperties;
         private readonly Func<bool, OfficeXmlNode> _editProperties;
 
         /// <summary>Edits borders in the paragraph properties supplied by a paragraph or a style.</summary>
+        /// <param name="document">The document whose theme resolves theme colors.</param>
         /// <param name="readProperties">Returns the existing paragraph properties, if any.</param>
         /// <param name="editProperties">Returns editable paragraph properties. The argument is true when creating or replacing the border container.</param>
-        internal WordParagraphBorders(Func<OfficeXmlNode> readProperties, Func<bool, OfficeXmlNode> editProperties) {
+        internal WordParagraphBorders(WordDocument document, Func<OfficeXmlNode> readProperties, Func<bool, OfficeXmlNode> editProperties) {
+            _document = document;
             _readProperties = readProperties;
             _editProperties = editProperties;
         }
@@ -83,6 +86,11 @@ namespace OfficeIMO.Word {
         private void SetEdgeAttribute(string side, string attribute, string? value) =>
             EditEdge(side).SetAttribute(W, attribute, value);
 
+        private void SetEdgeColor(string side, OfficeColor? value) {
+            WordNativeColor native = WordNativeColor.From(value, _document);
+            native.WriteTo(EditEdge(side), "color");
+        }
+
         private static string? NormalizeColor(string? color) => color?.Replace("#", string.Empty).ToUpperInvariant();
 
         private static string? FormatOnOff(bool? value) => value switch {
@@ -115,7 +123,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the left border color.</summary>
         public OfficeColor? LeftColor {
             get => Helpers.ParseNativeColor(LeftColorValue);
-            set => LeftColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("left", value);
         }
 
         /// <summary>Gets or sets the left border theme color.</summary>
@@ -165,7 +173,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the right border color.</summary>
         public OfficeColor? RightColor {
             get => Helpers.ParseNativeColor(RightColorValue);
-            set => RightColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("right", value);
         }
 
         /// <summary>Gets or sets the right border theme color.</summary>
@@ -215,7 +223,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the top border color.</summary>
         public OfficeColor? TopColor {
             get => Helpers.ParseNativeColor(TopColorValue);
-            set => TopColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("top", value);
         }
 
         /// <summary>Gets or sets the top border theme color.</summary>
@@ -265,7 +273,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the bottom border color.</summary>
         public OfficeColor? BottomColor {
             get => Helpers.ParseNativeColor(BottomColorValue);
-            set => BottomColorValue = value?.ToRgbHex();
+            set => SetEdgeColor("bottom", value);
         }
 
         /// <summary>Gets or sets the bottom border theme color.</summary>
@@ -366,9 +374,10 @@ namespace OfficeIMO.Word {
             };
             if (side == null) return;
 
+            WordNativeColor native = WordNativeColor.From(color, _document);
             OfficeXmlNode edge = EditEdge(side);
             edge.SetAttribute(W, "val", style.ToOpenXmlToken());
-            edge.SetAttribute(W, "color", color.ToRgbHex());
+            native.WriteTo(edge, "color");
             edge.SetAttribute(W, "sz", OfficeXmlViewValues.Format(nativeSize));
             edge.SetAttribute(W, "shadow", FormatOnOff(shadow));
         }

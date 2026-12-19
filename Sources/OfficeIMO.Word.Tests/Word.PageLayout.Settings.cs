@@ -133,14 +133,14 @@ public partial class Word {
     }
 
     [Fact]
-    public void Test_DisposedOwnedDocumentKeepsItsSections() {
+    public void Test_HeldSectionsStayReadableAfterTheDocumentIsDisposed() {
         using WordDocument document = WordDocument.Create();
         IReadOnlyList<WordSection> sections = document.Sections;
         WordSection second = document.AddSection(WordSectionBreakType.OddPage);
         document.Dispose();
 
-        Assert.Same(sections, document.Sections);
-        Assert.Same(second, document.Sections[1]);
+        Assert.Throws<ObjectDisposedException>(() => document.Sections);
+        Assert.Same(second, sections[1]);
         Assert.Equal(WordSectionBreakType.OddPage, second.BreakType);
     }
 

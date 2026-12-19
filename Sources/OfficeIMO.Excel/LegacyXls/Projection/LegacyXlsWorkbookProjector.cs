@@ -671,10 +671,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if (string.IsNullOrWhiteSpace(tableDefinition.StyleName)
                 && string.IsNullOrWhiteSpace(tableDefinition.DisplayName)
                 && string.IsNullOrWhiteSpace(tableDefinition.Comment)
-                && !tableDefinition.ShowFirstColumn.HasValue
-                && !tableDefinition.ShowLastColumn.HasValue
-                && !tableDefinition.ShowRowStripes.HasValue
-                && !tableDefinition.ShowColumnStripes.HasValue) {
+                && !tableDefinition.FirstColumn.HasValue
+                && !tableDefinition.LastColumn.HasValue
+                && !tableDefinition.BandedRows.HasValue
+                && !tableDefinition.BandedColumns.HasValue) {
                 return;
             }
 
@@ -694,30 +694,30 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
 
             if (!string.IsNullOrWhiteSpace(tableDefinition.StyleName)
-                || tableDefinition.ShowFirstColumn.HasValue
-                || tableDefinition.ShowLastColumn.HasValue
-                || tableDefinition.ShowRowStripes.HasValue
-                || tableDefinition.ShowColumnStripes.HasValue) {
+                || tableDefinition.FirstColumn.HasValue
+                || tableDefinition.LastColumn.HasValue
+                || tableDefinition.BandedRows.HasValue
+                || tableDefinition.BandedColumns.HasValue) {
                 OfficeXmlNode styleInfo = table.Child(Main, "tableStyleInfo");
                 if (styleInfo.IsNone) styleInfo = table.Append(table.CreateElement(Main, "tableStyleInfo"));
                 if (!string.IsNullOrWhiteSpace(tableDefinition.StyleName)) {
                     styleInfo.SetAttribute("name", tableDefinition.StyleName);
                 }
 
-                if (tableDefinition.ShowFirstColumn.HasValue) {
-                    styleInfo.SetBooleanAttribute("showFirstColumn", tableDefinition.ShowFirstColumn.Value);
+                if (tableDefinition.FirstColumn.HasValue) {
+                    styleInfo.SetBooleanAttribute("showFirstColumn", tableDefinition.FirstColumn.Value);
                 }
 
-                if (tableDefinition.ShowLastColumn.HasValue) {
-                    styleInfo.SetBooleanAttribute("showLastColumn", tableDefinition.ShowLastColumn.Value);
+                if (tableDefinition.LastColumn.HasValue) {
+                    styleInfo.SetBooleanAttribute("showLastColumn", tableDefinition.LastColumn.Value);
                 }
 
-                if (tableDefinition.ShowRowStripes.HasValue) {
-                    styleInfo.SetBooleanAttribute("showRowStripes", tableDefinition.ShowRowStripes.Value);
+                if (tableDefinition.BandedRows.HasValue) {
+                    styleInfo.SetBooleanAttribute("showRowStripes", tableDefinition.BandedRows.Value);
                 }
 
-                if (tableDefinition.ShowColumnStripes.HasValue) {
-                    styleInfo.SetBooleanAttribute("showColumnStripes", tableDefinition.ShowColumnStripes.Value);
+                if (tableDefinition.BandedColumns.HasValue) {
+                    styleInfo.SetBooleanAttribute("showColumnStripes", tableDefinition.BandedColumns.Value);
                 }
             }
 

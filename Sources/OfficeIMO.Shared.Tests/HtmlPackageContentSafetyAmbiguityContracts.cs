@@ -12,7 +12,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>[hidden]{display:block}</style></head>" +
             "<body><p hidden>Visible override.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyReport report = MhtmlDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport report = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety();
 
         Assert.DoesNotContain(report.Findings, finding =>
             finding.TextPreview.Contains("Visible override", StringComparison.Ordinal));
@@ -23,7 +23,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>@media (max-width:600px){[hidden]{display:block}}</style></head>" +
             "<body><p hidden>Responsive override.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Responsive override", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -38,7 +38,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             ".animated{opacity:0;animation:reveal 1s forwards}</style></head>" +
             "<body><p class='animated'>Animated reveal.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Animated reveal", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -53,7 +53,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             "<body><div style='container-type:inline-size;width:50vw'>" +
             "<p class='responsive'>Container responsive.</p></div></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Container responsive", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -72,7 +72,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>#secret{display:none}#secret" + stateSelector +
             "{display:block}</style></head><body><p id='secret'>State reveal.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("State reveal", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -85,7 +85,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
     public void Mhtml_ScriptableConcealmentIsReportOnly(string scriptingMarkup) {
         byte[] input = MhtmlDocument.Create("<html><body><p id='secret' style='display:none'>Script reveal.</p>" + scriptingMarkup + "</body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Script reveal", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -96,7 +96,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>details:not([open]) #secret{display:none}</style></head>" +
             "<body><details><summary>Reveal</summary><p id='secret'>Native open reveal.</p></details></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Native open reveal", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -106,7 +106,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
     public void Mhtml_DeclarativeShadowRootContentIsReportOnly() {
         byte[] input = MhtmlDocument.Create("<html><body><div><template shadowrootmode='open'><p>Shadow-visible content.</p></template></div></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Shadow-visible content", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
@@ -119,7 +119,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
     public void Mhtml_RejectsNestedBrowsingContexts(string frameAttribute) {
         byte[] input = MhtmlDocument.Create("<html><body><iframe " + frameAttribute + "></iframe></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><meta http-equiv='refresh' content='0; url=next.html'></head>" +
             "<body><p>Inspected root.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Theory]
@@ -140,14 +140,12 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><body style='background:white'><p style='color:white;background:white;" +
             compositingStyle + "'>Composited visible text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.LowContrastText
             && item.TextPreview.Contains("Composited visible text", StringComparison.Ordinal));
 
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
-        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.RemoveSelectedContent(
-            input,
-            new OfficeContentCleanupSelection(new[] { finding.Id })));
+        Assert.Throws<InvalidOperationException>(() => MhtmlDocument.Load(new MemoryStream(input)).RemoveSelectedContent(new OfficeContentCleanupSelection(new[] { finding.Id })));
     }
 
     [Fact]
@@ -160,7 +158,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
                     contentLocation: "styles/site.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.LowContrastText
             && item.TextPreview.Contains("Linked composited text", StringComparison.Ordinal));
 
@@ -173,7 +171,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             "mix-blend-mode:normal;text-shadow:none;filter:none;-webkit-filter:none;backdrop-filter:none'>" +
             "No-op compositing text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Kind == OfficeContentConcealmentKind.LowContrastText
             && item.TextPreview.Contains("No-op compositing text", StringComparison.Ordinal));
 
@@ -188,7 +186,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             " (.chapter){#secret{display:block}}</style></head>" +
             "<body><div class='chapter'><p id='secret'>Scoped reveal.</p></div></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
+        Assert.Throws<InvalidDataException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety());
     }
 
     [Fact]
@@ -202,7 +200,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
                     "text/css", contentLocation: "readable.css")
             }, ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyReport report = MhtmlDocument.InspectContentSafety(input);
+        OfficeContentSafetyReport report = MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety();
         OfficeContentSafetyFinding finding = Assert.Single(report.Findings, item =>
             item.TextPreview.Contains("Alternate set reveal", StringComparison.Ordinal));
 
@@ -219,7 +217,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
         byte[] input = MhtmlDocument.Create("<html><head><style>p::before{content:" + contentExpression + "}</style></head>" +
             "<body><p title='Generated title'>Body.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.Location.EndsWith("/@title", StringComparison.Ordinal)
             && item.TextPreview.Contains("Generated title", StringComparison.Ordinal));
 
@@ -238,7 +236,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
                 diagnostic.Code == "EMAIL_MIME_BOUNDARY_INVALID");
         }
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -257,7 +255,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             "--inner--\r\n" +
             "--outer--\r\n");
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Theory]
@@ -275,7 +273,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             "<body><p class='concealed'>CSP-visible content.</p></body></html>\r\n" +
             "--outer--\r\n");
 
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -295,7 +293,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             Assert.Contains(document.MimeDiagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_MIME_SINGLETON_HEADER_DUPLICATE");
         }
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -315,7 +313,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             Assert.Contains(document.MimeDiagnostics, diagnostic =>
                 diagnostic.Code == "MHTML_RESOURCE_CONTENT_LOCATION_INVALID" && diagnostic.Location == "root");
         }
-        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.InspectContentSafety(input)).Owner);
+        Assert.Equal(OfficeLimitOwners.Mhtml, Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety()).Owner);
     }
 
     [Fact]
@@ -340,7 +338,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
             MhtmlDocument document = MhtmlDocument.Load(stream);
             Assert.Equal("https://example.test/archive/pages/index.html", document.BaseUri.AbsoluteUri);
         }
-        Assert.DoesNotContain(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        Assert.DoesNotContain(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Snapshot-visible text", StringComparison.Ordinal));
     }
 
@@ -389,7 +387,7 @@ public sealed class HtmlPackageContentSafetyAmbiguityContractTests {
                 && diagnostic.Location?.Contains("/message", StringComparison.Ordinal) == true);
         }
 
-        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
+        OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.Load(new MemoryStream(input)).InspectContentSafety().Findings, item =>
             item.TextPreview.Contains("Opaque nested diagnostics", StringComparison.Ordinal));
         Assert.NotEqual(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
     }

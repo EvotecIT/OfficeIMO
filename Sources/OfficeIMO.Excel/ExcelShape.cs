@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the solid outline color. Reads null without an outline or for a gradient line. Setting null removes the outline.</summary>
         public OfficeColor? StrokeColor {
             get => Read(() => ExcelDrawingShapeReader.ReadOutline(Properties, WorkbookPart).Color);
-            set => Write(() => ExcelDrawingShapeWriter.SetOutlineColor(RequireProperties(), value));
+            set => Write(() => ExcelDrawingShapeWriter.SetOutlineColor(RequireProperties(), value, Sheet.DrawingTheme));
         }
 
         /// <summary>Gets or sets the outline width. Reads zero when the width is not authored and Excel's default applies.</summary>
@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
             set => Write(() => {
                 IReadOnlyList<ExcelRichTextRun> current = ExcelDrawingShapeReader.ReadRuns(TextBody, WorkbookPart);
                 ExcelRichTextRun run = current.Count > 0 ? current[0].Clone(value ?? string.Empty) : new ExcelRichTextRun(value ?? string.Empty);
-                ExcelDrawingShapeWriter.SetText(ShapeNode, new[] { run }, null);
+                ExcelDrawingShapeWriter.SetText(ShapeNode, new[] { run }, null, Sheet.DrawingTheme);
             });
         }
 
@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel {
             set {
                 ArgumentNullException.ThrowIfNull(value);
                 var runs = value.ToList();
-                Write(() => ExcelDrawingShapeWriter.SetText(ShapeNode, runs, null));
+                Write(() => ExcelDrawingShapeWriter.SetText(ShapeNode, runs, null, Sheet.DrawingTheme));
             }
         }
 

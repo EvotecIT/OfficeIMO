@@ -29,7 +29,7 @@ public sealed partial class IWorkBoundaryTests {
             var destination = Assert.Single(reopened.Sheets[0].GetThreadedComments());
             Assert.Equal(comment.Text, destination.Text); Assert.Equal(comment.Author, destination.Author);
             Assert.Equal("A1", destination.CellReference);
-            Assert.Equal(comment.CreationDateUtc, destination.Date);
+            Assert.Equal(comment.CreationDateUtc, destination.Created);
             Assert.False(reopened.Sheets[0].TryGetCellValueSnapshot(1, 1, out _));
         } else if (kind == IWorkDocumentKind.Pages) {
             using var source = CommentPackage(kind, empty: true);

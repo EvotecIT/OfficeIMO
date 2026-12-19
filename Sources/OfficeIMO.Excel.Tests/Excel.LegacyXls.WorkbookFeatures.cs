@@ -2492,10 +2492,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("LegacyDataStyle", blockLevelFormatting.DataStyleName);
             Assert.Equal(2, blockLevelFormatting.TotalStyleRecordIndex);
             Assert.Equal("LegacyTotalStyle", blockLevelFormatting.TotalStyleName);
-            Assert.True(tableDefinition.ShowFirstColumn);
-            Assert.False(tableDefinition.ShowLastColumn);
-            Assert.True(tableDefinition.ShowRowStripes);
-            Assert.True(tableDefinition.ShowColumnStripes);
+            Assert.True(tableDefinition.FirstColumn);
+            Assert.False(tableDefinition.LastColumn);
+            Assert.True(tableDefinition.BandedRows);
+            Assert.True(tableDefinition.BandedColumns);
             Assert.DoesNotContain(result.Workbook.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.TableDefinition);
             Assert.DoesNotContain(result.Workbook.UnsupportedFeatures, feature => feature.Kind == XlsUnsupportedFeatureKind.FeatureExtension);
             Assert.DoesNotContain(result.Workbook.PreservedFeatureRecords, record => record.Kind == XlsUnsupportedFeatureKind.TableDefinition);

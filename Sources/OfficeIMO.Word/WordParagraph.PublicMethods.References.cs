@@ -42,12 +42,14 @@ namespace OfficeIMO.Word {
         /// <returns>The new Paragraph after the line.</returns>
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
             lineType ??= WordBorderStyle.Single;
+            WordNativeColor native = WordNativeColor.From(color, _document);
             OfficeXmlNode paragraphProperties = EditParagraphProperties();
             paragraphProperties.RemoveChildren(W, "pBdr");
             OfficeXmlNode borders = paragraphProperties.AddOrdered(W, "pBdr", WPPrView.Order);
             OfficeXmlNode bottom = borders.Append(borders.CreateElement(W, "bottom"));
             bottom.SetAttribute(W, "val", lineType.Value.ToOpenXmlToken());
-            bottom.SetAttribute(W, "color", color != null ? color.Value.ToRgbHex() : "auto");
+            if (native.Rgb == null) bottom.SetAttribute(W, "color", "auto");
+            else native.WriteTo(bottom, "color");
             bottom.SetAttribute(W, "sz", size.ToString(System.Globalization.CultureInfo.InvariantCulture));
             bottom.SetAttribute(W, "space", space.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return this;

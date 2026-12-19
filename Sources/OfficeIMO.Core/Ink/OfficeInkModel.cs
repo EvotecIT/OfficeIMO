@@ -205,7 +205,8 @@ public sealed class OfficeInkStroke {
     public IReadOnlyList<OfficeInkPoint> Points => _pointsView;
 
     /// <summary>Base stroke color.</summary>
-    public OfficeColor Color { get; set; } = OfficeColor.Black;
+    public OfficeColor Color { get => _color; set => _color = value.Resolve(OfficeTheme.Default); }
+    private OfficeColor _color = OfficeColor.Black;
 
     /// <summary>Nominal pen-tip width in canvas units.</summary>
     public double Width { get; set; } = 1.5D;

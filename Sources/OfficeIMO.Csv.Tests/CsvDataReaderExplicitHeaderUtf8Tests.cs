@@ -251,7 +251,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     [Fact]
     public void ExplicitHeaderStreamingRetainsInputBoundsFieldLimitsAndCancellation() {
         using var boundedStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\n"));
-        Assert.Throws<InvalidDataException>(() => CsvDocument.OpenReader(boundedStream,
+        Assert.Throws<OfficeLimitExceededException>(() => CsvDocument.OpenReader(boundedStream,
             options: new CsvLoadOptions { Headers = new[] { "Name", "Number" }, MaxInputBytes = 2 }));
         Assert.True(boundedStream.CanRead);
         using var fieldStream = new MemoryStream(Encoding.UTF8.GetBytes("longvalue\n"));

@@ -38,7 +38,7 @@ Describe 'PDF readback and compliance cmdlets' {
         $images.Count | Should -BeGreaterThan 0
         $images[0].Width | Should -BeGreaterThan 0
 
-        $files = @(Export-OfficePdfImage -Path $pdfPath -OutputDirectory $outputDirectory -BaseName 'asset:review?')
+        $files = @(Export-OfficePdfImage -PassThru -Path $pdfPath -OutputDirectory $outputDirectory -BaseName 'asset:review?')
         $files.Count | Should -BeGreaterThan 0
         Test-Path $files[0].FullName | Should -BeTrue
         $files[0].Name | Should -Match '^asset_review_-0001\.'
@@ -59,7 +59,7 @@ Describe 'PDF readback and compliance cmdlets' {
         } | Out-Null
 
         $before = (Get-FileHash -LiteralPath $first, $next).Hash
-        $saved = @(Export-OfficePdfAttachment -LiteralPath $first, $next -OutputDirectory $TestDrive -ErrorAction Stop)
+        $saved = @(Export-OfficePdfAttachment -PassThru -LiteralPath $first, $next -OutputDirectory $TestDrive -ErrorAction Stop)
         $saved.Count | Should -Be 2
         (Get-FileHash -LiteralPath $first, $next).Hash | Should -Be $before
         foreach ($file in $saved) {
@@ -83,7 +83,7 @@ Describe 'PDF readback and compliance cmdlets' {
         $attachments[0].FileName | Should -Be 'payload.txt'
         $attachments[0].Relationship | Should -Be 'Data'
 
-        $files = @(Export-OfficePdfAttachment -Path $pdfPath -OutputDirectory $outputDirectory)
+        $files = @(Export-OfficePdfAttachment -PassThru -Path $pdfPath -OutputDirectory $outputDirectory)
         $files.Count | Should -Be 1
         Get-Content -Raw -Path $files[0].FullName | Should -Be 'Attachment payload'
     }
@@ -99,7 +99,7 @@ Describe 'PDF readback and compliance cmdlets' {
             PdfAttachment -Path $attachmentPath -Name 'LPT1.backup.txt'
         } | Out-Null
 
-        $files = @(Export-OfficePdfAttachment -Path $pdfPath -OutputDirectory $outputDirectory)
+        $files = @(Export-OfficePdfAttachment -PassThru -Path $pdfPath -OutputDirectory $outputDirectory)
         @($files.Name | Sort-Object) | Should -Be @('_CON.tar.gz', '_LPT1.backup.txt')
         @($files | Where-Object { $_.DirectoryName -ne (Get-Item -LiteralPath $outputDirectory).FullName }).Count | Should -Be 0
     }

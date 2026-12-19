@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void AppendConditionalColor(OfficeXmlNode visual, OfficeColor color) {
-            ExcelStyleColor value = ExcelStyleColor.From(color, _excelDocument.ColorTheme);
+            ExcelStyleColor value = ExcelStyleColor.From(color, _excelDocument.EffectiveCreationTheme);
             AppendConditionalMarkup(visual, "color").SetAttribute(value.Attribute, value.Value);
         }
     }

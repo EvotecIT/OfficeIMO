@@ -65,8 +65,11 @@ public partial class MarkdownDocument : IOfficeDocument {
         OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
             (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
 
+    internal const string LimitOwner = "markdown";
+
     private static MarkdownDocument LoadCore(Stream stream, MarkdownLoadOptions? options, CancellationToken cancellationToken) {
-        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options?.MaxInputBytes ?? MarkdownLoadOptions.DefaultMaxInputBytes);
+        byte[] bytes = OfficeInvalidFile.ReadLimited(LimitOwner, () => OfficeStreamReader.ReadAllBytes(stream, cancellationToken,
+            options?.MaxInputBytes ?? MarkdownLoadOptions.DefaultMaxInputBytes));
         cancellationToken.ThrowIfCancellationRequested();
         return ParseCore(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
     }
@@ -90,7 +93,8 @@ public partial class MarkdownDocument : IOfficeDocument {
 
     private static async Task<MarkdownDocument> LoadCoreAsync(Stream stream, MarkdownLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new MarkdownLoadOptions()).Clone();
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options?.MaxInputBytes ?? MarkdownLoadOptions.DefaultMaxInputBytes).ConfigureAwait(false);
+        byte[] bytes = await OfficeInvalidFile.ReadLimitedAsync(LimitOwner, () => OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken,
+            options.MaxInputBytes)).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ParseCore(DecodeText(bytes, options?.Encoding ?? Utf8WithoutBom), options);
     }

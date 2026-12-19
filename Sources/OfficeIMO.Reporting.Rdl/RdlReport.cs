@@ -27,7 +27,10 @@ public static partial class RdlReport {
     /// <param name="options">Load settings. Null uses the defaults.</param>
     /// <param name="cancellationToken">Cancels loading.</param>
     /// <remarks>No query runs and no data connection is opened. Attach the rows with <see cref="ReportDocument.WithData"/>.</remarks>
-    /// <exception cref="ReportException">The file is not well-formed, or it uses a report feature the engine does not support.</exception>
+    /// <exception cref="OfficeInvalidFileException">The file is not well-formed XML, or it is XML of another format.</exception>
+    /// <exception cref="OfficeLimitExceededException">The file exceeds a limit in <paramref name="options"/>.</exception>
+    /// <exception cref="NotSupportedException">The file uses an RDL version or a report feature the engine does not support.</exception>
+    /// <exception cref="ReportException">The report definition contradicts itself, for example with two datasets of one name.</exception>
     public static ReportDocument Load(string path, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -36,20 +39,26 @@ public static partial class RdlReport {
     }
 
     /// <summary>Loads an RDL or RDLC report from the current stream position and leaves the stream open.</summary>
-    /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
+    /// <inheritdoc cref="Load(string, RdlReportLoadOptions, CancellationToken)" path="/exception"/>
     public static ReportDocument Load(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Rdl", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= new RdlReportLoadOptions();
         options.Validate();
-        byte[] bytes = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, options.ReadLimit);
+        byte[] bytes = options.ReadBytes(stream, cancellationToken);
         using var buffer = new MemoryStream(bytes, writable: false);
-        XDocument document = ReadDocument(buffer, cancellationToken, options.MaxXmlCharacters);
-        cancellationToken.ThrowIfCancellationRequested();
-        return new RdlReader(document, cancellationToken).Read();
+        try {
+            XDocument document = ReadDocument(buffer, cancellationToken, options.MaxXmlCharacters);
+            cancellationToken.ThrowIfCancellationRequested();
+            return new RdlReader(document, cancellationToken).Read();
+        } catch (ReportException error) when (error.Code == "RDL_UNSUPPORTED" || error.InnerException is NotSupportedException) {
+            throw new NotSupportedException(error.Message, error);
+        } catch (ReportException error) when (error.Code is "RDL_INVALID_XML" or "RDL_PROFILE") {
+            throw new OfficeInvalidFileException(RdlReportLoadOptions.Owner, error.Message, error, error.Code, item: error.Location);
+        }
     });
 
     /// <summary>Asynchronously reads and loads an RDL or RDLC file.</summary>
-    /// <exception cref="ReportException">The file is not well-formed, or it uses a report feature the engine does not support.</exception>
+    /// <inheritdoc cref="Load(string, RdlReportLoadOptions, CancellationToken)" path="/exception"/>
     public static async Task<ReportDocument> LoadAsync(string path, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -58,12 +67,12 @@ public static partial class RdlReport {
     }
 
     /// <summary>Asynchronously reads and loads an RDL or RDLC report from the current stream position. Leaves the stream open.</summary>
-    /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
+    /// <inheritdoc cref="Load(string, RdlReportLoadOptions, CancellationToken)" path="/exception"/>
     public static async Task<ReportDocument> LoadAsync(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= new RdlReportLoadOptions();
         options.Validate();
-        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, options.ReadLimit).ConfigureAwait(false);
+        byte[] bytes = await options.ReadBytesAsync(stream, cancellationToken).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }
@@ -81,6 +90,8 @@ public static partial class RdlReport {
             using var reader = XmlReader.Create(source, settings);
             using var bounded = new RdlXmlDepthReader(reader, token);
             return XDocument.Load(bounded, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
+        } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
+            throw RdlReportLoadOptions.CharacterLimit(maxCharacters, exception);
         } catch (XmlException exception) {
             throw new ReportException("RDL_INVALID_XML", $"line {exception.LineNumber}, column {exception.LinePosition}",
                 "The report is not valid bounded XML.", exception);

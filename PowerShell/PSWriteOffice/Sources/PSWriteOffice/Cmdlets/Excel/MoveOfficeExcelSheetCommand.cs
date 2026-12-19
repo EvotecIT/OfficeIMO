@@ -23,7 +23,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// foreach ($month in 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October') {
 ///     Move-OfficeExcelSheet -Document $book -Sheet $month -Position 1
 /// }
-/// Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</code>
+/// Save-OfficeExcel -Document $book
+/// Close-OfficeExcel -Document $book</code>
 /// <para>Moves the sheet for each month to the front in turn, so the most recent month ends up first.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Move, "OfficeExcelSheet", DefaultParameterSetName = "Default")]

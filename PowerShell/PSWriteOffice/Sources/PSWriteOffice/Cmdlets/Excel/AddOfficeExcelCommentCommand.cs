@@ -74,9 +74,9 @@ public sealed class AddOfficeExcelCommentCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Threaded")]
     public string? Id { get; set; }
 
-    /// <summary>Optional timestamp for the threaded comment.</summary>
+    /// <summary>When the threaded comment was written. The current time when omitted.</summary>
     [Parameter(ParameterSetName = "Threaded")]
-    public DateTime? Date { get; set; }
+    public DateTimeOffset? Created { get; set; }
 
     /// <summary>Mark the threaded comment as done/resolved.</summary>
     [Parameter(ParameterSetName = "Threaded")]
@@ -87,7 +87,7 @@ public sealed class AddOfficeExcelCommentCommand : PSCmdlet {
         var sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
         string author = Author ?? Environment.UserName;
         if (Threaded) {
-            var comment = sheet.AddThreadedComment(new ExcelThreadedCommentOptions { Address = Address, Text = Text, Author = author, ParentId = ParentId, Id = Id, Date = Date, Done = Done });
+            var comment = sheet.AddThreadedComment(new ExcelThreadedCommentOptions { Address = Address, Text = Text, Author = author, ParentId = ParentId, Id = Id, Created = Created, Done = Done });
             if (PassThru) WriteObject(comment);
         } else {
             var (row, column) = ExcelHostHelpers.ParseCellAddress(Address);

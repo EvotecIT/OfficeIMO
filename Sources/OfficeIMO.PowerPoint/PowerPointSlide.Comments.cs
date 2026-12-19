@@ -15,7 +15,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="created">The creation time, or null for now.</param>
         public PowerPointModernComment AddComment(string text, PowerPointCommentAuthor author,
             PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active,
-            OfficeLength x = default, OfficeLength y = default, DateTime? created = null) =>
+            OfficeLength x = default, OfficeLength y = default, DateTimeOffset? created = null) =>
             OwnerDocument.AddModernComment(this, author, text, status, x, y, created);
 
         /// <summary>Adds a classic comment, which round-trips through PPTX and binary PPT.</summary>
@@ -25,7 +25,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="y">The vertical position of the comment marker.</param>
         /// <param name="created">The creation time, or null for now.</param>
         public PowerPointClassicComment AddClassicComment(string text, PowerPointCommentAuthor author,
-            OfficeLength x = default, OfficeLength y = default, DateTime? created = null) =>
+            OfficeLength x = default, OfficeLength y = default, DateTimeOffset? created = null) =>
             OwnerDocument.AddClassicComment(this, author, text, x, y, created);
     }
 }

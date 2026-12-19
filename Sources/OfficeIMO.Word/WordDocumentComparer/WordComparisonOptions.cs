@@ -20,11 +20,6 @@ namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent]
     public sealed class WordComparisonOptions {
         /// <summary>
-        /// Gets a new options instance with the default comparison behavior.
-        /// </summary>
-        public static WordComparisonOptions Default => new();
-
-        /// <summary>
         /// Ignores differences caused only by whitespace runs in text-bearing comparison scopes.
         /// </summary>
         public bool IgnoreWhitespace { get; set; }
@@ -179,7 +174,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Timestamp recorded on the tracked insertions and deletions in the output document. Null uses the current date and time.
         /// </summary>
-        public DateTime? RevisionDate { get; set; }
+        public DateTimeOffset? RevisionDate { get; set; }
 
         /// <summary>
         /// Includes a summary section in a <see cref="WordComparisonOutputMode.Report"/> document.

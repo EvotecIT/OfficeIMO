@@ -338,7 +338,7 @@ internal sealed partial class LatexStructuralParser {
 
     private void EnforceDepth(int depth) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (depth > _options.MaxNestingDepth) throw new InvalidDataException("LaTeX source exceeds MaxNestingDepth.");
+        if (depth > _options.MaxNestingDepth) throw LatexDocument.Limit("MaxNestingDepth", _options.MaxNestingDepth, "LaTeX source exceeds MaxNestingDepth.");
     }
 
     private static bool IsArgumentTrivia(LatexTokenView token) =>

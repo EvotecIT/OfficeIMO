@@ -15,7 +15,7 @@ public sealed class EmailStoreSessionTests {
             EmailStoreFolderInfo inbox = Assert.Single(session.Folders, folder => folder.Name == "Inbox");
 
             reference = Assert.Single(session.EnumerateItems(
-                new EmailStoreEnumerationOptions { FolderId = inbox.Id, MaxItems = 1 }));
+                new EmailStoreEnumerationOptions { FolderId = inbox.Key, MaxItems = 1 }));
             EmailStoreItem item = session.ReadItem(reference);
 
             Assert.Equal("Synthetic PST message", item.Document.Subject);
@@ -32,9 +32,9 @@ public sealed class EmailStoreSessionTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
         EmailStoreFolderInfo root = Assert.Single(session.Folders, folder => folder.Name == "Root");
 
-        Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = root.Id }));
+        Assert.Empty(session.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = root.Key }));
         Assert.Single(session.EnumerateItems(new EmailStoreEnumerationOptions {
-            FolderId = root.Id,
+            FolderId = root.Key,
             IncludeDescendants = true
         }));
     }

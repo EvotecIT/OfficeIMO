@@ -29,6 +29,6 @@ public sealed class LatexRecoveryTests {
     public void NestingLimit_IsEnforced() {
         var options = new LatexLoadOptions { MaxNestingDepth = 3 };
 
-        Assert.Throws<InvalidDataException>(() => LatexDocument.Parse("{{{{x}}}}", options));
+        Assert.Throws<OfficeLimitExceededException>(() => LatexDocument.Parse("{{{{x}}}}", options));
     }
 }

@@ -18,10 +18,7 @@ internal static partial class RtfHtmlReader {
             };
 
             string? created = GetAttribute(token, "data-officeimo-rtf-note-created");
-            if (!string.IsNullOrWhiteSpace(created) &&
-                DateTime.TryParse(created, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime timestamp)) {
-                note.Created = timestamp;
-            }
+            note.Created = OfficeIMO.Core.Internal.OfficeTimestamp.Parse(created);
 
             AddNoteContent(note, GetAttribute(token, "data-officeimo-rtf-note-content"));
             if (_lastGeneratedText != null) {

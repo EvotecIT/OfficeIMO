@@ -230,7 +230,7 @@ public sealed class CsvAggregateTextTests {
 
     [Fact]
     public void ReaderLimitsAndStrictWidthErrorsRemainEnforced() {
-        Assert.Throws<InvalidDataException>(() => Count("Value\nlong\n", new CsvLoadOptions { MaxInputBytes = 2 }));
+        Assert.Throws<OfficeLimitExceededException>(() => Count("Value\nlong\n", new CsvLoadOptions { MaxInputBytes = 2 }));
         Assert.Throws<CsvParseException>(() => Count("V\nlong\n", new CsvLoadOptions { MaxFieldLength = 3 }));
         Assert.Throws<CsvException>(() => Count("A,B\n1,2\n3\n",
             new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict }));

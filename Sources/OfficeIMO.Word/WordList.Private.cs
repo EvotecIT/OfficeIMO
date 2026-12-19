@@ -225,7 +225,7 @@ public partial class WordList : WordElement {
         return clonedList;
     }
 
-    private static OfficeXmlNode CreateBulletLevel(char symbol, string fontFamily, OfficeIMO.OfficeColor? color,
+    private OfficeXmlNode CreateBulletLevel(char symbol, string fontFamily, OfficeIMO.OfficeColor? color,
         global::OfficeIMO.OfficeLength? fontSize) {
         OfficeXmlNode level = OfficeXmlNode.None.CreateElement(WList, "lvl");
         AppendNumberingElement(level, "start").SetAttribute(WList, "val", "1");
@@ -243,7 +243,7 @@ public partial class WordList : WordElement {
             fonts.SetAttribute(WList, "ascii", fontFamily);
             fonts.SetAttribute(WList, "hAnsi", fontFamily);
         }
-        if (color.HasValue) AppendNumberingElement(properties, "color").SetAttribute(WList, "val", color.Value.ToRgbHex());
+        if (color.HasValue) WordNativeColor.From(color, _document).WriteTo(AppendNumberingElement(properties, "color"), "val");
         if (fontSize.HasValue) {
             string size = checked((int)fontSize.Value.ToHalfPoints()).ToString(CultureInfo.InvariantCulture);
             AppendNumberingElement(properties, "sz").SetAttribute(WList, "val", size);

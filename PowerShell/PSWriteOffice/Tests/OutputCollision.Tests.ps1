@@ -36,7 +36,7 @@ Describe 'Inputs that share an output name' {
         $again = @(Split-OfficeDocument -Path $pdfs[0] -OutputDirectory $out -AutoRename)
         ($again.Name | Sort-Object) -join '|' | Should -Be 'report (2)-1.pdf|report (2)-2.pdf'
 
-        $images = @(Export-OfficeDocumentImage -Path $pdfs -Format Svg -OutputDirectory (Join-Path $TestDrive 'images-renamed') -AutoRename)
+        $images = @(Export-OfficeDocumentImage -PassThru -Path $pdfs -Format Svg -OutputDirectory (Join-Path $TestDrive 'images-renamed') -AutoRename)
         @($images.OutputPath | Sort-Object -Unique).Count | Should -Be 4
         $images.OutputPath | ForEach-Object { Test-Path -LiteralPath $_ | Should -BeTrue }
     }

@@ -33,7 +33,7 @@ public sealed class UpdateOfficeWordTextCommand : PSCmdlet {
 
     /// <summary>Path to the .docx file to update in place.</summary>
     [Parameter(Mandatory = true, Position = 2, ValueFromPipeline = true, ParameterSetName = ParameterSetPath)]
-    [Alias("InputPath", "FilePath")]
+    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
     /// <summary>Literal input files, including FileInfo.FullName.</summary>
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]

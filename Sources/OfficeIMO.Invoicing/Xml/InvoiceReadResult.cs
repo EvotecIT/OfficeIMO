@@ -54,7 +54,7 @@ public static class InvoiceConverter {
         InvoiceXmlOptions settings = InvoiceXmlOptions.Snapshot(target);
         InvoiceReadResult source;
         try { source = InvoiceParser.Read(bytes, options, cancellationToken); }
-        catch (Exception exception) when (exception is InvalidDataException || exception is System.Xml.XmlException) {
+        catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException or System.Xml.XmlException) {
             return new InvoiceConversionResult(null, new[] { new InvoiceDiagnostic("INV-CONVERSION-INPUT", exception.Message, "Source") });
         }
         var diagnostics = new InvoiceDiagnosticBuffer();

@@ -10,11 +10,11 @@ namespace OfficeIMO.Excel {
         /// Enumerates the charts on the worksheet in drawing order, including Excel 2016 charts such as funnel,
         /// waterfall, histogram, Pareto, box-and-whisker, treemap and sunburst.
         /// </summary>
-        public IEnumerable<ExcelChart> Charts {
+        public IReadOnlyList<ExcelChart> Charts {
             get {
                 ExcelPartRef drawingPart = ExcelPartRef.WorksheetForMetadata(this).Drawings;
                 OfficeXmlNode worksheetDrawing = drawingPart.IsNone ? default : drawingPart.Root;
-                if (worksheetDrawing.IsNone) return Enumerable.Empty<ExcelChart>();
+                if (worksheetDrawing.IsNone) return Array.Empty<ExcelChart>();
                 IReadOnlyList<ExcelChart> chartEx = ChartExCharts;
                 var charts = new List<ExcelChart>();
                 foreach (OfficeXmlNode frame in worksheetDrawing.Descendants(Xdr, "graphicFrame")) {
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
                         charts.Add(extended);
                     }
                 }
-                return charts;
+                return charts.AsReadOnly();
             }
         }
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
                         charts.Add(new ExcelChart(frame, drawingPart, this));
                     }
                 }
-                return charts;
+                return charts.AsReadOnly();
             }
         }
 

@@ -22,7 +22,7 @@ public class PowerPointClassicCommentReadBenchmarks {
         int count = 0;
         for (int index = 0; index < 12; index++) {
             foreach (PowerPointClassicComment comment in presentation.Slides[index].ClassicComments) {
-                if (comment.Index == 0 || comment.Created is not { Kind: DateTimeKind.Utc } ||
+                if (comment.Index == 0 || comment.Created == null ||
                     comment.Text.Length == 0 || comment.Author.Name.Length == 0 || comment.X == comment.Y) {
                     throw new InvalidOperationException("The comment fixture did not preserve its fields.");
                 }

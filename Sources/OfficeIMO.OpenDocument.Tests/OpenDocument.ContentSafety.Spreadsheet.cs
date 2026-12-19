@@ -25,8 +25,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         else table.Add(nested);
         document.MarkPartDirty("content.xml");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(
-            document.ToBytes(), loadOptions: new OdfLoadOptions { MaxXmlDepth = 2100 });
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes()), new OdfLoadOptions { MaxXmlDepth = 2100 }).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenContainer &&
             finding.TextPreview.IndexOf("deep grouping payload", StringComparison.Ordinal) >= 0);
@@ -45,7 +44,7 @@ public sealed class OdsContentSafetyInheritanceTests {
             new XElement(OdfNamespaces.Table + "table-column")));
         document.MarkPartDirty("content.xml");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenContainer &&
             finding.TextPreview.IndexOf("group hidden payload", StringComparison.Ordinal) >= 0);
@@ -64,7 +63,7 @@ public sealed class OdsContentSafetyInheritanceTests {
                 new XAttribute(OdfNamespaces.Table + "visibility", "collapse"))));
         document.MarkPartDirty("content.xml");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenContainer &&
             finding.TextPreview.IndexOf("collapsed column payload", StringComparison.Ordinal) >= 0);
@@ -81,7 +80,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         sheet.Row(0).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0).Text("row style hidden payload");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
             finding.TextPreview.IndexOf("row style hidden payload", StringComparison.Ordinal) >= 0);
@@ -104,7 +103,7 @@ public sealed class OdsContentSafetyInheritanceTests {
                 new XAttribute(OdfNamespaces.Table + "default-cell-style-name", style.Name))));
         document.MarkPartDirty("content.xml");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
             finding.TextPreview.IndexOf("column style hidden payload", StringComparison.Ordinal) >= 0);
@@ -122,7 +121,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         document.Package.MarkXmlDirty("styles.xml");
         document.AddSheet("Data").Cell(0, 0).Text("family style hidden payload");
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.HiddenByProperty &&
             finding.TextPreview.IndexOf("family style hidden payload", StringComparison.Ordinal) >= 0);
@@ -146,7 +145,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         cell.Text("Visible on white");
         cell.StyleName = overrideStyle.Name;
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.LowContrastText &&
             finding.TextPreview.Contains("Visible on white"));
@@ -170,7 +169,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         cell.Text("Visible on white");
         cell.StyleName = overrideStyle.Name;
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.DoesNotContain(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.LowContrastText &&
             finding.TextPreview.Contains("Visible on white"));
@@ -196,7 +195,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         cell.Text("Black on black");
         cell.StyleName = overrideStyle.Name;
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.LowContrastText &&
             finding.TextPreview.Contains("Black on black"));
@@ -224,7 +223,7 @@ public sealed class OdsContentSafetyInheritanceTests {
         cell.Text("Black on black paragraph");
         cell.StyleName = overrideStyle.Name;
 
-        OfficeContentSafetyReport report = OdfDocument.InspectContentSafety(document.ToBytes());
+        OfficeContentSafetyReport report = OdfDocument.Load(new MemoryStream(document.ToBytes())).InspectContentSafety();
         Assert.Contains(report.Findings, finding =>
             finding.Kind == OfficeContentConcealmentKind.LowContrastText &&
             finding.TextPreview.Contains("Black on black paragraph"));

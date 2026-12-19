@@ -675,7 +675,7 @@
         {
           "title": "Build an offline documentation site",
           "description": "Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.",
-          "code": "$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank\nGet-ChildItem .\\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\\Site -Options $html"
+          "code": "$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GitHubLike -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank\nGet-ChildItem .\\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\\Site -Options $html"
         }
       ]
     },
@@ -6202,7 +6202,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Gets the primary title, author and language of an EPUB publication.",
-      "outputType": "PSCustomObject",
+      "outputType": "PSWriteOffice.Models.OfficeEpubDocumentPropertyInfo",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -7467,7 +7467,7 @@
         {
           "title": "Read a whole notebook strictly",
           "description": "Stop at the first unreadable section and include the recycle bin.",
-          "code": "$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin\nOpen-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)"
+          "code": "$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin\n$options.MaxObjects = 2000000\nOpen-OfficeOneNote -Path .\\Notebooks\\Operations -LoadOptions $options"
         }
       ]
     },

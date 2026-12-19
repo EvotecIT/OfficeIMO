@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 /// <summary>A plain-text root comment anchored to a cell in the document body.</summary>
 public sealed class WordCellComment {
     /// <summary>Creates a cell comment. A null date leaves the creation timestamp unspecified.</summary>
-    public WordCellComment(WordTableCell cell, string author, string initials, string text, DateTime? dateTime = null) {
+    public WordCellComment(WordTableCell cell, string author, string initials, string text, DateTimeOffset? dateTime = null) {
         Cell = cell ?? throw new ArgumentNullException(nameof(cell));
         Author = author ?? throw new ArgumentNullException(nameof(author));
         Initials = initials ?? throw new ArgumentNullException(nameof(initials));
@@ -22,7 +22,7 @@ public sealed class WordCellComment {
     /// <summary>Gets plain text, including line feeds, tabs and whitespace.</summary>
     public string Text { get; }
     /// <summary>Gets the creation timestamp, or null when unspecified.</summary>
-    public DateTime? DateTime { get; }
+    public DateTimeOffset? DateTime { get; }
 
     /// <summary>Determines whether Word's plain-text paragraph owner preserves the text without normalization.</summary>
     /// <remarks>Carriage returns and U+2028 have structural meanings in the paragraph API. Invalid XML characters are rejected.</remarks>

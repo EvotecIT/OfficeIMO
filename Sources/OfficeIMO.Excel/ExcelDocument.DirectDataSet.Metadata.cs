@@ -61,10 +61,10 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet,
             string tableOrRange,
             ExcelTableStyle tableStyle,
-            bool? showFirstColumn,
-            bool? showLastColumn,
-            bool? showRowStripes,
-            bool? showColumnStripes) {
+            bool? firstColumn,
+            bool? lastColumn,
+            bool? bandedRows,
+            bool? bandedColumns) {
             ArgumentNullException.ThrowIfNull(sheet);
             if (string.IsNullOrEmpty(tableOrRange)) throw new ArgumentNullException(nameof(tableOrRange));
             if (!ReferenceEquals(sheet.Document, this)) {
@@ -80,10 +80,10 @@ namespace OfficeIMO.Excel {
                 sheet.Name,
                 tableOrRange,
                 tableStyle,
-                showFirstColumn,
-                showLastColumn,
-                showRowStripes,
-                showColumnStripes,
+                firstColumn,
+                lastColumn,
+                bandedRows,
+                bandedColumns,
                 out var model)) {
                 return false;
             }

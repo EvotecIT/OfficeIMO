@@ -112,8 +112,9 @@ Describe 'Jupyter command workflows' {
         $notebook = Open-OfficeJupyter -LiteralPath $source
         try {
             $result = $notebook | Get-OfficeJupyterCell -Index 1 | Get-OfficeJupyterOutput -Index 1
-            ($result | Export-OfficeJupyter -Path $csv).OutputPath | Should -Be $csv
-            ($result | Export-OfficeJupyter -Path $xlsx).ItemsWritten | Should -Be 1
+            ($result | Export-OfficeJupyter -PassThru -Path $csv).FullName | Should -Be $csv
+            $result | Export-OfficeJupyter -Path $xlsx -ReportVariable report | Should -BeNullOrEmpty
+            $report.ItemsWritten | Should -Be 1
         } finally {
             $notebook | Close-OfficeJupyter
         }
@@ -151,7 +152,7 @@ Describe 'Jupyter command workflows' {
         $notebook = New-OfficeJupyter
         try {
             $notebook | Add-OfficeJupyterCell -Kind Code -Language PowerShell -Source 'Get-Date'
-            ($notebook | Export-OfficeJupyter -Path $script).OutputPath | Should -Be $script
+            ($notebook | Export-OfficeJupyter -PassThru -Path $script).FullName | Should -Be $script
             $before = [IO.File]::ReadAllText($script)
             { $notebook | Export-OfficeJupyter -Path $script -NoClobber -ErrorAction Stop } | Should -Throw '*already exists*'
             [IO.File]::ReadAllText($script) | Should -BeExactly $before
@@ -174,7 +175,8 @@ Describe 'Jupyter command workflows' {
             [IO.File]::WriteAllText($script, 'original')
             { $notebook | Export-OfficeJupyter -Path $script -FailOnLoss -ErrorAction Stop } | Should -Throw
             (Get-Content -LiteralPath $script -Raw) | Should -BeExactly 'original'
-            ($notebook | Export-OfficeJupyter -Path $script).HasLoss | Should -BeTrue
+            $notebook | Export-OfficeJupyter -Path $script -ReportVariable report
+            $report.HasLoss | Should -BeTrue
         } finally {
             $notebook | Close-OfficeJupyter
         }

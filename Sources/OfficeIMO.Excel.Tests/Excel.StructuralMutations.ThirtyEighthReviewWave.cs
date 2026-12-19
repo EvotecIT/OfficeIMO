@@ -15,10 +15,6 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value(new string('x', 32_768)));
 
             Assert.Equal("value", exception.ParamName);
-            document.WorkbookThemeXml(document.GetWorkbookThemeXml()!);
-            Assert.Throws<InvalidOperationException>(() => sheet.Cell(1, 1).RichText(
-                new ExcelRichTextRun("First") { Color = OfficeIMO.OfficeColor.Red },
-                new ExcelRichTextRun("Status") { Color = OfficeIMO.OfficeColor.Success }));
             ExcelInCellImage image = Assert.Single(sheet.GetInCellImages());
             Assert.Equal("A1", image.CellReference);
             Assert.Equal("Preserved image", image.AltText);

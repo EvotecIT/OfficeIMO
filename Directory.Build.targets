@@ -68,6 +68,17 @@
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
+  <!-- Every published package carries the icon, project page and licence. A project sets its own value only when it differs. -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'false' And '$(IsTestProject)' != 'true' And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO'))">
+    <PackageProjectUrl Condition="'$(PackageProjectUrl)' == ''">https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
+    <PackageLicenseExpression Condition="'$(PackageLicenseExpression)' == '' And '$(PackageLicenseFile)' == ''">MIT</PackageLicenseExpression>
+    <_OfficeIMOPackDefaultIcon Condition="'$(PackageIcon)' == ''">true</_OfficeIMOPackDefaultIcon>
+    <PackageIcon Condition="'$(PackageIcon)' == ''">OfficeIMO.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_OfficeIMOPackDefaultIcon)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)Assets/OfficeIMO.png" Pack="true" PackagePath="/" Link="OfficeIMO.png" Visible="false" />
+  </ItemGroup>
+
   <!-- 4.0 is a breaking release, so packages are not compared with a 3.x baseline. After 4.0.0 ships,
        set PackageValidationBaselineVersion to it so 4.x releases are checked for breaking changes. -->
 
