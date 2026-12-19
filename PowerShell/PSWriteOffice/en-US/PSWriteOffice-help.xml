@@ -162681,7 +162681,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoHeadersAndFooters</maml:name>
           <maml:description>
-            <maml:para>Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported.</maml:para>
+            <maml:para>Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported, unless the read options include artifact text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -163084,7 +163084,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoHeadersAndFooters</maml:name>
         <maml:description>
-          <maml:para>Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported.</maml:para>
+          <maml:para>Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported, unless the read options include artifact text.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

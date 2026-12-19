@@ -49,17 +49,36 @@ internal static partial class PdfDocumentSemanticEnricher {
         bool StartsWithOwnMark(PdfStructureElementInfo note) {
             List<PdfTextSpan> runs = NoteRuns(note, out bool labelled);
             if (labelled || runs.Count == 0) return true;
-            string text = runs[0].Text.TrimStart();
+            string text = LeadingText(runs);
+            bool smallerThanText = runs.Count > 1 && runs[0].FontSize < runs[1].FontSize * 0.9D;
             if (char.IsLetter(text[0]) || text[0] is '"' or '\'' or '\u201C' or '\u2018' or '\u00AB') {
-                return text.TrimEnd().Length == 1 || text.Length > 1 && text[1] is ')' or '.';
+                if (text.Length > 1 && text[1] is ')' or '.') return true;
+                // A letter alone is a mark, or the first word of text that is drawn word by word.
+                return text.TrimEnd().Length == 1 && (runs.Count == 1 || smallerThanText || PreviousNoteEndedItsSentence());
             }
 
             if (!TryReadLeadingNumber(text, out int number, out int length)) return true;
             if (length < text.Length && text[length] is ')' or '.') return true;
-            if (string.IsNullOrWhiteSpace(text.Substring(length)) && runs.Count > 1 && runs[0].FontSize < runs[1].FontSize * 0.9D) return true;
+            if (string.IsNullOrWhiteSpace(text.Substring(length)) && smallerThanText) return true;
             if (TryReadLeadingNumber(NoteRuns(ownerElement!, out _).FirstOrDefault()?.Text.TrimStart(), out int ownerNumber, out _) &&
                 number == ownerNumber + 1) return true;
-            return NoteRuns(previousElement!, out _).LastOrDefault() is { } last && ContentStructureExtractor.EndsWithSentenceTerminal(last.Text.TrimEnd());
+            return PreviousNoteEndedItsSentence();
+
+            bool PreviousNoteEndedItsSentence() =>
+                NoteRuns(previousElement!, out _).LastOrDefault() is { } last && ContentStructureExtractor.EndsWithSentenceTerminal(last.Text.TrimEnd());
+        }
+
+        // The first word can be drawn in pieces; pieces of one size that touch on one line belong together.
+        static string LeadingText(List<PdfTextSpan> runs) {
+            string text = runs[0].Text.TrimStart();
+            for (int index = 1; index < runs.Count && text.Length < 12; index++) {
+                PdfTextSpan previous = runs[index - 1], next = runs[index];
+                double tolerance = previous.FontSize * 0.1D;
+                if (Math.Abs(next.FontSize - previous.FontSize) > tolerance || Math.Abs(next.Y - previous.Y) > tolerance ||
+                    Math.Abs(next.X - previous.X - previous.Advance) > tolerance) break;
+                text += next.Text;
+            }
+            return text;
         }
 
         static bool TryReadLeadingNumber(string? text, out int number, out int length) {

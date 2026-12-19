@@ -212,7 +212,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoHeadersAndFooters
-Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported.
+Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported, unless the read options include artifact text.
 
 ```yaml
 Type: SwitchParameter

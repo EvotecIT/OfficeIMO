@@ -514,6 +514,14 @@ public sealed class PdfTaggedTableReconstructionTests {
 
         Assert.Equal(new[] { "Name", "Amount" }, group.Columns);
         Assert.Equal(new[] { "Alpha|10", "Beta|20", "Gamma|30", "Delta|40" }, group.Rows.Select(static row => string.Join("|", row)));
+
+        foreach (bool infer in new[] { true, false }) {
+            var options = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2), Pipeline = new PdfUnderstandingPipelineOptions { InferTableHeaderFromColumnTypes = infer } };
+            PdfLogicalTable selected = Assert.Single(Assert.Single(document.Read(options).Pages).Tables);
+            PdfLogicalTableData data = PdfLogicalTableAnalysis.Extract(selected);
+            Assert.Equal(infer, data.Columns.SequenceEqual(new[] { "Name", "Amount" }));
+            if (infer) Assert.Equal(new[] { "Gamma|30", "Delta|40" }, data.Rows.Select(static row => string.Join("|", row)));
+        }
     }
 
     [Fact]

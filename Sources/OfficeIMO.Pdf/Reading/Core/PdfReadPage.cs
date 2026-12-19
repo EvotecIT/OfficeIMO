@@ -354,7 +354,7 @@ public sealed partial class PdfReadPage {
         var pageContentBudget = new PageContentBudget(this, cancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
         if (content.IndexOf("/Artifact") < 0 && (content.IndexOf("Do") < 0 ||
-            !FormsMentionArtifacts(ResolveDictionary(GetInheritedValue("Resources")), pageContentBudget))) {
+            !FormsMentionArtifacts(content, ResolveDictionary(GetInheritedValue("Resources")), pageContentBudget))) {
             return Array.Empty<PdfTextSpan>();
         }
         // These passes compare spans only. Inspection already recorded failures on its logical pass.
@@ -1767,23 +1767,37 @@ public sealed partial class PdfReadPage {
         }
     }
 
-    /// <summary>Whether a form the page names marks an artifact. A form that cannot be read counts as one that may.</summary>
-    private bool FormsMentionArtifacts(PdfDictionary? resources, PageContentBudget budget) {
+    /// <summary>
+    /// Whether a form the content draws, directly or through another form, marks an artifact. A form that cannot be
+    /// read counts as one that may. Forms that are only declared are not decoded.
+    /// </summary>
+    private bool FormsMentionArtifacts(PdfContentSource content, PdfDictionary? resources, PageContentBudget budget) {
         var visited = new HashSet<PdfStream>();
-        var pending = new Stack<PdfDictionary>();
-        if (resources is not null) pending.Push(resources);
+        var textClippingBudget = new PdfTextClippingBudget();
+        var pending = new Stack<(PdfContentSource Content, PdfDictionary? Resources)>();
+        pending.Push((content, resources));
         while (pending.Count > 0) {
-            PdfDictionary current = pending.Pop();
-            if (!current.Items.TryGetValue("XObject", out PdfObject? value) || ResolveDictionary(value) is not { } forms) continue;
-            foreach (string name in forms.Items.Keys) {
-                budget.CancellationToken.ThrowIfCancellationRequested();
-                if (!TryGetFormStream(current, name, out PdfStream form) || !visited.Add(form)) continue;
+            (PdfContentSource current, PdfDictionary? names) = pending.Pop();
+            if (current.IndexOf("Do") < 0 || !HasFormXObject(names)) continue;
+            foreach (var invocation in TextContentParser.ExtractFormInvocations(
+                current,
+                maxOperations: _limits.MaxContentOperations,
+                maxNestingDepth: _limits.MaxContentNestingDepth,
+                maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+                maxOperands: _limits.MaxContentOperands,
+                textClippingBudget: textClippingBudget,
+                inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(names, name),
+                cancellationCheck: budget.CancellationToken.ThrowIfCancellationRequested)) {
+                if (!TryGetFormStream(names, invocation.Name, out PdfStream form) || !visited.Add(form)) continue;
+                PdfContentSource formContent;
                 try {
-                    if (PdfEncoding.Latin1GetString(budget.Decode(form)).Contains("/Artifact", StringComparison.Ordinal)) return true;
+                    formContent = PdfEncoding.Latin1GetString(budget.Decode(form));
                 } catch (Exception failure) when (failure is InvalidDataException or NotSupportedException) {
                     return true;
                 }
-                if (form.Dictionary.Items.TryGetValue("Resources", out PdfObject? nested) && ResolveDictionary(nested) is { } nestedResources) pending.Push(nestedResources);
+                if (formContent.IndexOf("/Artifact") >= 0) return true;
+                PdfDictionary? own = form.Dictionary.Items.TryGetValue("Resources", out PdfObject? nested) ? ResolveDictionary(nested) : null;
+                pending.Push((formContent, own ?? names));
             }
         }
         return false;

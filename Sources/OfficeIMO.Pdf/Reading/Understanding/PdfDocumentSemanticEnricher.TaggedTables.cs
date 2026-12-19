@@ -557,6 +557,12 @@ internal static partial class PdfDocumentSemanticEnricher {
         bool mayInferHeader = inferHeaderFromColumnTypes && header is null &&
             !grid.Any(static row => row.IsHeader || row.Cells.Any(static cell => cell.IsHeader));
         IReadOnlyList<string>? inferredHeader = null;
+        if (mayInferHeader && grid.Find(static row => row.PageNumber != 0) is { GridIndex: 0 } firstRow && !selectedPageIndexes.ContainsKey(firstRow.PageNumber)) {
+            // The page that shows the header was not selected, but still names the columns of the pages that were.
+            List<string[]> firstPage = ReadRowsOutsideSelection(document, grid.Where(row => row.PageNumber == firstRow.PageNumber), columnMap, keptColumnCount, workBudget);
+            firstPage.RemoveAll(static row => row.All(static text => text.Length == 0));
+            if (PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(firstPage, keptColumnCount)) inferredHeader = firstPage[0];
+        }
         candidates = new List<PdfUnderstandingTableCandidate>();
         int segmentIndex = 0;
         for (int start = 0; start < keptRows.Count;) {
@@ -740,18 +746,31 @@ internal static partial class PdfDocumentSemanticEnricher {
         TaggedGridRow? first = grid.FirstOrDefault(static row => row.IsHeader && row.PageNumber != 0);
         if (first is null || selectedPageIndexes.ContainsKey(first.PageNumber)) return null;
         int headerPageNumber = first.PageNumber;
-        PdfReadPage headerPage = document.Pages[headerPageNumber - 1];
-        IReadOnlyList<PdfTextSpan> spans = headerPage.GetTextSpans(workBudget.CancellationToken);
-        var markedRuns = new MarkedRunIndex(headerPage, spans, workBudget);
-        var headerRows = new List<string[]>();
-        foreach (TaggedGridRow header in grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber)) {
+        string[] combined = CombineHeaderRows(ReadRowsOutsideSelection(
+            document, grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber), columnMap, columnCount, workBudget), columnCount);
+        return combined.Any(static text => text.Length > 0) ? combined : null;
+    }
+
+    /// <summary>Reads the cell texts of rows that all sit on one page outside the selection.</summary>
+    private static List<string[]> ReadRowsOutsideSelection(
+        PdfReadDocument document,
+        IEnumerable<TaggedGridRow> source,
+        int[] columnMap,
+        int columnCount,
+        PdfUnderstandingWorkBudget workBudget) {
+        TaggedGridRow[] rows = source.ToArray();
+        PdfReadPage readPage = document.Pages[rows[0].PageNumber - 1];
+        IReadOnlyList<PdfTextSpan> spans = readPage.GetTextSpans(workBudget.CancellationToken);
+        var markedRuns = new MarkedRunIndex(readPage, spans, workBudget);
+        var result = new List<string[]>(rows.Length);
+        foreach (TaggedGridRow row in rows) {
             var texts = new string[columnCount];
             for (int index = 0; index < texts.Length; index++) texts[index] = string.Empty;
-            foreach (TaggedGridCell cell in header.Cells) {
+            foreach (TaggedGridCell cell in row.Cells) {
                 int column = cell.Column < columnMap.Length ? columnMap[cell.Column] : -1;
                 if (column < 0) continue;
                 var cellRuns = new HashSet<PdfTextSpan>();
-                foreach (MarkedContentKey key in cell.ContentOn(header.PageNumber)) {
+                foreach (MarkedContentKey key in cell.ContentOn(row.PageNumber)) {
                     if (markedRuns.TryResolve(key, workBudget, out IReadOnlyList<PdfTextSpan> keyRuns)) {
                         cellRuns.UnionWith(keyRuns);
                     }
@@ -769,10 +788,9 @@ internal static partial class PdfDocumentSemanticEnricher {
                     workBudget.ThrowIfCancellationRequested);
                 texts[column] = string.Join(" ", lines.Select(static line => line.Text)).Trim();
             }
-            headerRows.Add(texts);
+            result.Add(texts);
         }
-        string[] combined = CombineHeaderRows(headerRows, columnCount);
-        return combined.Any(static text => text.Length > 0) ? combined : null;
+        return result;
     }
 
     private static int LeadingHeaderRows(List<TaggedGridRow> rows, int start) {

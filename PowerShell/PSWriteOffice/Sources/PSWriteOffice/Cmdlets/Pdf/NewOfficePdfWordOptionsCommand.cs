@@ -33,7 +33,7 @@ public sealed class NewOfficePdfWordOptionsCommand : OfficeCmdlet {
     [Parameter] public SwitchParameter NoLists { get; set; }
     /// <summary>Exclude detected tables.</summary>
     [Parameter] public SwitchParameter NoTables { get; set; }
-    /// <summary>Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported.</summary>
+    /// <summary>Do not create Word headers and footers. Text repeated at the page edges stays in the document body; header and footer text marked as a PDF artifact is left out and reported, unless the read options include artifact text.</summary>
     [Parameter] public SwitchParameter NoHeadersAndFooters { get; set; }
     /// <summary>Exclude safe URI links.</summary>
     [Parameter] public SwitchParameter NoUriLinks { get; set; }

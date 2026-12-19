@@ -148,10 +148,10 @@ def structure_metrics(gold: Document, out: Document) -> dict:
     optional = {_block_key(b) for b in gold.blocks if b.optional}
     res["paragraph_recall"] = _ratio(sum((gp & op).values()), sum(gp.values()))
     res["paragraph_precision"] = _ratio(sum(n if k in optional else min(n, gp[k]) for k, n in op.items()), sum(op.values())) if gp else NA
-    # Header and footer text carried in real headers and footers, counted once per distinct text.
-    gr = Counter(w for text in {_block_key(b) for b in gold.blocks if b.optional} for w in text.split())
-    running = Counter(w for text in {_block_key(b) for b in out.blocks if b.optional} for w in text.split())
-    res["running_text"] = _ratio(sum((gr & running).values()), sum(gr.values()))
+    # Distinct words of header and footer text carried in real headers and footers.
+    gr = {w for b in gold.blocks if b.optional for w in _block_key(b).split()}
+    running = {w for b in out.blocks if b.optional for w in _block_key(b).split()}
+    res["running_text"] = _ratio(len(gr & running), len(gr))
     return res
 
 

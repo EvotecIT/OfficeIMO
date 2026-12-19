@@ -158,7 +158,7 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>
         /// Whether running headers and footers become Word headers and footers, with page numbers as fields. This covers text
         /// repeated at the page edges and header or footer text a tagged PDF marks as an artifact. When false, repeated
-        /// text stays in the page body and artifact text is left out and reported. Needs <see cref="ImportParagraphs"/>.
+        /// text stays in the page body and artifact text is left out and reported, unless the read options include it. Needs <see cref="ImportParagraphs"/>.
         /// </summary>
         public bool ImportHeadersAndFooters { get; set; } = true;
 

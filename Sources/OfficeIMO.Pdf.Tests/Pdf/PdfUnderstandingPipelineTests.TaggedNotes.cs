@@ -9,12 +9,14 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfUnderstandingPipelineTests {
     [Theory]
     [InlineData("First note", "and goes on over the page", true)]
+    [InlineData("First note", "a) Tj (nd goes on over the page", true)]
     [InlineData("First note", "085 more words", true)]
     [InlineData("First note.", "085 more words", false)]
     [InlineData("First note", "2 Separate note", false)]
     [InlineData("First note", "* Separate note", false)]
     public void TaggedNoteOnTheNextPageContinuesAnEarlierNoteOnlyWithoutAMarkOfItsOwn(string firstNote, string text, bool continues) {
         using WordprocessingDocument word = ConvertNotesToWord(text, firstNote);
+        text = text.Replace(") Tj (", string.Empty);
         string note = NormalFootnote(word).InnerText, body = word.MainDocumentPart!.Document!.Body!.InnerText;
 
         Assert.Contains("First note", note, StringComparison.Ordinal);

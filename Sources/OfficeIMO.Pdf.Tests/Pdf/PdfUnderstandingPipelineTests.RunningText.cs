@@ -20,6 +20,14 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void FormThatIsOnlyDeclaredIsNotReadForArtifacts() {
+        byte[] pdf = CreatePages(new[] { "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 600 Td (Do not draw it) Tj ET EMC\n" }, HeaderArtifact + new string(' ', 4096));
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf), new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 1024 } });
+
+        Assert.Equal(0, Assert.Single(document.Read().Pages).OmittedArtifactTextSpanCount);
+    }
+
+    [Fact]
     public void VisibleArtifactOverIdenticalInvisibleTextIsStillReportedAsOmitted() {
         string hidden = "/P << /MCID 0 >> BDC BT 3 Tr /F1 10 Tf 50 760 Td (Company) Tj 0 Tr ET EMC\n";
         using PdfDocument document = PdfDocument.Load(new MemoryStream(CreatePages(new[] { hidden + HeaderArtifact })));
