@@ -14,12 +14,7 @@ internal static partial class MarkdownReader {
         bool hasSoftBreaks = softBreaks != null && softBreaks.Count > 0;
         bool hasLineBreaks = lineBreaks != null && lineBreaks.Count > 0;
         if (!hasSoftBreaks && !hasLineBreaks) return null;
-        var tokens = new string?[text.Length];
-        if (hasSoftBreaks) {
-            foreach (int offset in softBreaks!) tokens[offset] = "\n";
-        }
-
-        return new MarkdownInlineSourceMap(Array.Empty<MarkdownSourcePoint?>(), null, tokens, hasLineBreaks ? lineBreaks!.ToArray() : null);
+        return new MarkdownInlineSourceMap(text.Length, softBreaks?.ToArray(), lineBreaks?.ToArray());
     }
 
     // A syntax-capturing parse rejects an angle link destination that spans lines because its
@@ -245,11 +240,6 @@ internal static partial class MarkdownReader {
                         line.StartColumn));
         }
 
-        var plainLines = new List<string>(lines.Count);
-        for (int i = 0; i < lines.Count; i++) {
-            plainLines.Add(lines[i].Text);
-        }
-
         if (state?.SourceTextMap == null) {
             var lineBreaks = CreateSemanticLineBreakList(state, lines, static line => line.Text);
             var sourceText = JoinParagraphSourceLines(lines, options, out var softBreaks, lineBreaks);
@@ -262,7 +252,7 @@ internal static partial class MarkdownReader {
         MarkdownSourceSpan?[]? tokenSpans = null;
         string?[]? tokenLiterals = null;
         var mapLength = 0;
-        var preservedInlineLineBreaks = FindParagraphLineBreaksInsideMatchedInlinePreserveSpans(plainLines, options);
+        var preservedInlineLineBreaks = FindSourceLineBreaksInsideMatchedInlinePreserveSpans(lines, options);
         MarkdownSourceLineSlice? previousLine = null;
         ParagraphLineJoinInfo? previousJoinInfo = null;
 
@@ -352,13 +342,8 @@ internal static partial class MarkdownReader {
                 hasFollowingLine: false).Text;
         }
 
-        var plainLines = new List<string>(lines.Count);
-        for (int i = 0; i < lines.Count; i++) {
-            plainLines.Add(lines[i].Text);
-        }
-
-        var preservedInlineLineBreaks = FindParagraphLineBreaksInsideMatchedInlinePreserveSpans(plainLines, options);
-        var sb = new StringBuilder(GetJoinedParagraphCapacity(lines));
+        var preservedInlineLineBreaks = FindSourceLineBreaksInsideMatchedInlinePreserveSpans(lines, options);
+        var sb = MarkdownStringBuilderCache.Acquire(GetJoinedParagraphCapacity(lines));
         ParagraphLineJoinInfo? previousJoinInfo = null;
         MarkdownSourceLineSlice? previousLine = null;
         for (int i = 0; i < lines.Count; i++) {
@@ -395,7 +380,7 @@ internal static partial class MarkdownReader {
             previousJoinInfo = joinInfo;
         }
 
-        return sb.ToString();
+        return MarkdownStringBuilderCache.GetStringAndRelease(sb);
     }
 
     private static int GetJoinedParagraphCapacity(IReadOnlyList<string> lines) {

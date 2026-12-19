@@ -52,6 +52,51 @@ internal static partial class MarkdownReader {
         return result;
     }
 
+    private static bool[] FindSourceLineBreaksInsideMatchedInlinePreserveSpans(List<MarkdownSourceLineSlice> lines, MarkdownLoadOptions options) {
+        for (int i = 0; i < lines.Count; i++) {
+            if (lines[i].Text.IndexOf('`') < 0 && lines[i].Text.IndexOf('<') < 0) {
+                continue;
+            }
+
+            var plainLines = new List<string>(lines.Count);
+            for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
+                plainLines.Add(lines[lineIndex].Text);
+            }
+
+            return FindParagraphLineBreaksInsideMatchedInlinePreserveSpans(plainLines, options);
+        }
+
+        return Array.Empty<bool>();
+    }
+
+    /// <summary>
+    /// Whether every code span that opens in text[start..end) also closes there, so none can hold the
+    /// line ending. Pairs runs as <see cref="FindMatchedCodeSpanRanges"/> does.
+    /// </summary>
+    private static bool ClosesCodeSpans(string text, int start, int end) {
+        int opening = text.IndexOf('`', start, end - start);
+        while (opening >= 0) {
+            int length = CountBacktickRun(text, opening);
+            int search = opening + length;
+            while (true) {
+                int closing = search < end ? text.IndexOf('`', search, end - search) : -1;
+                if (closing < 0) {
+                    return false;
+                }
+
+                int closingLength = CountBacktickRun(text, closing);
+                search = closing + closingLength;
+                if (closingLength == length) {
+                    break;
+                }
+            }
+
+            opening = search < end ? text.IndexOf('`', search, end - search) : -1;
+        }
+
+        return true;
+    }
+
     private static bool AnyRangeContains(List<ParagraphInlinePreserveRange> ranges, int offset) {
         for (int index = 0; index < ranges.Count; index++) {
             if (ranges[index].ContainsOffset(offset)) {

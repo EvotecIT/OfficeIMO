@@ -489,6 +489,7 @@ internal static class HtmlRenderer {
     };
 
     private static string BuildThemeOverrides(MarkdownHtmlExportOptions options, MarkdownVisualTheme? theme) {
+        if (theme == null && options.AssignedColorOverrides == null) return string.Empty;
         MarkdownHtmlColorOverrides t = BuildEffectiveThemeColors(options, theme);
         bool any = theme != null
                  || !string.IsNullOrWhiteSpace(t.AccentLight) || !string.IsNullOrWhiteSpace(t.AccentDark)
