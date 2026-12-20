@@ -72,7 +72,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && offset >= child.PagedPaintExtent - 0.0001D;
                 if (!isAnonymousFloatTail) offsets.Add(height + offset);
             }
-            lineGroups.AddRange(child.LineBreakGroups.Select(group => group.Translate(height)));
+            // A float edge can supply a candidate between text baselines.
+            // It must still satisfy the paragraph's orphan and widow limits.
+            lineGroups.AddRange(child.LineBreakGroups.Select(group => group.Translate(height).WithInteriorBreaks()));
             // Painted float tails can overlap the next normal-flow child. They
             // cannot carry that child's legal cuts into its content.
             safeBreakRanges.AddRange(HtmlRenderBreakRange.Normalize(child.SafeBreakRanges, child.Height)

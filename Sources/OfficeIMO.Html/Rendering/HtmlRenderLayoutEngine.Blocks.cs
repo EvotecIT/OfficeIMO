@@ -539,15 +539,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double columnOverflowExtent = outerHeight;
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
-            // Positioned descendants leave the flow empty. Exclude contained
-            // boxes and floats, whose cloned layout style clears FloatSide.
+            // Positioned descendants leave the flow empty in a fixed-height
+            // column. A spanner projection balances its own shorter set.
             if (boxHeight > _emptyColumnBreakThreshold && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
                 && children.Count == 0 && contentVisuals.Count == 0 && !hasLocallyPositionedPseudo
-                && (!element.HasChildNodes || visuals.Any(visual => visual.FollowsColumnStaticPosition))
+                && (!element.HasChildNodes || _columnSourceSelection == null && visuals.Any(visual => visual.FollowsColumnStaticPosition))
                 && boxHeight > style.VerticalInsets
-                && !style.AvoidBreakInside && !HasBlockSizeContainment(element)
-                && (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computedBox)
-                    || computedBox.GetValue("float").Trim().ToLowerInvariant() is "" or "none")) {
+                && !style.AvoidBreakInside && !HasBlockSizeContainment(element)) {
                 contentSafeBreakRanges.Add(new HtmlRenderBreakRange(0D, boxHeight - style.VerticalInsets));
             }
             // Fragment positioned paint beyond the normal-flow box without

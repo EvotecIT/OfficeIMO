@@ -136,10 +136,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // The resolver may fall back to normal order for overflowing rows.
         // Use the resulting geometry, including the gap before the lower row.
         bool reversed = lines[0].CrossOffset > lines[lines.Count - 1].CrossOffset;
+        FlexLine PhysicalLine(int index) => lines[reversed ? lines.Count - 1 - index : index];
         var boundaries = new bool[lines.Count + 1];
         var interior = new SortedSet<double>();
         for (int index = 0; index < lines.Count; index++) {
-            FlexLine line = lines[index];
+            FlexLine line = PhysicalLine(index);
             foreach (FlexItem item in line.Items) {
                 HtmlRenderFlowBlock child = item.Block!;
                 boundaries[index] |= child.BreakBefore == HtmlPageBreakTarget.Column;
@@ -152,16 +153,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
         }
-        if (boundaries[reversed ? lines.Count : 0]) yield return new HtmlRenderForcedBreak(contentY, HtmlPageBreakTarget.Column,
+        if (boundaries[0]) yield return new HtmlRenderForcedBreak(contentY, HtmlPageBreakTarget.Column,
             edge: HtmlRenderBreakEdge.Leading);
         for (int index = 1; index < lines.Count; index++) {
-            if (boundaries[index]) interior.Add(contentY + lines[reversed ? index - 1 : index].CrossOffset);
+            if (boundaries[index]) interior.Add(contentY + PhysicalLine(index).CrossOffset);
         }
         foreach (double offset in interior) {
             if (isSafeRowBreak(offset)) yield return new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Column);
         }
-        if (boundaries[reversed ? 0 : lines.Count]) {
-            FlexLine last = lines[reversed ? 0 : lines.Count - 1];
+        if (boundaries[lines.Count]) {
+            FlexLine last = PhysicalLine(lines.Count - 1);
             yield return new HtmlRenderForcedBreak(contentY + last.CrossOffset + last.CrossSize,
                 HtmlPageBreakTarget.Column, edge: HtmlRenderBreakEdge.Trailing, isAfter: true);
         }

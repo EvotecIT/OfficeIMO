@@ -20,8 +20,25 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.Blue, raster.GetPixel(98, 75));
     }
 
+    [Fact]
+    public void HtmlColumns_ReversedBottomRowBreakAfterMovesOnlyFollowingContent() {
+        const string html = "<style>body{margin:0}section{width:120px;height:70px;columns:2;column-gap:0;"
+            + "column-fill:auto}article{display:flex;flex-wrap:wrap-reverse;row-gap:6px}div{width:60px;height:20px}</style>"
+            + "<section><article><div style='background:red;break-after:column'></div>"
+            + "<div style='background:blue'></div></article><div style='background:green'></div></section>";
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Continuous, ViewportWidth = 160D, ViewportHeight = 120D,
+            Margins = HtmlRenderMargins.All(0D)
+        }).Pages);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(page.CreateDrawing());
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(30, 10));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(30, 36));
+        Assert.Equal(OfficeColor.Green, raster.GetPixel(90, 10));
+    }
+
     [Theory]
-    [InlineData("display:flex;flex-wrap:wrap-reverse;row-gap:6px", "<div style='background:red;break-after:column'></div><div style='background:blue'></div>")]
+    [InlineData("display:flex;flex-wrap:wrap-reverse;row-gap:6px", "<div style='background:red;break-before:column'></div><div style='background:blue'></div>")]
+    [InlineData("display:flex;flex-wrap:wrap-reverse;row-gap:6px", "<div style='background:red'></div><div style='background:blue;break-after:column'></div>")]
     [InlineData("display:grid;grid-template-rows:20px 60px", "<div style='background:blue;break-after:avoid'></div><div style='background:red;break-before:column'></div>")]
     [InlineData("display:grid;grid-template-rows:20px 60px", "<div style='background:blue'></div><div style='background:red;display:grid'><span style='break-before:column'></span></div>")]
     public void HtmlColumns_ForcedRowBoundaryAdvancesOnceInPhysicalOrder(string layout, string items) {
