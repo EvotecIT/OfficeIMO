@@ -1025,6 +1025,36 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlFlexRow_AncestorBreakCannotSplitAnOverlappingSidebarImage() {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='height:140px'>Before</div>"
+            // The preceding block contributes a break 40px into the following row.
+            + "<div style='height:0'><div style='height:40px'></div></div>"
+            + "<div style='display:flex'>"
+            + "<div style='width:180px;line-height:20px'>"
+            + string.Join("<br>", Enumerable.Range(1, 16).Select(index => "Line" + index)) + "</div>"
+            + "<div style='width:120px'><figure style='margin:0;overflow:hidden;height:160px'>"
+            + "<img id='photo' style='display:block;width:120px;height:160px' src='data:image/png;base64,"
+            + image + "'></figure></div></div></main>";
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.DoesNotContain(Images(rendered.Pages[0].Scene), v => v.Source == "img#photo");
+        var photo = Assert.Single(Images(rendered.Pages[1].Scene), v => v.Source == "img#photo");
+        Assert.Equal(160D, photo.Height, 3);
+        Assert.InRange(photo.Y, 0D, rendered.Pages[1].Height - photo.Height);
+        Assert.DoesNotContain(rendered.Diagnostics, d => d.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
+
+        static IEnumerable<HtmlRenderImage> Images(IEnumerable<HtmlRenderVisual> visuals) {
+            foreach (var visual in visuals) {
+                if (visual is HtmlRenderImage img) yield return img;
+                if (visual.PaintChildren is { } children) {
+                    foreach (var child in Images(children)) yield return child;
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void HtmlFlexRow_DoesNotSplitAnAtomicSidebarImageAtSiblingTextBreak() {
         string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
         string html = "<style>body{margin:0}</style><div style='height:45px'>Before</div>"

@@ -7,6 +7,18 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlBrowserPrint_RootContainerUnitsUseTheNewPageAreaForRem() {
+        const string html = "<style>@page{size:400px 300px;margin:20px}@page:left{margin:20px 50px}"
+            + "html{font-size:10cqw}body{margin:0}div{width:1rem;height:20px;background:blue}</style>"
+            + "<div id='first'></div><div id='next' style='break-before:page'></div>";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var pages = HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles()).Pages;
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(36D, Assert.Single(pages[0].Visuals.OfType<HtmlRenderShape>(), s => s.Source == "div#first").Width, 3);
+        Assert.Equal(30D, Assert.Single(pages[1].Visuals.OfType<HtmlRenderShape>(), s => s.Source == "div#next").Width, 3);
+    }
+
+    [Fact]
     public void HtmlBrowserPrint_AnonymousTextUsesTheSameViewportAsItsPage() {
         const string html = "<style>@page{size:400px 300px;margin:20px}body{display:contents}</style>"
             + "Lead <span>text</span><div>Block</div>Tail";

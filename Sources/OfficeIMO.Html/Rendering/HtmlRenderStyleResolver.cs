@@ -59,7 +59,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         _viewportHeight = height;
         if (_rootStyle != null && _fontDefaults.HasValue && _options.Mode == HtmlRenderMode.Paged) {
             string family = ResolveElementFontFamily("html", _rootStyle, _options.DefaultFontFamily, _options);
-            _rootFontSize = ResolveBrowserFontSize("html", _rootStyle, family, null, false, string.Empty).Pixels;
+            _rootFontSize = ResolveBrowserFontSize("html", _rootStyle, family, null, false, string.Empty, viewportRoot: true).Pixels;
         }
     }
 

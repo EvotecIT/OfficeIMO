@@ -6,6 +6,39 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlColumns_ShortFloatDoesNotCreateAnInteriorOrphanBreak() {
+        const string html = "<style>body{margin:0}section{width:128px;height:80px;columns:2;column-gap:8px;"
+            + "column-fill:auto;line-height:20px;orphans:3;widows:1;background:red}</style>"
+            + "<section><article style='background:blue'><div style='height:20px'></div><br>"
+            + "<div style='float:left;width:100%;height:20px;background:blue'></div>&nbsp;<br><br></article></section>";
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Continuous, ViewportWidth = 160D, ViewportHeight = 160D,
+            Margins = HtmlRenderMargins.All(0D)
+        }).Pages);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(page.CreateDrawing());
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(30, 75));
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(98, 75));
+    }
+
+    [Theory]
+    [InlineData("display:flex;flex-wrap:wrap-reverse;row-gap:6px", "<div style='background:red;break-after:column'></div><div style='background:blue'></div>")]
+    [InlineData("display:grid;grid-template-rows:20px 60px", "<div style='background:blue;break-after:avoid'></div><div style='background:red;break-before:column'></div>")]
+    [InlineData("display:grid;grid-template-rows:20px 60px", "<div style='background:blue'></div><div style='background:red;display:grid'><span style='break-before:column'></span></div>")]
+    public void HtmlColumns_ForcedRowBoundaryAdvancesOnceInPhysicalOrder(string layout, string items) {
+        string html = "<style>body{margin:0}section{width:120px;height:70px;columns:2;column-gap:0;"
+            + "column-fill:auto}article{" + layout + "}div{width:60px;height:20px}</style>"
+            + "<section><article>" + items + "</article></section>";
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Continuous, ViewportWidth = 200D, ViewportHeight = 120D,
+            Margins = HtmlRenderMargins.All(0D)
+        }).Pages);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(page.CreateDrawing());
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(30, 10));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(90, 10));
+        Assert.NotEqual(OfficeColor.Red, raster.GetPixel(30, 32));
+    }
+
+    [Fact]
     public void HtmlColumns_AdjacentFlexLineBreaksShareOneBoundaryAcrossAGap() {
         const string html = "<style>body{margin:0}section{width:120px;height:80px;columns:2;column-gap:0;"
             + "column-fill:auto}article{display:flex;flex-wrap:wrap;row-gap:6px}"
@@ -23,6 +56,7 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("<div style='height:120px;background:blue'></div>")]
     [InlineData("<div style='position:relative'><div style='position:absolute;top:0;width:100%;height:120px;background:blue'></div></div>")]
+    [InlineData("<div style='position:relative;height:90px'><div style='position:absolute;top:0;width:100%;height:120px;background:blue'></div></div>")]
     public void HtmlColumns_EmptyBlockContinuesAcrossFixedHeightColumns(string content) {
         string html = "<style>body{margin:0}section{width:128px;height:60px;columns:2;column-gap:8px;"
             + "column-fill:auto;background:red}</style><section>" + content + "</section>";

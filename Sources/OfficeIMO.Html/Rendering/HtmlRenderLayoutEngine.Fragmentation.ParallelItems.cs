@@ -130,6 +130,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(IReadOnlyList<HtmlRenderVisual> visuals) {
+        foreach (HtmlRenderVisual visual in visuals) {
+            CheckCancellation();
+            ChargeLayoutOperation("parallel image break constraints");
+            if (visual.IsOutOfFlowPaint || IsFragmentableBackgroundPaint(visual)) continue;
+            if (visual is HtmlRenderImage image) {
+                yield return new HtmlRenderAvoidBreakRange(image.LayoutY, image.LayoutY + image.LayoutHeight,
+                    Scope: HtmlFragmentationScope.Page);
+            } else if (visual.PaintChildren is { } children) {
+                foreach (HtmlRenderAvoidBreakRange range in ParallelImageKeeps(children)) yield return range;
+            }
+        }
+    }
+
     private static bool CrossesAtomicParallelVisual(IReadOnlyList<(double Top, double Bottom)> ranges, double offset) {
         int low = 0;
         int high = ranges.Count;

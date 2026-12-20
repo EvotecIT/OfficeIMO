@@ -133,6 +133,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IEnumerable<HtmlRenderForcedBreak> ResolveFlexLineColumnBreaks(
         IReadOnlyList<FlexLine> lines, double contentY, Func<double, bool> isSafeRowBreak) {
         if (_columnContentDepth == 0 || lines.Count == 0) yield break;
+        // The resolver may fall back to normal order for overflowing rows.
+        // Use the resulting geometry, including the gap before the lower row.
+        bool reversed = lines[0].CrossOffset > lines[lines.Count - 1].CrossOffset;
         var boundaries = new bool[lines.Count + 1];
         var interior = new SortedSet<double>();
         for (int index = 0; index < lines.Count; index++) {
@@ -149,16 +152,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
         }
-        if (boundaries[0]) yield return new HtmlRenderForcedBreak(contentY, HtmlPageBreakTarget.Column,
+        if (boundaries[reversed ? lines.Count : 0]) yield return new HtmlRenderForcedBreak(contentY, HtmlPageBreakTarget.Column,
             edge: HtmlRenderBreakEdge.Leading);
         for (int index = 1; index < lines.Count; index++) {
-            if (boundaries[index]) interior.Add(contentY + lines[index].CrossOffset);
+            if (boundaries[index]) interior.Add(contentY + lines[reversed ? index - 1 : index].CrossOffset);
         }
         foreach (double offset in interior) {
             if (isSafeRowBreak(offset)) yield return new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Column);
         }
-        if (boundaries[lines.Count]) {
-            FlexLine last = lines[lines.Count - 1];
+        if (boundaries[reversed ? 0 : lines.Count]) {
+            FlexLine last = lines[reversed ? 0 : lines.Count - 1];
             yield return new HtmlRenderForcedBreak(contentY + last.CrossOffset + last.CrossSize,
                 HtmlPageBreakTarget.Column, edge: HtmlRenderBreakEdge.Trailing, isAfter: true);
         }

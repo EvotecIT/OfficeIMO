@@ -270,7 +270,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IEnumerable<HtmlRenderAvoidBreakRange> itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
             ? lines.SelectMany(line => line.Items.SelectMany(item => {
                 HtmlRenderFlowBlock itemBlock = item.Block!;
-                IEnumerable<HtmlRenderAvoidBreakRange> ranges = itemBlock.AvoidBreakRanges;
+                // Ancestors may add other break opportunities after this row
+                // has been laid out. Keep a fitting image intact at those too.
+                IEnumerable<HtmlRenderAvoidBreakRange> ranges = itemBlock.AvoidBreakRanges
+                    .Concat(ParallelImageKeeps(itemBlock.Visuals));
                 if (itemBlock.AvoidBreakInsideScope != HtmlFragmentationScope.None)
                     ranges = ranges.Append(new HtmlRenderAvoidBreakRange(0D, itemBlock.Height, Scope: itemBlock.AvoidBreakInsideScope));
                 return ranges.Select(range => range.Translate(contentY + line.CrossOffset + item.CrossOffset));

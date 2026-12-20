@@ -539,12 +539,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double columnOverflowExtent = outerHeight;
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
-            // A plain empty block can split through its content area. A box
-            // with block-size containment must stay in one column.
+            // Positioned descendants leave the flow empty. Exclude contained
+            // boxes and floats, whose cloned layout style clears FloatSide.
             if (boxHeight > _emptyColumnBreakThreshold && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
                 && children.Count == 0 && contentVisuals.Count == 0 && !hasLocallyPositionedPseudo
-                && !element.HasChildNodes && boxHeight > style.VerticalInsets
-                && !style.AvoidBreakInside && !HasBlockSizeContainment(element)) {
+                && (!element.HasChildNodes || visuals.Any(visual => visual.FollowsColumnStaticPosition))
+                && boxHeight > style.VerticalInsets
+                && !style.AvoidBreakInside && !HasBlockSizeContainment(element)
+                && (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computedBox)
+                    || computedBox.GetValue("float").Trim().ToLowerInvariant() is "" or "none")) {
                 contentSafeBreakRanges.Add(new HtmlRenderBreakRange(0D, boxHeight - style.VerticalInsets));
             }
             // Fragment positioned paint beyond the normal-flow box without
