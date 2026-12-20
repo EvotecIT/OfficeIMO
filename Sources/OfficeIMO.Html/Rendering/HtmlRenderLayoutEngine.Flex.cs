@@ -212,6 +212,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         var atomicVisualBottoms = new Dictionary<HtmlRenderFlowBlock, double>();
         var atomicVisualRanges = new Dictionary<HtmlRenderFlowBlock, IReadOnlyList<(double Top, double Bottom)>>();
+        bool IsSafeRowBreak(double offset) => lines.All(line => line.Items.All(item =>
+            IsSafeParallelItemBreak(item.Block!, offset - contentY - line.CrossOffset - item.CrossOffset,
+                atomicVisualBottoms, atomicVisualRanges)));
+
         IEnumerable<double> breakOffsets = lines.SelectMany(line => line.Items.SelectMany(item =>
                 // A flex item's zero offset is its entry, not content. Keep the row
                 // boundary below, but do not strand the container's top border.
@@ -221,10 +225,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Concat(style.FlexWrap == "nowrap"
                 ? Array.Empty<double>()
                 : lines.Skip(1).Select(line => contentY + line.CrossOffset))
-            .Where(offset => lines.All(line => line.Items.All(item => {
-                double localOffset = offset - contentY - line.CrossOffset - item.CrossOffset;
-                return IsSafeParallelItemBreak(item.Block!, localOffset, atomicVisualBottoms, atomicVisualRanges);
-            })))
+            .Where(IsSafeRowBreak)
             .Distinct()
             .OrderBy(offset => offset);
         IEnumerable<HtmlRenderLineBreakGroup> lineBreakGroups = lines.SelectMany(line => line.Items.SelectMany(item =>
@@ -319,7 +320,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: wrapLineProgress.Count > 0,
             avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges),
-            forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY),
+            forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY, IsSafeRowBreak),
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges);
         if (_options.Mode == HtmlRenderMode.Paged) {

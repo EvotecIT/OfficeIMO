@@ -130,22 +130,38 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     // Breaks on row items propagate to the line boundary. Multiple items
     // requesting the same cut advance the column only once.
-    private IEnumerable<HtmlRenderForcedBreak> ResolveFlexLineColumnBreaks(IReadOnlyList<FlexLine> lines, double contentY) {
-        if (_columnContentDepth == 0) yield break;
-        var offsets = new SortedSet<double>();
-        foreach (FlexLine line in lines) {
-            double top = contentY + line.CrossOffset;
+    private IEnumerable<HtmlRenderForcedBreak> ResolveFlexLineColumnBreaks(
+        IReadOnlyList<FlexLine> lines, double contentY, Func<double, bool> isSafeRowBreak) {
+        if (_columnContentDepth == 0 || lines.Count == 0) yield break;
+        var boundaries = new bool[lines.Count + 1];
+        var interior = new SortedSet<double>();
+        for (int index = 0; index < lines.Count; index++) {
+            FlexLine line = lines[index];
             foreach (FlexItem item in line.Items) {
                 HtmlRenderFlowBlock child = item.Block!;
-                if (child.BreakBefore == HtmlPageBreakTarget.Column) offsets.Add(top);
-                if (child.BreakAfter == HtmlPageBreakTarget.Column) offsets.Add(top + line.CrossSize);
+                boundaries[index] |= child.BreakBefore == HtmlPageBreakTarget.Column;
+                boundaries[index + 1] |= child.BreakAfter == HtmlPageBreakTarget.Column;
                 foreach (HtmlRenderForcedBreak cut in child.ForcedBreaks) {
-                    if (cut.Target == HtmlPageBreakTarget.Column)
-                        offsets.Add(top + item.CrossOffset + cut.Offset);
+                    if (cut.Target != HtmlPageBreakTarget.Column) continue;
+                    if (cut.Edge == HtmlRenderBreakEdge.Leading) boundaries[index] = true;
+                    else if (cut.Edge == HtmlRenderBreakEdge.Trailing) boundaries[index + 1] = true;
+                    else interior.Add(contentY + line.CrossOffset + item.CrossOffset + cut.Offset);
                 }
             }
         }
-        foreach (double offset in offsets) yield return new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Column);
+        if (boundaries[0]) yield return new HtmlRenderForcedBreak(contentY, HtmlPageBreakTarget.Column,
+            edge: HtmlRenderBreakEdge.Leading);
+        for (int index = 1; index < lines.Count; index++) {
+            if (boundaries[index]) interior.Add(contentY + lines[index].CrossOffset);
+        }
+        foreach (double offset in interior) {
+            if (isSafeRowBreak(offset)) yield return new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Column);
+        }
+        if (boundaries[lines.Count]) {
+            FlexLine last = lines[lines.Count - 1];
+            yield return new HtmlRenderForcedBreak(contentY + last.CrossOffset + last.CrossSize,
+                HtmlPageBreakTarget.Column, edge: HtmlRenderBreakEdge.Trailing, isAfter: true);
+        }
     }
 
     private bool TryRelayoutBlockForFlexPagination(

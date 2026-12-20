@@ -178,13 +178,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private HtmlRenderFlowBlock ResolveRunningElementSnapshot(HtmlCssRunningElementSnapshot snapshot, HtmlRenderPage page, double availableWidth) {
         HtmlRenderFlowBlock block = snapshot.Block;
-        if (!double.IsNaN(block.LayoutViewportWidth)
-            && !double.IsNaN(block.LayoutViewportHeight)
-            && Math.Abs(block.LayoutViewportWidth - page.Width) <= 0.0001D
-            && Math.Abs(block.LayoutViewportHeight - page.Height) <= 0.0001D
-            && Math.Abs(block.Width - availableWidth) <= 0.0001D) return block;
-
         var geometry = new HtmlCssPageGeometry(page.Width, page.Height, page.Margins);
+        if (MatchesCssViewport(block, geometry) && Math.Abs(block.Width - availableWidth) <= 0.0001D) return block;
+
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
         SetActivePageGeometry(geometry);
         HtmlRenderBoxStyle style = _styleResolver.Resolve(snapshot.Element, availableWidth, snapshot.ParentStyle);

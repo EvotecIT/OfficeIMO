@@ -3,8 +3,8 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     // Unlike a normal block, a table or cell's authored height is a minimum.
     private static double ResolveTableMinimumHeight(HtmlRenderBoxStyle style) =>
-        Math.Max(style.MinHeight ?? 0D, Math.Max(style.VerticalInsets,
-            (style.ExplicitHeight ?? 0D) + (style.BorderBox ? 0D : style.VerticalInsets)));
+        Math.Max(style.VerticalInsets, Math.Max(style.MinHeight ?? 0D, style.ExplicitHeight ?? 0D)
+            + (style.BorderBox ? 0D : style.VerticalInsets));
 
     private static double ResolveTableCellMinimumHeight(HtmlRenderBoxStyle style, HtmlInlineLayout inline) =>
         Math.Max(inline.Height + style.VerticalInsets,

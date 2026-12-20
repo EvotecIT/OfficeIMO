@@ -35,7 +35,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && ReferenceEquals(element.ParentElement, root);
         HtmlRenderFlowBlock StampViewport(HtmlRenderFlowBlock block) =>
             tracksPageViewport
-                ? block.WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height)
+                ? block.WithLayoutViewport(CssViewportWidth, CssViewportHeight)
                 : block;
         EnsureDepth(depth, element);
         ChargeLayoutOperation(HtmlRenderStyleResolver.DescribeSource(element));

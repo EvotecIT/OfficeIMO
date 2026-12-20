@@ -7,6 +7,22 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlBrowserPrint_ViewportAndRootLengthsFollowPageAreaChanges() {
+        const string html = "<style>@page{size:400px 300px;margin:20px}@page:left{margin:40px 20px}"
+            + "html{font-size:10vw}body{margin:0}div{width:1rem;height:50vh;background:blue}</style>"
+            + "<div id='first'></div><div id='second' style='break-before:page'></div>";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var pages = HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles()).Pages;
+        Assert.Equal(2, pages.Count);
+        var first = Assert.Single(pages[0].Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#first");
+        var second = Assert.Single(pages[1].Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#second");
+        Assert.Equal(36D, first.Width, 3);
+        Assert.Equal(36D, second.Width, 3);
+        Assert.Equal(130D, first.Height, 3);
+        Assert.Equal(110D, second.Height, 3);
+    }
+
+    [Fact]
     public void HtmlBrowserPrint_ViewportUnitsFillThePageInsideAsymmetricMargins() {
         const string html = "<style>@page{size:400px 300px;margin:10px 20px 30px 40px}body{margin:0}</style>"
             + "<div id='cover' style='width:100vw;height:100vh;background:blue'></div>";

@@ -824,13 +824,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return LayoutElement(block.OwnerElement, geometry.ContentWidth, style, rootStyle, 1);
     }
 
-    private static bool RequiresPageRelayout(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
+    private bool RequiresPageRelayout(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
         !IsGeometryIndependentAssignmentMarker(block)
         && (Math.Abs(block.Width - geometry.ContentWidth) > 0.0001D
-        || double.IsNaN(block.LayoutViewportWidth)
-        || double.IsNaN(block.LayoutViewportHeight)
-        || Math.Abs(block.LayoutViewportWidth - geometry.Width) > 0.0001D
-        || Math.Abs(block.LayoutViewportHeight - geometry.Height) > 0.0001D);
+        || !MatchesCssViewport(block, geometry));
+
+    private bool MatchesCssViewport(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
+        Math.Abs(block.LayoutViewportWidth - (UsesPageAreaViewport ? geometry.ContentWidth : geometry.Width)) <= 0.0001D
+        && Math.Abs(block.LayoutViewportHeight - (UsesPageAreaViewport ? geometry.ContentHeight : geometry.Height)) <= 0.0001D;
 
     private static bool IsGeometryIndependentAssignmentMarker(HtmlRenderFlowBlock block) =>
         block.Height <= 0.0001D

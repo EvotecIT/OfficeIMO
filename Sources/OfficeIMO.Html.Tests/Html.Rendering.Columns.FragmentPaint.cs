@@ -5,6 +5,21 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
+    [Fact]
+    public void HtmlColumns_AdjacentFlexLineBreaksShareOneBoundaryAcrossAGap() {
+        const string html = "<style>body{margin:0}section{width:120px;height:80px;columns:2;column-gap:0;"
+            + "column-fill:auto}article{display:flex;flex-wrap:wrap;row-gap:6px}"
+            + "div{width:60px;height:20px;break-before:column;break-after:column}</style>"
+            + "<section><article><div style='background:blue'></div><div style='background:red'></div></article></section>";
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Continuous, ViewportWidth = 200D, ViewportHeight = 120D,
+            Margins = HtmlRenderMargins.All(0D)
+        }).Pages);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(page.CreateDrawing());
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(30, 10));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(90, 10));
+    }
+
     [Theory]
     [InlineData("<div style='height:120px;background:blue'></div>")]
     [InlineData("<div style='position:relative'><div style='position:absolute;top:0;width:100%;height:120px;background:blue'></div></div>")]
