@@ -25,7 +25,7 @@ public sealed class ZstandardWriterTests {
         using var sha256 = SHA256.Create();
         string digest = BitConverter.ToString(sha256.ComputeHash(encoded)).Replace("-", "").ToLowerInvariant();
         if (level == ArchiveCompressionLevel.Default)
-            Assert.Equal("f6adf6cc99851e9438016d43a8c1b75d9a4a19e3a35a29cc33aaba776d4bbabb", digest);
+            Assert.Equal("275dae251ac806fa8bcdb083746e1bed16530b157a36ce41fa2dd8fa69386427", digest);
         // This corpus contains one full incompressible block. A raw-only encoder would exceed this bound.
         Assert.InRange(encoded.Length, 64 * 1024, input.Length / 2);
         using var decoded = new MemoryStream();

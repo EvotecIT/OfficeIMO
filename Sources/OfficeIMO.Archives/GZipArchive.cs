@@ -78,7 +78,7 @@ internal static class GZipArchive {
         }
         bool entryLimit = limits.Entry <= limits.Expanded;
         return GZipContent.Decompress(input, destination, entryLimit ? limits.Entry : limits.Expanded, limits,
-            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes), cancellationToken, selected: true);
+            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes), cancellationToken, selected: true, singleBuffer: options?.OperationBudget == null);
     }
 }
 
@@ -198,18 +198,69 @@ internal static class GZipContent {
         return text.ToString();
     }
 
+#if NET8_0_OR_GREATER
+    // A standalone in-memory member can use the same bounded decoder as package parts.
+    // ISIZE is only a hint. Never grow the caller's buffer from it. A concatenated
+    // stream, padding or an inexact hint goes back through the member scanner.
+    private static bool TrySingleMember(Stream source, Stream destination, long remaining, ArchiveLimits limits,
+        ArchiveBlockBudget budget, CancellationToken token, out int size) {
+        size = 0;
+        long start = source.Position;
+        long payload = source.Length - start - 8;
+        if (source.GetType() != typeof(MemoryStream) || destination.GetType() != typeof(MemoryStream)
+            || payload < 2 || payload > 128 * 1024 * 1024) return false;
+        var target = (MemoryStream)destination;
+        if (!target.CanWrite || target.Length != 0 || target.Position != 0 || !target.TryGetBuffer(out var segment)
+            || segment.Offset != 0) return false;
+        Span<byte> trailer = stackalloc byte[8];
+        source.Position = start + payload;
+        int read = source.Read(trailer);
+        source.Position = start;
+        if (read != 8) return false;
+        size = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(trailer.Slice(4));
+        if (size <= 0 || size > remaining || size > target.Capacity || payload + size > limits.DecompressionWork.MaxBytes)
+            return false;
+
+        byte[] packed = System.Buffers.ArrayPool<byte>.Shared.Rent((int)payload);
+        bool complete = false;
+        try {
+            if (source.Read(packed, 0, (int)payload) != payload) return false;
+            target.SetLength(size);
+            byte[] output = segment.Array!;
+            // The exact decoder does not report partial progress. Reserve its bounded
+            // input and output work even if the member scanner has to start over.
+            budget.Charge(0, payload + size);
+            if (!OfficeDeflateStreamValidator.TryInflateExact(packed, 0, (int)payload, output, size, null, token))
+                return false;
+            budget.Charge(size, 0, size);
+            source.Position = start + payload + 8;
+            if (OfficeCrc32.Compute(output, 0, size) != System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(trailer))
+                throw ArchiveCorruption.At(start + payload, "The gzip member checksum does not match.");
+            target.Position = size;
+            complete = true;
+            return true;
+        } finally {
+            System.Buffers.ArrayPool<byte>.Shared.Return(packed, clearArray: true);
+            if (!complete) {
+                target.SetLength(0);
+                source.Position = start;
+            }
+        }
+    }
+#endif
+
     /// <summary>Decompresses all members from the current position of a seekable stream.</summary>
     /// <remarks>Normal reads write nothing of a member that fails validation. With <c>keepDamagedPrefix</c>, for
     /// recovery, what a damaged member still decodes is written before the error is thrown.</remarks>
     internal static GZipReadResult Decompress(Stream source, Stream destination, long maximumOutput, ArchiveLimits limits,
         string limitName, CancellationToken token, bool selected = false, ArchiveBlockBudget? budget = null,
-        bool keepDamagedPrefix = false) {
+        bool keepDamagedPrefix = false, bool singleBuffer = false) {
         budget ??= new ArchiveBlockBudget(limits);
         long length = source.Length;
         long total = 0;
         int members = 0;
         Header? first = null;
-        var buffer = new byte[81920];
+        byte[]? buffer = null;
         while (true) {
             token.ThrowIfCancellationRequested();
             Header header = ReadHeader(source);
@@ -217,6 +268,11 @@ internal static class GZipContent {
             members++;
             long start = source.Position;
             long remaining = maximumOutput - total;
+#if NET8_0_OR_GREATER
+            if (singleBuffer && members == 1 && TrySingleMember(source, destination, remaining, limits, budget, token, out int size))
+                return new GZipReadResult(header.FileName, header.ModificationTime, 1, size);
+#endif
+            buffer ??= new byte[81920];
             if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
                     out bool exceeded, token)) {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);

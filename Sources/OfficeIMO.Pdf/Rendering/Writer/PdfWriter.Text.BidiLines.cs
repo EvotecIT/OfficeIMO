@@ -4,10 +4,8 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     /// <summary>
-    /// Visual positions of one line's words under the Unicode Bidirectional Algorithm. Words and
-    /// their leading gaps stay in logical content order (reading order, tagging and ActualText);
-    /// only their x offsets follow the visual order. Each word's glyphs are already ordered by the
-    /// text shaper.
+    /// Visual positions of one line's words and gaps, indexed in logical order.
+    /// Each word's glyphs are already ordered by the text shaper.
     /// </summary>
     private sealed class BidiLineLayout {
         internal BidiLineLayout(double[] visualX, double[] gapX, double[] widths,
@@ -230,6 +228,37 @@ internal static partial class PdfWriter {
             }
         }
         return result ?? segments;
+    }
+
+    // Positioning a line right-to-left in the content stream looks like repeated
+    // line breaks to some extractors. Emit increasing x coordinates only when
+    // ToUnicode can recover every source letter from its visual glyph.
+    private static PdfTextShowCommand[]? GetVisualRtlCommands(List<RichSeg> segments, BidiLineLayout layout, PdfCreateOptions options) {
+        if (segments.Count < 2 || !CanReorderRichBidiLine(segments) || options.TextShapingProviderSnapshot != null) return null;
+        for (int i = 0; i < segments.Count; i++) {
+            var word = segments[i];
+            if (word.Text.Length == 0 || word.IsLineBoxStrut || word.SourceText != null || word.PreservesPaintedGlyphs ||
+                word.FormField != null || word.LayoutAnchor != null || word.LeadingIsTab || word.LeadingTabLeader != PdfTabLeaderStyle.None ||
+                word.LeadingUnderlineStyle != OfficeTextDecorationStyle.None || word.LeadingSpace != (i != 0) ||
+                i > 0 && (word.LeadingSpaceCount != 1 || layout.VisualX[i] >= layout.VisualX[i - 1])) return null;
+            foreach (char letter in word.Text) {
+                if (OfficeUnicodeTextData.GetBidiClass(letter) is not (OfficeBidiClass.R or OfficeBidiClass.AL) ||
+                    !char.IsLetter(letter)) return null;
+            }
+        }
+        var commands = new PdfTextShowCommand[segments.Count];
+        for (int i = 0; i < segments.Count; i++) {
+            var word = segments[i];
+            var command = layout.Commands?[i] ?? EncodeRichSegmentText(word, options, null, null);
+            if (command.ActualText != null || command.LogicalGlyphs is not { } glyphs ||
+                glyphs.Count != word.Text.Length || command.Pinner is not PdfGlyphTextPins pins ||
+                !PdfExternalTextShaper.IsReversedLogicalRun(word.Text, glyphs)) return null;
+            foreach (var glyph in glyphs) {
+                if (glyph.UnicodeText.Length != 1 || !pins.CanMapDirectionalLetter(glyph.GlyphId, glyph.UnicodeText)) return null;
+            }
+            commands[i] = command.ForDirectionalLetters(pins);
+        }
+        return commands;
     }
 
     private static string? GetReorderedLineActualText(List<RichSeg> segments) {

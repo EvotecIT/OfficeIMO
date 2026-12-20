@@ -234,6 +234,8 @@ internal sealed partial class Rar5Archive {
         new(Array.AsReadOnly(_members.Select(member => member.Describe(_limits.Rar5Password != null)).ToArray()),
             volumeCount, _comment, _commentCompression);
 
+    internal string? CompressionIssue(int ordinal) => _members[ordinal].CompressionUnsupportedReason;
+
     internal bool MemberNeedsPassword(int ordinal) {
         Member member = _members[ordinal];
         return _limits.Rar5Password == null && member.Extras.Encryption != null && member.UnsupportedReason == null;

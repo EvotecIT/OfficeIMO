@@ -76,7 +76,7 @@ internal static partial class PdfPageExtractor {
                 } catch (InvalidOperationException exception) {
                     // The organizer refuses structure, navigation and form graphs it cannot retarget without losing
                     // or misattributing content; report that as a blocked mutation rather than an internal failure.
-                    throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.TaggedPageOrganization", exception.Message);
+                    throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.TaggedPageOrganization", exception);
                 }
             }
             var objects = new int[pageNumbers.Length];
@@ -92,11 +92,27 @@ internal static partial class PdfPageExtractor {
                 // A selected page can reach a missing or mismatched object that the page-graph preflight did not visit;
                 // refuse it the same way preflight refuses invalid references.
                 throw PdfMutationBlockedException.PolicyConflict(_plan,
-                    "FullRewrite." + PdfRewriteBlockerKind.InvalidObjectReferences, exception.Message);
+                    "FullRewrite." + PdfRewriteBlockerKind.InvalidObjectReferences, exception);
             }
         }
 
-        internal byte[] Extract(PdfPageRange[] ranges, ICollection<string>? report = null) {
+        // Splitting reports a refused part through the mutation plan. Standalone extraction
+        // keeps its existing exception contract for unsupported serialization.
+        internal byte[] SplitPart(int[] pages, long? maximumOutputBytes = null, ICollection<string>? report = null) {
+            try {
+                return Extract(pages, maximumOutputBytes, report);
+            } catch (NotSupportedException error) when (error.GetType() == typeof(NotSupportedException)) {
+                throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.UnsupportedPageObject", error);
+            }
+        }
+
+        internal byte[] SplitPart(PdfPageRange[] ranges, ICollection<string>? report = null) =>
+            SplitPart(ExpandRanges(ranges), report: report);
+
+        internal byte[] Extract(PdfPageRange[] ranges, ICollection<string>? report = null) =>
+            Extract(ExpandRanges(ranges), report: report);
+
+        private int[] ExpandRanges(PdfPageRange[] ranges) {
             _cancellationToken.ThrowIfCancellationRequested();
             Guard.NotNull(ranges, nameof(ranges));
             ValidatePageRanges(ranges, PageCount, "pageRanges", _cancellationToken);
@@ -115,7 +131,7 @@ internal static partial class PdfPageExtractor {
                     pages[index++] = number;
                 }
             }
-            return Extract(pages, report: report);
+            return pages;
         }
     }
 }

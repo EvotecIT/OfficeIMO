@@ -7,16 +7,46 @@ public sealed partial class OfficeManagedTextShapingProvider {
     // with the legacy kern table as fallback). Positions are null when no pair adjusts the run.
     internal bool TryShapeDefaultLatinTokens(OfficeTextShapingRequest request,
         out List<OfficeOpenTypeSubstitution.GlyphToken> tokens, out OfficeTextDirection direction,
-        out OfficeOpenTypeGlyphPositioning[]? positions, bool allowExplicitFeatures = false) {
+        out OfficeOpenTypeGlyphPositioning[]? positions, bool allowExplicitFeatures = false, bool retainPresentationForms = false) {
         ArgumentNullException.ThrowIfNull(request);
         tokens = null!;
         positions = null;
         direction = request.Direction;
         if (!request.ApplyDefaultLatinLigatures || !allowExplicitFeatures && !request.FeatureSettings.IsDefault ||
             !TryShapeTokens(request, out IOfficeFontProgram font, out tokens, out direction)) return false;
+        if (retainPresentationForms) RetainPresentationForms(request, font, tokens);
         if (!request.FeatureSettings.TryGetValue("kern", out int kern) || kern != 0)
             positions = PositionDefaultTokens(font, tokens, request.CancellationToken);
         return true;
+    }
+
+    // After GSUB, keep a presentation form only across untouched nominal
+    // characters. Compact once, before computing pair positions for the final run.
+    private static void RetainPresentationForms(OfficeTextShapingRequest request, IOfficeFontProgram font,
+        List<OfficeOpenTypeSubstitution.GlyphToken> tokens) {
+        int output = 0;
+        for (int i = 0; i < tokens.Count; i++) {
+            request.CancellationToken.ThrowIfCancellationRequested();
+            var token = tokens[i];
+            int start = token.TextIndex;
+            if (token.Scalar == 'f' && OfficeTextLigatures.TryGetLatinPresentationForm(request.Text, start, out int form, out int length)
+                && i + length <= tokens.Count && font.TryGetGlyphMetrics(form, out int glyph, out _) &&
+                MatchesNominalSequence(i, start, length)) {
+                token = new OfficeOpenTypeSubstitution.GlyphToken(glyph, request.Text.Substring(start, length), start, form);
+                i += length - 1;
+            }
+            tokens[output++] = token;
+        }
+        tokens.RemoveRange(output, tokens.Count - output);
+
+        bool MatchesNominalSequence(int index, int start, int length) {
+            for (int offset = 0; offset < length; offset++) {
+                var item = tokens[index + offset];
+                if (item.TextIndex != start + offset || item.ClusterStart != item.TextIndex || item.UnicodeText.Length != 1 ||
+                    !font.TryGetGlyphMetrics(request.Text[start + offset], out int nominal, out _) || nominal != item.GlyphId) return false;
+            }
+            return true;
+        }
     }
 
     // Width consumers can visit the same substituted and kerned tokens without allocating public

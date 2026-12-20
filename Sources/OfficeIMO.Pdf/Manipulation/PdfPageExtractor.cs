@@ -85,6 +85,11 @@ internal static partial class PdfPageExtractor {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
 
+        int[] selected = CapturePageNumbers(pageNumbers, cancellationToken);
+        return new ExtractionSession(pdf, options, documentFactory, cancellationToken).Extract(selected, maximumOutputBytes, report);
+    }
+
+    internal static int[] CapturePageNumbers(IEnumerable<int> pageNumbers, CancellationToken cancellationToken) {
         var selectedPages = new List<int>();
         foreach (int pageNumber in pageNumbers) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -99,7 +104,7 @@ internal static partial class PdfPageExtractor {
             throw new ArgumentException("At least one page number must be specified.", nameof(pageNumbers));
         }
 
-        return new ExtractionSession(pdf, options, documentFactory, cancellationToken).Extract(selected, maximumOutputBytes, report);
+        return selected;
     }
 
     /// <summary>
@@ -385,7 +390,7 @@ internal static partial class PdfPageExtractor {
         for (int page = 1; page <= source.PageCount; page++) {
             cancellationToken.ThrowIfCancellationRequested();
             var report = reports is null ? null : new List<string>();
-            result.Add(source.Extract(new[] { page }, report: report));
+            result.Add(source.SplitPart(new[] { page }, report: report));
             if (report is not null) reports!.Add(report);
         }
 
@@ -443,7 +448,7 @@ internal static partial class PdfPageExtractor {
         foreach (var range in ranges) {
             cancellationToken.ThrowIfCancellationRequested();
             var report = reports is null ? null : new List<string>();
-            result.Add(source.Extract(new[] { range }, report));
+            result.Add(source.SplitPart(new[] { range }, report));
             if (report is not null) reports!.Add(report);
         }
 

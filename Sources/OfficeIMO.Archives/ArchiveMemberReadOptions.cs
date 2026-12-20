@@ -50,8 +50,8 @@ internal sealed class ArchiveMemberReadOptions {
     /// bzip2 checks the level's declared block capacity of 100,000 to 900,000 bytes.
     /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
-    /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
-    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 64 KiB of history under this limit.</summary>
+    /// RAR5 also enforces the reader’s separate dictionary limit. It bounds retained history by the group starter's dictionary
+    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 128 KiB of history under this limit.</summary>
     internal long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
     internal int MaxPathDepth { get; set; } = 64;

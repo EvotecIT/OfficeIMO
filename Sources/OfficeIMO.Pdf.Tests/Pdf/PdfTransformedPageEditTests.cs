@@ -40,6 +40,17 @@ public class PdfTransformedPageEditTests {
         Assert.Equal(expected, actual);
     }
 
+    [Fact]
+    public void SurplusRestoresKeepThePageTransformAndInterveningFlip() {
+        var control = new Fixture(ContentShape.Balanced, 90, BoxShape.OffsetMediaBox);
+        var hostile = new Fixture(ContentShape.RepeatedExtraRestores, 90, BoxShape.OffsetMediaBox);
+        var expected = Render(control.Bytes);
+        var actual = Render(hostile.Bytes);
+
+        Assert.False(Find(expected, Ink.Blue).IsEmpty);
+        Assert.Equal(expected.GetPixels(), actual.GetPixels());
+    }
+
     public static TheoryData<string, int, BoxShape> PlacementCases() {
         var data = new TheoryData<string, int, BoxShape>();
         foreach (string operation in PdfTransformedPageEditOperations.PlacedOperations)

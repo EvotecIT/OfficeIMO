@@ -29,6 +29,7 @@ namespace OfficeIMO.Core.Internal {
                         }
                     }
                 }
+                if (maximumBits <= rootBits) return scratch;
                 int next = rootSize;
                 for (int prefix = 0; prefix < rootSize; prefix++) {
                     if (scratch[prefix] >= 0) continue;
@@ -66,6 +67,8 @@ namespace OfficeIMO.Core.Internal {
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             private static int ReverseCode(int code, int length) {
+                if (System.Runtime.Intrinsics.Arm.ArmBase.IsSupported)
+                    return (int)(System.Runtime.Intrinsics.Arm.ArmBase.ReverseElementBits((uint)code) >> (32 - length));
                 uint value = (uint)code;
                 value = ((value & 0x5555U) << 1) | ((value >> 1) & 0x5555U);
                 value = ((value & 0x3333U) << 2) | ((value >> 2) & 0x3333U);
@@ -84,7 +87,7 @@ namespace OfficeIMO.Core.Internal {
                 if (_stream != null) return false;
                 int outputPosition = written;
                 int outputLimit = outputLength - 273;
-                int[] literalTable = literals.GetFastLookup(literalScratch, distanceTree: false, out int literalBits, out int literalMaximumBits);
+                int[] literalTable = literals.GetFastLookup(literalScratch, distanceTree: false, out int literalBits, out _);
                 int[] distanceTable = distances.GetFastLookup(distanceScratch, distanceTree: true, out int distanceBits, out int distanceMaximumBits);
                 if (literalTable.Length == 0) return false;
                 int literalMask = (1 << literalBits) - 1;
@@ -102,7 +105,9 @@ namespace OfficeIMO.Core.Internal {
                 while (position <= end - 8 && outputPosition <= outputLimit) {
                     if (outputPosition >= nextPublication) PublishInflatedPrefix(outputPosition, publish!, ref nextPublication, cancellationToken);
                     if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                    if (available < literalMaximumBits) Refill64(ref input, ref position, ref reservoir, ref available);
+                    // A complete match takes at most 15 + 5 + 15 + 13 bits. Refill once, outside
+                    // the dependency chain between the length and distance lookups.
+                    if (available < 48) Refill64(ref input, ref position, ref reservoir, ref available);
                     int entry = LookupEntry(literalTable, reservoir, literalBits, literalMask);
                     if (entry == 0) return false;
                     int bits = entry & 15;
@@ -111,6 +116,13 @@ namespace OfficeIMO.Core.Internal {
                     int action = entry & (3 << 24);
                     if (action == 0) {
                         Unsafe.Add(ref destination, outputPosition++) = (byte)(entry >> 8);
+                        // A second direct literal needs neither a refill nor a subtable lookup.
+                        int second = literalTable[(int)reservoir & literalMask];
+                        if ((uint)(second - 1) < 0xffff && outputPosition < nextPublication) {
+                            Unsafe.Add(ref destination, outputPosition++) = (byte)(second >> 8);
+                            reservoir >>= second & 15;
+                            available -= second & 15;
+                        }
                         continue;
                     }
                     if (action == 1 << 24) {
@@ -119,8 +131,6 @@ namespace OfficeIMO.Core.Internal {
                         return true;
                     }
                     if (action != 2 << 24 || distanceTable.Length == 0) return false;
-                    // After the length code, at most 5 + 15 + 13 bits remain in a match.
-                    if (available < 33) Refill64(ref input, ref position, ref reservoir, ref available);
                     int extraBits = (entry >> 4) & 15;
 
                     int length = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));

@@ -28,7 +28,8 @@ internal static partial class PdfExternalTextShaper {
             options.Direction, options.Language, default, fontCollectionIndex: null, variationCoordinates: null,
             cloneFontData: false, featureSettings: options.FeatureSettings, applyDefaultLatinLigatures: true);
         if (!OfficeManagedTextShapingProvider.Instance.TryShapeDefaultLatinTokens(request, out var tokens, out OfficeTextDirection direction,
-            out OfficeOpenTypeGlyphPositioning[]? positions, allowExplicitFeatures: !recordAsShaped)) {
+            out OfficeOpenTypeGlyphPositioning[]? positions, allowExplicitFeatures: !recordAsShaped,
+            retainPresentationForms: options.RetainPresentationForms)) {
             glyphRun = null!;
             return false;
         }

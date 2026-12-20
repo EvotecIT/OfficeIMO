@@ -66,6 +66,34 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(0, output.Length);
     }
 
+    [Fact]
+    public void LargerRar5DictionariesRequireExplicitAdmissionAndWindowSpace() {
+        byte[] data = Fixture("method-1.rar");
+        data[32] = 0x51; // Keep the compressed payload and declare a 128 MiB dictionary.
+        RefreshCrc(data, 16, 46);
+        using var input = new MemoryStream(data, writable: false);
+        var options = new ArchiveReaderOptions();
+        options.UseTrustedInputLimits();
+        Assert.Equal(64L << 20, options.MaxRar5DictionaryBytes);
+        using (var blocked = ArchiveReader.Open(input, options)) {
+            Assert.Equal(ArchiveVerificationStatus.Unsupported, Assert.Single(blocked.Verify().Members).Status);
+            Assert.Contains(nameof(options.MaxRar5DictionaryBytes), Assert.Single(blocked.Entries).Diagnostic!.Message, StringComparison.Ordinal);
+        }
+        options = new ArchiveReaderOptions { MaxRar5DictionaryBytes = 128L << 20 };
+        using var output = new MemoryStream();
+        using (var limited = ArchiveReader.Open(input, options))
+            Assert.Equal(nameof(options.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() => limited.CopyTo(0, output)).LimitName);
+        Assert.Equal(0, output.Length);
+        options.MaxWindowBytes = options.MaxRar5DictionaryBytes;
+        using (var allowed = ArchiveReader.Open(input, options))
+            allowed.CopyTo(0, output);
+        output.Position = 0;
+        Assert.Equal("37e32e83c18819175942bb2bdbdd43a16ea9111d4df498307d50489bec4a4f9a", Sha256(output));
+
+        options.MaxRar5DictionaryBytes = 0;
+        Assert.Throws<ArgumentOutOfRangeException>(nameof(options.MaxRar5DictionaryBytes), () => ArchiveReader.Open(input, options));
+    }
+
     [Theory]
     [InlineData(31, 0x81, "algorithm version")]
     [InlineData(32, 0x06, "methods 1 through 5")]

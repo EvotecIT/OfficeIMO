@@ -24,7 +24,7 @@ internal static partial class ComicReader {
         Project(Read(source, sourceName, maxInputBytes, sourcePassword, cancellationToken), cancellationToken);
 
     /// <summary>Reads the ordered pages and ComicInfo of a CBZ, CBT, CB7 or CBR archive. A .cbr name accepts ZIP, 7z,
-    /// supported RAR5, or single-volume stored legacy RAR content.</summary>
+    /// supported RAR5, or single-volume legacy RAR content.</summary>
     internal static Book Read(Stream source, string sourceName, long maxInputBytes, string? sourcePassword,
         CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.Comic, () => {
         var diagnostics = new List<OfficeDiagnostic>();

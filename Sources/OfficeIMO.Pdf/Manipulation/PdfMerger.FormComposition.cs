@@ -13,7 +13,7 @@ internal static partial class PdfMerger {
         PdfReadDocument target, PdfReadDocument incoming, IReadOnlyDictionary<int, int> incomingMap, CancellationToken token) {
         if (incoming.FormFields.Count == 0) return;
         if (PdfTaggedPageOrganizer.IsTagged(target) || PdfTaggedPageOrganizer.IsTagged(incoming))
-            throw new NotSupportedException("Importing AcroForm fields with tagged pages requires preservation of field structure ownership; this combination is not supported.");
+            throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Importing AcroForm fields with tagged pages requires preservation of field structure ownership; this combination is not supported."));
         var sources = new[] {
             FormCompositionSource.FromDocument(target, target.Objects.Keys.ToDictionary(number => number, number => number)),
             FormCompositionSource.FromDocument(incoming, incomingMap)
@@ -42,12 +42,12 @@ internal static partial class PdfMerger {
             if (result.Form?.Items.TryGetValue("Fields", out var value) == true && ResolveObject(document.Objects, value) is PdfArray fields) {
                 foreach (PdfObject field in fields.Items) {
                     if (field is not PdfReference reference)
-                        throw new NotSupportedException("Page import requires indirect AcroForm field roots.");
+                        throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Page import requires indirect AcroForm field roots."));
                     roots.Add(reference.ObjectNumber);
                 }
             }
             if (document.FormFields.Count > 0 && roots.Count == 0)
-                throw new NotSupportedException("Page import requires indirect AcroForm field roots.");
+                throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Page import requires indirect AcroForm field roots."));
             return new FormCompositionSource(document, document.Objects, roots.ToArray(), map);
         }
     }
@@ -145,7 +145,7 @@ internal static partial class PdfMerger {
         var result = new StringBuilder();
         PdfContentStreamInterpreter.Interpret(text.Value, int.MaxValue, operation => {
             token.ThrowIfCancellationRequested();
-            if (operation.HasInvalidOperands) throw new NotSupportedException("AcroForm default appearance has invalid operands.");
+            if (operation.HasInvalidOperands) throw Refusal("MergePolicy.DefaultAppearance", new NotSupportedException("AcroForm default appearance has invalid operands."));
             for (int index = 0; index < operation.Operands.Count; index++) {
                 object operand = operation.Operands[index];
                 if (operand is string name) {
@@ -156,7 +156,7 @@ internal static partial class PdfMerger {
                     if (category != null && fontNames.TryGetValue(category + "/" + name, out string? mapped)) name = mapped;
                     result.Append('/').Append(PdfSyntaxEscaper.Name(name));
                 } else if (operand is double number) result.Append(PdfSyntaxEscaper.Number(number));
-                else throw new NotSupportedException("Combining AcroForm default appearances with non-name/non-numeric operands is not supported.");
+                else throw Refusal("MergePolicy.DefaultAppearance", new NotSupportedException("Combining AcroForm default appearances with non-name/non-numeric operands is not supported."));
                 result.Append(' ');
             }
             result.Append(operation.Name).Append('\n');

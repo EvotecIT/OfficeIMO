@@ -52,7 +52,14 @@ internal static class PdfImageXObjectDictionaryBuilder {
             dictionary.Items["ColorSpace"] = baseColorSpace;
         }
 
-        if (image.DictionarySuffix.Contains("/FlateDecode")) {
+        if (image.DictionarySuffix.Contains("/CCITTFaxDecode")) {
+            dictionary.Items["Filter"] = new PdfName("CCITTFaxDecode");
+            var parameters = new PdfDictionary();
+            parameters.Items["K"] = new PdfNumber(-1);
+            parameters.Items["Columns"] = new PdfNumber(image.PixelWidth);
+            parameters.Items["Rows"] = new PdfNumber(image.PixelHeight);
+            dictionary.Items["DecodeParms"] = parameters;
+        } else if (image.DictionarySuffix.Contains("/FlateDecode")) {
             dictionary.Items["Filter"] = new PdfName("FlateDecode");
             var decodeParms = new PdfDictionary();
             decodeParms.Items["Predictor"] = new PdfNumber(15);

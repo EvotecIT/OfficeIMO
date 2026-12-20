@@ -69,16 +69,14 @@ public sealed partial class PdfDocumentPages {
     /// <summary>
     /// Creates one PDF for each outline/bookmark-derived page range.
     /// </summary>
-    public IReadOnlyList<PdfDocument> SplitByBookmarks(params string[] bookmarkTitles) {
-        IReadOnlyList<PdfBookmarkPageRange> ranges = BookmarkPageRanges(bookmarkTitles);
-        if (ranges.Count == 0) {
-            throw new InvalidOperationException("PDF does not contain any readable bookmarks with page destinations.");
-        }
-
-        return Split(ranges.Select(range => range.PageRange), _document.ReadOptions);
-    }
+    public IReadOnlyList<PdfDocument> SplitByBookmarks(params string[] bookmarkTitles) =>
+        SplitByBookmarks(_document.ReadOptions, default, bookmarkTitles);
 
     private PdfDocument[] SplitByBookmarks(PdfLoadOptions? options, CancellationToken cancellationToken, params string[] bookmarkTitles) {
+        // Inspecting the outline also requires copy permission. Check the split
+        // first so restricted sources receive the same decision as other splits.
+        PdfMutationPlan plan = _document.PlanMutation(PdfMutationOperation.ExtractPages, null, options, cancellationToken: cancellationToken);
+        if (!plan.CanExecute) throw new PdfMutationBlockedException(plan);
         IReadOnlyList<PdfBookmarkPageRange> ranges = BookmarkPageRanges(options, cancellationToken, bookmarkTitles);
         if (ranges.Count == 0) {
             throw new InvalidOperationException("PDF does not contain any readable bookmarks with page destinations.");

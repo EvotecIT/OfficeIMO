@@ -3,7 +3,7 @@ namespace OfficeIMO.Archives.Rar5;
 /// <summary>Decodes one bounded algorithm-version-0 RAR5 member, preserving the pre-filter bytes in its LZ history.</summary>
 internal sealed class Rar5Decoder {
     internal const int TableWork = 4096;
-    internal const int MaxDictionarySize = 64 * 1024 * 1024;
+    internal const int MaxDictionarySize = 1024 * 1024 * 1024;
     private readonly Rar5PackedReader _reader;
     private readonly SolidState _state;
     private readonly Rar5DecodedOutput _output;
@@ -105,7 +105,7 @@ internal sealed class Rar5Decoder {
     private int ReadDistance() {
         int category = _state.Tables.Distance.Read(_reader);
         if (category < 4) return category + 1;
-        if (category > 51) throw ArchiveCorruption.Create("A RAR5 match distance exceeds the supported dictionary.");
+        if (category > 59) throw ArchiveCorruption.Create("A RAR5 match distance exceeds the supported dictionary.");
         int suffixWidth = (category - 2) / 2;
         int suffix = suffixWidth < 4 ? _reader.ReadBits(suffixWidth)
             : (_reader.ReadBits(suffixWidth - 4) << 4) | _state.Tables.LowDistance.Read(_reader);
@@ -114,14 +114,14 @@ internal sealed class Rar5Decoder {
 
     private void AppendLiteral(byte value) {
         _output.RequireSpace(1);
-        byte[] history = _state.History;
+        byte[] history = _state.Reserve(_cursor, 1);
         history[_cursor++] = value;
-        if (_cursor == history.Length) _cursor = 0;
+        if (_cursor == history.Length && !_state.CanGrow) _cursor = 0;
         _output.Append(value);
     }
 
     private void AppendMatch(int distance, int length) {
-        byte[] history = _state.History;
+        byte[] history = _state.Reserve(_cursor, length);
         if (distance > history.Length || distance - _state.ValidHistoryLength > _output.Produced)
             throw ArchiveCorruption.Create("A RAR5 match distance exceeds its dictionary or available history.");
         _output.RequireSpace(length);
@@ -141,7 +141,7 @@ internal sealed class Rar5Decoder {
             source += count;
             if (source >= history.Length) source -= history.Length;
             _cursor += count;
-            if (_cursor == history.Length) _cursor = 0;
+            if (_cursor == history.Length && !_state.CanGrow) _cursor = 0;
             length -= count;
         }
     }
@@ -169,10 +169,25 @@ internal sealed class Rar5Decoder {
         internal SolidState(int historyCapacity) {
             if (historyCapacity < 0 || historyCapacity > MaxDictionarySize)
                 throw new ArgumentOutOfRangeException(nameof(historyCapacity));
-            History = new byte[historyCapacity];
+            _capacity = historyCapacity;
+            History = new byte[Math.Min(historyCapacity, 128 * 1024)];
         }
 
-        internal byte[] History { get; }
+        private readonly int _capacity;
+        internal byte[] History { get; private set; }
+
+        // Grow before the first wrap, while history is still in chronological order.
+        internal byte[] Reserve(int cursor, int count) {
+            if (History.Length < _capacity && count > History.Length - cursor) {
+                int next = Math.Min(_capacity, History.Length * 2);
+                var expanded = new byte[next];
+                Buffer.BlockCopy(History, 0, expanded, 0, cursor);
+                History = expanded;
+            }
+            return History;
+        }
+
+        internal bool CanGrow => History.Length < _capacity;
         internal Rar5CodeTables Tables { get; } = new();
         internal int[] Distances { get; } = new int[4];
         internal int Cursor { get; set; }

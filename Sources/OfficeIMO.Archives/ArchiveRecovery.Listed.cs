@@ -13,6 +13,8 @@ public static partial class ArchiveRecovery {
         // verified, so they do not stop the rest.
         var candidates = new List<int>();
         foreach (ArchiveEntry entry in reader.Entries) {
+            token.ThrowIfCancellationRequested();
+            if (!sink.Select(entry.Path, entry.Kind)) continue;
             if (entry.Kind == ArchiveEntryKind.File && entry.Length > limits.Entry)
                 sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, "The member exceeds the entry size limit.",
                     null, null));
@@ -47,7 +49,7 @@ public static partial class ArchiveRecovery {
                 _ => null
             };
             string? reason = written == null ? "The member's kind or link target cannot be recovered."
-                : sink.TryAdd(written, null, 0, checks, admitted: true, charged: false, token);
+                : sink.TryAdd(written, null, 0, checks, charged: false, token);
             if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, reason, null, null));
         }
         foreach (List<ArchiveEntry> group in order) {
@@ -71,7 +73,7 @@ public static partial class ArchiveRecovery {
                     // The batch owns the content stream; the writer disposes only this view of it.
                     ArchiveWriteEntry written = ArchiveWriteEntry.File(entry.Path,
                         () => new SeekableReadWindowStream(content, 0, content.Length, cancellationToken: token), entry.LastWriteTime, Mode(entry));
-                    string? reason = sink.TryAdd(written, null, entry.Length, verified[entry.Ordinal], admitted: true, charged: false, token);
+                    string? reason = sink.TryAdd(written, null, entry.Length, verified[entry.Ordinal], charged: false, token);
                     if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, reason, null, null));
                 }
             }

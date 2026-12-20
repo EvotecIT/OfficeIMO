@@ -2600,6 +2600,51 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.Transparent, raster.GetPixel(15, 155));
     }
 
+    [Theory]
+    [InlineData("/DeviceGray", "0.25 g")]
+    [InlineData("[/DeviceGray]", "/Explicit cs 0.25 sc")]
+    public void UncoloredPatternUsesTheSameGrayDefaultAsOrdinaryFill(string device, string referenceFill) {
+        const string calibrated = "[/CalGray << /WhitePoint [0.9505 1 1.089] /Gamma 4 >>]";
+        byte[] pdf = BuildSingleStreamPdf(
+            "/PatternGray cs 0.25 /P1 scn 20 40 100 80 re f " + referenceFill + " 130 40 20 20 re f",
+            "<< /ColorSpace << /PatternGray [/Pattern " + device + "] /DefaultGray " + calibrated + " /Explicit " + calibrated + " >> /Pattern << /P1 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /Pattern /PatternType 1 /PaintType 2 /TilingType 1 /BBox [0 0 10 10] /XStep 20 /YStep 20 /Resources << >>",
+                "0 0 10 10 re f"));
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(pdf));
+        OfficeColor gray = raster.GetPixel(135, 155);
+        Assert.InRange(gray.R, 0, 25);
+        Assert.Equal(gray, raster.GetPixel(25, 155));
+    }
+
+    [Fact]
+    public void SurplusRestoreCannotReleaseSoftMaskFormClipForText() {
+        static OfficeRasterImage Mask(string prefix) {
+            byte[] pdf = BuildSingleStreamPdf(
+                "/GS gs 0 0 200 200 re f",
+                "<< /ExtGState << /GS << /SMask << /S /Alpha /G 5 0 R >> >> >> >>",
+                BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 60 150] /Group << /S /Transparency /I true /CS /DeviceGray >> " +
+                    "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>",
+                    prefix + "BT /F1 24 Tf 10 60 Td (A) Tj 90 0 Td (B) Tj ET"));
+            var group = Assert.Single(PdfPageImageRenderer.RenderPage(pdf).Elements.OfType<OfficeDrawingEffectGroup>());
+            return OfficeDrawingRasterRenderer.Render(group.SoftMask!.Drawing);
+        }
+        var expected = Mask("");
+        Assert.Contains(expected.GetPixels(), value => value != 0);
+        Assert.Equal(expected.GetPixels(), Mask("Q ").GetPixels());
+    }
+
+    [Fact]
+    public void TextSpansInterleaveRepeatedFormInvocationsAtTheirDrawingPositions() {
+        const string font = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
+        byte[] pdf = BuildSingleStreamPdf(
+            "BT /F1 12 Tf 10 100 Td (A) Tj ET /Fm Do BT /F1 12 Tf 60 100 Td (C) Tj ET /Fm Do",
+            "<< " + font + " /XObject << /Fm 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] /Resources << " + font + " >>",
+                "BT /F1 12 Tf 30 100 Td (B) Tj ET"));
+        var spans = PdfReadDocument.Open(pdf).Pages[0].GetTextSpans();
+        Assert.Equal(new[] { "A", "B", "C", "B" }, spans.Select(span => span.Text));
+    }
+
     [Fact]
     public void RenderPage_UsesDeclaredCmykBaseColorForUncoloredTilingPattern() {
         byte[] pdf = BuildSingleStreamPdf(

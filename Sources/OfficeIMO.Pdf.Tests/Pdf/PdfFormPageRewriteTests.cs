@@ -9,6 +9,33 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfFormPageRewriteTests {
+    [Fact]
+    public void SplitFormPartsCanBeRecombinedOrExplicitlyRejectedWithoutChangingTheTarget() {
+        using var source = PdfDocument.Load(CreateHierarchicalForm());
+        var parts = source.Pages.Split();
+        using var first = parts[0];
+        using var second = parts[1];
+        var policy = new PdfMergePolicy { Forms = PdfMergeStructureMode.Combine, FormFieldCollisions = PdfMergeCollisionMode.Reject };
+        var options = new PdfMergeOptions { Policy = policy };
+        byte[] before = first.ToBytes();
+        var error = Assert.Throws<PdfMutationBlockedException>(() => first.Append(second, options));
+        Assert.Contains("MergePolicy.FieldNameCollision", error.Plan.BlockerCodes);
+        Assert.Equal(before, first.ToBytes());
+
+        policy.FormFieldCollisions = PdfMergeCollisionMode.RenameIncoming;
+        first.Append(second, options);
+        byte[] output = first.ToBytes();
+        using var independent = PdfPigDocument.Open(output);
+        Assert.True(independent.TryGetForm(out var form));
+        Assert.Equal(new[] { "Parent.First", "Parent.Second", "Parent_source2.First", "Parent_source2.Omitted" },
+            AssertPartialNames(independent, form.Dictionary).OrderBy(name => name, StringComparer.Ordinal));
+        var fields = PdfInspector.Inspect(output).FormFieldsByName;
+        Assert.Equal("one", fields["Parent.First"].Value);
+        Assert.Equal("one", fields["Parent_source2.First"].Value);
+        Assert.Equal(1, Assert.Single(fields["Parent.First"].PageNumbers));
+        Assert.Equal(2, Assert.Single(fields["Parent_source2.First"].PageNumbers));
+    }
+
     [Theory]
     [InlineData("insert")]
     [InlineData("extract")]

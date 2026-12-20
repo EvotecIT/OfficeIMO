@@ -1514,7 +1514,7 @@ public sealed partial class PdfReadPage {
                     }
                 }
                 string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream));
-                string formContent = WrapFormContentWithBoundingBoxClip(decodedFormContent, formDictionary);
+                PdfContentSource formContent = WrapFormForReading(decodedFormContent, formDictionary);
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);
                 if (!requireSupportedType3Content && type3GroupVisitor != null &&
@@ -2555,10 +2555,16 @@ public sealed partial class PdfReadPage {
         PdfContentSource content,
         PdfDictionary? resources,
         Action? operationCheck = null,
-        bool stopWhenColorSpacesKnown = false) {
+        bool stopWhenColorSpacesKnown = false,
+        Matrix2D? pageTransform = null,
+        PdfPageClipPath? initialClipPath = null,
+        PdfPageXObjectPaintState? inheritedPaint = null,
+        PdfPageColorSpace initialFillSpace = default,
+        PdfPageColorSpace initialStrokeSpace = default,
+        Dictionary<string, string>? inheritedDefaults = null) {
         var names = new PdfPageInvokedResourceNames();
         Dictionary<string, PdfPageColorSpace> placeholders = GetColorSpaceResourcePlaceholders(resources);
-        // A declared color space can become visible only through a name token in this content. Once every
+        // Device defaults can also become visible through a device color operator. Once every
         // declared name the content mentions has been seen visibly the color-space answer cannot change, so a
         // caller that needs only that answer stops the pass there.
         HashSet<string>? referencedColorSpaces = stopWhenColorSpacesKnown
@@ -2569,32 +2575,81 @@ public sealed partial class PdfReadPage {
             ? () => unseenColorSpaces == 0
             : null;
         (double Width, double Height) pageSize = GetVisualPageSize();
+        PdfDictionary? colorSpaces = ResolveDictionary(resources?.Items.TryGetValue("ColorSpace", out var spaces) == true ? spaces : null);
+        PdfPageOptionalContentVisibility? visibility = GetOptionalContentVisibility(resources);
+        VisualGeometryBudget? imageVisibilityBudget = null;
+        string? InitialName(PdfPageColorSpace space) =>
+            space.DefaultResourceName is string key && (placeholders.ContainsKey(key) || inheritedDefaults?.ContainsKey(key) == true)
+                ? key : null;
+
+        bool IsHiddenImage(string name, PdfPageXObjectPaintState paint) {
+            if (paint.FillOpacity <= 0D) return true;
+            // Local form scans can check their own clip, but page bounds require a known placement.
+            if (!pageTransform.HasValue && !paint.ClipPath.HasValue) return false;
+            var placement = BuildImagePlacement(0, name, 0, 0, paint.Transform, paint.ClipPath,
+                OfficeColor.Black, paint.FillOpacity);
+            return IsInvisibleImagePlacement(placement, pageSize.Height, pageSize.Width, pageSize.Height,
+                imageVisibilityBudget ??= new VisualGeometryBudget(), checkPageBounds: pageTransform.HasValue);
+        }
+
+        void Register(string name, bool painted) {
+            if (painted && name is "DefaultGray" or "DefaultRGB" or "DefaultCMYK") names.RecordPaintedDefault(name);
+            if (names.ColorSpaces.Add(name) && referencedColorSpaces?.Contains(name) == true) unseenColorSpaces--;
+        }
+
+        void RegisterDefault(PdfObject? selection, bool painted, PdfPageXObjectPaintState? image = null) {
+            PdfObject? space = ResolveObject(selection);
+            if (space is PdfArray { Items.Count: 1 } array) space = ResolveObject(array.Items[0]);
+            if (space is not PdfName selected) return;
+            if (ResourceResolver.ResolveNamedColorSpace(selected, colorSpaces, _objects) is not PdfName device) return;
+            string? key = PdfPageColorSpace.DefaultForDevice(device.Name);
+            if (key == null || !placeholders.ContainsKey(key) || names.IsPaintedDefault(key)) return;
+            if (image is { } paint && IsHiddenImage(selected.Name, paint)) return;
+            Register(key, painted);
+        }
+
+        void RegisterSelection(string name, bool painted) {
+            Register(name, painted);
+            if (colorSpaces?.Items.TryGetValue(name, out var selection) != true) return;
+            if (ResolveObject(selection) is PdfArray pattern && pattern.Items.Count == 2 &&
+                ResolveObject(pattern.Items[0]) is PdfName { Name: "Pattern" }) RegisterDefault(pattern.Items[1], painted);
+            else RegisterDefault(selection, painted);
+        }
+
         _ = PdfPageXObjectInvocationParser.Parse(
             content,
-            Matrix2D.Identity,
+            pageTransform ?? Matrix2D.Identity,
             pageSize.Height,
             GetGraphicsStateResources(resources, pageContentBudget: null),
             placeholders,
-            GetOptionalContentVisibility(resources),
+            visibility,
+            initialFillOpacity: inheritedPaint?.FillOpacity,
+            initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
+            initialClipPath: initialClipPath,
             maxOperations: _limits.MaxContentOperations,
             maxNestingDepth: _limits.MaxContentNestingDepth,
             maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
             maxOperands: _limits.MaxContentOperands,
             pageWidth: pageSize.Width,
             xObjectPaintChannelResolver: (name, paintState) => {
-                if (!TryGetXObjectStream(resources, name, out PdfStream? xObject) ||
-                    xObject == null ||
-                    xObject.Dictionary.Get<PdfName>("Subtype")?.Name != "Image") {
-                    return PdfType3PaintChannels.Both;
-                }
-                return PdfImageMaskNormalizer.IsImageMask(xObject, _objects)
-                    ? PdfType3PaintChannels.Fill
-                    : PdfType3PaintChannels.Visible;
+                if (!TryGetXObjectStream(resources, name, out PdfStream? xObject) || xObject == null)
+                    return PdfType3PaintChannels.None;
+                if (visibility != null && xObject.Dictionary.Items.TryGetValue("OC", out var layer) &&
+                    visibility.IsHidden(layer)) return PdfType3PaintChannels.None;
+                if (xObject.Dictionary.Get<PdfName>("Subtype")?.Name != "Image") return PdfType3PaintChannels.Both;
+                if (PdfImageMaskNormalizer.IsImageMask(xObject, _objects))
+                    return IsHiddenImage(name, paintState) ? PdfType3PaintChannels.None : PdfType3PaintChannels.Fill;
+                if (xObject.Dictionary.Items.TryGetValue("ColorSpace", out var selection)) RegisterDefault(selection, true, paintState);
+                return PdfType3PaintChannels.Visible;
             },
             inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
-            visibleColorSpaceVisitor: name => {
-                if (names.ColorSpaces.Add(name) && referencedColorSpaces?.Contains(name) == true) unseenColorSpaces--;
-            },
+            initialFillColorSpace: initialFillSpace,
+            initialStrokeColorSpace: initialStrokeSpace,
+            initialFillResourceName: InitialName(initialFillSpace),
+            initialStrokeResourceName: InitialName(initialStrokeSpace),
+            visibleColorSpaceVisitor: name => RegisterSelection(name, painted: true),
+            formColorSpaceVisitor: name => RegisterSelection(name, painted: false),
+            hiddenXObjectVisitor: names.RecordHiddenXObject,
             operatorVisitor: names.ObserveOperator,
             operationCheck: operationCheck,
             textClippingBudget: new PdfTextClippingBudget(_limits),
@@ -2612,7 +2667,7 @@ public sealed partial class PdfReadPage {
     private static HashSet<string> GetReferencedResourceNames<TValue>(PdfContentSource content, Dictionary<string, TValue> declared) {
         var referenced = new HashSet<string>(StringComparer.Ordinal);
         foreach (string name in declared.Keys) {
-            if (!IsPlainAsciiName(name) || content.IndexOf("/" + name) >= 0) referenced.Add(name);
+            if (name is "DefaultGray" or "DefaultRGB" or "DefaultCMYK" || !IsPlainAsciiName(name) || content.IndexOf("/" + name) >= 0) referenced.Add(name);
         }
         if (referenced.Count == declared.Count) return referenced;
 
@@ -2673,7 +2728,7 @@ public sealed partial class PdfReadPage {
         lock (RootInvokedResourceNamesSync) {
             if (_rootInvokedResourceNamesInitialized) return _rootInvokedResourceNames!.ColorSpaces;
             if (_rootVisibleColorSpaceNames != null) return _rootVisibleColorSpaceNames;
-            PdfPageInvokedResourceNames names = GetInvokedResourceNames(content, resources, operationCheck, stopWhenColorSpacesKnown: true);
+            PdfPageInvokedResourceNames names = GetInvokedResourceNames(content, resources, operationCheck, stopWhenColorSpacesKnown: true, pageTransform: GetVisualPageTransform());
             if (names.IsComplete) {
                 _rootInvokedResourceNames = names;
                 _rootInvokedResourceNamesInitialized = true;
@@ -2689,7 +2744,7 @@ public sealed partial class PdfReadPage {
         Action? operationCheck = null) {
         lock (RootInvokedResourceNamesSync) {
             if (!_rootInvokedResourceNamesInitialized) {
-                _rootInvokedResourceNames = GetInvokedResourceNames(content, resources, operationCheck);
+                _rootInvokedResourceNames = GetInvokedResourceNames(content, resources, operationCheck, pageTransform: GetVisualPageTransform());
                 _rootInvokedResourceNamesInitialized = true;
             }
 
@@ -2761,6 +2816,12 @@ public sealed partial class PdfReadPage {
     }
 
     private sealed class PdfPageInvokedResourceNames {
+        private HashSet<string>? _paintedDefaults;
+        private HashSet<string>? _hiddenXObjects;
+        internal void RecordPaintedDefault(string name) => (_paintedDefaults ??= new(StringComparer.Ordinal)).Add(name);
+        internal bool IsPaintedDefault(string name) => _paintedDefaults?.Contains(name) == true;
+        internal void RecordHiddenXObject(string name) => (_hiddenXObjects ??= new(StringComparer.Ordinal)).Add(name);
+        internal bool HasHiddenInvocation(string name) => _hiddenXObjects?.Contains(name) == true;
         internal HashSet<string> ColorSpaces { get; } = new HashSet<string>(StringComparer.Ordinal);
         /// <summary>False when the pass stopped once the color-space answer was known, so the paint flags may be incomplete.</summary>
         internal bool IsComplete { get; set; } = true;
@@ -3030,7 +3091,7 @@ public sealed partial class PdfReadPage {
             RegisterEmbeddedFonts(drawing, appearanceResources, new HashSet<PdfStream>(), 0, registeredFonts,
                 preserveExistingFaces: true, cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            string appearanceContent = WrapFormContentWithBoundingBoxClip(PdfEncoding.Latin1GetString(pageContentBudget.Decode(appearanceStream)), appearanceStream.Dictionary);
+            PdfContentSource appearanceContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(appearanceStream)), appearanceStream.Dictionary);
             if (appearanceContent.Length == 0 ||
                 !TryCreateAnnotationAppearanceTransform(rectangle, appearanceStream.Dictionary, out Matrix2D placementTransform, out _)) {
                 continue;
@@ -3073,7 +3134,7 @@ public sealed partial class PdfReadPage {
                 ResourceResolver.GetBudgetedFontDecodersForForm(appearanceStream.Dictionary, _objects));
             Dictionary<string, Func<byte[], double>> appearanceWidthProviders = MergeWidthProviders(pageWidthProviders, ResourceResolver.GetFontWidthProviders(appearanceStream.Dictionary, _objects));
             Dictionary<string, PdfFontResource> appearanceFonts = MergeFonts(pageFonts, _fontResourceCache.GetFonts(appearanceResources, _objects, forDrawing: true, cancellationToken));
-            string transformedAppearanceContent = WrapContentWithTransform(appearanceContent, appearanceTransform, out int transformedAppearanceContentOffset);
+            PdfContentSource transformedAppearanceContent = WrapReusedContentWithTransform(appearanceContent, appearanceTransform, out int transformedAppearanceContentOffset);
             CollectTextAndForms(
                 transformedAppearanceContent,
                 appearanceResources,

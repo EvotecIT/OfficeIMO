@@ -184,6 +184,17 @@ public sealed class PdfCompositeCidTextTests {
         Assert.Equal("a、b\U000289C0", PdfDocument.Load(pdf).Read().Text.Trim());
     }
 
+    [Fact]
+    public void EmbeddedEncodingResolvesAShortOverrideOnlyAfterTheLongCodeFails() {
+        const string encoding = "/CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 0 >> def\n" +
+            "2 begincodespacerange\n<00> <7F>\n<E08080> <EFBFBF>\nendcodespacerange\n" +
+            "3 begincidchar\n<E0> 34\n<E08080> 35\n<63> 68\nendcidchar";
+        byte[] pdf = BuildCompositePdf(encoding, "Japan1", "E0E063E08080", embeddedEncoding: true);
+        using var document = PdfDocument.Load(pdf);
+        Assert.Equal("AAcB", document.ExtractText().Trim());
+        Assert.Equal("AAcB", document.Read().Text.Trim());
+    }
+
     // A simple font's ToUnicode map can cover only some codes; Differences name the rest, including accented
     // letters spelled as a base letter and an accent.
     [Fact]

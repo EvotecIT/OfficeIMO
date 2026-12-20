@@ -175,7 +175,7 @@ internal static partial class PdfWriter {
                 options.AddTextShapingDiagnostics(
                     shapingDiagnostics,
                     value,
-                    deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
+                    deferProviderCoverable: true);
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, fontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
@@ -206,7 +206,7 @@ internal static partial class PdfWriter {
                 options.AddTextShapingDiagnostics(
                     shapingDiagnostics,
                     value,
-                    deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
+                    deferProviderCoverable: true);
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, cffFontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
@@ -261,7 +261,7 @@ internal static partial class PdfWriter {
                 options.AddTextShapingDiagnostics(
                     shapingDiagnostics,
                     value,
-                    deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
+                    deferProviderCoverable: true);
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, fontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, fontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {
@@ -289,7 +289,7 @@ internal static partial class PdfWriter {
                 options.AddTextShapingDiagnostics(
                     shapingDiagnostics,
                     value,
-                    deferProviderCoverable: options.TextShapingProviderSnapshot != null || options.TextShapingModeFor(text) == PdfTextShapingMode.OpenTypeLigatures);
+                    deferProviderCoverable: true);
                 IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeEmbeddedFontText(value, cffFontProgram, shapingOptions: PdfTextDiagnostics.ForEncodingDiagnostics(options, cffFontProgram.FontName, featureSettings: featureSettings));
                 options.AddTextDiagnostics(diagnostics);
                 if (diagnostics.Count > 0) {

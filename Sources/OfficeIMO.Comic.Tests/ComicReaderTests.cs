@@ -51,6 +51,7 @@ public sealed class ComicReaderTests {
     [InlineData("harbour.cb7", "harbour.cb7")]
     [InlineData("harbour.cbr", "harbour.cbr")]
     [InlineData("harbour-legacy.cbr", "harbour-legacy.cbr")]
+    [InlineData("harbour-legacy-compressed.cbr", "harbour-legacy-compressed.cbr")]
     [InlineData("harbour-compressed.cbr", "harbour-compressed.cbr")]
     [InlineData("harbour-solid.cbr", "harbour-solid.cbr")]
     [InlineData("harbour.cbz", "harbour.cbr")]
@@ -95,6 +96,7 @@ public sealed class ComicReaderTests {
     [Theory]
     [InlineData("harbour-compressed.cbr")]
     [InlineData("harbour-legacy.cbr")]
+    [InlineData("harbour-legacy-compressed.cbr")]
     public void ExportsCbrWithTheOriginalPageAndMetadataBytes(string fixture) {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
         using Stream source = File.OpenRead(Path.Combine(fixtures, fixture));
@@ -243,9 +245,10 @@ public sealed class ComicReaderTests {
     }
 
     [Fact]
-    public void CompressedLegacyCbrFailsBeforePublishingOutput() {
+    public void LegacyCbrWithAnUnsupportedCodecVersionFailsBeforePublishingOutput() {
         const string fixture = "harbour-legacy-compressed.cbr";
-        using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
+        using Stream source = new MemoryStream(WithCodecVersion(
+            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture)), 20));
 
         var error = Assert.Throws<NotSupportedException>(() => EpubImport.Import(source, fixture));
 
@@ -259,6 +262,25 @@ public sealed class ComicReaderTests {
         var exportError = Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, output, fixture, ComicDocument.MaxInputBytes, null, new ComicCbzExportOptions()));
         Assert.Contains("RAR_LEGACY_COMPRESSION", exportError.Message, StringComparison.Ordinal);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
+
+        // Declares another codec version for every file and renews each header's checksum.
+        static byte[] WithCodecVersion(byte[] archive, byte version) {
+            int block = 7 + BitConverter.ToUInt16(archive, 12);
+            while (archive[block + 2] == 0x74) {
+                int header = BitConverter.ToUInt16(archive, block + 5);
+                archive[block + 24] = version;
+                uint crc = uint.MaxValue;
+                for (int i = block + 2; i < block + header; i++) {
+                    crc ^= archive[i];
+                    for (int bit = 0; bit < 8; bit++) crc = (crc & 1) != 0 ? crc >> 1 ^ 0xedb88320 : crc >> 1;
+                }
+                crc = ~crc;
+                archive[block] = (byte)crc;
+                archive[block + 1] = (byte)(crc >> 8);
+                block += header + BitConverter.ToInt32(archive, block + 7);
+            }
+            return archive;
+        }
     }
 
     [Theory]

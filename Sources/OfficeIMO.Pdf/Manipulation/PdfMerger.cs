@@ -199,6 +199,15 @@ internal static partial class PdfMerger {
             outputOrder.Select(page => page.SourceIndex).ToArray(), cancellationToken).OwnedBytes;
     }
 
+    // Page insertion and interleaving share the policy helpers. Keep their exception contracts
+    // intact and translate only at the document merge boundary, where the source plan is known.
+    private static readonly object RefusalKey = new object();
+
+    private static Exception Refusal(string code, Exception error) {
+        error.Data[RefusalKey] = code;
+        return error;
+    }
+
     private static PdfMergeResult MergeCore(
         IEnumerable<byte[]> pdfs,
         int primarySourceIndex,
@@ -254,35 +263,50 @@ internal static partial class PdfMerger {
             if (i == primarySourceIndex) primaryPlan = sourceMergePlan;
             PdfDocumentSecurityInfo sourceSecurity = sourceMergePlan.Preflight.Probe.Security;
             PdfPermissionPolicy sourcePermissionPolicy = sourceMergePlan.Preflight.PermissionPolicy;
-            ValidateXfaSourceBeforePreparation(
-                plannedDocument,
-                i,
-                primarySourceIndex,
-                options?.Policy?.Forms ?? PdfMergeStructureMode.KeepPrimary);
-            byte[] plannedSource = source;
-            source = PrepareMergeSource(source, options, sourceReadOptions, out sourceReadOptions, cancellationToken);
-            importedSources.Add(ImportSource(
-                source,
-                i,
-                null,
-                mergedPageOffset,
-                null,
-                sourceReadOptions,
-                plannedDocument: ReferenceEquals(source, plannedSource) ? plannedDocument : null,
-                sourceSecurity: sourceSecurity,
-                sourcePermissionPolicy: sourcePermissionPolicy,
-                cancellationToken: cancellationToken));
+            try {
+                ValidateXfaSourceBeforePreparation(
+                    plannedDocument,
+                    i,
+                    primarySourceIndex,
+                    options?.Policy?.Forms ?? PdfMergeStructureMode.KeepPrimary);
+                byte[] plannedSource = source;
+                source = PrepareMergeSource(source, options, sourceReadOptions, out sourceReadOptions, cancellationToken);
+                importedSources.Add(ImportSource(
+                    source,
+                    i,
+                    null,
+                    mergedPageOffset,
+                    null,
+                    sourceReadOptions,
+                    plannedDocument: ReferenceEquals(source, plannedSource) ? plannedDocument : null,
+                    sourceSecurity: sourceSecurity,
+                    sourcePermissionPolicy: sourcePermissionPolicy,
+                    cancellationToken: cancellationToken));
+            } catch (Exception error) when (error.Data[RefusalKey] is string code) {
+                throw PdfMutationBlockedException.PolicyConflict(sourceMergePlan, code, error);
+            } catch (Exception error) when (error.GetType() == typeof(InvalidOperationException) || error.GetType() == typeof(NotSupportedException)) {
+                throw PdfMutationBlockedException.PolicyConflict(sourceMergePlan, "MergePolicy.SourceGraph", error);
+            }
             mergedPageOffset += importedSources[importedSources.Count - 1].PageObjectNumbers.Length;
         }
 
-        ValidateMergePolicy(importedSources, primarySourceIndex, options?.Policy ?? new PdfMergePolicy(), primaryPlan!);
-        byte[] merged = WriteMerged(importedSources, primarySourceIndex, outputOrder: null, out int mergedObjectCount, cancellationToken);
-        PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(
-            importedSources[primarySourceIndex].Document.ReadOptions,
-            importedSources.Select(static source => source.Document.ReadOptions),
-            merged.LongLength,
-            mergedObjectCount);
-        return ApplyMergePolicy(merged, importedSources, primarySourceIndex, options, outputReadOptions, cancellationToken: cancellationToken);
+        string blocker = importedSources.Any(source => PdfTaggedPageOrganizer.IsTagged(source.Document))
+            ? "MergePolicy.TaggedStructure" : "MergePolicy.PageGraph";
+        try {
+            ValidateMergePolicy(importedSources, primarySourceIndex, options?.Policy ?? new PdfMergePolicy(), primaryPlan!);
+            byte[] merged = WriteMerged(importedSources, primarySourceIndex, outputOrder: null, out int mergedObjectCount, cancellationToken);
+            PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(
+                importedSources[primarySourceIndex].Document.ReadOptions,
+                importedSources.Select(static source => source.Document.ReadOptions),
+                merged.LongLength,
+                mergedObjectCount);
+            blocker = "MergePolicy.Catalog";
+            return ApplyMergePolicy(merged, importedSources, primarySourceIndex, options, outputReadOptions, cancellationToken: cancellationToken);
+        } catch (Exception error) when (error.Data[RefusalKey] is string code) {
+            throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, code, error);
+        } catch (Exception error) when (error.GetType() == typeof(InvalidOperationException) || error.GetType() == typeof(NotSupportedException)) {
+            throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, blocker, error);
+        }
     }
 
     /// <summary>

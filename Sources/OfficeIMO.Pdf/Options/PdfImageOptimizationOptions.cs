@@ -13,7 +13,7 @@ public sealed class PdfImageOptimizationOptions {
     /// <summary>Enables managed placement-aware image optimization. Disabled by default.</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Selects placement downsampling, same-size JPEG recompression, or both. Defaults to downsampling.</summary>
+    /// <summary>Selects placement downsampling, same-size JPEG or lossless bilevel PNG recompression, or both. Defaults to downsampling.</summary>
     public OfficeImageOptimizationMode Mode {
         get => _mode;
         set {

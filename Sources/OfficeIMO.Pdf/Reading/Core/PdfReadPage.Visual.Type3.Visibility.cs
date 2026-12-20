@@ -8,7 +8,8 @@ public sealed partial class PdfReadPage {
         double pageHeight,
         double drawingWidth,
         double drawingHeight,
-        VisualGeometryBudget? geometryBudget = null) {
+        VisualGeometryBudget? geometryBudget = null,
+        bool checkPageBounds = true) {
         if ((placement.AuthoredOpacity ?? 1D) <= 0D) return true;
         if (!IsFinite(placement.A) || !IsFinite(placement.B) ||
             !IsFinite(placement.C) || !IsFinite(placement.D) ||
@@ -38,15 +39,15 @@ public sealed partial class PdfReadPage {
             OfficePathCommand.Close()
         };
         if (PdfPageClipPath.TryCreatePath(imageCommands, OfficeFillRule.NonZero, out PdfPageClipPath imageClip)) {
-            PdfPageClipPath pageCandidate = PdfPageClipPath.ResolveActiveClip(
-                imageClip,
-                PdfPageClipPath.Rectangle(0D, 0D, drawingWidth, drawingHeight));
+            PdfPageClipPath pageCandidate = checkPageBounds
+                ? PdfPageClipPath.ResolveActiveClip(imageClip, PdfPageClipPath.Rectangle(0D, 0D, drawingWidth, drawingHeight))
+                : imageClip;
             if (pageCandidate.IsExact && (pageCandidate.Width <= 0D || pageCandidate.Height <= 0D)) return true;
             PdfPageClipPath exactCandidate = pageCandidate;
             if (placement.ClipPath.HasValue) {
                 if (imageClip.CanProveNoPositiveAreaIntersection(placement.ClipPath.Value, geometryBudget)) return true;
                 exactCandidate = PdfPageClipPath.ResolveActiveClip(exactCandidate, placement.ClipPath.Value);
-                if (pageCandidate.CanProveNoPositiveAreaIntersection(placement.ClipPath.Value, geometryBudget)) return true;
+                if (checkPageBounds && pageCandidate.CanProveNoPositiveAreaIntersection(placement.ClipPath.Value, geometryBudget)) return true;
             }
             if ((!placement.ClipPath.HasValue || placement.ClipPath.Value.CanProveExactIntersection) &&
                 exactCandidate.IsExact) return exactCandidate.Width <= 0D || exactCandidate.Height <= 0D;

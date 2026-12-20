@@ -525,6 +525,147 @@ public class PdfOpenTypeDefaultLigatureTests {
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RunPreflightKeepsRequiredLossAlongsideOptionalWarning(bool optionalFirst) {
+        byte[] data = ManagedTextShapingTestAssets.CreateOptionalAndExplicitLookupFont();
+        var optional = new PdfTextRun("fi");
+        var explicitRun = new PdfTextRun("fi").WithFeatureSettings(OfficeTextFeatureSettings.Default.With("calt", 1));
+        var runs = optionalFirst ? new[] { optional, explicitRun } : new[] { explicitRun, optional };
+        var impacts = PdfTextDiagnostics.AnalyzeAdvancedTextLayoutRuns(runs, data)
+            .Where(d => d.Code == "unsupported-font-ligature-substitution").Select(d => d.ToConversionWarning().LossKind).ToArray();
+        Assert.Contains(OfficeConversionLossKind.Approximation, impacts);
+        Assert.Contains(OfficeConversionLossKind.None, impacts);
+    }
+
+    [Fact]
+    public void ExplicitlyDisabledLigaDoesNotSubstituteOrBlockStrictSaving() {
+        byte[] data = ManagedTextShapingTestAssets.CreateMixedFiFlFont();
+        var settings = OfficeTextFeatureSettings.Default.With("liga", 0);
+        var font = PdfTrueTypeFontProgram.Parse(data, "Mixed");
+        var mode = PdfTextShapingMode.LatinLigatures;
+        var run = font.ShapeText("flfi", PdfTextShapingOptions.ForRendering("Mixed", mode, featureSettings: settings));
+        Assert.Equal(new[] { 2, 4, 2, 3 }, run.Glyphs.Select(g => g.GlyphId));
+        Assert.DoesNotContain(PdfTextDiagnostics.AnalyzeAdvancedTextLayout("flfi", font, featureSettings: settings),
+            d => d.Code == "unsupported-font-ligature-substitution");
+        var options = new PdfCreateOptions { TextShapingMode = mode, DefaultTextFeatureSettings = settings }
+            .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Mixed");
+        byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddText("flfi")).ToBytes(
+            options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail });
+        Assert.Equal("flfi", PdfReadDocument.Open(bytes).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void PresentationAndGsubLigaturesShareARunWithoutChangingOpenTypeMode() {
+        byte[] data = ManagedTextShapingTestAssets.CreateMixedFiFlFont();
+        var font = PdfTrueTypeFontProgram.Parse(data, "Mixed");
+        var mode = PdfTextShapingMode.LatinLigatures;
+        var run = font.ShapeText("flfi", PdfTextShapingOptions.ForRendering("Mixed", mode));
+        Assert.Equal(new[] { 5, 6 }, run.Glyphs.Select(g => g.GlyphId));
+        Assert.Equal(new[] { "fl", "fi" }, run.Glyphs.Select(g => g.UnicodeText));
+        Assert.Equal((double)run.TotalAdvanceWidth1000, font.MeasureTextWidth("flfi", 1000, mode));
+        var gsub = font.ShapeText("flfi", PdfTextShapingOptions.ForRendering("Mixed", PdfTextShapingMode.OpenTypeLigatures));
+        Assert.Equal(new[] { 2, 4, 6 }, gsub.Glyphs.Select(g => g.GlyphId));
+        var options = new PdfCreateOptions { TextShapingMode = mode }.EmbedStandardFont(PdfStandardFont.Helvetica, data, "Mixed");
+        byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("flfi")).ToBytes(
+            options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail });
+        Assert.Equal("flfi", PdfReadDocument.Open(pdf).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void MissingPresentationFormDoesNotDiscardAnAdjacentPresentationOnlyGlyph() {
+        var font = PdfTrueTypeFontProgram.Parse(ManagedTextShapingTestAssets.CreateMixedLatinLigatureFont(0xFB02), "Mixed");
+        var mode = PdfTextShapingMode.LatinLigatures;
+        var run = font.ShapeText("fifl", PdfTextShapingOptions.ForRendering("Mixed", mode));
+        Assert.Equal(new[] { "f", "i", "fl" }, run.Glyphs.Select(g => g.UnicodeText));
+        Assert.Equal((double)run.TotalAdvanceWidth1000, font.MeasureTextWidth("fifl", 1000, mode));
+    }
+
+    [Fact]
+    public void OverlappingPresentationSuffixStillCoversTheLastLetter() {
+        var font = PdfTrueTypeFontProgram.Parse(ManagedTextShapingTestAssets.CreateMixedLatinLigatureFont(0xFB02), "Mixed");
+        var mode = PdfTextShapingMode.LatinLigatures;
+        var run = font.ShapeText("ffl", PdfTextShapingOptions.ForRendering("Mixed", mode));
+        Assert.Equal(new[] { "f", "fl" }, run.Glyphs.Select(g => g.UnicodeText));
+        Assert.Equal((double)run.TotalAdvanceWidth1000, font.MeasureTextWidth("ffl", 1000, mode));
+        var options = new PdfCreateOptions { TextShapingMode = mode }.EmbedStandardFont(PdfStandardFont.Helvetica,
+            ManagedTextShapingTestAssets.CreateMixedLatinLigatureFont(0xFB02), "Mixed");
+        byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("ffl")).ToBytes(
+            options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail });
+        Assert.Equal("ffl", PdfReadDocument.Open(pdf).ExtractText().Trim());
+    }
+
+    [Fact]
+    public void PresentationOnlyNeighborCannotHideUnappliedRequiredComposition() {
+        byte[] font = ManagedTextShapingTestAssets.CreateMixedLatinLigatureFont(0xFB02, required: true);
+        var options = new PdfCreateOptions { TextShapingMode = PdfTextShapingMode.LatinLigatures }
+            .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Mixed");
+        using var document = PdfDocument.Create(options).Paragraph(p => p.AddText("flfi"));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
+            options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Contains(error.Report.Diagnostics, d => d.Code == "unsupported-font-ligature-substitution" &&
+            d.LossKind == OfficeConversionLossKind.Approximation);
+    }
+
+    [Fact]
+    public void LatinModeHonorsRequiredCompositionWithoutLiga() {
+        var font = PdfTrueTypeFontProgram.Parse(ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp"), "Test");
+        var run = font.ShapeText("fi", PdfTextShapingOptions.ForRendering("Test", PdfTextShapingMode.LatinLigatures));
+        Assert.Equal(3, Assert.Single(run.Glyphs).GlyphId);
+    }
+
+    [Fact]
+    public void OptionalWarningCannotMaskRequiredShapingLossInAnotherFont() {
+        var fonts = new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Optional", ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", lookupFlags: 4)),
+            new PdfEmbeddedFontFallbackCandidate("Required", ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp", 'a', 'b', 4))
+        }, new[] { PdfStandardFont.Helvetica, PdfStandardFont.TimesRoman });
+        var report = new PdfConversionReport();
+        Assert.True(fonts.TryPlanTextRuns("fiab", out _, report: report));
+        Assert.Contains(report.Warnings, w => w.Code == "unsupported-font-ligature-substitution" && w.LossKind == OfficeConversionLossKind.None);
+        Assert.Contains(report.Warnings, w => w.Code == "unsupported-font-ligature-substitution" && w.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.True(report.HasLoss);
+    }
+
+    [Theory]
+    [InlineData("latn", 4)]
+    [InlineData("DFLT", 4)]
+    [InlineData("arab", 1)]
+    public void LatinModeUsesSelectedChainedExtensionLookupsWithoutPresentationGlyphs(string script, int expectedFirstGlyph) {
+        byte[] data = ManagedTextShapingTestAssets.CreateChainedFiFont(script);
+        var font = PdfTrueTypeFontProgram.Parse(data, "Test");
+        var mode = PdfTextShapingMode.LatinLigatures;
+        var shaping = PdfTextShapingOptions.ForRendering("Test", mode);
+        var run = font.ShapeText("fifi", shaping);
+        Assert.Equal(expectedFirstGlyph == 4 ? new[] { 4, 4 } : new[] { 1, 2, 1, 2 }, run.Glyphs.Select(g => g.GlyphId));
+        Assert.Equal((double)run.TotalAdvanceWidth1000, font.MeasureTextWidth("fifi", 1000, mode));
+        Assert.Equal(1, Assert.Single(font.ShapeText("f", shaping).Glyphs).GlyphId);
+        var report = new PdfConversionReport();
+        var options = new PdfCreateOptions { TextShapingMode = mode }.ReportDiagnosticsTo(report)
+            .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test");
+        byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("fifi")).ToBytes(
+            options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail });
+        Assert.Equal("fifi", PdfReadDocument.Open(pdf).ExtractText().Trim());
+        Assert.DoesNotContain(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
+    }
+
+    [Theory]
+    [InlineData("liga")]
+    [InlineData("ccmp")]
+    [InlineData("rlig")]
+    public void DeclinedRequiredFeaturesStillBlockStrictSave(string tag) {
+        byte[] data = tag == "rlig"
+            ? ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', tag, "latn", lookupFlags: 4)
+            : ManagedTextShapingTestAssets.CreateFontWithRequiredLigature(tag, flags: 4);
+        var options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test");
+        using var document = PdfDocument.Create(options).Paragraph(p => p.AddText("fi"));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
+            options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Contains(error.Report.Diagnostics, d => d.Code == "unsupported-font-ligature-substitution" &&
+            d.LossKind == OfficeConversionLossKind.Approximation);
+    }
+
     [Fact]
     public void UnsupportedLookupFlagsPreserveScalarTextAndDiagnostic() {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", lookupFlags: 4);
@@ -533,9 +674,11 @@ public class PdfOpenTypeDefaultLigatureTests {
         Assert.Equal(2, run.Glyphs.Count);
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test");
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("fi")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("fi")).ToBytes(options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Fail });
         Assert.Contains("fi", PdfReadDocument.Open(pdf).ExtractText());
-        Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
+        Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution" &&
+            warning.LossKind == OfficeConversionLossKind.None);
+        report.ThrowIfLoss();
     }
 
     [Fact]

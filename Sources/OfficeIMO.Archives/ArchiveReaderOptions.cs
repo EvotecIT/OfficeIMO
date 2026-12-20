@@ -41,9 +41,15 @@ public class ArchiveReaderOptions {
     /// <summary>Maximum decoder history, block capacity or dictionary workspace. Defaults to 64 MiB.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 checks the dictionary declarations of the selected member and its required predecessors before decoding.
-    /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
+    /// RAR5 also enforces MaxRar5DictionaryBytes. For BCJ2 inputs, LZMA dictionaries are raised to at least
     /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
+
+    /// <summary>Maximum declared RAR5 dictionary in bytes. Defaults to 64 MiB and remains unchanged by
+    /// <see cref="UseTrustedInputLimits"/>. Larger declarations appear as unsupported in inventory.
+    /// Decoding also requires <see cref="MaxWindowBytes"/> to cover the declaration. Algorithm version 0
+    /// supports up to 1 GiB. History grows with decoded data.</summary>
+    public long MaxRar5DictionaryBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum ratio of decoded bytes to input bytes for the whole operation, checked as content is decoded.
     /// Null, the default, disables the check; the expanded-size limits still apply.</summary>
     public double? MaxCompressionRatio { get; set; }

@@ -4,6 +4,10 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfPageXObjectInvocationParser {
     private sealed partial class Parser {
+        private string? VisibleDefaultName(PdfPageColorSpace space) =>
+            _visibleColorSpaceVisitor != null && space.DefaultResourceName is string name &&
+            _colorSpaces?.ContainsKey(name) == true ? name : null;
+
         private void ApplyColorsOperator(string op) {
             switch (op) {
                 case "cs":
@@ -13,7 +17,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                         _fillColorSelection = null;
                         _fillColorSpaceResourceName = IsNamedColorSpaceResource(fillColorSpaceName)
                             ? fillColorSpaceName
-                            : null;
+                            : VisibleDefaultName(fillColorSpace);
                         _state = _state.WithFillColorSpace(fillColorSpace);
                         _patternState = _patternState.WithFill(
                             null,
@@ -30,7 +34,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                         _strokeColorSelection = null;
                         _strokeColorSpaceResourceName = IsNamedColorSpaceResource(strokeColorSpaceName)
                             ? strokeColorSpaceName
-                            : null;
+                            : VisibleDefaultName(strokeColorSpace);
                         _state = _state.WithStrokeColorSpace(strokeColorSpace);
                         _patternState = _patternState.WithStroke(
                             null,
@@ -148,7 +152,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     break;
                 case "rg":
                     if (HasTrailingFiniteNumbers(3) && TryApplyFillColor(PdfPageColorSpaceKind.DeviceRgb, out OfficeColor rgbFill)) {
-                        _fillColorSpaceResourceName = null;
+                        _fillColorSpaceResourceName = VisibleDefaultName(PdfPageColorSpaceKind.DeviceRgb);
                         _state = _state.WithFillColor(rgbFill, PdfPageColorSpaceKind.DeviceRgb);
                         _patternState = _patternState.WithFill(null, null);
                     } else if (!HasHiddenContent()) {
@@ -158,7 +162,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     break;
                 case "RG":
                     if (HasTrailingFiniteNumbers(3) && TryApplyStrokeColor(PdfPageColorSpaceKind.DeviceRgb, out OfficeColor rgbStroke)) {
-                        _strokeColorSpaceResourceName = null;
+                        _strokeColorSpaceResourceName = VisibleDefaultName(PdfPageColorSpaceKind.DeviceRgb);
                         _state = _state.WithStrokeColor(rgbStroke, PdfPageColorSpaceKind.DeviceRgb);
                         _patternState = _patternState.WithStroke(null, null);
                     } else if (!HasHiddenContent()) {
@@ -168,7 +172,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     break;
                 case "g":
                     if (HasTrailingFiniteNumbers(1) && TryApplyFillColor(PdfPageColorSpaceKind.DeviceGray, out OfficeColor grayFill)) {
-                        _fillColorSpaceResourceName = null;
+                        _fillColorSpaceResourceName = VisibleDefaultName(PdfPageColorSpaceKind.DeviceGray);
                         _state = _state.WithFillColor(grayFill, PdfPageColorSpaceKind.DeviceGray);
                         _patternState = _patternState.WithFill(null, null);
                     } else if (!HasHiddenContent()) {
@@ -178,7 +182,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     break;
                 case "G":
                     if (HasTrailingFiniteNumbers(1) && TryApplyStrokeColor(PdfPageColorSpaceKind.DeviceGray, out OfficeColor grayStroke)) {
-                        _strokeColorSpaceResourceName = null;
+                        _strokeColorSpaceResourceName = VisibleDefaultName(PdfPageColorSpaceKind.DeviceGray);
                         _state = _state.WithStrokeColor(grayStroke, PdfPageColorSpaceKind.DeviceGray);
                         _patternState = _patternState.WithStroke(null, null);
                     } else if (!HasHiddenContent()) {
@@ -188,7 +192,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     break;
                 case "k":
                     if (HasTrailingFiniteNumbers(4) && TryApplyFillColor(PdfPageColorSpaceKind.DeviceCmyk, out OfficeColor cmykFill)) {
-                        _fillColorSpaceResourceName = null;
+                        _fillColorSpaceResourceName = VisibleDefaultName(PdfPageColorSpaceKind.DeviceCmyk);
                         _state = _state.WithFillColor(cmykFill, PdfPageColorSpaceKind.DeviceCmyk);
                         _patternState = _patternState.WithFill(null, null);
                     } else if (!HasHiddenContent()) {
@@ -198,7 +202,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     break;
                 case "K":
                     if (HasTrailingFiniteNumbers(4) && TryApplyStrokeColor(PdfPageColorSpaceKind.DeviceCmyk, out OfficeColor cmykStroke)) {
-                        _strokeColorSpaceResourceName = null;
+                        _strokeColorSpaceResourceName = VisibleDefaultName(PdfPageColorSpaceKind.DeviceCmyk);
                         _state = _state.WithStrokeColor(cmykStroke, PdfPageColorSpaceKind.DeviceCmyk);
                         _patternState = _patternState.WithStroke(null, null);
                     } else if (!HasHiddenContent()) {

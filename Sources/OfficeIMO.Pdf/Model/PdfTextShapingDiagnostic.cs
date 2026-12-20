@@ -7,7 +7,7 @@ namespace OfficeIMO.Pdf;
 /// Describes text that can be written only through OfficeIMO.Pdf's current simplified scalar text path.
 /// </summary>
 public sealed class PdfTextShapingDiagnostic {
-    internal PdfTextShapingDiagnostic(string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false) {
+    internal PdfTextShapingDiagnostic(string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false, bool optionalLatinLigature = false) {
         Source = source ?? string.Empty;
         Index = index;
         CodePoint = "U+" + scalar.ToString(scalar <= 0xFFFF ? "X4" : "X", CultureInfo.InvariantCulture);
@@ -16,6 +16,7 @@ public sealed class PdfTextShapingDiagnostic {
         Code = string.IsNullOrWhiteSpace(code) ? "unsupported-text-shaping" : code;
         Message = message ?? string.Empty;
         IsCoveredByBuiltInShaping = isCoveredByBuiltInShaping;
+        IsOptionalLatinLigature = optionalLatinLigature;
     }
 
     /// <summary>Caller-provided source label such as a block, field, sheet, slide, or converter area.</summary>
@@ -39,6 +40,11 @@ public sealed class PdfTextShapingDiagnostic {
     /// <summary>Human-readable diagnostic message.</summary>
     public string Message { get; }
 
+    // A later required substitution must remain visible after an optional warning
+    // for the same script and source, including across fallback fonts.
+    internal string ReportKey => Code + "|" + Source + "|" + Script + (IsOptionalLatinLigature ? "|optional" : string.Empty);
+
+    internal bool IsOptionalLatinLigature { get; }
     internal bool IsCoveredByBuiltInShaping { get; }
 
     /// <summary>
@@ -65,6 +71,7 @@ public sealed class PdfTextShapingDiagnostic {
             Source,
             Message,
             OfficeDiagnosticSeverity.Warning,
+            IsOptionalLatinLigature ? OfficeConversionLossKind.None : OfficeConversionLossKind.Approximation,
             layoutDiagnostic,
             new ReadOnlyDictionary<string, string>(details));
     }

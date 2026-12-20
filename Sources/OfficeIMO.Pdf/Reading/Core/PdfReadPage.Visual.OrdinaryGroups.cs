@@ -56,7 +56,7 @@ public sealed partial class PdfReadPage {
 
     // An isolated Form starts with opaque paint and no inherited blend/mask.
     // Its invocation opacity and effects apply to the completed surface once.
-    private OfficeDrawing CreateOrdinaryTransparencyGroupDrawing(string content, PdfDictionary? resources,
+    private OfficeDrawing CreateOrdinaryTransparencyGroupDrawing(PdfContentSource content, PdfDictionary? resources,
         Matrix2D transform, double width, double height, PdfPageXObjectInvocation invocation,
         HashSet<PdfStream> activeForms, HashSet<PdfStream> activeType3Glyphs,
         RenderedType3TextTracker renderedType3PaintOrders, Type3GlyphBudget type3GlyphBudget,
@@ -89,7 +89,7 @@ public sealed partial class PdfReadPage {
 
         var spans = new List<PdfTextSpan>();
         var actualTextScopes = new List<TextContentParser.DrawingActualTextScope>();
-        string textContent = WrapContentWithTransform(content, transform, out int textOffset);
+        PdfContentSource textContent = WrapReusedContentWithTransform(content, transform, out int textOffset);
         CollectTextAndForms(textContent, resources, fonts.Decoders, fonts.WidthProviders, fonts.Fonts, spans, activeForms, height,
             invocation.PaintOrder, paintOrderScale * .000000001D, -textOffset,
             initialFillColor: invocation.FillColor, initialFillColorSpace: invocation.FillColorSpace,

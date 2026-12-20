@@ -265,6 +265,16 @@ namespace OfficeIMO.Pdf {
                 if (matched == remaining && partialLength == 0) partialLength = range.Length;
                 if (matched > 0 && firstByteLength == 0) firstByteLength = range.Length;
             }
+            // Some embedded maps explicitly assign a single byte that also starts a longer
+            // code. Prefer a complete codespace match, then an explicitly mapped byte
+            // if the longer code is impossible. Structured reads also decode that byte
+            // separately to position each glyph. Never split a partial multi-byte prefix.
+            if ((partialLength == 0 || remaining == 1) && firstByteLength > 1 && _cidRuns.Length > 1 &&
+                _cidRuns[1]?.TryGet(bytes[offset], out _) == true) {
+                value = bytes[offset];
+                valid = true;
+                return 1;
+            }
             return partialLength > 0 ? partialLength : firstByteLength > 0 ? firstByteLength : shortest;
         }
 

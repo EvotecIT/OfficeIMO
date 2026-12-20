@@ -120,6 +120,8 @@ public sealed partial class PdfReadPage {
             if (resolvedAlternate is not PdfNull) {
                 if (!TryReadExtendedColorSpaceResource(resolvedAlternate, depth + 1, evaluationBudget, functionResolutionContext, out PdfPageColorSpace alternate) ||
                     alternate.Kind == PdfPageColorSpaceKind.Pattern ||
+                    alternate.Kind == PdfPageColorSpaceKind.CalGray && !alternate.IsCompatibleDefault("DefaultGray") ||
+                    alternate.Kind == PdfPageColorSpaceKind.CalRgb && !alternate.IsCompatibleDefault("DefaultRGB") ||
                     alternate.ComponentCount != components) {
                     return false;
                 }

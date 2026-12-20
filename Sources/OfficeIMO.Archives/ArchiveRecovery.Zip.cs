@@ -16,27 +16,60 @@ public static partial class ArchiveRecovery {
         string? gapReason = null;
         var header = new byte[LocalHeaderBytes];
         var scanner = new SignatureScanner(data, length);
+        var index = limits.Include != null || limits.Links != ArchiveExtractionLink.Refuse
+            ? LocalRecords(data, limits, cancellationToken) : null;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             long candidate = scanner.Find(position, cancellationToken);
             if (candidate < 0) break;
-            Member? member = null;
+            Member? member;
             string? reason;
             try {
-                reason = TryRead(data, candidate, length, header, limits, budget, sink, ref metadata, out member, cancellationToken);
-            } catch (Exception error) when (error is InvalidDataException or NotSupportedException) {
-                // OfficeInvalidFileException derives from IOException, not InvalidDataException.
-                reason = error.Message;
-            } catch (OfficeInvalidFileException error) {
+                reason = ReadHeader(data, candidate, length, header, limits, sink, ref metadata, out member);
+            } catch (Exception error) when (error is InvalidDataException or NotSupportedException or OfficeInvalidFileException) {
+                member = null;
                 reason = error.Message;
             }
             if (member != null) {
-                long size = member.Content?.LongLength ?? 0;
-                ArchiveWriteEntry entry = member.IsDirectory ? ArchiveWriteEntry.Directory(member.Path, member.Time)
-                    : ArchiveWriteEntry.File(member.Path, member.Content!, member.Time);
-                // The decoded bytes were counted toward the expansion limit as they were measured.
-                reason = sink.TryAdd(entry, candidate, size, ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum,
-                    admitted: false, charged: true, cancellationToken);
+                (long End, bool Link) record = default;
+                index?.TryGetValue(candidate, out record);
+                var kind = member.IsDirectory ? ArchiveEntryKind.Directory :
+                    record.Link ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;
+                bool selected = sink.Select(member.Path, kind);
+                try {
+                    if (!selected && record.End > candidate) {
+                        member.End = record.End;
+                        reason = null;
+                    } else {
+                        reason = ReadPayload(data, member, length, limits, budget, sink, selected, cancellationToken);
+                    }
+                } catch (Exception error) when (error is InvalidDataException or NotSupportedException or OfficeInvalidFileException) {
+                    reason = error.Message;
+                }
+                if (!selected && reason != null) {
+                    // A broken size or descriptor cannot establish the end. Resynchronize without
+                    // counting the deliberately omitted record as damage.
+                    long next = scanner.Find(member.Payload, cancellationToken);
+                    member.End = next < 0 ? length : next;
+                    reason = null;
+                }
+                if (reason == null && selected) {
+                    long size = member.Content?.LongLength ?? 0;
+                    ArchiveWriteEntry? entry = null;
+                    try {
+                        entry = kind switch {
+                            ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(member.Path, member.Time),
+                            ArchiveEntryKind.SymbolicLink => ArchiveWriteEntry.SymbolicLink(member.Path,
+                                new System.Text.UTF8Encoding(false, true).GetString(member.Content!), member.Time),
+                            _ => ArchiveWriteEntry.File(member.Path, member.Content!, member.Time)
+                        };
+                    } catch (ArgumentException error) {
+                        reason = error.Message;
+                    }
+                    if (entry != null)
+                        reason = sink.TryAdd(entry, candidate, size, ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum,
+                            charged: true, cancellationToken);
+                }
                 if (reason != null) member = null;
             }
             if (member == null) {
@@ -52,7 +85,32 @@ public static partial class ArchiveRecovery {
         return (null, null);
     }
 
+    // Unix file types live only in the directory. Associate them with a local record only
+    // when the directory and its corresponding local header both pass validation.
+    private static Dictionary<long, (long End, bool Link)> LocalRecords(Stream data, ArchiveLimits limits, CancellationToken token) {
+        var index = new Dictionary<long, (long, bool)>();
+        var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
+        var scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(data, data.Length, limits.Entries, records, token, limits.Metadata);
+        if (!scan.IsValid) return index;
+        foreach (var record in records) {
+            token.ThrowIfCancellationRequested();
+            bool link = ZipArchiveContent.IsSymbolicLink(record);
+            if (!link && limits.Include == null) continue;
+            try {
+                ZipEncryption.ValidatePayload(data, record, ZipEncryption.Describe(record, allowReadOnlyMethods: true), out long end);
+                index[record.LocalHeaderOffset] = (end, link);
+            } catch (Exception error) when (error is InvalidDataException or NotSupportedException or OfficeInvalidFileException) {
+                // A damaged index cannot identify the type of this local record.
+            }
+        }
+        return index;
+    }
+
     private sealed class Member {
+        internal long Payload, Packed, Plain;
+        internal ushort Method;
+        internal uint Crc;
+        internal bool Descriptor, Encrypted;
         internal string Path = "";
         internal bool IsDirectory;
         internal byte[]? Content;
@@ -60,10 +118,8 @@ public static partial class ArchiveRecovery {
         internal long End;
     }
 
-    /// <summary>Reads the member whose local header starts at <paramref name="offset"/>. Returns null with the member, or
-    /// the reason it cannot be recovered.</summary>
-    private static string? TryRead(Stream data, long offset, long length, byte[] header, ArchiveLimits limits,
-        ArchiveBlockBudget budget, Sink sink, ref long metadata, out Member? member, CancellationToken token) {
+    private static string? ReadHeader(Stream data, long offset, long length, byte[] header, ArchiveLimits limits,
+        Sink sink, ref long metadata, out Member? member) {
         member = null;
         if (length - offset < LocalHeaderBytes) return "A local header is truncated.";
         ArchiveLimits.Add(ref metadata, LocalHeaderBytes, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
@@ -74,8 +130,12 @@ public static partial class ArchiveRecovery {
         int nameLength = U16(header, 26), extraLength = U16(header, 28);
         long payload = offset + LocalHeaderBytes + nameLength + extraLength;
         if (payload > length) return "A local header's name or extra field is truncated.";
-        if ((flags & 0x0001) != 0) return "The member is encrypted.";
-        if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
+        // Avoid interpreting random signature hits as variable-length metadata. Only
+        // read names of otherwise unsupported records when selection needs them.
+        if (limits.Include == null && limits.Links != ArchiveExtractionLink.Skip) {
+            if ((flags & 1) != 0) return "The member is encrypted.";
+            if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
+        }
         // Every examined header, name and extra field counts, so overlapping candidates cannot reread metadata without limit.
         ArchiveLimits.Add(ref metadata, nameLength + (long)extraLength, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         var name = new byte[nameLength];
@@ -89,58 +149,137 @@ public static partial class ArchiveRecovery {
             if (!TryZip64Sizes(extra, plain == uint.MaxValue, packed == uint.MaxValue, ref plain, ref packed))
                 return "The ZIP64 extra field is missing or malformed.";
         }
-        if (descriptor && method == 0) return "A stored member with sizes only in its data descriptor cannot be delimited.";
+        bool directory = ZipArchiveContent.IsDirectory(path);
+        string normalized = sink.Normalize(directory ? path.Substring(0, path.Length - 1) : path);
+        sink.AdmitZipRecord();
+        member = new Member {
+            Path = normalized, IsDirectory = directory, Time = DosTime(U16(header, 12), U16(header, 10)),
+            Payload = payload, Packed = packed, Plain = plain, Method = method, Descriptor = descriptor, Encrypted = (flags & 1) != 0, Crc = crc
+        };
+        return null;
+    }
 
-        long remaining = sink.Remaining;
+    private static string? ReadPayload(Stream data, Member member, long length, ArchiveLimits limits,
+        ArchiveBlockBudget budget, Sink sink, bool selected, CancellationToken token) {
+        long packed = member.Packed, plain = member.Plain, payload = member.Payload;
+        bool descriptor = member.Descriptor;
+        ushort method = member.Method;
+        if (member.Encrypted) return "The member is encrypted.";
+        if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
+        // Skipped payloads consume work but never occupy the selected output buffer.
+        long remaining = selected ? sink.Remaining : limits.DecompressionWork.MaxBytes - budget.Work;
+        uint actual = 0;
+        if (descriptor && method == 0) {
+            long measured = FindStoredLength(data, payload, length, selected ? Math.Min(remaining, int.MaxValue - 64L) : remaining,
+                budget, token, out actual);
+            if (measured < 0) return "No stored ZIP descriptor matches the payload length and checksum.";
+            packed = plain = measured;
+        }
+
         long consumed, produced;
         if (method == 8) {
             data.Position = payload;
             bool measured = OfficeDeflateStreamValidator.TryMeasure(data, length - payload, remaining, out consumed, out produced,
                 out bool exceeded, token);
-            // Charge the inflate work even for rejected candidates, so crafted streams cannot decode without limit.
-            budget.Charge(0, consumed + produced);
-            // Every decoded byte counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
+            // Charge the work and the operation's expansion even for rejected or excluded candidates, so crafted streams
+            // cannot decode without limit.
+            budget.Charge(produced, consumed + produced);
+            // Every decoded byte of a selected member counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
             // the same allowance again. Later candidates see a smaller allowance and are skipped once it is used up.
-            sink.Charge(produced);
+            if (selected) sink.Charge(produced);
             if (!measured) return exceeded ? "The member exceeds the entry or expansion limit." : "The Deflate data is invalid or truncated.";
             if (!descriptor && (consumed != packed || produced != plain)) return "The Deflate data does not match the declared sizes.";
         } else {
             if (plain != packed) return "A stored member declares different packed and plain sizes.";
             if (packed > length - payload) return "The stored data is truncated.";
-            if (plain > remaining) return "The member exceeds the entry or expansion limit.";
+            if (selected && plain > remaining) return "The member exceeds the entry or expansion limit.";
             consumed = produced = packed;
-            sink.Charge(produced);
+            if (selected) sink.Charge(produced);
         }
-        if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
-        budget.Charge(produced, method == 8 ? 0 : consumed);
+        byte[]? content = null;
+        if (selected) {
+            if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
+            if (method == 0) budget.Charge(produced, consumed);
+            content = new byte[produced];
+        } else if (method == 0 && !descriptor) {
+            budget.Charge(0, consumed);
+        }
+        // FindStoredLength already verified Store descriptors. Every other excluded
+        // extent needs a checksum before we may skip over other candidate headers.
+        if (selected || method != 0 || !descriptor)
+            actual = DecodeChecksum(data, payload, consumed, produced, method, content, token);
         long end = payload + consumed;
-        byte[] content = Decode(data, payload, consumed, produced, method, token);
-        uint actual = OfficeCrc32.Compute(content, 0, content.Length);
         if (descriptor) {
             if (!TryDescriptor(data, end, length, actual, consumed, produced, out long descriptorEnd))
                 return "The data descriptor is missing or does not match the decoded data.";
             end = descriptorEnd;
-        } else if (actual != crc) {
+        } else if (actual != member.Crc) {
             return "The member's CRC-32 does not match its data.";
         }
-        bool directory = path.EndsWith("/", StringComparison.Ordinal);
-        if (directory && produced != 0) return "A directory member has content.";
-        member = new Member {
-            Path = directory ? path.TrimEnd('/') : path, IsDirectory = directory, Content = directory ? null : content,
-            Time = DosTime(U16(header, 12), U16(header, 10)), End = end
-        };
+        if (selected && member.IsDirectory && produced != 0) return "A directory member has content.";
+        member.Content = member.IsDirectory ? null : content;
+        member.End = end;
         return null;
     }
 
-    private static byte[] Decode(Stream data, long payload, long consumed, long produced, ushort method, CancellationToken token) {
-        var content = new byte[produced];
+    // Store has no end marker. Accept a signed descriptor only at a record boundary and only
+    // when both lengths and the CRC agree. Keep the running CRC across candidate signatures.
+    private static long FindStoredLength(Stream data, long payload, long length, long remaining,
+        ArchiveBlockBudget budget, CancellationToken token, out uint checksum) {
+        checksum = 0;
+        const int block = 64 * 1024;
+        const int lookahead = 24 + 4;
+        long last = Math.Min(remaining, length - payload - 16);
+        if (last < 0) return -1;
+        var buffer = new byte[block + lookahead];
+        uint crc = OfficeCrc32.Begin();
+        for (long offset = 0; offset <= last; offset += block) {
+            token.ThrowIfCancellationRequested();
+            int count = (int)Math.Min(block, last - offset + 1);
+            long available = length - payload - offset;
+            int read = (int)Math.Min(count + lookahead, available);
+            budget.Charge(0, read);
+            Read(data, payload + offset, buffer, read);
+            int hashed = 0;
+            for (int i = 0; i < count; i++) {
+                if (buffer[i] != 0x50 || U32(buffer, i) != DescriptorSignature) continue;
+                long size = offset + i;
+                if (U32(buffer, i + 8) != unchecked((uint)size)) continue;
+                bool classic = U32(buffer, i + 12) == size && Boundary(i + 16);
+                bool wide = available - i >= 24 && U64(buffer, i + 8) == (ulong)size &&
+                    U64(buffer, i + 16) == (ulong)size && Boundary(i + 24);
+                if (!classic && !wide) continue;
+                crc = OfficeCrc32.Append(crc, buffer, hashed, i - hashed);
+                hashed = i;
+                checksum = OfficeCrc32.Complete(crc);
+                if (U32(buffer, i + 4) == checksum) return size;
+            }
+            crc = OfficeCrc32.Append(crc, buffer, hashed, count - hashed);
+
+            bool Boundary(int end) => end == available ||
+                (end <= read - 4 && IsRecord(U32(buffer, end)));
+        }
+        return -1;
+    }
+
+    private static bool IsRecord(uint signature) => signature is LocalHeaderSignature or 0x02014b50 or 0x06054b50 or 0x06064b50;
+
+    private static uint DecodeChecksum(Stream data, long payload, long consumed, long produced, ushort method,
+        byte[]? content, CancellationToken token) {
         using Stream source = method == 8
             ? OfficeDeflateStreamValidator.OpenInflateStream(new SeekableReadWindowStream(data, payload, consumed, cancellationToken: token), produced, token)
             : new SeekableReadWindowStream(data, payload, consumed, cancellationToken: token);
-        int total = 0, read;
-        while (total < content.Length && (read = source.Read(content, total, content.Length - total)) > 0) total += read;
-        if (total != content.Length) throw ArchiveCorruption.Create("The member ended before its decoded length.");
-        return content;
+        byte[] buffer = content ?? new byte[Math.Min(produced, 64 * 1024)];
+        uint crc = OfficeCrc32.Begin();
+        for (long total = 0; total < produced;) {
+            token.ThrowIfCancellationRequested();
+            int offset = content == null ? 0 : (int)total;
+            int read = source.Read(buffer, offset, (int)Math.Min(buffer.Length - offset, produced - total));
+            if (read == 0) throw ArchiveCorruption.Create("The member ended before its decoded length.");
+            crc = OfficeCrc32.Append(crc, buffer, offset, read);
+            total += read;
+        }
+        return OfficeCrc32.Complete(crc);
     }
 
     /// <summary>Accepts a classic or ZIP64 data descriptor, with or without its signature, that matches the data.</summary>

@@ -74,7 +74,7 @@ internal sealed partial class RarLegacyArchive {
         int fieldsEnd = (flags & ExtendedTime) != 0 ? ReadExtendedTimeEnd(header, end) : end;
         if (fieldsEnd != header.Length)
             throw new NotSupportedException("The legacy RAR file header has unsupported extra fields.");
-        int independentFlags = flags & ~(SolidFile | SplitBefore | SplitAfter);
+        int independentFlags = flags & ~(SolidFile | SplitBefore | SplitAfter | DirectoryDictionary);
         bool version29Header = independentFlags == LongBlock ||
             (independentFlags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
         int depth = 1;
@@ -178,6 +178,7 @@ internal sealed partial class RarLegacyArchive {
 
     internal readonly record struct FileRecord(string Name, long Packed, long Unpacked, uint Crc, uint Time,
         byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, bool Version29Header) {
+        internal int DictionaryBytes => 65536 << ((Flags & DirectoryDictionary) >> 5);
         internal bool StartsContinuation => (Flags & SplitBefore) != 0;
         internal bool HasContinuation => (Flags & SplitAfter) != 0;
         internal bool HasSolidDependency => (Flags & SolidFile) != 0;

@@ -10,6 +10,23 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return tags;
     }
 
+    internal bool HasRequiredLatinFeature => _latinDefaultFeatures.Value.Required >= 0;
+
+    // A declined lookup cancels the entire selected set. Only waive the loss
+    // when every active substitution is an optional Latin ligature.
+    internal bool SelectsOnlyOptionalLatinLigatures(OfficeTextFeatureSettings settings) {
+        int[]? features = GetLatinDefaultFeatureIndexes(out int required);
+        if (features == null || required >= 0) return false;
+        bool selected = false;
+        foreach (int index in features) {
+            string tag = ReadTag(_featureList + 2 + index * 6);
+            if (LatinDefaultFeatureSetting(index, required, tag, settings) <= 0) continue;
+            if (tag is not ("liga" or "clig" or "dlig" or "hlig")) return false;
+            selected = true;
+        }
+        return selected;
+    }
+
     private int[]? GetLatinDefaultFeatureIndexes(out int requiredFeature) {
         // The selected default Script/LangSys belongs to immutable font data.
         // Resolve it once per cached font, including malformed-table failures.
