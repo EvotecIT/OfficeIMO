@@ -116,12 +116,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(chartType, chart.ChartType);
             AssertExcelAccepts(Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts), chartType);
             Assert.Empty(sheet.SdkWorksheetPart().DrawingsPart.ChartParts);
-            // A histogram has no category range, so its data can't be replaced.
-            if (chartType != OfficeChartType.Histogram) {
-                chart.UpdateData(new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Value", new[] { 3d, 2d, 1d }) }));
-                Assert.Equal(chartType, chart.ChartType);
-                AssertExcelAccepts(Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts), chartType);
-            }
+            chart.UpdateData(new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Value", new[] { 3d, 2d, 1d }) }));
+            Assert.Equal(chartType, chart.ChartType);
+            ExtendedChartPart updated = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
+            AssertExcelAccepts(updated, chartType);
+            OpenXmlElement values = updated.ChartSpace!.Descendants().First(element => element.LocalName == "numDim");
+            Assert.Equal(new[] { "3", "2", "1" }, values.Descendants().Where(element => element.LocalName == "pt").Select(point => point.InnerText));
             var errors = document.StructuralFindings().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => $"{error.Description} at {error.Path ?? error.PartUri}")));
         }

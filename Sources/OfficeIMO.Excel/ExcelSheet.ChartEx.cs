@@ -178,14 +178,22 @@ namespace OfficeIMO.Excel {
             if (data.Count == 0) return null;
 
             string? categoryFormula = FirstFormulaOfDimension(data[0], "strDim", "cat");
-            if (!ExcelChartUtils.TryParseSheetQualifiedRange(categoryFormula, out string sheetName, out string categoryRange)
-                || !_excelDocument.IsOwnedChartDataSheet(sheetName)
-                || !ExcelA1.TryParseRange(categoryRange, out int firstRow, out int categoryColumn, out int lastRow, out int lastCategoryColumn)
+            string sheetName;
+            int firstRow, categoryColumn, lastRow;
+            if (categoryFormula == null) {
+                // A histogram bins its values and has no category dimension; OfficeIMO writes the categories
+                // in the column before the first values.
+                if (!ExcelChartUtils.TryParseSheetQualifiedRange(FirstValueFormula(data[0]), out sheetName, out string firstValues)
+                    || !ExcelA1.TryParseRange(firstValues, out firstRow, out int firstValueColumn, out lastRow, out _)
+                    || firstValueColumn < 2) return null;
+                categoryColumn = firstValueColumn - 1;
+            } else if (!ExcelChartUtils.TryParseSheetQualifiedRange(categoryFormula, out sheetName, out string categoryRange)
+                || !ExcelA1.TryParseRange(categoryRange, out firstRow, out categoryColumn, out lastRow, out int lastCategoryColumn)
                 || categoryColumn != lastCategoryColumn) return null;
+            if (!_excelDocument.IsOwnedChartDataSheet(sheetName)) return null;
 
             for (int index = 0; index < data.Count; index++) {
-                string? valueFormula = FirstFormulaOfDimension(data[index], "numDim", "val")
-                    ?? FirstFormulaOfDimension(data[index], "numDim", "size");
+                string? valueFormula = FirstValueFormula(data[index]);
                 if (!ExcelChartUtils.TryParseSheetQualifiedRange(valueFormula, out string valueSheet, out string valueRange)
                     || !string.Equals(sheetName, valueSheet, StringComparison.OrdinalIgnoreCase)
                     || !ExcelA1.TryParseRange(valueRange, out int valueFirstRow, out int valueColumn, out int valueLastRow, out int valueLastColumn)
@@ -216,6 +224,9 @@ namespace OfficeIMO.Excel {
                 data.Count,
                 hasHeaderRow);
         }
+
+        private static string? FirstValueFormula(OfficeXmlNode data) =>
+            FirstFormulaOfDimension(data, "numDim", "val") ?? FirstFormulaOfDimension(data, "numDim", "size");
 
         // The text of the first f under the first descendant dimension of this name and type, in any namespace.
         private static string? FirstFormulaOfDimension(OfficeXmlNode data, string dimensionName, string type) {

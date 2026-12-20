@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4594,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Core"
+  ],
+  "description": "Excel PDF export keeps going when one picture can't be drawn, places pictures turned by a quarter turn where Excel shows them and keeps absolute pictures inside a print area. Image export draws repeating picture fills under a lower pixel limit, the large grid pattern matches Excel's spacing, histogram charts accept new data, and vertical process SmartArt arrows are narrower with more room for text."
+}

@@ -56,12 +56,18 @@ internal static class OfficeDiagramDrawingRenderer {
     /// </summary>
     internal const double ChevronTip = 0.25D;
 
+    /// <summary>
+    /// The shaft of a vertical process arrow, as a fraction of its width. The preset's half makes the wide, short
+    /// arrows of a multi-step process look squat and leaves little room for text.
+    /// </summary>
+    internal const double VerticalArrowShaft = 0.7D;
+
     // Fractions of the diagram frame drive both the native constraints and the persisted drawing.
     internal static (string Shape, double X, double Y, double Width, double Height) NodeFrame(
         OfficeDiagramKind type, int index, int count) {
         double center = (index + 0.5D) / count;
         return type switch {
-            OfficeDiagramKind.VerticalProcess => ("downArrow", 0.5D, center, 0.64D, 0.94D / count),
+            OfficeDiagramKind.VerticalProcess => ("downArrow", 0.5D, center, 0.44D, 0.94D / count),
             OfficeDiagramKind.ChevronProcess => ("chevron", center, 0.5D, 0.98D / count, 0.42D),
             _ => ("roundRect", center, 0.5D, 0.9D / count, 0.58D)
         };
@@ -331,7 +337,7 @@ internal static class OfficeDiagramDrawingRenderer {
                     new OfficePoint(0, node.Height), new OfficePoint(tip, node.Height / 2));
             } else if (snapshot.Kind == OfficeDiagramKind.VerticalProcess) {
                 double shoulder = node.Height - Math.Min(node.Height, node.Width) * 0.5D;
-                double inset = node.Width * 0.25D;
+                double inset = node.Width * (1D - VerticalArrowShaft) / 2D;
                 shape = OfficeShape.Polygon(new OfficePoint(inset, 0), new OfficePoint(node.Width - inset, 0),
                     new OfficePoint(node.Width - inset, shoulder), new OfficePoint(node.Width, shoulder),
                     new OfficePoint(node.Width / 2, node.Height), new OfficePoint(0, shoulder), new OfficePoint(inset, shoulder));
