@@ -60,6 +60,12 @@ namespace OfficeIMO.Excel.Pdf {
                     absolute = (Math.Max(-limit, Math.Min(limit, left.ToPoints())), Math.Max(-limit, Math.Min(limit, top.ToPoints())));
                     (row, column, x, y) = geometry.AbsoluteOrigin(absolute.Value.X, absolute.Value.Y);
                 }
+                if (absolute == null && image.IsQuarterTurned) {
+                    // The cell anchor surrounds the turned outline; the PDF writer turns the image's own frame.
+                    double shift = (image.Height.ToPoints() - image.Width.ToPoints()) / 2D;
+                    x += shift;
+                    y -= shift;
+                }
                 string cell = ExcelA1.CellReference(row, column);
                 if (filterToExportedCells && exportedCells != null && !exportedCells.Contains(NormalizeCellReference(cell))) continue;
                 string contentType = image.ContentType;

@@ -517,7 +517,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!drawing.TryLoadPicture(sourceImageBudget, cancellationToken, out string? reason, maxRasterPixels: options.MaxRasterPixels)) {
+                if (!drawing.TryLoadPicture(sourceImageBudget, cancellationToken, out string? reason)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning,
                         reason == null ? ExcelImageExportDiagnosticCodes.ImageBytesMissing : ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported,
                         "Drawing picture omitted because " + (reason ?? "its bytes could not be read within the remaining source-image budget") + ".",

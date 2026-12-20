@@ -87,4 +87,38 @@ public sealed class ExcelDrawingPictureExportTests {
         Assert.Equal(24D, placement.X, 2);
         Assert.Equal(324D, placement.Y, 2);
     }
+
+    [Fact]
+    public void QuarterTurnedPictureCoversItsCellAnchorInThePdf() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Turned");
+        sheet.Cell(1, 1).Value("Start");
+        foreach (double rotation in new[] { 0D, 90D }) {
+            sheet.AddImage(1, 2, Red, new ExcelImageOptions {
+                Width = OfficeLength.Points(rotation == 0 ? 20 : 60), Height = OfficeLength.Points(rotation == 0 ? 60 : 20), Rotation = rotation
+            });
+        }
+        var placements = PdfCore.PdfImageExtractor.ExtractImagePlacements(
+            document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes());
+        // A 60 by 20 picture turned upright covers the same 20 by 60 area as an upright one in the same cell.
+        Assert.Equal(2, placements.Count);
+        Assert.Equal(placements[0].X, placements[1].X, 1);
+        Assert.Equal(placements[0].Y, placements[1].Y, 1);
+    }
+
+    [Fact]
+    public void OutputPixelLimitDoesNotRejectALargerSourceTile() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Tile");
+        var tile = new OfficeRasterImage(256, 256, OfficeColor.Blue).ToBytes(OfficeImageExportFormat.Png);
+        sheet.AddShape("A1", new ExcelShapeOptions {
+            Width = OfficeLength.Pixels(16), Height = OfficeLength.Pixels(16), Fill = OfficeShapeFill.Picture(tile, tile: true)
+        });
+        var image = sheet.Range("A1").ToImage(new ExcelImageExportOptions {
+            Format = OfficeImageExportFormat.Png, Gridlines = null, MaxRasterPixels = 20_000
+        });
+        Assert.DoesNotContain(image.Diagnostics, item => item.Message.Contains("tile"));
+        Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out var raster));
+        Assert.Equal(OfficeColor.Blue, raster!.GetPixel(8, 8));
+    }
 }

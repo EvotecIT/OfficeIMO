@@ -206,13 +206,24 @@ namespace OfficeIMO.Excel.Pdf {
                 return (row.Index, column.Index, column.Offset, row.Offset);
             }
 
+            // An absolute position measured from the start of a cell chosen earlier.
+            public (double X, double Y) AbsoluteOffset(double x, double y, int row, int column) {
+                var columns = _columnEnds ??= new List<double>();
+                var rows = _rowEnds ??= new List<double>();
+                while (columns.Count < column - 1) AddEnd(columns, horizontal: true);
+                while (rows.Count < row - 1) AddEnd(rows, horizontal: false);
+                return (x - (column <= 1 ? 0D : columns[column - 2]), y - (row <= 1 ? 0D : rows[row - 2]));
+            }
+
+            private void AddEnd(List<double> ends, bool horizontal) {
+                int next = ends.Count + 1;
+                double extent = horizontal ? GetWorksheetColumnWidthPoints(this, next) : GetWorksheetRowHeightPoints(this, next);
+                ends.Add((ends.Count == 0 ? 0D : ends[ends.Count - 1]) + extent);
+            }
+
             private (int Index, double Offset) Locate(List<double> ends, double position, bool horizontal) {
                 const int limit = ExcelImageExportLimits.MaximumAnchorSpanCells;
-                while (ends.Count < limit && (ends.Count == 0 || ends[ends.Count - 1] <= position)) {
-                    int next = ends.Count + 1;
-                    double extent = horizontal ? GetWorksheetColumnWidthPoints(this, next) : GetWorksheetRowHeightPoints(this, next);
-                    ends.Add((ends.Count == 0 ? 0D : ends[ends.Count - 1]) + extent);
-                }
+                while (ends.Count < limit && (ends.Count == 0 || ends[ends.Count - 1] <= position)) AddEnd(ends, horizontal);
                 // Upper bound also skips runs of zero-sized cells at a boundary.
                 int low = 0, high = ends.Count - 1;
                 while (low < high) {

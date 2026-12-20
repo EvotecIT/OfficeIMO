@@ -997,9 +997,9 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal int Order { get; }
 
-        internal int Row { get; }
+        internal int Row { get; set; }
 
-        internal int Column { get; }
+        internal int Column { get; set; }
 
         internal int OffsetXPixels { get; }
 
@@ -1085,7 +1085,7 @@ namespace OfficeIMO.Excel.Utilities {
         // Only retained pictures count against the shared budget. Let the destination
         // validate or normalize a picture before we commit its bytes to the scene.
         internal bool TryLoadPicture(ExcelSourceImageBudget budget, CancellationToken token, out string? reason,
-            PicturePreparation? prepare = null, long? maxRasterPixels = null) {
+            PicturePreparation? prepare = null) {
             reason = null;
             if (PictureSource is not { } source || Paint != null) return true;
             token.ThrowIfCancellationRequested();
@@ -1097,7 +1097,6 @@ namespace OfficeIMO.Excel.Utilities {
             if (source.Tile) {
                 // Both renderers repeat decoded tiles into a new PNG.
                 var limits = new OfficeRasterDecodeOptions();
-                if (maxRasterPixels.HasValue) limits.MaxDecodedPixels = Math.Min(limits.MaxDecodedPixels, maxRasterPixels.Value);
                 if (!OfficeRasterImageDecoder.TryDecode(bytes, out _, limits, token)) {
                     if (!TryRasterizeSvgTile(bytes, limits.MaxDecodedPixels, token, out var png)) {
                         reason = "the picture tile could not be decoded";

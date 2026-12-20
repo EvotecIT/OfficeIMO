@@ -591,19 +591,17 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        // The filtering cell is only a provisional anchor. Translate the frame
-        // and its rotated bounds by the same amount after final font measurement.
+        // Print-area filtering chose the cell of an absolute picture before fonts were measured. Keep that cell, so
+        // the picture stays in the layout, and measure its position from the cell's final place.
         private static bool TryGetWorksheetMediaOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, int row, int column,
             (double X, double Y)? absolute, double offsetX, double offsetY,
             (double Left, double Top, double Right, double Bottom) bounds, out double x, out double y) {
             double dx = 0D, dy = 0D;
             if (absolute is { } origin) {
-                var anchor = plan.Geometry.AbsoluteOrigin(origin.X, origin.Y);
-                row = anchor.Row;
-                column = anchor.Column;
-                dx = anchor.X - offsetX;
-                dy = anchor.Y - offsetY;
+                (double left, double top) = plan.Geometry.AbsoluteOffset(origin.X, origin.Y, row, column);
+                dx = left - offsetX;
+                dy = top - offsetY;
             }
             if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, row, column, out x, out y,
                 bounds.Right + dx, bounds.Bottom + dy, bounds.Left + dx, bounds.Top + dy)) return false;
