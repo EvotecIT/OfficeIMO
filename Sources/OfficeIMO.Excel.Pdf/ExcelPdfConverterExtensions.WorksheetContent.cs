@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -50,9 +51,21 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             var images = new List<WorksheetImageExportData>();
+            ExcelWorksheetGeometryIndex? geometry = null;
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                string cell = ExcelA1.CellReference(image.RowIndex, image.ColumnIndex);
+                int row = image.RowIndex, column = image.ColumnIndex;
+                double x = image.OffsetX.ToPoints(), y = image.OffsetY.ToPoints();
+                if (image.TryGetAbsoluteAnchorBounds(out var left, out var top, out _, out _)) {
+                    geometry ??= ExcelWorksheetDrawingObjectResolver.CreateGeometry(workbookSheet);
+                    var anchor = ExcelWorksheetDrawingObjectResolver.ResolveAbsoluteOrigin(geometry,
+                        ExcelImageExportLimits.OffsetPixels(left), ExcelImageExportLimits.OffsetPixels(top));
+                    row = anchor.Row;
+                    column = anchor.Column;
+                    x = PixelsToPoints(anchor.OffsetX);
+                    y = PixelsToPoints(anchor.OffsetY);
+                }
+                string cell = ExcelA1.CellReference(row, column);
                 if (filterToExportedCells && exportedCells != null && !exportedCells.Contains(NormalizeCellReference(cell))) continue;
                 string contentType = image.ContentType;
                 if (!image.TryReadBytes(budget.RemainingBytes, out byte[] bytes)) {
@@ -73,7 +86,7 @@ namespace OfficeIMO.Excel.Pdf {
                             options,
                             sheetName,
                             OfficeDiagnosticCodes.SvgImageRasterFallback,
-                            $"Worksheet SVG image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} could not be drawn as vectors, so its stored raster fallback was exported. {svgReason}");
+                            $"Worksheet SVG image anchored at {cell} could not be drawn as vectors, so its stored raster fallback was exported. {svgReason}");
                     }
                 }
 
@@ -82,7 +95,7 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-image",
-                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because content type '{contentType}' is not supported by the first-party PDF image writer.",
+                        $"Worksheet image anchored at {cell} was not exported because content type '{contentType}' is not supported by the first-party PDF image writer.",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -92,7 +105,7 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-image",
-                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because it has empty image bytes or non-positive dimensions.",
+                        $"Worksheet image anchored at {cell} was not exported because it has empty image bytes or non-positive dimensions.",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -104,7 +117,7 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-image",
-                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because the first-party PDF image writer cannot export the image bytes. {unsupportedReason}",
+                        $"Worksheet image anchored at {cell} was not exported because the first-party PDF image writer cannot export the image bytes. {unsupportedReason}",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -123,11 +136,8 @@ namespace OfficeIMO.Excel.Pdf {
                     preparedBytes,
                     image.Width.ToPoints(),
                     image.Height.ToPoints(),
-                    ExcelA1.CellReference(image.RowIndex, image.ColumnIndex),
-                    image.RowIndex,
-                    image.ColumnIndex,
-                    image.OffsetX.ToPoints(),
-                    image.OffsetY.ToPoints(),
+                    cell,
+                    row, column, x, y,
                     image.Rotation,
                     image.HorizontalFlip,
                     image.VerticalFlip,

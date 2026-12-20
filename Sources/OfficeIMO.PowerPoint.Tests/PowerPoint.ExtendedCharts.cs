@@ -1,3 +1,4 @@
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
@@ -75,7 +76,24 @@ public class PowerPointExtendedCharts {
         var edited = PowerPointPackageFixture.ReadChartSpace(chart);
         Assert.Contains(edited.Descendants<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>(), color => color.Val?.Value == "0B7FAB");
         Assert.Equal(3, edited.Descendants<DocumentFormat.OpenXml.Drawing.Charts.LegendEntry>().Count());
-        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateSharedChartData(chart.SharedChartPart, updated, OfficeChartType.PieOfPie);
+        const int c = OfficeIMO.OpenXml.Internal.OfficeChartXml.NsC;
+        var plot = chart.ChartSpaceNode.Child(c, "chart").Child(c, "plotArea").Child(c, "ofPieChart");
+        plot.AppendNew(c, "splitType").SetAttribute("val", "cust");
+        var selection = plot.AppendNew(c, "custSplit");
+        selection.AppendNew(c, "secondPiePt").SetAttribute("val", "1");
+        selection.AppendNew(c, "secondPiePt").SetAttribute("val", "2");
+        chart.MarkChartEdited();
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Sales", new[] { 9d, 3d }) }));
+        var shortened = PowerPointPackageFixture.ReadChartSpace(chart);
+        var selected = Assert.Single(shortened.Descendants().Where(node => node.LocalName == "secondPiePt"));
+        Assert.Equal("1", selected.GetAttribute("val", "").Value);
+        var shorter = new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Sales", new[] { 9d, 3d }) { ChartType = OfficeChartType.BarOfPie }
+        });
+        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateSharedChartData(chart.SharedChartPart, shorter, OfficeChartType.PieOfPie);
+        plot = chart.ChartSpaceNode.Child(c, "chart").Child(c, "plotArea").Child(c, "ofPieChart");
+        Assert.Equal("bar", plot.Child(c, "ofPieType").Attribute("val"));
+        Assert.Equal("1", Assert.Single(plot.Child(c, "custSplit").Children(c, "secondPiePt").ToList()).Attribute("val"));
         var saved = PowerPointPackageFixture.ReadChartSpace(chart);
         Assert.Contains(saved.Descendants<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>(), color => color.Val?.Value == "0B7FAB");
     }

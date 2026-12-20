@@ -25,8 +25,6 @@ namespace OfficeIMO.Excel {
             return ClampOffsetPixels((int)pixels);
         }
 
-        internal static int AbsoluteOffsetPixels(OfficeLength value) => ClampAbsoluteOffsetPixels(OffsetPixels(value));
-
         internal static int ClampOffsetPixels(int value) =>
             Math.Max(-MaximumAnchorOffsetPixels, Math.Min(MaximumAnchorOffsetPixels, value));
 

@@ -64,6 +64,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     foreach (OfficeXmlNode item in generatedSeries.Skip(offset).Take(count)) InsertSeries(slice, item.Clone());
                     OfficeXmlNode preserved = match.Clone();
                     ReplaceSharedSeriesData(preserved, slice, preservedSeriesIndexes);
+                    if (preserved.Is(NsC, "ofPieChart")) UpdateSplitPie(preserved, slice);
                     BindSharedAxisReferences(match, generated, sourceGroups, replacementGroups, axisBindings);
                     ReplaceSharedAxisReferences(preserved, generated);
                     preserved = replacement.InsertBefore(preserved, generated);
@@ -97,6 +98,30 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
+        // Both split layouts use the same series schema. Keep the paint and split
+        // settings, but only retain secondary points still present in the new data.
+        private static void UpdateSplitPie(OfficeXmlNode layer, OfficeXmlNode generated) {
+            layer.Child(NsC, "ofPieType").ReplaceWith(generated.Child(NsC, "ofPieType").Clone());
+            uint? count = generated.Child(NsC, "ser").Child(NsC, "val").Child(NsC, "numRef")
+                .Child(NsC, "numCache").Child(NsC, "ptCount").UIntVal();
+            if (count.HasValue) TrimSplitSelection(layer, count.Value);
+        }
+
+        internal static void TrimSplitSelection(OfficeXmlNode layer, uint count) {
+            OfficeXmlNode custom = layer.Child(NsC, "custSplit");
+            if (custom.IsNone) return;
+            foreach (OfficeXmlNode point in custom.Children(NsC, "secondPiePt").ToList()) {
+                if (point.UIntVal() >= count) point.Remove();
+            }
+            if (custom.Child(NsC, "secondPiePt").Exists) return;
+            custom.Remove();
+            if (layer.ChildVal(NsC, "splitType") == "cust") {
+                layer.Child(NsC, "splitType").Remove();
+                OfficeXmlNode position = layer.Child(NsC, "splitPos");
+                if (position.Exists) position.Remove();
+            }
+        }
+
         private static bool IsSharedChartLayer(OfficeXmlNode element) =>
             element.NamespaceId == NsC && element.LocalName is "barChart" or "lineChart" or "areaChart" or
                 "radarChart" or "pieChart" or "ofPieChart" or "doughnutChart" or "bubbleChart" or
@@ -107,9 +132,6 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeOpenXmlChartAxisGroups.Groups replacementGroups) {
             if (source.LocalName != replacement.LocalName) return false;
             switch (source.LocalName) {
-                case "ofPieChart":
-                    if (source.ChildVal(NsC, "ofPieType") != replacement.ChildVal(NsC, "ofPieType")) return false;
-                    break;
                 case "barChart":
                 case "bar3DChart":
                     if (source.ChildVal(NsC, "barDir") != replacement.ChildVal(NsC, "barDir") ||

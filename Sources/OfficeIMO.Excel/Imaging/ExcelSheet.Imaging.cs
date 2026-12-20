@@ -508,8 +508,16 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             bool defaultRowsHidden = DefaultRowsHidden;
 
+            void ExpandAbsolute(int x, int y, int width, int height, double rotation) {
+                var bounds = OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height, rotation, x + width / 2D, y + height / 2D);
+                ExpandAbsoluteVisualAnchor(geometry, (int)Math.Floor(bounds.Left), (int)Math.Floor(bounds.Top),
+                    (int)Math.Ceiling(bounds.Right) - (int)Math.Floor(bounds.Left),
+                    (int)Math.Ceiling(bounds.Bottom) - (int)Math.Floor(bounds.Top),
+                    columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
+            }
+
             void ExpandRotatedAnchor(int row, int column, int width, int height, int offsetX, int offsetY, double angle) {
-                if (Math.Abs(angle) <= 0.0001D) return;
+                if (Math.Abs(angle) <= 0.0001D && offsetX >= 0 && offsetY >= 0) return;
                 var bounds = OfficeGeometry.GetRotatedRectangleBounds(offsetX, offsetY, width, height, angle,
                     offsetX + width / 2D, offsetY + height / 2D);
                 int left = column, top = row;
@@ -530,12 +538,8 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelImage image in Images) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight)) {
-                        int x = ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteX), y = ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteY);
-                        int width = ExcelImageExportLimits.ExtentPixels(absoluteWidth), height = ExcelImageExportLimits.ExtentPixels(absoluteHeight);
-                        var bounds = OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height, image.Rotation, x + width / 2D, y + height / 2D);
-                        ExpandAbsoluteVisualAnchor(geometry, (int)Math.Floor(bounds.Left), (int)Math.Floor(bounds.Top),
-                            (int)Math.Ceiling(bounds.Right - bounds.Left), (int)Math.Ceiling(bounds.Bottom - bounds.Top),
-                            columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
+                        ExpandAbsolute(ExcelImageExportLimits.OffsetPixels(absoluteX), ExcelImageExportLimits.OffsetPixels(absoluteY),
+                            ExcelImageExportLimits.ExtentPixels(absoluteWidth), ExcelImageExportLimits.ExtentPixels(absoluteHeight), image.Rotation);
                     } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(image.RowIndex, image.ColumnIndex, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             image.RowIndex,
@@ -551,7 +555,7 @@ namespace OfficeIMO.Excel {
                             ref lastRow,
                             ref lastColumn,
                             image.ToColumnIndex, image.ToRowIndex, ExcelImageExportLimits.OffsetPixels(image.ToOffsetX), ExcelImageExportLimits.OffsetPixels(image.ToOffsetY));
-                        if (image.Rotation != 0D)
+                        if (image.Rotation != 0D || image.OffsetX < OfficeLength.Zero || image.OffsetY < OfficeLength.Zero)
                             ExpandRotatedAnchor(image.RowIndex, image.ColumnIndex, ExcelImageExportLimits.ImageExtentPixels(image, true),
                                 ExcelImageExportLimits.ImageExtentPixels(image, false), ExcelImageExportLimits.OffsetPixels(image.OffsetX),
                                 ExcelImageExportLimits.OffsetPixels(image.OffsetY), image.Rotation);
@@ -587,7 +591,10 @@ namespace OfficeIMO.Excel {
             if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
                 foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (drawing.IncludedIn(options) && drawing.IsRenderable && (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns))) {
+                    if (!drawing.IncludedIn(options) || !drawing.IsRenderable) continue;
+                    if (drawing.Absolute is { } origin) {
+                        ExpandAbsolute(origin.X, origin.Y, drawing.WidthPixels, drawing.HeightPixels, drawing.RotationDegrees);
+                    } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             drawing.Row,
                             drawing.Column,

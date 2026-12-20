@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (WorksheetImageExportData image in plan.Images) {
                 var imageBounds = WorksheetImageBounds(image);
                 if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        imageBounds.Right, imageBounds.Bottom)) {
+                        imageBounds.Right, imageBounds.Bottom, imageBounds.Left, imageBounds.Top)) {
                     double imageWidth = imageBounds.Right - imageBounds.Left;
                     rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + imageBounds.Left, imageWidth),
                         y + imageBounds.Top, imageWidth, imageBounds.Bottom - imageBounds.Top));

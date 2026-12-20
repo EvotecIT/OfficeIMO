@@ -475,7 +475,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                if (!drawing.Absolute.HasValue && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
@@ -493,10 +493,10 @@ namespace OfficeIMO.Excel {
                     columnDefinitions,
                     columnsByIndex,
                     rowsByIndex,
-                    drawing.Column,
-                    drawing.Row,
-                    drawing.OffsetXPixels,
-                    drawing.OffsetYPixels,
+                    drawing.Absolute.HasValue ? 1 : drawing.Column,
+                    drawing.Absolute.HasValue ? 1 : drawing.Row,
+                    drawing.Absolute?.X ?? drawing.OffsetXPixels,
+                    drawing.Absolute?.Y ?? drawing.OffsetYPixels,
                     drawing.WidthPixels,
                     drawing.HeightPixels,
                     drawing.ToColumn,
@@ -627,8 +627,8 @@ namespace OfficeIMO.Excel {
                     rowsByIndex,
                     absoluteAnchor ? 1 : image.ColumnIndex,
                     absoluteAnchor ? 1 : image.RowIndex,
-                    absoluteAnchor ? ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteX) : ExcelImageExportLimits.OffsetPixels(image.OffsetX),
-                    absoluteAnchor ? ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteY) : ExcelImageExportLimits.OffsetPixels(image.OffsetY),
+                    absoluteAnchor ? ExcelImageExportLimits.OffsetPixels(absoluteX) : ExcelImageExportLimits.OffsetPixels(image.OffsetX),
+                    absoluteAnchor ? ExcelImageExportLimits.OffsetPixels(absoluteY) : ExcelImageExportLimits.OffsetPixels(image.OffsetY),
                     absoluteAnchor ? ExcelImageExportLimits.ExtentPixels(absoluteWidth) : ExcelImageExportLimits.ImageExtentPixels(image, horizontal: true),
                     absoluteAnchor ? ExcelImageExportLimits.ExtentPixels(absoluteHeight) : ExcelImageExportLimits.ImageExtentPixels(image, horizontal: false),
                     absoluteAnchor ? null : image.ToColumnIndex,

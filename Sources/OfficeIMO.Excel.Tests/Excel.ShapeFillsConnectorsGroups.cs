@@ -290,6 +290,103 @@ public sealed class ExcelShapeFillConnectorGroupTests {
     }
 
     [Fact]
+    public void AbsoluteDrawingKeepsTheOffsetAtTheRowLookupLimit() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Boundary");
+        sheet.DefaultRowHeight(OfficeLength.Pixels(10));
+        sheet.AddShape(OfficeLength.Zero, OfficeLength.Pixels(10));
+        sheet.AddShape(OfficeLength.Zero, OfficeLength.Pixels(100000));
+        var drawings = OfficeIMO.Excel.Utilities.ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet);
+        Assert.Equal((2, 0), (drawings[0].Row, drawings[0].OffsetYPixels));
+        Assert.Equal((10000, 10), (drawings[1].Row, drawings[1].OffsetYPixels));
+        var visible = sheet.Range("A1:F12").CreateVisualSnapshot();
+        Assert.Equal(10D, Assert.Single(visible.DrawingObjects).Y);
+
+        // A picture at the same physical height belongs to row 2, inside the print area.
+        sheet.AddImage(OfficeLength.Pixels(100), OfficeLength.Pixels(10), Png, new ExcelImageOptions {
+            Width = OfficeLength.Pixels(24), Height = OfficeLength.Pixels(16)
+        });
+        sheet.Cell(2, 2).Value("Start");
+        sheet.Cell(8, 5).Value("End");
+        sheet.PageSetup.PrintArea = "B2:E8";
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, HeaderRowCount = 0
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+    }
+
+    [Fact]
+    public void AStretchedGroupScalesItsPicturesAfterTheirLocalRotation() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Pictures");
+        var pictures = new[] { "B2", "F2" }.Select(cell => sheet.AddImage(cell, Png, new ExcelImageOptions {
+            Name = cell, Width = OfficeLength.Pixels(100), Height = OfficeLength.Pixels(100)
+        })).ToArray();
+        var group = sheet.GroupShapes(pictures, "Stretched");
+        group.Size(OfficeLength.Emus(group.Width.ToEmus() * 2), group.Height);
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var frames = root.Descendants(root.Name.Namespace + "pic").Descendants(a + "xfrm").ToArray();
+            frames[0].SetAttributeValue("rot", 90 * 60000);
+            frames[1].SetAttributeValue("rot", 45 * 60000);
+        });
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        var snapshot = reopened.Sheets[0].Range("A1:Q16").CreateVisualSnapshot();
+        var picture = Assert.Single(snapshot.DrawingObjects);
+        Assert.Equal(90D, picture.RotationDegrees);
+        Assert.Equal(100D, picture.Width);
+        Assert.Equal(200D, picture.Height);
+        Assert.Contains(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+    }
+
+    [Fact]
+    public void NestedRotationsCancelBeforeGroupScaling() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Visual");
+        var picture = sheet.AddImage("B2", Png, new ExcelImageOptions {
+            Name = "Photo", Width = OfficeLength.Pixels(60), Height = OfficeLength.Pixels(40)
+        });
+        var inner = sheet.GroupShapes(new ExcelDrawingObject[] { picture, sheet.AddShape("B5:C6") });
+        var outer = sheet.GroupShapes(new ExcelDrawingObject[] { inner, sheet.AddShape("D2:E3") });
+        outer.Size(OfficeLength.Emus(outer.Width.ToEmus() * 2), outer.Height);
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            root.Descendants(root.Name.Namespace + "grpSpPr").Last().Element(a + "xfrm")!.SetAttributeValue("rot", 45 * 60000);
+            root.Descendants(root.Name.Namespace + "pic").Descendants(a + "xfrm").Single().SetAttributeValue("rot", -45 * 60000);
+        });
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        var snapshot = reopened.Sheets[0].Range("A1:Q16").CreateVisualSnapshot();
+        var photo = Assert.Single(snapshot.DrawingObjects.Where(d => d.Name == "Photo"));
+        Assert.Equal(0D, photo.RotationDegrees, 6);
+        Assert.Equal((120D, 40D), (photo.Width, photo.Height));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RotatedPictureFillSpillsBackAcrossAManualBreak(bool columns) {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Split");
+        sheet.Cell(1, 1).Value("Start");
+        sheet.Cell(12, 6).Value("End");
+        sheet.PageSetup.PrintArea = "A1:F12";
+        if (columns) sheet.AddManualColumnPageBreak(2);
+        else sheet.AddManualRowPageBreak(6);
+        sheet.AddShape(columns ? "C2" : "B7", new ExcelShapeOptions {
+            Width = OfficeLength.Pixels(columns ? 20 : 100),
+            Height = OfficeLength.Pixels(columns ? 100 : 20),
+            Fill = OfficeShapeFill.Picture(Png), Rotation = 90
+        });
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.All(pdf.GetPages(), page => Assert.Single(page.GetImages()));
+    }
+
+    [Fact]
     public void RotatedChildReachesIntoAnAdjacentRange() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Visual");

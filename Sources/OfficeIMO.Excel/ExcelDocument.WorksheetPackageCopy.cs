@@ -106,7 +106,6 @@ namespace OfficeIMO.Excel {
                 }
 
                 ExcelPartRef copiedPart = AddWorksheetPartCopy(sourceSheet);
-                ExcelChartAxisIdGenerator.Invalidate(ExcelPartRef.Workbook(this));
                 OfficeXmlNode copiedWorksheet = copiedPart.Root;
                 ExcelWorksheetGrid copiedGrid = sourceSheet.GetOrCreateSheetData().Clone();
                 CarryDefaultWidthColumns(sourceDocument, sourcePart.Root, copiedWorksheet);
@@ -124,7 +123,12 @@ namespace OfficeIMO.Excel {
                 // Styles are remapped first so a shared-string cell gets its final style when it becomes markup.
                 RewriteSharedStringCellsToInlineStrings(copiedGrid, ExcelPartRef.Workbook(sourceDocument).WorkbookSharedStrings);
                 StripCopiedCellMetadataReferences(copiedGrid);
-                CopyRelationshipBackedWorksheetFeatures(sourceDocument, sourceSheet, copiedPart);
+                try {
+                    CopyRelationshipBackedWorksheetFeatures(sourceDocument, sourceSheet, copiedPart);
+                } finally {
+                    // A scan must see all attached charts, even after a partial import.
+                    ExcelChartAxisIdGenerator.Invalidate(ExcelPartRef.Workbook(this));
+                }
                 RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Root);
                 IReadOnlyDictionary<int, int> externalReferenceMap = copyExternalWorkbookReferences
                     ? CopyExternalWorkbookReferencesFromSource(sourceDocument)

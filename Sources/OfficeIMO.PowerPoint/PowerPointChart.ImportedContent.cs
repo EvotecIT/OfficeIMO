@@ -224,6 +224,8 @@ namespace OfficeIMO.PowerPoint {
                         $"Sheet1!${column}$2:${column}${lastRow}",
                         item.Values);
                 }
+                if (group.Is(CNs, "ofPieChart"))
+                    OfficeOpenXmlChartWriter.TrimSplitSelection(group, (uint)data.Categories.Count);
                 preserveBindings();
                 embedded.Replace(workbook);
                 MarkChartEdited();

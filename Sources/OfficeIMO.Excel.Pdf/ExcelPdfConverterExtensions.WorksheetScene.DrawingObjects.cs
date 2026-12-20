@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
             double width, double height, out double x, out double y) {
             var bounds = DrawingBounds(drawing, PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), width, height);
             return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
-                out x, out y, bounds.Right, bounds.Bottom);
+                out x, out y, bounds.Right, bounds.Bottom, bounds.Left, bounds.Top);
         }
 
         private static void AddWorksheetSceneDrawingObjects(

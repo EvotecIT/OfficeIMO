@@ -24,16 +24,31 @@ public class PowerPointPositionedSmartArt {
         var reordered = PackageEntries.RewriteXml(bytes, drawing, root => {
             var ns = root.Name.Namespace;
             var first = root.Descendants(ns + "sp").First();
-            first.Add(new XElement(ns + "txXfrm", new XAttribute("rot", 60000)));
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var size = first.Descendants(a + "ext").Single();
+            first.Element(ns + "txBody")!.AddAfterSelf(new XElement(ns + "txXfrm", new XAttribute("rot", 60000),
+                new XElement(a + "ext", new XAttribute("cx", (long)size.Attribute("cx")! / 3),
+                    new XAttribute("cy", (long)size.Attribute("cy")! / 4))));
             first.Remove();
             root.Element(ns + "spTree")!.Add(first);
         });
         using var loaded = PowerPointDocument.Load(new MemoryStream(reordered));
         var diagram = loaded.Slides[0].SmartArts.Single();
-        diagram.Resize(OfficeLength.Points(360), OfficeLength.Points(180));
-        var saved = PackageEntries.ReadXml(loaded.ToBytes(), drawing);
+        diagram.Resize(OfficeLength.Emus(1), OfficeLength.Zero);
+        using var restored = PowerPointDocument.Load(new MemoryStream(loaded.ToBytes()));
+        restored.Slides[0].SmartArts.Single().Resize(OfficeLength.Points(360), OfficeLength.Points(180));
+        var finalBytes = restored.ToBytes();
+        using var result = PresentationDocument.Open(new MemoryStream(finalBytes), false);
+        var validator = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365);
+        var errors = validator.Validate(result).Select(error => error.Description + " " + error.Path?.XPath);
+        Assert.Equal(string.Empty, string.Join(Environment.NewLine, errors));
+        var saved = PackageEntries.ReadXml(finalBytes, drawing);
         var plan = saved.Descendants().Single(e => e.Name.LocalName == "sp" && e.Value == "Plan");
         var offsets = plan.Descendants().Where(e => e.Name.LocalName == "off").Select(e => (long)e.Attribute("x")!).ToList();
+        var sizes = plan.Descendants().Where(e => e.Name.LocalName == "ext" && e.Attribute("cx") != null).ToList();
+        Assert.Equal(2, sizes.Count);
+        Assert.Equal(1d / 3, (double)sizes[1].Attribute("cx")! / (double)sizes[0].Attribute("cx")!, 5);
+        Assert.Equal(0.25, (double)sizes[1].Attribute("cy")! / (double)sizes[0].Attribute("cy")!, 5);
         Assert.Equal(2, offsets.Count);
         Assert.Equal(offsets[0], offsets[1]);
         Assert.InRange(offsets[0], 0L, OfficeLength.Points(2).ToEmus());

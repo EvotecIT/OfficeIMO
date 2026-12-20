@@ -455,7 +455,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (WorksheetImageExportData image in plan.Images) {
                 var bounds = WorksheetImageBounds(image);
                 if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        bounds.Right, bounds.Bottom)) {
+                        bounds.Right, bounds.Bottom, bounds.Left, bounds.Top)) {
                     continue;
                 }
 
@@ -517,7 +517,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (WorksheetImageExportData image in plan.Images) {
                 var bounds = WorksheetImageBounds(image);
                 if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        bounds.Right, bounds.Bottom)) {
+                        bounds.Right, bounds.Bottom, bounds.Left, bounds.Top)) {
                     continue;
                 }
 
@@ -601,7 +601,9 @@ namespace OfficeIMO.Excel.Pdf {
             out double x,
             out double y,
             double objectRight = 0D,
-            double objectBottom = 0D) {
+            double objectBottom = 0D,
+            double objectLeft = 0D,
+            double objectTop = 0D) {
             x = 0D;
             y = 0D;
             string?[,]? references = plan.ExportData.CellReferences;
@@ -636,6 +638,15 @@ namespace OfficeIMO.Excel.Pdf {
             if (localRow < 0 && TryGetEarlierRowBandOffset(plan, chunk, references, rowHeights, sourceRow, objectBottom, out double bandY)) {
                 // An object anchored on an earlier page continues into this page's rows.
                 y = bandY;
+            } else if (localRow < 0 && objectTop < 0D && !IsLastWorksheetRowChunk(plan, chunk) &&
+                sourceRow > GetOriginalRowNumber(references, chunk.RowIndexes[chunk.RowIndexes.Count - 1])) {
+                // A rotated frame can reach back from a later band. Position the
+                // original anchor beyond this band and let its clip cut the drawing.
+                int lastRow = GetOriginalRowNumber(references, chunk.RowIndexes[chunk.RowIndexes.Count - 1]);
+                if (lastRow <= 0) return false;
+                double gap = GetWorksheetRowHeightRangePoints(plan.Geometry, lastRow + 1, sourceRow);
+                if (gap + objectTop >= -0.01D) return false;
+                y = rowHeights.Sum() + gap;
             } else if (localRow < 0) {
                 if (plan.ClipToExportRange) {
                     return false;
@@ -681,6 +692,19 @@ namespace OfficeIMO.Excel.Pdf {
             if (!plan.ClipToExportRange && sourceColumn < plan.Geometry.FirstColumn && chunk.StartColumn == 0) {
                 for (int column = sourceColumn; column < plan.Geometry.FirstColumn; column++)
                     x -= GetWorksheetColumnWidthPoints(plan.Geometry, column);
+                return true;
+            }
+
+            if (objectLeft < 0D && !IsLastWorksheetColumnChunk(plan, chunk)) {
+                int lastColumn = GetOriginalColumnNumber(references, chunk.StartColumn + chunk.ColumnCount - 1,
+                    Math.Min(plan.ExportedRows, references.GetLength(0)));
+                if (lastColumn <= 0 || sourceColumn <= lastColumn) return false;
+                double gap = 0D;
+                for (int column = lastColumn + 1; column < sourceColumn; column++) {
+                    gap += GetWorksheetColumnWidthPoints(plan.Geometry, column);
+                    if (gap + objectLeft >= -0.01D) return false;
+                }
+                x = columnWidths.Sum() + gap;
                 return true;
             }
 
