@@ -1296,7 +1296,8 @@ internal static partial class PdfTextDiagnostics {
     private static void AddDiagnostic(ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false, bool optionalLatinLigature = false) {
         if (diagnostics != null) {
             for (int i = 0; i < diagnostics.Count; i++) {
-                if (string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
+                if (diagnostics[i].IsOptionalLatinLigature == optionalLatinLigature &&
+                    string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
             }
         }
         (diagnostics ??= new List<PdfTextShapingDiagnostic>()).Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, isCoveredByBuiltInShaping, optionalLatinLigature));
@@ -1320,15 +1321,13 @@ internal static partial class PdfTextDiagnostics {
                     optionalLatinLigature: info.LatinSubstitution.SelectsOnlyOptionalLatinLigatures(effectiveSettings));
             }
         }
-        if (info.AdvertisesDefaultLatinLigatures || info.LatinSubstitution?.HasRequiredLatinFeature == true ||
-            info.AdvertisesDiscretionaryLatinLigatures && featureSettings != null &&
-            featureSettings.TryGetValue("dlig", out int discretionaryValue) && discretionaryValue > 0) {
+        if (info.SelectsLatinLigatures(effectiveSettings)) {
             int ligatureIndex = FindLatinLigatureSequenceIndex(text);
             if (ligatureIndex >= 0) {
                 int sourceIndex = ligatureIndex + indexOffset;
                 int scalar = char.ConvertToUtf32(text, ligatureIndex);
                 bool optional = info.LatinSubstitution?.SelectsOnlyOptionalLatinLigatures(effectiveSettings) == true;
-                bool isCoveredByBuiltInShaping = optional && CoversPresentationForms(text, ligatureIndex, info);
+                bool isCoveredByBuiltInShaping = optional && CoversPresentationForms(text, ligatureIndex, info, out _);
                 AddDiagnostic(
                     ref diagnostics,
                     source,
@@ -1366,14 +1365,16 @@ internal static partial class PdfTextDiagnostics {
 
     // Some fonts expose fi and friends only through GSUB, without U+FB01
     // and its neighbors in the cmap. Keep the presentation route when covered.
-    internal static bool NeedsLatinSubstitution(string text, object identity, byte[] fontData, string fontName) {
+    internal static bool NeedsLatinSubstitution(string text, object identity, byte[] fontData, string fontName,
+        out bool retainPresentationForms) {
+        retainPresentationForms = false;
         int start = FindLatinLigatureSequenceIndex(text);
         if (start < 0) return false;
         PdfOpenTypeFontInfo? info = GetLayoutInfo(identity, fontData, fontName);
         if (info == null) return false;
         bool required = info.LatinSubstitution?.HasRequiredLatinFeature == true;
         if (!required && !info.AdvertisesDefaultLatinLigatures) return false;
-        if (!required && CoversPresentationForms(text, start, info)) return false;
+        if (!required && CoversPresentationForms(text, start, info, out retainPresentationForms)) return false;
         // GSUB starts from individual characters. The scalar path can also
         // cover an overlapping suffix such as f + ﬂ when ﬄ is unavailable.
         for (int index = start; index < text.Length; index++) {
@@ -1382,13 +1383,20 @@ internal static partial class PdfTextDiagnostics {
         return true;
     }
 
-    private static bool CoversPresentationForms(string text, int start, PdfOpenTypeFontInfo info) {
+    private static bool CoversPresentationForms(string text, int start, PdfOpenTypeFontInfo info, out bool anyCovered) {
+        anyCovered = false;
+        bool allCovered = true;
         for (int index = start; index < text.Length; index++) {
             if (!OfficeTextLigatures.TryGetLatinPresentationForm(text, index, out int scalar, out int length)) continue;
-            if (!info.ContainsUnicodeScalar(scalar)) return false;
-            index += length - 1;
+            if (info.ContainsUnicodeScalar(scalar)) {
+                anyCovered = true;
+                index += length - 1;
+            } else {
+                allCovered = false;
+            }
+            if (!allCovered && anyCovered) break;
         }
-        return true;
+        return allCovered;
     }
 
     private static int FindLatinLigatureSequenceIndex(string text) {

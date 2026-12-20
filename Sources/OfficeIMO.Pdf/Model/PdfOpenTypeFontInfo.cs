@@ -36,13 +36,21 @@ public sealed class PdfOpenTypeFontInfo {
         LatinGlyphSubstitutionFeatureTags = CopyFeatureTags(latinGlyphSubstitutionFeatureTags ?? glyphSubstitutionFeatureTags);
         // Text diagnostics ask these for every run; the tag lists are fixed copies, so answer once per font.
         AdvertisesDefaultLatinLigatures = ContainsAnyFeature(LatinGlyphSubstitutionFeatureTags, "liga", "clig", "rlig");
-        AdvertisesDiscretionaryLatinLigatures = ContainsAnyFeature(LatinGlyphSubstitutionFeatureTags, "dlig");
         AdvertisesMarkPositioning = ContainsAnyFeature(GlyphPositioningFeatureTags, "mark", "mkmk");
     }
 
     internal bool AdvertisesDefaultLatinLigatures { get; }
-    internal bool AdvertisesDiscretionaryLatinLigatures { get; }
     internal bool AdvertisesMarkPositioning { get; }
+
+    internal bool SelectsLatinLigatures(OfficeIMO.Drawing.OfficeTextFeatureSettings settings) {
+        if (LatinSubstitution?.HasRequiredLatinFeature == true) return true;
+        if (settings.IsDefault) return AdvertisesDefaultLatinLigatures;
+        foreach (string tag in LatinGlyphSubstitutionFeatureTags) {
+            if (tag is not ("liga" or "clig" or "rlig" or "dlig" or "hlig")) continue;
+            if (settings.TryGetValue(tag, out int value) ? value > 0 : tag is "liga" or "clig" or "rlig") return true;
+        }
+        return false;
+    }
 
     private static bool ContainsAnyFeature(IReadOnlyList<string> featureTags, params string[] expectedTags) {
         for (int index = 0; index < featureTags.Count; index++) {

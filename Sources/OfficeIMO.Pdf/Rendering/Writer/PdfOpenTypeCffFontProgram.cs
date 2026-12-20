@@ -232,7 +232,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
             .ForText(text!, SharedIdentity, FontDataForInspection);
         shapingMode = options.ShapingMode;
         if (useFontUnitAdvances) return MeasureFontUnitAdvanceWidth1000(ShapeText(text!, options)) * fontSize / 1000D;
-        int advance = shapingProvider == null && options.FeatureSettings.IsDefault && shapingMode == PdfTextShapingMode.OpenTypeLigatures &&
+        int advance = shapingProvider == null && options.FeatureSettings.IsDefault && !options.RetainPresentationForms && shapingMode == PdfTextShapingMode.OpenTypeLigatures &&
             !PdfExternalTextShaper.RequiresManagedScriptShaping(text!, options)
             && !PdfExternalTextShaper.RequiresCompleteDefaultLatinShaping(text!)
             ? MeasureDefaultLatinAdvanceWidth1000(text!, options)

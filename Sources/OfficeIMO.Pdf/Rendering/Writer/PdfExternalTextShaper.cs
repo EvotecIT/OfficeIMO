@@ -72,6 +72,11 @@ internal static partial class PdfExternalTextShaper {
         }
 
         if (result == null && options.ShapingProvider != null && options.ShapingMode == PdfTextShapingMode.OpenTypeLigatures) {
+            if (options.RetainPresentationForms && options.FeatureSettings.IsDefault &&
+                options.ParagraphBidiLevels == null && !RequiresCompleteDefaultLatinShaping(text))
+                return TryShapeDefaultLatinText(text, font.FontName, font.FontDataForInspection, false, font.UnitsPerEm,
+                    font.GlyphCount, font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null,
+                    options, out glyphRun, options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
             automaticLatin = true;
             result = OfficeManagedTextShapingProvider.Instance.ShapeText(new OfficeTextShapingRequest(
                 text, font.FontName, font.FontDataForInspection, isOpenTypeCff: false, font.UnitsPerEm,
@@ -164,6 +169,11 @@ internal static partial class PdfExternalTextShaper {
         }
 
         if (result == null && options.ShapingProvider != null && options.ShapingMode == PdfTextShapingMode.OpenTypeLigatures) {
+            if (options.RetainPresentationForms && options.FeatureSettings.IsDefault &&
+                options.ParagraphBidiLevels == null && !RequiresCompleteDefaultLatinShaping(text))
+                return TryShapeDefaultLatinText(text, font.FontName, font.FontDataForInspection, true, font.UnitsPerEm,
+                    font.GlyphCount, font.GetGlyphWidth1000, options.RecordGlyphUsage ? font.RecordGlyphUsage : null,
+                    options, out glyphRun, options.RecordGlyphUsage ? font.RecordClusterGlyphText : null);
             automaticLatin = true;
             result = OfficeManagedTextShapingProvider.Instance.ShapeText(new OfficeTextShapingRequest(
                 text, font.FontName, font.FontDataForInspection, isOpenTypeCff: true, font.UnitsPerEm,

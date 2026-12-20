@@ -50,6 +50,28 @@ internal static partial class ManagedTextShapingTestAssets {
         return CreateLookupScenarioFont(lookups);
     }
 
+    internal static byte[] CreateMixedFiFlFont() => CreateFontFromCmap(
+        CreateDistinctFormat12Cmap(new[] { 32, (int)'f', (int)'i', (int)'l', 0xFB02 }), glyphCount: 7,
+        gsub: CreateLigatureGsub("liga", 2, 3, 6, "latn", 0));
+
+    internal static byte[] CreateOptionalAndExplicitLookupFont() {
+        // Add calt to the language system and have both features reference
+        // the same unsupported lookup. Only liga is selected by default.
+        byte[] source = CreateLigatureGsub("liga", 1, 2, 3, "latn", 4);
+        var table = new byte[source.Length + 8];
+        Array.Copy(source, table, 12);
+        Array.Copy(source, 12, table, 18, source.Length - 12);
+        WriteUInt16(table, 4, 68);
+        WriteUInt16(table, 8, 32);
+        WriteUInt16(table, 12, 2);
+        WriteTag(table, 14, "calt");
+        WriteUInt16(table, 18, 14);
+        WriteUInt16(table, 24, 14);
+        WriteUInt16(table, 84, 2);
+        WriteUInt16(table, 88, 1);
+        return CreateFontFromCmap(CreateFormat12Cmap('f', 1, 'i', 2, 32, 4), glyphCount: 5, gsub: table);
+    }
+
     internal static byte[] CreateChainedFiFont(string script) {
         // A chained rule changes f to an alternate (3) only before i.
         // A second selected lookup ligates that alternate with i (4).

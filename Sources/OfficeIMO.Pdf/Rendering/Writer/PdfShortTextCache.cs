@@ -21,7 +21,7 @@ internal sealed class PdfShortTextCache<T> where T : class {
     private Generation? _previous;
 
     internal static bool IsEligible(string text, PdfTextShapingOptions options) {
-        if (options.ParagraphBidiLevels != null) return false;
+        if (options.ParagraphBidiLevels != null || options.RetainPresentationForms) return false;
         if (text.Length == 0 || text.Length > 256 || options.ShapingProvider != null || options.PreservesPaintedGlyphs ||
             options.ShapingMode != PdfTextShapingMode.OpenTypeLigatures || !options.FeatureSettings.IsDefault ||
             !options.RecordGlyphUsage || !options.ThrowOnMissingGlyph || options.SkipLayoutControls ||

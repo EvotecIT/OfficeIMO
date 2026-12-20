@@ -279,7 +279,7 @@ internal readonly struct PdfGlyphInfo {
 }
 
 internal readonly struct PdfTextShapingOptions {
-    public PdfTextShapingOptions(bool recordGlyphUsage, bool throwOnMissingGlyph, bool skipLayoutControls, bool reportControlCharacters, string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null, Action<string, string, bool, bool>? providerShapedTextRecorder = null, string? language = null, OfficeTextFeatureSettings? featureSettings = null, OfficeTextDirection direction = OfficeTextDirection.Auto, bool preservesPaintedGlyphs = false, byte[]? paragraphBidiLevels = null) {
+    public PdfTextShapingOptions(bool recordGlyphUsage, bool throwOnMissingGlyph, bool skipLayoutControls, bool reportControlCharacters, string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, IOfficeTextShapingProvider? shapingProvider = null, Action<string, string, bool, bool>? providerShapedTextRecorder = null, string? language = null, OfficeTextFeatureSettings? featureSettings = null, OfficeTextDirection direction = OfficeTextDirection.Auto, bool preservesPaintedGlyphs = false, byte[]? paragraphBidiLevels = null, bool retainPresentationForms = false) {
         RecordGlyphUsage = recordGlyphUsage;
         ThrowOnMissingGlyph = throwOnMissingGlyph;
         SkipLayoutControls = skipLayoutControls;
@@ -294,8 +294,10 @@ internal readonly struct PdfTextShapingOptions {
         FeatureSettings = preservesPaintedGlyphs ? OfficeTextFeatureSettings.Default : featureSettings ?? OfficeTextFeatureSettings.Default;
         Direction = preservesPaintedGlyphs ? OfficeTextDirection.LeftToRight : direction;
         ParagraphBidiLevels = preservesPaintedGlyphs ? null : paragraphBidiLevels;
+        RetainPresentationForms = retainPresentationForms;
     }
 
+    internal bool RetainPresentationForms { get; }
     public bool RecordGlyphUsage { get; }
     public bool ThrowOnMissingGlyph { get; }
     public bool SkipLayoutControls { get; }
@@ -328,13 +330,15 @@ internal readonly struct PdfTextShapingOptions {
 
     internal PdfTextShapingOptions ForText(string text, object fontIdentity, byte[] fontData) {
         PdfTextShapingMode mode = EffectiveShapingMode(ShapingMode, text);
-        if (mode == PdfTextShapingMode.LatinLigatures && !PreservesPaintedGlyphs && ShapingProvider == null &&
-            PdfTextDiagnostics.NeedsLatinSubstitution(text, fontIdentity, fontData, FontName)) {
+        bool retain = false;
+        if (mode == PdfTextShapingMode.LatinLigatures && !PreservesPaintedGlyphs &&
+            (FeatureSettings.TryGetValue("liga", out int liga) && liga == 0 ||
+             PdfTextDiagnostics.NeedsLatinSubstitution(text, fontIdentity, fontData, FontName, out retain))) {
             mode = PdfTextShapingMode.OpenTypeLigatures;
         }
         return mode == ShapingMode ? this : new PdfTextShapingOptions(RecordGlyphUsage, ThrowOnMissingGlyph, SkipLayoutControls,
             ReportControlCharacters, Source, FontName, mode, ShapingProvider, ProviderShapedTextRecorder, Language,
-            FeatureSettings, Direction, PreservesPaintedGlyphs, ParagraphBidiLevels);
+            FeatureSettings, Direction, PreservesPaintedGlyphs, ParagraphBidiLevels, retain);
     }
 }
 
