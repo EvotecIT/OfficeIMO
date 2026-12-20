@@ -2072,9 +2072,9 @@ internal static partial class TextContentParser {
             return OfficeColor.FromRgba(color.R, color.G, color.B, (byte)Math.Round(color.A * Clamp01(opacity.Value)));
         }
         bool TryApplyFillColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(args, colorSpace, renderingIntent, fillColorSelection, out fillColorSelection, out color, outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, fillColorSelection, out fillColorSelection, out color, outputIntentColorTransform);
         bool TryApplyStrokeColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(args, colorSpace, renderingIntent, strokeColorSelection, out strokeColorSelection, out color, outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, strokeColorSelection, out strokeColorSelection, out color, outputIntentColorTransform);
         bool TryReadColorSpace(string name, out PdfPageColorSpace colorSpace) {
             switch (name) {
                 case "DeviceRGB":
@@ -2775,14 +2775,14 @@ internal static partial class TextContentParser {
                     break;
                 case "sc":
                 case "scn":
-                    fillColorResolved = PdfPaintColorSelection.TryCreate(args, fillColorSpace, renderingIntent, out fillColorSelection, out OfficeColor parsedFillColor, outputIntentColorTransform);
+                    fillColorResolved = PdfPaintColorSelection.TryCreate(args, fillColorSpace.WithDeviceDefault(colorSpaces), renderingIntent, out fillColorSelection, out OfficeColor parsedFillColor, outputIntentColorTransform);
                     if (fillColorResolved) fillColor = parsedFillColor;
 
                     args.Clear();
                     break;
                 case "SC":
                 case "SCN":
-                    strokeColorResolved = PdfPaintColorSelection.TryCreate(args, strokeColorSpace, renderingIntent, out strokeColorSelection, out OfficeColor parsedStrokeColor, outputIntentColorTransform);
+                    strokeColorResolved = PdfPaintColorSelection.TryCreate(args, strokeColorSpace.WithDeviceDefault(colorSpaces), renderingIntent, out strokeColorSelection, out OfficeColor parsedStrokeColor, outputIntentColorTransform);
                     if (strokeColorResolved) strokeColor = parsedStrokeColor;
 
                     args.Clear();
@@ -2947,7 +2947,7 @@ internal static partial class TextContentParser {
 
         void SetDirectFillColor(PdfPageColorSpace colorSpace) {
             fillColorSelection = null;
-            if (PdfPaintColorSelection.TryCreate(args, colorSpace, renderingIntent, out PdfPaintColorSelection? selection, out OfficeColor color, outputIntentColorTransform)) {
+            if (PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, out PdfPaintColorSelection? selection, out OfficeColor color, outputIntentColorTransform)) {
                 fillColorSelection = selection;
                 fillColor = color;
                 fillColorSpace = colorSpace;
@@ -2957,7 +2957,7 @@ internal static partial class TextContentParser {
         void SetDirectStrokeColor(PdfPageColorSpace colorSpace) {
             strokeColorSelection = null;
             strokeColorResolved = false;
-            if (PdfPaintColorSelection.TryCreate(args, colorSpace, renderingIntent, out PdfPaintColorSelection? selection, out OfficeColor color, outputIntentColorTransform)) {
+            if (PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, out PdfPaintColorSelection? selection, out OfficeColor color, outputIntentColorTransform)) {
                 strokeColorSelection = selection;
                 strokeColorResolved = true;
                 strokeColor = color;

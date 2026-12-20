@@ -933,7 +933,7 @@ public sealed partial class PdfReadPage {
                 }
                 PdfDictionary? formResources = ResolveDictionary(dictionary.Items.TryGetValue("Resources", out PdfObject? resourcesObject) ? resourcesObject : null) ?? resources;
                 Matrix2D formTransform = ApplyFormMatrix(invocation.Transform, dictionary);
-                string formContent = WrapFormContentWithBoundingBoxClip(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), dictionary);
+                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), dictionary);
                 CollectGraphicsEffectTransitions(
                     formContent,
                     formResources,

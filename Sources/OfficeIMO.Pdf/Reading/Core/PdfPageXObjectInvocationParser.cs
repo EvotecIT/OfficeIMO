@@ -1240,7 +1240,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         private bool TryReadColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
             PdfPaintColorSelection.TryCreate(
                 _args,
-                colorSpace,
+                colorSpace.WithDeviceDefault(_colorSpaces),
                 _renderingIntent,
                 out _,
                 out color,
@@ -1249,7 +1249,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         private bool TryApplyFillColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
             PdfPaintColorSelection.TryCreate(
                 _args,
-                colorSpace,
+                colorSpace.WithDeviceDefault(_colorSpaces),
                 _renderingIntent,
                 _colorSelections,
                 out _fillColorSelection,
@@ -1259,7 +1259,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         private bool TryApplyStrokeColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
             PdfPaintColorSelection.TryCreate(
                 _args,
-                colorSpace,
+                colorSpace.WithDeviceDefault(_colorSpaces),
                 _renderingIntent,
                 _colorSelections,
                 out _strokeColorSelection,

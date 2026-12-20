@@ -45,6 +45,26 @@ internal readonly struct PdfPageColorSpace {
         _ => 1
     };
 
+    // A device name is implicit in g, rg and k as well as explicit in cs. An ICC space
+    // can itself have a device alternate, so only substitute plain device selections.
+    internal string? DefaultResourceName => !IsPlainDeviceColorSpace ? null : Kind switch {
+        PdfPageColorSpaceKind.DeviceGray => "DefaultGray",
+        PdfPageColorSpaceKind.DeviceRgb => "DefaultRGB",
+        PdfPageColorSpaceKind.DeviceCmyk => "DefaultCMYK",
+        _ => null
+    };
+
+    internal PdfPageColorSpace WithDeviceDefault(IReadOnlyDictionary<string, PdfPageColorSpace>? resources) =>
+        resources != null && DefaultResourceName is string name && resources.TryGetValue(name, out var replacement) &&
+        replacement.IsCompatibleDefault(name) ? replacement : this;
+
+    internal bool IsCompatibleDefault(string name) => name switch {
+        "DefaultGray" => ComponentCount == 1 && (Kind == PdfPageColorSpaceKind.CalGray || Kind == PdfPageColorSpaceKind.DeviceGray && !IsPlainDeviceColorSpace),
+        "DefaultRGB" => ComponentCount == 3 && (Kind == PdfPageColorSpaceKind.CalRgb || Kind == PdfPageColorSpaceKind.DeviceRgb && !IsPlainDeviceColorSpace),
+        "DefaultCMYK" => ComponentCount == 4 && Kind is (PdfPageColorSpaceKind.DeviceCmyk or PdfPageColorSpaceKind.DeviceRgb) && !IsPlainDeviceColorSpace,
+        _ => true
+    };
+
     public bool UsesIccApproximation => _custom?.UsesIccApproximation == true;
 
     internal bool SuppressesPaint => _suppressesPaint;

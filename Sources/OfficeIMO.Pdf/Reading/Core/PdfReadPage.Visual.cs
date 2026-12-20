@@ -1514,7 +1514,7 @@ public sealed partial class PdfReadPage {
                     }
                 }
                 string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream));
-                string formContent = WrapFormContentWithBoundingBoxClip(decodedFormContent, formDictionary);
+                PdfContentSource formContent = WrapFormForReading(decodedFormContent, formDictionary);
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);
                 if (!requireSupportedType3Content && type3GroupVisitor != null &&
@@ -2558,7 +2558,7 @@ public sealed partial class PdfReadPage {
         bool stopWhenColorSpacesKnown = false) {
         var names = new PdfPageInvokedResourceNames();
         Dictionary<string, PdfPageColorSpace> placeholders = GetColorSpaceResourcePlaceholders(resources);
-        // A declared color space can become visible only through a name token in this content. Once every
+        // Device defaults can also become visible through a device color operator. Once every
         // declared name the content mentions has been seen visibly the color-space answer cannot change, so a
         // caller that needs only that answer stops the pass there.
         HashSet<string>? referencedColorSpaces = stopWhenColorSpacesKnown
@@ -2612,7 +2612,7 @@ public sealed partial class PdfReadPage {
     private static HashSet<string> GetReferencedResourceNames<TValue>(PdfContentSource content, Dictionary<string, TValue> declared) {
         var referenced = new HashSet<string>(StringComparer.Ordinal);
         foreach (string name in declared.Keys) {
-            if (!IsPlainAsciiName(name) || content.IndexOf("/" + name) >= 0) referenced.Add(name);
+            if (name is "DefaultGray" or "DefaultRGB" or "DefaultCMYK" || !IsPlainAsciiName(name) || content.IndexOf("/" + name) >= 0) referenced.Add(name);
         }
         if (referenced.Count == declared.Count) return referenced;
 
@@ -3030,7 +3030,7 @@ public sealed partial class PdfReadPage {
             RegisterEmbeddedFonts(drawing, appearanceResources, new HashSet<PdfStream>(), 0, registeredFonts,
                 preserveExistingFaces: true, cancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            string appearanceContent = WrapFormContentWithBoundingBoxClip(PdfEncoding.Latin1GetString(pageContentBudget.Decode(appearanceStream)), appearanceStream.Dictionary);
+            PdfContentSource appearanceContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(appearanceStream)), appearanceStream.Dictionary);
             if (appearanceContent.Length == 0 ||
                 !TryCreateAnnotationAppearanceTransform(rectangle, appearanceStream.Dictionary, out Matrix2D placementTransform, out _)) {
                 continue;
@@ -3073,7 +3073,7 @@ public sealed partial class PdfReadPage {
                 ResourceResolver.GetBudgetedFontDecodersForForm(appearanceStream.Dictionary, _objects));
             Dictionary<string, Func<byte[], double>> appearanceWidthProviders = MergeWidthProviders(pageWidthProviders, ResourceResolver.GetFontWidthProviders(appearanceStream.Dictionary, _objects));
             Dictionary<string, PdfFontResource> appearanceFonts = MergeFonts(pageFonts, _fontResourceCache.GetFonts(appearanceResources, _objects, forDrawing: true, cancellationToken));
-            string transformedAppearanceContent = WrapContentWithTransform(appearanceContent, appearanceTransform, out int transformedAppearanceContentOffset);
+            PdfContentSource transformedAppearanceContent = WrapReusedContentWithTransform(appearanceContent, appearanceTransform, out int transformedAppearanceContentOffset);
             CollectTextAndForms(
                 transformedAppearanceContent,
                 appearanceResources,

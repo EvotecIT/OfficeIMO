@@ -1728,8 +1728,27 @@ internal static partial class ResourceResolver {
         }
 
         if (!PdfObjectLookup.TryResolveReferenceChain(objects, colorSpaceResourcesObject, out PdfObject? resolvedResources) ||
-            resolvedResources is not PdfDictionary colorSpaceResources ||
-            !colorSpaceResources.Items.TryGetValue(name.Name, out PdfObject? resourceColorSpaceObject)) {
+            resolvedResources is not PdfDictionary colorSpaceResources) return resolved;
+
+        // Only accept substitutes with the original sample count. Changing the sample
+        // stride here would reinterpret pixel boundaries in the decoded image.
+        (string? key, int components) = name.Name switch {
+            "DeviceGray" or "G" => ("DefaultGray", 1),
+            "DeviceRGB" or "RGB" => ("DefaultRGB", 3),
+            "DeviceCMYK" or "CMYK" => ("DefaultCMYK", 4),
+            _ => ((string?)null, 0)
+        };
+        if (key != null && colorSpaceResources.Items.TryGetValue(key, out var substitute) &&
+            ResolveObject(substitute, objects) is PdfArray { Items.Count: 2 } array &&
+            ResolveObject(array.Items[0], objects) is PdfName family) {
+            if (family.Name == "CalGray" && components == 1 || family.Name == "CalRGB" && components == 3)
+                return array;
+            if (family.Name == "ICCBased" && ResolveObject(array.Items[1], objects) is PdfStream profile &&
+                profile.Dictionary.Items.TryGetValue("N", out var count) &&
+                ResolveObject(count, objects) is PdfNumber number && number.Value == components)
+                return array;
+        }
+        if (!colorSpaceResources.Items.TryGetValue(name.Name, out PdfObject? resourceColorSpaceObject)) {
             return resolved;
         }
 

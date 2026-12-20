@@ -110,6 +110,13 @@ public sealed partial class PdfReadPage {
             content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
         HashSet<string> unsupportedColorSpaces = GetUnsupportedColorSpaceResourceNames(resources, pageContentBudget, invokedResources.ColorSpaces);
         HashSet<string> approximatedIccColorSpaces = GetApproximatedIccColorSpaceResourceNames(resources, pageContentBudget, invokedResources.ColorSpaces);
+        foreach (string name in invokedResources.ColorSpaces) {
+            if (name is not ("DefaultGray" or "DefaultRGB" or "DefaultCMYK")) continue;
+            if (unsupportedColorSpaces.Contains(name))
+                AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.ColorSpaceId, name);
+            else if (approximatedIccColorSpaces.Contains(name))
+                AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.IccColorSpaceId, name);
+        }
         var invokedXObjects = new List<string>();
         var invokedFonts = new HashSet<string>(StringComparer.Ordinal);
         var invokedShadings = new HashSet<string>(StringComparer.Ordinal);
@@ -1157,7 +1164,7 @@ public sealed partial class PdfReadPage {
                     entry.Value,
                     pageContentBudget.TryConsumeColorFunctionEvaluation,
                     pageContentBudget.ColorFunctionResolutionContext,
-                    out _)) {
+                    out PdfPageColorSpace resolved) || !resolved.IsCompatibleDefault(entry.Key)) {
                 unsupported.Add(entry.Key);
             }
         }

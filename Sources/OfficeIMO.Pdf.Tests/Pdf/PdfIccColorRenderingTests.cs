@@ -9,6 +9,37 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfIccColorRenderingTests {
     [Fact]
+    public void DeviceGrayUsesTheResourceDefaultForPathsAndImageSamples() {
+        const string calibrated = "[/CalGray << /WhitePoint [0.9505 1 1.089] /Gamma 4 >>]";
+        const string resources = "/DefaultGray " + calibrated + " /Explicit " + calibrated;
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: "6 0 obj\n<< /Type /XObject /Subtype /Image /ColorSpace /DeviceGray /Width 1 /Height 1 /BitsPerComponent 8 /Length 1 >>\nstream\n" +
+                (char)64 + "\nendstream\nendobj\n",
+            colorSpaceResources: resources, extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "0.25 g 10 10 30 30 re f /DeviceGray cs 0.25 sc 50 10 30 30 re f " +
+                "/Explicit cs 0.25 sc 90 10 30 30 re f q 30 0 0 30 130 10 cm /Im Do Q");
+
+        var shapes = PdfPageImageRenderer.RenderPage(pdf).Shapes;
+        Assert.Equal(3, shapes.Count);
+        OfficeColor expected = shapes[2].Shape.FillColor!.Value;
+        Assert.InRange(expected.R, 0, 25);
+        Assert.Equal(expected, shapes[0].Shape.FillColor!.Value);
+        Assert.Equal(expected, shapes[1].Shape.FillColor!.Value);
+        Assert.InRange(Math.Abs(ReadSingleRenderedImagePixel(pdf).R - expected.R), 0, 2);
+    }
+
+    [Fact]
+    public void DeviceGrayRejectsAThreeComponentDefault() {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            contentOverride: "0.5 g 40 80 70 40 re f");
+        var result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(result.CapabilityDiagnostics,
+            diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId && diagnostic.Subject == "DefaultGray");
+    }
+
+    [Fact]
     public void IccProfile_AcceptsMabClutWithoutOptionalACurves() {
         byte[] profileBytes = IccMabTestProfiles.CreateRgbXyz16WithoutInputCurves();
 

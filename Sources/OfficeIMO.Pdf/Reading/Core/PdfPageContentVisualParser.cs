@@ -1647,10 +1647,10 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private bool TryApplyFillColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, _colorSelections, out _fillColorSelection, out color, _outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(_args, colorSpace.WithDeviceDefault(_colorSpaces), _renderingIntent, _colorSelections, out _fillColorSelection, out color, _outputIntentColorTransform);
 
         private bool TryApplyStrokeColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, _colorSelections, out _strokeColorSelection, out color, _outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(_args, colorSpace.WithDeviceDefault(_colorSpaces), _renderingIntent, _colorSelections, out _strokeColorSelection, out color, _outputIntentColorTransform);
 
         private bool HasHiddenContent() {
             foreach (bool hidden in _hiddenContentStack) {
