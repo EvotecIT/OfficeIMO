@@ -597,6 +597,7 @@ public class PdfPermissionPolicyTests {
         foreach (Action split in new Action[] {
             () => restricted.Pages.Split(),
             () => restricted.Pages.Split(2),
+            () => restricted.Pages.SplitByBookmarks(),
             () => restricted.Pages.Split(new[] { OfficePageSelector.From(1) })
         }) {
             var denied = Assert.Throws<PdfMutationBlockedException>(split);

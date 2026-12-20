@@ -54,6 +54,13 @@ internal readonly struct PdfPageColorSpace {
         _ => null
     };
 
+    internal static string? DefaultForDevice(string name) => name switch {
+        "DeviceGray" or "G" => "DefaultGray",
+        "DeviceRGB" or "RGB" => "DefaultRGB",
+        "DeviceCMYK" or "CMYK" => "DefaultCMYK",
+        _ => null
+    };
+
     internal PdfPageColorSpace WithDeviceDefault(IReadOnlyDictionary<string, PdfPageColorSpace>? resources) =>
         resources != null && DefaultResourceName is string name && resources.TryGetValue(name, out var replacement) &&
         replacement.IsCompatibleDefault(name) ? replacement : this;

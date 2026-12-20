@@ -8,13 +8,32 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfIccColorRenderingTests {
+    private const string GrayPixel = "6 0 obj\n<< /Type /XObject /Subtype /Image /ColorSpace /DeviceGray /Width 1 /Height 1 /BitsPerComponent 8 /Length 1 >>\nstream\n" +
+        "@\nendstream\nendobj\n";
+
+    [Theory]
+    [InlineData("[/CalGray << /Gamma 4 >>]")]
+    [InlineData("[/ICCBased 5 0 R]")]
+    public void ImageOnlyPageRetainsDeviceSamplesAndReportsInvalidDefaults(string declaration) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray " + declaration,
+            extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "1 0 0 1 50 0 cm Q 20 0 0 20 0 0 cm /Im Do");
+        var image = Assert.Single(PdfPageImageRenderer.RenderPage(pdf).Images);
+        Assert.Equal(50D, image.Projection.X, 6);
+        Assert.Equal(64, ReadSingleRenderedImagePixel(pdf).R);
+        var result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(result.CapabilityDiagnostics,
+            diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId && diagnostic.Subject == "DefaultGray");
+    }
+
     [Fact]
     public void DeviceGrayUsesTheResourceDefaultForPathsAndImageSamples() {
         const string calibrated = "[/CalGray << /WhitePoint [0.9505 1 1.089] /Gamma 4 >>]";
         const string resources = "/DefaultGray " + calibrated + " /Explicit " + calibrated;
         byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
-            extraObjects: "6 0 obj\n<< /Type /XObject /Subtype /Image /ColorSpace /DeviceGray /Width 1 /Height 1 /BitsPerComponent 8 /Length 1 >>\nstream\n" +
-                (char)64 + "\nendstream\nendobj\n",
+            extraObjects: GrayPixel,
             colorSpaceResources: resources, extraResourceEntries: "/XObject << /Im 6 0 R >>",
             contentOverride: "0.25 g 10 10 30 30 re f /DeviceGray cs 0.25 sc 50 10 30 30 re f " +
                 "/Explicit cs 0.25 sc 90 10 30 30 re f q 30 0 0 30 130 10 cm /Im Do Q");
@@ -26,6 +45,10 @@ public class PdfIccColorRenderingTests {
         Assert.Equal(expected, shapes[0].Shape.FillColor!.Value);
         Assert.Equal(expected, shapes[1].Shape.FillColor!.Value);
         Assert.InRange(Math.Abs(ReadSingleRenderedImagePixel(pdf).R - expected.R), 0, 2);
+
+        byte[] namedOnly = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "0.25 sc",
+            colorSpaceName: "CS1", colorSpaceResources: "/CS1 /DeviceGray /DefaultGray " + calibrated);
+        Assert.Equal(expected, Assert.Single(PdfPageImageRenderer.RenderPage(namedOnly).Shapes).Shape.FillColor!.Value);
     }
 
     [Fact]

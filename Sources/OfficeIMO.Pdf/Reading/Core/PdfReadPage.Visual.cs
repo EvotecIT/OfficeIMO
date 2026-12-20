@@ -2569,6 +2569,15 @@ public sealed partial class PdfReadPage {
             ? () => unseenColorSpaces == 0
             : null;
         (double Width, double Height) pageSize = GetVisualPageSize();
+        PdfDictionary? colorSpaces = ResolveDictionary(resources?.Items.TryGetValue("ColorSpace", out var spaces) == true ? spaces : null);
+        void RegisterDefault(PdfObject? selection) {
+            if (ResolveObject(selection) is not PdfName selected) return;
+            string? key = PdfPageColorSpace.DefaultForDevice(selected.Name);
+            if (key == null && colorSpaces?.Items.TryGetValue(selected.Name, out var alias) == true &&
+                ResolveObject(alias) is PdfName device) key = PdfPageColorSpace.DefaultForDevice(device.Name);
+            if (key != null && placeholders.ContainsKey(key) && names.ColorSpaces.Add(key) &&
+                referencedColorSpaces?.Contains(key) == true) unseenColorSpaces--;
+        }
         _ = PdfPageXObjectInvocationParser.Parse(
             content,
             Matrix2D.Identity,
@@ -2587,13 +2596,15 @@ public sealed partial class PdfReadPage {
                     xObject.Dictionary.Get<PdfName>("Subtype")?.Name != "Image") {
                     return PdfType3PaintChannels.Both;
                 }
-                return PdfImageMaskNormalizer.IsImageMask(xObject, _objects)
-                    ? PdfType3PaintChannels.Fill
-                    : PdfType3PaintChannels.Visible;
+                if (PdfImageMaskNormalizer.IsImageMask(xObject, _objects)) return PdfType3PaintChannels.Fill;
+                if (xObject.Dictionary.Items.TryGetValue("ColorSpace", out var selection)) RegisterDefault(selection);
+                return PdfType3PaintChannels.Visible;
             },
             inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
             visibleColorSpaceVisitor: name => {
-                if (names.ColorSpaces.Add(name) && referencedColorSpaces?.Contains(name) == true) unseenColorSpaces--;
+                if (!names.ColorSpaces.Add(name)) return;
+                if (referencedColorSpaces?.Contains(name) == true) unseenColorSpaces--;
+                if (colorSpaces?.Items.TryGetValue(name, out var selection) == true) RegisterDefault(selection);
             },
             operatorVisitor: names.ObserveOperator,
             operationCheck: operationCheck,
