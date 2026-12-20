@@ -128,6 +128,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result;
     }
 
+    // Breaks on row items propagate to the line boundary. Multiple items
+    // requesting the same cut advance the column only once.
+    private IEnumerable<HtmlRenderForcedBreak> ResolveFlexLineColumnBreaks(IReadOnlyList<FlexLine> lines, double contentY) {
+        if (_columnContentDepth == 0) yield break;
+        var offsets = new SortedSet<double>();
+        foreach (FlexLine line in lines) {
+            double top = contentY + line.CrossOffset;
+            foreach (FlexItem item in line.Items) {
+                HtmlRenderFlowBlock child = item.Block!;
+                if (child.BreakBefore == HtmlPageBreakTarget.Column) offsets.Add(top);
+                if (child.BreakAfter == HtmlPageBreakTarget.Column) offsets.Add(top + line.CrossSize);
+                foreach (HtmlRenderForcedBreak cut in child.ForcedBreaks) {
+                    if (cut.Target == HtmlPageBreakTarget.Column)
+                        offsets.Add(top + item.CrossOffset + cut.Offset);
+                }
+            }
+        }
+        foreach (double offset in offsets) yield return new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Column);
+    }
+
     private bool TryRelayoutBlockForFlexPagination(
         HtmlRenderFlowBlock block,
         double blockOffset,

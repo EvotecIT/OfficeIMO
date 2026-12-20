@@ -106,7 +106,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             placeholder.StrokeWidth = 0D;
             objectVisuals.Add(new HtmlRenderShape(placeholder, imageX + placement.X, imageY + placement.Y, objectVisuals.Count,
                 link, sourceDescription, isAtomicReplacedPlaceholder: true));
-            if (!string.IsNullOrWhiteSpace(alternativeText)) {
+            if (style.Font.Size > 0D && !string.IsNullOrWhiteSpace(alternativeText)) {
                 AddMissingImageAlternativeText(objectVisuals, alternativeText!, imageX + placement.X,
                     imageY + placement.Y, placement.Width, placement.Height, style, link, sourceDescription,
                     GetSemanticSourceOrder(element));
@@ -588,7 +588,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string? alternative = HtmlAccessibilitySemantics.IsDecorativeImage(element)
             ? null : HtmlAccessibilitySemantics.GetImageAccessibleName(element);
         string collapsed = string.IsNullOrWhiteSpace(alternative) ? string.Empty : CollapseImageAlternativeText(alternative!);
-        if (collapsed.Length == 0) {
+        if (style.Font.Size == 0D || collapsed.Length == 0) {
             intrinsicWidth = 0.01D;
             intrinsicHeight = 0.01D;
             return;

@@ -92,6 +92,10 @@ internal sealed partial class HtmlRenderStyleResolver {
             string columns = computed?.GetValue("column-count") ?? string.Empty;
             string columnWidth = computed?.GetValue("column-width") ?? string.Empty;
             string container = computed?.GetValue("container-type") ?? string.Empty;
+            // Table measurement consumes the entire grid as one contribution.
+            // Its row and cell boxes are not siblings in this formatting context.
+            if (display is "table" or "inline-table" && writingMode is "" or "horizontal-tb"
+                && floating is "" or "none" && container is "" or "normal") continue;
             if (child.LocalName is "table" or "math" or "ruby" or "img" or "svg" or "iframe"
                 or "input" or "textarea" or "select" or "button" or "progress" or "meter"
                 || display is "table" or "inline-table" or "flex" or "inline-flex" or "grid" or "inline-grid"

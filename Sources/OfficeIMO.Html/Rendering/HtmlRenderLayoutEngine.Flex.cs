@@ -319,6 +319,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: wrapLineProgress.Count > 0,
             avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges),
+            forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY),
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges);
         if (_options.Mode == HtmlRenderMode.Paged) {

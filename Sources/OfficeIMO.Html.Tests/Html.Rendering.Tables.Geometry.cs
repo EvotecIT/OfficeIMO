@@ -7,12 +7,23 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
+    [Fact]
+    public void HtmlTableGeometry_IntrinsicWrapperIncludesTheGridMinimumAndTableMargins() {
+        string html = TableGeometrySource("<div id='wrapper' style='width:min-content;background:blue'>"
+            + "<table style='margin:0 6px;width:30px;border-spacing:0'><tr><td style='padding:0'>"
+            + "<div style='width:80px;height:20px'></div></td></tr></table></div>");
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
+        Assert.Equal(92D, TableGeometryShape(rendered, "div#wrapper").Width, 3);
+    }
+
     [Theory]
+    [InlineData("table-minimum")]
     [InlineData("table")]
     [InlineData("tr")]
     [InlineData("td")]
     public void HtmlTableGeometry_AuthoredHeightIsAMinimum(string heightOwner) {
-        string Height(string tag) => tag == heightOwner ? "height:100px;" : string.Empty;
+        string Height(string tag) => tag == "table" && heightOwner == "table-minimum"
+            ? "min-height:100px;" : tag == heightOwner ? "height:100px;" : string.Empty;
         string html = TableGeometrySource("<table id='sized' style='" + Height("table") + "width:200px;margin:0;border-spacing:0'>"
             + "<tr style='" + Height("tr") + "'><td id='cell' style='" + Height("td")
             + "padding:0;background:lime'>Sized</td></tr></table><div id='next' style='background:red;height:10px'>Next</div>");

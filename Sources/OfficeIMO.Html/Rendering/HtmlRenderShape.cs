@@ -36,8 +36,11 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
     private static OfficeShape CreateCollapsedBorderLine(bool horizontal, double length, OfficeColor color, double width,
         OfficeStrokeDashStyle dashStyle, OfficeStrokeLineCap lineCap) {
         OfficeShape shape = horizontal
-            ? OfficeShape.Line(0D, 0D, length, 0.0001D)
-            : OfficeShape.Line(0D, 0D, 0.0001D, length);
+            ? OfficeShape.Line(0D, 0D, length, 0D)
+            : OfficeShape.Line(0D, 0D, 0D, length);
+        // Retain a positive layout frame without tilting the stroke across pixel boundaries.
+        if (horizontal) shape.Height = 0.0001D;
+        else shape.Width = 0.0001D;
         shape.StrokeColor = color;
         shape.StrokeWidth = width;
         shape.StrokeDashStyle = dashStyle;

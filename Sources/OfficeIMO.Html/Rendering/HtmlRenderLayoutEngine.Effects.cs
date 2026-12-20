@@ -38,8 +38,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlCssResolvedClipPath? legacyClip = null;
         if (style.Clip != "auto" && !HtmlCssLegacyClipParser.TryResolve(
                 style.Clip, boxWidth, boxHeight, style.Font.Size, _styleResolver.RootFontSize,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+                CssViewportWidth,
+                CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
                 out legacyClip, style.CharacterAdvance)) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ClipValueUnsupported,
@@ -54,8 +54,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 boxHeight,
                 style.Font.Size,
                 _styleResolver.RootFontSize,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+                CssViewportWidth,
+                CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN,
                 style.ContainerUnitHeight ?? double.NaN,
                 style,
@@ -193,8 +193,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 bounds.Height,
                 style.Font.Size,
                 _styleResolver.RootFontSize,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+                CssViewportWidth,
+                CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN,
                 style.ContainerUnitHeight ?? double.NaN,
                 style,
@@ -269,8 +269,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out OfficeTransform transform,
         out string detail,
         out bool retainedScale) {
-        double viewportWidth = _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth;
-        double viewportHeight = _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D;
+        double viewportWidth = CssViewportWidth;
+        double viewportHeight = CssViewportHeight;
         bool parsed = HtmlCssTransformParser.TryParse(
             style.UsedTransform, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight,
             style.Font.Size, _styleResolver.RootFontSize, viewportWidth, viewportHeight,

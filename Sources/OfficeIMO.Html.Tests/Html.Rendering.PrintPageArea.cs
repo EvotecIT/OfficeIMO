@@ -7,6 +7,19 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlBrowserPrint_ViewportUnitsFillThePageInsideAsymmetricMargins() {
+        const string html = "<style>@page{size:400px 300px;margin:10px 20px 30px 40px}body{margin:0}</style>"
+            + "<div id='cover' style='width:100vw;height:100vh;background:blue'></div>";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles()).Pages);
+        var cover = Assert.Single(page.Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#cover");
+        Assert.Equal(40D, cover.X, 3);
+        Assert.Equal(10D, cover.Y, 3);
+        Assert.Equal(340D, cover.Width, 3);
+        Assert.Equal(260D, cover.Height, 3);
+    }
+
+    [Fact]
     public void HtmlPdf_FixedPercentageHeaderUsesPageAreaWithoutExpandingPrintLayout() {
         const string html = "<style>@page{size:400px 300px;margin:40px}html,body{margin:0}</style>"
             + "<div id='fixed' style='position:fixed;left:0;top:0;width:100%;height:25px;background:blue'></div>"

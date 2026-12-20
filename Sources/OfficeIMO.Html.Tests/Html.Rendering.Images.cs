@@ -68,6 +68,17 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void HtmlPdf_ZeroSizeImageFallbackLeavesTheNextVisibleLabelPrintable() {
+        const string html = "<div style='font-size:0'><img src='lost.png' alt='HiddenAuto'>"
+            + "<img width='48' height='20' src='absent.png' alt='HiddenFixed'></div>"
+            + "<p>Visible</p>";
+        using var pdf = HtmlConversionDocument.Parse(html).ToPdf();
+        string text = PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText();
+        Assert.Contains("Visible", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Hidden", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void HtmlPdf_MissingImageAlternativeWithLineBreaksRemainsPrintable() {
         const string html = "<img src='missing.png' alt='Heliopause movie&#13;&#10;  unavailable' style='width:180px;height:40px'>";
 

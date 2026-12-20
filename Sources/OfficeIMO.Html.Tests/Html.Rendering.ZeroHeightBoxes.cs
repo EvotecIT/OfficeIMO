@@ -8,6 +8,18 @@ public sealed class HtmlZeroHeightBoxTests {
     private static readonly OfficeColor TailColor = OfficeColor.FromRgb(208, 108, 36);
     private const string Tail = "<div id='tail' style='width:120px;height:2px;background:#d06c24'></div>";
 
+    [Fact]
+    public void ZeroSizedBlocksKeepVisibleOverflowWithoutPaintingTheLayoutMinimum() {
+        HtmlRenderPage page = Render("<div id='narrow' style='width:0;height:12px;background:red'></div>"
+            + "<div id='flat' style='max-height:0;background:red'>"
+            + "<div id='child' style='width:24px;height:8px;background:blue'></div></div>");
+        Assert.DoesNotContain(page.Visuals.OfType<HtmlRenderShape>(), shape =>
+            shape.Shape.FillColor == OfficeColor.Red);
+        HtmlRenderShape child = FilledShape(page, "div#child");
+        Assert.Equal(28D, child.Y, 6);
+        Assert.Equal(8D, child.Height, 6);
+    }
+
     [Theory]
     [InlineData("div")]
     [InlineData("table")]

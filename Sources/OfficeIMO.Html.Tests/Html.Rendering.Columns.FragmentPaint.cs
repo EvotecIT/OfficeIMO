@@ -6,6 +6,23 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Theory]
+    [InlineData("<div style='height:120px;background:blue'></div>")]
+    [InlineData("<div style='position:relative'><div style='position:absolute;top:0;width:100%;height:120px;background:blue'></div></div>")]
+    public void HtmlColumns_EmptyBlockContinuesAcrossFixedHeightColumns(string content) {
+        string html = "<style>body{margin:0}section{width:128px;height:60px;columns:2;column-gap:8px;"
+            + "column-fill:auto;background:red}</style><section>" + content + "</section>";
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Continuous, ViewportWidth = 160D, ViewportHeight = 160D,
+            Margins = HtmlRenderMargins.All(0D)
+        }).Pages);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(page.CreateDrawing());
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(30, 55));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(64, 30));
+        Assert.Equal(OfficeColor.Blue, raster.GetPixel(98, 55));
+        Assert.NotEqual(OfficeColor.Blue, raster.GetPixel(30, 80));
+    }
+
+    [Theory]
     [InlineData(false, HtmlRenderIntentProfile.ScreenFullPage)]
     [InlineData(true, HtmlRenderIntentProfile.ScreenFullPage)]
     [InlineData(false, HtmlRenderIntentProfile.ScreenSnapshotPaged)]

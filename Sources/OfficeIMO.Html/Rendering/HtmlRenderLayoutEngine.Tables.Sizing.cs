@@ -3,7 +3,8 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     // Unlike a normal block, a table or cell's authored height is a minimum.
     private static double ResolveTableMinimumHeight(HtmlRenderBoxStyle style) =>
-        Math.Max(style.VerticalInsets, (style.ExplicitHeight ?? 0D) + (style.BorderBox ? 0D : style.VerticalInsets));
+        Math.Max(style.MinHeight ?? 0D, Math.Max(style.VerticalInsets,
+            (style.ExplicitHeight ?? 0D) + (style.BorderBox ? 0D : style.VerticalInsets)));
 
     private static double ResolveTableCellMinimumHeight(HtmlRenderBoxStyle style, HtmlInlineLayout inline) =>
         Math.Max(inline.Height + style.VerticalInsets,
@@ -11,8 +12,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private void ApplyTableMinimumHeight(IReadOnlyList<TableRowLayout> rows, HtmlRenderBoxStyle style,
         double spacing) {
-        if (rows.Count == 0 || !style.ExplicitHeight.HasValue) return;
-        if (ApplyTablePercentageHeights(rows, style, spacing)) return;
+        if (rows.Count == 0 || !style.ExplicitHeight.HasValue && !style.MinHeight.HasValue) return;
+        if (style.ExplicitHeight.HasValue && ApplyTablePercentageHeights(rows, style, spacing)) return;
         double naturalHeight = style.VerticalInsets + rows.Sum(row => row.Height) + spacing * (rows.Count + 1);
         double extra = Math.Max(0D, ResolveTableMinimumHeight(style) - naturalHeight) / rows.Count;
         foreach (TableRowLayout row in rows) row.Height += extra;

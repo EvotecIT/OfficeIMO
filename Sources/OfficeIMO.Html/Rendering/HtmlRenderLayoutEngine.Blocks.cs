@@ -99,7 +99,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         using ConstrainedProjectionScope projectionScope = EnterConstrainedProjection(style);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
-        double boxWidth = ResolveBoxWidth(availableWidth, style);
+        // Keep the line layout floor separate from the painted border box.
+        double boxWidth = ResolveBoxWidth(availableWidth, style,
+            allowZeroWidth: style.ExplicitWidth == 0D || style.MaxWidth == 0D);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         bool ownsFloatContext = surroundingFloats == null || EstablishesIndependentFloatContext(style);
         InlineFloatContext contentFloats = ownsFloatContext
@@ -418,7 +420,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && children.Any(child => child.HasZeroHeightOrdinaryContent));
         bool zeroHeightCollapsible = CanUseZeroHeightForMarginCollapse(style, parentStyle, contentHeight);
         double boxHeight = zeroHeightCollapsible ? 0D : ResolveBoxHeight(contentHeight, boxWidth, style,
-            allowZeroHeight: contentHeight <= 0D && (style.Display == "block"
+            allowZeroHeight: style.ExplicitHeight == 0D || style.MaxHeight == 0D
+                || contentHeight <= 0D && (style.Display == "block"
                 || style.Display == "flow-root" && hasZeroHeightOrdinaryContent));
         bool hasOrdinaryFragmentSource = contentVisuals.Any(HasOrdinaryFragmentSource);
         bool retainsConstrainedPaint = pageSourceScope.RetainsConstrainedPaint && _columnContentDepth == 0
@@ -536,14 +539,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double columnOverflowExtent = outerHeight;
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
-            // An empty block has no line or child boundaries. Its content area
-            // can still fragment when balancing the columns before a spanner.
-            if (_allowEmptyColumnBreaks && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
+            // A plain empty block can split through its content area. A box
+            // with block-size containment must stay in one column.
+            if (boxHeight > _emptyColumnBreakThreshold && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
                 && children.Count == 0 && contentVisuals.Count == 0 && !hasLocallyPositionedPseudo
-                && !element.HasChildNodes && boxHeight > style.VerticalInsets) {
+                && !element.HasChildNodes && boxHeight > style.VerticalInsets
+                && !style.AvoidBreakInside && !HasBlockSizeContainment(element)) {
                 contentSafeBreakRanges.Add(new HtmlRenderBreakRange(0D, boxHeight - style.VerticalInsets));
             }
-            columnOverflowExtent = Math.Max(columnOverflowExtent, ResolveColumnStaticPositionPaintExtent(visuals));
+            // Fragment positioned paint beyond the normal-flow box without
+            // allocating that overflow to the following sibling.
+            double positionedEnd = ResolveColumnStaticPositionPaintExtent(visuals);
+            if (_emptyColumnBreakThreshold.HasValue && positionedEnd > outerHeight && !style.AvoidBreakInside)
+                contentSafeBreakRanges.Add(new HtmlRenderBreakRange(outerHeight - contentYForBreaks, positionedEnd - contentYForBreaks));
+            columnOverflowExtent = Math.Max(columnOverflowExtent, positionedEnd);
             if (style.ExplicitHeight.HasValue || style.MaxHeight.HasValue || style.AspectRatio.HasValue)
                 columnOverflowExtent = Math.Max(columnOverflowExtent, contentYForBreaks + contentHeight);
             columnOverflowExtent = AppendColumnChildOverflowFacts(childPaintLayers, contentYForBreaks,

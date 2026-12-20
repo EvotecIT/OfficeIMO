@@ -229,7 +229,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"
-            && IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom);
+            && (IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom)
+                || _emptyColumnBreakThreshold.HasValue && !request.Element.HasChildNodes
+                    && request.Style.ExplicitHeight.HasValue && !request.Style.AvoidBreakInside
+                    && !IsAtomicPaginationOwner(request.Style) && !HasBlockSizeContainment(request.Element));
         foreach (HtmlRenderVisual visual in layer.Block.Visuals) {
             HtmlRenderVisual painted = visual.Translate(originX + requestOriginX + layer.X, originY + requestOriginY + layer.Y, visuals.Count);
             visuals.Add(ApplyFixedLegacyClipEnvelopes(painted, clipEnvelopes)
