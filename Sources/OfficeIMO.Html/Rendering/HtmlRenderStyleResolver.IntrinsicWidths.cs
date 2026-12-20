@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderStyleResolver {
-    private readonly Dictionary<IElement, bool> _specializedIntrinsicWidthContent = new Dictionary<IElement, bool>();
+    private readonly Dictionary<(IElement Element, bool TableMinimum), bool> _specializedIntrinsicWidthContent = new Dictionary<(IElement Element, bool TableMinimum), bool>();
 
     private void CaptureIntrinsicWidths(
         IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style, HtmlRenderBoxStyle? parent,
@@ -28,7 +28,11 @@ internal sealed partial class HtmlRenderStyleResolver {
                 ? ResolveDisplay(ancestor, ancestorStyle.GetValue("display")) : HtmlElementDisplay.GetDefaultValue(ancestor);
         }
         if (parentDisplay is "flex" or "inline-flex" or "grid" or "inline-grid") return;
-        if (HasSpecializedIntrinsicWidthContent(element)) return;
+        // Only the grid minimum is qualified for a table inside an ordinary
+        // wrapper. Preferred widths still need the specialized loss diagnostic.
+        bool tableMinimum = width?.Kind == HtmlRenderIntrinsicWidthKind.MinContent
+            && !minimum.HasValue && !maximum.HasValue;
+        if (HasSpecializedIntrinsicWidthContent(element, tableMinimum)) return;
         style.IntrinsicWidth = width;
         style.IntrinsicMinWidth = minimum;
         style.IntrinsicMaxWidth = maximum;
@@ -77,8 +81,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         return resolved;
     }
 
-    private bool HasSpecializedIntrinsicWidthContent(IElement element) {
-        if (_specializedIntrinsicWidthContent.TryGetValue(element, out bool specialized)) return specialized;
+    private bool HasSpecializedIntrinsicWidthContent(IElement element, bool tableMinimum) {
+        if (_specializedIntrinsicWidthContent.TryGetValue((element, tableMinimum), out bool specialized)) return specialized;
         var pending = new Stack<IElement>(element.Children);
         while (pending.Count > 0) {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -94,7 +98,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             string container = computed?.GetValue("container-type") ?? string.Empty;
             // Table measurement consumes the entire grid as one contribution.
             // Its row and cell boxes are not siblings in this formatting context.
-            if (display is "table" or "inline-table" && writingMode is "" or "horizontal-tb"
+            if (tableMinimum && display is "table" or "inline-table" && writingMode is "" or "horizontal-tb"
                 && floating is "" or "none" && container is "" or "normal") continue;
             if (child.LocalName is "table" or "math" or "ruby" or "img" or "svg" or "iframe"
                 or "input" or "textarea" or "select" or "button" or "progress" or "meter"
@@ -106,12 +110,12 @@ internal sealed partial class HtmlRenderStyleResolver {
                 || columnWidth.Length > 0 && columnWidth != "auto"
                 || container.Length > 0 && container != "normal"
                 || display == "inline" && HasUnqualifiedInlineIntrinsicEdges(computed)) {
-                _specializedIntrinsicWidthContent[element] = true;
+                _specializedIntrinsicWidthContent[(element, tableMinimum)] = true;
                 return true;
             }
             foreach (IElement descendant in child.Children) pending.Push(descendant);
         }
-        _specializedIntrinsicWidthContent[element] = false;
+        _specializedIntrinsicWidthContent[(element, tableMinimum)] = false;
         return false;
     }
 
