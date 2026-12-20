@@ -1056,16 +1056,35 @@ public sealed partial class HtmlRenderingTests {
         Assert.Single(rendered.Pages);
     }
 
-    [Fact]
-    public void HtmlFlexRow_PartialHorizontalClipRetainsVisibleVerticalOverflow() {
+    [Theory]
+    [InlineData("", "overflow-x:clip", "translateX(10px)", 3)]
+    [InlineData("height:100px", "overflow-x:clip", "translateX(140px)", 1)]
+    [InlineData("height:100px", "clip-path:inset(0)", "none", 1)]
+    [InlineData("height:100px", "overflow:visible", "none", 3)]
+    public void HtmlFlexRow_PaginatesOnlyVisibleOverflow(string row, string item, string transform, int pages) {
         string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
         string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
-            + "<main><div style='display:flex'><div style='width:120px;height:100px;overflow-x:clip'>"
-            + "<img style='display:block;width:120px;height:600px;transform:translateX(10px)' src='data:image/png;base64,"
+            + $"<main><div style='display:flex;{row}'><div style='width:120px;height:100px;{item}'>"
+            + $"<img style='display:block;width:120px;height:600px;transform:{transform}' src='data:image/png;base64,"
             + image + "'></div></div><div>End</div></main>";
 
         var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
-        Assert.Equal(3, rendered.Pages.Count);
+        Assert.Equal(pages, rendered.Pages.Count);
+    }
+
+    [Theory]
+    [InlineData("matrix(0,1,-1,0,120,-100)")]
+    [InlineData("rotate(30deg)")]
+    public void HtmlFlexRow_ClipsInLocalCoordinatesBeforeRotating(string transform) {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='display:flex'><div style='width:120px;height:100px;overflow-x:clip;"
+            + $"transform:{transform};transform-origin:0 0'>"
+            + "<img style='display:block;width:600px;height:120px;transform:translateX(140px)' src='data:image/png;base64,"
+            + image + "'></div></div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Single(rendered.Pages);
     }
 
     [Theory]

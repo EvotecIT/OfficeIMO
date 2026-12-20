@@ -269,7 +269,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : Array.Empty<HtmlRenderAvoidBreakRange>();
         // A keep inherited from a child describes a break constraint, not
         // visible overflow. Only the clipped image bounds can extend the row.
-        var imageKeeps = ParallelImageKeeps(itemPaintLayers, style, boxWidth, boxHeight).ToArray();
+        var rowClip = ParallelRowClip(style, boxWidth, boxHeight);
+        var imageKeeps = ParallelImageKeeps(itemPaintLayers, rowClip).ToArray();
         IEnumerable<HtmlRenderAvoidBreakRange> itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
             ? itemPaintLayers.SelectMany(layer => {
                 HtmlRenderFlowBlock itemBlock = layer.Block;
@@ -282,10 +283,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         // An explicit flex height controls sibling placement, but visible child
         // paint can continue onto later printed pages.
-        double pagedPaintExtent = _options.Mode == HtmlRenderMode.Paged
-            && style.ExplicitHeight.HasValue && style.OverflowY == "visible"
-            ? Math.Max(outerHeight, MaximumScrollBottom(visuals))
-            : outerHeight;
+        double pagedPaintExtent = outerHeight;
+        if (_options.Mode == HtmlRenderMode.Paged && style.ExplicitHeight.HasValue && style.OverflowY == "visible") {
+            foreach (var bounds in ParallelPaintBounds(visuals, imagesOnly: false)) {
+                var visible = rowClip.Intersect(bounds);
+                if (!visible.IsEmpty) pagedPaintExtent = Math.Max(pagedPaintExtent, visible.Bottom);
+            }
+        }
         // A translated photo can straddle the bottom of an auto-height row.
         // Keep its visible tail in the paint extent without advancing siblings.
         if (style.OverflowY == "visible") {
