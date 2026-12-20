@@ -41,6 +41,23 @@ public class PdfIccColorRenderingTests {
     }
 
     [Theory]
+    [InlineData("/Hidden gs", false)]
+    [InlineData("1 0 0 1 300 0 cm", false)]
+    [InlineData("80 80 10 10 re W n", false)]
+    [InlineData("0 0 10 10 re W n", true)]
+    public void OnlyVisibleImagePaintReportsUnsupportedDeviceDefaults(string paint, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
+            contentOverride: paint + " 20 0 0 20 0 0 cm /Im Do");
+        var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.True(page.Succeeded, string.Join(", ", page.Diagnostics));
+        Assert.Equal(expected, page.CapabilityDiagnostics.Any(d =>
+            d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == "DefaultGray"));
+    }
+
+    [Theory]
     [InlineData("DefaultGray", "/CalGray", "0.25 g")]
     [InlineData("DefaultRGB", "/CalRGB", "0.25 0.25 0.25 rg")]
     public void BareCalibrationNamesCannotReplaceDeviceColors(string name, string declaration, string operation) {
