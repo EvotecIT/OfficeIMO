@@ -1,0 +1,6 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Image recompression can store one-bit grayscale PNG scans with lossless CCITT Group 4 compression when it reduces the PDF size."
+}

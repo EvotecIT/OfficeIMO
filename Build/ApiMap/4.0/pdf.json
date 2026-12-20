@@ -12,6 +12,45 @@
   ],
   "entries": [
     {
+      "id": "pdf-rtl-drawing-order",
+      "title": "Drawing order for right-to-left text",
+      "action": "change",
+      "old": [
+        "PdfReadPage.GetTextSpans()"
+      ],
+      "new": [
+        "PdfReadPage.ExtractText()",
+        "PdfDocument.Read()"
+      ],
+      "replacement": "`GetTextSpans()` returns drawing order. In untagged output, a pure right-to-left line with exact glyph mappings can now paint its leftmost word first. Use `ExtractText()` or `Read().Text` for logical text. Keep `GetTextSpans()` for positions and font information. Tagged paragraphs retain logical word order in marked content.",
+      "renames": [
+        {
+          "old": "string.Concat(page.GetTextSpans().Select(span => span.Text))",
+          "new": "page.ExtractText()"
+        }
+      ]
+    },
+    {
+      "id": "pdf-merge-split-refusals",
+      "title": "PDF merge and split refusals",
+      "action": "change",
+      "old": [
+        "InvalidOperationException",
+        "PdfPermissionDeniedException",
+        "NotSupportedException"
+      ],
+      "new": [
+        "PdfMutationBlockedException"
+      ],
+      "replacement": "Catch `PdfMutationBlockedException` when a document or an explicit policy prevents a merge or split. Read `Plan.BlockerCodes` for the reasons and `Plan.Diagnostics` for details. For example, a grouped split denied by document permissions now reports `FullRewrite.Encryption` instead of throwing `PdfPermissionDeniedException`. Argument errors, invalid usage and errors from the report callback keep their original types.",
+      "renames": [
+        {
+          "old": "catch (InvalidOperationException error)",
+          "new": "catch (PdfMutationBlockedException error)"
+        }
+      ]
+    },
+    {
       "id": "pdf-set-methods",
       "title": "PDF `Set...` methods",
       "action": "rename",
