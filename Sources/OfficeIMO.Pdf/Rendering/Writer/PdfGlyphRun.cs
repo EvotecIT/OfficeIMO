@@ -215,6 +215,9 @@ internal sealed class PdfTextShowCommand {
     internal IPdfGlyphTextPinner? Pinner { get; private set; }
     internal IReadOnlyList<PdfGlyphInfo>? VisualGlyphs { get; }
 
+    internal PdfTextShowCommand ForDirectionalLetters(PdfGlyphTextPins pins) =>
+        ((PdfTextShowCommand)MemberwiseClone()).WithPinner(new PdfGlyphTextPins.DirectionalLetters(pins));
+
     internal PdfTextShowCommand WithPinner(IPdfGlyphTextPinner? pinner) {
         Pinner = pinner;
         return this;

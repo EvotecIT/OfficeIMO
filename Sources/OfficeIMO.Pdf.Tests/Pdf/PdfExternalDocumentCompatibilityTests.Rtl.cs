@@ -17,6 +17,8 @@ public partial class PdfExternalDocumentCompatibilityTests {
         Assert.False(span.GlyphSequenceProgressesLeftToRight);
         Assert.Equal("العربية", span.Text);
         Assert.Contains("العربية", extracted, StringComparison.Ordinal);
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal("العربية", loaded.Read().Text.Trim());
     }
 
     [Fact]
@@ -31,6 +33,8 @@ public partial class PdfExternalDocumentCompatibilityTests {
         Assert.True(span.GlyphSequenceProgressesLeftToRight);
         Assert.Equal("ةيبرعلا", span.Text);
         Assert.Contains("العربية", extracted, StringComparison.Ordinal);
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal("العربية", loaded.Read().Text.Trim());
     }
 
     private static byte[] BuildExternalRtlToUnicodePdf(

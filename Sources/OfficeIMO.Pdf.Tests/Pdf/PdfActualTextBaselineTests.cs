@@ -29,6 +29,8 @@ public sealed class PdfActualTextBaselineTests {
         Assert.True(words[0].Y - space.Y > 2.5D);
         Assert.True(words[2].Y < space.Y);
         Assert.Equal(source, document.ExtractText());
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal(source, loaded.Read().Text.Trim());
         Assert.Equal(source, page.ExtractTextWithColumns(new PdfTextLayoutOptions { ForceSingleColumn = true }));
         TextLayoutEngine.TextLine line = Assert.Single(TextLayoutEngine.BuildLines(page.GetTextSpans()));
         Assert.Equal(space.Y, line.Y, 6);

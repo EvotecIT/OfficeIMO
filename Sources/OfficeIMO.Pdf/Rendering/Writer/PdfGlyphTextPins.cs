@@ -16,8 +16,8 @@ internal interface IPdfGlyphTextPinner {
 /// </summary>
 /// <remarks>
 /// A glyph reachable through the font cmap maps to its lowest printable scalar (logical Arabic,
-/// decomposed Latin ligature), independent of usage order. Other glyphs (ligatures, contextual
-/// forms) retain ActualText so independent contexts cannot assign conflicting meanings. When fonts map several characters to one glyph, every other
+/// decomposed Latin ligature), independent of usage order. Other glyphs retain ActualText unless a pure right-to-left line
+/// proves an exact joining-form mapping. Ligatures retain ActualText so independent contexts cannot assign conflicting meanings. When fonts map several characters to one glyph, every other
 /// character can use an alias code (glyph count + scalar) whose CIDToGIDMap entry selects that
 /// nominal glyph. Codes are a pure function of the character, so independent document contexts
 /// that share one font resource never disagree.
@@ -42,12 +42,12 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         code = glyphId;
         if (glyphId <= 0 || string.IsNullOrEmpty(unicodeText)) return false;
         unicodeText = OfficeArabicTextShaper.ToLogicalText(unicodeText);
+        // Joining forms pinned for visual lines must not change how subsequent
+        // mixed or tagged lines use ActualText, even with the same font.
+        if (!_canonical.TryGet(glyphId, out string canonical)) return false;
         if (_pins.TryGetValue(glyphId, out string? published) && string.Equals(published, unicodeText, StringComparison.Ordinal)) return true;
         lock (_lock) {
             if (!_pins.TryGetValue(glyphId, out string? pinned)) {
-                // Non-cmap glyphs can mean different source strings in separate option contexts.
-                // Keep ActualText for those commands rather than committing a context-local meaning.
-                if (!_canonical.TryGet(glyphId, out string canonical)) return false;
                 pinned = canonical;
                 _pins.TryAdd(glyphId, pinned);
             }
@@ -57,6 +57,27 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
             code = _glyphCount + scalar;
             _aliases[code] = glyphId;
             return true;
+        }
+    }
+
+    // A joining form need not have its own cmap entry. Require an unambiguous
+    // font-wide mapping before using its glyph id as a character code. Document
+    // forks must agree even if they encounter different words first.
+    internal bool CanMapDirectionalLetter(int glyphId, string letter) =>
+        glyphId > 0 && (_canonical.TryGet(glyphId, out string nominal)
+            ? nominal == letter
+            : _canonical.IsJoiningForm(glyphId, letter));
+
+    // Only the chosen commands publish pins. A failed line probe is read-only.
+    internal sealed class DirectionalLetters : IPdfGlyphTextPinner {
+        private readonly PdfGlyphTextPins _font;
+
+        internal DirectionalLetters(PdfGlyphTextPins font) => _font = font;
+
+        public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
+            code = glyphId;
+            return _font.CanMapDirectionalLetter(glyphId, unicodeText) &&
+                _font._pins.GetOrAdd(glyphId, unicodeText) == unicodeText;
         }
     }
 
@@ -117,8 +138,37 @@ internal sealed class PdfCanonicalGlyphText {
     private Dictionary<int, string>? _texts;
     private readonly object _lock = new();
 
-    internal PdfCanonicalGlyphText(Dictionary<int, int> cmap) {
+    private readonly Lazy<Dictionary<int, string>>? _joiningForms;
+
+    internal PdfCanonicalGlyphText(Dictionary<int, int> cmap, PdfTrueTypeFontProgram? font = null) {
         _cmap = cmap ?? throw new ArgumentNullException(nameof(cmap));
+        if (font != null) _joiningForms = new Lazy<Dictionary<int, string>>(() => BuildJoiningForms(font));
+    }
+
+    internal bool IsJoiningForm(int glyphId, string text) =>
+        _joiningForms != null && text.Length == 1 && text[0] is >= '\u0620' and <= '\u06ff' &&
+        _joiningForms.Value.TryGetValue(glyphId, out string? mapped) && mapped == text;
+
+    // Shape isolated, initial, medial and final positions once per font. Only
+    // single-letter substitutions that agree in every position qualify. This
+    // bounded proof uses the built-in shaper without recording font usage.
+    private Dictionary<int, string> BuildJoiningForms(PdfTrueTypeFontProgram font) {
+        var letters = new System.Text.StringBuilder();
+        for (int scalar = 0x620; scalar <= 0x6ff; scalar++) {
+            if (!_cmap.ContainsKey(scalar) || !OfficeArabicTextShaper.TryGetContextualPresentationScalar(scalar, null, out _)) continue;
+            letters.Append((char)scalar).Append(' ').Append((char)scalar, 3).Append(' ');
+        }
+        var result = new Dictionary<int, string>();
+        if (letters.Length == 0 || !_cmap.ContainsKey(' ')) return result;
+        var options = PdfTextShapingOptions.ForDiagnostics(string.Empty, font.FontName, PdfTextShapingMode.OpenTypeLigatures);
+        if (!PdfExternalTextShaper.TryShapeText(letters.ToString(), font, options, out PdfGlyphRun run)) return result;
+        foreach (var glyph in run.Glyphs) {
+            string value = glyph.UnicodeText;
+            if (value.Length != 1 || result.TryGetValue(glyph.GlyphId, out string? existing) && existing != value)
+                value = string.Empty;
+            result[glyph.GlyphId] = value;
+        }
+        return result;
     }
 
     internal bool IsNominalGlyph(int scalar, int glyphId) =>
