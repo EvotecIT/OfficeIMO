@@ -6,12 +6,19 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget) {
+            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                if (filterToExportedCells && (drawing.CellReference == null || exportedCells?.Contains(drawing.CellReference) != true)) continue;
+                if (filterToExportedCells) {
+                    string? cell = drawing.CellReference;
+                    if (drawing.Absolute is { } position) {
+                        var anchor = geometry.AbsoluteOrigin(PixelsToPoints(position.X), PixelsToPoints(position.Y));
+                        cell = ExcelA1.CellReference(anchor.Row, anchor.Column);
+                    }
+                    if (cell == null || exportedCells?.Contains(cell) != true) continue;
+                }
                 if ((drawing.ToColumn is int toColumn && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Column - 1, toColumn - 1, 16384))
                     || (drawing.ToRow is int toRow && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Row - 1, toRow - 1, 1048576))) {
                     AddWarning(options, sheetName, "WorksheetDrawingObject",
@@ -25,9 +32,10 @@ namespace OfficeIMO.Excel.Pdf {
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
-                if (!drawing.TryLoadPicture(budget)) {
+                if (!drawing.TryLoadPicture(budget, options.CancellationToken, out string? reason,
+                    PdfCore.PdfDocument.TryPrepareImageKeepingSvg)) {
                     AddWarning(options, sheetName, "worksheet-drawing-object",
-                        $"Worksheet drawing '{drawing.Name}' exceeded the source-image budget or has no picture data.",
+                        $"Worksheet drawing '{drawing.Name}' was not exported: {reason ?? "source-image budget exceeded or picture data missing"}",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -62,8 +70,9 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, ExcelWorksheetDrawingObjectInfo drawing,
             double width, double height, out double x, out double y) {
             var bounds = DrawingBounds(drawing, PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), width, height);
-            return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
-                out x, out y, bounds.Right, bounds.Bottom, bounds.Left, bounds.Top);
+            return TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
+                drawing.Absolute is { } p ? (PixelsToPoints(p.X), PixelsToPoints(p.Y)) : null,
+                PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), bounds, out x, out y);
         }
 
         private static void AddWorksheetSceneDrawingObjects(

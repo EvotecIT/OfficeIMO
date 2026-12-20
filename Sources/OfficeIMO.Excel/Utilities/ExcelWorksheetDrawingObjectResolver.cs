@@ -128,14 +128,14 @@ namespace OfficeIMO.Excel.Utilities {
             }
         }
 
-        internal static (int Row, int Column, int OffsetX, int OffsetY) ResolveAbsoluteOrigin(
+        private static (int Row, int Column, int OffsetX, int OffsetY) ResolveAbsoluteOrigin(
             ExcelWorksheetGeometryIndex geometry, int x, int y) {
             ResolveAbsoluteColumn(geometry, x, out int column, out int columnOffset);
             ResolveAbsoluteRow(geometry, y, out int row, out int rowOffset);
             return (row, column, x < 0 ? x : columnOffset, y < 0 ? y : rowOffset);
         }
 
-        internal static ExcelWorksheetGeometryIndex CreateGeometry(ExcelSheet sheet) =>
+        private static ExcelWorksheetGeometryIndex CreateGeometry(ExcelSheet sheet) =>
             ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
 
         private static AnchorPosition AbsolutePosition((long X, long Y, long Width, long Height) box,
@@ -1067,16 +1067,62 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal (ExcelPartRef Image, bool Tile, double? Opacity)? PictureSource { get; set; }
 
-        // Measurement and preflight need only the anchor. Read bytes after export filters
-        // and share the remaining source-image budget with standalone pictures.
-        internal bool TryLoadPicture(ExcelSourceImageBudget budget) {
+        internal delegate bool PicturePreparation(byte[] bytes, CancellationToken token, out byte[] prepared,
+            out OfficeImageInfo? info, out string? reason);
+
+        // Only retained pictures count against the shared budget. Let the destination
+        // validate or normalize a picture before we commit its bytes to the scene.
+        internal bool TryLoadPicture(ExcelSourceImageBudget budget, CancellationToken token, out string? reason,
+            PicturePreparation? prepare = null, long? maxRasterPixels = null) {
+            reason = null;
             if (PictureSource is not { } source || Paint != null) return true;
+            token.ThrowIfCancellationRequested();
             using Stream stream = source.Image.OpenRead();
             if (!ExcelImageExportLimits.TryReadSourceImageBytes(stream, budget.RemainingBytes, out byte[] bytes)
                 || bytes.Length == 0) return false;
-            budget.Consume(bytes.LongLength);
-            Paint = OfficeShapeFill.PictureFromDocument(bytes, source.Image.ContentType, source.Tile, source.Opacity);
+            string type = source.Image.ContentType;
+            long originalSize = bytes.LongLength;
+            if (source.Tile) {
+                // Both renderers repeat decoded tiles into a new PNG.
+                var limits = new OfficeRasterDecodeOptions();
+                if (maxRasterPixels.HasValue) limits.MaxDecodedPixels = Math.Min(limits.MaxDecodedPixels, maxRasterPixels.Value);
+                if (!OfficeRasterImageDecoder.TryDecode(bytes, out _, limits, token)) {
+                    if (!TryRasterizeSvgTile(bytes, limits.MaxDecodedPixels, token, out var png)) {
+                        reason = "the picture tile could not be decoded";
+                        return false;
+                    }
+                    bytes = png;
+                    type = "image/png";
+                }
+            } else if (prepare != null) {
+                if (!prepare(bytes, token, out var prepared, out var info, out reason)) return false;
+                bytes = prepared;
+                type = info?.ContentType ?? type;
+            }
+            long size = Math.Max(originalSize, bytes.LongLength);
+            if (size > budget.RemainingBytes) return false;
+            budget.Consume(size);
+            Paint = OfficeShapeFill.PictureFromDocument(bytes, type, source.Tile, source.Opacity);
             return true;
+        }
+
+        // A direct SVG blip has no raster fallback. Render one tile at its
+        // intrinsic size so the period is independent of the destination frame.
+        private static bool TryRasterizeSvgTile(byte[] bytes, long maxPixels, CancellationToken token, out byte[] png) {
+            png = Array.Empty<byte>();
+            try {
+                var options = new OfficeSvgDrawingReaderOptions { CancellationToken = token };
+                if (!OfficeSvgDrawingReader.TryRead(bytes, options, out var drawing, out int unsupported) ||
+                    drawing == null || unsupported != 0 || drawing.Width <= 0 || drawing.Height <= 0) return false;
+                png = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
+                    CancellationToken = token, ThrowOnImageDecodeFailure = true, LimitRasterPaintWork = true,
+                    MaxRasterPixels = Math.Min(maxPixels, 2048L * 2048)
+                });
+                return png.Length != 0;
+            } catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or
+                InvalidDataException or ArgumentException or OfficeLimitExceededException) {
+                return false;
+            }
         }
 
         internal OfficeLineMarkerKind StartArrow { get; set; }

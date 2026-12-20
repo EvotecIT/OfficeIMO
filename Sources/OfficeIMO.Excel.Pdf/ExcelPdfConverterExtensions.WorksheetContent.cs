@@ -1,4 +1,3 @@
-using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -45,25 +44,21 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,
             ExcelPdfExportOptions options, string sheetName, ISet<string>? exportedCells, bool filterToExportedCells,
-            ExcelSourceImageBudget budget) {
+            ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
             }
 
             var images = new List<WorksheetImageExportData>();
-            ExcelWorksheetGeometryIndex? geometry = null;
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 int row = image.RowIndex, column = image.ColumnIndex;
                 double x = image.OffsetX.ToPoints(), y = image.OffsetY.ToPoints();
+                (double X, double Y)? absolute = null;
                 if (image.TryGetAbsoluteAnchorBounds(out var left, out var top, out _, out _)) {
-                    geometry ??= ExcelWorksheetDrawingObjectResolver.CreateGeometry(workbookSheet);
-                    var anchor = ExcelWorksheetDrawingObjectResolver.ResolveAbsoluteOrigin(geometry,
-                        ExcelImageExportLimits.OffsetPixels(left), ExcelImageExportLimits.OffsetPixels(top));
-                    row = anchor.Row;
-                    column = anchor.Column;
-                    x = PixelsToPoints(anchor.OffsetX);
-                    y = PixelsToPoints(anchor.OffsetY);
+                    double limit = PixelsToPoints(ExcelImageExportLimits.MaximumAnchorOffsetPixels);
+                    absolute = (Math.Max(-limit, Math.Min(limit, left.ToPoints())), Math.Max(-limit, Math.Min(limit, top.ToPoints())));
+                    (row, column, x, y) = geometry.AbsoluteOrigin(absolute.Value.X, absolute.Value.Y);
                 }
                 string cell = ExcelA1.CellReference(row, column);
                 if (filterToExportedCells && exportedCells != null && !exportedCells.Contains(NormalizeCellReference(cell))) continue;
@@ -143,7 +138,7 @@ namespace OfficeIMO.Excel.Pdf {
                     image.VerticalFlip,
                     alternativeText,
                     ReadWorksheetImageCrop(image, options, sheetName),
-                    ReadWorksheetImageLink(image, options, sheetName)));
+                    ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute });
             }
 
             return images;

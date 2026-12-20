@@ -29,10 +29,10 @@ namespace OfficeIMO.Excel {
                 } else if (bytes != null) {
                     OfficeRasterImageDecoder.TryDecode(bytes, out tile);
                 }
-                if (tile != null) {
-                    bytes = RepeatTile(tile, shape.Width / scale, shape.Height / scale);
-                    type = "image/png";
-                }
+                // Never fall through to a stretched fill when a tile cannot be decoded.
+                if (tile == null) return;
+                bytes = RepeatTile(tile, shape.Width / scale, shape.Height / scale);
+                type = "image/png";
             }
             if (bytes == null) return;
             surface.AddImage(bytes, type, new OfficeImageProjection(area), new OfficeDrawingImageOptions {
