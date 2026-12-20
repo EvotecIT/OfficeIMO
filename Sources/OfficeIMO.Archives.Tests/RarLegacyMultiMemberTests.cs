@@ -38,15 +38,33 @@ public sealed class RarLegacyMultiMemberTests {
         Assert.Equal("158ce10f2c9478e2f7f0c5ce3e5e87d632b12442c498de4b58e1eb5fb34cb67f", Digest(child));
     }
 
+    [Fact]
+    public void HighCompressionLzMemberMatchesItsIndependentSiblingByteForByte() {
+        using var inspection = ArchiveReader.Open(Fixture("authored-method35-neighbor"));
+        Assert.Equal((ushort)0x35, inspection.Entries[1].RawCompression);
+        Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
+        using var batch = inspection.ReadMembers(new[] { 1, 2 }, 2 * 1065);
+        using var actual = new MemoryStream();
+        using var expected = new MemoryStream();
+        batch.Members[0].Content.CopyTo(actual);
+        batch.Members[1].Content.CopyTo(expected);
+        Assert.Equal(expected.ToArray(), actual.ToArray());
+        expected.Position = 0;
+        Assert.Equal(AuthoredLastHash, Digest(expected));
+    }
+
     [Theory]
     [InlineData("authored-ppm-neighbor", ArchiveVerificationStatus.Unsupported)]
     [InlineData("control-corrupt-ppm-neighbor", ArchiveVerificationStatus.Unsupported)]
-    [InlineData("authored-method35-neighbor", ArchiveVerificationStatus.Unsupported)]
     [InlineData("control-supported-neighbor-data-crc", ArchiveVerificationStatus.Invalid)]
     public void VerifiesIndependentSiblingsBesideAnUnavailableMember(string fixture, ArchiveVerificationStatus middleStatus) {
         using var inspection = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(new[] { ArchiveVerificationStatus.Verified, middleStatus, ArchiveVerificationStatus.Verified },
             inspection.Verify().Members.Select(member => member.Status));
+        if (middleStatus == ArchiveVerificationStatus.Unsupported) {
+            Assert.Equal("RAR_LEGACY_COMPRESSION", inspection.Entries[1].Diagnostic?.Code);
+            Assert.Contains("PPMd", inspection.Entries[1].Diagnostic!.Message, StringComparison.Ordinal);
+        }
         using var batch = inspection.ReadMembers(new[] { 2, 0 }, 41 + 1065);
         Assert.Equal(AuthoredLastHash, Digest(batch.Members[0].Content));
         Assert.Equal(AuthoredFirstHash, Digest(batch.Members[1].Content));

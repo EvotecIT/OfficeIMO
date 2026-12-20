@@ -42,7 +42,7 @@ internal sealed class ArchivePaths {
         AddParents(path + "/", authored);
         return path;
     }
-    private string Validate(string authored) {
+    internal string Validate(string authored) {
         string path = authored.Replace('\\', '/');
         if (OfficeArchiveSafety.IsUnsafePath(path))
             throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);

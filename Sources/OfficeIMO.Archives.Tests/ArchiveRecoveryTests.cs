@@ -22,6 +22,233 @@ public sealed class ArchiveRecoveryTests {
         return output.ToArray();
     }
 
+    [Fact]
+    public void RecoverySelectsNormalizedPathsOnceAndSeparatesExclusionsFromDamage() {
+        foreach (var format in new[] { ArchiveFormat.Zip, ArchiveFormat.Tar, ArchiveFormat.TarGZip, ArchiveFormat.SevenZip }) {
+            byte[] data = Write(format, ("docs/keep", Text("keep"), 420), ("docs/drop", Text("drop"), 420));
+            using var input = new MemoryStream(data);
+            using var repaired = new MemoryStream();
+            var seen = new List<string>();
+            var report = ArchiveRecovery.Recover(input, repaired, format, new ArchiveExtractionOptions {
+                IncludeFile = path => { seen.Add(path); return path == "docs/keep"; }
+            });
+            Assert.Equal(new[] { "docs/keep", "docs/drop" }, seen);
+            Assert.Equal(new[] { "docs", "docs/drop" }, report.ExcludedPaths);
+            Assert.Empty(report.SkippedMembers);
+            Assert.Null(report.DecodingError);
+            Assert.Equal("docs/keep", Assert.Single(report.Members).Path);
+            repaired.Position = 0;
+            using var archive = ArchiveReader.Open(repaired);
+            Assert.Equal(Text("keep"), Assert.Single(archive.ReadFiles()).Bytes.ToArray());
+        }
+    }
+
+    [Fact]
+    public void ZipFilterSkipsUnselectedExpansionAndHonorsUnixLinkMetadata() {
+        using var source = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Create, true)) {
+            zip.CreateEntry("docs\\");
+            var large = zip.CreateEntry("docs\\large", System.IO.Compression.CompressionLevel.NoCompression);
+            using (var content = large.Open()) content.Write(new byte[1024], 0, 1024);
+            var link = zip.CreateEntry("link");
+            link.ExternalAttributes = unchecked((int)0xa1ff0000);
+            using (var content = link.Open()) content.WriteByte((byte)'a');
+            using (var content = zip.CreateEntry("a").Open()) content.WriteByte(42);
+        }
+        // Set the creator of the link to Unix regardless of the host running this test.
+        byte[] bytes = source.ToArray();
+        int central = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 6));
+        for (int i = 0; i < 2; i++)
+            central += 46 + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(central + 28))
+                + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(central + 30))
+                + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(central + 32));
+        bytes[central + 5] = 3;
+        var seen = new List<string>();
+        using var input = new MemoryStream(bytes);
+        using var output = new MemoryStream();
+        var report = ArchiveRecovery.Recover(input, output, options: new ArchiveExtractionOptions {
+            Links = ArchiveExtractionLink.Skip, MaxExpandedBytes = 1024,
+            IncludeFile = path => { seen.Add(path); return path != "docs/large"; }
+        });
+        Assert.Equal(new[] { "docs/large", "link", "a" }, seen);
+        Assert.Equal(new[] { "docs", "docs/large", "link" }, report.ExcludedPaths);
+        Assert.Equal("a", Assert.Single(report.Members).Path);
+        using var preserved = new MemoryStream();
+        ArchiveRecovery.Recover(new MemoryStream(bytes), preserved, options: new ArchiveExtractionOptions {
+            Links = ArchiveExtractionLink.Create, IncludeFile = path => path != "docs/large"
+        });
+        preserved.Position = 0;
+        using var repaired = ArchiveReader.Open(preserved);
+        Assert.Equal(ArchiveEntryKind.SymbolicLink, repaired.Entries.Single(entry => entry.Path == "link").Kind);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExcludedBadSizeCannotHideAFollowingRecord(bool reachesTheEndWithoutADirectory) {
+        byte[] zip = Write(ArchiveFormat.Zip, ("bad", Text("bad"), 420), ("keep", Text("keep"), 420));
+        int second = LocalHeader(zip, "bad");
+        zip[second + 6] &= 0xf7;
+        int size = int.MaxValue;
+        if (reachesTheEndWithoutADirectory) {
+            Array.Resize(ref zip, BinaryPrimitives.ReadInt32LittleEndian(zip.AsSpan(zip.Length - 6)));
+            size = zip.Length - (second + 30 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(second + 26))
+                + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(second + 28)));
+        }
+        BinaryPrimitives.WriteInt32LittleEndian(zip.AsSpan(second + 18), size);
+        using var output = new MemoryStream();
+        var report = ArchiveRecovery.Recover(new MemoryStream(zip), output, options: new ArchiveExtractionOptions {
+            IncludeFile = path => path != "bad"
+        });
+        Assert.Equal(new[] { "docs", "bad" }, report.ExcludedPaths);
+        Assert.Equal("keep", Assert.Single(report.Members).Path);
+    }
+
+    [Theory]
+    [InlineData(true, ArchiveCompression.Stored)]
+    [InlineData(false, ArchiveCompression.Stored)]
+    [InlineData(true, ArchiveCompression.Deflate)]
+    [InlineData(false, ArchiveCompression.Deflate)]
+    public void WithoutDirectoryOnlyVerifiedExtentsCanHideLocalHeaders(bool nested, ArchiveCompression compression) {
+        using var source = new MemoryStream();
+        // Framework ZipArchive can encode NoCompression as Deflate. Select the wire method explicitly.
+        using (var zip = new ZipArchiveWriter(source, new ZipArchiveWriterOptions { Compression = compression, LeaveOpen = true })) {
+            zip.AddFile("first", Text("first"), Time);
+            zip.AddFile("omit", nested ? Archive(false) : Text("omit"), Time);
+            if (!nested) {
+                zip.AddFile("keep", Text("keep"), Time);
+                zip.AddFile("last", Text("last"), Time);
+            }
+            zip.Complete();
+        }
+        byte[] bytes = source.ToArray();
+        Array.Resize(ref bytes, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 6)));
+        int omit = LocalHeader(bytes, "omit");
+        Assert.Equal(compression == ArchiveCompression.Stored ? 0 : 8, bytes[omit + 8]);
+        if (!nested) {
+            // The false extent ends at a real record. Store also needs matching sizes to reach the CRC check.
+            int payload = omit + 30 + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(omit + 26))
+                + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(omit + 28));
+            int size = LocalHeader(bytes, "last") - payload;
+            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 18), size);
+            if (compression == ArchiveCompression.Stored)
+                BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 22), size);
+        }
+        var seen = new List<string>();
+        using var output = new MemoryStream();
+        var report = ArchiveRecovery.Recover(new MemoryStream(bytes), output, options: new ArchiveExtractionOptions {
+            IncludeFile = path => { seen.Add(path); return path != "omit"; }
+        });
+        Assert.Equal(nested ? new[] { "first", "omit" } : new[] { "first", "omit", "keep", "last" }, seen);
+        Assert.Equal("omit", Assert.Single(report.ExcludedPaths));
+        Assert.Equal(seen.Where(path => path != "omit"), report.Members.Select(member => member.Path));
+    }
+
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    public void ExcludedExtentRequiresVerifiedChecksumEvenAboveEntryLimit(bool deflate, bool descriptor, bool corrupt) {
+        using var inner = new MemoryStream();
+        using (var zip = new ZipArchiveWriter(inner, leaveOpen: true)) {
+            zip.AddFile("keep", new byte[] { 42 }, Time);
+            zip.Complete();
+        }
+        byte[] bytes = inner.ToArray();
+        uint crc = OfficeIMO.Drawing.OfficeCrc32.Compute(bytes, 0, bytes.Length);
+        if (corrupt) crc ^= 1;
+        using var source = new MemoryStream();
+        using var writer = new BinaryWriter(source, Encoding.ASCII, leaveOpen: true);
+        writer.Write(0x04034b50);
+        writer.Write((ushort)20);
+        writer.Write((ushort)(descriptor ? 8 : 0));
+        writer.Write((ushort)(deflate ? 8 : 0));
+        writer.Write(0);
+        int packed = bytes.Length + (deflate ? 5 : 0);
+        writer.Write(descriptor ? 0u : crc);
+        writer.Write(descriptor ? 0 : packed);
+        writer.Write(descriptor ? 0 : bytes.Length);
+        writer.Write(1);
+        writer.Write((byte)'x');
+        if (deflate) {
+            // A final uncompressed Deflate block keeps the nested local header visible to a rescan.
+            writer.Write((byte)1);
+            writer.Write(checked((ushort)bytes.Length));
+            writer.Write(unchecked((ushort)~bytes.Length));
+        }
+        writer.Write(bytes);
+        if (descriptor) {
+            writer.Write(0x08074b50);
+            writer.Write(crc);
+            writer.Write(packed);
+            writer.Write(bytes.Length);
+        }
+        source.Position = 0;
+        var seen = new List<string>();
+        using var output = new MemoryStream();
+        var report = ArchiveRecovery.Recover(source, output, options: new ArchiveExtractionOptions {
+            MaxEntryBytes = 8, IncludeFile = path => { seen.Add(path); return path != "x"; }
+        });
+        Assert.Equal("x", Assert.Single(report.ExcludedPaths));
+        Assert.Equal(corrupt ? new[] { "x", "keep" } : new[] { "x" }, seen);
+        if (corrupt) Assert.Equal("keep", Assert.Single(report.Members).Path);
+        else Assert.Empty(report.Members);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void SkippedAndRejectedDeflateMembersCountTowardTheSharedExpansionLimit(bool selected, bool damaged) {
+        const int size = 4096;
+        using var source = new MemoryStream();
+        using (var zip = new ZipArchiveWriter(source, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Deflate, LeaveOpen = true })) {
+            zip.AddFile("member", new byte[size], Time);
+            zip.Complete();
+        }
+        byte[] bytes = source.ToArray();
+        Array.Resize(ref bytes, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 6)));
+        int header = LocalHeader(bytes, "member");
+        Assert.Equal(8, bytes[header + 8]);
+        // A wrong declared size is found only after the data has been decoded.
+        if (damaged) BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(header + 22), size + 1);
+        ArchiveOperationBudget Recover(long limit) {
+            var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = limit });
+            var report = ArchiveRecovery.Recover(new MemoryStream(bytes), new MemoryStream(), options: new ArchiveExtractionOptions {
+                OperationBudget = budget, IncludeFile = _ => selected
+            });
+            Assert.Empty(report.Members);
+            Assert.Equal(selected ? 0 : 1, report.ExcludedPaths.Count);
+            return budget;
+        }
+
+        Assert.Throws<OfficeLimitExceededException>(() => Recover(size - 1));
+        Assert.Equal(size, Recover(size).Usage.ExpandedBytes);
+    }
+
+    [Fact]
+    public void FilteredTarLinksLeaveNoGapAndAreNotOfferedTwice() {
+        using var source = new MemoryStream();
+        using (var writer = ArchiveWriter.Create(source, ArchiveFormat.Tar, new ArchiveWriterOptions { LeaveOpen = true })) {
+            writer.Add(ArchiveWriteEntry.File("target", Text("test"), Time));
+            writer.Add(ArchiveWriteEntry.SymbolicLink("link", "target", Time));
+            writer.Add(ArchiveWriteEntry.File("last", Text("end"), Time));
+            writer.Complete();
+        }
+        source.Position = 0;
+        using var output = new MemoryStream();
+        var paths = new List<string>();
+        var report = ArchiveRecovery.Recover(source, output, options: new ArchiveExtractionOptions {
+            IncludeFile = path => { paths.Add(path); return path != "link"; }
+        });
+        Assert.Equal(new[] { "target", "link", "last" }, paths);
+        Assert.Equal("link", Assert.Single(report.ExcludedPaths));
+        Assert.Equal(new[] { "target", "last" }, report.Members.Select(member => member.Path));
+        Assert.DoesNotContain(report.SkippedRanges, range => range.Offset < report.Members[1].Offset);
+    }
+
     private static int LocalHeader(byte[] zip, string name) {
         byte[] needle = Encoding.UTF8.GetBytes(name);
         for (int index = 0; index + 30 + needle.Length <= zip.Length; index++)
@@ -59,6 +286,39 @@ public sealed class ArchiveRecoveryTests {
             Assert.Equal(Text("third"), files["third.txt"]);
             Assert.Equal(Time, inspection.Entries.Single(entry => entry.Path == "third.txt").LastWriteTime);
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StoredRecoveryRequiresBothSizesAndChecksumAcrossScanWindows(bool wide) {
+        byte[] content = new byte[65539];
+        "PK\x03\x04"u8.CopyTo(content.AsSpan(65534));
+        using var source = new MemoryStream();
+        using var writer = new BinaryWriter(source, Encoding.ASCII, leaveOpen: true);
+        writer.Write(0x04034b50);
+        writer.Write((ushort)(wide ? 45 : 20));
+        writer.Write((ushort)8);
+        writer.Write(new byte[18]);
+        writer.Write(1);
+        writer.Write((byte)'a');
+        writer.Write(content);
+        writer.Write(0x08074b50);
+        writer.Write(OfficeIMO.Drawing.OfficeCrc32.Compute(content, 0, content.Length));
+        for (int i = 0; i < 2; i++) {
+            if (wide) writer.Write(content.LongLength);
+            else writer.Write(content.Length);
+        }
+        byte[] data = source.ToArray();
+        var (report, files, inspection) = Recover(data);
+        using (inspection) {
+            Assert.Equal(content, files["a"]);
+            Assert.Empty(report.SkippedRanges);
+        }
+        data[data.Length - 1] ^= 1;
+        using var damaged = new MemoryStream(data);
+        using var output = new MemoryStream();
+        Assert.Empty(ArchiveRecovery.Recover(damaged, output, ArchiveFormat.Zip).Members);
     }
 
     [Fact]
@@ -386,6 +646,15 @@ public sealed class ArchiveRecoveryTests {
         ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(output.ToArray()), new MemoryStream());
         Assert.Equal(ArchiveFormat.TarGZip, report.SourceFormat);
         Assert.Empty(report.Members);
+    }
+
+    [Fact]
+    public void CompressedTarRecoveryChecksDiskAllowanceBeforeSpilling() {
+        byte[] archive = Write(ArchiveFormat.TarGZip, ("large", new byte[8 * 1024 * 1024], 420));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveRecovery.Recover(
+            new MemoryStream(archive), new MemoryStream(), ArchiveFormat.TarGZip,
+            new ArchiveExtractionOptions { MaxTemporaryBytes = 0 }));
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxTemporaryBytes), error.LimitName);
     }
 
     [Fact]

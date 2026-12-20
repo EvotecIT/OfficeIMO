@@ -239,6 +239,14 @@ public sealed class RarLegacyCompressedSplitTests {
         return BitConverter.ToString(sha.ComputeHash(source)).Replace("-", "").ToLowerInvariant();
     }
 
+    [Fact]
+    public void ReadsCompleteMembersOnEitherSideOfAVolumeBoundary() {
+        // Unchanged compressed records from native-mixed.rar, reframed with volume headers and end blocks.
+        using var inspection = ArchiveReader.Open(new[] { Fixture("seam", "set.part1.rar"), Fixture("seam", "set.part2.rar") });
+        Assert.Equal(new[] { "A-FIRST.BIN", "C-SECOND.BIN" }, inspection.Entries.Select(entry => entry.RawName));
+        Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
+    }
+
     private static string[] NewVolumePaths() => Enumerable.Range(1, 6).Select(part => Fixture("native-new", $"set.part0{part}.rar")).ToArray();
 
     private static string[] OldVolumePaths(string directory = "native-old") => new[] { "set.rar", "set.r00", "set.r01", "set.r02" }

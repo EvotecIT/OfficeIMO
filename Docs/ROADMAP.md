@@ -611,16 +611,16 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 - [ ] Qualify native Windows Shell production of Polish-filename ZIPs on a suitable Windows target with the [opt-in qualification runner](../Build/Archives/README.md#verified-cabmsi-copy-evidence), retaining the fixture, producer/Windows version, input hash, raw encoding policy and complete expected member bytes. Qualify interactive Explorer UI behavior separately. Keep both distinct from required Windows runtime CI, the existing Windows-labelled ASCII corpus and CPython CP1250 fixtures.
 - [ ] Extend named native MSI/CAB producer profiles beyond the qualified makecab and 7-Zip MSI inputs, retaining exact package/fixture hashes and complete expected bytes. Keep installed .NET Framework 4.7.2 runtime evidence distinct from the net472 consumer qualified on .NET Framework 4.8.
-- [ ] Bring managed Deflate decoding closer to the runtime's zlib (0.58 to 0.75 times its speed on 4 MiB and larger inputs, a third to a half on 64 KiB inputs) and cut the encoder's fixed state of about 1 MiB per stream, which dominates small payloads. See the [Deflate measurement](../Build/Archives/DeflateZlib/README.md).
+- [ ] Improve streaming Deflate throughput for outputs without a known size. See the [Deflate measurement](../Build/Archives/DeflateZlib/README.md).
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Add 7z PPMd data coders.
-- [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
-- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode.
+- [ ] Extend legacy RAR reading to other codec versions, version-29 match distances above 128 KiB and additional compressed-volume layouts. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1.
+- [ ] Read ZIP PPMd.
 - [ ] Decode CAB Quantum folders once the specification decision allows it.
 
-PPMd and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
+PPMd and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1 and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 

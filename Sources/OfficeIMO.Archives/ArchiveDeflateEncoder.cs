@@ -53,12 +53,12 @@ internal sealed partial class ArchiveDeflateEncoder {
     private readonly Stream _destination;
     private readonly (int Chain, int Good, int Nice, int Lazy, int SplitIntervals) _effort;
     // The window keeps WindowSize bytes of history ahead of a Span-byte input area, so the tables are rebased once per Span.
-    private readonly byte[] _window = new byte[Span + WindowSize + MaxMatch];
+    private byte[] _window = Array.Empty<byte>();
     private readonly int[] _head = new int[HashSize];
     private readonly int[] _previous = new int[WindowSize];
     private readonly ushort[] _symbolLengths = new ushort[SymbolCapacity];
     private readonly ushort[] _symbolDistances = new ushort[SymbolCapacity];
-    private readonly byte[] _raw = new byte[RawCapacity + MaxMatch];
+    private byte[] _raw = Array.Empty<byte>();
     private readonly int[] _literalFrequencies = new int[286];
     private readonly int[] _distanceFrequencies = new int[30];
     private readonly byte[] _output = new byte[64 * 1024];
@@ -67,7 +67,7 @@ internal sealed partial class ArchiveDeflateEncoder {
     private int _bitCount;
     private int _symbols;
     // Bytes the current block covers. They stay in the window from _blockStart on, except the first _rawSaved, which
-    // a slide moved into _raw; FlushBlock copies the rest there in one piece.
+    // a slide moved into _raw. Stored blocks read the remainder directly from the window.
     private int _rawCount;
     private int _rawSaved;
     private int _blockStart = 1;
@@ -100,6 +100,14 @@ internal sealed partial class ArchiveDeflateEncoder {
             if (_start + _lookahead >= Span + WindowSize) Slide();
             int space = Span + WindowSize - (_start + _lookahead);
             int chunk = Math.Min(space, count);
+            // Reserve lookahead even for a short final write. Once the input outgrows
+            // two history windows, allocate the full slide area only once.
+            int needed = _start + _lookahead + chunk + MaxMatch;
+            if (needed > _window.Length) {
+                int capacity = Math.Max(needed, Math.Max(4096, _window.Length * 2));
+                if (capacity > 2 * WindowSize + MaxMatch + 1) capacity = Span + WindowSize + MaxMatch;
+                Array.Resize(ref _window, capacity);
+            }
             Buffer.BlockCopy(buffer, offset, _window, _start + _lookahead, chunk);
             _lookahead += chunk; offset += chunk; count -= chunk;
             Process(final: false);
@@ -330,6 +338,9 @@ internal sealed partial class ArchiveDeflateEncoder {
         // Every byte before the slide point is already part of a block; keep the current block's share of them.
         int keep = Span - _blockStart;
         if (keep > 0) {
+            int needed = _rawSaved + keep;
+            if (needed > _raw.Length)
+                Array.Resize(ref _raw, Math.Min(RawCapacity + MaxMatch, Math.Max(needed, _raw.Length * 2)));
             Buffer.BlockCopy(_window, _blockStart, _raw, _rawSaved, keep);
             _rawSaved += keep;
             _blockStart = Span;
@@ -405,7 +416,9 @@ internal sealed partial class ArchiveDeflateEncoder {
             WriteBits(chunk, 16); WriteBits(~chunk & 0xffff, 16);
             FlushBitBytes();
             DrainOutput();
-            _destination.Write(_raw, offset, chunk);
+            int saved = Math.Min(chunk, Math.Max(0, _rawSaved - offset));
+            if (saved != 0) _destination.Write(_raw, offset, saved);
+            if (chunk > saved) _destination.Write(_window, _blockStart + offset + saved - _rawSaved, chunk - saved);
             offset += chunk;
         } while (offset < end);
     }

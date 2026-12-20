@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Archives"],
+  "description": "Zstandard default uses a smaller match table and reuses recent distances. Its compressed bytes can change. Deflate allocates its input window on demand. ZIP reads Shrink, Reduce and Implode. Legacy RAR reads version 29 LZ at levels 1 through 5. Archive recovery checks signed Store descriptors, respects IncludeFile, link skipping and the temporary storage limit for compressed TAR, and reports excluded paths separately from damaged data. RAR5 readers can opt into larger dictionaries with MaxRar5DictionaryBytes and MaxWindowBytes.",
+  "breaking": ["archives/recovery-selection", "archives/legacy-member-selection"]
+}

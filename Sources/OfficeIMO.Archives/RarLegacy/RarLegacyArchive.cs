@@ -121,7 +121,6 @@ internal sealed partial class RarLegacyArchive {
         bool hasNext = volume.Trailer?.HasNext ?? containsOpenPart;
         if (hasNext && !volumeFlag || containsOpenPart && !hasNext)
             throw Invalid("The legacy RAR end header contradicts its volume or split flags.");
-        volume.EndedWithOpenPart = containsOpenPart;
         return hasNext;
     }
 
@@ -234,7 +233,6 @@ internal sealed partial class RarLegacyArchive {
         internal Volume(Stream source) => Source = source;
         internal Stream Source { get; }
         internal Footer? Trailer { get; set; }
-        internal bool EndedWithOpenPart { get; set; }
     }
 
     internal sealed class Member {
@@ -259,6 +257,7 @@ internal sealed partial class RarLegacyArchive {
         internal int SolidGroupOrdinal { get; set; } = -1;
         internal int SolidPreviousOrdinal { get; set; } = -1;
         internal bool SolidContinuation { get; set; }
+        internal string? UnsupportedReason { get; set; }
         internal string? StructuralIssue { get; set; }
         private long IntermediatePackedBytes => PackedLength - _parts[_parts.Count - 1].Length;
         internal long ReadWork => Version29Decoder is { } decoder
@@ -268,7 +267,7 @@ internal sealed partial class RarLegacyArchive {
 
         internal void EnsureReadable() {
             if (StructuralIssue is { } issue) throw Invalid(issue);
-            if (!CanRead) throw new NotSupportedException($"The legacy RAR method or unpack version is unsupported for member '{Name}'.");
+            if (!CanRead) throw new NotSupportedException(UnsupportedReason ?? $"The legacy RAR method or unpack version is unsupported for member '{Name}'.");
         }
 
         internal void AddPart(Part part) {

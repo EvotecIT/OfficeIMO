@@ -40,16 +40,18 @@ public sealed class RarLegacyArchiveTests {
     }
 
     [Fact]
-    public void ListsCompressedMembersWithAnExplicitReadDiagnostic() {
+    public void ReadsProducerMemberWith128KiBDictionary() {
         using var inspection = ArchiveReader.Open(Fixture("compressed-624.rar"));
         Assert.Equal(ArchiveFormat.RarLegacy, inspection.Format);
         var member = Assert.Single(inspection.Entries);
         Assert.Equal("TEXT.TXT", member.RawName);
         Assert.Equal(114688, member.Length);
         Assert.Equal((ushort)0x33, member.RawCompression);
-        Assert.Equal("RAR_LEGACY_COMPRESSION", member.Diagnostic?.Code);
-        Assert.Throws<NotSupportedException>(() => inspection.OpenRead(member.Ordinal));
-        Assert.Equal(ArchiveVerificationStatus.Unsupported, Assert.Single(inspection.Verify().Members).Status);
+        Assert.True(member.CanRead, member.Diagnostic?.Message);
+        using var output = new MemoryStream();
+        inspection.CopyTo(member.Ordinal, output);
+        Assert.Equal("148542409a867b58b5764e7957ae693db6cb6a461ed6e1cee191cd650427f6b9", Hash(output.ToArray()));
+        Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
     }
 
     [Fact]

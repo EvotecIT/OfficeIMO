@@ -10,8 +10,6 @@ internal sealed partial class ArchiveDeflateEncoder {
 
     private void FlushBlock(bool final) {
         int pending = _rawCount - _rawSaved;
-        Buffer.BlockCopy(_window, _blockStart, _raw, _rawSaved, pending);
-        _blockStart += pending;
         _literalFrequencies[256]++;
         BlockPlan whole = PlanBlock(_literalFrequencies, _distanceFrequencies);
         // A block that is cheapest stored as a whole is mostly incompressible, and its parts rarely do better.
@@ -25,6 +23,7 @@ internal sealed partial class ArchiveDeflateEncoder {
                 : BlockKind.Dynamic;
             WriteBlock(whole, kind, final, 0, _symbols, 0, _rawCount);
         }
+        _blockStart += pending;
         _symbols = 0;
         _rawCount = 0;
         _rawSaved = 0;

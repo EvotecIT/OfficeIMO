@@ -13,6 +13,7 @@ internal sealed partial class ArchiveLimits {
         }
         if (options.ZipLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ZipLegacyCodePage));
         ZipLegacyCodePage = options.ZipLegacyCodePage;
+        Rar5Dictionary = Positive(options.MaxRar5DictionaryBytes, nameof(options.MaxRar5DictionaryBytes));
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = SevenZipPassword = Rar5Password = options.Password;
         if (options.MaxSevenZipPrefixBytes < 0 || options.MaxSevenZipPrefixBytes > SevenZip.SevenZipEnvelope.MaximumPrefix)
@@ -60,6 +61,7 @@ internal sealed partial class ArchiveLimits {
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
+    internal long Rar5Dictionary { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }
     internal string? SevenZipPassword { get; private set; }
@@ -102,7 +104,8 @@ internal sealed partial class ArchiveLimits {
         SevenZipPassword = null;
         Rar5Password = null;
     }
-    internal bool Select(string path) => Include?.Invoke(path) ?? true;
+    internal bool Select(string path, ArchiveEntryKind kind = ArchiveEntryKind.File) =>
+        kind == ArchiveEntryKind.Directory ? Include == null : Include?.Invoke(path) ?? true;
     internal void CheckEntry(long bytes) {
         Check(bytes, Entry, nameof(ArchiveExtractionOptions.MaxEntryBytes));
     }
