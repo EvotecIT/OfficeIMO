@@ -32,6 +32,13 @@ public class PdfDocumentImageOptimizationTests {
         Assert.True(OfficePngReader.TryDecode(png, out var expected));
         Assert.True(OfficePngReader.TryDecode(Assert.Single(PdfImageExtractor.ExtractImages(pdf)).Bytes, out var actual));
         Assert.Equal(expected!.GetPixels(), actual!.GetPixels());
+
+        byte[] repeated = PdfDocument.Create(new PdfCreateOptions {
+            ImageOptimization = new() { Enabled = true, Mode = OfficeImageOptimizationMode.Recompress }
+        }).Image(png, 256, 96).Image((byte[])png.Clone(), 128, 48).ToBytes();
+        Assert.Equal(2, PdfPageImageRenderer.RenderPage(repeated).Images.Count);
+        Assert.Single(PdfImageExtractor.ExtractImages(repeated));
+        Assert.Equal(2, System.Text.Encoding.ASCII.GetString(repeated).Split(new[] { "/CCITTFaxDecode" }, StringSplitOptions.None).Length);
     }
 
     [Theory]
