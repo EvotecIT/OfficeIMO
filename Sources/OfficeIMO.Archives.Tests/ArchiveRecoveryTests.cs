@@ -197,23 +197,30 @@ public sealed class ArchiveRecoveryTests {
         else Assert.Empty(report.Members);
     }
 
-    [Fact]
-    public void ExcludedDeflateMembersCountTowardTheSharedExpansionLimit() {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void SkippedAndRejectedDeflateMembersCountTowardTheSharedExpansionLimit(bool selected, bool damaged) {
         const int size = 4096;
         using var source = new MemoryStream();
         using (var zip = new ZipArchiveWriter(source, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Deflate, LeaveOpen = true })) {
-            zip.AddFile("omit", new byte[size], Time);
+            zip.AddFile("member", new byte[size], Time);
             zip.Complete();
         }
         byte[] bytes = source.ToArray();
         Array.Resize(ref bytes, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 6)));
-        Assert.Equal(8, bytes[LocalHeader(bytes, "omit") + 8]);
+        int header = LocalHeader(bytes, "member");
+        Assert.Equal(8, bytes[header + 8]);
+        // A wrong declared size is found only after the data has been decoded.
+        if (damaged) BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(header + 22), size + 1);
         ArchiveOperationBudget Recover(long limit) {
             var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = limit });
             var report = ArchiveRecovery.Recover(new MemoryStream(bytes), new MemoryStream(), options: new ArchiveExtractionOptions {
-                OperationBudget = budget, IncludeFile = _ => false
+                OperationBudget = budget, IncludeFile = _ => selected
             });
-            Assert.Equal("omit", Assert.Single(report.ExcludedPaths));
+            Assert.Empty(report.Members);
+            Assert.Equal(selected ? 0 : 1, report.ExcludedPaths.Count);
             return budget;
         }
 

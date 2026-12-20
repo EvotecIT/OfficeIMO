@@ -181,9 +181,10 @@ public static partial class ArchiveRecovery {
             data.Position = payload;
             bool measured = OfficeDeflateStreamValidator.TryMeasure(data, length - payload, remaining, out consumed, out produced,
                 out bool exceeded, token);
-            // Charge the inflate work even for rejected candidates, so crafted streams cannot decode without limit.
-            budget.Charge(0, consumed + produced);
-            // Every decoded byte counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
+            // Charge the work and the operation's expansion even for rejected or excluded candidates, so crafted streams
+            // cannot decode without limit.
+            budget.Charge(produced, consumed + produced);
+            // Every decoded byte of a selected member counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
             // the same allowance again. Later candidates see a smaller allowance and are skipped once it is used up.
             if (selected) sink.Charge(produced);
             if (!measured) return exceeded ? "The member exceeds the entry or expansion limit." : "The Deflate data is invalid or truncated.";
@@ -198,12 +199,9 @@ public static partial class ArchiveRecovery {
         byte[]? content = null;
         if (selected) {
             if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
-            budget.Charge(produced, method == 8 ? 0 : consumed);
+            if (method == 0) budget.Charge(produced, consumed);
             content = new byte[produced];
-        } else if (method == 8) {
-            // Skipped content is still decoded, so it counts toward the operation's expansion limit.
-            budget.Charge(produced, 0);
-        } else if (!descriptor) {
+        } else if (method == 0 && !descriptor) {
             budget.Charge(0, consumed);
         }
         // FindStoredLength already verified Store descriptors. Every other excluded
