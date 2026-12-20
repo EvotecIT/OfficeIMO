@@ -23,10 +23,13 @@ internal static partial class PdfPageXObjectInvocationParser {
 
                     break;
                 case "Do":
-                    if (!HasHiddenContent() &&
-                        _args.Count >= 1 &&
+                    if (_args.Count >= 1 &&
                         _args[_args.Count - 1] is string name &&
                         !string.IsNullOrEmpty(name)) {
+                        if (HasHiddenContent()) {
+                            _hiddenXObjectVisitor?.Invoke(name);
+                            break;
+                        }
                         bool needsPaintAnalysis =
                             _patternState.FillDeferredVisibleUse ||
                             _patternState.StrokeDeferredVisibleUse ||
@@ -49,7 +52,14 @@ internal static partial class PdfPageXObjectInvocationParser {
                                         _state.StrokeLineJoin,
                                         _state.StrokeDashPattern)) ?? PdfType3PaintChannels.Both
                             : PdfType3PaintChannels.None;
-                        PublishVisibleColorSpaceUse(channels);
+                        // Resource discovery returns Both for a form. Keep the selections available
+                        // for its invocation, but only the form's visible operators prove actual use.
+                        if (channels == PdfType3PaintChannels.Both && _formColorSpaceVisitor != null) {
+                            if (_fillColorSpaceResourceName != null) _formColorSpaceVisitor(_fillColorSpaceResourceName);
+                            if (_strokeColorSpaceResourceName != null) _formColorSpaceVisitor(_strokeColorSpaceResourceName);
+                        } else {
+                            PublishVisibleColorSpaceUse(channels);
+                        }
                         if (_patternState.FillDeferredVisibleUse || _patternState.StrokeDeferredVisibleUse) {
                             PublishDeferredPatternUse(
                                 (channels & PdfType3PaintChannels.Fill) != 0,

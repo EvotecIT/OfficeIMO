@@ -104,6 +104,54 @@ public class PdfIccColorRenderingTests {
     }
 
     [Theory]
+    [InlineData("10 10 20 20 re f", true)]
+    [InlineData("10 10 20 20 re S", true)]
+    [InlineData("1 0 0 rg 10 10 20 20 re f", false)]
+    public void DefaultGrayIsUsedByImplicitBlackPaint(string content, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]", contentOverride: content);
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("/Fm Do", "", false, true)]
+    [InlineData("0.25 g /Fm Do", "", false, true)]
+    [InlineData("0.25 g /Fm Do", "", true, true)]
+    [InlineData("0.25 g /Fm Do", "1 0 0 rg", false, false)]
+    [InlineData("0.25 g /Fm Do", "1 0 0 rg", true, false)]
+    [InlineData("1 0 0 rg /Fm Do", "", false, false)]
+    [InlineData("0.25 g /Fm Do 0 0 5 5 re f", "1 0 0 rg", false, true)]
+    [InlineData("/OC /Layer BDC /Fm Do EMC", "0.5 g", false, false)]
+    [InlineData("/OC /Layer BDC /Fm Do EMC /Fm Do", "0.5 g", false, true)]
+    public void FormDefaultsDependOnVisiblePaint(string content, string color, bool ownResources, bool expected) {
+        string paint = color + " 0 0 10 10 re f";
+        string form = "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] " +
+            (ownResources ? "/Resources << >> " : "") + "/Length " + paint.Length.ToString(CultureInfo.InvariantCulture) +
+            " >>\nstream\n" + paint + "\nendstream\nendobj\n";
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: form + "7 0 obj\n<< /Type /OCG /Name (Form layer) >>\nendobj\n",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Fm 6 0 R >> /Properties << /Layer 7 0 R >>",
+            contentOverride: content,
+            catalogEntries: "/OCProperties << /OCGs [7 0 R] /D << /OFF [7 0 R] >> >>");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("/Hidden gs", false)]
+    [InlineData("80 80 10 10 re W n", false)]
+    public void ImageMasksUseTheFillDefaultOnlyWhenVisible(string state, bool expected) {
+        const string mask = "6 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n" +
+            "\0\nendstream\nendobj\n";
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: mask, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
+            contentOverride: "0.25 g " + state + " 20 0 0 20 0 0 cm /Im Do");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
     [InlineData("DefaultGray", "/CalGray", "0.25 g")]
     [InlineData("DefaultRGB", "/CalRGB", "0.25 0.25 0.25 rg")]
     public void BareCalibrationNamesCannotReplaceDeviceColors(string name, string declaration, string operation) {
