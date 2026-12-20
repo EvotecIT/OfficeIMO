@@ -33,9 +33,11 @@ internal static partial class ManagedTextShapingTestAssets {
     internal static byte[] CreateMixedWhitespaceLigatureFont() => CreateFontFromCmap(
         CreateDistinctFormat12Cmap(new[] { 32, (int)'A', (int)'B' }), glyphCount: 5,
         gsub: CreateLigatureGsub("liga", 2, 1, 4, "latn", 0));
-    internal static byte[] CreateMixedLatinLigatureFont(int neighbor) => CreateFontFromCmap(
-        CreateDistinctFormat12Cmap(new[] { 32, (int)'f', (int)'i', neighbor }), glyphCount: 6,
-        gsub: CreateLigatureGsub("liga", 2, 3, 5, "latn", 0));
+    internal static byte[] CreateMixedLatinLigatureFont(int neighbor, bool required = false) {
+        byte[] gsub = CreateLigatureGsub(required ? "ccmp" : "liga", 2, 3, 5, "latn", 0);
+        if (required) WriteUInt16(gsub, 76, 0);
+        return CreateFontFromCmap(CreateDistinctFormat12Cmap(new[] { 32, (int)'f', (int)'i', neighbor }), glyphCount: 6, gsub: gsub);
+    }
     internal static byte[] CreateFontWithLookupScanningScenario(bool nested, bool extension, bool insertedOutput) {
         byte[] multiple = insertedOutput
             ? MultipleScenarioSubtable(new ushort[] { 1, 2 }, new[] { new ushort[] { 3, 2 }, new ushort[] { 4, 5 } })
@@ -46,6 +48,33 @@ internal static partial class ManagedTextShapingTestAssets {
             ScenarioLookup(5, extension, new[] { ContextScenarioSubtable(insertedOutput ? new ushort[] { 1, 2 } : new ushort[] { 1 }) }), lookup
         } : new[] { lookup };
         return CreateLookupScenarioFont(lookups);
+    }
+
+    internal static byte[] CreateChainedFiFont(string script) {
+        // A chained rule changes f to an alternate (3) only before i.
+        // A second selected lookup ligates that alternate with i (4).
+        static byte[] Words(params ushort[] values) {
+            var bytes = new byte[values.Length * 2];
+            for (int i = 0; i < values.Length; i++) WriteUInt16(bytes, 2 * i, values[i]);
+            return bytes;
+        }
+
+        byte[] chain = Words(3, 0, 1, 18, 1, 24, 1, 0, 1, 1, 1, 1, 1, 1, 2);
+        byte[] single = Words(2, 8, 1, 3, 1, 1, 1);
+        byte[] ligature = Words(1, 18, 1, 8, 1, 4, 4, 2, 2, 1, 1, 3);
+        byte[][] lookups = {
+            ScenarioLookup(6, true, new[] { chain }),
+            ScenarioLookup(1, true, new[] { single }),
+            ScenarioLookup(4, true, new[] { ligature })
+        };
+        byte[] scriptList = Words(1, 0, 0, 8, 4, 0, 0, ushort.MaxValue, 1, 0);
+        WriteTag(scriptList, 2, script);
+        byte[] features = Words(1, 0, 0, 8, 0, 2, 0, 2);
+        WriteTag(features, 2, "liga");
+        byte[] header = Words(1, 0, 10, 30, 46);
+        byte[] offsets = Words(3, 8, (ushort)(8 + lookups[0].Length), (ushort)(8 + lookups[0].Length + lookups[1].Length));
+        byte[] table = header.Concat(scriptList).Concat(features).Concat(offsets).Concat(lookups.SelectMany(bytes => bytes)).ToArray();
+        return CreateFontFromCmap(CreateFormat12Cmap('f', 1, 'i', 2, 32, 5), glyphCount: 6, gsub: table);
     }
 
     internal static byte[] CreateFontWithContextInputOrLookahead(bool lookahead) {

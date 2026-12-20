@@ -87,6 +87,7 @@ internal static partial class PdfWriter {
             }
             PdfTextShapingOptions renderOptions = CreateRenderingShapingOptions(fontProgram, text, options, featureSettings,
                 textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
+            renderOptions = renderOptions.ForText(text, fontProgram.SharedIdentity, fontProgram.FontDataForInspection);
             if (!requireGlyphClusters && !options.UseFontUnitTextLayout && !fontProgram.HasTracking && !fontProgram.HasPaintedColorArt && renderOptions.ShapingProvider == null && renderOptions.FeatureSettings.IsDefault && renderOptions.Direction == OfficeTextDirection.Auto && renderOptions.ShapingMode != PdfTextShapingMode.OpenTypeLigatures && !OfficeUnicodeBidi.ContainsRightToLeft(text)) {
                 // The external shaper will not engage, and scalar shaping never positions glyphs, so emit
                 // the hex show-string directly without materializing a per-run PdfGlyphRun.
@@ -98,7 +99,7 @@ internal static partial class PdfWriter {
             PdfGlyphRun glyphRun = fontProgram.ShapeText(text, renderOptions);
             // This text passed the check above, so its cached run can skip it next time. Only runs the glyph-run
             // cache can hold are remembered; a longer run is never looked up again.
-            if (PdfShortTextCache<PdfGlyphRun>.IsEligible(text, renderOptions.ForText(text)))
+            if (PdfShortTextCache<PdfGlyphRun>.IsEligible(text, renderOptions))
                 options.RememberVerifiedGlyphRun(glyphRun, font);
             options.AddTextShapingDiagnostics(shapingDiagnostics, text, fontProgram.FontName, isOpenTypeCff: false);
             PdfTextShowCommand command = fontProgram.ToTextShowCommand(text, glyphRun, fontMetricScale);
@@ -249,6 +250,7 @@ internal static partial class PdfWriter {
                 options.EffectiveTextShapingLanguage,
                 featureSettings,
                 textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
+            renderOptions = renderOptions.ForText(text, fontProgram.SharedIdentity, fontProgram.FontDataForInspection);
             if (!requireGlyphClusters && !options.UseFontUnitTextLayout && !fontProgram.HasTracking && !fontProgram.HasPaintedColorArt && renderOptions.ShapingProvider == null && renderOptions.FeatureSettings.IsDefault && renderOptions.Direction == OfficeTextDirection.Auto && renderOptions.ShapingMode != PdfTextShapingMode.OpenTypeLigatures && !OfficeUnicodeBidi.ContainsRightToLeft(text)) {
                 // The external shaper will not engage, and scalar shaping never positions glyphs, so emit
                 // the hex show-string directly without materializing a per-run PdfGlyphRun.

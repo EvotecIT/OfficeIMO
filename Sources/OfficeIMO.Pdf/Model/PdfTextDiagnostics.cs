@@ -866,7 +866,10 @@ internal static partial class PdfTextDiagnostics {
     private static List<PdfTextEncodingDiagnostic> AnalyzeEmbeddedFontTextCore(string text, PdfTrueTypeFontProgram font, string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, PdfTextShapingOptions? shapingOptions = null) {
         // Rendering resolves the shaping mode per text; the preflight checks the same route.
         shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
-        shapingOptions = shapingOptions?.ForText(text);
+        shapingOptions = shapingOptions?.ForText(text, font.SharedIdentity, font.FontDataForInspection);
+        // The raw preflight can cover a sequence with a presentation glyph
+        // even when an individual letter has no entry in the cmap.
+        if (shapingOptions?.ShapingMode == PdfTextShapingMode.LatinLigatures) shapingMode = PdfTextShapingMode.LatinLigatures;
         List<PdfTextEncodingDiagnostic> diagnostics = AnalyzeEmbeddedFontOutlineText(text, font, source, fontName, shapingMode, shapingOptions);
         return font.HasBitmapColorGlyphs
             ? AddUnpaintableColorGlyphDiagnostics(text, font, diagnostics,
@@ -886,7 +889,7 @@ internal static partial class PdfTextDiagnostics {
         int[]? sourceIndexes = shaped.Length == text.Length ? null : MapOptionalBreakFreeIndexes(text, shaped.Length);
         var reported = new HashSet<int>(diagnostics.Select(static diagnostic => diagnostic.Index));
         bool added = false;
-        foreach (PdfGlyphInfo glyph in font.ShapeText(shaped, shaping.ForText(shaped)).Glyphs) {
+        foreach (PdfGlyphInfo glyph in font.ShapeText(shaped, shaping).Glyphs) {
             if (glyph.TextIndex >= shaped.Length || !font.IsUnpaintableColorGlyph(glyph.GlyphId)) continue;
             int start = sourceIndexes?[glyph.TextIndex] ?? glyph.TextIndex;
             if (!reported.Add(start)) continue;
@@ -923,7 +926,10 @@ internal static partial class PdfTextDiagnostics {
 
     private static List<PdfTextEncodingDiagnostic> AnalyzeEmbeddedFontTextCore(string text, PdfOpenTypeCffFontProgram font, string source, string fontName, PdfTextShapingMode shapingMode = PdfTextShapingMode.UnicodeScalar, PdfTextShapingOptions? shapingOptions = null) {
         shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
-        shapingOptions = shapingOptions?.ForText(text);
+        shapingOptions = shapingOptions?.ForText(text, font.SharedIdentity, font.FontDataForInspection);
+        // The raw preflight can cover a sequence with a presentation glyph
+        // even when an individual letter has no entry in the cmap.
+        if (shapingOptions?.ShapingMode == PdfTextShapingMode.LatinLigatures) shapingMode = PdfTextShapingMode.LatinLigatures;
         PdfTextShapingOptions descriptor = shapingOptions ?? PdfTextShapingOptions.ForDiagnostics(source, fontName, shapingMode);
         if (TryAnalyzeCompleteManagedRun(text, font, descriptor, string.Empty, null, out List<PdfTextEncodingDiagnostic> complete)) return complete;
         var diagnostics = new List<PdfTextEncodingDiagnostic>();
@@ -972,7 +978,7 @@ internal static partial class PdfTextDiagnostics {
 
     private static List<PdfTextEncodingDiagnostic> AnalyzeEmbeddedFontText(string text, PdfTrueTypeFontProgram fontProgram, string source, string location, int? runIndex, PdfTextShapingMode shapingMode, PdfTextShapingOptions? shapingOptions = null) {
         shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
-        shapingOptions = shapingOptions?.ForText(text);
+        shapingOptions = shapingOptions?.ForText(text, fontProgram.SharedIdentity, fontProgram.FontDataForInspection);
         List<PdfTextEncodingDiagnostic> diagnostics =
             AnalyzeEmbeddedFontOutlineText(text, fontProgram, source, location, runIndex, shapingMode, shapingOptions);
         return fontProgram.HasBitmapColorGlyphs
@@ -1024,7 +1030,7 @@ internal static partial class PdfTextDiagnostics {
 
     private static List<PdfTextEncodingDiagnostic> AnalyzeEmbeddedFontText(string text, PdfOpenTypeCffFontProgram fontProgram, string source, string location, int? runIndex, PdfTextShapingMode shapingMode, PdfTextShapingOptions? shapingOptions = null) {
         shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
-        shapingOptions = shapingOptions?.ForText(text);
+        shapingOptions = shapingOptions?.ForText(text, fontProgram.SharedIdentity, fontProgram.FontDataForInspection);
         string sourceText = text;
         text = PdfWriter.WithoutOptionalBreaks(text);
         PdfTextShapingOptions descriptor = shapingOptions ?? PdfTextShapingOptions.ForDiagnostics(source, fontProgram.FontName, shapingMode);
@@ -1287,13 +1293,13 @@ internal static partial class PdfTextDiagnostics {
     }
 
     // Every code in the list was reported once, so the list itself is the duplicate check.
-    private static void AddDiagnostic(ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false) {
+    private static void AddDiagnostic(ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int index, int scalar, string script, string code, string message, bool isCoveredByBuiltInShaping = false, bool optionalLatinLigature = false) {
         if (diagnostics != null) {
             for (int i = 0; i < diagnostics.Count; i++) {
                 if (string.Equals(diagnostics[i].Code, code, StringComparison.Ordinal)) return;
             }
         }
-        (diagnostics ??= new List<PdfTextShapingDiagnostic>()).Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, isCoveredByBuiltInShaping));
+        (diagnostics ??= new List<PdfTextShapingDiagnostic>()).Add(new PdfTextShapingDiagnostic(source, index, scalar, script, code, message, isCoveredByBuiltInShaping, optionalLatinLigature));
     }
 
     private static void AddFontLayoutDiagnostics(string text, PdfOpenTypeFontInfo info, ref List<PdfTextShapingDiagnostic>? diagnostics, string source, int indexOffset, OfficeTextFeatureSettings? featureSettings = null) {
@@ -1310,19 +1316,19 @@ internal static partial class PdfTextDiagnostics {
                     MapRunGlyphs(text, info), effectiveSettings, default)) {
                 AddDiagnostic(ref diagnostics, source, indexOffset + latinInputIndex, char.ConvertToUtf32(text, latinInputIndex),
                     "OpenType GSUB", "unsupported-font-ligature-substitution",
-                    "Embedded font '" + info.FontName + "' selects an OpenType GSUB feature outside the managed shaping subset. Generated output may be visually simplified.");
+                    "Embedded font '" + info.FontName + "' selects an OpenType GSUB feature outside the managed shaping subset. Generated output may be visually simplified.",
+                    optionalLatinLigature: info.LatinSubstitution.SelectsOnlyOptionalLatinLigatures(effectiveSettings));
             }
         }
-        if (info.AdvertisesDefaultLatinLigatures ||
+        if (info.AdvertisesDefaultLatinLigatures || info.LatinSubstitution?.HasRequiredLatinFeature == true ||
             info.AdvertisesDiscretionaryLatinLigatures && featureSettings != null &&
             featureSettings.TryGetValue("dlig", out int discretionaryValue) && discretionaryValue > 0) {
             int ligatureIndex = FindLatinLigatureSequenceIndex(text);
             if (ligatureIndex >= 0) {
                 int sourceIndex = ligatureIndex + indexOffset;
                 int scalar = char.ConvertToUtf32(text, ligatureIndex);
-                bool isCoveredByBuiltInShaping =
-                    OfficeTextLigatures.TryGetLatinPresentationForm(text, ligatureIndex, out int ligatureScalar, out _) &&
-                    info.ContainsUnicodeScalar(ligatureScalar);
+                bool optional = info.LatinSubstitution?.SelectsOnlyOptionalLatinLigatures(effectiveSettings) == true;
+                bool isCoveredByBuiltInShaping = optional && CoversPresentationForms(text, ligatureIndex, info);
                 AddDiagnostic(
                     ref diagnostics,
                     source,
@@ -1331,7 +1337,8 @@ internal static partial class PdfTextDiagnostics {
                     "OpenType GSUB ligature",
                     "unsupported-font-ligature-substitution",
                     "Text contains a Latin ligature sequence at index " + sourceIndex.ToString(CultureInfo.InvariantCulture) + ", and embedded font '" + info.FontName + "' advertises default Latin GSUB ligature features that this output path has not applied. Generated output may be visually simplified.",
-                    isCoveredByBuiltInShaping);
+                    isCoveredByBuiltInShaping,
+                    optionalLatinLigature: optional);
             }
         }
 
@@ -1355,6 +1362,33 @@ internal static partial class PdfTextDiagnostics {
                 break;
             }
         }
+    }
+
+    // Some fonts expose fi and friends only through GSUB, without U+FB01
+    // and its neighbors in the cmap. Keep the presentation route when covered.
+    internal static bool NeedsLatinSubstitution(string text, object identity, byte[] fontData, string fontName) {
+        int start = FindLatinLigatureSequenceIndex(text);
+        if (start < 0) return false;
+        PdfOpenTypeFontInfo? info = GetLayoutInfo(identity, fontData, fontName);
+        if (info == null) return false;
+        bool required = info.LatinSubstitution?.HasRequiredLatinFeature == true;
+        if (!required && !info.AdvertisesDefaultLatinLigatures) return false;
+        if (!required && CoversPresentationForms(text, start, info)) return false;
+        // GSUB starts from individual characters. The scalar path can also
+        // cover an overlapping suffix such as f + ﬂ when ﬄ is unavailable.
+        for (int index = start; index < text.Length; index++) {
+            if (text[index] is 'f' or 'i' or 'l' && !info.ContainsUnicodeScalar(text[index])) return false;
+        }
+        return true;
+    }
+
+    private static bool CoversPresentationForms(string text, int start, PdfOpenTypeFontInfo info) {
+        for (int index = start; index < text.Length; index++) {
+            if (!OfficeTextLigatures.TryGetLatinPresentationForm(text, index, out int scalar, out int length)) continue;
+            if (!info.ContainsUnicodeScalar(scalar)) return false;
+            index += length - 1;
+        }
+        return true;
     }
 
     private static int FindLatinLigatureSequenceIndex(string text) {

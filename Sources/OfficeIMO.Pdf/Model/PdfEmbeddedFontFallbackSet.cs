@@ -252,7 +252,7 @@ public sealed class PdfEmbeddedFontFallbackSet {
 
     private static void AddDiagnostics(List<PdfTextShapingDiagnostic> target, HashSet<string> reported, IReadOnlyList<PdfTextShapingDiagnostic> diagnostics) {
         foreach (PdfTextShapingDiagnostic diagnostic in diagnostics) {
-            string key = diagnostic.Code + "|" + diagnostic.Source + "|" + diagnostic.Script;
+            string key = diagnostic.ReportKey;
             if (reported.Add(key)) {
                 target.Add(diagnostic);
             }

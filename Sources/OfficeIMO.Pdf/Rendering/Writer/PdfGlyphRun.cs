@@ -326,8 +326,12 @@ internal readonly struct PdfTextShapingOptions {
         shapingMode == PdfTextShapingMode.LatinLigatures && OfficeTextElements.ContainsJoinerOrEmojiSequence(text)
             ? PdfTextShapingMode.OpenTypeLigatures : shapingMode;
 
-    internal PdfTextShapingOptions ForText(string text) {
+    internal PdfTextShapingOptions ForText(string text, object fontIdentity, byte[] fontData) {
         PdfTextShapingMode mode = EffectiveShapingMode(ShapingMode, text);
+        if (mode == PdfTextShapingMode.LatinLigatures && !PreservesPaintedGlyphs && ShapingProvider == null &&
+            PdfTextDiagnostics.NeedsLatinSubstitution(text, fontIdentity, fontData, FontName)) {
+            mode = PdfTextShapingMode.OpenTypeLigatures;
+        }
         return mode == ShapingMode ? this : new PdfTextShapingOptions(RecordGlyphUsage, ThrowOnMissingGlyph, SkipLayoutControls,
             ReportControlCharacters, Source, FontName, mode, ShapingProvider, ProviderShapedTextRecorder, Language,
             FeatureSettings, Direction, PreservesPaintedGlyphs, ParagraphBidiLevels);

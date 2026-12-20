@@ -132,8 +132,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
             return 0D;
         }
 
-        shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
-        PdfTextShapingOptions options = PdfTextShapingOptions.ForRendering(FontName, shapingMode, shapingProvider, language: language, featureSettings: featureSettings);
+        PdfTextShapingOptions options = PdfTextShapingOptions.ForRendering(FontName, shapingMode, shapingProvider, language: language, featureSettings: featureSettings)
+            .ForText(text!, SharedIdentity, FontDataForInspection);
+        shapingMode = options.ShapingMode;
         if (useFontUnitAdvances) return MeasureShapedTextWidth(text!, ShapeText(text!, options), fontSize,
             useFontUnitAdvances: true);
         if (_tracking != null) {
@@ -211,7 +212,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
     internal PdfGlyphRun ShapeText(string text, PdfTextShapingOptions options) {
         Guard.NotNull(text, nameof(text));
-        options = options.ForText(text);
+        options = options.ForText(text, SharedIdentity, FontDataForInspection);
         bool cacheable = PdfShortTextCache<PdfGlyphRun>.IsEligible(text, options);
         if (cacheable && _shortGlyphRuns.TryGet(text, options, out PdfGlyphRun cached)) {
             ReplayGlyphRunUsage(cached);
@@ -229,7 +230,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     /// </summary>
     internal bool TryShapeVerifiedText(string text, PdfTextShapingOptions options, PdfCreateOptions document,
         PdfStandardFont slot, out PdfGlyphRun run) {
-        options = options.ForText(text);
+        options = options.ForText(text, SharedIdentity, FontDataForInspection);
         if (PdfShortTextCache<PdfGlyphRun>.IsEligible(text, options) && _shortGlyphRuns.TryGet(text, options, out run) &&
             document.IsVerifiedGlyphRun(run, slot)) {
             ReplayGlyphRunUsage(run);
