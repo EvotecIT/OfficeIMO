@@ -42,7 +42,8 @@ namespace OfficeIMO.Excel {
             if (column <= 0 || column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(column));
             ExcelShapeOptions settings = (options ?? new ExcelShapeOptions()).Snapshot();
             (long cx, long cy) = ResolveShapeSize(settings);
-            return AddShapeCore(DrawingAnchorSpec.OneCell(row, column, settings.OffsetX.ToEmus(), settings.OffsetY.ToEmus(), cx, cy),
+            (long outlineCx, long outlineCy) = IsQuarterTurned(settings) ? (cy, cx) : (cx, cy);
+            return AddShapeCore(DrawingAnchorSpec.OneCell(row, column, settings.OffsetX.ToEmus(), settings.OffsetY.ToEmus(), outlineCx, outlineCy),
                 settings, cx, cy, 0, 0);
         }
 
@@ -59,10 +60,12 @@ namespace OfficeIMO.Excel {
                 var (width, height) = CalculateRangeAnchorSize(startRow, startColumn, endRow, endColumn,
                     settings.OffsetX, settings.OffsetY, settings.EndOffsetX, settings.EndOffsetY);
                 long cx = width.ToEmus(), cy = height.ToEmus();
+                // The range holds the shape as it is seen, so one turned a quarter has its sides exchanged.
+                (long frameCx, long frameCy) = IsQuarterTurned(settings) ? (cy, cx) : (cx, cy);
                 return AddShapeCore(DrawingAnchorSpec.Range(startRow, startColumn, endRow, endColumn,
                         settings.OffsetX.ToEmus(), settings.OffsetY.ToEmus(), settings.EndOffsetX.ToEmus(), settings.EndOffsetY.ToEmus(),
                         settings.Placement, cx, cy),
-                    settings, cx, cy, 0, 0);
+                    settings, frameCx, frameCy, 0, 0);
             }
             if (!ExcelA1.TryParseCellReferenceCoordinates(cellOrRange, out int row, out int column))
                 throw new ArgumentException("Use an A1 cell or range such as B2 or A1:C15.", nameof(cellOrRange));
@@ -79,8 +82,12 @@ namespace OfficeIMO.Excel {
             if (left < 0 || top < 0) throw new ArgumentOutOfRangeException(left < 0 ? nameof(x) : nameof(y), "The shape must start inside the worksheet.");
             ExcelShapeOptions settings = (options ?? new ExcelShapeOptions()).Snapshot();
             (long cx, long cy) = ResolveShapeSize(settings);
-            return AddShapeCore(DrawingAnchorSpec.Absolute(left, top, cx, cy), settings, cx, cy, left, top);
+            var outline = ExcelDrawingAnchorGeometry.OutlineOf((left, top, cx, cy), IsQuarterTurned(settings));
+            return AddShapeCore(DrawingAnchorSpec.Absolute(outline.X, outline.Y, outline.Width, outline.Height), settings, cx, cy, left, top);
         }
+
+        private static bool IsQuarterTurned(ExcelShapeOptions options) =>
+            ExcelDrawingAnchorGeometry.IsQuarterTurn(ExcelDrawingAnchorGeometry.RotationUnits(options.Rotation));
 
         private static (long Width, long Height) ResolveShapeSize(ExcelShapeOptions options) {
             long cx = (options.Width ?? OfficeLength.Points(144)).ToEmus();
@@ -125,7 +132,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode properties = shape.New(Xdr, "spPr");
                 OfficeXmlNode transform = properties.New(A, "xfrm");
                 if (Math.Abs(options.Rotation) > double.Epsilon) {
-                    transform.SetInt32Attribute("rot", (int)Math.Round(options.Rotation * 60000.0));
+                    transform.SetInt32Attribute("rot", ExcelDrawingAnchorGeometry.RotationUnits(options.Rotation));
                 }
                 if (options.HorizontalFlip) transform.SetAttribute("flipH", "1");
                 if (options.VerticalFlip) transform.SetAttribute("flipV", "1");

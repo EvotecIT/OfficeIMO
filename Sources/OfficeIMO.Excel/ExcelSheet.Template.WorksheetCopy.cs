@@ -461,7 +461,7 @@ namespace OfficeIMO.Excel {
                 CopyPartStream(source, destination.AddBinaryPart(kind, source.ContentType, id));
                 return;
             }
-            if (parent == ExcelPartKind.Chart && kind is ExcelPartKind.ChartStyle or ExcelPartKind.ChartColorStyle or ExcelPartKind.ChartDrawing
+            if (parent is ExcelPartKind.Chart or ExcelPartKind.ExtendedChart && kind is ExcelPartKind.ChartStyle or ExcelPartKind.ChartColorStyle or ExcelPartKind.ChartDrawing
                 || parent == ExcelPartKind.Drawings && kind is ExcelPartKind.DiagramColors or ExcelPartKind.DiagramData
                     or ExcelPartKind.DiagramLayout or ExcelPartKind.DiagramPersistLayout or ExcelPartKind.DiagramStyle) {
                 ExcelPartRef copied = destination.AddNewPart(kind, id);

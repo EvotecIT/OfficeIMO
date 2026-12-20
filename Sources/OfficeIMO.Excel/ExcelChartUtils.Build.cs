@@ -35,6 +35,16 @@ namespace OfficeIMO.Excel {
             return chart;
         }
 
+        // A contour is a surface seen from straight above; without the view Excel draws it as a 3-D surface.
+        private static OfficeXmlNode CreateContourView(OfficeXmlNode chart) {
+            OfficeXmlNode view = chart.New(C, "view3D");
+            view.Append(view.NewVal(C, "rotX", "90"));
+            view.Append(view.NewVal(C, "rotY", "0"));
+            view.Append(view.NewVal(C, "rAngAx", false));
+            view.Append(view.NewVal(C, "perspective", "0"));
+            return view;
+        }
+
         private static OfficeXmlNode CreatePlotArea(OfficeXmlNode chart) {
             OfficeXmlNode plotArea = chart.New(C, "plotArea");
             plotArea.Append(plotArea.New(C, "layout"));
@@ -72,6 +82,7 @@ namespace OfficeIMO.Excel {
             if (data != null) ReserveCachedPoints(chartSpace, data);
             OfficeXmlNode chart = CreateChartElement(chartSpace, title);
 
+            if (type is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe) chart.Append(CreateContourView(chart));
             OfficeXmlNode plotArea = CreatePlotArea(chart);
             List<SeriesDescriptor> descriptors = BuildSeriesDescriptors(range, data, type);
             SeriesDescriptorSummary summary = SummarizeSeriesDescriptors(descriptors);

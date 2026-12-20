@@ -378,10 +378,12 @@ public static partial class HtmlExcelConverterExtensions {
                 Math.Max(anchorColumn, Math.Min(ExcelA1.MaxColumns, image.ToColumnIndex.Value)));
         }
 
+        // Excel anchors a picture turned by about a quarter turn around its turned outline.
+        (OfficeLength anchorWidth, OfficeLength anchorHeight) = image.IsQuarterTurned ? (image.Height, image.Width) : (image.Width, image.Height);
         int columnSpan = Math.Max(1, (int)Math.Min(ExcelA1.MaxColumns, Math.Ceiling(
-            (Math.Max(0, image.OffsetX.ToPixels()) + Math.Max(1, image.Width.ToPixels())) / 64D)));
+            (Math.Max(0, image.OffsetX.ToPixels()) + Math.Max(1, anchorWidth.ToPixels())) / 64D)));
         int rowSpan = Math.Max(1, (int)Math.Min(ExcelA1.MaxRows, Math.Ceiling(
-            (Math.Max(0, image.OffsetY.ToPixels()) + Math.Max(1, image.Height.ToPixels())) / 20D)));
+            (Math.Max(0, image.OffsetY.ToPixels()) + Math.Max(1, anchorHeight.ToPixels())) / 20D)));
         return new EditableLayoutCellBounds(anchorRow, anchorColumn,
             Math.Min(ExcelA1.MaxRows, anchorRow + rowSpan - 1),
             Math.Min(ExcelA1.MaxColumns, anchorColumn + columnSpan - 1));

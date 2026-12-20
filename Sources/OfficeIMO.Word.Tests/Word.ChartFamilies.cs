@@ -218,6 +218,9 @@ public sealed class WordChartFamilyTests {
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         ExtendedChartPart part = saved.MainDocumentPart!.ExtendedChartParts.Single();
         Assert.Equal("application/vnd.ms-office.chartex+xml", part.ContentType);
+        // Word refuses to open the document without them.
+        Assert.Single(part.ChartStyleParts);
+        Assert.Single(part.ChartColorStyleParts);
         Cx.ChartSpace space = part.ChartSpace!;
         var series = space.Descendants<Cx.Series>().ToList();
         Assert.Equal(layout, series[0].GetAttribute("layoutId", "").Value);
@@ -240,7 +243,9 @@ public sealed class WordChartFamilyTests {
         var choice = reference.Ancestors().First(element => element.LocalName == "Choice");
         Assert.Equal(requires, choice.GetAttribute("Requires", "").Value);
         Assert.Equal("Sales pipeline", choice.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>().Single().Description!.Value);
-        Assert.Empty(reopened.ValidateDocument());
+        // Office writes a Pareto axis reference as a val attribute and refuses element text, which is all the SDK schema allows.
+        Assert.Empty(reopened.ValidateDocument().Where(error => error.NodeName != "axisId"));
+        Assert.All(space.Descendants<Cx.AxisId>(), axis => Assert.NotEmpty(axis.GetAttribute("val", "").Value!));
     }
 
     [Fact]

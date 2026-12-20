@@ -28,7 +28,12 @@ public partial class PowerPointSlide {
                 CreateNamedConstraint("h", name, "h", frame.Height),
                 CreateNamedConstraint("ctrX", name, "w", frame.X),
                 CreateNamedConstraint("ctrY", name, "h", frame.Y));
-            root.Add(CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false));
+            XElement node = CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false);
+            if (type == PowerPointSmartArtType.ChevronProcess) {
+                node.Element(SmartArtDiagram + "shape")!.Element(SmartArtDiagram + "adjLst")!.Add(
+                    DiagramElement("adj", new XAttribute("idx", 1), new XAttribute("val", OfficeDiagramDrawingRenderer.ChevronTip)));
+            }
+            root.Add(node);
         }
         return root;
     }
@@ -55,11 +60,15 @@ public partial class PowerPointSlide {
             new XElement(dsp + "nvGrpSpPr", NonVisual(0), new XElement(dsp + "cNvGrpSpPr")),
             new XElement(dsp + "grpSpPr"));
         var points = data.Descendants(SmartArtDiagram + "pt").Where(p => (string?)p.Attribute("type") != "doc").ToArray();
+        // Preset geometry stores the same tip in 100,000ths.
+        XElement? tip = type == PowerPointSmartArtType.ChevronProcess
+            ? new XElement(a + "gd", new XAttribute("name", "adj"), new XAttribute("fmla", "val " + (int)(OfficeDiagramDrawingRenderer.ChevronTip * 100000D)))
+            : null;
         for (int i = 0; i < points.Length; i++) {
             var frame = NodeFrame(type, i, points.Length);
             var transform = PositionedTransform(type, i, points.Length, width, height);
             var properties = new XElement(dsp + "spPr", transform,
-                new XElement(a + "prstGeom", new XAttribute("prst", frame.Shape), new XElement(a + "avLst")),
+                new XElement(a + "prstGeom", new XAttribute("prst", frame.Shape), new XElement(a + "avLst", tip)),
                 Fill(i % 2 == 0 ? "245594" : "126D78"), new XElement(a + "ln", new XElement(a + "noFill")));
             var text = new XElement(dsp + "txBody",
                 new XElement(a + "bodyPr", new XAttribute("anchor", "ctr"), new XElement(a + "normAutofit")),

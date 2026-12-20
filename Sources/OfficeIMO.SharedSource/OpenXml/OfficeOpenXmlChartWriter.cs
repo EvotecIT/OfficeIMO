@@ -367,7 +367,7 @@ namespace OfficeIMO.OpenXml.Internal {
         private static OfficeXmlNode CreateSharedSurfaceChart(OfficeXmlNode context, OfficeChartType kind,
             IReadOnlyList<SharedSeriesDescriptor> descriptors, IReadOnlyList<string> categories,
             uint categoryAxisId, uint valueAxisId, uint seriesAxisId) {
-            bool contour = kind is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe;
+            bool contour = IsContourKind(kind);
             OfficeXmlNode chart = context.CreateElement(NsC, contour ? "surfaceChart" : "surface3DChart");
             chart.AppendVal(NsC, "wireframe", Text(kind is OfficeChartType.SurfaceWireframe or OfficeChartType.SurfaceContourWireframe));
             foreach (SharedSeriesDescriptor descriptor in descriptors) {
@@ -678,6 +678,9 @@ namespace OfficeIMO.OpenXml.Internal {
         private static bool IsSurfaceKind(OfficeChartType kind) =>
             kind is OfficeChartType.Surface or OfficeChartType.SurfaceWireframe or OfficeChartType.SurfaceContour or
                 OfficeChartType.SurfaceContourWireframe;
+
+        private static bool IsContourKind(OfficeChartType kind) =>
+            kind is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe;
 
         private static bool IsFilledSharedKind(OfficeChartType kind) =>
             IsBarOrColumnKind(kind) || IsAreaKind(kind) || kind == OfficeChartType.Pie ||

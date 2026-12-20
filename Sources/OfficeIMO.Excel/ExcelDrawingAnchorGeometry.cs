@@ -61,13 +61,52 @@ namespace OfficeIMO.Excel {
                 return anchorExtent.Value;
             }
 
+            // The transform holds the drawing's own frame; the anchor extent is its turned outline.
+            if (IsQuarterTurned(transform)) attribute = horizontal ? "cy" : "cx";
             long? shapeExtent = transform.Child(A, "ext").Int64Attribute(attribute);
             return shapeExtent.HasValue && shapeExtent.Value > 0 ? shapeExtent.Value : 0L;
         }
 
         /// <summary>
-        /// Reads an absolute anchor's position and size. Pictures need both extents; a shape may have one zero extent, as
-        /// a horizontal or vertical line does, but not both.
+        /// The width and height of the drawing itself, before it is turned. A drawing in a group has its size in its own
+        /// transform; the anchor belongs to the outermost group.
+        /// </summary>
+        internal static (long Width, long Height) GetFrameSizeEmu(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart) {
+            if (IsGrouped(anchor, transform)) {
+                OfficeXmlNode extents = transform.Child(A, "ext");
+                return (extents.Int64Attribute("cx") ?? 0L, extents.Int64Attribute("cy") ?? 0L);
+            }
+            long width = GetExtentCx(anchor, transform, drawingsPart);
+            long height = GetExtentCy(anchor, transform, drawingsPart);
+            return IsQuarterTurned(transform) ? (height, width) : (width, height);
+        }
+
+        // The transform sits in the shape properties of a drawing that is either the anchor's own or in a group.
+        private static bool IsGrouped(OfficeXmlNode anchor, OfficeXmlNode transform) =>
+            transform.Exists && transform.Parent.Parent.Parent != anchor;
+
+        /// <summary>
+        /// Turns a drawing and keeps its size. A cell anchor keeps its starting cell; an absolute anchor keeps the
+        /// position of the unturned drawing. <paramref name="rotation"/> is in 60,000ths of a degree.
+        /// </summary>
+        internal static void SetRotation(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, int? rotation) {
+            if (IsGrouped(anchor, transform) || IsQuarterTurned(transform) == IsQuarterTurn(rotation ?? 0)) {
+                transform.SetInt32Attribute("rot", rotation);
+                return;
+            }
+            (long width, long height) = GetFrameSizeEmu(anchor, transform, drawingsPart);
+            (long X, long Y)? position = AbsoluteFramePosition(anchor, transform, drawingsPart);
+            transform.SetInt32Attribute("rot", rotation);
+            if (width > 0 || height > 0) SetFrameSize(anchor, transform, drawingsPart, width, height, position);
+        }
+
+        private static (long X, long Y)? AbsoluteFramePosition(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart) =>
+            TryGetAbsoluteBounds(anchor, transform, drawingsPart, out OfficeLength x, out OfficeLength y, out _, out _, allowOneZeroExtent: true)
+                ? (x.ToEmus(), y.ToEmus()) : null;
+
+        /// <summary>
+        /// Reads an absolute anchor's position and size, before the drawing is turned. Pictures need both extents; a shape
+        /// may have one zero extent, as a horizontal or vertical line does, but not both.
         /// </summary>
         internal static bool TryGetAbsoluteBounds(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart,
             out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height, bool allowOneZeroExtent = false) {
@@ -82,6 +121,13 @@ namespace OfficeIMO.Excel {
             if (!HasUsableExtent(width, height, allowOneZeroExtent)) {
                 width = OfficeLength.Emus(GetExtentCx(anchor, transform, drawingsPart));
                 height = OfficeLength.Emus(GetExtentCy(anchor, transform, drawingsPart));
+            }
+            if (!IsGrouped(anchor, transform) && IsQuarterTurned(transform)) {
+                var frame = SwapForQuarterTurn((x.ToEmus(), y.ToEmus(), width.ToEmus(), height.ToEmus()), transform);
+                x = OfficeLength.Emus(frame.X);
+                y = OfficeLength.Emus(frame.Y);
+                width = OfficeLength.Emus(frame.Width);
+                height = OfficeLength.Emus(frame.Height);
             }
             return HasUsableExtent(width, height, allowOneZeroExtent);
         }
@@ -105,16 +151,29 @@ namespace OfficeIMO.Excel {
             SetMarkerText(toMarker, "colOff", toOffsetX.ToEmus().ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>Sets the extent of any anchor kind; a two-cell anchor moves its ending marker to cover the size.</summary>
-        internal static void SetSize(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, OfficeLength width, OfficeLength height) {
-            long cx = width.ToEmus();
-            long cy = height.ToEmus();
+        /// <summary>
+        /// Sets the size of a drawing in any anchor kind, measured before the drawing is turned. A two-cell anchor moves
+        /// its ending marker to cover the drawing.
+        /// </summary>
+        internal static void SetSize(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, OfficeLength width, OfficeLength height) =>
+            SetFrameSize(anchor, transform, drawingsPart, width.ToEmus(), height.ToEmus(),
+                IsQuarterTurned(transform) ? AbsoluteFramePosition(anchor, transform, drawingsPart) : null);
+
+        private static void SetFrameSize(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, long cx, long cy,
+            (long X, long Y)? absolutePosition) {
+            (long outlineCx, long outlineCy) = IsQuarterTurned(transform) ? (cy, cx) : (cx, cy);
             OfficeXmlNode extent = anchor.Child(Xdr, "ext");
             if (extent.Exists) {
-                extent.SetInt64Attribute("cx", cx);
-                extent.SetInt64Attribute("cy", cy);
+                extent.SetInt64Attribute("cx", outlineCx);
+                extent.SetInt64Attribute("cy", outlineCy);
             } else if (anchor.Is(Xdr, "twoCellAnchor")) {
-                ResizeTwoCellAnchor(anchor, drawingsPart, width, height);
+                ResizeTwoCellAnchor(anchor, drawingsPart, OfficeLength.Emus(outlineCx), OfficeLength.Emus(outlineCy));
+            }
+            if (absolutePosition is { } frame) {
+                var outline = OutlineOf((frame.X, frame.Y, cx, cy), IsQuarterTurned(transform));
+                OfficeXmlNode position = anchor.Child(Xdr, "pos");
+                position.SetInt64Attribute("x", outline.X);
+                position.SetInt64Attribute("y", outline.Y);
             }
 
             OfficeXmlNode transformExtents = transform.Child(A, "ext");
@@ -298,12 +357,32 @@ namespace OfficeIMO.Excel {
         /// center; the conversion is its own inverse.
         /// </summary>
         internal static (long X, long Y, long Width, long Height) SwapForQuarterTurn((long X, long Y, long Width, long Height) box, OfficeXmlNode transform) {
-            long rotation = (transform.Int64Attribute("rot") ?? 0L) % 21600000L;
-            if (rotation < 0) rotation += 21600000L;
-            bool swaps = (rotation >= 2700000L && rotation < 8100000L) || (rotation >= 13500000L && rotation < 18900000L);
-            if (!swaps) return box;
+            if (!IsQuarterTurned(transform)) return box;
             long centerX = box.X + box.Width / 2, centerY = box.Y + box.Height / 2;
             return (centerX - box.Height / 2, centerY - box.Width / 2, box.Height, box.Width);
+        }
+
+        /// <summary>Whether Office anchors the drawing around its turned outline rather than its own frame.</summary>
+        internal static bool IsQuarterTurned(OfficeXmlNode transform) => IsQuarterTurn(transform.Int64Attribute("rot") ?? 0L);
+
+        /// <summary>Whether a rotation in 60,000ths of a degree turns a drawing by about a quarter turn.</summary>
+        internal static bool IsQuarterTurn(long rotation) {
+            rotation %= 21600000L;
+            if (rotation < 0) rotation += 21600000L;
+            return (rotation >= 2700000L && rotation < 8100000L) || (rotation >= 13500000L && rotation < 18900000L);
+        }
+
+        /// <summary>Converts degrees to the 60,000ths of a degree a transform stores.</summary>
+        internal static int RotationUnits(double degrees) => (int)Math.Round(degrees * 60000.0);
+
+        /// <summary>
+        /// The anchor box of a drawing whose own frame is <paramref name="frame"/>. A frame inside the worksheet gets an
+        /// anchor inside it too, because Excel has no place for one that starts left of or above the first cell.
+        /// </summary>
+        internal static (long X, long Y, long Width, long Height) OutlineOf((long X, long Y, long Width, long Height) frame, bool quarterTurned) {
+            if (!quarterTurned) return frame;
+            long x = frame.X + frame.Width / 2 - frame.Height / 2, y = frame.Y + frame.Height / 2 - frame.Width / 2;
+            return (frame.X >= 0 ? Math.Max(0L, x) : x, frame.Y >= 0 ? Math.Max(0L, y) : y, frame.Height, frame.Width);
         }
 
         /// <summary>Sets the offset and extents of a transform, creating them when they are missing.</summary>

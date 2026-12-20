@@ -50,6 +50,12 @@ internal static class OfficeDiagramDrawingRenderer {
         return drawing;
     }
 
+    /// <summary>
+    /// How far a chevron's tip reaches, as a fraction of its shorter side. The preset's own half leaves almost no room
+    /// for text once a process has five or more steps.
+    /// </summary>
+    internal const double ChevronTip = 0.25D;
+
     // Fractions of the diagram frame drive both the native constraints and the persisted drawing.
     internal static (string Shape, double X, double Y, double Width, double Height) NodeFrame(
         OfficeDiagramKind type, int index, int count) {
@@ -319,7 +325,7 @@ internal static class OfficeDiagramDrawingRenderer {
                 || snapshot.Kind == OfficeDiagramKind.Relationship) {
                 shape = OfficeShape.Ellipse(node.Width, node.Height);
             } else if (snapshot.Kind == OfficeDiagramKind.ChevronProcess) {
-                double tip = Math.Min(node.Width * 0.25D, node.Height * 0.5D);
+                double tip = Math.Min(node.Width, node.Height) * ChevronTip;
                 shape = OfficeShape.Polygon(new OfficePoint(0, 0), new OfficePoint(node.Width - tip, 0),
                     new OfficePoint(node.Width, node.Height / 2), new OfficePoint(node.Width - tip, node.Height),
                     new OfficePoint(0, node.Height), new OfficePoint(tip, node.Height / 2));

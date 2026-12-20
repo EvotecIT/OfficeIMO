@@ -7,8 +7,9 @@ namespace OfficeIMO.Excel {
         internal const int MaximumAnchorExtentPixels = 16_384;
         internal const double MaximumStrokeWidth = 64D;
 
+        // The extent of the image's cell anchor, which surrounds the turned outline after a quarter turn.
         internal static int ImageExtentPixels(ExcelImage image, bool horizontal) {
-            try { return ExtentPixels(horizontal ? image.Width : image.Height); }
+            try { return ExtentPixels(horizontal != image.IsQuarterTurned ? image.Width : image.Height); }
             catch (OverflowException) { return MaximumAnchorExtentPixels; }
         }
 

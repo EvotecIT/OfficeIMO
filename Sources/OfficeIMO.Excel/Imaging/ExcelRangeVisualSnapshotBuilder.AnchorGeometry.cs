@@ -26,7 +26,8 @@ namespace OfficeIMO.Excel {
             out double y,
             out double width,
             out double height,
-            double rotationDegrees = 0D) {
+            double rotationDegrees = 0D,
+            bool anchorsTurnedOutline = false) {
             x = 0D;
             y = 0D;
             width = 0D;
@@ -58,6 +59,12 @@ namespace OfficeIMO.Excel {
             y = ResolveRelativeRowOffset(firstRow, rowIndex, offsetYPixels, rowDefinitions, defaultRowsHidden, options);
             width = ResolveImageWidth(geometry, options, firstColumn, columnDefinitions, columnIndex, offsetXPixels, widthPixels, toColumnIndex, toOffsetXPixels);
             height = ResolveImageHeight(options, firstRow, rowDefinitions, defaultRowsHidden, rowIndex, offsetYPixels, heightPixels, toRowIndex, toOffsetYPixels);
+
+            if (anchorsTurnedOutline) {
+                x += (width - height) / 2D;
+                y += (height - width) / 2D;
+                (width, height) = (height, width);
+            }
 
             double rangeWidth = ResolveVisualWidth(columnsByIndex);
             double rangeHeight = ResolveVisualHeight(rowsByIndex);

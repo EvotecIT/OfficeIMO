@@ -43,6 +43,9 @@ public class PowerPointExtendedCharts {
             Assert.Equal(17d, snapshot.Data.Series[0].Values[0]);
             var report = chart.InspectImportedContent();
             Assert.Equal(kinds[i], report.NativeChartType);
+            // Office draws a contour as a 3-D surface unless the view looks straight down.
+            if (kinds[i] is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe)
+                Assert.Equal((sbyte)90, PowerPointPackageFixture.ReadChartSpace(chart).Descendants<DocumentFormat.OpenXml.Drawing.Charts.RotateX>().Single().Val!.Value);
             if (report.Family == "chartEx") Assert.Equal(kinds[i], snapshot.ChartType);
         }
         using var package = PresentationDocument.Open(new MemoryStream(saved), false);

@@ -288,7 +288,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void CopySeriesAttribute(OfficeXmlNode current, OfficeXmlNode replacement, string localName) {
-            string value = replacement.Attribute(localName) ?? throw new InvalidOperationException("Sequence contains no matching element");
+            string? value = replacement.Attribute(localName);
             current.SetAttribute(localName, value);
         }
 
@@ -297,7 +297,8 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode child in replacement.Children()) {
                 if (string.Equals(child.LocalName, localName, StringComparison.Ordinal)) { replacementChild = child; break; }
             }
-            if (replacementChild.IsNone) throw new InvalidOperationException("Sequence contains no matching element");
+            // A Pareto line has no name or data of its own.
+            if (replacementChild.IsNone) return;
             OfficeXmlNode currentChild = default;
             foreach (OfficeXmlNode child in current.Children()) {
                 if (string.Equals(child.LocalName, localName, StringComparison.Ordinal)) { currentChild = child; break; }

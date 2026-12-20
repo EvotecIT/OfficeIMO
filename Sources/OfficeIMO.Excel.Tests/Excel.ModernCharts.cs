@@ -114,10 +114,31 @@ namespace OfficeIMO.Tests {
                     new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
 
             Assert.Equal(chartType, chart.ChartType);
-            Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
+            AssertExcelAccepts(Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts), chartType);
             Assert.Empty(sheet.SdkWorksheetPart().DrawingsPart.ChartParts);
+            // A histogram has no category range, so its data can't be replaced.
+            if (chartType != OfficeChartType.Histogram) {
+                chart.UpdateData(new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Value", new[] { 3d, 2d, 1d }) }));
+                Assert.Equal(chartType, chart.ChartType);
+                AssertExcelAccepts(Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts), chartType);
+            }
             var errors = document.StructuralFindings().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => $"{error.Description} at {error.Path ?? error.PartUri}")));
+        }
+
+        // Excel refuses the whole workbook when any of these is wrong, though the parts satisfy the schema.
+        private static void AssertExcelAccepts(ExtendedChartPart part, OfficeChartType chartType) {
+            Assert.Single(part.ChartStyleParts);
+            Assert.Single(part.ChartColorStyleParts);
+            foreach (OpenXmlElement series in part.ChartSpace!.Descendants().Where(element => element.LocalName == "series")) {
+                bool derived = series.GetAttribute("layoutId", "").Value == "paretoLine";
+                Assert.Equal(derived, series.GetAttributes().Any(attribute => attribute.LocalName == "ownerIdx"));
+            }
+            Assert.All(part.ChartSpace.Descendants().Where(element => element.LocalName == "axisId"),
+                axis => Assert.NotEmpty(axis.GetAttribute("val", "").Value!));
+            string dimension = chartType is OfficeChartType.Treemap or OfficeChartType.Sunburst ? "size" : "val";
+            Assert.All(part.ChartSpace.Descendants().Where(element => element.LocalName == "numDim"),
+                values => Assert.Equal(dimension, values.GetAttribute("type", "").Value));
         }
 
         [Fact]

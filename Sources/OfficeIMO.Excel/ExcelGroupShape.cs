@@ -65,16 +65,12 @@ namespace OfficeIMO.Excel {
         public OfficeLength OffsetY => Read(() => OfficeLength.Emus(ExcelDrawingAnchorGeometry.FromRowOffset(AnchorNode)));
 
         /// <summary>Gets the group's width; a nested group's comes from its frame.</summary>
-        public OfficeLength Width => Read(() => OfficeLength.Emus(IsTopLevel
-            ? ExcelDrawingAnchorGeometry.GetExtentCx(AnchorNode, Transform, DrawingsPart)
-            : Transform.Child(A, "ext").Int64Attribute("cx") ?? 0L));
+        public OfficeLength Width => Read(() => OfficeLength.Emus(
+            ExcelDrawingAnchorGeometry.GetFrameSizeEmu(AnchorNode, Transform, DrawingsPart).Width));
 
         /// <summary>Gets the group's height; a nested group's comes from its frame.</summary>
-        public OfficeLength Height => Read(() => OfficeLength.Emus(IsTopLevel
-            ? ExcelDrawingAnchorGeometry.GetExtentCy(AnchorNode, Transform, DrawingsPart)
-            : Transform.Child(A, "ext").Int64Attribute("cy") ?? 0L));
-
-        private bool IsTopLevel => Node.Parent == AnchorNode;
+        public OfficeLength Height => Read(() => OfficeLength.Emus(
+            ExcelDrawingAnchorGeometry.GetFrameSizeEmu(AnchorNode, Transform, DrawingsPart).Height));
 
         /// <summary>Moves the group and everything in it to a new starting cell, keeping its size.</summary>
         /// <param name="row">The one-based target row.</param>
@@ -130,7 +126,8 @@ namespace OfficeIMO.Excel {
         // The group's frame follows its anchor, so its children stay mapped through the unchanged child space.
         private void SyncFrameWithAnchor() {
             ExcelWorksheetGeometryIndex geometry = DrawingsPart.ParentWorksheet.CreateWorksheetGeometry();
-            var bounds = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(AnchorNode, Transform, DrawingsPart, geometry);
+            var bounds = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(
+                ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(AnchorNode, Transform, DrawingsPart, geometry), Transform);
             ExcelDrawingAnchorGeometry.SetFrame(Transform, bounds.X, bounds.Y, bounds.Width, bounds.Height);
         }
 

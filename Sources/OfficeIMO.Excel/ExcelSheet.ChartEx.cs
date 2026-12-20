@@ -89,6 +89,8 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef chartPart = drawingsPart.AddNewPart(ExcelPartKind.ExtendedChart);
                 chartPart.SetRootMarkup(System.Text.Encoding.UTF8.GetBytes(BuildChartExSpaceMarkup(data, range!, type, title, seriesFills)));
                 chartPart.SaveRoot();
+                // Excel refuses to open a ChartEx part that has no style and color parts.
+                ApplyChartStyle(chartPart, _excelDocument.DefaultChartStylePreset ?? ExcelChartStylePreset.Default);
                 string relationshipId = drawingsPart.GetIdOfPart(chartPart)!;
                 long widthEmu = width.ToEmus();
                 long heightEmu = height.ToEmus();
@@ -182,7 +184,8 @@ namespace OfficeIMO.Excel {
                 || categoryColumn != lastCategoryColumn) return null;
 
             for (int index = 0; index < data.Count; index++) {
-                string? valueFormula = FirstFormulaOfDimension(data[index], "numDim", "val");
+                string? valueFormula = FirstFormulaOfDimension(data[index], "numDim", "val")
+                    ?? FirstFormulaOfDimension(data[index], "numDim", "size");
                 if (!ExcelChartUtils.TryParseSheetQualifiedRange(valueFormula, out string valueSheet, out string valueRange)
                     || !string.Equals(sheetName, valueSheet, StringComparison.OrdinalIgnoreCase)
                     || !ExcelA1.TryParseRange(valueRange, out int valueFirstRow, out int valueColumn, out int valueLastRow, out int valueLastColumn)

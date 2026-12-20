@@ -639,7 +639,8 @@ namespace OfficeIMO.Excel {
                     out double y,
                     out double width,
                     out double height,
-                    image.Rotation)) {
+                    image.Rotation,
+                    anchorsTurnedOutline: !absoluteAnchor && image.IsQuarterTurned)) {
                     continue;
                 }
 

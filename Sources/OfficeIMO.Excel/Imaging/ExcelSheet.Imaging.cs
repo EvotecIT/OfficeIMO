@@ -555,10 +555,16 @@ namespace OfficeIMO.Excel {
                             ref lastRow,
                             ref lastColumn,
                             image.ToColumnIndex, image.ToRowIndex, ExcelImageExportLimits.OffsetPixels(image.ToOffsetX), ExcelImageExportLimits.OffsetPixels(image.ToOffsetY));
-                        if (image.Rotation != 0D || image.OffsetX < OfficeLength.Zero || image.OffsetY < OfficeLength.Zero)
-                            ExpandRotatedAnchor(image.RowIndex, image.ColumnIndex, ExcelImageExportLimits.ImageExtentPixels(image, true),
-                                ExcelImageExportLimits.ImageExtentPixels(image, false), ExcelImageExportLimits.OffsetPixels(image.OffsetX),
-                                ExcelImageExportLimits.OffsetPixels(image.OffsetY), image.Rotation);
+                        if (image.Rotation != 0D || image.OffsetX < OfficeLength.Zero || image.OffsetY < OfficeLength.Zero) {
+                            int width = ExcelImageExportLimits.ImageExtentPixels(image, true), height = ExcelImageExportLimits.ImageExtentPixels(image, false);
+                            int offsetX = ExcelImageExportLimits.OffsetPixels(image.OffsetX), offsetY = ExcelImageExportLimits.OffsetPixels(image.OffsetY);
+                            if (image.IsQuarterTurned) {
+                                offsetX += (width - height) / 2;
+                                offsetY += (height - width) / 2;
+                                (width, height) = (height, width);
+                            }
+                            ExpandRotatedAnchor(image.RowIndex, image.ColumnIndex, width, height, offsetX, offsetY, image.Rotation);
+                        }
                     }
                 }
             }

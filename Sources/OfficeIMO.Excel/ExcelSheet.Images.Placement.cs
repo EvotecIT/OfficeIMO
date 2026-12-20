@@ -30,11 +30,13 @@ namespace OfficeIMO.Excel {
                     offsetY,
                     endOffsetX,
                     endOffsetY);
+                // The range holds the picture as it is seen, so one turned a quarter has its sides exchanged.
+                bool turned = ExcelDrawingAnchorGeometry.IsQuarterTurn(ExcelDrawingAnchorGeometry.RotationUnits(rotationDegrees));
                 picture = AppendAnchoredDrawing(drawingPart,
                     DrawingAnchorSpec.Range(startRow, startColumn, endRow, endColumn, offsetX.ToEmus(), offsetY.ToEmus(),
                         endOffsetX.ToEmus(), endOffsetY.ToEmus(), placement, width.ToEmus(), height.ToEmus()),
                     FillPicture(picture, blipFill, drawingId, resolvedName, blip, altText, title, lockAspectRatio,
-                        width.ToEmus(), height.ToEmus(), rotationDegrees));
+                        turned ? height.ToEmus() : width.ToEmus(), turned ? width.ToEmus() : height.ToEmus(), rotationDegrees));
                 image = new ExcelImage(picture, picture.Parent, drawingPart, this);
             });
 
@@ -61,7 +63,9 @@ namespace OfficeIMO.Excel {
                 string resolvedName = string.IsNullOrWhiteSpace(name) ? $"Picture {drawingId}" : name!.Trim();
                 long widthEmu = resolvedWidth.ToEmus();
                 long heightEmu = resolvedHeight.ToEmus();
-                picture = AppendAnchoredDrawing(drawingPart, DrawingAnchorSpec.Absolute(x.ToEmus(), y.ToEmus(), widthEmu, heightEmu),
+                var outline = ExcelDrawingAnchorGeometry.OutlineOf((x.ToEmus(), y.ToEmus(), widthEmu, heightEmu),
+                    ExcelDrawingAnchorGeometry.IsQuarterTurn(ExcelDrawingAnchorGeometry.RotationUnits(rotationDegrees)));
+                picture = AppendAnchoredDrawing(drawingPart, DrawingAnchorSpec.Absolute(outline.X, outline.Y, outline.Width, outline.Height),
                     FillPicture(picture, blipFill, drawingId, resolvedName, blip, altText, title, lockAspectRatio, widthEmu, heightEmu, rotationDegrees));
                 image = new ExcelImage(picture, picture.Parent, drawingPart, this);
             });
@@ -120,7 +124,7 @@ namespace OfficeIMO.Excel {
                 transform.New(A, "off").Attr("x", 0L).Attr("y", 0L),
                 transform.New(A, "ext").Attr("cx", widthEmu).Attr("cy", heightEmu));
             if (Math.Abs(rotationDegrees) > double.Epsilon) {
-                transform.SetInt32Attribute("rot", (int)Math.Round(rotationDegrees * 60000.0));
+                transform.SetInt32Attribute("rot", ExcelDrawingAnchorGeometry.RotationUnits(rotationDegrees));
             }
 
             OfficeXmlNode pictureDrawing = nonVisual.New(Xdr, "cNvPicPr");

@@ -996,3 +996,19 @@ int rounded = cell.GetValue<int>();
 // After
 int rounded = (int)Math.Round(cell.GetValue<double>());
 ```
+
+## The size of a turned drawing is its size before turning
+
+`Width`, `Height` and the absolute bounds of a picture, shape or group describe the drawing before it is turned. Before, a drawing turned by 45 to 135 or 225 to 315 degrees reported the width and height of the space it covers on the sheet, with the two exchanged, and drawings OfficeIMO turned that far were stretched in Excel. Remove code that exchanged the two sizes to correct for this. A drawing placed over a cell range still fills the range as it is seen.
+
+```csharp
+// Before
+image.Width = OfficeLength.Pixels(80);
+image.Height = OfficeLength.Pixels(120);
+image.Rotation = 90;
+
+// After
+image.Width = OfficeLength.Pixels(120);
+image.Height = OfficeLength.Pixels(80);
+image.Rotation = 90;
+```

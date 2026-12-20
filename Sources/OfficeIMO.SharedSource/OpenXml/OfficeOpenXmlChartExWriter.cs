@@ -73,6 +73,13 @@ namespace OfficeIMO.OpenXml.Internal {
         };
 
         /// <summary>
+        /// The <c>type</c> of the chart's value dimension. Treemap and sunburst read sizes; given plain values, Office
+        /// opens the file and draws nothing.
+        /// </summary>
+        internal static string ValueDimension(OfficeChartType kind) =>
+            kind is OfficeChartType.Treemap or OfficeChartType.Sunburst ? "size" : "val";
+
+        /// <summary>
         /// Builds the chart part. Every series has one value per category. A histogram bins its values automatically and
         /// a Pareto chart sorts its categories and adds a cumulative percentage line, as Office does for these types.
         /// <paramref name="seriesFill"/> gives a series' fill as RGB hex, or null to keep the chart style's colour.
@@ -98,16 +105,25 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (source.NameFormula != null) text.Add(new XElement(cx + "f", source.NameFormula(index)));
                 text.Add(new XElement(cx + "v", name));
                 int position = region.Elements().Count();
-                // Each data series owns itself; a Pareto line names the column series it accumulates.
+                // Only a derived series has an owner: a Pareto line names the column series it accumulates.
+                // Excel and PowerPoint refuse to open a file whose data series carries ownerIdx.
                 var element = new XElement(cx + "series",
                     new XAttribute("layoutId", layout),
-                    new XAttribute("ownerIdx", Text(position)),
                     new XAttribute("uniqueId", NewUniqueId()),
                     new XElement(cx + "tx", text));
                 if (seriesFill?.Invoke(index) is string fill) {
                     XNamespace a = DrawingNamespace;
                     element.Add(new XElement(cx + "spPr", new XElement(a + "solidFill",
                         new XElement(a + "srgbClr", new XAttribute("val", fill)))));
+                }
+                // These two have no axes, so the categories are named on the plot, in the theme's light text color as Office
+                // does for a new chart. The shared chart style's label color is too dark to read on the filled areas.
+                if (kind is OfficeChartType.Treemap or OfficeChartType.Sunburst) {
+                    element.Add(new XElement(cx + "dataLabels",
+                        new XAttribute("pos", kind == OfficeChartType.Treemap ? "inEnd" : "ctr"),
+                        LightText(cx),
+                        new XElement(cx + "visibility", new XAttribute("seriesName", "0"),
+                            new XAttribute("categoryName", "1"), new XAttribute("value", "0"))));
                 }
                 element.Add(new XElement(cx + "dataId", new XAttribute("val", Text(index))));
                 XElement? layoutProperties = LayoutProperties(cx, kind);
@@ -138,7 +154,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     valueLevel.Add(new XElement(cx + "pt", new XAttribute("idx", Text(point)),
                         OfficeIMO.Core.Internal.OfficeRoundTripText.Format(values[point], CultureInfo.InvariantCulture)));
                 }
-                data.Add(new XElement(cx + "numDim", new XAttribute("type", "val"),
+                data.Add(new XElement(cx + "numDim", new XAttribute("type", ValueDimension(kind)),
                     new XElement(cx + "f", source.ValuesFormula(index)), valueLevel));
                 chartData.Add(data);
             }
@@ -200,7 +216,17 @@ namespace OfficeIMO.OpenXml.Internal {
                 new XElement(cx + "tickLabels"));
         }
 
-        private static XElement AxisReference(XNamespace cx, int axis) => new(cx + "axisId", Text(axis));
+        private static XElement LightText(XNamespace cx) {
+            XNamespace a = DrawingNamespace;
+            XElement Fill() => new(a + "solidFill", new XElement(a + "schemeClr", new XAttribute("val", "bg1")));
+            return new XElement(cx + "txPr", new XElement(a + "bodyPr"), new XElement(a + "lstStyle"),
+                new XElement(a + "p",
+                    new XElement(a + "pPr", new XElement(a + "defRPr", Fill())),
+                    new XElement(a + "endParaRPr", new XAttribute("lang", "en-US"), Fill())));
+        }
+
+        private static XElement AxisReference(XNamespace cx, int axis) =>
+            new(cx + "axisId", new XAttribute("val", Text(axis)));
 
         private static string NewUniqueId() => "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}";
 

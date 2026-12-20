@@ -29,14 +29,15 @@ namespace OfficeIMO.Excel.Utilities {
                 AnchorPosition position = GetAnchorPosition(anchor, geometry);
                 foreach (OfficeXmlNode element in anchor.Children()) {
                     if (IsHiddenDrawing(element)) continue;
-                    if (element.Is(Xdr, "sp")) {
-                        objects.Add(CreateShapeInfo(element, position, order, workbookPart, drawingPart));
-                    } else if (element.Is(Xdr, "cxnSp")) {
-                        // Office anchors a connector turned a quarter around its turned outline; draw its own frame.
+                    if (element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp")) {
+                        // Office anchors a drawing turned a quarter around its turned outline; draw its own frame.
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
-                        var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
-                        var frame = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform);
-                        AnchorPosition framePosition = frame.Equals(box) ? position : AbsolutePosition(frame, geometry, position.Absolute.HasValue);
+                        AnchorPosition framePosition = position;
+                        if (ExcelDrawingAnchorGeometry.IsQuarterTurned(transform)) {
+                            var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+                            framePosition = AbsolutePosition(ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform),
+                                geometry, position.Absolute.HasValue);
+                        }
                         objects.Add(CreateShapeInfo(element, framePosition, order, workbookPart, drawingPart));
                     } else if (element.Is(Xdr, "grpSp")) {
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
