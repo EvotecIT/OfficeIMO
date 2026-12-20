@@ -74,10 +74,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _ => null
             };
             if (children != null) {
-                double childTranslation = verticalTranslation;
-                if (visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double effectTranslation)) {
-                    childTranslation += effectTranslation;
-                }
+                double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
                 bottom = Math.Max(bottom, LastAtomicParallelVisualBottom(children, childTranslation, includePaintAndMetadata));
             }
             else if ((includePaintAndMetadata && visual is not HtmlRenderLayoutBox)
@@ -118,10 +115,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _ => null
             };
             if (children != null) {
-                double childTranslation = verticalTranslation;
-                if (visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double effectTranslation)) {
-                    childTranslation += effectTranslation;
-                }
+                double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
                 AppendAtomicParallelVisualRanges(children, ranges, childTranslation);
             }
             else if (visual is HtmlRenderText or HtmlRenderImage or HtmlRenderDrawing or HtmlRenderFormField
@@ -130,16 +124,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(IReadOnlyList<HtmlRenderVisual> visuals) {
+    private static double ParallelChildTranslation(HtmlRenderVisual visual, double inherited) =>
+        visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double offset)
+            ? inherited + offset : inherited;
+
+    private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(
+        IReadOnlyList<HtmlRenderVisual> visuals, double verticalTranslation = 0D) {
         foreach (HtmlRenderVisual visual in visuals) {
             CheckCancellation();
             ChargeLayoutOperation("parallel image break constraints");
             if (visual.IsOutOfFlowPaint || IsFragmentableBackgroundPaint(visual)) continue;
             if (visual is HtmlRenderImage image) {
-                yield return new HtmlRenderAvoidBreakRange(image.LayoutY, image.LayoutY + image.LayoutHeight,
+                double top = image.LayoutY + verticalTranslation;
+                yield return new HtmlRenderAvoidBreakRange(top, top + image.LayoutHeight,
                     Scope: HtmlFragmentationScope.Page);
             } else if (visual.PaintChildren is { } children) {
-                foreach (HtmlRenderAvoidBreakRange range in ParallelImageKeeps(children)) yield return range;
+                double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
+                foreach (HtmlRenderAvoidBreakRange range in ParallelImageKeeps(children, childTranslation)) yield return range;
             }
         }
     }

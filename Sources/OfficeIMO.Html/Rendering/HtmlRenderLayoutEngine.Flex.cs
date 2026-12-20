@@ -267,7 +267,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? new[] { new HtmlRenderAvoidBreakRange(contentY + lines.Min(line => line.CrossOffset),
                 contentY + lines.Max(line => line.CrossOffset + line.CrossSize), Soft: true) }
             : Array.Empty<HtmlRenderAvoidBreakRange>();
-        IEnumerable<HtmlRenderAvoidBreakRange> itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
+        HtmlRenderAvoidBreakRange[] itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
             ? lines.SelectMany(line => line.Items.SelectMany(item => {
                 HtmlRenderFlowBlock itemBlock = item.Block!;
                 // Ancestors may add other break opportunities after this row
@@ -277,7 +277,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (itemBlock.AvoidBreakInsideScope != HtmlFragmentationScope.None)
                     ranges = ranges.Append(new HtmlRenderAvoidBreakRange(0D, itemBlock.Height, Scope: itemBlock.AvoidBreakInsideScope));
                 return ranges.Select(range => range.Translate(contentY + line.CrossOffset + item.CrossOffset));
-            }))
+            })).ToArray()
             : Array.Empty<HtmlRenderAvoidBreakRange>();
 
         // An explicit flex height controls sibling placement, but visible child
@@ -286,6 +286,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && style.ExplicitHeight.HasValue && style.OverflowY == "visible"
             ? Math.Max(outerHeight, MaximumScrollBottom(visuals))
             : outerHeight;
+        // A translated photo can straddle the bottom of an auto-height row.
+        // Keep its visible tail in the paint extent without advancing siblings.
+        if (style.OverflowY == "visible") {
+            foreach (var range in itemKeepRanges) {
+                if (range.Start < outerHeight && range.End > pagedPaintExtent) pagedPaintExtent = range.End;
+            }
+        }
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), pagedPaintExtent);
         // Only the selected item can lend repeated groups to the shared cursor.

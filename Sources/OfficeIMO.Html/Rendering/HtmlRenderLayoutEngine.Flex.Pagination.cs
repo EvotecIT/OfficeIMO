@@ -339,8 +339,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // A stretched background can outlive its last text or image.
                 // Do not shift a large content-free tail and strand the next block.
                 if (gap <= 0.0001D || item.Height <= cuts[index] + 0.0001D) continue;
+                // Gap insertion slices at the item's source end. A translated
+                // image extending past it needs the row's full paint window.
+                double atomicEnd = LastAtomicParallelVisualBottom(item.Visuals);
+                if (atomicEnd > item.PagedPaintExtent + 0.0001D) continue;
                 if (gap > Math.Max(16D, boundary.PageHeight * 0.25D)
-                    && LastAtomicParallelVisualBottom(item.Visuals) <= cuts[index] + 0.0001D) continue;
+                    && atomicEnd <= cuts[index] + 0.0001D) continue;
                 // Auto-height stretch may leave a content-free tail after the
                 // last sidebar image. Use that tail for the inserted page-break
                 // space instead of growing the row and moving its next sibling.

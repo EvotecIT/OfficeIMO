@@ -1024,31 +1024,39 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
     }
 
-    [Fact]
-    public void HtmlFlexRow_AncestorBreakCannotSplitAnOverlappingSidebarImage() {
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(120, 0)]
+    [InlineData(160, -40)]
+    [InlineData(0, 180)]
+    public void HtmlFlexRow_AncestorBreakCannotSplitAnOverlappingSidebarImage(int outer, int inner) {
+        static string Shift(int y) => y == 0 ? "" : $"transform:translateY({y}px);";
+        int shift = outer + inner;
         string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
         string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
-            + "<main><div style='height:140px'>Before</div>"
-            // The preceding block contributes a break 40px into the following row.
-            + "<div style='height:0'><div style='height:40px'></div></div>"
+            + $"<main><div style='height:{(shift == 0 ? 140 : 20)}px'>Before</div>"
+            // The preceding block contributes a break 40px into the painted photo.
+            + $"<div style='height:0'><div style='height:{40 + shift}px'></div></div>"
             + "<div style='display:flex'>"
             + "<div style='width:180px;line-height:20px'>"
             + string.Join("<br>", Enumerable.Range(1, 16).Select(index => "Line" + index)) + "</div>"
-            + "<div style='width:120px'><figure style='margin:0;overflow:hidden;height:160px'>"
+            + $"<div style='width:120px;{Shift(outer)}'><figure style='margin:0;overflow:hidden;height:160px;{Shift(inner)}'>"
             + "<img id='photo' style='display:block;width:120px;height:160px' src='data:image/png;base64,"
             + image + "'></figure></div></div></main>";
         var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
-        Assert.DoesNotContain(Images(rendered.Pages[0].Scene), v => v.Source == "img#photo");
-        var photo = Assert.Single(Images(rendered.Pages[1].Scene), v => v.Source == "img#photo");
+        Assert.DoesNotContain(Descendants(rendered.Pages[0].Scene), v => v is HtmlRenderImage);
+        var secondPage = Descendants(rendered.Pages[1].Scene).ToArray();
+        Assert.DoesNotContain(secondPage, v => v is HtmlRenderClipGroup && v.Source == "img#photo");
+        var photo = Assert.Single(secondPage.OfType<HtmlRenderImage>(), v => v.Source == "img#photo");
         Assert.Equal(160D, photo.Height, 3);
-        Assert.InRange(photo.Y, 0D, rendered.Pages[1].Height - photo.Height);
+        Assert.InRange(photo.Y + shift, 0D, rendered.Pages[1].Height - photo.Height);
         Assert.DoesNotContain(rendered.Diagnostics, d => d.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
 
-        static IEnumerable<HtmlRenderImage> Images(IEnumerable<HtmlRenderVisual> visuals) {
+        static IEnumerable<HtmlRenderVisual> Descendants(IEnumerable<HtmlRenderVisual> visuals) {
             foreach (var visual in visuals) {
-                if (visual is HtmlRenderImage img) yield return img;
+                yield return visual;
                 if (visual.PaintChildren is { } children) {
-                    foreach (var child in Images(children)) yield return child;
+                    foreach (var child in Descendants(children)) yield return child;
                 }
             }
         }
