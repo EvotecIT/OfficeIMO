@@ -164,6 +164,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                 }
             }
         } finally {
+            _encoder?.ReleaseHistory();
             _parts?.Dispose();
             if (!_leaveOpen) _destination.Dispose();
             base.Dispose(disposing);
@@ -279,7 +280,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                     capacity = 4;
                     while (capacity < _count) capacity <<= 1;
                 }
-                _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary);
+                _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary) { PoolHistory = _level == ArchiveCompressionLevel.Default };
                 ArraySegment<byte> input = _encoder.Input;
                 Buffer.BlockCopy(data, start, input.Array!, input.Offset, _count);
                 _first = null;

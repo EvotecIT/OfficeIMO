@@ -4,6 +4,14 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Archives`. [All 4.0 changes](README.md)
 
+## ZIP and RAR legacy method detection
+
+ZIP methods 1 through 6 now identify Shrink, Reduce or Implode instead of Unknown. Supported legacy RAR version 29 LZ members can be read at levels 1 through 5. Use RawCompression to restrict accepted method numbers and Verify to check payloads.
+
+## Recovery applies the extraction filter
+
+Recovery now applies `ArchiveExtractionOptions.IncludeFile` to normalized member paths. Leave it null to recover all eligible entries. Inspect `ArchiveRecoveryResult.ExcludedPaths` for intentional omissions separately from unreadable members and damaged ranges. Recovery also honors link skipping when the archive identifies links and enforces MaxTemporaryBytes when a decoded TAR spills to disk.
+
 ## Archive reading
 
 `ArchiveReader` is now the one class for reading archives. `ArchiveReader.Open(path or stream, options)` returns a disposable reader with `Entries`, `Format`, `PlanRead`, `OpenRead`, `ReadMembers`, `ReadFiles`, `Verify`, `CopyTo` and `Traverse`; `ArchiveReader.Extract(path or stream, destination, options)` extracts, and `ArchiveReader.OpenAsync` and `ExtractAsync` take a stream.

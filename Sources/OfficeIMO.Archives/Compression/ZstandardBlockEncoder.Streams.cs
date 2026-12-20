@@ -6,9 +6,8 @@ using System.Runtime.InteropServices;
 namespace OfficeIMO.Archives.Compression;
 
 /// <remarks>
-/// The stream writers keep the pending bits in locals and store four bytes at a time. Every value they add has at most
-/// 31 bits, and they store whenever 32 bits are pending, so the 64-bit accumulator never overflows. Stores past the
-/// payload are skipped but still counted, so an oversized result is reported by its length and the block goes raw.
+/// The sequence writer flushes whole bytes after each group of state transitions and retains up to seven bits.
+/// The literal writer flushes four bytes at a time. An oversized payload makes the block go raw.
 /// </remarks>
 internal sealed partial class ZstandardBlockEncoder {
     /// <summary>Writes the sequences backwards with their FSE states, then the final states and the end marker.</summary>
@@ -40,17 +39,22 @@ internal sealed partial class ZstandardBlockEncoder {
             pending += literalExtraBits >> 24;
             bits |= (ulong)(uint)(sequence.Length - (matchExtraBits & 0xFFFFFF)) << pending;
             pending += matchExtraBits >> 24;
-            if (pending >= 32) Store(payload, limit, ref cursor, ref bits, ref pending);
             bits |= (ulong)(uint)(sequence.Offset - (1 << offsetCode)) << pending;
             pending += offsetCode;
-            if (pending >= 32) Store(payload, limit, ref cursor, ref bits, ref pending);
+            // At most 7 carried bits, 16+16 length bits and 24 offset bits.
+            // Leave room for all three state transitions (8+9+9 bits).
+            if (pending > 38) Store(payload, limit, ref cursor, ref bits, ref pending);
             if (--index < 0) break;
 
             // The states that lead here from the previous sequence, with the bits the reader uses to move.
             offsetState = offsets.Precede(offsetCodes[index], offsetState, ref bits, ref pending);
             matchState = matches.Precede(matchCodes[index], matchState, ref bits, ref pending);
             literalState = literals.Precede(literalCodes[index], literalState, ref bits, ref pending);
-            if (pending >= 32) Store(payload, limit, ref cursor, ref bits, ref pending);
+            if (cursor > payload.Length - sizeof(ulong)) return payload.Length;
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(payload.AsSpan(cursor, sizeof(ulong)), bits);
+            cursor += pending >> 3;
+            bits = pending == 64 ? 0 : bits >> (pending & ~7);
+            pending &= 7;
         }
         bits |= (ulong)(uint)matchState << pending;
         pending += matchStates.AccuracyLog;
@@ -76,31 +80,29 @@ internal sealed partial class ZstandardBlockEncoder {
     private readonly struct StateCoder {
         private readonly SequenceStates.SymbolTransform[] _symbols;
         private readonly ushort[] _states;
-        private readonly int[] _transitions;
         private readonly int _size;
 
         internal StateCoder(SequenceStates states) {
             _symbols = states.Symbols;
             _states = states.States;
-            _transitions = states.Transitions;
             _size = states.Size;
         }
 
-        internal int Start(int symbol) => State(symbol, 0);
+        internal int Start(int symbol) => State(symbol, 0, out _);
 
 #if NET8_0_OR_GREATER
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
 #endif
-        private int State(int symbol, int next) {
+        private int State(int symbol, int next, out int bits) {
             int value = next + _size;
 #if NET8_0_OR_GREATER
             // Codes come from tables the encoder built for these symbols, and successors are below the table size.
             ref readonly SequenceStates.SymbolTransform transform = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_symbols), symbol);
-            int bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
+            bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
             return Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_states), transform.Offset + (value >> bits));
 #else
             SequenceStates.SymbolTransform transform = _symbols[symbol];
-            int bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
+            bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
             return _states[transform.Offset + (value >> bits)];
 #endif
         }
@@ -109,14 +111,11 @@ internal sealed partial class ZstandardBlockEncoder {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
 #endif
         internal int Precede(int symbol, int next, ref ulong bits, ref int pending) {
-            int state = State(symbol, next);
-#if NET8_0_OR_GREATER
-            int transition = Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_transitions), state);
-#else
-            int transition = _transitions[state];
-#endif
-            bits |= (ulong)(uint)(next - (transition & 0xFFFF)) << pending;
-            pending += transition >> 16;
+            // The chosen state's successor interval is aligned on 2^width.
+            // Its low bits are the transition, including the zero-width case.
+            int state = State(symbol, next, out int width);
+            bits |= (ulong)(uint)(next & ((1 << width) - 1)) << pending;
+            pending += width;
             return state;
         }
     }

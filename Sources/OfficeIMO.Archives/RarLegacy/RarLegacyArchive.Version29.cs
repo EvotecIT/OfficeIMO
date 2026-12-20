@@ -17,7 +17,7 @@ internal sealed partial class RarLegacyArchive {
             }
             return;
         }
-        if (_volumes[0].Trailer is not { Flags: 0x4000 }) return;
+        if (_volumes[0].Trailer is not { Flags: 0x4000 or 0x4004 }) return;
         if (mainFlags == SolidArchive) {
             IndexSolidVersion29Groups(token);
             return;
@@ -35,7 +35,7 @@ internal sealed partial class RarLegacyArchive {
     }
 
     private static bool HasVersion29Envelope(Member member) =>
-        member.Identity is { Version29Header: true, Version: 29, Method: 0x33, IsDirectory: false, Unpacked: > 0 };
+        member.Identity is { Version29Header: true, Version: 29, Method: >= 0x31 and <= 0x35, IsDirectory: false, Unpacked: > 0 };
 
     private void ProbeVersion29Member(Member member, CancellationToken token) {
         // The archive index has already checked the member range and end header CRC. Read only
@@ -47,8 +47,8 @@ internal sealed partial class RarLegacyArchive {
         using Stream prefix = OpenVersion29PackedRange(member, 0, prefixBytes, token);
         try {
             member.Version29Decoder = Rar29Decoder.ReadPrefix(prefix, token);
-        } catch (Rar29Decoder.UnsupportedProfileException) {
-            // The generic compressed-member diagnostic remains available to passive inventory.
+        } catch (Rar29Decoder.UnsupportedProfileException error) {
+            member.UnsupportedReason = error.Message;
         } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException) {
             member.StructuralIssue = error.Message;
         }
@@ -56,13 +56,13 @@ internal sealed partial class RarLegacyArchive {
 
     private void CopyVersion29Member(Member member, Rar29Decoder decoder, Stream output, CancellationToken token) {
         using Stream input = OpenVerifiedVersion29Body(member, decoder.PrefixBits, token);
-        decoder.CopyVerified(input, member.Length, member.Parts[member.Parts.Count - 1].Crc, output, _budget, token);
+        decoder.CopyVerified(input, member.Identity.DictionaryBytes, member.Length, member.Parts[member.Parts.Count - 1].Crc, output, _budget, token);
     }
 
     private void CopySolidVersion29Member(Member member, Rar29Decoder.SolidState state, Stream output, CancellationToken token) {
         Rar29Decoder? starter = member.Version29Decoder;
         using Stream input = OpenVerifiedVersion29Body(member, starter?.PrefixBits ?? 0, token);
-        state.CopyVerified(starter, input, member.Length, member.Parts[member.Parts.Count - 1].Crc, output, _budget, token);
+        state.CopyVerified(starter, input, member.Identity.DictionaryBytes, member.Length, member.Parts[member.Parts.Count - 1].Crc, output, _budget, token);
     }
 
     private Stream OpenVersion29PackedRange(Member member, long start, long length, CancellationToken token) {

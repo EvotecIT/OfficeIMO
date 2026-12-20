@@ -9,7 +9,7 @@ internal sealed partial class Rar29Decoder {
         private const int FirstShort = 263;
         private const int FirstNormal = 271;
         private static readonly Operand[] LengthSlots = BuildSlots(28, 2, static slot => slot < 8 ? 0 : 1 + (slot - 8) / 4);
-        private static readonly Operand[] DistanceSlots = BuildSlots(32, 1, static slot => slot < 4 ? 0 : 1 + (slot - 4) / 2);
+        private static readonly Operand[] DistanceSlots = BuildSlots(34, 1, static slot => slot < 4 ? 0 : 1 + (slot - 4) / 2);
         private static readonly Operand[] ShortSlots = {
             new(1, 2), new(5, 2), new(9, 3), new(17, 4), new(33, 5), new(65, 6), new(129, 6), new(193, 6)
         };
@@ -55,7 +55,7 @@ internal sealed partial class Rar29Decoder {
 
         private int ReadDistance(Tables tables, PackedBits bits) {
             int slot = ReadSecondary(tables.Distance, bits, "distance");
-            if (slot >= DistanceSlots.Length) throw Invalid("A legacy RAR normal distance exceeds the supported 64 KiB dictionary.");
+            if (slot >= DistanceSlots.Length) throw new UnsupportedProfileException("A legacy RAR distance exceeds the supported 128 KiB history.");
             Operand operand = DistanceSlots[slot];
             if (operand.Width < 4) return operand.Read(bits);
 

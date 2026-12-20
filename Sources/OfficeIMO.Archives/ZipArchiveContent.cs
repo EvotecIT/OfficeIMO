@@ -38,6 +38,8 @@ internal static partial class ZipArchiveContent {
         }
     }
 
+    internal static bool IsDirectory(string name) => name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal);
+
     private static List<(OfficeArchiveSafety.ZipCentralDirectoryRecord Record, string Path)> SelectFiles(Stream source,
         ArchiveLimits limits, ref long work, CancellationToken token,
         Action<string, OfficeArchiveSafety.ZipCentralDirectoryRecord>? directory = null, IReadOnlyList<long>? volumeStarts = null) {
@@ -56,7 +58,7 @@ internal static partial class ZipArchiveContent {
             token.ThrowIfCancellationRequested();
             long length = record.UncompressedSize;
             string name = ArchiveZipNames.Decode(record, limits.ZipLegacyCodePage);
-            if (name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal)) {
+            if (IsDirectory(name)) {
                 if (length != 0) throw ArchiveCorruption.Create("A ZIP directory member has content: " + name);
                 Charge(record, limits, ref work);
                 using (var payload = OpenMember(source, record, limits, name, ref work, token)) {
@@ -64,7 +66,7 @@ internal static partial class ZipArchiveContent {
                     payload.Finish();
                 }
                 string directoryPath = paths.AddDirectory(name.Substring(0, name.Length - 1));
-                if (limits.Include == null) directory?.Invoke(directoryPath, record);
+                if (limits.Select(directoryPath, ArchiveEntryKind.Directory)) directory?.Invoke(directoryPath, record);
                 continue;
             }
             string path = paths.Add(name);

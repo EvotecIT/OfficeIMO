@@ -63,12 +63,18 @@ public enum ArchiveCompression {
     Bcj2,
     /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
     Rar5,
-    /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
+    /// <summary>Legacy RAR version 29, methods 0x31 through 0x35, using a supported general LZ profile.</summary>
     RarLegacy,
     /// <summary>An unrecognized or unsupported compression method.</summary>
     Unknown,
     /// <summary>Brotli streams (.br).</summary>
-    Brotli
+    Brotli,
+    /// <summary>ZIP Shrink (method 1).</summary>
+    Shrink,
+    /// <summary>ZIP Reduce (methods 2 through 5). RawCompression identifies the factor.</summary>
+    Reduce,
+    /// <summary>ZIP Implode (method 6).</summary>
+    Implode
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.

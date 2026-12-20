@@ -16,7 +16,7 @@ internal sealed partial class Rar29Decoder {
     private static Tables ReadTables(PackedBits bits, Tables? previous, CancellationToken token) {
         int flags = bits.Read(2);
         if ((flags & 2) != 0)
-            throw new UnsupportedProfileException("A legacy RAR version-29 PPM block is outside the supported profile.");
+            throw new UnsupportedProfileException("A legacy RAR version-29 PPMd block is outside the supported profile.");
         if (flags == 1 && previous == null)
             throw new UnsupportedProfileException("A standalone legacy RAR version-29 member needs a fresh first table.");
         byte[]? baseline = flags == 1 ? previous!.Lengths : null;

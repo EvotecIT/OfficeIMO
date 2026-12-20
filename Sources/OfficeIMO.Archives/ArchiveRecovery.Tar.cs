@@ -11,7 +11,7 @@ public static partial class ArchiveRecovery {
             ScanTar(data, compressed: false, limits, sink, ArchiveIntegrityChecks.Structure, token);
             return (null, null);
         }
-        using var staged = new ArchiveSpillStream();
+        using var staged = new ArchiveSpillStream(temporaryLimit: limits.TemporaryBytes);
         string? error = null;
         long? offset = null;
         bool checksummed = false;
@@ -90,6 +90,12 @@ public static partial class ArchiveRecovery {
     private static string? Add(TarArchiveEntry entry, Stream window, long offset, bool compressed, ArchiveIntegrityChecks checks,
         Sink sink, CancellationToken token) {
         if (TarArchiveContent.RelativeName(entry.Name) is not { } path) return "The member names the archive's root, which holds nothing of its own.";
+        try {
+            path = sink.Normalize(path);
+        } catch (OfficeInvalidFileException invalid) {
+            return invalid.Message;
+        }
+        if (!sink.Select(path, entry.Kind)) return null;
         DateTimeOffset? time = entry.LastWriteTime;
         ArchiveWriteEntry? written;
         try {
@@ -111,7 +117,7 @@ public static partial class ArchiveRecovery {
         // leaving only a sparse member's holes.
         bool file = entry.Kind == ArchiveEntryKind.File;
         long length = file ? entry.Length : 0;
-        return sink.TryAdd(written, offset, entry.Length, checks, admitted: true, charged: false, token,
+        return sink.TryAdd(written, offset, entry.Length, checks, charged: false, token,
             (length, file ? entry.ReadExpansion(compressed) : 0, length));
     }
 
