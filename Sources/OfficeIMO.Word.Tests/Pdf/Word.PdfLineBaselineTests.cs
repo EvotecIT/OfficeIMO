@@ -10,6 +10,60 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    [Fact]
+    public void SaveAsPdf_DeletedTextUsesTheSameSpacingAsVisibleTextInMarkup() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().Edit(p => p.Append(new Run(new Text("X Y Z"))));
+        document.AddParagraph().Edit(p => p.Append(
+            new DeletedRun(new Run(new DeletedText("X\r\nY\tZ"))) { Id = "1", Author = "Editor" }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            Markup = WordPdfMarkupView.Inline
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = Assert.Single(pdf.GetPages()).Letters;
+        foreach (string value in new[] { "X", "Y", "Z" }) {
+            var positions = letters.Where(l => l.Value == value).Select(l => l.StartBaseLine).ToArray();
+            Assert.Equal(2, positions.Length);
+            Assert.Equal(positions[0].X, positions[1].X, 3);
+            Assert.NotEqual(positions[0].Y, positions[1].Y);
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_LiteralWhitespaceKeepsTheLineAndStructuralBreaksAdvanceIt() {
+        using WordDocument document = WordDocument.Create();
+        var paragraph = document.AddParagraph();
+        const string literal = "A\nB\tC";
+        document.PageSetup.Header.AddParagraph().Edit(p => p.Append(
+            new Run(new Text(" H\nJ ")), new SimpleField { Instruction = " PAGE " }));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            var run = TextLine(literal, 12, true);
+            run.Append(new Text("D"), new TabChar(), new Text("E"));
+            p.Append(run);
+        });
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = Assert.Single(pdf.GetPages()).Letters;
+        var a = Assert.Single(letters, l => l.Value == "A").StartBaseLine;
+        var b = Assert.Single(letters, l => l.Value == "B").StartBaseLine;
+        var c = Assert.Single(letters, l => l.Value == "C").StartBaseLine;
+        var d = Assert.Single(letters, l => l.Value == "D").StartBaseLine;
+        var e = Assert.Single(letters, l => l.Value == "E").StartBaseLine;
+        var h = Assert.Single(letters, l => l.Value == "H").StartBaseLine;
+        var j = Assert.Single(letters, l => l.Value == "J").StartBaseLine;
+        var pageNumber = Assert.Single(letters, l => l.Value == "1").StartBaseLine;
+        Assert.Equal(h.Y, j.Y, 3);
+        Assert.Equal(j.Y, pageNumber.Y, 3);
+        Assert.Equal(a.Y, b.Y, 3);
+        Assert.Equal(b.Y, c.Y, 3);
+        Assert.True(d.Y < c.Y);
+        Assert.Equal(d.Y, e.Y, 3);
+        Assert.True(e.X - d.X > c.X - b.X);
+        Assert.Equal(literal, WordPartXml.Body(document).Descendants<Text>().First().Text);
+    }
+
     [Theory]
     [InlineData(false, "body")]
     [InlineData(true, "body")]

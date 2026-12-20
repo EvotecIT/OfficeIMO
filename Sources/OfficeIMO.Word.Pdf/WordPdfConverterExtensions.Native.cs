@@ -249,6 +249,7 @@ namespace OfficeIMO.Word.Pdf {
             bool canContinueRunningStories = SupportsNativeContinuousRunningStoryDocument(document, sections);
             string? pageFootnoteBodyProfileGap = null;
             bool pageFootnoteBodyProfileChecked = false;
+            var continuationWidths = new Lazy<bool[]>(() => GetNativeStableFootnoteWidths(sections, options));
             var documentEndnotes = new List<PdfFootnote>();
             double? previousSectionSpacingAfter = null;
             for (int sectionIndex = 0; sectionIndex < sections.Count;) {
@@ -301,7 +302,7 @@ namespace OfficeIMO.Word.Pdf {
                             pageFootnoteBodyProfileChecked = true;
                         }
                         if (TryPrepareNativePageFootnotes(flow, section, elements, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
-                            pageFootnoteBodyProfileGap, HasNativeStableFootnoteContinuationWidth(sections, currentSectionIndex, options)))
+                            pageFootnoteBodyProfileGap, continuationWidths, currentSectionIndex))
                             footnotes.RemoveAll(note => !note.IsEndnote);
                         else if (footnotes.Any(note => !note.IsEndnote))
                             footnoteNumbersById.ReportPlacementFallback();

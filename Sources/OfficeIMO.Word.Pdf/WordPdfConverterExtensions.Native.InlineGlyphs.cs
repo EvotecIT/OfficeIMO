@@ -5,6 +5,29 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
+    private static readonly char[] NativeLiteralWhitespace = { '\t', '\r', '\n' };
+
+    // Normalize once on the writable snapshot. Header fields can rebuild their
+    // runs on each page. Keep xml:space and structural tabs and breaks intact.
+    private static void NormalizeNativeLiteralWhitespace(WordDocument snapshot, CancellationToken cancellationToken) {
+        NormalizeStory(snapshot.BodyNode());
+        foreach (OfficeXmlNode story in snapshot.HeaderFooterRootNodes()) NormalizeStory(story);
+        NormalizeStory(snapshot.FootnotesNode());
+        NormalizeStory(snapshot.EndnotesNode());
+
+        void NormalizeStory(OfficeXmlNode root) {
+            if (root.IsNone) return;
+            foreach (OfficeXmlNode text in root.DescendantElements()) {
+                if (!text.IsW("t") && !text.IsW("delText")) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (text.Elements().Any()) continue;
+                string value = text.InnerText;
+                if (value.IndexOfAny(NativeLiteralWhitespace) >= 0)
+                    text.SetInnerText(NormalizeNativeDirectText(value));
+            }
+        }
+    }
+
     private const string NativeCheckedBoxGlyph = "☒";
     private const string NativeUncheckedBoxGlyph = "☐";
 

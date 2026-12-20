@@ -61,12 +61,21 @@ public static partial class WordPdfConverterExtensions {
         return null;
     }
 
-    private static bool HasNativeStableFootnoteContinuationWidth(IReadOnlyList<WordSection> sections,
-        int sourceIndex, WordPdfExportOptions? options) {
-        double width = GetNativeFootnoteSectionWidth(sections[sourceIndex], options);
-        for (int index = sourceIndex + 1; index < sections.Count; index++)
-            if (!NativeDoubleEquals(width, GetNativeFootnoteSectionWidth(sections[index], options))) return false;
-        return true;
+    // A note can continue through every later section. Compare the source with
+    // both extremes, since equal adjacent widths can still drift beyond tolerance.
+    private static bool[] GetNativeStableFootnoteWidths(IReadOnlyList<WordSection> sections,
+        WordPdfExportOptions? options) {
+        var stable = new bool[sections.Count];
+        double minimum = double.PositiveInfinity;
+        double maximum = double.NegativeInfinity;
+        for (int index = sections.Count - 1; index >= 0; index--) {
+            options?.CancellationToken.ThrowIfCancellationRequested();
+            double width = GetNativeFootnoteSectionWidth(sections[index], options);
+            minimum = Math.Min(minimum, width);
+            maximum = Math.Max(maximum, width);
+            stable[index] = NativeDoubleEquals(width, minimum) && NativeDoubleEquals(width, maximum);
+        }
+        return stable;
     }
 
     private static double GetNativeFootnoteSectionWidth(WordSection section, WordPdfExportOptions? options) {

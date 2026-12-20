@@ -10,6 +10,48 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
+    [InlineData(900, 1.1D, .2D)]
+    [InlineData(800, 1.6D, .4D)]
+    public void FontLineMetricsUseTheSharedGaplessBoxOnlyWhenBothTablesAgree(
+        int typoAscent, double expectedAdvance, double expectedDescent) {
+        byte[] font = CreateSelectionMetricFont(3, false, 78, 1200, 400, typoAscent, -200, 0);
+        int record = FindBaselineFontTableRecord(font, "hhea");
+        int header = (font[record + 8] << 24) | (font[record + 9] << 16) |
+            (font[record + 10] << 8) | font[record + 11];
+        WriteBaselineFontUInt16(font, header + 8, 0);
+        var metrics = OfficeOpenTypeLineMetrics.TryRead(font);
+        Assert.True(metrics.HasValue);
+        Assert.Equal(expectedAdvance, metrics.Value.HorizontalAdvanceRatio, 6);
+        Assert.Equal(expectedDescent, metrics.Value.DescentRatio, 6);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TallerFaceOnlyEnlargesItsOwnLine() {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            var tall = TextLine("C", 12, true);
+            tall.RunProperties!.RunFonts = new RunFonts { Ascii = "Tall", HighAnsi = "Tall" };
+            p.Append(TextLine("A", 12, true), TextLine("B", 12, true), tall, TextLine("D", 12, false));
+        });
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1D);
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", CreateBaselineMetricFont()));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Tall",
+            CreateSelectionMetricFont(3, false, 78, 1100, 400, 700, -250, 50)));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = options
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = Assert.Single(pdf.GetPages()).Letters;
+        double Baseline(string value) => Assert.Single(letters, l => l.Value == value).StartBaseLine.Y;
+        // A and B use the 1.2-em face. B to D also spans the 1.5-em line.
+        Assert.Equal(14.4D, Baseline("A") - Baseline("B"), 3);
+        Assert.Equal(32.4D, Baseline("B") - Baseline("D"), 3);
+    }
+
+    [Theory]
     [InlineData(0, false, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
     [InlineData(3, true, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]
     [InlineData(4, false, 78, 1100, 400, 700, -250, 50, 1.5D, .4D)]

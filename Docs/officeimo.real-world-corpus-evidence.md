@@ -142,6 +142,173 @@ pwsh -NoProfile -File Build/Run-WordFidelityBenchmark.ps1 -OutputDirectory <scra
 pwsh -NoProfile -File Build/Run-WordFidelityBenchmark.ps1 -OutputDirectory <scratch>/word-fidelity -Test AcceptAll
 ```
 
+### December 2026 DOCX to PDF sample
+
+This comparison uses published Microsoft Word PDFs from [the December fixtures](https://huggingface.co/datasets/arthrod/neurotic_docx_bench-fixtures/tree/eca24929304bc2194fa3bc8db66e63cf3fefa2a0/editions/2026-12) (ODC-By) and the [pinned scorer and published results](https://github.com/jandira-tech/neurotic_docx_bench/tree/c68704cee03558c7d5da37354b025a63b375a131/results). It measures 199 of the 1,000 documents. It does not update the full benchmark or the published 3.6.2 result.
+
+Within each `state` in `convert_1000.csv`, sort by numeric page count and then DOCX SHA-256. Number each group from zero. Select positions where `index % 5 == 2` and reserve those where `index % 20 == 7` for the holdout. The development set has 707 Word pages across 66 clean documents, 65 with tracked changes, four with comments and 14 with both. The holdout has 219 pages across 22, 22, one and five documents respectively. Row numbers below count data rows from one in the original fixture list.
+
+The PDF run used a local copy of `Build/Run-WordFidelityBenchmark.ps1` with the two CSV subsets and only the selected files downloaded. Each DOCX and PDF matched its manifest hash. Both builds used Release on .NET 10, the same installed fonts on macOS, the default `WordDocument.Load` and `SaveAsPdf` options, one process per document, a 180-second limit, two scoring jobs and the NumPy scorer at 144 dpi. The second run converted every file again. The scorer checked its saved results against the reference and output hashes, resolution and scorer version. Missing conversions count as zero.
+
+| Revision | Sample | Scored | Mean | Median | Documents with a page-count mismatch |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Master `82864cfe` | Development | 149/149 | 69.86 | 76.01 | 16 |
+| Updated export `e6c19508` | Development | 149/149 | 70.30 | 76.01 | 13 |
+| Master `82864cfe` | Holdout | 50/50 | 71.11 | 75.61 | 4 |
+| Updated export `e6c19508` | Holdout | 50/50 | 71.78 | 76.83 | 4 |
+
+The original comparison used master `8ea3a060` and export `90c9d95f`. Corrections for CRLF pairs and visible deleted text left all 199 PDFs unchanged. After the PDF engine changed on master, both builds in the table converted the full sample again. All 199 PDFs on each side matched the corresponding original output byte for byte, including the holdout. The page comparisons and score changes below apply to both runs.
+
+#### What changed on the page
+
+The first comparison grouped errors by the number of documents affected and the sum of their shortfalls from 100. Groups overlap. The shortfalls include all errors on those documents, so they give upper bounds on what a single fix could recover.
+
+| Observation on master | Documents out of 149 | Total points below 100 |
+| --- | ---: | ---: |
+| Median vertical offset of at least one point on matched lines | 52 | 2,486 |
+| Fewer than 85% of Word's text lines found | 37 | 1,468 |
+| Different page count | 16 | 910 |
+| Different most frequent font family | 9 | 442 |
+| Median horizontal offset of at least one point on matched lines | 5 | 251 |
+
+The line check compares the text extracted by PyMuPDF with whitespace removed and repeated lines counted. The offset check aligns those sequences in reading order and compares the absolute differences in left edges and first baselines for same-page matches longer than five characters. Three files had no such match. Font names ignore common style and PostScript suffixes. These diagnostics are separate from the benchmark score.
+
+The mean rose by 0.44 points on the development set and 0.67 on the holdout, below the 15-point target. Across both sets, 16 scores went up, five went down and 178 stayed the same. The total absolute page-count error fell from 30 pages to 23. The largest improvements were concentrated in a few documents.
+
+- Mixed-font line spacing changed 10 development documents and seven holdout documents. On row 0712, the tallest face had stretched unrelated lines, pushing a four-page document onto five pages. The updated export uses four.
+- The horizontal and typographic font metrics agree on a smaller line box than the Windows clipping bounds in the Palatino face used by row 0567. Using that box reduced 16 pages to Word's 11.
+- Literal tabs and line endings inside text nodes changed rows 0220 and 0318. Explicit tab stops and breaks still advance the text.
+- Deleted fields with cached results had moved all notes to the end of row 0628. Keeping notes on the reference pages restored the page count from 51 to 52.
+
+The table includes every score change. All 199 documents converted on both builds. Of 38 changed PDF files, 21 had different pages when rendered at 144 dpi. For those 21, a control build with only the paragraph line-height change reverted reproduced the original pages in all 17 mixed-font cases and the updated pages in the other four. The remaining cases were classified from their markup, font metrics and rendered differences.
+
+| Sample | Fixture row | Master | Updated | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Development | 0628 | 41.826 | 60.436 | +18.611 |
+| Development | 0567 | 38.847 | 52.786 | +13.939 |
+| Development | 0712 | 42.181 | 54.871 | +12.690 |
+| Development | 0220 | 48.720 | 59.105 | +10.385 |
+| Development | 0443 | 46.661 | 52.982 | +6.321 |
+| Development | 0453 | 78.283 | 81.522 | +3.238 |
+| Development | 0318 | 37.293 | 38.273 | +0.980 |
+| Development | 0669 | 47.957 | 48.066 | +0.109 |
+| Development | 0022 | 37.407 | 37.420 | +0.013 |
+| Development | 0472 | 41.378 | 41.349 | -0.028 |
+| Development | 0618 | 41.115 | 41.074 | -0.041 |
+| Development | 0095 | 65.309 | 65.220 | -0.089 |
+| Development | 0746 | 79.894 | 79.796 | -0.098 |
+| Development | 0808 | 81.987 | 81.739 | -0.248 |
+| Holdout | 0694 | 66.113 | 78.823 | +12.710 |
+| Holdout | 0444 | 67.455 | 78.975 | +11.521 |
+| Holdout | 0152 | 85.270 | 89.303 | +4.033 |
+| Holdout | 0577 | 77.648 | 80.755 | +3.107 |
+| Holdout | 0777 | 81.401 | 83.109 | +1.708 |
+| Holdout | 0958 | 78.511 | 78.919 | +0.408 |
+| Holdout | 0369 | 55.506 | 55.523 | +0.017 |
+
+Even a perfect result on all 44 documents with a page-count difference or low line overlap could add only 12.63 points to the development mean. Table widths, wrapping around floating objects, heading indents, font substitutions and header placement need different fixes. The 33 documents containing body anchors accounted for 1,318 points below 100, the 17 with header anchors for 716 and the four with floating tables for 239. Presence of an object alone does not establish that it caused the difference.
+
+After the changes, 49 development documents still had a median vertical offset of at least one point, 37 had low line overlap and 13 differed in page count. The 41 with low overlap or a page-count difference accounted for 1,693 points below 100. Even perfect scores on those 41 documents would add only 11.36 points to the updated mean.
+
+Review colors also differ. In 53 of the 79 development documents with tracked changes, the dominant text colors differed by at least 64 levels in one RGB channel. This check counted non-whitespace characters in PDF text spans and required one color to cover more than half of them in each PDF. It does not isolate a score penalty. Word can assign different colors to the same reviewer across sessions. The converter keeps its stable first-appearance order.
+
+The side-by-side review compared selected Word pages with both exports. Row 0220 no longer has the extra vertical gaps before the main text. Rows 0567 and 0712 keep the correct page count, but revision colors and page numbers still differ. On pages 2 and 17 of row 0628, the notes appear below the corresponding text again. On page 6 of row 0095 a line moves to the preceding page, despite a small change in the document score. Row 0022 still leaves too much room above a table, 0415 lacks the page border, 0443 loses the watermark and 0746 places a logo over text. On page 4 of holdout row 0444 the table now ends at the same row as in Word. Holdout row 0515 still fits on three pages instead of four. These checks cover selected pages only.
+
+#### Resource checks
+
+Both revisions processed all 60 generated fixtures from the pinned benchmark under local process guards. On each, 32 outputs contained the expected control text according to `pdftotext` and 28 inputs stopped with diagnostics. Neither run crashed or hit a guard. The same inputs stopped both times.
+
+- B4, B5, B10, X1, X2, X3 and X5
+- D_sdt200, D_sdt300, D_sdt600, D_tbl200 and D_tbl300
+- E2 through E6, Z2, Z3, Z5 and Z6
+- Q1 through Q5, S6 and S9
+
+Each worker had networking and child processes disabled, writes restricted to its own directory, a 5 GiB managed heap limit and guards at 6 GiB sampled resident memory, 512 MiB of PDF output and 300 seconds. Peak sampled resident memory was 2,353 MiB on master and 1,688 MiB after the change, both on B1. S8 contains 10,000 sections. Footnote width checks now run only for documents with notes and scan the sections once. The three paragraph-budget controls used the converter defaults. This local check does not exercise a custom three-paragraph policy, monitor loopback requests or reproduce the official hostile-input score.
+
+#### Conversion time
+
+The single timing run used `8ea3a060` and `90c9d95f`, before the two whitespace corrections and the later PDF engine update. In this interleaved comparison on Apple silicon with macOS 27.2.1, the .NET 10.0.404 SDK and 10.0.15 runtime, both builds used Core, Word, Word.Pdf and Pdf 4.0.0 from source. Eight [example templates](../Sources/OfficeIMO.Examples/Templates) produced identical PDF bytes, page counts and extracted text on both builds before timing. The inputs were BasicDocument, BasicDocumentWithBookmarks, BasicDocumentWithImages, DocumentWithFields, DocumentWithFootNotes, DocumentWithSection, DocumentWithTables and ListsCreatedByWord. Four rounds alternated which build ran first per file. The 32 fresh worker processes per revision took 14.016 seconds on master and 13.933 seconds after the change, including startup. The median paired time ratio was 1.000. This comparison covers unchanged output only.
+
+<details>
+<summary>Published converters on the same document IDs</summary>
+
+The means below include zeros for failures. They use the published per-document results, which reflect the original hosts, fonts, converter options and scoring backends. The local comparison used the same conditions for both builds.
+
+| Published converter | Development mean | Holdout mean |
+| --- | ---: | ---: |
+| docx-editor-2.42.1-best-effort | 79.76 | 83.09 |
+| jubarte-0.21.0-python | 78.71 | 78.70 |
+| jubarte-0.21.0-mcp-rust | 78.71 | 78.70 |
+| jubarte-0.21.0 | 78.71 | 78.70 |
+| jubarte-0.21.0-mcp-python | 77.24 | 77.40 |
+| carbone-5.18.0-onlyoffice | 67.40 | 66.39 |
+| onlyoffice-docs-10.0.0.1 | 67.11 | 64.64 |
+| jubarte-0.21.0-wasm-node | 66.94 | 64.95 |
+| jubarte-0.21.0-wasm-browser | 66.94 | 64.95 |
+| docx4j-17.3.7 | 64.78 | 64.41 |
+| euro-office-9.3.8 | 64.02 | 62.22 |
+| ranuts-document-0.0.9 | 63.74 | 61.98 |
+| carbone-5.18.0 | 62.52 | 61.89 |
+| f-office-core-0.4.2-node | 61.83 | 61.39 |
+| f-office-core-0.4.2-browser | 61.83 | 61.39 |
+| docxide-pdf-0.23.0-markup | 61.68 | 63.34 |
+| ibisoffice-0.8.10 | 61.66 | 60.71 |
+| collabora-code-26.04.6.2 | 61.15 | 59.09 |
+| wordcraft-cli-0.19.1 | 61.13 | 62.07 |
+| f-office-0.4.2-mcp | 60.98 | 59.32 |
+| f-office-0.4.2 | 60.98 | 59.32 |
+| gotenberg-9.11.1-markup | 60.23 | 58.24 |
+| stirling-pdf-3.5.0 | 60.22 | 59.25 |
+| libreoffice-wasm-2.7.2 | 60.08 | 58.86 |
+| docxodus-17.1.0 | 58.98 | 54.60 |
+| soffice-26.8.3 | 58.84 | 57.64 |
+| libreoffice_convert_rust-0.1.0 | 58.84 | 57.64 |
+| vibeoffice-2026.11.22 | 58.73 | 58.20 |
+| folio-react-0.42.8 | 58.66 | 54.46 |
+| docx-editor-2.42.1 | 58.53 | 58.24 |
+| carbone-5.18.0-ice | 56.77 | 54.50 |
+| convertx-0.20.0 | 56.48 | 55.61 |
+| genoffice-0.14.96 | 56.12 | 52.90 |
+| docxodus-17.1.0-docxodus-style | 55.68 | 51.40 |
+| rdocx-0.17.0-markup | 55.68 | 53.59 |
+| jodconverter-5.1.1 | 54.79 | 53.83 |
+| jubarte-js-0.2.0-mcp | 54.59 | 53.47 |
+| jubarte-js-0.2.0 | 54.59 | 53.47 |
+| jubarte-js-0.2.0-browser | 53.83 | 51.83 |
+| gotenberg-9.11.1 | 53.45 | 51.58 |
+| docx2pdf-converter-2.1.1-linux | 52.93 | 51.89 |
+| moalhaddar-docx-to-pdf-b532f3a | 52.65 | 51.98 |
+| docxide-pdf-0.23.0 | 52.48 | 53.81 |
+| docboss-0.3.0 | 51.84 | 50.72 |
+| docxodus-viewer-0.8.0 | 51.36 | 50.09 |
+| officeimo-3.6.2 | 50.91 | 50.41 |
+| superdoc-editor-2.37.0-default | 49.57 | 48.07 |
+| superdoc-editor-2.37.0 | 49.57 | 48.07 |
+| rdocx-0.17.0 | 48.78 | 47.94 |
+| office2pdf-0.11.1 | 48.52 | 45.77 |
+| docxodus-viewer-0.8.0-default | 47.85 | 46.64 |
+| pymupdf-pro-1.28.2 | 45.11 | 44.91 |
+| calligra-26.08.3 | 42.82 | 42.99 |
+| calibre-9.19.0 | 41.58 | 39.73 |
+| xdocreport-2.2.0 | 41.37 | 39.29 |
+| edentext-0.16.0-vector | 41.28 | 40.95 |
+| dxpdf-0.8.1 | 39.92 | 40.12 |
+| abiword-3.0.8 | 39.68 | 39.07 |
+| calibre-9.19.0-default | 39.67 | 36.98 |
+| minipdf-0.43.2 | 38.80 | 38.56 |
+| weavon-0.2.0-mcp | 38.01 | 37.83 |
+| weavon-0.2.0 | 38.01 | 37.83 |
+| doc-ops-mcp-0.3.8 | 36.42 | 35.21 |
+| docx-preview-0.4.1 | 36.35 | 36.23 |
+| pandoc-3.14 | 36.31 | 36.92 |
+| pdfitdown-4.2.0 | 35.96 | 34.78 |
+| phpword-1.4.0-mpdf | 35.76 | 34.53 |
+| edentext-0.16.0 | 30.70 | 28.93 |
+| shiva-1.4.9 | 16.77 | 15.51 |
+| doxx-0.1.4 | 0.00 | 0.00 |
+
+</details>
+
 ## Multilingual native and OCR reconstruction
 
 The [multilingual layout corpus](../Sources/OfficeIMO.TestAssets/MultilingualLayout/README.md) provides eight independently produced Pango/Cairo cases: Polish/German/English and Hebrew/Arabic/English pages at four quarter-turn rotations. Labels specify paragraph order, table cells, and a figure caption. Each native PDF has a corresponding full-page scan. Recognition uses Tesseract with the recorded language models and labelled rotation; canonical reconstruction does not use expected text to repair OCR output.
