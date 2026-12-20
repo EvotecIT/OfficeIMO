@@ -9,7 +9,7 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <remarks>
 /// Fastest probes one table of earlier positions by a six-byte hash. Fast and Default probe an eight-byte table first
-/// and a five-byte table after it, so long matches win over the nearest short one. These three probe less often the
+/// and a five- or six-byte table after it, so long matches win over the nearest short one. These three probe less often the
 /// longer a run of literals gets, so data that doesn't compress costs little. Best and Smallest search a chain of
 /// earlier positions with the same four-byte hash and look one position ahead before taking a match. Every level tries
 /// the most recent offset first, because a repeated offset costs only a few bits.
@@ -27,6 +27,7 @@ internal sealed partial class ZstandardBlockEncoder {
     private enum Search { Single, Double, Chain }
 
     private readonly Search _search;
+    private readonly bool _defaultSearch;
     private readonly int _skipShift;
     private readonly int _depth;
     private readonly int _nice;
@@ -53,9 +54,33 @@ internal sealed partial class ZstandardBlockEncoder {
         }
     }
 
+    // Only the single-frame writer owns a rental. Part workers and dictionary
+    // training own their private history across repeated resets.
+    internal bool PoolHistory { private get; set; }
+    private bool _rented;
+
+    internal void ReleaseHistory() {
+        if (!_rented) return;
+        byte[] history = _source;
+        _source = Array.Empty<byte>();
+        _rented = false;
+        System.Buffers.ArrayPool<byte>.Shared.Return(history, clearArray: true);
+    }
+
     private void MakeRoom() {
         int needed = _end + _blockSize + Slack;
-        if (needed <= _capacity) {
+        if (PoolHistory && needed <= 2 * _window) {
+            // Reserve enough for the window and at least one more full block. Keep
+            // the first allocation small until a second block arrives.
+            int capacity = _rented ? 2 * _window : Math.Max(needed, 4 * _blockSize);
+            byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent(capacity);
+            Buffer.BlockCopy(_source, 0, rented, 0, _end);
+            ReleaseHistory();
+            _source = rented;
+            _rented = true;
+            return;
+        }
+        if (!PoolHistory && needed <= _capacity) {
             byte[] grown = Allocate(Math.Min(_capacity, Math.Max(needed, 2 * _source.Length)));
             Buffer.BlockCopy(_source, 0, grown, 0, _end);
             _source = grown;
@@ -92,7 +117,7 @@ internal sealed partial class ZstandardBlockEncoder {
                 for (int position = 0; position + sizeof(ulong) <= length; position++) {
                     ulong word = Load64(source, position);
                     Slot(_long, Hash8(word, _longBits)) = position + origin;
-                    Slot(_short, Hash5(word, _shortBits)) = position + origin;
+                    Slot(_short, ShortHash(word, _shortBits)) = position + origin;
                 }
                 break;
             default:
@@ -196,7 +221,7 @@ internal sealed partial class ZstandardBlockEncoder {
         int window = _window;
         int skipShift = _skipShift;
         int anchor = start;
-        int input = start;
+        int input = start, second = 0;
         // The look-ahead probe reads a word one byte further.
         int lastStart = end - sizeof(ulong) - 1;
         while (input <= lastStart) {
@@ -205,7 +230,7 @@ internal sealed partial class ZstandardBlockEncoder {
             while (true) {
                 ulong word = Load64(source, input);
                 ref int longSlot = ref Slot(longTable, Hash8(word, longBits));
-                ref int shortSlot = ref Slot(shortTable, Hash5(word, shortBits));
+                ref int shortSlot = ref Slot(shortTable, ShortHash(word, shortBits));
                 int longCandidate = longSlot - origin;
                 int shortCandidate = shortSlot - origin;
                 longSlot = shortSlot = input + origin;
@@ -246,16 +271,31 @@ internal sealed partial class ZstandardBlockEncoder {
             }
 
             int length = Extend(source, ref matchStart, ref candidate, anchor, end, known);
+            int oldRep = rep;
             rep = matchStart - candidate;
+            if (oldRep != rep || matchStart == anchor) second = oldRep;
             Record(source, literalBuffer, sequences, ref found, ref copied, anchor, matchStart, rep, length);
             input = anchor = matchStart + length;
             if (input <= lastStart) {
                 int inside = matchStart + 2;
                 ulong insideWord = Load64(source, inside);
                 Slot(longTable, Hash8(insideWord, longBits)) = inside + origin;
-                Slot(shortTable, Hash5(insideWord, shortBits)) = inside + origin;
                 Slot(longTable, Hash8(Load64(source, input - 2), longBits)) = input - 2 + origin;
-                Slot(shortTable, Hash5(Load64(source, input - 1), shortBits)) = input - 1 + origin;
+                if (!_defaultSearch) {
+                    Slot(shortTable, ShortHash(insideWord, shortBits)) = inside + origin;
+                    Slot(shortTable, ShortHash(Load64(source, input - 1), shortBits)) = input - 1 + origin;
+                    continue;
+                }
+                // With no intervening literals the second distance gets the
+                // shortest repeat code. Alternating strides can continue directly.
+                while (second > 0 && second < window && input >= second && input <= lastStart &&
+                       Load32(source, input) == Load32(source, input - second)) {
+                    int repeatedLength = 4 + CommonLength(source, input - second + 4, input + 4, end);
+                    sequences[found++] = new Sequence(0, repeatedLength, second);
+                    (rep, second) = (second, rep);
+                    Slot(longTable, Hash8(Load64(source, input), longBits)) = input + origin;
+                    input = anchor = input + repeatedLength;
+                }
             }
         }
             Done:
@@ -410,7 +450,7 @@ internal sealed partial class ZstandardBlockEncoder {
     }
 
     private static int Hash4(uint value, int bits) => (int)(unchecked(value * 2654435761U) >> (32 - bits));
-    private static int Hash5(ulong word, int bits) => (int)(unchecked((word << 24) * 889523592379UL) >> (64 - bits));
+    private int ShortHash(ulong word, int bits) => _defaultSearch ? Hash6(word, bits) : (int)(unchecked((word << 24) * 889523592379UL) >> (64 - bits));
     private static int Hash6(ulong word, int bits) => (int)(unchecked((word << 16) * 227718039650203UL) >> (64 - bits));
     private static int Hash8(ulong word, int bits) => (int)(unchecked(word * 0xCF1BBCDCB7A56463UL) >> (64 - bits));
 
