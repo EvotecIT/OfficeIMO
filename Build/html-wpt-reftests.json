@@ -3,7 +3,7 @@
   "scope": "Selected reftest subset",
   "wptRevision": "d63987ce254c38880525061eb87949f3f56716a8",
   "wptManifestSha256": "ecb3c5e5875d6d942142c501674a911a6916efb2c11f709fd9b936f43f771db7",
-  "rendererVersion": "4.0.0\u002B41ec724cf2ab936e763138abc1323eb673808551",
+  "rendererVersion": "4.0.0\u002B7657eac66ec5d1640e80a7aad33af19bd1f0dbc4",
   "platform": "macOS 27.2.1",
   "architecture": "Arm64",
   "runtime": ".NET 10.0.15",
@@ -40,8 +40,8 @@
       "directory": "css/css-break",
       "selected": 1088,
       "printCases": 64,
-      "pass": 340,
-      "fail": 714,
+      "pass": 353,
+      "fail": 701,
       "error": 0,
       "unsupported": 34
     },
@@ -104,8 +104,8 @@
     "directory": "All selected directories",
     "selected": 11222,
     "printCases": 340,
-    "pass": 5987,
-    "fail": 4083,
+    "pass": 6000,
+    "fail": 4070,
     "error": 18,
     "unsupported": 1134
   }
