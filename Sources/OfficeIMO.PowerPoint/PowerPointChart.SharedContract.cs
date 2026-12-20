@@ -13,6 +13,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointChart UpdateData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
+            if (IsExtended) return UpdateExtendedData(data);
             PowerPointImportedChartReport imported = InspectImportedContent();
             if (AdvancedChartProjections.ContainsKey(imported.Family)) {
                 return UpdateImportedData(data);
@@ -66,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Tries to expose the current chart through the shared dependency-free chart contract.</summary>
         public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) =>
-            TryGetOfficeSnapshot(null, null, out snapshot, out _, out _);
+            IsExtended ? TryReadExtended(out snapshot) : TryGetOfficeSnapshot(null, null, out snapshot, out _, out _);
 
         /// <summary>Projects the chart at an optional logical extent (point units by default) and reports why an unsupported chart cannot be projected.</summary>
         internal bool TryGetOfficeSnapshot(double? width, double? height, out OfficeChartSnapshot snapshot,

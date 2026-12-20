@@ -126,12 +126,8 @@ namespace OfficeIMO.Excel.OpenXml {
                 return OfficeShapeFill.Patterned(pattern, foreground, background);
             }
 
-            if (fill.Is(A, "blipFill")) {
-                OfficeXmlNode blip = fill.Child(A, "blip");
-                bool tile = fill.Child(A, "tile").Exists;
-                double? opacity = OfficeDrawingColorTransforms.ParsePercentage(blip.Child(A, "alphaModFix").Attribute("amt")) is int amount
-                    ? Math.Max(0D, Math.Min(1D, amount / 100000D)) : null;
-                ExcelPartRef image = drawingPart.GetPartById(blip.RelationshipAttribute("embed"));
+            if (fill.Is(A, "blipFill") || fill.Is(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetDrawing, "blipFill")) {
+                var (image, tile, opacity) = PictureSource(fill, drawingPart);
                 if (image.IsNone) return OfficeShapeFill.PictureFromDocument(null, null, tile, opacity);
                 using Stream source = image.OpenRead();
                 using var buffer = new MemoryStream();
@@ -140,6 +136,15 @@ namespace OfficeIMO.Excel.OpenXml {
             }
 
             return null;
+        }
+
+        internal static (ExcelPartRef Image, bool Tile, double? Opacity) PictureSource(OfficeXmlNode fill, ExcelPartRef drawingPart) {
+            OfficeXmlNode blip = fill.Child(A, "blip");
+            bool tile = fill.Child(A, "tile").Exists;
+            double? opacity = OfficeDrawingColorTransforms.ParsePercentage(blip.Child(A, "alphaModFix").Attribute("amt")) is int amount
+                ? Math.Max(0D, Math.Min(1D, amount / 100000D)) : null;
+            ExcelPartRef image = drawingPart.GetPartById(blip.RelationshipAttribute("embed"));
+            return (image, tile, opacity);
         }
     }
 }

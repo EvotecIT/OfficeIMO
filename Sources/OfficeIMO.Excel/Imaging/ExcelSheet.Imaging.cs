@@ -507,11 +507,39 @@ namespace OfficeIMO.Excel {
             Dictionary<int, ExcelRowInfo> rows = GetRowDefinitions().ToDictionary(row => row.Index);
             cancellationToken.ThrowIfCancellationRequested();
             bool defaultRowsHidden = DefaultRowsHidden;
+
+            void ExpandAbsolute(int x, int y, int width, int height, double rotation) {
+                var bounds = OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height, rotation, x + width / 2D, y + height / 2D);
+                ExpandAbsoluteVisualAnchor(geometry, (int)Math.Floor(bounds.Left), (int)Math.Floor(bounds.Top),
+                    (int)Math.Ceiling(bounds.Right) - (int)Math.Floor(bounds.Left),
+                    (int)Math.Ceiling(bounds.Bottom) - (int)Math.Floor(bounds.Top),
+                    columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
+            }
+
+            void ExpandRotatedAnchor(int row, int column, int width, int height, int offsetX, int offsetY, double angle) {
+                if (Math.Abs(angle) <= 0.0001D && offsetX >= 0 && offsetY >= 0) return;
+                var bounds = OfficeGeometry.GetRotatedRectangleBounds(offsetX, offsetY, width, height, angle,
+                    offsetX + width / 2D, offsetY + height / 2D);
+                int left = column, top = row;
+                double x = bounds.Left, y = bounds.Top;
+                while (x < 0 && left > 1 && column - left < ExcelImageExportLimits.MaximumAnchorSpanCells)
+                    x += ResolveVisibleColumnWidth(geometry, --left, columns, options);
+                while (y < 0 && top > 1 && row - top < ExcelImageExportLimits.MaximumAnchorSpanCells) {
+                    rows.TryGetValue(--top, out var definition);
+                    y += ResolveVisibleRowHeight(top, definition, rows, defaultRowsHidden, options);
+                }
+                firstColumn = Math.Min(firstColumn, left);
+                firstRow = Math.Min(firstRow, top);
+                lastColumn = Math.Max(lastColumn, ResolveLastVisualColumn(geometry, column, (int)Math.Ceiling(bounds.Right), columns, options));
+                lastRow = Math.Max(lastRow, ResolveLastVisualRow(row, (int)Math.Ceiling(bounds.Bottom), rows, defaultRowsHidden, options));
+            }
+
             if (options.Includes(ExcelImageExportContent.Images)) {
                 foreach (ExcelImage image in Images) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight)) {
-                        ExpandAbsoluteVisualAnchor(geometry, ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteX), ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteY), ExcelImageExportLimits.ExtentPixels(absoluteWidth), ExcelImageExportLimits.ExtentPixels(absoluteHeight), columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
+                        ExpandAbsolute(ExcelImageExportLimits.OffsetPixels(absoluteX), ExcelImageExportLimits.OffsetPixels(absoluteY),
+                            ExcelImageExportLimits.ExtentPixels(absoluteWidth), ExcelImageExportLimits.ExtentPixels(absoluteHeight), image.Rotation);
                     } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(image.RowIndex, image.ColumnIndex, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             image.RowIndex,
@@ -527,6 +555,10 @@ namespace OfficeIMO.Excel {
                             ref lastRow,
                             ref lastColumn,
                             image.ToColumnIndex, image.ToRowIndex, ExcelImageExportLimits.OffsetPixels(image.ToOffsetX), ExcelImageExportLimits.OffsetPixels(image.ToOffsetY));
+                        if (image.Rotation != 0D || image.OffsetX < OfficeLength.Zero || image.OffsetY < OfficeLength.Zero)
+                            ExpandRotatedAnchor(image.RowIndex, image.ColumnIndex, ExcelImageExportLimits.ImageExtentPixels(image, true),
+                                ExcelImageExportLimits.ImageExtentPixels(image, false), ExcelImageExportLimits.OffsetPixels(image.OffsetX),
+                                ExcelImageExportLimits.OffsetPixels(image.OffsetY), image.Rotation);
                     }
                 }
             }
@@ -556,10 +588,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (options.Includes(ExcelImageExportContent.DrawingObjects)) {
+            if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
                 foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (drawing.IsRenderable && (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns))) {
+                    if (!drawing.IncludedIn(options) || !drawing.IsRenderable) continue;
+                    if (drawing.Absolute is { } origin) {
+                        ExpandAbsolute(origin.X, origin.Y, drawing.WidthPixels, drawing.HeightPixels, drawing.RotationDegrees);
+                    } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             drawing.Row,
                             drawing.Column,
@@ -574,6 +609,8 @@ namespace OfficeIMO.Excel {
                             ref lastRow,
                             ref lastColumn,
                             drawing.ToColumn, drawing.ToRow, drawing.ToOffsetXPixels, drawing.ToOffsetYPixels);
+                        ExpandRotatedAnchor(drawing.Row, drawing.Column, drawing.WidthPixels, drawing.HeightPixels,
+                            drawing.OffsetXPixels, drawing.OffsetYPixels, drawing.RotationDegrees);
                     }
                 }
             }

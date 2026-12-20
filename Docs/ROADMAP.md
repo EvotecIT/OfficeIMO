@@ -694,12 +694,6 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 ### Excel
 
 - [ ] Evaluate the `FORECAST.ETS` family, checked against workbooks Excel calculated. Excel's parameter search and season detection aren't reproduced yet, so formulas that use them keep their cached values.
-- [ ] Draw pattern and picture fills, pictures inside groups, and rotated or flipped groups in Excel image and PDF export.
-
-### PowerPoint
-
-- [ ] Author 3-D, stock, surface and pie-of-pie charts and the newer chart types (funnel, waterfall, box and whisker, treemap, sunburst), which `AddChart` currently refuses.
-- [ ] Extend SmartArt authoring beyond the seven basic layouts.
 
 ## Document-format depth
 

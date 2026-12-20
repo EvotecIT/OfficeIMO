@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            ISet<string>? exportedCells, bool filterToExportedCells) {
+            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
@@ -22,6 +22,12 @@ namespace OfficeIMO.Excel.Pdf {
                 if (!drawing.IsRenderable || options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas) {
                     AddWarning(options, sheetName, "worksheet-drawing-object",
                         $"Worksheet drawing '{drawing.Name}' was not exported: {drawing.UnsupportedReason ?? "drawing shapes require worksheet-canvas layout"}.",
+                        OfficeConversionLossKind.Omission);
+                    continue;
+                }
+                if (!drawing.TryLoadPicture(budget)) {
+                    AddWarning(options, sheetName, "worksheet-drawing-object",
+                        $"Worksheet drawing '{drawing.Name}' exceeded the source-image budget or has no picture data.",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -45,6 +51,21 @@ namespace OfficeIMO.Excel.Pdf {
             return (Math.Max(0.75D, width), Math.Max(0.75D, height));
         }
 
+        // Worksheet anchors describe the frame before rotation. Page clipping and tile
+        // visibility must include the corners that turn outside that frame.
+        private static (double Left, double Top, double Right, double Bottom) DrawingBounds(
+            ExcelWorksheetDrawingObjectInfo drawing, double x, double y, double width, double height) =>
+            OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height, drawing.RotationDegrees,
+                x + width / 2D, y + height / 2D);
+
+        private static bool TryGetWorksheetDrawingOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
+            IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, ExcelWorksheetDrawingObjectInfo drawing,
+            double width, double height, out double x, out double y) {
+            var bounds = DrawingBounds(drawing, PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), width, height);
+            return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
+                out x, out y, bounds.Right, bounds.Bottom, bounds.Left, bounds.Top);
+        }
+
         private static void AddWorksheetSceneDrawingObjects(
             PdfCore.PdfPageCanvas canvas, WorksheetPdfExportPlan plan, TableChunk chunk,
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights,
@@ -52,11 +73,14 @@ namespace OfficeIMO.Excel.Pdf {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
             foreach (var drawing in plan.DrawingObjects.OrderBy(drawing => drawing.Order)) {
                 (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, out double x, out double y,
-                        PixelsToPoints(drawing.OffsetXPixels) + width, PixelsToPoints(drawing.OffsetYPixels) + height)) continue;
+                if (!TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
+                        width, height, out double x, out double y)) continue;
                 double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), width);
-                if (visible != null && !visible(sceneX + drawingX * scale,
-                        sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale, width * scale, height * scale)) continue;
+                if (visible != null) {
+                    var bounds = DrawingBounds(drawing, drawingX, y + PixelsToPoints(drawing.OffsetYPixels), width, height);
+                    if (!visible(sceneX + bounds.Left * scale, sceneY + bounds.Top * scale,
+                            (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) continue;
+                }
                 ExcelVisualDrawingObject visual = drawing.ToVisual(0D, 0D, width / 0.75D, height / 0.75D, plan.SheetName);
                 // DrawingML's shared visual model uses logical 96-DPI pixels. PDF uses points.
                 var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale);

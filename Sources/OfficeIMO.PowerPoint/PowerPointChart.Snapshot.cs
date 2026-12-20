@@ -99,6 +99,10 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
             try {
+                if (IsExtended) {
+                    failureReason = ExtendedRenderNotice;
+                    return Fail(out snapshot);
+                }
                 IOfficeChartPart chartPart = SharedChartPart;
                 OfficeXmlNode chart = chartPart.ChartSpace.Child(CNs, "chart");
                 OfficeXmlNode plotArea = chart.Child(CNs, "plotArea");

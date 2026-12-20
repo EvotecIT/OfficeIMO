@@ -155,19 +155,8 @@ namespace OfficeIMO.Excel {
                 : throw new ArgumentOutOfRangeException(nameof(chartType), $"{chartType} is not an Excel 2016 chart type.");
 
         // The chart type of a ChartEx plot, from its series layouts; null for layouts such as region maps.
-        internal static OfficeChartType? ParseChartExType(IReadOnlyList<OfficeXmlNode> series) {
-            string? layout = series.Count == 0 ? null : series[0].Attribute("layoutId");
-            return layout switch {
-                "funnel" => OfficeChartType.Funnel,
-                "waterfall" => OfficeChartType.Waterfall,
-                "boxWhisker" => OfficeChartType.BoxWhisker,
-                "treemap" => OfficeChartType.Treemap,
-                "sunburst" => OfficeChartType.Sunburst,
-                "clusteredColumn" => series.Any(item => item.Attribute("layoutId") == "paretoLine")
-                    ? OfficeChartType.Pareto : OfficeChartType.Histogram,
-                _ => null
-            };
-        }
+        internal static OfficeChartType? ParseChartExType(IReadOnlyList<OfficeXmlNode> series) =>
+            OfficeOpenXmlChartExWriter.ParseType(series);
 
         private static ExcelPartRef TryGetModernChartPart(OfficeXmlNode frame, ExcelPartRef drawingsPart) {
             OfficeXmlNode reference = frame.Child(A, "graphic").Child(A, "graphicData").Child(ChartExGraphicDataUri, "chart");

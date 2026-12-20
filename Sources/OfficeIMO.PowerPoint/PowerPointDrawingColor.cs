@@ -52,13 +52,35 @@ internal static partial class PowerPointDrawingColor {
         return fill;
     }
 
+    // Separate the stored opacity so that reapplying a shadow or glow does not apply alpha twice.
+    internal static (OfficeColor? Color, double Opacity) ReadEffect(OfficeXmlNode effect) {
+        var element = FindColorElement(effect);
+        double opacity = 1D;
+        foreach (var transform in element.Children()) {
+            if (!IsAlpha(transform) || !OfficeDrawingColorTransforms.TryReadValue(transform.Attribute("val"), out double value)) continue;
+            opacity = transform.LocalName switch {
+                "alphaMod" => opacity * value,
+                "alphaOff" => opacity + value,
+                _ => value
+            };
+            opacity = Math.Max(0D, Math.Min(1D, opacity));
+        }
+        return (Read(effect, separateAlpha: true), opacity);
+    }
+
+    private static bool IsAlpha(OfficeXmlNode transform) =>
+        transform.NamespaceId == OfficeXmlNamespaces.DrawingML && transform.LocalName is "alpha" or "alphaMod" or "alphaOff";
+
     // These getters expose local formatting. Inherited fills and transformed scheme colors
     // have no exact OfficeColor representation and remain absent rather than being flattened.
-    internal static OfficeColor? Read(OfficeXmlNode container) {
+    internal static OfficeColor? Read(OfficeXmlNode container) => Read(container, separateAlpha: false);
+
+    private static OfficeColor? Read(OfficeXmlNode container, bool separateAlpha) {
         if (container.IsNone) return null;
         OfficeXmlNode scheme = container.Child(OfficeXmlNamespaces.DrawingML, "schemeClr");
         if (!scheme.IsNone) {
-            if (!scheme.FirstChild.IsNone) return null;
+            foreach (var transform in scheme.Children())
+                if (!separateAlpha || !IsAlpha(transform)) return null;
             return scheme.Attribute("val") switch {
                 "accent1" => OfficeColor.Accent1, "accent2" => OfficeColor.Accent2,
                 "accent3" => OfficeColor.Accent3, "accent4" => OfficeColor.Accent4,
@@ -69,7 +91,7 @@ internal static partial class PowerPointDrawingColor {
                 _ => null
             };
         }
-        return ReadLiteral(FindColorElement(container));
+        return ReadLiteral(FindColorElement(container), separateAlpha);
     }
 
     // The color element itself, or the first color child in the order the shared resolver looks for them.
@@ -87,7 +109,7 @@ internal static partial class PowerPointDrawingColor {
     private static bool IsColorElement(string name) => Array.IndexOf(ColorElements, name) >= 0;
 
     // A color model without a theme: scheme colors have nothing to resolve against and read as null.
-    private static OfficeColor? ReadLiteral(OfficeXmlNode element) {
+    private static OfficeColor? ReadLiteral(OfficeXmlNode element, bool separateAlpha) {
         if (element.IsNone) return null;
         OfficeColor? color = element.LocalName switch {
             "srgbClr" => OfficeDrawingColorTransforms.ParseRgb(element.Attribute("val")),
@@ -100,6 +122,7 @@ internal static partial class PowerPointDrawingColor {
         if (!color.HasValue) return null;
         var transforms = new OfficeDrawingColorTransforms(color.Value);
         foreach (OfficeXmlNode transform in element.Children()) {
+            if (separateAlpha && IsAlpha(transform)) continue;
             string name = transform.LocalName;
             // A transform the arithmetic doesn't apply, such as an absolute luminance or a gamma, or one whose value
             // can't be read, leaves no exact colour: the colour reads as absent rather than as the untransformed one.

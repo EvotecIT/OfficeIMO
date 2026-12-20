@@ -25,7 +25,8 @@ namespace OfficeIMO.Excel {
             out double x,
             out double y,
             out double width,
-            out double height) {
+            out double height,
+            double rotationDegrees = 0D) {
             x = 0D;
             y = 0D;
             width = 0D;
@@ -60,10 +61,9 @@ namespace OfficeIMO.Excel {
 
             double rangeWidth = ResolveVisualWidth(columnsByIndex);
             double rangeHeight = ResolveVisualHeight(rowsByIndex);
-            return x < rangeWidth &&
-                x + width > 0D &&
-                y < rangeHeight &&
-                y + height > 0D;
+            var bounds = Drawing.OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height,
+                rotationDegrees, x + width / 2, y + height / 2);
+            return bounds.Left < rangeWidth && bounds.Right > 0D && bounds.Top < rangeHeight && bounds.Bottom > 0D;
         }
 
         private static long DistanceOutsideRange(int value, int first, int last) {

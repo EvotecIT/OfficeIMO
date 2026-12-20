@@ -33,10 +33,12 @@ namespace OfficeIMO.Excel.Pdf {
             var rects = new List<(double X, double Y, double Width, double Height)>();
             if (plan.HasTable && chunk.RowIndexes.Count > 0 && chunk.ColumnCount > 0) rects.Add((0D, 0D, tableWidth, tableHeight));
             foreach (WorksheetImageExportData image in plan.Images) {
+                var imageBounds = WorksheetImageBounds(image);
                 if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        image.OffsetXPoints + image.WidthPoints, image.OffsetYPoints + image.HeightPoints)) {
-                    rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + image.OffsetXPoints, image.WidthPoints),
-                        y + image.OffsetYPoints, image.WidthPoints, image.HeightPoints));
+                        imageBounds.Right, imageBounds.Bottom, imageBounds.Left, imageBounds.Top)) {
+                    double imageWidth = imageBounds.Right - imageBounds.Left;
+                    rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + imageBounds.Left, imageWidth),
+                        y + imageBounds.Top, imageWidth, imageBounds.Bottom - imageBounds.Top));
                 }
             }
 
@@ -51,10 +53,11 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (var drawing in plan.DrawingObjects) {
                 (double drawingWidth, double drawingHeight) = GetWorksheetDrawingSize(plan, drawing);
-                if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, out double x, out double y,
-                        PixelsToPoints(drawing.OffsetXPixels) + drawingWidth, PixelsToPoints(drawing.OffsetYPixels) + drawingHeight)) {
-                    rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), drawingWidth),
-                        y + PixelsToPoints(drawing.OffsetYPixels), drawingWidth, drawingHeight));
+                if (TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
+                        drawingWidth, drawingHeight, out double x, out double y)) {
+                    double drawingLeft = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), drawingWidth);
+                    var turned = DrawingBounds(drawing, drawingLeft, y + PixelsToPoints(drawing.OffsetYPixels), drawingWidth, drawingHeight);
+                    rects.Add((turned.Left, turned.Top, turned.Right - turned.Left, turned.Bottom - turned.Top));
                 }
             }
 

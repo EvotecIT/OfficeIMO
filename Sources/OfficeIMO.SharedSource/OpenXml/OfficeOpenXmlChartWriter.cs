@@ -84,7 +84,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
             if (plotArea.IsNone) throw new InvalidOperationException("Chart plot area not found.");
             OfficeXmlNode firstLayer = GetSharedNativeChartLayers(plotArea).FirstOrDefault();
-            bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "pie3DChart") || firstLayer.Is(NsC, "doughnutChart");
+            bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "pie3DChart") || firstLayer.Is(NsC, "ofPieChart") || firstLayer.Is(NsC, "doughnutChart");
 
             ISet<uint>? preservedSeriesIndexes = null;
             if (defaultKind == OfficeChartType.Scatter && IsOnlySharedScatterPlot(plotArea)) {
@@ -138,6 +138,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (index < 0 || index >= data.Series.Count) continue;
                 OfficeSeries series = data.Series[index];
                 OfficeChartType kind = FlatKind(series.ChartType ?? defaultKind);
+                if (kind is OfficeChartType.PieOfPie or OfficeChartType.BarOfPie) kind = OfficeChartType.Pie;
                 // Surface charts color bands, not series.
                 if (IsSurfaceKind(kind)) continue;
                 if (kind == OfficeChartType.Stock) {
@@ -175,8 +176,8 @@ namespace OfficeIMO.OpenXml.Internal {
         private static void AppendFlatChartContent(OfficeXmlNode plotArea, OfficeChartData data,
             OfficeChartType defaultKind) {
             List<SharedSeriesDescriptor> descriptors = DescribeSharedSeries(data, defaultKind);
-            if (descriptors.All(item => item.Kind == OfficeChartType.Pie)) {
-                plotArea.Append(CreatePieChart(plotArea, data));
+            if (descriptors.Count > 0 && descriptors[0].Kind is OfficeChartType.Pie or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie) {
+                plotArea.Append(CreatePieChart(plotArea, data, descriptors[0].Kind));
                 return;
             }
             if (descriptors.All(item => item.Kind == OfficeChartType.Doughnut)) {
@@ -474,7 +475,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static IEnumerable<uint> GetHiddenSharedLegendIndexes(OfficeChartData data, OfficeChartType kind) {
             kind = FlatKind(SharedPlotKind(data, kind));
-            if (kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut) {
+            if (UsesCategoryLegend(kind)) {
                 if (data.Series.Any(series => !series.ShowInLegend))
                     for (int point = 0; point < data.Categories.Count; point++) yield return (uint)point;
             } else {
@@ -531,7 +532,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
             OfficeXmlNode replacement = current.Clone();
             kind = FlatKind(SharedPlotKind(data, kind));
-            bool legendUsesCategories = kind is OfficeChartType.Pie or OfficeChartType.Doughnut;
+            bool legendUsesCategories = UsesCategoryLegend(kind);
             int entryCount = legendUsesCategories ? data.Categories.Count : data.Series.Count;
             var retained = (previousLegendUsesCategories == legendUsesCategories
                 ? replacement.Children(NsC, "legendEntry").ToList() : new List<OfficeXmlNode>())
@@ -569,6 +570,9 @@ namespace OfficeIMO.OpenXml.Internal {
             return false;
         }
 
+        private static bool UsesCategoryLegend(OfficeChartType kind) =>
+            kind is OfficeChartType.Pie or OfficeChartType.Doughnut or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie;
+
         private static IEnumerable<OfficeXmlNode> EnumerateSharedSeriesElements(OfficeXmlNode plotArea) {
             for (OfficeXmlNode chart = plotArea.FirstChild; !chart.IsNone; chart = chart.NextSibling) {
                 if (chart.NamespaceId != NsC) continue;
@@ -580,6 +584,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     case "scatterChart":
                     case "bubbleChart":
                     case "pieChart":
+                    case "ofPieChart":
                     case "doughnutChart":
                     case "stockChart":
                     case "surfaceChart":
@@ -617,6 +622,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeChartType.Scatter => "scatterChart",
             OfficeChartType.Radar => "radarChart",
             OfficeChartType.Pie or OfficeChartType.Doughnut => "pieChart",
+            OfficeChartType.PieOfPie or OfficeChartType.BarOfPie => "ofPieChart",
             OfficeChartType.Bubble => "bubbleChart",
             OfficeChartType.Stock => "stockChart",
             OfficeChartType.Surface or OfficeChartType.SurfaceWireframe => "surface3DChart",

@@ -1,7 +1,9 @@
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -206,31 +208,35 @@ public sealed class ExcelShapeFillConnectorGroupTests {
     public void Ungroup_RefusesARotatedOrFlippedGroupAndKeepsItWhole(string transform) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Groups");
-        ExcelShape left = sheet.AddShape("B2:C3", new ExcelShapeOptions { Name = "Left" });
-        ExcelShape right = sheet.AddShape("E2:F3", new ExcelShapeOptions { Name = "Right" });
+        ExcelShape left = sheet.AddShape("B8:C9", new ExcelShapeOptions { Name = "Left" });
+        ExcelShape right = sheet.AddShape("E8:F9", new ExcelShapeOptions { Name = "Right" });
         sheet.GroupShapes(new ExcelDrawingObject[] { left, right }, "Pair");
-        var output = new MemoryStream();
-        document.Save(output);
-
-        // Excel turns or mirrors every member with the group.
-        using (SpreadsheetDocument package = SpreadsheetDocument.Open(output, true)) {
-            DrawingsPart drawings = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
-            var frame = drawings.WorksheetDrawing.Descendants<DocumentFormat.OpenXml.Drawing.Spreadsheet.GroupShape>().Single()
-                .GroupShapeProperties!.TransformGroup!;
-            if (transform == "rot") frame.Rotation = 5400000;
-            else frame.HorizontalFlip = true;
-            drawings.WorksheetDrawing.Save();
-        }
-
-        output.Position = 0;
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            var frame = root.Descendants().Single(element => element.Name.LocalName == "grpSpPr").Elements().Single();
+            frame.SetAttributeValue(transform, transform == "rot" ? "5400000" : "1");
+        });
+        using var output = new MemoryStream(bytes);
         using var reopened = ExcelDocument.Load(output);
         ExcelSheet saved = reopened.Sheets[0];
+        var drawingsOnSheet = saved.Range("A1:H16").CreateVisualSnapshot().DrawingObjects;
+        Assert.Equal(2, drawingsOnSheet.Count);
+        if (transform == "rot") {
+            Assert.True(drawingsOnSheet[0].Y < drawingsOnSheet[1].Y);
+            // The broad anchor describes the rotated outline. The unturned frames must be tall.
+            Assert.All(drawingsOnSheet, item => {
+                Assert.Equal(90D, item.RotationDegrees);
+                Assert.True(item.Height > item.Width);
+            });
+        } else {
+            Assert.True(drawingsOnSheet[0].X > drawingsOnSheet[1].X);
+            Assert.All(drawingsOnSheet, item => Assert.True(item.HorizontalFlip));
+        }
         Assert.Throws<InvalidOperationException>(() => Assert.Single(saved.Groups).Ungroup());
         Assert.Equal(new[] { "Left", "Right" }, Assert.Single(saved.Groups).Children.Select(child => child.Name));
     }
 
     [Fact]
-    public void ImageExport_DrawsGradientsConnectorsAndGroupsAndReportsPatternFills() {
+    public void WorksheetExports_DrawGroupedPicturesAndShapePaint() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Visual");
         ExcelShape first = sheet.AddShape("B2:C4", new ExcelShapeOptions { Name = "First", Fill = OfficeShapeFill.LinearGradient(90, Gold, Navy) });
@@ -243,19 +249,242 @@ public sealed class ExcelShapeFillConnectorGroupTests {
             Name = "Hatched", Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.Cross, Navy, OfficeColor.White)
         });
 
+        ExcelShape photo = sheet.AddShape("D8:E10", new ExcelShapeOptions { Name = "Photo", Fill = OfficeShapeFill.Picture(Png) });
+        ExcelImage image = sheet.AddImage("F8:G10", Png, new ExcelImageOptions { Name = "Image" });
+        sheet.GroupShapes(new ExcelDrawingObject[] { photo, image }, "Photos");
+        sheet.Cell(1, 1).Value("Paint");
+        sheet.Cell(12, 8).Value("End");
         ExcelRange range = sheet.Range("A1:H12");
         ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-        Assert.Equal(new[] { "First", "Second", "Link" }, snapshot.DrawingObjects.Select(drawing => drawing.Name));
+        Assert.Equal(new[] { "First", "Second", "Link", "Hatched", "Photo", "Image" }, snapshot.DrawingObjects.Select(drawing => drawing.Name));
         ExcelVisualDrawingObject gradient = snapshot.DrawingObjects[0];
         Assert.Equal(OfficeShapeFillKind.LinearGradient, gradient.Fill!.Kind);
         ExcelVisualDrawingObject connector = snapshot.DrawingObjects[2];
         Assert.Equal(("bentConnector3", OfficeLineMarkerKind.Triangle), (connector.ShapePresetName, connector.EndArrow));
         // Grouped drawings keep their own places: the second shape starts at column F.
         Assert.True(snapshot.DrawingObjects[1].X > gradient.X + gradient.Width);
-        OfficeDiagnostic unsupported = Assert.Single(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
-        Assert.Contains("pattern fills", unsupported.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        Assert.Equal(OfficePresetPatternType.Cross, snapshot.DrawingObjects[3].Fill!.Pattern);
+        Assert.All(snapshot.DrawingObjects.Skip(4), picture => Assert.Equal(Png, picture.Fill!.ImageBytes));
+
+        var imagesOnly = range.CreateVisualSnapshot(new ExcelImageExportOptions { Content = ExcelImageExportContent.Images });
+        Assert.Equal("Image", Assert.Single(imagesOnly.DrawingObjects).Name);
+        var shapesOnly = range.CreateVisualSnapshot(new ExcelImageExportOptions { Content = ExcelImageExportContent.DrawingObjects });
+        Assert.Contains(shapesOnly.DrawingObjects, item => item.Name == "Photo");
+        Assert.DoesNotContain(shapesOnly.DrawingObjects, item => item.Name == "Image");
+
+        var limited = range.CreateVisualSnapshot(new ExcelImageExportOptions { MaxTotalSourceImageBytes = Png.LongLength });
+        Assert.Single(limited.DrawingObjects.Where(item => item.Fill?.Kind == OfficeShapeFillKind.Picture));
+        Assert.Contains(limited.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ImageBytesMissing);
 
         OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        // The hatch must survive the PDF projection alongside the two one-pixel pictures.
+        var images = pdf.GetPage(1).GetImages().ToList();
+        Assert.Contains(images, item => item.WidthInSamples > 1 && item.HeightInSamples > 1);
+        Assert.Equal(2, images.Count(item => item.WidthInSamples == 1));
+    }
+
+    [Fact]
+    public void AbsoluteDrawingKeepsTheOffsetAtTheRowLookupLimit() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Boundary");
+        sheet.DefaultRowHeight(OfficeLength.Pixels(10));
+        sheet.AddShape(OfficeLength.Zero, OfficeLength.Pixels(10));
+        sheet.AddShape(OfficeLength.Zero, OfficeLength.Pixels(100000));
+        var drawings = OfficeIMO.Excel.Utilities.ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet);
+        Assert.Equal((2, 0), (drawings[0].Row, drawings[0].OffsetYPixels));
+        Assert.Equal((10000, 10), (drawings[1].Row, drawings[1].OffsetYPixels));
+        var visible = sheet.Range("A1:F12").CreateVisualSnapshot();
+        Assert.Equal(10D, Assert.Single(visible.DrawingObjects).Y);
+
+        // A picture at the same physical height belongs to row 2, inside the print area.
+        sheet.AddImage(OfficeLength.Pixels(100), OfficeLength.Pixels(10), Png, new ExcelImageOptions {
+            Width = OfficeLength.Pixels(24), Height = OfficeLength.Pixels(16)
+        });
+        sheet.Cell(2, 2).Value("Start");
+        sheet.Cell(8, 5).Value("End");
+        sheet.PageSetup.PrintArea = "B2:E8";
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, HeaderRowCount = 0
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+    }
+
+    [Fact]
+    public void AStretchedGroupScalesItsPicturesAfterTheirLocalRotation() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Pictures");
+        var pictures = new[] { "B2", "F2" }.Select(cell => sheet.AddImage(cell, Png, new ExcelImageOptions {
+            Name = cell, Width = OfficeLength.Pixels(100), Height = OfficeLength.Pixels(100)
+        })).ToArray();
+        var group = sheet.GroupShapes(pictures, "Stretched");
+        group.Size(OfficeLength.Emus(group.Width.ToEmus() * 2), group.Height);
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var frames = root.Descendants(root.Name.Namespace + "pic").Descendants(a + "xfrm").ToArray();
+            frames[0].SetAttributeValue("rot", 90 * 60000);
+            frames[1].SetAttributeValue("rot", 45 * 60000);
+        });
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        var snapshot = reopened.Sheets[0].Range("A1:Q16").CreateVisualSnapshot();
+        var picture = Assert.Single(snapshot.DrawingObjects);
+        Assert.Equal(90D, picture.RotationDegrees);
+        Assert.Equal(100D, picture.Width);
+        Assert.Equal(200D, picture.Height);
+        Assert.Contains(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+    }
+
+    [Fact]
+    public void NestedRotationsCancelBeforeGroupScaling() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Visual");
+        var picture = sheet.AddImage("B2", Png, new ExcelImageOptions {
+            Name = "Photo", Width = OfficeLength.Pixels(60), Height = OfficeLength.Pixels(40)
+        });
+        var inner = sheet.GroupShapes(new ExcelDrawingObject[] { picture, sheet.AddShape("B5:C6") });
+        var outer = sheet.GroupShapes(new ExcelDrawingObject[] { inner, sheet.AddShape("D2:E3") });
+        outer.Size(OfficeLength.Emus(outer.Width.ToEmus() * 2), outer.Height);
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            root.Descendants(root.Name.Namespace + "grpSpPr").Last().Element(a + "xfrm")!.SetAttributeValue("rot", 45 * 60000);
+            root.Descendants(root.Name.Namespace + "pic").Descendants(a + "xfrm").Single().SetAttributeValue("rot", -45 * 60000);
+        });
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        var snapshot = reopened.Sheets[0].Range("A1:Q16").CreateVisualSnapshot();
+        var photo = Assert.Single(snapshot.DrawingObjects.Where(d => d.Name == "Photo"));
+        Assert.Equal(0D, photo.RotationDegrees, 6);
+        Assert.Equal((120D, 40D), (photo.Width, photo.Height));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RotatedPictureFillSpillsBackAcrossAManualBreak(bool columns) {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Split");
+        sheet.Cell(1, 1).Value("Start");
+        sheet.Cell(12, 6).Value("End");
+        sheet.PageSetup.PrintArea = "A1:F12";
+        if (columns) sheet.AddManualColumnPageBreak(2);
+        else sheet.AddManualRowPageBreak(6);
+        sheet.AddShape(columns ? "C2" : "B7", new ExcelShapeOptions {
+            Width = OfficeLength.Pixels(columns ? 20 : 100),
+            Height = OfficeLength.Pixels(columns ? 100 : 20),
+            Fill = OfficeShapeFill.Picture(Png), Rotation = 90
+        });
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.All(pdf.GetPages(), page => Assert.Single(page.GetImages()));
+    }
+
+    [Fact]
+    public void RotatedChildReachesIntoAnAdjacentRange() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Visual");
+        var tall = sheet.AddShape("B2", new ExcelShapeOptions {
+            Name = "Tall", Width = OfficeLength.Pixels(20), Height = OfficeLength.Pixels(240), Fill = Gold
+        });
+        var label = sheet.AddShape("G2", new ExcelShapeOptions { Name = "Label", Fill = Navy });
+        sheet.GroupShapes(new ExcelDrawingObject[] { tall, label }, "Flow");
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            root.Descendants(root.Name.Namespace + "sp").First().Descendants(a + "xfrm").Single()
+                .SetAttributeValue("rot", 90 * 60000);
+        });
+        using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
+        var drawing = Assert.Single(loaded.Sheets[0].Range("C1:D16").CreateVisualSnapshot().DrawingObjects);
+        Assert.Equal("Tall", drawing.Name);
+        Assert.True(drawing.X + drawing.Width < 0);
+    }
+
+    [Fact]
+    public void WidePictureTilesAreFilteredAndPaintedAboveTheShadow() {
+        var tile = new OfficeRasterImage(2, 1, OfficeColor.Black);
+        tile.SetPixel(1, 0, OfficeColor.White);
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Visual");
+        sheet.AddShape("A1", new ExcelShapeOptions {
+            Width = OfficeLength.Pixels(4096), Height = OfficeLength.Pixels(20),
+            Fill = OfficeShapeFill.Picture(tile.ToBytes(OfficeImageExportFormat.Png), tile: true)
+        });
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var shape = root.Descendants(root.Name.Namespace + "spPr").Single();
+            shape.Add(new XElement(a + "effectLst", new XElement(a + "outerShdw", new XAttribute("dist", 9525),
+                new XElement(a + "srgbClr", new XAttribute("val", "000000")))));
+        });
+        using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
+        var snapshot = loaded.Sheets[0].Range("A1:C3").CreateVisualSnapshot();
+        var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(Assert.Single(snapshot.DrawingObjects), 1).Drawing;
+        Assert.NotNull(Assert.IsType<OfficeDrawingShape>(scene.Elements[0]).Shape.Shadow);
+        var fill = Assert.IsType<OfficeDrawingGroup>(scene.Elements[1]);
+        var image = Assert.Single(fill.Drawing.Images);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out var filtered));
+        Assert.InRange((int)filtered!.GetPixelRow(0)[0], 127, 128);
+        Assert.Null(Assert.IsType<OfficeDrawingShape>(scene.Elements[2]).Shape.Shadow);
+    }
+
+    [Theory]
+    [InlineData("alpha")]
+    [InlineData("tile")]
+    [InlineData("srcRect")]
+    [InlineData("fillRect")]
+    [InlineData("inherited")]
+    [InlineData("custGeom")]
+    [InlineData("hiddenPicture")]
+    [InlineData("hiddenGroup")]
+    public void GroupedPicturesDoNotExposeHiddenPixels(string restriction) {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Visual");
+        var photo = sheet.AddImage("B2:C4", Png, new ExcelImageOptions { Name = "Private" });
+        var label = sheet.AddShape("E2:F4", new ExcelShapeOptions { Name = "Label" });
+        sheet.GroupShapes(new ExcelDrawingObject[] { photo, label }, "Group");
+        var bytes = PackageEntries.RewriteXml(document.ToBytes(), "xl/drawings/drawing1.xml", root => {
+            var fill = root.Descendants().Single(item => item.Name.LocalName == "blipFill");
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            fill.Element(a + "srcRect")?.Remove();
+            var xdr = root.Name.Namespace;
+            var group = root.Descendants(xdr + "grpSp").Single();
+            var pic = group.Element(xdr + "pic")!;
+            if (restriction == "alpha") {
+                fill.Element(a + "blip")!.AddFirst(new XElement(a + "alphaRepl", new XAttribute("a", "0")));
+            } else if (restriction == "tile") {
+                fill.Element(a + "stretch")!.ReplaceWith(new XElement(a + "tile", new XAttribute("sx", "50000"), new XAttribute("flip", "xy")));
+            } else if (restriction == "hiddenGroup" || restriction == "hiddenPicture") {
+                var properties = restriction == "hiddenGroup" ? group.Element(xdr + "nvGrpSpPr") : pic.Element(xdr + "nvPicPr");
+                properties!.Element(xdr + "cNvPr")!.SetAttributeValue("hidden", "1");
+            } else if (restriction == "custGeom") {
+                var properties = pic.Element(xdr + "spPr")!;
+                properties.Element(a + "prstGeom")?.Remove();
+                properties.Add(new XElement(a + "custGeom", new XElement(a + "pathLst")));
+            } else if (restriction == "fillRect") {
+                fill.Element(a + "stretch")!.ReplaceNodes(new XElement(a + "fillRect", new XAttribute("r", "-50000")));
+            } else {
+                fill.Element(a + "blip")!.AddAfterSelf(new XElement(a + "srcRect", new XAttribute("l", "50000")));
+                if (restriction == "inherited") {
+                    fill.Name = a + "blipFill";
+                    group.Element(xdr + "grpSpPr")!.Add(fill);
+                    pic.Remove();
+                    var properties = group.Element(xdr + "sp")!.Element(xdr + "spPr")!;
+                    properties.Elements().Where(e => e.Name.LocalName.EndsWith("Fill", StringComparison.Ordinal)).Remove();
+                    properties.Add(new XElement(a + "grpFill"));
+                }
+            }
+        });
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        var snapshot = reopened.Sheets[0].Range("A1:H12").CreateVisualSnapshot();
+        Assert.DoesNotContain(snapshot.DrawingObjects, item => item.Fill?.ImageBytes != null);
+        if (restriction == "hiddenGroup") Assert.Empty(snapshot.DrawingObjects);
+        else if (restriction != "hiddenPicture") Assert.Contains(snapshot.Diagnostics,
+            item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
     }
 }

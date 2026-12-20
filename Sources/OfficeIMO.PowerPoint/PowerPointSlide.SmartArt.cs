@@ -35,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a native SmartArt diagram with editable node text.
         /// </summary>
         /// <param name="kind">
-        ///     The diagram layout. Process, hierarchy, cycle, list, matrix, pyramid and relationship layouts are supported.
+        ///     The diagram layout. Chevron process, vertical process and horizontal list have fixed node positions.
         /// </param>
         /// <param name="nodeTexts">The node texts in order, or null for one placeholder node.</param>
         /// <param name="bounds">Where the diagram goes; 6 by 3.5 inches at the slide's top-left corner when omitted.</param>
@@ -64,6 +64,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal static PowerPointSmartArtType ToSmartArtType(OfficeDiagramKind kind) => kind switch {
+            OfficeDiagramKind.ChevronProcess => PowerPointSmartArtType.ChevronProcess,
+            OfficeDiagramKind.VerticalProcess => PowerPointSmartArtType.VerticalProcess,
+            OfficeDiagramKind.HorizontalList => PowerPointSmartArtType.HorizontalList,
             OfficeDiagramKind.Process => PowerPointSmartArtType.BasicProcess,
             OfficeDiagramKind.Hierarchy => PowerPointSmartArtType.BasicHierarchy,
             OfficeDiagramKind.Cycle => PowerPointSmartArtType.BasicCycle,
@@ -132,7 +135,8 @@ namespace OfficeIMO.PowerPoint {
             return nodes;
         }
 
-        private static string GetSmartArtLayoutId(PowerPointSmartArtType type) {
+        internal static string GetSmartArtLayoutId(PowerPointSmartArtType type) {
+            if (HasPositionedNodes(type)) return "urn:officeimo:diagram:" + type;
             switch (type) {
                 case PowerPointSmartArtType.BasicHierarchy:
                     return "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy1";
@@ -155,6 +159,7 @@ namespace OfficeIMO.PowerPoint {
             switch (type) {
                 case PowerPointSmartArtType.BasicHierarchy: return "hierarchy";
                 case PowerPointSmartArtType.BasicCycle: return "cycle";
+                case PowerPointSmartArtType.HorizontalList:
                 case PowerPointSmartArtType.BasicList: return "list";
                 case PowerPointSmartArtType.BasicMatrix: return "matrix";
                 case PowerPointSmartArtType.BasicPyramid: return "pyramid";

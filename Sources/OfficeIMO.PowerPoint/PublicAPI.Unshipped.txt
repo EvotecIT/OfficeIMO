@@ -2565,3 +2565,35 @@ static OfficeIMO.PowerPoint.PowerPointClassicCommentFluent.Created(this OfficeIM
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.MaxInputBytes(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, long value) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointModernCommentFluent.Created(this OfficeIMO.PowerPoint.PowerPointModernComment! powerPointModernComment, System.DateTimeOffset? value) -> OfficeIMO.PowerPoint.PowerPointModernComment!
 static OfficeIMO.PowerPoint.PowerPointModernCommentReplyFluent.Created(this OfficeIMO.PowerPoint.PowerPointModernCommentReply! powerPointModernCommentReply, System.DateTimeOffset? value) -> OfficeIMO.PowerPoint.PowerPointModernCommentReply!
+OfficeIMO.PowerPoint.PowerPointImportedChartSupport.EditableWithoutRendering = 3 -> OfficeIMO.PowerPoint.PowerPointImportedChartSupport
+OfficeIMO.PowerPoint.PowerPointShape.ShadowEffect.get -> OfficeIMO.PowerPoint.PowerPointShadowEffect?
+OfficeIMO.PowerPoint.PowerPointShape.GlowEffect.get -> OfficeIMO.PowerPoint.PowerPointGlowEffect?
+OfficeIMO.PowerPoint.PowerPointShape.SoftEdgeRadius.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointShape.BlurEffect.get -> OfficeIMO.PowerPoint.PowerPointBlurEffect?
+OfficeIMO.PowerPoint.PowerPointShape.ReflectionEffect.get -> OfficeIMO.PowerPoint.PowerPointReflectionEffect?
+OfficeIMO.PowerPoint.PowerPointImportedChartReport.NativeChartType.get -> OfficeIMO.OfficeChartType?
+OfficeIMO.PowerPoint.PowerPointShadowEffect
+OfficeIMO.PowerPoint.PowerPointShadowEffect.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.PowerPoint.PowerPointShadowEffect.Blur.get -> OfficeIMO.OfficeLength
+OfficeIMO.PowerPoint.PowerPointShadowEffect.Distance.get -> OfficeIMO.OfficeLength
+OfficeIMO.PowerPoint.PowerPointShadowEffect.AngleDegrees.get -> double
+OfficeIMO.PowerPoint.PowerPointShadowEffect.Opacity.get -> double
+OfficeIMO.PowerPoint.PowerPointShadowEffect.RotateWithShape.get -> bool
+OfficeIMO.PowerPoint.PowerPointGlowEffect
+OfficeIMO.PowerPoint.PowerPointGlowEffect.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.PowerPoint.PowerPointGlowEffect.Radius.get -> OfficeIMO.OfficeLength
+OfficeIMO.PowerPoint.PowerPointGlowEffect.Opacity.get -> double
+OfficeIMO.PowerPoint.PowerPointBlurEffect
+OfficeIMO.PowerPoint.PowerPointBlurEffect.Radius.get -> OfficeIMO.OfficeLength
+OfficeIMO.PowerPoint.PowerPointBlurEffect.Grow.get -> bool
+OfficeIMO.PowerPoint.PowerPointReflectionEffect
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.Blur.get -> OfficeIMO.OfficeLength
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.Distance.get -> OfficeIMO.OfficeLength
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.DirectionDegrees.get -> double
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.FadeDirectionDegrees.get -> double
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.StartOpacityPercent.get -> double
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.EndOpacityPercent.get -> double
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.StartPositionPercent.get -> double
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.EndPositionPercent.get -> double
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.Alignment.get -> OfficeIMO.PowerPoint.PowerPointRectangleAlignment
+OfficeIMO.PowerPoint.PowerPointReflectionEffect.RotateWithShape.get -> bool

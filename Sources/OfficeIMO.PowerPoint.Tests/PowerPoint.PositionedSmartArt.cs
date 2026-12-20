@@ -1,0 +1,96 @@
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public class PowerPointPositionedSmartArt {
+    [Fact]
+    public void ResizingKeepsNodeIdentityAndTextGeometryWhenPaintOrderDiffers() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Review", "Ship" });
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var slide = Assert.Single(package.PresentationPart!.SlideParts);
+        var drawing = Assert.Single(slide.DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/');
+        var layout = Assert.Single(slide.DiagramLayoutDefinitionParts).Uri.OriginalString.TrimStart('/');
+        var centers = PackageEntries.ReadXml(bytes, layout).Descendants().Where(node =>
+            (string?)node.Attribute("type") == "ctrX" && (string?)node.Attribute("refType") == "w").ToList();
+        Assert.Equal(3, centers.Count);
+        Assert.Equal(1d / 6, (double)centers[0].Attribute("fact")!, 5);
+        var reordered = PackageEntries.RewriteXml(bytes, drawing, root => {
+            var ns = root.Name.Namespace;
+            var first = root.Descendants(ns + "sp").First();
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var size = first.Descendants(a + "ext").Single();
+            first.Element(ns + "txBody")!.AddAfterSelf(new XElement(ns + "txXfrm", new XAttribute("rot", 60000),
+                new XElement(a + "ext", new XAttribute("cx", (long)size.Attribute("cx")! / 3),
+                    new XAttribute("cy", (long)size.Attribute("cy")! / 4))));
+            first.Remove();
+            root.Element(ns + "spTree")!.Add(first);
+        });
+        using var loaded = PowerPointDocument.Load(new MemoryStream(reordered));
+        var diagram = loaded.Slides[0].SmartArts.Single();
+        diagram.Resize(OfficeLength.Emus(1), OfficeLength.Zero);
+        using var restored = PowerPointDocument.Load(new MemoryStream(loaded.ToBytes()));
+        restored.Slides[0].SmartArts.Single().Resize(OfficeLength.Points(360), OfficeLength.Points(180));
+        var finalBytes = restored.ToBytes();
+        using var result = PresentationDocument.Open(new MemoryStream(finalBytes), false);
+        var validator = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365);
+        var errors = validator.Validate(result).Select(error => error.Description + " " + error.Path?.XPath);
+        Assert.Equal(string.Empty, string.Join(Environment.NewLine, errors));
+        var saved = PackageEntries.ReadXml(finalBytes, drawing);
+        var plan = saved.Descendants().Single(e => e.Name.LocalName == "sp" && e.Value == "Plan");
+        var offsets = plan.Descendants().Where(e => e.Name.LocalName == "off").Select(e => (long)e.Attribute("x")!).ToList();
+        var sizes = plan.Descendants().Where(e => e.Name.LocalName == "ext" && e.Attribute("cx") != null).ToList();
+        Assert.Equal(2, sizes.Count);
+        Assert.Equal(1d / 3, (double)sizes[1].Attribute("cx")! / (double)sizes[0].Attribute("cx")!, 5);
+        Assert.Equal(0.25, (double)sizes[1].Attribute("cy")! / (double)sizes[0].Attribute("cy")!, 5);
+        Assert.Equal(2, offsets.Count);
+        Assert.Equal(offsets[0], offsets[1]);
+        Assert.InRange(offsets[0], 0L, OfficeLength.Points(2).ToEmus());
+    }
+
+    [Fact]
+    public void TextEditsKeepTheNativeDiagramAndCachedShapesInSync() {
+        var kinds = new[] { OfficeDiagramKind.ChevronProcess, OfficeDiagramKind.VerticalProcess, OfficeDiagramKind.HorizontalList };
+        using var deck = PowerPointDocument.Create();
+        foreach (var kind in kinds) deck.AddSlide().AddSmartArt(kind, new[] { "Plan", "Build", "Ship" });
+        using var loaded = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+        foreach (var slide in loaded.Slides) {
+            var diagram = slide.SmartArts.Single();
+            diagram.NodeTexts[1] = "Review";
+            diagram.Resize(OfficeLength.Points(360), OfficeLength.Points(180));
+        }
+        byte[] bytes = loaded.ToBytes();
+        using var reopened = PowerPointDocument.Load(new MemoryStream(bytes));
+        for (int i = 0; i < kinds.Length; i++) {
+            var diagram = reopened.Slides[i].SmartArts.Single();
+            Assert.True(diagram.TryGetOfficeDiagramSnapshot(out var snapshot));
+            Assert.Equal(kinds[i], snapshot.Kind);
+            Assert.Equal("Review", diagram.NodeTexts[1]);
+            Assert.True(diagram.TryCreateCachedDrawing(out var group, out var reason), reason);
+            Assert.Equal(3, group.Shapes.Count);
+            var rendered = OfficeDiagramDrawingRenderer.Render(snapshot, includeBackground: false).Shapes;
+            Assert.Equal(3, rendered.Count);
+            Assert.Equal(kinds[i] == OfficeDiagramKind.VerticalProcess, rendered[2].Y > rendered[0].Y);
+            Assert.Equal(kinds[i] != OfficeDiagramKind.VerticalProcess, rendered[2].X > rendered[0].X);
+            for (int node = 0; node < rendered.Count; node++) {
+                Assert.Equal(rendered[node].Shape.Width, group.Shapes[node].Width.ToPoints(), 3);
+                Assert.Equal(rendered[node].Shape.Height, group.Shapes[node].Height.ToPoints(), 3);
+            }
+        }
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        foreach (var slide in package.PresentationPart!.SlideParts) {
+            var cache = Assert.Single(slide.DiagramPersistLayoutParts);
+            using var stream = cache.GetStream();
+            var labels = System.Xml.Linq.XElement.Load(stream).Descendants().Where(node => node.Name.LocalName == "t");
+            Assert.Equal(new[] { "Plan", "Review", "Ship" }, labels.Select(node => node.Value));
+        }
+        var validator = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365);
+        Assert.Empty(validator.Validate(package).Select(error => error.Description + " " + error.Path?.XPath));
+    }
+}

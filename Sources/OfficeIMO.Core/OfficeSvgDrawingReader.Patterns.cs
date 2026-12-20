@@ -107,7 +107,7 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
-    private static bool TryCreateShapeClipPath(OfficeShape shape, out OfficeClipPath? clipPath) {
+    internal static bool TryCreateShapeClipPath(OfficeShape shape, out OfficeClipPath? clipPath) {
         clipPath = null;
         try {
             switch (shape.Kind) {

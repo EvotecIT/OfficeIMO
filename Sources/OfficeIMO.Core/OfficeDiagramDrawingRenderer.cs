@@ -37,6 +37,8 @@ internal static class OfficeDiagramDrawingRenderer {
         List<NodeBox> nodes = snapshot.Kind switch {
             OfficeDiagramKind.Hierarchy or OfficeDiagramKind.PictureOrgChart => LayoutHierarchy(snapshot),
             OfficeDiagramKind.Cycle => LayoutCycle(snapshot),
+            OfficeDiagramKind.ChevronProcess or OfficeDiagramKind.VerticalProcess or
+                OfficeDiagramKind.HorizontalList => LayoutPositioned(snapshot),
             OfficeDiagramKind.List => LayoutList(snapshot),
             OfficeDiagramKind.Matrix => LayoutMatrix(snapshot),
             OfficeDiagramKind.Pyramid => LayoutPyramid(snapshot),
@@ -46,6 +48,28 @@ internal static class OfficeDiagramDrawingRenderer {
         AddConnectors(drawing, snapshot, nodes);
         AddNodes(drawing, snapshot, nodes);
         return drawing;
+    }
+
+    // Fractions of the diagram frame drive both the native constraints and the persisted drawing.
+    internal static (string Shape, double X, double Y, double Width, double Height) NodeFrame(
+        OfficeDiagramKind type, int index, int count) {
+        double center = (index + 0.5D) / count;
+        return type switch {
+            OfficeDiagramKind.VerticalProcess => ("downArrow", 0.5D, center, 0.64D, 0.94D / count),
+            OfficeDiagramKind.ChevronProcess => ("chevron", center, 0.5D, 0.98D / count, 0.42D),
+            _ => ("roundRect", center, 0.5D, 0.9D / count, 0.58D)
+        };
+    }
+
+    private static List<NodeBox> LayoutPositioned(DiagramScene snapshot) {
+        var nodes = new List<NodeBox>(snapshot.Nodes.Count);
+        for (int i = 0; i < snapshot.Nodes.Count; i++) {
+            var frame = NodeFrame(snapshot.Kind, i, snapshot.Nodes.Count);
+            nodes.Add(new NodeBox((frame.X - frame.Width / 2) * snapshot.WidthPoints,
+                (frame.Y - frame.Height / 2) * snapshot.HeightPoints,
+                frame.Width * snapshot.WidthPoints, frame.Height * snapshot.HeightPoints));
+        }
+        return nodes;
     }
 
     private static List<NodeBox> LayoutProcess(
@@ -294,6 +318,17 @@ internal static class OfficeDiagramDrawingRenderer {
             if (snapshot.Kind == OfficeDiagramKind.Cycle
                 || snapshot.Kind == OfficeDiagramKind.Relationship) {
                 shape = OfficeShape.Ellipse(node.Width, node.Height);
+            } else if (snapshot.Kind == OfficeDiagramKind.ChevronProcess) {
+                double tip = Math.Min(node.Width * 0.25D, node.Height * 0.5D);
+                shape = OfficeShape.Polygon(new OfficePoint(0, 0), new OfficePoint(node.Width - tip, 0),
+                    new OfficePoint(node.Width, node.Height / 2), new OfficePoint(node.Width - tip, node.Height),
+                    new OfficePoint(0, node.Height), new OfficePoint(tip, node.Height / 2));
+            } else if (snapshot.Kind == OfficeDiagramKind.VerticalProcess) {
+                double shoulder = node.Height - Math.Min(node.Height, node.Width) * 0.5D;
+                double inset = node.Width * 0.25D;
+                shape = OfficeShape.Polygon(new OfficePoint(inset, 0), new OfficePoint(node.Width - inset, 0),
+                    new OfficePoint(node.Width - inset, shoulder), new OfficePoint(node.Width, shoulder),
+                    new OfficePoint(node.Width / 2, node.Height), new OfficePoint(0, shoulder), new OfficePoint(inset, shoulder));
             } else if (snapshot.Kind == OfficeDiagramKind.Pyramid) {
                 double inset = Math.Min(node.Width * 0.13D, node.Height * 0.4D);
                 shape = OfficeShape.Polygon(

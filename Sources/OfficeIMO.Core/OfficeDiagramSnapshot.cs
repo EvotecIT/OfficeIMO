@@ -29,7 +29,16 @@ public enum OfficeDiagramKind {
     PictureOrgChart,
 
     /// <summary>Process steps on one continuous block arrow; the shared renderer lays it out as a process.</summary>
-    ContinuousBlockProcess
+    ContinuousBlockProcess,
+
+    /// <summary>A sequence of chevrons pointing to the next step.</summary>
+    ChevronProcess,
+
+    /// <summary>Steps arranged from top to bottom.</summary>
+    VerticalProcess,
+
+    /// <summary>Peer items arranged side by side.</summary>
+    HorizontalList
 }
 
 /// <summary>Representable visual styling for a semantic Office diagram.</summary>

@@ -49,6 +49,9 @@ namespace OfficeIMO.OpenXml.Internal {
                  data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)))
                 throw new NotSupportedException("3-D charts cannot be combined with other chart families or secondary axes.");
             List<SharedSeriesDescriptor> descriptors = DescribeSharedSeries(data, defaultKind);
+            if (descriptors.Any(item => item.Kind is OfficeChartType.PieOfPie or OfficeChartType.BarOfPie) &&
+                (descriptors.Count != 1 || descriptors[0].AxisGroup != OfficeChartAxisGroup.Primary))
+                throw new NotSupportedException("A split pie requires one primary-axis series.");
             if (descriptors.Any(item => item.Series.PointExplosions != null &&
                     item.Kind is not OfficeChartType.Pie and not OfficeChartType.Doughnut))
                 throw new NotSupportedException("Point explosions require a pie or doughnut chart.");

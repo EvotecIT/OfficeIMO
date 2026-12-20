@@ -297,9 +297,9 @@ namespace OfficeIMO.Excel {
 
                 _excelDocument.EnsureWorkbookThemeAndStyles();
 
-                EnsureChartAxisIds();
+                var axisIds = ExcelChartAxisIdGenerator.For(ExcelPartRef.WorksheetForMetadata(this));
                 ExcelPartRef chartPart = drawingPart.AddNewPart(ExcelPartKind.Chart);
-                PopulateChartFromSeriesRanges(chartPart, type, Name, ranges, title);
+                ExcelChartUtils.PopulateChartFromSeriesRanges(axisIds, chartPart, type, Name, ranges, title);
                 if (_excelDocument.DefaultChartStylePreset == null)
                     ApplyDefaultChartTheme(chartPart);
                 if (_excelDocument.DefaultChartStylePreset != null) {
@@ -354,12 +354,12 @@ namespace OfficeIMO.Excel {
                 ReportChartTiming(stageWatch, "AddChartInternal.EnsureThemeAndStyles");
 
                 stageWatch?.Restart();
-                EnsureChartAxisIds();
+                var axisIds = ExcelChartAxisIdGenerator.For(ExcelPartRef.WorksheetForMetadata(this));
                 ExcelPartRef chartPart = drawingPart.AddNewPart(ExcelPartKind.Chart);
                 ReportChartTiming(stageWatch, "AddChartInternal.AddChartPart");
 
                 stageWatch?.Restart();
-                PopulateChart(chartPart, type, range, data, title, nativeSeriesNames);
+                ExcelChartUtils.PopulateChart(axisIds, chartPart, type, range, data, title, nativeSeriesNames);
                 if (rangeSeries != null) ApplyRangeSeriesFormulas(rangeSeries, chartPart);
                 if (_excelDocument.DefaultChartStylePreset == null)
                     ApplyDefaultChartTheme(chartPart);

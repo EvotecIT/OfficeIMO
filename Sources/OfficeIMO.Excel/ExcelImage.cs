@@ -520,15 +520,16 @@ namespace OfficeIMO.Excel {
         private const string SvgUri = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
 
         /// <summary>Returns the raster fallback of an SVG picture, for renderers that cannot draw its SVG.</summary>
-        internal bool TryGetRasterFallback(out byte[] bytes, out string contentType) {
+        internal bool TryGetRasterFallback(out byte[] bytes, out string contentType, long? remainingBytes = null) {
             bytes = Array.Empty<byte>();
             contentType = string.Empty;
             if (GetSvgRelationshipId() == null) return false;
             ExcelPartRef fallback = FallbackImagePart;
             if (fallback.IsNone) return false;
-            bytes = fallback.ReadAllBytes();
+            using Stream source = fallback.OpenRead();
             contentType = fallback.ContentType;
-            return bytes.Length > 0;
+            return ExcelImageExportLimits.TryReadSourceImageBytes(source,
+                remainingBytes ?? ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes, out bytes);
         }
 
         private ExcelPartRef ResolveImagePart(string? relationshipId) {

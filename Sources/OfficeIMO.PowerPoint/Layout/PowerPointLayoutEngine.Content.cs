@@ -674,6 +674,7 @@ namespace OfficeIMO.PowerPoint {
                 IncludeDataSummary = true
             });
             result.Name = "Chart";
+            if (OfficeOpenXmlChartExWriter.IsChartExKind(chart.Kind)) return;
             result.ClearTitle();
 
             // The chart sits on the slide surface: no chart-area fill or frame.

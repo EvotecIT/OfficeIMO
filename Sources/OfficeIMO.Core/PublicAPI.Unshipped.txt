@@ -4326,3 +4326,6 @@ static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognitionAlternatives(this Offi
 OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.set -> void
 OfficeIMO.Drawing.OfficeDrawing.AddHyperlink(string! uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Drawing.OfficeDiagramKind.ChevronProcess = 9 -> OfficeIMO.Drawing.OfficeDiagramKind
+OfficeIMO.Drawing.OfficeDiagramKind.VerticalProcess = 10 -> OfficeIMO.Drawing.OfficeDiagramKind
+OfficeIMO.Drawing.OfficeDiagramKind.HorizontalList = 11 -> OfficeIMO.Drawing.OfficeDiagramKind

@@ -251,7 +251,7 @@ namespace OfficeIMO.Excel {
 
             List<ExcelVisualSparkline> sparklines = BuildSparklines(sheet, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
-            List<ExcelVisualDrawingObject> drawingObjects = BuildDrawingObjects(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, diagnostics);
+            List<ExcelVisualDrawingObject> drawingObjects = BuildDrawingObjects(geometry, sheet, options, sourceImageBudget, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
             List<ExcelVisualImage> images = BuildImages(geometry, sheet, options, sourceImageBudget, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
@@ -452,6 +452,7 @@ namespace OfficeIMO.Excel {
         private static List<ExcelVisualDrawingObject> BuildDrawingObjects(ExcelWorksheetGeometryIndex geometry,
             ExcelSheet sheet,
             ExcelImageExportOptions options,
+            ExcelSourceImageBudget sourceImageBudget,
             int firstRow,
             int firstColumn,
             int lastRow,
@@ -463,17 +464,18 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             List<OfficeDiagnostic> diagnostics) {
             var drawingObjects = new List<ExcelVisualDrawingObject>();
-            if (!options.Includes(ExcelImageExportContent.DrawingObjects)) {
+            if (!options.Includes(ExcelImageExportContent.DrawingObjects) && !options.Includes(ExcelImageExportContent.Images)) {
                 return drawingObjects;
             }
 
             foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
+                if (!drawing.IncludedIn(options)) continue;
                 if (!drawing.IsRenderable) {
                     ReportUnsupportedDrawingObject(sheet, drawing, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
                     continue;
                 }
 
-                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                if (!drawing.Absolute.HasValue && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
@@ -491,10 +493,10 @@ namespace OfficeIMO.Excel {
                     columnDefinitions,
                     columnsByIndex,
                     rowsByIndex,
-                    drawing.Column,
-                    drawing.Row,
-                    drawing.OffsetXPixels,
-                    drawing.OffsetYPixels,
+                    drawing.Absolute.HasValue ? 1 : drawing.Column,
+                    drawing.Absolute.HasValue ? 1 : drawing.Row,
+                    drawing.Absolute?.X ?? drawing.OffsetXPixels,
+                    drawing.Absolute?.Y ?? drawing.OffsetYPixels,
                     drawing.WidthPixels,
                     drawing.HeightPixels,
                     drawing.ToColumn,
@@ -504,7 +506,8 @@ namespace OfficeIMO.Excel {
                     out double x,
                     out double y,
                     out double width,
-                    out double height)) {
+                    out double height,
+                    drawing.RotationDegrees)) {
                     continue;
                 }
 
@@ -512,6 +515,13 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
+                if (!drawing.TryLoadPicture(sourceImageBudget)) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning,
+                        ExcelImageExportDiagnosticCodes.ImageBytesMissing,
+                        "Drawing picture omitted because its bytes could not be read within the remaining source-image budget.",
+                        GetDrawingDiagnosticSource(sheet, drawing)));
+                    continue;
+                }
                 drawingObjects.Add(drawing.ToVisual(x, y, width, height, GetDrawingDiagnosticSource(sheet, drawing)));
             }
 
@@ -617,8 +627,8 @@ namespace OfficeIMO.Excel {
                     rowsByIndex,
                     absoluteAnchor ? 1 : image.ColumnIndex,
                     absoluteAnchor ? 1 : image.RowIndex,
-                    absoluteAnchor ? ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteX) : ExcelImageExportLimits.OffsetPixels(image.OffsetX),
-                    absoluteAnchor ? ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteY) : ExcelImageExportLimits.OffsetPixels(image.OffsetY),
+                    absoluteAnchor ? ExcelImageExportLimits.OffsetPixels(absoluteX) : ExcelImageExportLimits.OffsetPixels(image.OffsetX),
+                    absoluteAnchor ? ExcelImageExportLimits.OffsetPixels(absoluteY) : ExcelImageExportLimits.OffsetPixels(image.OffsetY),
                     absoluteAnchor ? ExcelImageExportLimits.ExtentPixels(absoluteWidth) : ExcelImageExportLimits.ImageExtentPixels(image, horizontal: true),
                     absoluteAnchor ? ExcelImageExportLimits.ExtentPixels(absoluteHeight) : ExcelImageExportLimits.ImageExtentPixels(image, horizontal: false),
                     absoluteAnchor ? null : image.ToColumnIndex,
@@ -628,7 +638,8 @@ namespace OfficeIMO.Excel {
                     out double x,
                     out double y,
                     out double width,
-                    out double height)) {
+                    out double height,
+                    image.Rotation)) {
                     continue;
                 }
 

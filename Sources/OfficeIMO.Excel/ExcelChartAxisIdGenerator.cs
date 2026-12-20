@@ -4,26 +4,23 @@ using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
-    internal static partial class ExcelChartAxisIdGenerator {
-        private const long BaseAxisId = 48650112L;
-        private static long _axisIdSeed = BaseAxisId;
-        // Keyed by the package's workbook part, which lives as long as the package.
-        private static readonly ConditionalWeakTable<object, object> ScannedPackages = new();
+    internal sealed class ExcelChartAxisIdGenerator {
+        private static readonly ConditionalWeakTable<object, ExcelChartAxisIdGenerator> ByWorkbook = new();
+        private readonly HashSet<uint> _imported = new();
+        private long _next = 48650112L;
 
-        /// <summary>
-        /// Raises the seed above the axis ids already in a package before the first chart in it
-        /// takes a new id. Scanning on first use spares opening every worksheet's relationships
-        /// when a workbook is loaded and no chart is ever built or updated.
-        /// </summary>
-        /// <param name="part">Any part of the spreadsheet package.</param>
-        internal static void EnsureInitialized(ExcelPartRef part) {
+        // Imported axis ids can span UInt32, but the Office chart validator expects new ids
+        // in the positive signed range. Skip occupied ids without seeding other workbooks.
+        internal static ExcelChartAxisIdGenerator For(ExcelPartRef part) {
             ExcelPartRef workbook = part.PackageWorkbook;
-            if (workbook.IsNone || workbook.Identity is not { } key) return;
-            lock (ScannedPackages) {
-                if (ScannedPackages.TryGetValue(key, out _)) return;
-                Initialize(workbook);
-                ScannedPackages.Add(key, ScannedPackages);
-            }
+            if (workbook.IsNone || workbook.Identity is not { } key)
+                throw new InvalidOperationException("Chart axes require a workbook.");
+            return ByWorkbook.GetValue(key, _ => new ExcelChartAxisIdGenerator(workbook));
+        }
+
+        // A package import can introduce axis ids after the first allocation.
+        internal static void Invalidate(ExcelPartRef workbook) {
+            if (workbook.Identity is { } key) ByWorkbook.Remove(key);
         }
 
         /// <summary>
@@ -44,12 +41,10 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static void Initialize(ExcelPartRef workbook) {
-            long currentSeed = Interlocked.Read(ref _axisIdSeed);
-            long max = Math.Max(currentSeed, BaseAxisId);
-
-            foreach (ExcelPartRef worksheetPart in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
-                ExcelPartRef drawings = worksheetPart.Drawings;
+        private ExcelChartAxisIdGenerator(ExcelPartRef workbook) {
+            foreach (ExcelPartRef sheet in workbook.PartsOfKind(ExcelPartKind.Worksheet)
+                .Concat(workbook.PartsOfKind(ExcelPartKind.Chartsheet))) {
+                ExcelPartRef drawings = sheet.Drawings;
                 if (drawings.IsNone) {
                     continue;
                 }
@@ -61,23 +56,18 @@ namespace OfficeIMO.Excel {
                     }
 
                     foreach (OfficeXmlNode axisId in chart.DescendantsOutsideExtensions(C, "axId")) {
-                        if (axisId.UInt32Val() is uint value && value > max) {
-                            max = value;
-                        }
+                        if (axisId.UInt32Val() is uint value) _imported.Add(value);
                     }
                 }
             }
-
-            Interlocked.Exchange(ref _axisIdSeed, max);
         }
 
-        internal static uint GetNextId() {
-            long next = Interlocked.Increment(ref _axisIdSeed);
-            if (next < 0 || next > uint.MaxValue) {
-                throw new InvalidOperationException("Chart axis id seed exceeded the range of valid UInt32 values.");
+        internal uint GetNextId() {
+            while (true) {
+                long next = Interlocked.Increment(ref _next);
+                if (next > int.MaxValue) throw new InvalidOperationException("No chart axis ids remain in this workbook.");
+                if (!_imported.Contains((uint)next)) return (uint)next;
             }
-
-            return (uint)next;
         }
     }
 }

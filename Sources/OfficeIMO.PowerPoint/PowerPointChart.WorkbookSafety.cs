@@ -2,6 +2,14 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
+        internal bool HasExclusiveChartWorkbook(string chart, string? workbook) {
+            int chartOwners = 0, workbookOwners = 0;
+            return ReadablePackage is { } package && TryVisitPackageGraph(package, default, edge => {
+                if (string.Equals(edge.Part, chart, StringComparison.OrdinalIgnoreCase)) chartOwners++;
+                if (string.Equals(edge.Part, workbook, StringComparison.OrdinalIgnoreCase)) workbookOwners++;
+            }) && chartOwners == 1 && (workbook == null || workbookOwners == 1);
+        }
+
         private const string ChartWorkbookContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
         /// <summary>
@@ -20,9 +28,12 @@ namespace OfficeIMO.PowerPoint {
             }
 
             bool isReferenced = !chartSpace.IsNone
-                && ReportDescendants(chartSpace, OfficeXmlNamespaces.Chart, "externalData")
+                && (chartSpace.Is(PowerPointChart.Cx, "chartSpace")
+                    ? chartSpace.Child(PowerPointChart.Cx, "chartData").Child(PowerPointChart.Cx, "externalData")
+                        .Attribute(OfficeXmlNamespaces.Relationships, "id") == relationshipId
+                    : ReportDescendants(chartSpace, OfficeXmlNamespaces.Chart, "externalData")
                     .Any(externalData => string.Equals(
-                        externalData.Attribute(OfficeXmlNamespaces.Relationships, "id"), relationshipId, StringComparison.Ordinal));
+                        externalData.Attribute(OfficeXmlNamespaces.Relationships, "id"), relationshipId, StringComparison.Ordinal)));
             if (!isReferenced) {
                 return false;
             }

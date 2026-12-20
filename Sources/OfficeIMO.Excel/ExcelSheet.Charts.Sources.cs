@@ -3,16 +3,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private void EnsureChartAxisIds() => ExcelChartAxisIdGenerator.EnsureInitialized(ExcelPartRef.WorksheetForMetadata(this));
-
-        private static void PopulateChart(ExcelPartRef chartPart, OfficeChartType type, ExcelChartDataRange range,
-            ExcelChartData? data, string? title, IReadOnlyList<string>? nativeSeriesNames) =>
-            ExcelChartUtils.PopulateChart(chartPart, type, range, data, title, nativeSeriesNames);
-
-        private static void PopulateChartFromSeriesRanges(ExcelPartRef chartPart, OfficeChartType type, string defaultSheetName,
-            IReadOnlyList<ExcelChartSeriesRange> ranges, string? title) =>
-            ExcelChartUtils.PopulateChartFromSeriesRanges(chartPart, type, defaultSheetName, ranges, title);
-
         private static void ApplyChartStyle(ExcelPartRef chartPart, ExcelChartStylePreset preset) =>
             ExcelChartUtils.ApplyChartStyle(chartPart, preset);
 

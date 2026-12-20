@@ -40,8 +40,12 @@ namespace OfficeIMO.PowerPoint {
         ///     title is <see cref="PowerPointShape.AltTextTitle" />.
         /// </summary>
         public string? Title {
-            get => ReadTitle(ChartNode);
+            get => IsExtended ? ExtendedTitle : ReadTitle(ChartNode);
             set {
+                if (IsExtended) {
+                    ExtendedTitle = value;
+                    return;
+                }
                 if (value != null) {
                     SetTitle(value);
                     return;

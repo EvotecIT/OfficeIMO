@@ -5,7 +5,8 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         internal (string Layout, string Colors, string Style, string Data) AddPackageSmartArtParts(PowerPointPartRef slide,
-            PowerPointSmartArtType type, IReadOnlyList<string> nodes, double aspectRatio) {
+            PowerPointSmartArtType type, IReadOnlyList<string> nodes, long width, long height) {
+            double aspectRatio = width / (double)height;
             OfficeOpcEditablePackage package = EditablePackage ?? throw new InvalidOperationException("The presentation is read-only.");
             string layoutXml = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodes.Count, aspectRatio);
             string directory = PartDirectory(PresentationPartRef.Name) + "graphics/";
@@ -17,8 +18,16 @@ namespace OfficeIMO.PowerPoint {
                 Encoding.UTF8.GetBytes(PowerPointSlide.SmartArtColorsDefinitionXml));
             string style = Plan("quickStyle", "Style", PowerPointSmartArt.DiagramQuickStyleRelationshipType,
                 Encoding.UTF8.GetBytes(PowerPointSlide.SmartArtStyleDefinitionXml));
-            string data = Plan("data", "Data", PowerPointSmartArt.DiagramDataRelationshipType,
-                PowerPointSlide.CreateSmartArtDataBytes(type, nodes));
+            byte[] model = PowerPointSlide.CreateSmartArtDataBytes(type, nodes);
+            if (PowerPointSlide.HasPositionedNodes(type)) {
+                string drawingId = OfficeOpcEditablePackage.RandomRelationshipId();
+                byte[] drawing = PowerPointSlide.CreatePositionedDrawing(type, ref model, drawingId, width, height);
+                const string contentType = "application/vnd.ms-office.drawingml.diagramDrawing+xml";
+                string path = NextPartName(package, contentType, directory + "drawing", ".xml");
+                parts.Add(new CopiedSlidePart(path, contentType, drawing, Array.Empty<CopiedPartRelationship>()));
+                links.Add(new CopiedPartRelationship(drawingId, PowerPointSmartArt.DiagramDrawingRelationshipType, path, false));
+            }
+            string data = Plan("data", "Data", PowerPointSmartArt.DiagramDataRelationshipType, model);
 
             WriteDuplicatedSlideParts(package, parts);
             foreach (CopiedPartRelationship link in links)

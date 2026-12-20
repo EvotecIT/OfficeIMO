@@ -68,7 +68,12 @@ namespace OfficeIMO.Excel.Utilities {
         /// group, or the shape style's fill reference. Null when the drawing is unfilled; <paramref name="unresolved"/>
         /// is set instead when it is filled with a color this reader cannot resolve.
         /// </summary>
-        internal static OfficeShapeFill? ReadFill(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart, ExcelPartRef drawingPart, out bool unresolved) {
+        internal static OfficeShapeFill? ReadFill(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart, ExcelPartRef drawingPart, out bool unresolved) =>
+            ReadFill(shapeProperties, workbookPart, drawingPart, out unresolved, out _, deferPictures: false);
+
+        internal static OfficeShapeFill? ReadFill(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart, ExcelPartRef drawingPart,
+            out bool unresolved, out OfficeXmlNode picture, bool deferPictures) {
+            picture = default;
             unresolved = false;
             if (shapeProperties.IsNone) return null;
             foreach (OfficeXmlNode child in shapeProperties.Children()) {
@@ -80,6 +85,9 @@ namespace OfficeIMO.Excel.Utilities {
                         OfficeColor? color = ResolveColor(child, workbookPart);
                         unresolved = !color.HasValue;
                         return color.HasValue ? OfficeShapeFill.Solid(color.Value) : null;
+                    case "blipFill" when deferPictures:
+                        picture = child;
+                        return null;
                     case "gradFill":
                     case "pattFill":
                     case "blipFill":
@@ -88,7 +96,7 @@ namespace OfficeIMO.Excel.Utilities {
                         return fill;
                     case "grpFill":
                         OfficeXmlNode group = shapeProperties.Parent.Parent;
-                        return group.Is(Xdr, "grpSp") ? ReadFill(group.Child(Xdr, "grpSpPr"), workbookPart, drawingPart, out unresolved) : null;
+                        return group.Is(Xdr, "grpSp") ? ReadFill(group.Child(Xdr, "grpSpPr"), workbookPart, drawingPart, out unresolved, out picture, deferPictures) : null;
                 }
             }
 

@@ -236,8 +236,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out byte[] pngBytes, out string? reason) {
             ArgumentNullException.ThrowIfNull(chart);
             pngBytes = Array.Empty<byte>();
-            if (!chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot)) {
-                reason = "The chart data or chart kind cannot be projected through the shared OfficeIMO chart renderer.";
+            if (!chart.TryGetOfficeSnapshot(null, null, out OfficeChartSnapshot snapshot, out reason, out _)) {
                 return false;
             }
             try {

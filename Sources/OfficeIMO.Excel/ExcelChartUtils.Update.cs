@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
         internal static void UpdateChartData(ExcelPartRef chartPart, ExcelChartData data, ExcelChartDataRange range) {
             if (chartPart.IsNone) throw new ArgumentNullException(nameof(chartPart));
             ArgumentNullException.ThrowIfNull(data);
-            ExcelChartAxisIdGenerator.EnsureInitialized(chartPart);
+            var ids = ExcelChartAxisIdGenerator.For(chartPart);
 
             OfficeXmlNode plotArea = chartPart.Root.Child(C, "chart").Child(C, "plotArea");
             if (plotArea.IsNone) {
@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
 
             if (plotArea.Child(C, "scatterChart") is { Exists: true } scatterChart) {
                 if (chartElementCount > 1) {
-                    UpdateComboChartData(plotArea, data, range, descriptors);
+                    UpdateComboChartData(ids, plotArea, data, range, descriptors);
                 } else {
                     UpdateScatterChartSeries(scatterChart, data, range, descriptors);
                 }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (chartElementCount > 1) {
-                UpdateComboChartData(plotArea, data, range, descriptors);
+                UpdateComboChartData(ids, plotArea, data, range, descriptors);
                 return;
             }
 

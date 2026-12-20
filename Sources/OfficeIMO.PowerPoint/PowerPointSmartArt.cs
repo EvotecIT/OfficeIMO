@@ -59,6 +59,10 @@ namespace OfficeIMO.PowerPoint {
                     snapshot = null!;
                     return false;
                 }
+                string? layoutId = (string?)properties?.Attribute("loTypeId");
+                if (layoutId == PowerPointSlide.GetSmartArtLayoutId(PowerPointSmartArtType.ChevronProcess)) kind = OfficeDiagramKind.ChevronProcess;
+                if (layoutId == PowerPointSlide.GetSmartArtLayoutId(PowerPointSmartArtType.VerticalProcess)) kind = OfficeDiagramKind.VerticalProcess;
+                if (layoutId == PowerPointSlide.GetSmartArtLayoutId(PowerPointSmartArtType.HorizontalList)) kind = OfficeDiagramKind.HorizontalList;
                 if (!TryReadRepresentableTopology(xdoc, ns, textBodies,
                         kind, out IReadOnlyList<string> nodes)) {
                     snapshot = null!;
@@ -94,16 +98,7 @@ namespace OfficeIMO.PowerPoint {
                 || Height.ToPoints() <= 0D) {
                 return false;
             }
-            PowerPointSmartArtType type = kind switch {
-                OfficeDiagramKind.Process => PowerPointSmartArtType.BasicProcess,
-                OfficeDiagramKind.Hierarchy => PowerPointSmartArtType.BasicHierarchy,
-                OfficeDiagramKind.Cycle => PowerPointSmartArtType.BasicCycle,
-                OfficeDiagramKind.List => PowerPointSmartArtType.BasicList,
-                OfficeDiagramKind.Matrix => PowerPointSmartArtType.BasicMatrix,
-                OfficeDiagramKind.Pyramid => PowerPointSmartArtType.BasicPyramid,
-                OfficeDiagramKind.Relationship => PowerPointSmartArtType.BasicRelationship,
-                _ => throw new ArgumentOutOfRangeException(nameof(kind))
-            };
+            PowerPointSmartArtType type = PowerPointSlide.ToSmartArtType(kind);
             double aspectRatio = Width.ToPoints() / Height.ToPoints();
             // A layout written exactly as the slide writes it is known without parsing it; a list layout's own aspect
             // ratio has to be read first.
