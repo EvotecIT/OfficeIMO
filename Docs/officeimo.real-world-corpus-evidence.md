@@ -152,12 +152,12 @@ The PDF run used a local copy of `Build/Run-WordFidelityBenchmark.ps1` with the 
 
 | Revision | Sample | Scored | Mean | Median | Documents with a page-count mismatch |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Master `8ea3a060` | Development | 149/149 | 69.86 | 76.01 | 16 |
-| Updated export `90c9d95f` | Development | 149/149 | 70.30 | 76.01 | 13 |
-| Master `8ea3a060` | Holdout | 50/50 | 71.11 | 75.61 | 4 |
-| Updated export `90c9d95f` | Holdout | 50/50 | 71.78 | 76.83 | 4 |
+| Master `82864cfe` | Development | 149/149 | 69.86 | 76.01 | 16 |
+| Updated export `e6c19508` | Development | 149/149 | 70.30 | 76.01 | 13 |
+| Master `82864cfe` | Holdout | 50/50 | 71.11 | 75.61 | 4 |
+| Updated export `e6c19508` | Holdout | 50/50 | 71.78 | 76.83 | 4 |
 
-The follow-up corrections apply the same spacing rule to CRLF pairs and visible deleted text. After both changes all 199 PDFs remained byte-identical to the measured build. The 60 guarded cases below also kept the same outcomes, with a peak of 1,699 MiB on B1 in the final run. The single timing comparison used the revision shown in the table.
+The original comparison used master `8ea3a060` and export `90c9d95f`. Corrections for CRLF pairs and visible deleted text left all 199 PDFs unchanged. After the PDF engine changed on master, both builds in the table converted the full sample again. All 199 PDFs on each side matched the corresponding original output byte for byte, including the holdout. The page comparisons and score changes below apply to both runs.
 
 #### What changed on the page
 
@@ -208,6 +208,10 @@ The table includes every score change. All 199 documents converted on both build
 
 Even a perfect result on all 44 documents with a page-count difference or low line overlap could add only 12.63 points to the development mean. Table widths, wrapping around floating objects, heading indents, font substitutions and header placement need different fixes. The 33 documents containing body anchors accounted for 1,318 points below 100, the 17 with header anchors for 716 and the four with floating tables for 239. Presence of an object alone does not establish that it caused the difference.
 
+After the changes, 49 development documents still had a median vertical offset of at least one point, 37 had low line overlap and 13 differed in page count. The 41 with low overlap or a page-count difference accounted for 1,693 points below 100. Even perfect scores on those 41 documents would add only 11.36 points to the updated mean.
+
+Review colors also differ. In 53 of the 79 development documents with tracked changes, the dominant text colors differed by at least 64 levels in one RGB channel. This check counted non-whitespace characters in PDF text spans and required one color to cover more than half of them in each PDF. It does not isolate a score penalty. Word can assign different colors to the same reviewer across sessions. The converter keeps its stable first-appearance order.
+
 The side-by-side review compared selected Word pages with both exports. Row 0220 no longer has the extra vertical gaps before the main text. Rows 0567 and 0712 keep the correct page count, but revision colors and page numbers still differ. On pages 2 and 17 of row 0628, the notes appear below the corresponding text again. On page 6 of row 0095 a line moves to the preceding page, despite a small change in the document score. Row 0022 still leaves too much room above a table, 0415 lacks the page border, 0443 loses the watermark and 0746 places a logo over text. On page 4 of holdout row 0444 the table now ends at the same row as in Word. Holdout row 0515 still fits on three pages instead of four. These checks cover selected pages only.
 
 #### Resource checks
@@ -219,16 +223,16 @@ Both revisions processed all 60 generated fixtures from the pinned benchmark und
 - E2 through E6, Z2, Z3, Z5 and Z6
 - Q1 through Q5, S6 and S9
 
-Each worker had networking and child processes disabled, writes restricted to its own directory, a 5 GiB managed heap limit and guards at 6 GiB sampled resident memory, 512 MiB of PDF output and 300 seconds. Peak sampled resident memory was 2,352 MiB on master and 1,813 MiB after the change, both on B1. S8 contains 10,000 sections. Footnote width checks now run only for documents with notes and scan the sections once. The three paragraph-budget controls used the converter defaults. This local check does not exercise a custom three-paragraph policy, monitor loopback requests or reproduce the official hostile-input score.
+Each worker had networking and child processes disabled, writes restricted to its own directory, a 5 GiB managed heap limit and guards at 6 GiB sampled resident memory, 512 MiB of PDF output and 300 seconds. Peak sampled resident memory was 2,353 MiB on master and 1,688 MiB after the change, both on B1. S8 contains 10,000 sections. Footnote width checks now run only for documents with notes and scan the sections once. The three paragraph-budget controls used the converter defaults. This local check does not exercise a custom three-paragraph policy, monitor loopback requests or reproduce the official hostile-input score.
 
 #### Conversion time
 
-In one interleaved comparison on Apple silicon with macOS 27.2.1, the .NET 10.0.404 SDK and 10.0.15 runtime, both builds used Core, Word, Word.Pdf and Pdf 4.0.0 from source. Eight [example templates](../Sources/OfficeIMO.Examples/Templates) produced identical PDF bytes, page counts and extracted text on both builds before timing. The inputs were BasicDocument, BasicDocumentWithBookmarks, BasicDocumentWithImages, DocumentWithFields, DocumentWithFootNotes, DocumentWithSection, DocumentWithTables and ListsCreatedByWord. Four rounds alternated which build ran first per file. The 32 fresh worker processes per revision took 14.016 seconds on master and 13.933 seconds after the change, including startup. The median paired time ratio was 1.000. This comparison covers unchanged output only.
+The single timing run used `8ea3a060` and `90c9d95f`, before the two whitespace corrections and the later PDF engine update. In this interleaved comparison on Apple silicon with macOS 27.2.1, the .NET 10.0.404 SDK and 10.0.15 runtime, both builds used Core, Word, Word.Pdf and Pdf 4.0.0 from source. Eight [example templates](../Sources/OfficeIMO.Examples/Templates) produced identical PDF bytes, page counts and extracted text on both builds before timing. The inputs were BasicDocument, BasicDocumentWithBookmarks, BasicDocumentWithImages, DocumentWithFields, DocumentWithFootNotes, DocumentWithSection, DocumentWithTables and ListsCreatedByWord. Four rounds alternated which build ran first per file. The 32 fresh worker processes per revision took 14.016 seconds on master and 13.933 seconds after the change, including startup. The median paired time ratio was 1.000. This comparison covers unchanged output only.
 
 <details>
 <summary>Published converters on the same document IDs</summary>
 
-The means below include zeros for failures. They use the published per-document results, which reflect the original hosts, fonts, converter options and scoring backends. Only the two local builds above ran under identical conditions.
+The means below include zeros for failures. They use the published per-document results, which reflect the original hosts, fonts, converter options and scoring backends. The local comparison used the same conditions for both builds.
 
 | Published converter | Development mean | Holdout mean |
 | --- | ---: | ---: |
