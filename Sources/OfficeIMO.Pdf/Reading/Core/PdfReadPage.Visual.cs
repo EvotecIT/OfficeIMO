@@ -2556,7 +2556,9 @@ public sealed partial class PdfReadPage {
         PdfDictionary? resources,
         Action? operationCheck = null,
         bool stopWhenColorSpacesKnown = false,
-        bool isPageContent = false) {
+        Matrix2D? pageTransform = null,
+        PdfPageClipPath? initialClipPath = null,
+        PdfPageXObjectPaintState? inheritedPaint = null) {
         var names = new PdfPageInvokedResourceNames();
         Dictionary<string, PdfPageColorSpace> placeholders = GetColorSpaceResourcePlaceholders(resources);
         // Device defaults can also become visible through a device color operator. Once every
@@ -2571,6 +2573,7 @@ public sealed partial class PdfReadPage {
             : null;
         (double Width, double Height) pageSize = GetVisualPageSize();
         PdfDictionary? colorSpaces = ResolveDictionary(resources?.Items.TryGetValue("ColorSpace", out var spaces) == true ? spaces : null);
+        PdfPageOptionalContentVisibility? visibility = GetOptionalContentVisibility(resources);
         VisualGeometryBudget? imageVisibilityBudget = null;
         void RegisterDefault(PdfObject? selection, PdfPageXObjectPaintState? image = null) {
             PdfObject? space = ResolveObject(selection);
@@ -2581,12 +2584,12 @@ public sealed partial class PdfReadPage {
             if (key == null || !placeholders.ContainsKey(key) || names.ColorSpaces.Contains(key)) return;
             if (image is { } paint) {
                 if (paint.FillOpacity <= 0D) return;
-                // Forms are scanned in their own coordinates before their placement on the page is known.
-                if (isPageContent || paint.ClipPath.HasValue) {
+                // Local form scans can check their own clip, but page bounds require a known placement.
+                if (pageTransform.HasValue || paint.ClipPath.HasValue) {
                     var placement = BuildImagePlacement(0, selected.Name, 0, 0, paint.Transform, paint.ClipPath,
                         OfficeColor.Black, paint.FillOpacity);
                     if (IsInvisibleImagePlacement(placement, pageSize.Height, pageSize.Width, pageSize.Height,
-                        imageVisibilityBudget ??= new VisualGeometryBudget(), checkPageBounds: isPageContent)) return;
+                        imageVisibilityBudget ??= new VisualGeometryBudget(), checkPageBounds: pageTransform.HasValue)) return;
                 }
             }
             names.ColorSpaces.Add(key);
@@ -2594,11 +2597,14 @@ public sealed partial class PdfReadPage {
         }
         _ = PdfPageXObjectInvocationParser.Parse(
             content,
-            Matrix2D.Identity,
+            pageTransform ?? Matrix2D.Identity,
             pageSize.Height,
             GetGraphicsStateResources(resources, pageContentBudget: null),
             placeholders,
-            GetOptionalContentVisibility(resources),
+            visibility,
+            initialFillOpacity: inheritedPaint?.FillOpacity,
+            initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
+            initialClipPath: initialClipPath,
             maxOperations: _limits.MaxContentOperations,
             maxNestingDepth: _limits.MaxContentNestingDepth,
             maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
@@ -2610,6 +2616,8 @@ public sealed partial class PdfReadPage {
                     xObject.Dictionary.Get<PdfName>("Subtype")?.Name != "Image") {
                     return PdfType3PaintChannels.Both;
                 }
+                if (visibility != null && xObject.Dictionary.Items.TryGetValue("OC", out var layer) &&
+                    visibility.IsHidden(layer)) return PdfType3PaintChannels.None;
                 if (PdfImageMaskNormalizer.IsImageMask(xObject, _objects)) return PdfType3PaintChannels.Fill;
                 if (xObject.Dictionary.Items.TryGetValue("ColorSpace", out var selection)) RegisterDefault(selection, paintState);
                 return PdfType3PaintChannels.Visible;
@@ -2701,7 +2709,7 @@ public sealed partial class PdfReadPage {
         lock (RootInvokedResourceNamesSync) {
             if (_rootInvokedResourceNamesInitialized) return _rootInvokedResourceNames!.ColorSpaces;
             if (_rootVisibleColorSpaceNames != null) return _rootVisibleColorSpaceNames;
-            PdfPageInvokedResourceNames names = GetInvokedResourceNames(content, resources, operationCheck, stopWhenColorSpacesKnown: true, isPageContent: true);
+            PdfPageInvokedResourceNames names = GetInvokedResourceNames(content, resources, operationCheck, stopWhenColorSpacesKnown: true, pageTransform: GetVisualPageTransform());
             if (names.IsComplete) {
                 _rootInvokedResourceNames = names;
                 _rootInvokedResourceNamesInitialized = true;
@@ -2717,7 +2725,7 @@ public sealed partial class PdfReadPage {
         Action? operationCheck = null) {
         lock (RootInvokedResourceNamesSync) {
             if (!_rootInvokedResourceNamesInitialized) {
-                _rootInvokedResourceNames = GetInvokedResourceNames(content, resources, operationCheck, isPageContent: true);
+                _rootInvokedResourceNames = GetInvokedResourceNames(content, resources, operationCheck, pageTransform: GetVisualPageTransform());
                 _rootInvokedResourceNamesInitialized = true;
             }
 

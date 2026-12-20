@@ -50,11 +50,57 @@ public class PdfIccColorRenderingTests {
             extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
             extraResourceEntries: "/XObject << /Im 6 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
             contentOverride: paint + " 20 0 0 20 0 0 cm /Im Do");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    private static void AssertGrayDiagnostic(byte[] pdf, bool expected) {
         var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
             options: new PdfImageExportOptions { ContinueOnError = true }));
         Assert.True(page.Succeeded, string.Join(", ", page.Diagnostics));
         Assert.Equal(expected, page.CapabilityDiagnostics.Any(d =>
             d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == "DefaultGray"));
+    }
+
+    [Theory]
+    [InlineData("/Hidden gs /Fm Do", false)]
+    [InlineData("/Fm Do", true)]
+    [InlineData("q /Hidden gs /Fm Do Q /Fm Do", true)]
+    [InlineData("80 80 10 10 re W n /Fm Do", false)]
+    public void FormImageDefaultDiagnosticsFollowEachInvocation(string content, bool expected) {
+        const string paint = "20 0 0 20 0 0 cm /Im Do";
+        string form = "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] " +
+            "/Resources << /XObject << /Im 6 0 R >> /ColorSpace << /DefaultGray [/ICCBased 5 0 R] >> >> " +
+            "/Length " + paint.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" + paint + "\nendstream\nendobj\n";
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel + form, colorSpaceResources: "",
+            extraResourceEntries: "/XObject << /Fm 7 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
+            contentOverride: content);
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData(310, true)]
+    [InlineData(10, false)]
+    public void ImageDefaultDiagnosticsUseTheCroppedPageOrigin(int x, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "20 0 0 20 " + x.ToString(CultureInfo.InvariantCulture) + " 10 cm /Im Do",
+            pageBox: "/MediaBox [0 0 600 200] /CropBox [300 0 540 200]");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("OFF", false)]
+    [InlineData("ON", true)]
+    public void ImageDefaultDiagnosticsRespectTheImagesOptionalContent(string state, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel.Replace("/Type /XObject", "/Type /XObject /OC 7 0 R") +
+                "7 0 obj\n<< /Type /OCG /Name (Image layer) >>\nendobj\n",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]", extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "20 0 0 20 0 0 cm /Im Do",
+            catalogEntries: "/OCProperties << /OCGs [7 0 R] /D << /" + state + " [7 0 R] >> >>");
+        AssertGrayDiagnostic(pdf, expected);
     }
 
     [Theory]
@@ -3202,13 +3248,15 @@ public class PdfIccColorRenderingTests {
         string colorSpaceName = "CsIcc",
         string colorSpaceResources = "/CsIcc [/ICCBased 5 0 R]",
         string extraResourceEntries = "",
-        string? contentOverride = null) {
+        string? contentOverride = null,
+        string pageBox = "/MediaBox [0 0 240 200]",
+        string catalogEntries = "") {
         string content = contentOverride ?? ("/" + colorSpaceName + " cs\n" + colorOperation + "\n40 80 70 40 re\nf");
         byte[] contentBytes = Encoding.ASCII.GetBytes(content);
         using var output = new MemoryStream();
         WriteAscii(output, "%PDF-1.4\n");
-        WriteAscii(output, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        WriteAscii(output, "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] /MediaBox [0 0 240 200] >>\nendobj\n");
+        WriteAscii(output, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R " + catalogEntries + " >>\nendobj\n");
+        WriteAscii(output, "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] " + pageBox + " >>\nendobj\n");
         WriteAscii(output, "3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /ColorSpace << " + colorSpaceResources + " >> " + extraResourceEntries + " >> /Contents 4 0 R >>\nendobj\n");
         WriteAscii(output, "4 0 obj\n<< /Length " + contentBytes.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n");
         output.Write(contentBytes, 0, contentBytes.Length);
