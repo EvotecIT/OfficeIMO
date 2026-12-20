@@ -205,5 +205,38 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(document.StructuralFindings());
             }
         }
+
+        [Fact]
+        public void Test_ModernCharts_RepeatedTemplateSheetsKeepTheirOwnChart() {
+            using var stream = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create(stream)) {
+                ExcelSheet sheet = document.AddSheet("Template");
+                sheet.Cell(1, 1).Value("{{Name}}");
+                sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Value", new[] { 2d, 1d }) }));
+                document.ApplyTemplateSheets("Template", new[] {
+                    new Dictionary<string, object?> { ["Name"] = "North" },
+                    new Dictionary<string, object?> { ["Name"] = "South" }
+                }, (values, _) => (string)values["Name"]!);
+                document.Save();
+            }
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(new MemoryStream(stream.ToArray()), false);
+            var charts = package.WorkbookPart!.WorksheetParts.Where(part => part.DrawingsPart != null)
+                .Select(part => Assert.Single(part.DrawingsPart!.ExtendedChartParts)).ToList();
+            Assert.Equal(2, charts.Count);
+            Assert.NotSame(charts[0], charts[1]);
+            Assert.All(charts, chart => AssertExcelAccepts(chart, OfficeChartType.Funnel));
+        }
+
+        [Fact]
+        public void Test_ModernCharts_SurfaceSeriesInAContourRequestKeepTheirOwnView() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Surface");
+            sheet.AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("One", new[] { 1d, 2d }) { ChartType = OfficeChartType.Surface },
+                new OfficeSeries("Two", new[] { 2d, 3d }) { ChartType = OfficeChartType.Surface }
+            }));
+            var chart = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ChartParts).ChartSpace!;
+            Assert.DoesNotContain(chart.Descendants(), element => element.LocalName == "rotX" && element.GetAttribute("val", "").Value == "90");
+        }
     }
 }

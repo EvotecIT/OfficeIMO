@@ -245,7 +245,10 @@ public sealed class WordChartFamilyTests {
         Assert.Equal("Sales pipeline", choice.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>().Single().Description!.Value);
         // Office writes a Pareto axis reference as a val attribute and refuses element text, which is all the SDK schema allows.
         Assert.Empty(reopened.ValidateDocument().Where(error => error.NodeName != "axisId"));
-        Assert.All(space.Descendants<Cx.AxisId>(), axis => Assert.NotEmpty(axis.GetAttribute("val", "").Value!));
+        Assert.All(space.Descendants<Cx.AxisId>(), axis => {
+            Assert.NotEmpty(axis.GetAttribute("val", "").Value!);
+            Assert.Empty(axis.InnerText);
+        });
     }
 
     [Fact]

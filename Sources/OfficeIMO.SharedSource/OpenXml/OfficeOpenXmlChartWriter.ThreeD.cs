@@ -100,7 +100,12 @@ namespace OfficeIMO.OpenXml.Internal {
             view.AppendVal(NsC, "rotY", pie || contour ? "0" : "20");
             view.AppendVal(NsC, "rAngAx", Text(!pie && !contour && kind != OfficeChartType.Line3D));
             if (contour) view.AppendVal(NsC, "perspective", "0");
-            chart.InsertBefore(view, chart.Child(NsC, "plotArea"));
+            // The schema puts the view before any floor or walls another producer wrote.
+            OfficeXmlNode before = chart.Child(NsC, "floor");
+            if (before.IsNone) before = chart.Child(NsC, "sideWall");
+            if (before.IsNone) before = chart.Child(NsC, "backWall");
+            if (before.IsNone) before = chart.Child(NsC, "plotArea");
+            chart.InsertBefore(view, before);
         }
 
         private static OfficeChartType SharedPlotKind(OfficeChartData data, OfficeChartType defaultKind) =>

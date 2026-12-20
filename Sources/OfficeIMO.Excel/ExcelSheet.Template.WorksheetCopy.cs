@@ -436,6 +436,17 @@ namespace OfficeIMO.Excel {
                         chart.SaveRoot();
                     }
                     CopyTemplateChildPartRelationships(part, chart);
+                } else if (part.Kind == ExcelPartKind.ExtendedChart) {
+                    // An Excel 2016 chart keeps its own style, colours and embedded data as child parts.
+                    ExcelPartRef chart = destination.AddNewPart(ExcelPartKind.ExtendedChart, id);
+                    if (part.Root.Exists) {
+                        OfficeXmlNode root = chart.SetRootMarkup(part.Root.OuterXmlPreservingMarkup());
+                        foreach (OfficeXmlNode formula in ExcelDrawingXml.DescendantsNamed(root, "f")) {
+                            RewriteTemplateFormulaText(formula, sourceSheetName, targetSheetName);
+                        }
+                        chart.SaveRoot();
+                    }
+                    CopyTemplateChildPartRelationships(part, chart);
                 } else {
                     CopyTemplateKnownPartRelationship(part, destination, id);
                 }
@@ -457,7 +468,7 @@ namespace OfficeIMO.Excel {
             ExcelPartKind parent = destination.Kind;
             if (kind == ExcelPartKind.Image && parent is ExcelPartKind.Drawings or ExcelPartKind.Chart or ExcelPartKind.ChartDrawing
                 or ExcelPartKind.DiagramData or ExcelPartKind.DiagramLayout or ExcelPartKind.DiagramPersistLayout
-                || kind == ExcelPartKind.EmbeddedPackage && parent == ExcelPartKind.Chart) {
+                || kind == ExcelPartKind.EmbeddedPackage && parent is ExcelPartKind.Chart or ExcelPartKind.ExtendedChart) {
                 CopyPartStream(source, destination.AddBinaryPart(kind, source.ContentType, id));
                 return;
             }

@@ -82,9 +82,11 @@ namespace OfficeIMO.Excel {
             if (data != null) ReserveCachedPoints(chartSpace, data);
             OfficeXmlNode chart = CreateChartElement(chartSpace, title);
 
-            if (type is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe) chart.Append(CreateContourView(chart));
-            OfficeXmlNode plotArea = CreatePlotArea(chart);
             List<SeriesDescriptor> descriptors = BuildSeriesDescriptors(range, data, type);
+            // Series can override the requested type, so the view follows the type the plot is written as.
+            if (descriptors.Count > 0 && descriptors[0].ChartType is OfficeChartType.SurfaceContour or OfficeChartType.SurfaceContourWireframe)
+                chart.Append(CreateContourView(chart));
+            OfficeXmlNode plotArea = CreatePlotArea(chart);
             SeriesDescriptorSummary summary = SummarizeSeriesDescriptors(descriptors);
             if (summary.HasPieOrDoughnut) {
                 ValidateSingleSeriesPieVariants(descriptors);

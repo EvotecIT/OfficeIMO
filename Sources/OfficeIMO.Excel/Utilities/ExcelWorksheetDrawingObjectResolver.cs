@@ -38,7 +38,15 @@ namespace OfficeIMO.Excel.Utilities {
                             framePosition = AbsolutePosition(ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform),
                                 geometry, position.Absolute.HasValue);
                         }
-                        objects.Add(CreateShapeInfo(element, framePosition, order, workbookPart, drawingPart));
+                        ExcelWorksheetDrawingObjectInfo info = CreateShapeInfo(element, framePosition, order, workbookPart, drawingPart);
+                        if (ExcelDrawingAnchorGeometry.IsQuarterTurned(transform)
+                            && !position.Absolute.HasValue) {
+                            // Image export measures rows with its own defaults, so it places the frame from the cell outline.
+                            info.CellOutline = (position.Row, position.Column, position.OffsetXPixels, position.OffsetYPixels,
+                                position.WidthPixels, position.HeightPixels, position.ToColumn, position.ToRow,
+                                position.ToOffsetXPixels, position.ToOffsetYPixels);
+                        }
+                        objects.Add(info);
                     } else if (element.Is(Xdr, "grpSp")) {
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
                         var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
@@ -983,6 +991,9 @@ namespace OfficeIMO.Excel.Utilities {
             options.Includes(Kind == "pic" ? ExcelImageExportContent.Images : ExcelImageExportContent.DrawingObjects);
 
         internal (int X, int Y)? Absolute { get; set; }
+
+        /// <summary>The cell anchor of a drawing turned a quarter, which surrounds its turned outline rather than its frame.</summary>
+        internal (int Row, int Column, int OffsetX, int OffsetY, int Width, int Height, int? ToColumn, int? ToRow, int ToOffsetX, int ToOffsetY)? CellOutline { get; set; }
 
         internal int Order { get; }
 

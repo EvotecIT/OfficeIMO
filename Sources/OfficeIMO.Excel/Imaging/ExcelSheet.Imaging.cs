@@ -600,6 +600,18 @@ namespace OfficeIMO.Excel {
                     if (!drawing.IncludedIn(options) || !drawing.IsRenderable) continue;
                     if (drawing.Absolute is { } origin) {
                         ExpandAbsolute(origin.X, origin.Y, drawing.WidthPixels, drawing.HeightPixels, drawing.RotationDegrees);
+                    } else if (drawing.CellOutline is { } outline) {
+                        if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(outline.Row, outline.Column, rows, defaultRowsHidden, columns)) {
+                            ExpandVisualAnchor(geometry, outline.Row, outline.Column,
+                                ExcelImageExportLimits.SaturatingAddExtent(outline.Width, outline.OffsetX),
+                                ExcelImageExportLimits.SaturatingAddExtent(outline.Height, outline.OffsetY),
+                                columns, rows, defaultRowsHidden, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn,
+                                outline.ToColumn, outline.ToRow, outline.ToOffsetX, outline.ToOffsetY);
+                            // The frame turns about the outline's centre, as for a turned picture.
+                            ExpandRotatedAnchor(outline.Row, outline.Column, outline.Height, outline.Width,
+                                outline.OffsetX + (outline.Width - outline.Height) / 2, outline.OffsetY + (outline.Height - outline.Width) / 2,
+                                drawing.RotationDegrees);
+                        }
                     } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             drawing.Row,

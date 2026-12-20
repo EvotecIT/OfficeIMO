@@ -552,4 +552,35 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         else if (restriction != "hiddenPicture") Assert.Contains(snapshot.Diagnostics,
             item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
     }
+
+    [Fact]
+    public void QuarterTurnedShapeCoversItsCellOutlineWhenExportRowsDifferFromTheSheet() {
+        (int Left, int Top, int Right, int Bottom) Painted(double width, double height, double rotation) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Turned");
+            sheet.Cell(1, 1).Value("Start");
+            sheet.AddShape("B2", new ExcelShapeOptions {
+                Width = OfficeLength.Pixels(width), Height = OfficeLength.Pixels(height), Rotation = rotation,
+                Fill = OfficeShapeFill.Solid(OfficeColor.Blue)
+            });
+            var image = sheet.Range("A1:F12").ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png, Gridlines = null, DefaultRowHeight = OfficeLength.Pixels(40)
+            });
+            Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out var raster));
+            int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
+            for (int y = 0; y < raster!.Height; y++)
+                for (int x = 0; x < raster.Width; x++) {
+                    var pixel = raster.GetPixel(x, y);
+                    if (pixel.B < 200 || pixel.R > 100) continue;
+                    left = Math.Min(left, x); top = Math.Min(top, y); right = Math.Max(right, x); bottom = Math.Max(bottom, y);
+                }
+            return (left, top, right, bottom);
+        }
+        // A 120 by 80 shape turned upright covers the same area as an upright 80 by 120 shape in the same cell.
+        var upright = Painted(80, 120, 0);
+        var turned = Painted(120, 80, 90);
+        Assert.InRange(Math.Abs(turned.Top - upright.Top), 0, 2);
+        Assert.InRange(Math.Abs(turned.Left - upright.Left), 0, 2);
+        Assert.InRange(Math.Abs(turned.Bottom - upright.Bottom), 0, 2);
+    }
 }
