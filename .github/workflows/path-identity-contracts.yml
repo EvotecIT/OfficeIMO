@@ -42,14 +42,13 @@ jobs:
     if: needs.coverage.outputs.build == 'true'
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    # Rosetta also translates the x64 SDK while it builds the test dependencies.
-    timeout-minutes: ${{ matrix.runner == 'macos-15' && matrix.architecture == 'x64' && 60 || 30 }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: >-
         ${{ fromJSON(github.event_name == 'pull_request' &&
-        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"}]}' ||
-        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"},{"name":"macOS Intel / net10","runner":"macos-15-intel","framework":"net10.0","architecture":"x64"},{"name":"macOS ARM64 / net10","runner":"macos-15","framework":"net10.0","architecture":"arm64"},{"name":"macOS Rosetta x64 / net10","runner":"macos-15","framework":"net10.0","architecture":"x64"}]}') }}
+        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86","runtime":"win-x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"}]}' ||
+        '{"include":[{"name":"Windows x64 / net472","runner":"windows-latest","framework":"net472","architecture":"x64"},{"name":"Windows x64 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x64"},{"name":"Windows x86 / net10","runner":"windows-latest","framework":"net10.0","architecture":"x86","runtime":"win-x86"},{"name":"Windows ARM64 / net10","runner":"windows-11-arm","framework":"net10.0","architecture":"arm64"},{"name":"Linux x64 / net10","runner":"ubuntu-24.04","framework":"net10.0","architecture":"x64"},{"name":"Linux ARM64 / net10","runner":"ubuntu-24.04-arm","framework":"net10.0","architecture":"arm64"},{"name":"macOS Intel / net10","runner":"macos-15-intel","framework":"net10.0","architecture":"x64"},{"name":"macOS ARM64 / net10","runner":"macos-15","framework":"net10.0","architecture":"arm64"},{"name":"macOS Rosetta x64 / net10","runner":"macos-15","framework":"net10.0","architecture":"x64","runtime":"osx-x64"}]}') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -61,30 +60,33 @@ jobs:
           architecture: ${{ matrix.architecture }}
           global-json-file: global.json
 
-      # Keep the target runtime x86, but compile the large reference graph in a 64-bit host.
-      - name: Keep the x86 test runtime
-        if: matrix.architecture == 'x86'
+      # Run the tests on the target runtime, but compile with the SDK of the build host.
+      # The reference graph is large for a 32-bit compiler, and the x64 SDK can hang in restore under Rosetta.
+      - name: Keep the target test runtime
+        if: matrix.runtime
         shell: pwsh
-        run: '"DOTNET_ROOT_X86=$env:DOTNET_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8'
+        env:
+          ROOT_VARIABLE: ${{ matrix.architecture == 'x86' && 'DOTNET_ROOT_X86' || 'DOTNET_ROOT_X64' }}
+        run: '"${env:ROOT_VARIABLE}=$env:DOTNET_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8'
 
-      - name: Setup x64 build host for x86 contracts
-        if: matrix.architecture == 'x86'
+      - name: Setup build host SDK
+        if: matrix.runtime
         uses: actions/setup-dotnet@v6
         with:
-          architecture: x64
+          architecture: ${{ matrix.architecture == 'x86' && 'x64' || 'arm64' }}
           global-json-file: global.json
 
       - name: Restore focused contracts
-        run: dotnet restore Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
+        run: dotnet restore Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj ${{ matrix.runtime && format('--runtime {0}', matrix.runtime) || '' }}
 
       - name: Restore PST mutation contracts
-        run: dotnet restore Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
+        run: dotnet restore Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj ${{ matrix.runtime && format('--runtime {0}', matrix.runtime) || '' }}
 
       - name: Build netstandard compatibility asset
         run: dotnet build Sources/OfficeIMO.Core/OfficeIMO.Core.csproj -c Release -f netstandard2.0 --no-restore --nologo
 
       - name: Run physical identity contracts
-        run: dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
+        run: dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.runtime && format('--runtime {0}', matrix.runtime) || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
 
       # The resolver is specific to this test process.
       - name: Run Linux publication race contracts
@@ -98,7 +100,7 @@ jobs:
             --filter FullyQualifiedName~UnixPublicationRaceContracts --nologo
 
       - name: Run PST mutation contracts
-        run: dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
+        run: dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.runtime && format('--runtime {0}', matrix.runtime) || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
 
   ci-validation:
     name: CI validation
