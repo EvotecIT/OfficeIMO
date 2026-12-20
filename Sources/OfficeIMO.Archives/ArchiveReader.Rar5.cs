@@ -43,7 +43,7 @@ public sealed partial class ArchiveReader {
             else if (archive.MemberNeedsPassword(member.Ordinal))
                 diagnostic = new ArchiveInspectionDiagnostic(Rar5EncryptionRecord.PasswordRequired, Rar5EncryptionRecord.CredentialMessage);
             else if (!member.CanRead && member.Kind != ArchiveEntryKind.Directory)
-                diagnostic = new ArchiveInspectionDiagnostic("RAR5_MEMBER", "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
+                diagnostic = new ArchiveInspectionDiagnostic("RAR5_MEMBER", archive.CompressionIssue(member.Ordinal) ?? "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
             ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Stored
                 : member.CanRead || diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
             entries.Add(new ArchiveEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,

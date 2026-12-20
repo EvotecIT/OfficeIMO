@@ -1,6 +1,7 @@
 #if NET8_0_OR_GREATER
 using System.IO.Compression;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.Tests;
 
@@ -66,6 +67,26 @@ public sealed class ZipDeflateInflationTests {
             compressed, 0, compressed.Length, output, expected.Length, null));
         Assert.True(expected.AsSpan().SequenceEqual(output.AsSpan(0, expected.Length)));
         Assert.All(output.Skip(expected.Length), value => Assert.Equal((byte)0xa5, value));
+    }
+
+    [Fact]
+    public void PreallocatedGzipOutputChecksChecksumAndFallsBackForConcatenatedMembers() {
+        byte[] expected = new byte[65536];
+        new Random(631).NextBytes(expected);
+        using var source = new MemoryStream();
+        using (var compressor = new GZipStream(source, CompressionLevel.Optimal, leaveOpen: true))
+            compressor.Write(expected);
+        byte[] packed = source.ToArray();
+        using var output = new MemoryStream(2 * expected.Length);
+        GZipArchive.Decompress(new MemoryStream(packed.Concat(packed).ToArray()), output);
+        Assert.Equal(expected.Concat(expected).ToArray(), output.ToArray());
+        output.SetLength(0);
+        GZipArchive.Decompress(new MemoryStream(packed), output);
+        Assert.Equal(expected, output.ToArray());
+        output.SetLength(0);
+        packed[^8] ^= 1;
+        Assert.Throws<OfficeInvalidFileException>(() => GZipArchive.Decompress(new MemoryStream(packed), output));
+        Assert.Equal(0, output.Length);
     }
 
     private static byte[] Compress(byte[] bytes, CompressionLevel level) {

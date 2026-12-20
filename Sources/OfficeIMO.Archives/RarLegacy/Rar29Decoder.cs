@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives.RarLegacy;
 internal sealed partial class Rar29Decoder {
     private const int Terminal = 256;
     private const int Filter = 257;
-    internal const int WindowSize = 65536;
+    internal const int WindowSize = 131072;
     private readonly Tables _first;
 
     private Rar29Decoder(Tables first, int prefixBits) {
@@ -23,11 +23,11 @@ internal sealed partial class Rar29Decoder {
     }
 
     /// <summary>Copies and verifies one member. The input starts at the byte containing its first body bit.</summary>
-    internal void CopyVerified(Stream source, long length, uint expectedCrc, Stream privateOutput, ArchiveBlockBudget budget,
+    internal void CopyVerified(Stream source, int dictionary, long length, uint expectedCrc, Stream privateOutput, ArchiveBlockBudget budget,
         CancellationToken token) {
         var bits = new PackedBits(source, token);
         bits.Read(PrefixBits % 8);
-        var output = new DecodedOutput(privateOutput, length, budget.MaximumWindow, token);
+        var output = new DecodedOutput(privateOutput, dictionary, length, budget.MaximumWindow, token);
         Decode(bits, source.Length, _first, new MatchState(), output, expectedCrc, budget, token);
     }
 
@@ -77,7 +77,7 @@ internal sealed partial class Rar29Decoder {
         internal SolidState(int historyCapacity) => _history = new RetainedHistory(historyCapacity);
 
         /// <summary>A group starter has a cached fresh table, whereas each continuation begins at packed bit zero.</summary>
-        internal void CopyVerified(Rar29Decoder? starter, Stream source, long length, uint expectedCrc, Stream privateOutput,
+        internal void CopyVerified(Rar29Decoder? starter, Stream source, int dictionary, long length, uint expectedCrc, Stream privateOutput,
             ArchiveBlockBudget budget, CancellationToken token) {
             var bits = new PackedBits(source, token);
             Tables current;
@@ -92,7 +92,7 @@ internal sealed partial class Rar29Decoder {
                     _matches.ResetLowDistance();
                 }
             }
-            var output = new DecodedOutput(privateOutput, length, budget.MaximumWindow, token, _history);
+            var output = new DecodedOutput(privateOutput, dictionary, length, budget.MaximumWindow, token, _history);
             // A thrown decode discards this group. Only a verified member supplies the next table and hint.
             (_tables, _nextHasTable) = Decode(bits, source.Length, current, _matches, output, expectedCrc, budget, token);
         }
@@ -116,6 +116,7 @@ internal sealed partial class Rar29Decoder {
     private sealed class DecodedOutput {
         private readonly Stream _destination;
         private readonly long _length, _window;
+        private readonly int _dictionary;
         private readonly CancellationToken _token;
         private readonly byte[] _buffer;
         private readonly RetainedHistory? _history;
@@ -123,12 +124,13 @@ internal sealed partial class Rar29Decoder {
         private long _produced;
         private int _next;
 
-        internal DecodedOutput(Stream destination, long length, long window, CancellationToken token, RetainedHistory? history = null) {
+        internal DecodedOutput(Stream destination, int dictionary, long length, long window, CancellationToken token, RetainedHistory? history = null) {
             _destination = destination;
             _length = length;
             _window = window;
+            _dictionary = Math.Min(dictionary, WindowSize);
             _token = token;
-            int capacity = (int)Math.Min(WindowSize, length);
+            int capacity = (int)Math.Min(_dictionary, length);
             _buffer = new byte[capacity];
             // With a full window the output ring already retains enough history for a match.
             _history = history ?? (window < capacity ? new RetainedHistory((int)window) : null);
@@ -142,7 +144,7 @@ internal sealed partial class Rar29Decoder {
         internal void Copy(Match match) {
             RequireSpace(match.Length);
             long available = _history?.ValidHistory ?? _produced;
-            if (match.Distance < 1 || match.Distance > WindowSize || match.Distance > available)
+            if (match.Distance < 1 || match.Distance > _dictionary || match.Distance > available)
                 throw Invalid("A legacy RAR match distance exceeds the available history.");
             ArchiveLimits.Check(match.Distance, _window, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
             byte[] history = _history?.Bytes ?? _buffer;

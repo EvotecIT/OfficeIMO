@@ -25,6 +25,9 @@ namespace OfficeIMO.Archives {
                 ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
                 var compression = method switch {
                     0 => ArchiveCompression.Stored,
+                    1 => ArchiveCompression.Shrink,
+                    >= 2 and <= 5 => ArchiveCompression.Reduce,
+                    6 => ArchiveCompression.Implode,
                     8 => ArchiveCompression.Deflate,
                     ZipEncryption.Deflate64 => ArchiveCompression.Deflate64,
                     ZipEncryption.BZip2 => ArchiveCompression.BZip2,

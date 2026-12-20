@@ -49,8 +49,8 @@ public sealed class ArchiveDecompressionOptions {
     /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
     /// Brotli checks its RFC 7932 window declaration before allocating history.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
-    /// RAR5 supports declared dictionaries up to 64 MiB. It bounds retained history by the group starter's dictionary
-    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 64 KiB of history under this limit.</summary>
+    /// RAR5 also enforces the reader’s separate dictionary limit. It bounds retained history by the group starter's dictionary
+    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 128 KiB of history under this limit.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {

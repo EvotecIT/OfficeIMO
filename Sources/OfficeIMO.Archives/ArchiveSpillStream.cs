@@ -6,7 +6,12 @@ internal sealed class ArchiveSpillStream : Stream {
     private readonly int _memoryLimit;
     private Stream _inner = new MemoryStream();
 
-    internal ArchiveSpillStream(int memoryLimit = DefaultMemoryLimit) => _memoryLimit = memoryLimit;
+    private readonly long _temporaryLimit;
+
+    internal ArchiveSpillStream(int memoryLimit = DefaultMemoryLimit, long temporaryLimit = long.MaxValue) {
+        _memoryLimit = memoryLimit;
+        _temporaryLimit = temporaryLimit;
+    }
 
     public override bool CanRead => true;
     public override bool CanSeek => true;
@@ -19,7 +24,10 @@ internal sealed class ArchiveSpillStream : Stream {
     public override void SetLength(long value) => _inner.SetLength(value);
 
     public override void Write(byte[] buffer, int offset, int count) {
-        if (_inner is MemoryStream memory && Math.Max(memory.Length, memory.Position + count) > _memoryLimit) {
+        long extent = Math.Max(_inner.Length, _inner.Position + count);
+        if (extent > _memoryLimit && extent > _temporaryLimit)
+            throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxTemporaryBytes), _temporaryLimit);
+        if (_inner is MemoryStream memory && extent > _memoryLimit) {
             Stream file = ArchiveTemporaryFile.Create();
             try {
                 long position = memory.Position;

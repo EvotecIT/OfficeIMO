@@ -38,7 +38,7 @@ internal static partial class ArchiveExtractor {
             // Links leave the file selection; their targets are the member content, read separately.
             var links = archive.List().Where(entry => entry.Kind == ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath))
                 .ToDictionary(entry => entry.RelativePath, StringComparer.Ordinal);
-            select = entry => !links.ContainsKey(entry.RelativePath) && limits.Select(entry.RelativePath);
+            select = entry => entry.Kind != ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath);
             if (links.Count != 0) {
                 archive.Read((path, bytes, offset, length) => {
                     ArchiveLimits.Check(length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));

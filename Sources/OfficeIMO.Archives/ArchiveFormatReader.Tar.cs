@@ -345,7 +345,7 @@ internal sealed class TarSource : IDisposable {
             }
             if (entry.Kind == ArchiveEntryKind.Directory) {
                 string directoryPath = paths.AddDirectory(name);
-                if (limits.Include == null) directory?.Invoke(entry, directoryPath);
+                if (limits.Select(directoryPath, ArchiveEntryKind.Directory)) directory?.Invoke(entry, directoryPath);
                 continue;
             }
             string path = paths.Add(name);
