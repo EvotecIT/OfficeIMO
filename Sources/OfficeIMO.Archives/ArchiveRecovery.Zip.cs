@@ -130,6 +130,12 @@ public static partial class ArchiveRecovery {
         int nameLength = U16(header, 26), extraLength = U16(header, 28);
         long payload = offset + LocalHeaderBytes + nameLength + extraLength;
         if (payload > length) return "A local header's name or extra field is truncated.";
+        // Avoid interpreting random signature hits as variable-length metadata. Only
+        // read names of otherwise unsupported records when selection needs them.
+        if (limits.Include == null && limits.Links != ArchiveExtractionLink.Skip) {
+            if ((flags & 1) != 0) return "The member is encrypted.";
+            if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
+        }
         // Every examined header, name and extra field counts, so overlapping candidates cannot reread metadata without limit.
         ArchiveLimits.Add(ref metadata, nameLength + (long)extraLength, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         var name = new byte[nameLength];
