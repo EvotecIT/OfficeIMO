@@ -47,7 +47,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (continuationIndex > 0) {
                 // An authored table minimum distributes surplus across the full
                 // table. Preserve that sizing before removing earlier rows.
-                if (style.ExplicitHeight.HasValue) skippedBodyRows = continuationIndex;
+                if (style.ExplicitHeight.HasValue || style.MinHeight.HasValue) skippedBodyRows = continuationIndex;
                 else bodyRows.RemoveRange(0, continuationIndex);
             }
         }

@@ -7,12 +7,23 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
+    [Fact]
+    public void HtmlTableGeometry_IntrinsicWrapperIncludesTheGridMinimumAndTableMargins() {
+        string html = TableGeometrySource("<div id='wrapper' style='width:min-content;background:blue'>"
+            + "<table style='margin:0 6px;width:30px;border-spacing:0'><tr><td style='padding:0'>"
+            + "<div style='width:80px;height:20px'></div></td></tr></table></div>");
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, TableGeometryOptions());
+        Assert.Equal(92D, TableGeometryShape(rendered, "div#wrapper").Width, 3);
+    }
+
     [Theory]
+    [InlineData("table-minimum")]
     [InlineData("table")]
     [InlineData("tr")]
     [InlineData("td")]
     public void HtmlTableGeometry_AuthoredHeightIsAMinimum(string heightOwner) {
-        string Height(string tag) => tag == heightOwner ? "height:100px;" : string.Empty;
+        string Height(string tag) => tag == "table" && heightOwner == "table-minimum"
+            ? "min-height:100px;" : tag == heightOwner ? "height:100px;" : string.Empty;
         string html = TableGeometrySource("<table id='sized' style='" + Height("table") + "width:200px;margin:0;border-spacing:0'>"
             + "<tr style='" + Height("tr") + "'><td id='cell' style='" + Height("td")
             + "padding:0;background:lime'>Sized</td></tr></table><div id='next' style='background:red;height:10px'>Next</div>");
@@ -27,6 +38,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("table-minimum", "content-box", 130D, 100D)]
     [InlineData("table", "content-box", 130D, 100D)]
     [InlineData("table", "border-box", 100D, 70D)]
     [InlineData("table", "", 100D, 70D)]
@@ -37,7 +49,9 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("tr", "border-box", 100D, 100D)]
     [InlineData("tr", "", 100D, 100D)]
     public void HtmlTableGeometry_HeightMinimaRespectBoxSizingAndInsets(string heightOwner, string sizing, double tableHeight, double cellHeight) {
-        string Height(string tag) => tag == heightOwner ? "height:100px;padding:10px;border:5px solid black;"
+        string Height(string tag) => tag == "table" && heightOwner == "table-minimum"
+            ? "min-height:100px;padding:10px;border:5px solid black;box-sizing:" + sizing + ";"
+            : tag == heightOwner ? "height:100px;padding:10px;border:5px solid black;"
             + (sizing.Length == 0 ? string.Empty : "box-sizing:" + sizing + ";") : "padding:0;";
         string html = TableGeometrySource("<table id='sized' style='" + Height("table") + "width:200px;margin:0;border-spacing:0;background:white'>"
             + "<tr style='" + Height("tr") + "'><td id='cell' style='" + Height("td") + "background:lime'>Sized</td></tr></table>"
@@ -196,12 +210,14 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
     }
 
-    [Fact]
-    public void HtmlTableGeometry_TableMinimumSurplusSurvivesPageContinuationReflow() {
+    [Theory]
+    [InlineData("height")]
+    [InlineData("min-height")]
+    public void HtmlTableGeometry_TableMinimumSurplusSurvivesPageContinuationReflow(string property) {
         string rows = string.Concat(Enumerable.Range(1, 3).Select(index =>
             "<tr><td id='row" + index + "' style='padding:0;background:lime'>Body" + index + "</td></tr>"));
         string html = TableGeometrySource("<style>@page{size:200px 120px;margin:0}@page:left{size:220px 120px}</style>"
-            + "<table style='width:180px;height:300px;margin:0;border-spacing:0'>" + rows + "</table>");
+            + "<table style='width:180px;" + property + ":300px;margin:0;border-spacing:0'>" + rows + "</table>");
         var options = TableGeometryOptions();
         options.Mode = HtmlRenderMode.Paged;
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);

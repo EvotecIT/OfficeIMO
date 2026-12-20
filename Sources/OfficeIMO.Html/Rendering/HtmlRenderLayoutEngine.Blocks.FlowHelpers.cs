@@ -166,8 +166,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             pageName: style.PageName,
             runningStringAssignments: inline.RunningStringAssignments,
             forcedBreaks: inline.ForcedBreaks,
-            layoutViewportWidth: ActiveSurfaceWidth,
-            layoutViewportHeight: _activePageGeometry.Height,
+            layoutViewportWidth: CssViewportWidth,
+            layoutViewportHeight: CssViewportHeight,
             pagedPaintExtent: inline.PagedPaintExtent,
             avoidBreakRanges: inline.AvoidBreakRanges,
             safeBreakRanges: inline.SafeBreakRanges);

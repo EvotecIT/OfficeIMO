@@ -164,6 +164,7 @@ public static partial class HtmlComputedStyleEngine {
         "column-span",
         "column-width",
         "columns",
+        "contain",
         "content",
         "container",
         "container-name",

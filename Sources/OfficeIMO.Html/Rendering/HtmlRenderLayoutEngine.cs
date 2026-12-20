@@ -189,14 +189,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
             reference,
             fontSize,
             _styleResolver.RootFontSize,
-            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+            CssViewportWidth,
+            CssViewportHeight,
             out result, characterAdvance);
 
     private void SetActivePageGeometry(HtmlCssPageGeometry geometry) {
         _activePageGeometry = geometry;
-        _styleResolver.SetViewport(geometry.Width, geometry.Height);
+        _styleResolver.SetViewport(CssViewportWidth, CssViewportHeight);
     }
+
+    // Browser print resolves viewport lengths in the page area. The sheet
+    // still owns background paint, margin boxes and media query dimensions.
+    private bool UsesPageAreaViewport => _options.Mode == HtmlRenderMode.Paged
+        && _options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser;
+    private double CssViewportWidth => UsesPageAreaViewport ? _activePageGeometry.ContentWidth : ActiveSurfaceWidth;
+    private double CssViewportHeight => UsesPageAreaViewport ? _activePageGeometry.ContentHeight
+        : _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D;
 
     private double ActiveSurfaceWidth => _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth;
     private HtmlRenderMargins ActiveMargins => _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Margins : _options.Margins;
@@ -816,13 +824,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return LayoutElement(block.OwnerElement, geometry.ContentWidth, style, rootStyle, 1);
     }
 
-    private static bool RequiresPageRelayout(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
+    private bool RequiresPageRelayout(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
         !IsGeometryIndependentAssignmentMarker(block)
         && (Math.Abs(block.Width - geometry.ContentWidth) > 0.0001D
-        || double.IsNaN(block.LayoutViewportWidth)
-        || double.IsNaN(block.LayoutViewportHeight)
-        || Math.Abs(block.LayoutViewportWidth - geometry.Width) > 0.0001D
-        || Math.Abs(block.LayoutViewportHeight - geometry.Height) > 0.0001D);
+        || !MatchesCssViewport(block, geometry));
+
+    private bool MatchesCssViewport(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
+        Math.Abs(block.LayoutViewportWidth - (UsesPageAreaViewport ? geometry.ContentWidth : geometry.Width)) <= 0.0001D
+        && Math.Abs(block.LayoutViewportHeight - (UsesPageAreaViewport ? geometry.ContentHeight : geometry.Height)) <= 0.0001D;
 
     private static bool IsGeometryIndependentAssignmentMarker(HtmlRenderFlowBlock block) =>
         block.Height <= 0.0001D

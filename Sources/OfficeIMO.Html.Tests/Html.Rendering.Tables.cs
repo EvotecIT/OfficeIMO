@@ -691,6 +691,9 @@ public sealed partial class HtmlRenderingTests {
             .ToList();
 
         Assert.Equal(6, collapsed.Count);
+        var top = collapsed.Where(shape => shape.Source!.Contains("collapsed-border-h-0-")).ToArray();
+        Assert.Equal(0D, top.Min(shape => shape.X), 3);
+        Assert.Equal(100D, top.Max(shape => shape.X + shape.Width), 3);
         Assert.All(collapsed, shape => {
             Assert.Equal(OfficeColor.Purple, shape.Shape.StrokeColor);
             Assert.Equal(3D, shape.Shape.StrokeWidth, 3);

@@ -136,8 +136,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && tag != "math" && tag != "hr";
     }
 
-    /// <summary>Activates only the current immutable source selection for nested ordinary layout.</summary>
-    private bool _allowEmptyColumnBreaks;
+    // Null leaves empty blocks atomic in the active column source.
+    private double? _emptyColumnBreakThreshold;
 
     private IDisposable EnterColumnSourcePartition(MultiColumnSpanPartition partition, int count) {
         // Prefer existing sibling boundaries when they can populate the set.
@@ -259,13 +259,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private sealed class ColumnSourceProjectionScope : IDisposable {
         private readonly HtmlRenderLayoutEngine _owner;
         private readonly IReadOnlyDictionary<IElement, ColumnSourceFragment>? _previous;
-        private readonly bool _previousEmptyBreaks;
+        private readonly double? _previousBreakThreshold;
         private bool _disposed;
 
         internal ColumnSourceProjectionScope(HtmlRenderLayoutEngine owner,
             IReadOnlyDictionary<IElement, ColumnSourceFragment> selection, bool allowEmptyBreaks) {
-            _previousEmptyBreaks = owner._allowEmptyColumnBreaks;
-            owner._allowEmptyColumnBreaks = allowEmptyBreaks;
+            _previousBreakThreshold = owner._emptyColumnBreakThreshold;
+            owner._emptyColumnBreakThreshold = allowEmptyBreaks ? 0D : null;
             _owner = owner;
             _previous = owner._columnSourceSelection;
             owner._columnSourceSelection = selection;
@@ -273,7 +273,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         public void Dispose() {
             if (_disposed) return;
-            _owner._allowEmptyColumnBreaks = _previousEmptyBreaks;
+            _owner._emptyColumnBreakThreshold = _previousBreakThreshold;
             _owner._columnSourceSelection = _previous;
             _disposed = true;
         }

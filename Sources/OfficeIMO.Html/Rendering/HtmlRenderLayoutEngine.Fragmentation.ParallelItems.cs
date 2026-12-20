@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
@@ -74,10 +76,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _ => null
             };
             if (children != null) {
-                double childTranslation = verticalTranslation;
-                if (visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double effectTranslation)) {
-                    childTranslation += effectTranslation;
-                }
+                double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
                 bottom = Math.Max(bottom, LastAtomicParallelVisualBottom(children, childTranslation, includePaintAndMetadata));
             }
             else if ((includePaintAndMetadata && visual is not HtmlRenderLayoutBox)
@@ -118,15 +117,89 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _ => null
             };
             if (children != null) {
-                double childTranslation = verticalTranslation;
-                if (visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double effectTranslation)) {
-                    childTranslation += effectTranslation;
-                }
+                double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
                 AppendAtomicParallelVisualRanges(children, ranges, childTranslation);
             }
             else if (visual is HtmlRenderText or HtmlRenderImage or HtmlRenderDrawing or HtmlRenderFormField
                      or HtmlRenderShape { IsAtomicReplacedPlaceholder: true })
                 ranges.Add((visual.LayoutY + verticalTranslation, visual.LayoutY + visual.LayoutHeight + verticalTranslation));
+        }
+    }
+
+    private static double ParallelChildTranslation(HtmlRenderVisual visual, double inherited) =>
+        visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double offset)
+            ? inherited + offset : inherited;
+
+    private readonly record struct ParallelBounds(double Left, double Top, double Right, double Bottom) {
+        internal bool IsEmpty => Left >= Right || Top >= Bottom;
+
+        internal ParallelBounds Intersect(ParallelBounds other, bool horizontal = true, bool vertical = true) => new(
+            horizontal ? Math.Max(Left, other.Left) : Left,
+            vertical ? Math.Max(Top, other.Top) : Top,
+            horizontal ? Math.Min(Right, other.Right) : Right,
+            vertical ? Math.Min(Bottom, other.Bottom) : Bottom);
+
+        internal ParallelBounds Transform(OfficeTransform transform) {
+            var bounds = transform.TransformRectangleBounds(Left, Top, Right - Left, Bottom - Top);
+            return new ParallelBounds(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
+        }
+    }
+
+    private static ParallelBounds ParallelRowClip(HtmlRenderBoxStyle style, double width, double height) {
+        var clip = new ParallelBounds(double.NegativeInfinity, 0D, double.PositiveInfinity, double.PositiveInfinity);
+        if (style.OverflowX == "visible" && style.OverflowY == "visible") return clip;
+        double x = style.MarginLeft + style.BorderLeftWidth;
+        double y = style.MarginTop + style.BorderTopWidth;
+        width = Math.Max(0.01D, width - style.BorderLeftWidth - style.BorderRightWidth);
+        height = Math.Max(0.01D, height - style.BorderTopWidth - style.BorderBottomWidth);
+        ResolveOverflowClipEdge(style, ref x, ref y, ref width, ref height);
+        return clip.Intersect(new ParallelBounds(x, y, x + width, y + height),
+            style.OverflowX != "visible", style.OverflowY != "visible");
+    }
+
+    private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(
+        IReadOnlyList<FlowPaintLayer> layers, ParallelBounds clip) {
+        if (_options.Mode != HtmlRenderMode.Paged) yield break;
+        foreach (var layer in layers) {
+            var visible = clip with { Top = Math.Max(clip.Top, layer.Y) };
+            foreach (var image in ParallelPaintBounds(layer.Block.Visuals, imagesOnly: true)) {
+                var painted = visible.Intersect(new ParallelBounds(image.Left + layer.X, image.Top + layer.Y,
+                    image.Right + layer.X, image.Bottom + layer.Y));
+                if (!painted.IsEmpty)
+                    yield return new HtmlRenderAvoidBreakRange(painted.Top, painted.Bottom, Scope: HtmlFragmentationScope.Page);
+            }
+        }
+    }
+
+    // Clip in the coordinates of the owner before applying an enclosing
+    // transform. A horizontal clip can become vertical or oblique on the page.
+    private IEnumerable<ParallelBounds> ParallelPaintBounds(IReadOnlyList<HtmlRenderVisual> visuals, bool imagesOnly) {
+        foreach (HtmlRenderVisual visual in visuals) {
+            CheckCancellation();
+            ChargeLayoutOperation("parallel paint bounds");
+            if (imagesOnly && (visual.IsOutOfFlowPaint || IsFragmentableBackgroundPaint(visual))) continue;
+            if (visual.PaintChildren is not { } children) {
+                if (imagesOnly && visual is not HtmlRenderImage) continue;
+                double y = imagesOnly ? visual.LayoutY : visual.Y;
+                yield return new ParallelBounds(visual.X, y, visual.X + visual.Width,
+                    y + (imagesOnly ? visual.LayoutHeight : visual.Height));
+                continue;
+            }
+            foreach (var child in ParallelPaintBounds(children, imagesOnly)) {
+                var bounds = child;
+                if (visual is HtmlRenderEffectGroup effect) {
+                    bounds = child.Transform(effect.Transform);
+                } else if (visual is HtmlRenderClipGroup rect && !rect.IsViewportOverflow
+                    && !(imagesOnly && rect.IsFlowFragment)) {
+                    // A temporary page slice cannot define the original image keep.
+                    bounds = child.Intersect(new ParallelBounds(rect.ClipX, rect.ClipY,
+                        rect.ClipX + rect.ClipWidth, rect.ClipY + rect.ClipHeight), rect.ClipHorizontal, rect.ClipVertical);
+                } else if (visual is HtmlRenderPathClipGroup path) {
+                    bounds = child.Intersect(new ParallelBounds(path.ClipX, path.ClipY,
+                        path.ClipX + path.ClipPath.Width, path.ClipY + path.ClipPath.Height));
+                }
+                if (!bounds.IsEmpty) yield return bounds;
+            }
         }
     }
 

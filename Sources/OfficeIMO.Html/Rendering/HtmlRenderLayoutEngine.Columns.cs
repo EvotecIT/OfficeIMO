@@ -36,6 +36,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return true;
         }
         using IDisposable sourceFlow = EnterColumnSourceFlow();
+        double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
+        double? maximumHeight = style.MaxHeight.HasValue
+            ? Math.Max(0.01D, Math.Max(style.MaxHeight.Value, style.MinHeight ?? 0D)
+                - (style.BorderBox ? style.VerticalInsets : 0D)) : null;
+        // A maximum alone lets the column shrink. Prefer sibling boundaries
+        // unless an empty block would overflow even a fresh column.
+        if (style.ColumnFill == "auto" && (style.ExplicitHeight ?? style.MaxHeight) > 0D)
+            _emptyColumnBreakThreshold = declaredHeight.HasValue ? 0D : maximumHeight;
         bool pagedColumnRegion = CanPaginateColumnRegion(element, style);
         IReadOnlyList<HtmlRenderFlowBlock> children = BuildColumnChildren(
             element, columnWidth, style, depth);
@@ -44,10 +52,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 "Authored page breaks inside multi-column content retain the source-flow fallback.",
                 OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
         }
-        double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
-        double? maximumHeight = style.MaxHeight.HasValue
-            ? Math.Max(0.01D, Math.Max(style.MaxHeight.Value, style.MinHeight ?? 0D)
-                - (style.BorderBox ? style.VerticalInsets : 0D)) : null;
         double naturalHeight = children.Sum(child => child.Height);
         double targetHeight;
         if (style.ColumnFill == "auto") {
@@ -191,6 +195,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             count = style.ColumnCount.HasValue ? Math.Min(count, fitting) : fitting;
         }
         return Math.Max(1, count);
+    }
+
+    private bool HasBlockSizeContainment(IElement element) {
+        if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return false;
+        string contain = computed.GetValue("contain");
+        return !string.IsNullOrWhiteSpace(contain) && HtmlRenderCssValues.SplitWhitespace(contain).Any(token =>
+            token.Equals("size", StringComparison.OrdinalIgnoreCase) || token.Equals("strict", StringComparison.OrdinalIgnoreCase));
     }
 
     private static double? ResolveDeclaredColumnContentHeight(HtmlRenderBoxStyle style) {

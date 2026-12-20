@@ -129,8 +129,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         false,
                         HtmlRenderStyleResolver.DescribeSource(element),
                         runningStringAssignments: assignments,
-                        layoutViewportWidth: ActiveSurfaceWidth,
-                        layoutViewportHeight: _activePageGeometry.Height));
+                        layoutViewportWidth: CssViewportWidth,
+                        layoutViewportHeight: CssViewportHeight));
                     adjoiningMargins.Clear();
                     continue;
                 }

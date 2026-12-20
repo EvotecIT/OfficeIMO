@@ -38,8 +38,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlCssResolvedClipPath? legacyClip = null;
         if (style.Clip != "auto" && !HtmlCssLegacyClipParser.TryResolve(
                 style.Clip, boxWidth, boxHeight, style.Font.Size, _styleResolver.RootFontSize,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+                CssViewportWidth,
+                CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
                 out legacyClip, style.CharacterAdvance)) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ClipValueUnsupported,
@@ -54,8 +54,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 boxHeight,
                 style.Font.Size,
                 _styleResolver.RootFontSize,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+                CssViewportWidth,
+                CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN,
                 style.ContainerUnitHeight ?? double.NaN,
                 style,
@@ -118,27 +118,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     effectVisuals, 0, source, legacyClipOwnerNodeId: legacyClipOwnerNodeId)
             };
         }
-        if (!hasTransform && !hasOpacity) return block.WithVisuals(effectVisuals);
-        var group = new HtmlRenderEffectGroup(
-            0D,
-            0D,
-            Math.Max(0.01D, block.Width),
-            Math.Max(0.01D, block.Height),
-            transform,
-            hasOpacity ? style.Opacity : 1D,
-            effectVisuals,
-            0,
-            source);
+        if (hasTransform || hasOpacity) {
+            effectVisuals = new[] {
+                new HtmlRenderEffectGroup(
+                    0D,
+                    0D,
+                    Math.Max(0.01D, block.Width),
+                    Math.Max(0.01D, block.Height),
+                    transform,
+                    hasOpacity ? style.Opacity : 1D,
+                    effectVisuals,
+                    0,
+                    source)
+            };
+        }
         // A visible fixed-height box keeps its CSS flow height, but translated
         // overflowing children still need pages on which they can be painted.
         double pagedPaintExtent = block.PagedPaintExtent;
         double pagedBreakTranslation = 0D;
         if (_options.Mode == HtmlRenderMode.Paged && block.PagedPaintExtent > block.Height + 0.0001D
             && TryGetVerticalPaintTranslation(transform, out double translation) && translation > 0D) {
-            pagedPaintExtent = Math.Max(pagedPaintExtent, MaximumScrollBottom(new[] { group }));
+            pagedPaintExtent = Math.Max(pagedPaintExtent, MaximumScrollBottom(effectVisuals));
             pagedBreakTranslation = translation;
         }
-        return block.WithVisuals(new[] { group }, pagedPaintExtent, pagedBreakTranslation);
+        // The clip path wraps the completed box. Its descendants may have
+        // reported overflow before this boundary was available.
+        if (_options.Mode == HtmlRenderMode.Paged && clipPath != null && pagedPaintExtent > block.Height) {
+            var bounds = transform.TransformRectangleBounds(style.MarginLeft + clipPath.X, style.MarginTop + clipPath.Y,
+                clipPath.ClipPath.Width, clipPath.ClipPath.Height);
+            pagedPaintExtent = Math.Max(block.Height, Math.Min(pagedPaintExtent, bounds.Bottom));
+        }
+        return block.WithVisuals(effectVisuals, pagedPaintExtent == block.PagedPaintExtent ? null : pagedPaintExtent, pagedBreakTranslation);
     }
 
     private IReadOnlyList<HtmlRenderVisual> ReplaceDescendantFormFieldsForPaintEffect(
@@ -193,8 +203,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 bounds.Height,
                 style.Font.Size,
                 _styleResolver.RootFontSize,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-                _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+                CssViewportWidth,
+                CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN,
                 style.ContainerUnitHeight ?? double.NaN,
                 style,
@@ -269,8 +279,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out OfficeTransform transform,
         out string detail,
         out bool retainedScale) {
-        double viewportWidth = _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth;
-        double viewportHeight = _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D;
+        double viewportWidth = CssViewportWidth;
+        double viewportHeight = CssViewportHeight;
         bool parsed = HtmlCssTransformParser.TryParse(
             style.UsedTransform, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight,
             style.Font.Size, _styleResolver.RootFontSize, viewportWidth, viewportHeight,

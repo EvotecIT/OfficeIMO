@@ -139,6 +139,8 @@ public static partial class HtmlComputedStyleEngine {
     }
 
     private static bool IsSupportedSupportsConditionValue(string propertyName, string value) {
+        // Only the block-size fragmentation constraint is implemented.
+        if (propertyName.Equals("contain", StringComparison.OrdinalIgnoreCase)) return false;
         if (propertyName.StartsWith("--", StringComparison.Ordinal)) {
             return !string.IsNullOrWhiteSpace(value);
         }
@@ -468,6 +470,12 @@ public static partial class HtmlComputedStyleEngine {
                     || HtmlCssRunningElementParser.TryParsePosition(value, out _);
             case "animation":
                 return HtmlResourcePipeline.TryExpandAnimationShorthandNames(value, out _);
+            case "contain":
+                if (IsKnownKeyword(rawNormalized, "none", "strict", "content")) return true;
+                var parts = HtmlRenderCssValues.SplitWhitespace(rawNormalized);
+                return parts.Count is > 0 and <= 4 && parts.Distinct(StringComparer.Ordinal).Count() == parts.Count
+                    && !(parts.Contains("size") && parts.Contains("inline-size"))
+                    && parts.All(part => IsKnownKeyword(part, "size", "inline-size", "layout", "style", "paint"));
             case "container-type":
                 return IsKnownKeyword(normalized, "normal", "size", "inline-size");
             case "container-name":

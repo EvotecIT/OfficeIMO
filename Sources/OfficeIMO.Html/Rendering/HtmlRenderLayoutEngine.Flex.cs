@@ -212,6 +212,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         var atomicVisualBottoms = new Dictionary<HtmlRenderFlowBlock, double>();
         var atomicVisualRanges = new Dictionary<HtmlRenderFlowBlock, IReadOnlyList<(double Top, double Bottom)>>();
+        bool IsSafeRowBreak(double offset) => lines.All(line => line.Items.All(item =>
+            IsSafeParallelItemBreak(item.Block!, offset - contentY - line.CrossOffset - item.CrossOffset,
+                atomicVisualBottoms, atomicVisualRanges)));
+
         IEnumerable<double> breakOffsets = lines.SelectMany(line => line.Items.SelectMany(item =>
                 // A flex item's zero offset is its entry, not content. Keep the row
                 // boundary below, but do not strand the container's top border.
@@ -221,10 +225,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Concat(style.FlexWrap == "nowrap"
                 ? Array.Empty<double>()
                 : lines.Skip(1).Select(line => contentY + line.CrossOffset))
-            .Where(offset => lines.All(line => line.Items.All(item => {
-                double localOffset = offset - contentY - line.CrossOffset - item.CrossOffset;
-                return IsSafeParallelItemBreak(item.Block!, localOffset, atomicVisualBottoms, atomicVisualRanges);
-            })))
+            .Where(IsSafeRowBreak)
             .Distinct()
             .OrderBy(offset => offset);
         IEnumerable<HtmlRenderLineBreakGroup> lineBreakGroups = lines.SelectMany(line => line.Items.SelectMany(item =>
@@ -266,22 +267,36 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? new[] { new HtmlRenderAvoidBreakRange(contentY + lines.Min(line => line.CrossOffset),
                 contentY + lines.Max(line => line.CrossOffset + line.CrossSize), Soft: true) }
             : Array.Empty<HtmlRenderAvoidBreakRange>();
+        // A keep inherited from a child describes a break constraint, not
+        // visible overflow. Only the clipped image bounds can extend the row.
+        var rowClip = ParallelRowClip(style, boxWidth, boxHeight);
+        var imageKeeps = ParallelImageKeeps(itemPaintLayers, rowClip).ToArray();
         IEnumerable<HtmlRenderAvoidBreakRange> itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
-            ? lines.SelectMany(line => line.Items.SelectMany(item => {
-                HtmlRenderFlowBlock itemBlock = item.Block!;
+            ? itemPaintLayers.SelectMany(layer => {
+                HtmlRenderFlowBlock itemBlock = layer.Block;
                 IEnumerable<HtmlRenderAvoidBreakRange> ranges = itemBlock.AvoidBreakRanges;
                 if (itemBlock.AvoidBreakInsideScope != HtmlFragmentationScope.None)
                     ranges = ranges.Append(new HtmlRenderAvoidBreakRange(0D, itemBlock.Height, Scope: itemBlock.AvoidBreakInsideScope));
-                return ranges.Select(range => range.Translate(contentY + line.CrossOffset + item.CrossOffset));
-            }))
+                return ranges.Select(range => range.Translate(layer.Y));
+            })
             : Array.Empty<HtmlRenderAvoidBreakRange>();
 
         // An explicit flex height controls sibling placement, but visible child
         // paint can continue onto later printed pages.
-        double pagedPaintExtent = _options.Mode == HtmlRenderMode.Paged
-            && style.ExplicitHeight.HasValue && style.OverflowY == "visible"
-            ? Math.Max(outerHeight, MaximumScrollBottom(visuals))
-            : outerHeight;
+        double pagedPaintExtent = outerHeight;
+        if (_options.Mode == HtmlRenderMode.Paged && style.ExplicitHeight.HasValue && style.OverflowY == "visible") {
+            foreach (var bounds in ParallelPaintBounds(visuals, imagesOnly: false)) {
+                var visible = rowClip.Intersect(bounds);
+                if (!visible.IsEmpty) pagedPaintExtent = Math.Max(pagedPaintExtent, visible.Bottom);
+            }
+        }
+        // A translated photo can straddle the bottom of an auto-height row.
+        // Keep its visible tail in the paint extent without advancing siblings.
+        if (style.OverflowY == "visible") {
+            foreach (var range in imageKeeps) {
+                if (range.Start < outerHeight && range.End > pagedPaintExtent) pagedPaintExtent = range.End;
+            }
+        }
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), pagedPaintExtent);
         // Only the selected item can lend repeated groups to the shared cursor.
@@ -318,7 +333,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 outerHeight),
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: wrapLineProgress.Count > 0,
-            avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges),
+            avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges).Concat(imageKeeps),
+            forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY, IsSafeRowBreak),
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges);
         if (_options.Mode == HtmlRenderMode.Paged) {

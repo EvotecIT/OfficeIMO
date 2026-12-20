@@ -87,7 +87,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             continuationGroups: block.ContinuationGroups.Select(group => group.Translate(layer.X, 0D)),
             trailingGroups: block.TrailingGroups.Select(group => group.Translate(layer.X, 0D)),
             width: Math.Max(width, layer.X + block.Width))
-            .WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height);
+            .WithLayoutViewport(CssViewportWidth, CssViewportHeight);
     }
 
     private bool RequiresRootBox(IElement root, HtmlRenderBoxStyle style) =>
@@ -110,7 +110,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double outerWidth = boxStyle.MarginLeft + boxStyle.MarginRight
             + ResolveBoxWidth(Math.Max(1D, width - boxStyle.MarginLeft - boxStyle.MarginRight), boxStyle);
         return block.WithVisuals(block.Visuals, width: Math.Max(width, outerWidth))
-            .WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height);
+            .WithLayoutViewport(CssViewportWidth, CssViewportHeight);
     }
 
     private HtmlRenderBoxStyle RootBoxStyle(IElement root, HtmlRenderBoxStyle style) {

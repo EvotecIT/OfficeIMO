@@ -128,6 +128,46 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result;
     }
 
+    // Breaks on row items propagate to the line boundary. Multiple items
+    // requesting the same cut advance the column only once.
+    private IEnumerable<HtmlRenderForcedBreak> ResolveFlexLineColumnBreaks(
+        IReadOnlyList<FlexLine> lines, double contentY, Func<double, bool> isSafeRowBreak) {
+        if (_columnContentDepth == 0 || lines.Count == 0) yield break;
+        // The resolver may fall back to normal order for overflowing rows.
+        // Use the resulting geometry, including the gap before the lower row.
+        bool reversed = lines[0].CrossOffset > lines[lines.Count - 1].CrossOffset;
+        FlexLine PhysicalLine(int index) => lines[reversed ? lines.Count - 1 - index : index];
+        var boundaries = new bool[lines.Count + 1];
+        var interior = new SortedSet<double>();
+        for (int index = 0; index < lines.Count; index++) {
+            FlexLine line = PhysicalLine(index);
+            foreach (FlexItem item in line.Items) {
+                HtmlRenderFlowBlock child = item.Block!;
+                boundaries[index] |= child.BreakBefore == HtmlPageBreakTarget.Column;
+                boundaries[index + 1] |= child.BreakAfter == HtmlPageBreakTarget.Column;
+                foreach (HtmlRenderForcedBreak cut in child.ForcedBreaks) {
+                    if (cut.Target != HtmlPageBreakTarget.Column) continue;
+                    if (cut.Edge == HtmlRenderBreakEdge.Leading) boundaries[index] = true;
+                    else if (cut.Edge == HtmlRenderBreakEdge.Trailing) boundaries[index + 1] = true;
+                    else interior.Add(contentY + line.CrossOffset + item.CrossOffset + cut.Offset);
+                }
+            }
+        }
+        if (boundaries[0]) yield return new HtmlRenderForcedBreak(contentY, HtmlPageBreakTarget.Column,
+            edge: HtmlRenderBreakEdge.Leading);
+        for (int index = 1; index < lines.Count; index++) {
+            if (boundaries[index]) interior.Add(contentY + PhysicalLine(index).CrossOffset);
+        }
+        foreach (double offset in interior) {
+            if (isSafeRowBreak(offset)) yield return new HtmlRenderForcedBreak(offset, HtmlPageBreakTarget.Column);
+        }
+        if (boundaries[lines.Count]) {
+            FlexLine last = PhysicalLine(lines.Count - 1);
+            yield return new HtmlRenderForcedBreak(contentY + last.CrossOffset + last.CrossSize,
+                HtmlPageBreakTarget.Column, edge: HtmlRenderBreakEdge.Trailing, isAfter: true);
+        }
+    }
+
     private bool TryRelayoutBlockForFlexPagination(
         HtmlRenderFlowBlock block,
         double blockOffset,
@@ -299,8 +339,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // A stretched background can outlive its last text or image.
                 // Do not shift a large content-free tail and strand the next block.
                 if (gap <= 0.0001D || item.Height <= cuts[index] + 0.0001D) continue;
+                // Gap insertion slices at the item's source end. A translated
+                // image extending past it needs the row's full paint window.
+                double atomicEnd = LastAtomicParallelVisualBottom(item.Visuals);
+                if (atomicEnd > item.PagedPaintExtent + 0.0001D) continue;
                 if (gap > Math.Max(16D, boundary.PageHeight * 0.25D)
-                    && LastAtomicParallelVisualBottom(item.Visuals) <= cuts[index] + 0.0001D) continue;
+                    && atomicEnd <= cuts[index] + 0.0001D) continue;
                 // Auto-height stretch may leave a content-free tail after the
                 // last sidebar image. Use that tail for the inserted page-break
                 // space instead of growing the row and moving its next sibling.

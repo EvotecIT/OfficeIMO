@@ -32,12 +32,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!winners.TryGetValue(new CollapsedBorderKey(true, boundary, segment), out CollapsedBorderCandidate winner)) continue;
                 HtmlRenderBorderSide border = winner.Border;
                 if (!border.IsPainted) continue;
+                // The grid ends at the centres of the outer strokes. Complete the
+                // two outside corners where matching solid borders meet.
+                double leading = segment == 0 ? CornerExtension(boundary, 0, border) : 0D;
+                double trailing = segment == columnWidths.Count - 1
+                    ? CornerExtension(boundary, columnWidths.Count, border) : 0D;
+                double left = rtl ? gridWidth - columnOffsets[segment] - columnWidths[segment] - trailing
+                    : columnOffsets[segment] - leading;
                 AddCollapsedBorderLine(
                     visuals,
                     horizontal: true,
-                    x + (rtl ? gridWidth - columnOffsets[segment] - columnWidths[segment] : columnOffsets[segment]),
+                    x + left,
                     y + rowOffsets[boundary],
-                    columnWidths[segment],
+                    columnWidths[segment] + leading + trailing,
                     border,
                     $"{source}-h-{boundary}-{segment}",
                     shapes);
@@ -65,6 +72,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     $"{source}-v-{boundary}-{segment}",
                     shapes);
             }
+        }
+
+        double CornerExtension(int row, int column, HtmlRenderBorderSide edge) {
+            if (row != 0 && row != rows.Count || edge.Style != "solid" || edge.Color.A != byte.MaxValue) return 0D;
+            var key = new CollapsedBorderKey(false, column, row == 0 ? 0 : row - 1);
+            return winners.TryGetValue(key, out var side) && edge.Equals(side.Border) ? edge.Width / 2D : 0D;
         }
 
         double EmptyRowJoin(int row, int boundary, HtmlRenderBorderSide edge) {

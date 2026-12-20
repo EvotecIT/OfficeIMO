@@ -7,6 +7,57 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlBrowserPrint_RootContainerUnitsUseTheNewPageAreaForRem() {
+        const string html = "<style>@page{size:400px 300px;margin:20px}@page:left{margin:20px 50px}"
+            + "html{font-size:10cqw}body{margin:0}div{width:1rem;height:20px;background:blue}</style>"
+            + "<div id='first'></div><div id='next' style='break-before:page'></div>";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var pages = HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles()).Pages;
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(36D, Assert.Single(pages[0].Visuals.OfType<HtmlRenderShape>(), s => s.Source == "div#first").Width, 3);
+        Assert.Equal(30D, Assert.Single(pages[1].Visuals.OfType<HtmlRenderShape>(), s => s.Source == "div#next").Width, 3);
+    }
+
+    [Fact]
+    public void HtmlBrowserPrint_AnonymousTextUsesTheSameViewportAsItsPage() {
+        const string html = "<style>@page{size:400px 300px;margin:20px}body{display:contents}</style>"
+            + "Lead <span>text</span><div>Block</div>Tail";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var rendered = HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles());
+        Assert.Single(rendered.Pages);
+        Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PagePseudoGeometryPending);
+    }
+
+    [Fact]
+    public void HtmlBrowserPrint_ViewportAndRootLengthsFollowPageAreaChanges() {
+        const string html = "<style>@page{size:400px 300px;margin:20px}@page:left{margin:40px 20px}"
+            + "html{font-size:10vw}body{margin:0}div{width:1rem;height:50vh;background:blue}</style>"
+            + "<div id='first'></div><div id='second' style='break-before:page'></div>";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var pages = HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles()).Pages;
+        Assert.Equal(2, pages.Count);
+        var first = Assert.Single(pages[0].Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#first");
+        var second = Assert.Single(pages[1].Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#second");
+        Assert.Equal(36D, first.Width, 3);
+        Assert.Equal(36D, second.Width, 3);
+        Assert.Equal(130D, first.Height, 3);
+        Assert.Equal(110D, second.Height, 3);
+    }
+
+    [Fact]
+    public void HtmlBrowserPrint_ViewportUnitsFillThePageInsideAsymmetricMargins() {
+        const string html = "<style>@page{size:400px 300px;margin:10px 20px 30px 40px}body{margin:0}</style>"
+            + "<div id='cover' style='width:100vw;height:100vh;background:blue'></div>";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var page = Assert.Single(HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles()).Pages);
+        var cover = Assert.Single(page.Visuals.OfType<HtmlRenderShape>(), shape => shape.Source == "div#cover");
+        Assert.Equal(40D, cover.X, 3);
+        Assert.Equal(10D, cover.Y, 3);
+        Assert.Equal(340D, cover.Width, 3);
+        Assert.Equal(260D, cover.Height, 3);
+    }
+
+    [Fact]
     public void HtmlPdf_FixedPercentageHeaderUsesPageAreaWithoutExpandingPrintLayout() {
         const string html = "<style>@page{size:400px 300px;margin:40px}html,body{margin:0}</style>"
             + "<div id='fixed' style='position:fixed;left:0;top:0;width:100%;height:25px;background:blue'></div>"

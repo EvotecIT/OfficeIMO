@@ -3,7 +3,7 @@
   "scope": "Selected reftest subset",
   "wptRevision": "d63987ce254c38880525061eb87949f3f56716a8",
   "wptManifestSha256": "ecb3c5e5875d6d942142c501674a911a6916efb2c11f709fd9b936f43f771db7",
-  "rendererVersion": "3.6.2\u002B6f4462b98fd50a236e08c21ff430281e54d093ac",
+  "rendererVersion": "4.0.0\u002Ba8345db3541fe76882d5df399211f4789811d8ca",
   "platform": "macOS 27.2.1",
   "architecture": "Arm64",
   "runtime": ".NET 10.0.15",
@@ -22,26 +22,26 @@
       "directory": "css/CSS2",
       "selected": 6266,
       "printCases": 43,
-      "pass": 2089,
-      "fail": 3808,
-      "error": 1,
-      "unsupported": 368
+      "pass": 4173,
+      "fail": 1701,
+      "error": 2,
+      "unsupported": 390
     },
     {
       "directory": "css/css-page",
       "selected": 224,
       "printCases": 224,
-      "pass": 93,
-      "fail": 121,
-      "error": 1,
-      "unsupported": 9
+      "pass": 100,
+      "fail": 119,
+      "error": 0,
+      "unsupported": 5
     },
     {
       "directory": "css/css-break",
       "selected": 1088,
       "printCases": 64,
-      "pass": 92,
-      "fail": 962,
+      "pass": 353,
+      "fail": 701,
       "error": 0,
       "unsupported": 34
     },
@@ -49,8 +49,8 @@
       "directory": "css/css-tables",
       "selected": 167,
       "printCases": 3,
-      "pass": 52,
-      "fail": 86,
+      "pass": 63,
+      "fail": 75,
       "error": 0,
       "unsupported": 29
     },
@@ -58,17 +58,17 @@
       "directory": "css/css-text",
       "selected": 1566,
       "printCases": 0,
-      "pass": 596,
-      "fail": 736,
-      "error": 11,
-      "unsupported": 223
+      "pass": 625,
+      "fail": 711,
+      "error": 9,
+      "unsupported": 221
     },
     {
       "directory": "css/css-fonts",
       "selected": 376,
       "printCases": 2,
-      "pass": 117,
-      "fail": 212,
+      "pass": 121,
+      "fail": 208,
       "error": 1,
       "unsupported": 46
     },
@@ -76,26 +76,26 @@
       "directory": "css/css-backgrounds",
       "selected": 727,
       "printCases": 0,
-      "pass": 256,
-      "fail": 340,
+      "pass": 293,
+      "fail": 306,
       "error": 5,
-      "unsupported": 126
+      "unsupported": 123
     },
     {
       "directory": "css/css-multicol",
       "selected": 467,
       "printCases": 4,
-      "pass": 59,
-      "fail": 344,
-      "error": 0,
+      "pass": 192,
+      "fail": 210,
+      "error": 1,
       "unsupported": 64
     },
     {
       "directory": "css/selectors",
       "selected": 341,
       "printCases": 0,
-      "pass": 68,
-      "fail": 51,
+      "pass": 80,
+      "fail": 39,
       "error": 0,
       "unsupported": 222
     }
@@ -104,9 +104,9 @@
     "directory": "All selected directories",
     "selected": 11222,
     "printCases": 340,
-    "pass": 3422,
-    "fail": 6660,
-    "error": 19,
-    "unsupported": 1121
+    "pass": 6000,
+    "fail": 4070,
+    "error": 18,
+    "unsupported": 1134
   }
 }

@@ -41,7 +41,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         string family,
         HtmlRenderBoxStyle? parent,
         bool pseudoElement,
-        string pseudoSemanticRole) {
+        string pseudoSemanticRole,
+        bool viewportRoot = false) {
         HtmlRenderingFontDefaults defaults = _fontDefaults!.Value;
         HtmlFontSizeContext inherited = parent?.FontSizeContext
             ?? (parent == null ? defaults.Initial : new HtmlFontSizeContext(parent.Font.Size, true, string.Empty, false));
@@ -56,12 +57,12 @@ internal sealed partial class HtmlRenderStyleResolver {
                 RootFontSize = tag == "html" && !pseudoElement ? defaults.Initial.Pixels : _rootFontSize,
                 ViewportWidth = _viewportWidth,
                 ViewportHeight = _viewportHeight,
-                ContainerWidth = double.IsNaN(_activeContainerWidth) ? null : _activeContainerWidth,
-                ContainerHeight = double.IsNaN(_activeContainerHeight) ? null : _activeContainerHeight,
-                ContainerInlineSize = double.IsNaN(_activeContainerWidth) ? null : _activeContainerWidth,
-                ContainerBlockSize = double.IsNaN(_activeContainerHeight) ? null : _activeContainerHeight,
-                CharacterAdvance = double.IsNaN(_activeCharacterAdvance) ? null : _activeCharacterAdvance,
-                UprightVerticalText = _activeUprightVerticalText
+                ContainerWidth = viewportRoot || double.IsNaN(_activeContainerWidth) ? null : _activeContainerWidth,
+                ContainerHeight = viewportRoot || double.IsNaN(_activeContainerHeight) ? null : _activeContainerHeight,
+                ContainerInlineSize = viewportRoot || double.IsNaN(_activeContainerWidth) ? null : _activeContainerWidth,
+                ContainerBlockSize = viewportRoot || double.IsNaN(_activeContainerHeight) ? null : _activeContainerHeight,
+                CharacterAdvance = viewportRoot || double.IsNaN(_activeCharacterAdvance) ? null : _activeCharacterAdvance,
+                UprightVerticalText = !viewportRoot && _activeUprightVerticalText
             });
     }
 

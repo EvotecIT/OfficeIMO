@@ -130,8 +130,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         CollapsedTableBorderLayout? collapsedBorders = ResolveCollapsedTableBorderLayout(table, style,
             formatting.SizingRows, columnCount, availableWidth, legacyBorderWidth);
         if (collapsedBorders != null) style.TableCollapsedBorderInsets = collapsedBorders.TableInsets;
-        if (!style.HasIntrinsicWidths && style.ExplicitWidth.HasValue && !style.ExplicitWidthUsesPercentage
-            && TryResolveDefiniteGridContribution(new FlexItem(table, style, 0), availableWidth, out double definite)) return (definite, definite);
         double captionMinimum = Math.Max(0D, MeasureTableCaptionMinimumWidth(formatting.Caption, availableWidth, style) - style.HorizontalInsets);
         double minimum = captionMinimum;
         double maximum = captionMinimum;
@@ -142,9 +140,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             minimum = Math.Max(minimum, (percentages.Any(value => value > 0D) ? contentMinimums : minimums).Sum() + spacing);
             maximum = Math.Max(maximum, preferred.Sum() + spacing);
         }
-        return style.HasIntrinsicWidths
+        // An auto-layout table cannot shrink below its columns and caption,
+        // even when width or max-width requests a smaller box.
+        double floor = minimum + style.HorizontalInsets + style.MarginLeft + style.MarginRight;
+        if (TryResolveDefiniteIntrinsicBoxContribution(style, out double definite)) {
+            double outer = Math.Max(floor, definite);
+            return (outer, outer);
+        }
+        var measured = style.HasIntrinsicWidths
             ? ResolveOrdinaryIntrinsicContributions(style, minimum, maximum, availableWidth)
             : (ResolveGridMeasuredContribution(style, minimum), ResolveGridMeasuredContribution(style, maximum));
+        return (Math.Max(floor, measured.Item1), Math.Max(floor, measured.Item2));
     }
 
     private double MeasureTableCaptionMinimumWidth(IElement? caption, double containingWidth, HtmlRenderBoxStyle tableStyle) {

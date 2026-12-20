@@ -1024,6 +1024,110 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
     }
 
+    [Theory]
+    [InlineData("overflow:hidden", "", "")]
+    [InlineData("overflow-x:clip", "transform:translateX(140px)", "")]
+    [InlineData("overflow-x:clip;transform:translateX(-20px)", "transform:translateX(140px)", "")]
+    [InlineData("", "", "display:flex;clip-path:inset(0)")]
+    public void HtmlFlexRow_ClippedImageDoesNotAllocatePagesForHiddenOverflow(
+        string itemStyle, string imageStyle, string wrapperStyle) {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string item = $"<div style='width:120px;height:100px;{itemStyle}'>"
+            + $"<img style='display:block;width:120px;height:600px;{imageStyle}' src='data:image/png;base64,"
+            + image + "'></div>";
+        if (wrapperStyle.Length > 0) item = $"<div style='width:120px;{wrapperStyle}'>{item}</div>";
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='display:flex'>" + item + "</div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        var page = Assert.Single(rendered.Pages);
+        Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.Text == "End" && text.Y >= 100D);
+    }
+
+    [Fact]
+    public void HtmlFlexRow_OwnClipPathLimitsItsPagedOverflow() {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='display:flex;clip-path:inset(0)'><div style='width:120px;height:100px'>"
+            + "<img style='display:block;width:120px;height:600px' src='data:image/png;base64,"
+            + image + "'></div></div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Single(rendered.Pages);
+    }
+
+    [Theory]
+    [InlineData("", "overflow-x:clip", "translateX(10px)", 3)]
+    [InlineData("height:100px", "overflow-x:clip", "translateX(140px)", 1)]
+    [InlineData("height:100px", "clip-path:inset(0)", "none", 1)]
+    [InlineData("height:100px", "overflow:visible", "none", 3)]
+    public void HtmlFlexRow_PaginatesOnlyVisibleOverflow(string row, string item, string transform, int pages) {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + $"<main><div style='display:flex;{row}'><div style='width:120px;height:100px;{item}'>"
+            + $"<img style='display:block;width:120px;height:600px;transform:{transform}' src='data:image/png;base64,"
+            + image + "'></div></div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Equal(pages, rendered.Pages.Count);
+    }
+
+    [Theory]
+    [InlineData("matrix(0,1,-1,0,120,-100)")]
+    [InlineData("rotate(30deg)")]
+    public void HtmlFlexRow_ClipsInLocalCoordinatesBeforeRotating(string transform) {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='display:flex'><div style='width:120px;height:100px;overflow-x:clip;"
+            + $"transform:{transform};transform-origin:0 0'>"
+            + "<img style='display:block;width:600px;height:120px;transform:translateX(140px)' src='data:image/png;base64,"
+            + image + "'></div></div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Single(rendered.Pages);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(120, 0)]
+    [InlineData(160, -40)]
+    [InlineData(0, 180)]
+    [InlineData(0, -20)]
+    public void HtmlFlexRow_AncestorBreakCannotSplitAnOverlappingSidebarImage(int outer, int inner) {
+        static string Shift(int y) => y == 0 ? "" : $"transform:translateY({y}px);";
+        int shift = outer + inner;
+        // An upward shift under an overflow clip leaves only the part below the item origin visible.
+        string clip = shift < 0 ? "overflow:hidden;" : "";
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + $"<main><div style='height:{(shift <= 0 ? 140 : 20)}px'>Before</div>"
+            // The preceding block contributes a break 40px into the visible photo.
+            + $"<div style='height:0'><div style='height:{40 + Math.Max(0, shift)}px'></div></div>"
+            + "<div style='display:flex'>"
+            + "<div style='width:180px;line-height:20px'>"
+            + string.Join("<br>", Enumerable.Range(1, 16).Select(index => "Line" + index)) + "</div>"
+            + $"<div style='width:120px;{clip}{Shift(outer)}'><figure style='margin:0;overflow:hidden;height:160px;{Shift(inner)}'>"
+            + "<img id='photo' style='display:block;width:120px;height:160px' src='data:image/png;base64,"
+            + image + "'></figure></div></div></main>";
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.DoesNotContain(Descendants(rendered.Pages[0].Scene), v => v is HtmlRenderImage);
+        var secondPage = Descendants(rendered.Pages[1].Scene).ToArray();
+        Assert.DoesNotContain(secondPage, v => v is HtmlRenderClipGroup && v.Source == "img#photo");
+        var photo = Assert.Single(secondPage.OfType<HtmlRenderImage>(), v => v.Source == "img#photo");
+        Assert.Equal(160D, photo.Height, 3);
+        Assert.InRange(photo.Y + shift, Math.Min(0, shift), rendered.Pages[1].Height - photo.Height);
+        Assert.DoesNotContain(rendered.Diagnostics, d => d.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
+
+        static IEnumerable<HtmlRenderVisual> Descendants(IEnumerable<HtmlRenderVisual> visuals) {
+            foreach (var visual in visuals) {
+                yield return visual;
+                if (visual.PaintChildren is { } children) {
+                    foreach (var child in Descendants(children)) yield return child;
+                }
+            }
+        }
+    }
+
     [Fact]
     public void HtmlFlexRow_DoesNotSplitAnAtomicSidebarImageAtSiblingTextBreak() {
         string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));

@@ -29,7 +29,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!HtmlCssTransformParser.TryParse(
                 style.UsedTransform, style.TransformOrigin, style.MarginLeft, style.MarginTop,
                 boxWidth, boxHeight, style.Font.Size, _options.DefaultFontSize,
-                _activePageGeometry.Width, _activePageGeometry.Height,
+                CssViewportWidth, CssViewportHeight,
                 style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
                 out OfficeTransform ownedTransform, out _)
             || !transform.Equals(ownedTransform)) return false;

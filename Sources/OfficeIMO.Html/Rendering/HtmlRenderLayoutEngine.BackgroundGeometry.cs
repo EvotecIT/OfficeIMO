@@ -184,8 +184,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string value, double areaWidth, double areaHeight, BackgroundImageSize size, HtmlRenderBoxStyle style) {
         HtmlCssReplacedElementParser.TryResolveObjectPosition(
             value.Trim().ToLowerInvariant(), areaWidth, areaHeight, size.Width, size.Height,
-            style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth,
-            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+            style.Font.Size, _styleResolver.RootFontSize, CssViewportWidth,
+            CssViewportHeight,
             style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
             out double x, out double y, style.CharacterAdvance);
         return (x, y);

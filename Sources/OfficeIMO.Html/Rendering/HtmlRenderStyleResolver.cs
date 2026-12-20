@@ -11,7 +11,8 @@ internal sealed partial class HtmlRenderStyleResolver {
     private readonly HtmlDiagnosticReport _diagnostics;
     private readonly System.Threading.CancellationToken _cancellationToken;
     private readonly HtmlRenderOperationBudget _operationBudget;
-    private readonly double _rootFontSize;
+    private double _rootFontSize;
+    private readonly HtmlComputedStyle? _rootStyle;
     private readonly Dictionary<IElement, HashSet<string>> _reportedUnsupportedColors = new Dictionary<IElement, HashSet<string>>();
     private double _viewportWidth;
     private double _viewportHeight;
@@ -36,6 +37,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         _rootFontSize = options.DefaultFontSize;
         foreach (KeyValuePair<IElement, HtmlComputedStyle> entry in computedStyles.Elements) {
             if (!string.Equals(entry.Key.LocalName, "html", StringComparison.OrdinalIgnoreCase)) continue;
+            _rootStyle = entry.Value;
             if (_fontDefaults.HasValue && entry.Value.FontSizeContext is HtmlFontSizeContext rootContext) {
                 _rootFontSize = rootContext.Pixels;
                 break;
@@ -52,8 +54,13 @@ internal sealed partial class HtmlRenderStyleResolver {
     internal double RootFontSize => _rootFontSize;
 
     internal void SetViewport(double width, double height) {
+        if (_viewportWidth == width && _viewportHeight == height) return;
         _viewportWidth = width;
         _viewportHeight = height;
+        if (_rootStyle != null && _fontDefaults.HasValue && _options.Mode == HtmlRenderMode.Paged) {
+            string family = ResolveElementFontFamily("html", _rootStyle, _options.DefaultFontFamily, _options);
+            _rootFontSize = ResolveBrowserFontSize("html", _rootStyle, family, null, false, string.Empty, viewportRoot: true).Pixels;
+        }
     }
 
     internal HtmlRenderBoxStyle Resolve(IElement element, double containingWidth, HtmlRenderBoxStyle? parent = null) {
