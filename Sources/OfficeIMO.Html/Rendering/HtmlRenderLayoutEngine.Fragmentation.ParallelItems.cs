@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
@@ -128,37 +130,64 @@ internal sealed partial class HtmlRenderLayoutEngine {
         visual is HtmlRenderEffectGroup effect && TryGetVerticalPaintTranslation(effect.Transform, out double offset)
             ? inherited + offset : inherited;
 
+    private readonly record struct ParallelClip(double Left, double Top, double Right, double Bottom) {
+        internal bool IsEmpty => Left >= Right || Top >= Bottom;
+
+        internal ParallelClip Intersect((double Left, double Top, double Right, double Bottom) bounds,
+            bool horizontal = true, bool vertical = true) => new(
+                horizontal ? Math.Max(Left, bounds.Left) : Left,
+                vertical ? Math.Max(Top, bounds.Top) : Top,
+                horizontal ? Math.Min(Right, bounds.Right) : Right,
+                vertical ? Math.Min(Bottom, bounds.Bottom) : Bottom);
+    }
+
     private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(
-        IReadOnlyList<HtmlRenderVisual> visuals, double verticalTranslation = 0D,
-        double visibleTop = 0D, double visibleBottom = double.PositiveInfinity) {
+        IReadOnlyList<FlowPaintLayer> layers, HtmlRenderBoxStyle style, double width, double height) {
+        if (_options.Mode != HtmlRenderMode.Paged) yield break;
+        var clip = new ParallelClip(double.NegativeInfinity, 0D, double.PositiveInfinity, double.PositiveInfinity);
+        if (style.OverflowX != "visible" || style.OverflowY != "visible") {
+            double x = style.MarginLeft + style.BorderLeftWidth;
+            double y = style.MarginTop + style.BorderTopWidth;
+            width = Math.Max(0.01D, width - style.BorderLeftWidth - style.BorderRightWidth);
+            height = Math.Max(0.01D, height - style.BorderTopWidth - style.BorderBottomWidth);
+            ResolveOverflowClipEdge(style, ref x, ref y, ref width, ref height);
+            clip = clip.Intersect((x, y, x + width, y + height), style.OverflowX != "visible", style.OverflowY != "visible");
+        }
+        foreach (var layer in layers) {
+            var visible = clip with { Top = Math.Max(clip.Top, layer.Y) };
+            var placement = OfficeTransform.Translate(layer.X, layer.Y);
+            foreach (var range in ParallelImageKeeps(layer.Block.Visuals, placement, visible))
+                yield return range;
+        }
+    }
+
+    private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(
+        IReadOnlyList<HtmlRenderVisual> visuals, OfficeTransform transform, ParallelClip clip) {
         foreach (HtmlRenderVisual visual in visuals) {
             CheckCancellation();
             ChargeLayoutOperation("parallel image break constraints");
             if (visual.IsOutOfFlowPaint || IsFragmentableBackgroundPaint(visual)) continue;
             if (visual is HtmlRenderImage image) {
-                double top = image.LayoutY + verticalTranslation;
-                double bottom = Math.Min(visibleBottom, top + image.LayoutHeight);
-                top = Math.Max(visibleTop, top);
-                if (bottom > top)
-                    yield return new HtmlRenderAvoidBreakRange(top, bottom, Scope: HtmlFragmentationScope.Page);
+                var painted = clip.Intersect(transform.TransformRectangleBounds(image.X, image.LayoutY, image.Width, image.LayoutHeight));
+                if (!painted.IsEmpty)
+                    yield return new HtmlRenderAvoidBreakRange(painted.Top, painted.Bottom, Scope: HtmlFragmentationScope.Page);
             } else if (visual.PaintChildren is { } children) {
-                // Intersect authored clips in item coordinates. Treating a
-                // temporary slice from an earlier pagination pass as an
-                // authored clip would make the split permanent.
-                double childTop = visibleTop;
-                double childBottom = visibleBottom;
-                if (visual is HtmlRenderClipGroup { ClipVertical: true, IsFlowFragment: false, IsViewportOverflow: false } clip) {
-                    double y = clip.ClipY + verticalTranslation;
-                    childTop = Math.Max(childTop, y);
-                    childBottom = Math.Min(childBottom, y + clip.ClipHeight);
+                // A temporary pagination slice must not make an earlier split permanent.
+                var childClip = clip;
+                if (visual is HtmlRenderClipGroup { IsFlowFragment: false, IsViewportOverflow: false } rect) {
+                    var bounds = transform.TransformRectangleBounds(rect.ClipX, rect.ClipY, rect.ClipWidth, rect.ClipHeight);
+                    // A one-axis clip is unbounded on its other axis. Rotation
+                    // or skew can project that unbounded axis onto both axes.
+                    childClip = clip.Intersect(bounds,
+                        rect.ClipHorizontal && (rect.ClipVertical || transform.M21 == 0D),
+                        rect.ClipVertical && (rect.ClipHorizontal || transform.M12 == 0D));
                 } else if (visual is HtmlRenderPathClipGroup path) {
-                    double y = path.ClipY + verticalTranslation;
-                    childTop = Math.Max(childTop, y);
-                    childBottom = Math.Min(childBottom, y + path.ClipPath.Height);
+                    childClip = clip.Intersect(transform.TransformRectangleBounds(
+                        path.ClipX, path.ClipY, path.ClipPath.Width, path.ClipPath.Height));
                 }
-                if (childBottom <= childTop) continue;
-                double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
-                foreach (var range in ParallelImageKeeps(children, childTranslation, childTop, childBottom))
+                if (childClip.IsEmpty) continue;
+                var childTransform = visual is HtmlRenderEffectGroup effect ? effect.Transform.Then(transform) : transform;
+                foreach (var range in ParallelImageKeeps(children, childTransform, childClip))
                     yield return range;
             }
         }

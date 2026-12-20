@@ -267,17 +267,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? new[] { new HtmlRenderAvoidBreakRange(contentY + lines.Min(line => line.CrossOffset),
                 contentY + lines.Max(line => line.CrossOffset + line.CrossSize), Soft: true) }
             : Array.Empty<HtmlRenderAvoidBreakRange>();
-        HtmlRenderAvoidBreakRange[] itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
-            ? lines.SelectMany(line => line.Items.SelectMany(item => {
-                HtmlRenderFlowBlock itemBlock = item.Block!;
-                // Ancestors may add other break opportunities after this row
-                // has been laid out. Keep a fitting image intact at those too.
-                IEnumerable<HtmlRenderAvoidBreakRange> ranges = itemBlock.AvoidBreakRanges
-                    .Concat(ParallelImageKeeps(itemBlock.Visuals));
+        // A keep inherited from a child describes a break constraint, not
+        // visible overflow. Only the clipped image bounds can extend the row.
+        var imageKeeps = ParallelImageKeeps(itemPaintLayers, style, boxWidth, boxHeight).ToArray();
+        IEnumerable<HtmlRenderAvoidBreakRange> itemKeepRanges = _options.Mode == HtmlRenderMode.Paged
+            ? itemPaintLayers.SelectMany(layer => {
+                HtmlRenderFlowBlock itemBlock = layer.Block;
+                IEnumerable<HtmlRenderAvoidBreakRange> ranges = itemBlock.AvoidBreakRanges;
                 if (itemBlock.AvoidBreakInsideScope != HtmlFragmentationScope.None)
                     ranges = ranges.Append(new HtmlRenderAvoidBreakRange(0D, itemBlock.Height, Scope: itemBlock.AvoidBreakInsideScope));
-                return ranges.Select(range => range.Translate(contentY + line.CrossOffset + item.CrossOffset));
-            })).ToArray()
+                return ranges.Select(range => range.Translate(layer.Y));
+            })
             : Array.Empty<HtmlRenderAvoidBreakRange>();
 
         // An explicit flex height controls sibling placement, but visible child
@@ -289,7 +289,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A translated photo can straddle the bottom of an auto-height row.
         // Keep its visible tail in the paint extent without advancing siblings.
         if (style.OverflowY == "visible") {
-            foreach (var range in itemKeepRanges) {
+            foreach (var range in imageKeeps) {
                 if (range.Start < outerHeight && range.End > pagedPaintExtent) pagedPaintExtent = range.End;
             }
         }
@@ -329,7 +329,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 outerHeight),
             inlineBreakProgress: continuationBreakProgress,
             supportsInlineContinuationReflow: wrapLineProgress.Count > 0,
-            avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges),
+            avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges).Concat(imageKeeps),
             forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY, IsSafeRowBreak),
             pagedPaintExtent: pagedPaintExtent,
             safeBreakRanges: safeBreakRanges);

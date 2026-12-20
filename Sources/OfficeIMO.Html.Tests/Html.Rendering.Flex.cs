@@ -1024,17 +1024,48 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment);
     }
 
-    [Fact]
-    public void HtmlFlexRow_ClippedImageDoesNotAllocatePagesForHiddenOverflow() {
+    [Theory]
+    [InlineData("overflow:hidden", "", "")]
+    [InlineData("overflow-x:clip", "transform:translateX(140px)", "")]
+    [InlineData("overflow-x:clip;transform:translateX(-20px)", "transform:translateX(140px)", "")]
+    [InlineData("", "", "display:flex;clip-path:inset(0)")]
+    public void HtmlFlexRow_ClippedImageDoesNotAllocatePagesForHiddenOverflow(
+        string itemStyle, string imageStyle, string wrapperStyle) {
         string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string item = $"<div style='width:120px;height:100px;{itemStyle}'>"
+            + $"<img style='display:block;width:120px;height:600px;{imageStyle}' src='data:image/png;base64,"
+            + image + "'></div>";
+        if (wrapperStyle.Length > 0) item = $"<div style='width:120px;{wrapperStyle}'>{item}</div>";
         string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
-            + "<main><div style='display:flex'><div style='width:120px;height:100px;overflow:hidden'>"
-            + "<img style='display:block;width:120px;height:600px' src='data:image/png;base64,"
-            + image + "'></div></div><div>End</div></main>";
+            + "<main><div style='display:flex'>" + item + "</div><div>End</div></main>";
 
         var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
         var page = Assert.Single(rendered.Pages);
         Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.Text == "End" && text.Y >= 100D);
+    }
+
+    [Fact]
+    public void HtmlFlexRow_OwnClipPathLimitsItsPagedOverflow() {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='display:flex;clip-path:inset(0)'><div style='width:120px;height:100px'>"
+            + "<img style='display:block;width:120px;height:600px' src='data:image/png;base64,"
+            + image + "'></div></div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Single(rendered.Pages);
+    }
+
+    [Fact]
+    public void HtmlFlexRow_PartialHorizontalClipRetainsVisibleVerticalOverflow() {
+        string image = Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
+        string html = "<style>@page{size:300px 240px;margin:0}body{margin:0}</style>"
+            + "<main><div style='display:flex'><div style='width:120px;height:100px;overflow-x:clip'>"
+            + "<img style='display:block;width:120px;height:600px;transform:translateX(10px)' src='data:image/png;base64,"
+            + image + "'></div></div><div>End</div></main>";
+
+        var rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Equal(3, rendered.Pages.Count);
     }
 
     [Theory]
