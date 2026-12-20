@@ -129,18 +129,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? inherited + offset : inherited;
 
     private IEnumerable<HtmlRenderAvoidBreakRange> ParallelImageKeeps(
-        IReadOnlyList<HtmlRenderVisual> visuals, double verticalTranslation = 0D) {
+        IReadOnlyList<HtmlRenderVisual> visuals, double verticalTranslation = 0D,
+        double visibleTop = 0D, double visibleBottom = double.PositiveInfinity) {
         foreach (HtmlRenderVisual visual in visuals) {
             CheckCancellation();
             ChargeLayoutOperation("parallel image break constraints");
             if (visual.IsOutOfFlowPaint || IsFragmentableBackgroundPaint(visual)) continue;
             if (visual is HtmlRenderImage image) {
                 double top = image.LayoutY + verticalTranslation;
-                yield return new HtmlRenderAvoidBreakRange(top, top + image.LayoutHeight,
-                    Scope: HtmlFragmentationScope.Page);
+                double bottom = Math.Min(visibleBottom, top + image.LayoutHeight);
+                top = Math.Max(visibleTop, top);
+                if (bottom > top)
+                    yield return new HtmlRenderAvoidBreakRange(top, bottom, Scope: HtmlFragmentationScope.Page);
             } else if (visual.PaintChildren is { } children) {
+                // Intersect authored clips in item coordinates. Treating a
+                // temporary slice from an earlier pagination pass as an
+                // authored clip would make the split permanent.
+                double childTop = visibleTop;
+                double childBottom = visibleBottom;
+                if (visual is HtmlRenderClipGroup { ClipVertical: true, IsFlowFragment: false, IsViewportOverflow: false } clip) {
+                    double y = clip.ClipY + verticalTranslation;
+                    childTop = Math.Max(childTop, y);
+                    childBottom = Math.Min(childBottom, y + clip.ClipHeight);
+                } else if (visual is HtmlRenderPathClipGroup path) {
+                    double y = path.ClipY + verticalTranslation;
+                    childTop = Math.Max(childTop, y);
+                    childBottom = Math.Min(childBottom, y + path.ClipPath.Height);
+                }
+                if (childBottom <= childTop) continue;
                 double childTranslation = ParallelChildTranslation(visual, verticalTranslation);
-                foreach (HtmlRenderAvoidBreakRange range in ParallelImageKeeps(children, childTranslation)) yield return range;
+                foreach (var range in ParallelImageKeeps(children, childTranslation, childTop, childBottom))
+                    yield return range;
             }
         }
     }
