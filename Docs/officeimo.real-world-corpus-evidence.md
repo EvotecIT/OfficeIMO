@@ -157,6 +157,8 @@ The PDF run used a local copy of `Build/Run-WordFidelityBenchmark.ps1` with the 
 | Master `8ea3a060` | Holdout | 50/50 | 71.11 | 75.61 | 4 |
 | Updated export `90c9d95f` | Holdout | 50/50 | 71.78 | 76.83 | 4 |
 
+The follow-up correction for literal CRLF pairs uses the same spacing rule as direct text. All 199 PDFs were byte-identical to the measured build after that correction. The 60 guarded cases below also kept the same outcomes, with a peak of 1,814 MiB on B1 in the repeat run. The single timing comparison used the revision shown in the table.
+
 #### What changed on the page
 
 The first comparison grouped errors by the number of documents affected and the sum of their shortfalls from 100. Groups overlap. The shortfalls include all errors on those documents, so they give upper bounds on what a single fix could recover.

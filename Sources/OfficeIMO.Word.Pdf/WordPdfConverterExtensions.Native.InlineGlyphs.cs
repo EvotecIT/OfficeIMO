@@ -22,7 +22,7 @@ public static partial class WordPdfConverterExtensions {
                 if (text.Elements().Any()) continue;
                 string value = text.InnerText;
                 if (value.IndexOfAny(NativeLiteralWhitespace) >= 0)
-                    text.SetInnerText(value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '));
+                    text.SetInnerText(NormalizeNativeDirectText(value));
             }
         }
     }
