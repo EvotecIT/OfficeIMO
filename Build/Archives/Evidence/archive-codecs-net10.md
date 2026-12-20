@@ -15,10 +15,10 @@ The paired driver used CodecCorpus, CodecLanes, ContainerLanes and LaneTimer
 from OfficeIMO.Archives.Benchmarks. It alternated revisions by operation,
 base first for reads and branch first for writes. Each lane had a warmup.
 64 KiB samples used five rounds of 64 reads or three writes. Larger streams
-used three rounds of one call. The documents sample used 21 reads or one
+used three rounds of one call. The documents sample used 19 reads or one
 write per round. Each round rotated library order. Inputs were in memory.
 Single-stream writes used sheet XML at 64 KiB and 4 MiB, without multipart
-presets. Containers held twelve 16 KiB documents.
+presets. Containers held twelve documents totaling 211,358 bytes.
 
 ## Gzip reads
 

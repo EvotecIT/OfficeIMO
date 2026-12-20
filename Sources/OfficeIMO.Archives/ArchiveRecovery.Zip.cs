@@ -166,6 +166,9 @@ public static partial class ArchiveRecovery {
         ushort method = member.Method;
         if (!selected && !descriptor) {
             if (packed > length - payload) return "The excluded member extends beyond the archive.";
+            // Nothing has verified this size, so it counts only when another record starts where it ends.
+            // Otherwise the caller rescans from the payload, which cannot hide a later member.
+            if (!RecordStarts(data, payload + packed, length)) return "The excluded member's size does not end at a ZIP record.";
             member.End = payload + packed;
             return null;
         }
@@ -259,10 +262,19 @@ public static partial class ArchiveRecovery {
             crc = OfficeCrc32.Append(crc, buffer, hashed, count - hashed);
 
             bool Boundary(int end) => end == available ||
-                (end <= read - 4 && U32(buffer, end) is LocalHeaderSignature or 0x02014b50 or 0x06054b50 or 0x06064b50);
+                (end <= read - 4 && IsRecord(U32(buffer, end)));
         }
         return -1;
     }
+
+    private static bool RecordStarts(Stream data, long offset, long length) {
+        if (length - offset < 4) return false;
+        var signature = new byte[4];
+        Read(data, offset, signature);
+        return IsRecord(U32(signature, 0));
+    }
+
+    private static bool IsRecord(uint signature) => signature is LocalHeaderSignature or 0x02014b50 or 0x06054b50 or 0x06064b50;
 
     private static byte[] Decode(Stream data, long payload, long consumed, long produced, ushort method, CancellationToken token) {
         var content = new byte[produced];

@@ -82,12 +82,20 @@ public sealed class ArchiveRecoveryTests {
         Assert.Equal(ArchiveEntryKind.SymbolicLink, repaired.Entries.Single(entry => entry.Path == "link").Kind);
     }
 
-    [Fact]
-    public void ExcludedBadSizeCannotHideAFollowingRecord() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExcludedBadSizeCannotHideAFollowingRecord(bool reachesTheEndWithoutADirectory) {
         byte[] zip = Write(ArchiveFormat.Zip, ("bad", Text("bad"), 420), ("keep", Text("keep"), 420));
         int second = LocalHeader(zip, "bad");
         zip[second + 6] &= 0xf7;
-        BinaryPrimitives.WriteInt32LittleEndian(zip.AsSpan(second + 18), int.MaxValue);
+        int size = int.MaxValue;
+        if (reachesTheEndWithoutADirectory) {
+            Array.Resize(ref zip, BinaryPrimitives.ReadInt32LittleEndian(zip.AsSpan(zip.Length - 6)));
+            size = zip.Length - (second + 30 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(second + 26))
+                + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(second + 28)));
+        }
+        BinaryPrimitives.WriteInt32LittleEndian(zip.AsSpan(second + 18), size);
         using var output = new MemoryStream();
         var report = ArchiveRecovery.Recover(new MemoryStream(zip), output, options: new ArchiveExtractionOptions {
             IncludeFile = path => path != "bad"

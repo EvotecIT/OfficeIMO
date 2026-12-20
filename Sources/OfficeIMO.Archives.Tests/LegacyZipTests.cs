@@ -27,6 +27,18 @@ public sealed class LegacyZipTests {
         Assert.Equal(0, output.Length);
     }
 
+    // Info-ZIP UnZip 6.00 and 7-Zip read the same bytes from these streams. 256, 2 clears the entries without children.
+    [Theory]
+    [InlineData("ABCBCAAAA", 65, 66, 67, 258, 256, 2, 65, 257)]
+    [InlineData("ABCBCAAAAAA", 65, 66, 67, 258, 256, 2, 65, 258, 257)]
+    public void ShrinkReadsEntriesThatExtendAClearedCode(string expected, params int[] codes) {
+        var packed = new byte[(codes.Length * 9 + 7) / 8];
+        for (int bit = 0; bit < codes.Length * 9; bit++)
+            packed[bit / 8] |= (byte)((codes[bit / 9] >> (bit % 9) & 1) << (bit % 8));
+        using var archive = ArchiveReader.Open(Member(1, packed, Encoding.ASCII.GetBytes(expected)));
+        Assert.Equal(expected, Encoding.ASCII.GetString(Assert.Single(archive.ReadFiles()).Bytes.ToArray()));
+    }
+
     // APPNOTE 5.1–5.3. Two literals followed by references to the preceding pair.
     private static byte[] Payload(int method) {
         if (method == 1) {

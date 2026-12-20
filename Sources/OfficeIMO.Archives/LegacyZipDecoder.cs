@@ -10,7 +10,7 @@ internal sealed class LegacyZipDecoder(Stream input, Stream output, long size, A
 
     internal static long Decode(Stream input, Stream output, long size, int method, int flags, ArchiveBlockBudget budget, CancellationToken token) {
         int workspace = method switch {
-            1 => 8192 * 5,
+            1 => 8192 * 6,
             6 => (flags & 2) != 0 ? 8192 : 4096,
             _ => 256 << (method - 1)
         };
@@ -56,7 +56,10 @@ internal sealed class LegacyZipDecoder(Stream input, Stream output, long size, A
         var prefix = new short[capacity];
         var suffix = new byte[capacity];
         var parents = new bool[capacity];
-        var stack = new byte[capacity];
+        // Decoded strings are kept last byte first.
+        var text = new byte[capacity];
+        var last = new byte[capacity];
+        int lastLength = 0;
         for (int i = 257; i < capacity; i++) prefix[i] = -1;
         int previous = -1, width = 9, next = 257;
         while (_written < size) {
@@ -77,23 +80,31 @@ internal sealed class LegacyZipDecoder(Stream input, Stream output, long size, A
             }
 
             while (next < capacity && prefix[next] != -1) next++;
-            bool pending = code == next;
-            int current = pending ? previous : code;
-            int depth = 0;
+            int current = code, depth = 0;
             while (current >= 257) {
-                if (depth == capacity || prefix[current] < 0)
+                // The entry this step adds is the previous string plus its own first byte. After a partial clear
+                // an earlier entry can extend it too, and the previous code's own entry may already be gone.
+                if (current == next && lastLength > 0) {
+                    if (depth + lastLength >= capacity) throw ArchiveCorruption.Create("Invalid ZIP Shrink dictionary reference.");
+                    text[depth++] = last[lastLength - 1];
+                    Array.Copy(last, 0, text, depth, lastLength);
+                    depth += lastLength - 1;
+                    current = text[depth];
+                    break;
+                }
+                if (depth == capacity - 1 || prefix[current] < 0)
                     throw ArchiveCorruption.Create("Invalid ZIP Shrink dictionary reference.");
-                stack[depth++] = suffix[current];
+                text[depth++] = suffix[current];
                 current = prefix[current];
             }
-            if (current < 0) throw ArchiveCorruption.Create("ZIP Shrink must start with a literal.");
-            Emit(current);
-            while (depth > 0) Emit(stack[--depth]);
-            if (pending) Emit(current);
+            text[depth++] = (byte)current;
+            for (int i = depth; i > 0;) Emit(text[--i]);
             if (previous >= 0 && next < capacity) {
                 prefix[next] = (short)previous;
                 suffix[next++] = (byte)current;
             }
+            (text, last) = (last, text);
+            lastLength = depth;
             previous = code;
         }
     }
