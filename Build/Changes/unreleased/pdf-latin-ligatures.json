@@ -1,0 +1,7 @@
+{
+  "$schema": "../changes.schema.json",
+  "pr": 4591,
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Use the font's Latin substitutions when a presentation glyph is missing. Strict PDF saves keep readable letters and report a warning when only an optional Latin ligature is unavailable."
+}

@@ -1,10 +1,42 @@
 using OfficeIMO.Excel;
+using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
 
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class PdfAssemblyFailureEvidenceTests {
+    [Fact]
+    public void TaggedStructureRefusalKeepsTheCompositionFailureClassification() {
+        using var source = PdfDocument.Load(PdfDocument.Create().Paragraph(p => p.AddText("Tagged")).ToBytes());
+        var plan = source.PlanMutation(PdfMutationOperation.MergeDocuments);
+        var cause = new InvalidOperationException("Nested structure class arrays");
+        var refusal = PdfMutationBlockedException.PolicyConflict(plan, "MergePolicy.TaggedStructure", cause);
+        Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, OfficeWorkflowRunner.ClassifyFailure(refusal,
+            OfficeWorkflowRunner.WorkflowFailureStage.Operation));
+    }
+
+    [Fact]
+    public async Task DeniedInspectionRemainsAnOperationFailureWithMergeEvidence() {
+        string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-denied-" + Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            string first = Path.Combine(root, "first.pdf"), second = Path.Combine(root, "second.pdf"), output = Path.Combine(root, "out.pdf");
+            using var source = PdfDocument.Load(PdfDocument.Create().Paragraph(p => p.AddText("First")).ToBytes());
+            File.WriteAllBytes(first, source.Security.Encrypt(new PdfStandardEncryptionOptions("reader") {
+                OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
+            }).Pdf);
+            File.Copy(first, second);
+            var result = await new OfficeWorkflowRunner().AssemblePdfAsync(new() {
+                Sources = [first, second], OutputPath = output, PdfPassword = "reader"
+            });
+            Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
+            var failure = Assert.Single(result.Diagnostics, d => d.Code == "PdfAssemblyFailed");
+            Assert.Equal(nameof(PdfMutationBlockedException), failure.Details["exceptionType"]);
+            Assert.Equal(nameof(PdfMutationOperation.MergeDocuments), failure.Details["pdfOperation"]);
+            Assert.False(File.Exists(output));
+        } finally { Directory.Delete(root, true); }
+    }
+
     [Theory]
     [InlineData(".docx", "docx-pdf")]
     [InlineData(".xlsx", "xlsx-pdf")]

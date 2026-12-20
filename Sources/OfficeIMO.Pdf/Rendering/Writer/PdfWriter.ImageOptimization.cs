@@ -90,6 +90,42 @@ internal static partial class PdfWriter {
             image.Y.ToString("R", CultureInfo.InvariantCulture), message, PdfLayoutDiagnosticKind.ImageOptimization,
             severity, image.X, image.Y, image.W, image.H);
 
+    // Recompress the prepared stream only. Untouched PNGs retain their original IDAT
+    // payload, and the same source can be written again with different settings.
+    private static void TryCompressBilevelScan(PageImage source, PdfImageStream stream,
+        Dictionary<string, (byte[] Data, string Suffix)?> cache, CancellationToken token) {
+        if (source.Info.Format != OfficeImageFormat.Png || stream.BitsPerComponent != 1 ||
+            stream.SoftMask != null || stream.IccProfile != null || stream.IndexedPalette != null ||
+            stream.DictionarySuffix != BuildPngPredictorDictionarySuffix("/DeviceGray", 1, stream.PixelWidth, 1)) return;
+
+        // The encoded samples are independent of placement and interpolation.
+        // Cache unsuccessful attempts too, without retaining decoded pixels.
+        string key = BuildImageXObjectCacheKey(stream);
+        if (!cache.TryGetValue(key, out var compression)) {
+            compression = CompressBilevelScan(source, stream, token);
+            cache.Add(key, compression);
+        }
+        if (compression is { } result) {
+            stream.Data = result.Data;
+            stream.DictionarySuffix = result.Suffix;
+        }
+    }
+
+    private static (byte[] Data, string Suffix)? CompressBilevelScan(PageImage source, PdfImageStream stream, CancellationToken token) {
+        // Group 4 uses an RGBA buffer and two transition rows. Bound this optional
+        // conversion independently of the much smaller packed PNG representation.
+        if ((long)stream.PixelWidth * stream.PixelHeight > 16 * 1024 * 1024 || stream.PixelWidth > 32768 ||
+            !OfficePngReader.TryDecode(source.Data, token, out var raster) || raster == null ||
+            raster.Width != stream.PixelWidth || raster.Height != stream.PixelHeight) return null;
+
+        byte[] encoded = OfficeFaxEncoder.EncodeGroup4(raster, token);
+        string suffix = " /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /CCITTFaxDecode /DecodeParms << /K -1 /Columns " +
+            stream.PixelWidth.ToString(CultureInfo.InvariantCulture) + " /Rows " +
+            stream.PixelHeight.ToString(CultureInfo.InvariantCulture) + " >>";
+        if (encoded.Length + suffix.Length >= stream.Data.Length + stream.DictionarySuffix.Length) return null;
+        return (encoded, suffix);
+    }
+
     private static bool CanOptimizeImageFormat(OfficeImageFormat format) =>
         format == OfficeImageFormat.Png || format == OfficeImageFormat.Jpeg || format == OfficeImageFormat.Bmp ||
         format == OfficeImageFormat.Gif || format == OfficeImageFormat.Tiff || format == OfficeImageFormat.Webp;

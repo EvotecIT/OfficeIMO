@@ -104,12 +104,29 @@ public sealed partial class PdfReadPage {
         PdfPagePatternSelection? initialStrokePattern = null,
         PdfPageColorSpace? initialStrokePatternBaseColorSpace = null,
         PdfPageClipPath? initialClipPath = null,
-        PdfPageInvokedResourceNames? invokedResources = null) {
+        PdfPageInvokedResourceNames? invokedResources = null,
+        PdfPageXObjectPaintState? inheritedPaint = null,
+        Dictionary<string, string>? inheritedDefaults = null) {
         EnsureContentNestingBudget(depth);
         invokedResources ??= GetInvokedResourceNames(
-            content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
+            content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
+            pageTransform: initialTransform, initialClipPath: initialClipPath, inheritedPaint: inheritedPaint,
+            initialFillSpace: initialFillColorSpace, initialStrokeSpace: initialStrokeColorSpace, inheritedDefaults: inheritedDefaults);
         HashSet<string> unsupportedColorSpaces = GetUnsupportedColorSpaceResourceNames(resources, pageContentBudget, invokedResources.ColorSpaces);
         HashSet<string> approximatedIccColorSpaces = GetApproximatedIccColorSpaceResourceNames(resources, pageContentBudget, invokedResources.ColorSpaces);
+        Dictionary<string, string>? defaultIssues = null;
+        foreach (string name in invokedResources.ColorSpaces) {
+            if (name is not ("DefaultGray" or "DefaultRGB" or "DefaultCMYK")) continue;
+            string? issue = null;
+            if (unsupportedColorSpaces.Contains(name)) issue = PdfRenderCapabilities.ColorSpaceId;
+            else if (approximatedIccColorSpaces.Contains(name)) issue = PdfRenderCapabilities.IccColorSpaceId;
+            else if (inheritedDefaults != null &&
+                ResolveDictionary(resources?.Items.TryGetValue("ColorSpace", out var spaces) == true ? spaces : null)?.Items.ContainsKey(name) != true)
+                inheritedDefaults.TryGetValue(name, out issue);
+            if (issue == null) continue;
+            (defaultIssues ??= new(StringComparer.Ordinal))[name] = issue;
+            if (invokedResources.IsPaintedDefault(name)) AddRenderDiagnostic(diagnostics, seen, issue, name);
+        }
         var invokedXObjects = new List<string>();
         var invokedFonts = new HashSet<string>(StringComparer.Ordinal);
         var invokedShadings = new HashSet<string>(StringComparer.Ordinal);
@@ -199,6 +216,7 @@ public sealed partial class PdfReadPage {
             initialStrokePattern,
             initialStrokePatternBaseColorSpace,
             initialClipPath,
+            inheritedPaint,
             pageContentBudget,
             type3GlyphBudget,
             textClippingBudget,
@@ -214,7 +232,7 @@ public sealed partial class PdfReadPage {
         CollectShadingCapabilityDiagnostics(resources, invokedShadings, invokedPatterns, diagnostics, seen, pageContentBudget);
         CollectPatternCapabilityDiagnostics(resources, diagnostics, seen);
         CollectGraphicsStateCapabilityDiagnostics(resources, diagnostics, seen, pageContentBudget);
-        CollectXObjectCapabilityDiagnostics(resources, invokedXObjects, invokedXObjectStates, diagnostics, seen, activeForms, pageContentBudget, type3GlyphBudget, textClippingBudget, depth, auxiliarySurfaceDepth);
+        CollectXObjectCapabilityDiagnostics(resources, invokedXObjects, invokedXObjectStates, invokedResources, defaultIssues, diagnostics, seen, activeForms, pageContentBudget, type3GlyphBudget, textClippingBudget, depth, auxiliarySurfaceDepth);
         CollectAuxiliarySurfaceCapabilityDiagnostics(resources, invokedPatterns, invokedSoftMasks, diagnostics, seen, activeForms, pageContentBudget, type3GlyphBudget, textClippingBudget, auxiliarySurfaceDepth);
     }
 
@@ -242,6 +260,7 @@ public sealed partial class PdfReadPage {
         PdfPagePatternSelection? initialStrokePattern,
         PdfPageColorSpace? initialStrokePatternBaseColorSpace,
         PdfPageClipPath? initialClipPath,
+        PdfPageXObjectPaintState? inheritedPaint,
         PageContentBudget pageContentBudget,
         Type3GlyphBudget type3GlyphBudget,
         PdfTextClippingBudget textClippingBudget,
@@ -273,6 +292,8 @@ public sealed partial class PdfReadPage {
             maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
             maxOperands: _limits.MaxContentOperands,
             initialClipPath: initialClipPath,
+            initialFillOpacity: inheritedPaint?.FillOpacity,
+            initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
             initialFillColorSpace: initialFillColorSpace,
             initialStrokeColorSpace: initialStrokeColorSpace,
             fonts: fonts,
@@ -324,6 +345,8 @@ public sealed partial class PdfReadPage {
             maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
             maxOperands: _limits.MaxContentOperands,
             initialClipPath: initialClipPath,
+            initialFillOpacity: inheritedPaint?.FillOpacity,
+            initialStrokeOpacity: inheritedPaint?.StrokeOpacity,
             initialFillColorSpace: initialFillColorSpace,
             initialStrokeColorSpace: initialStrokeColorSpace,
             fonts: fonts,
@@ -1157,7 +1180,7 @@ public sealed partial class PdfReadPage {
                     entry.Value,
                     pageContentBudget.TryConsumeColorFunctionEvaluation,
                     pageContentBudget.ColorFunctionResolutionContext,
-                    out _)) {
+                    out PdfPageColorSpace resolved) || !resolved.IsCompatibleDefault(entry.Key)) {
                 unsupported.Add(entry.Key);
             }
         }
@@ -1361,6 +1384,8 @@ public sealed partial class PdfReadPage {
         PdfDictionary resources,
         List<string> invokedXObjects,
         List<PdfPageXObjectInvocation> invokedXObjectStates,
+        PdfPageInvokedResourceNames invokedResources,
+        Dictionary<string, string>? defaultIssues,
         List<PdfRenderCapabilityDiagnostic> diagnostics,
         HashSet<string> seen,
         HashSet<PdfStream> activeForms,
@@ -1382,8 +1407,10 @@ public sealed partial class PdfReadPage {
         }
 
         var seenInvokedNames = new HashSet<string>(StringComparer.Ordinal);
+        PdfPageOptionalContentVisibility? visibility = GetOptionalContentVisibility(resources);
         foreach (string invokedName in invokedXObjects) {
             if (!seenInvokedNames.Add(invokedName)) continue;
+            if (invokedResources.HasHiddenInvocation(invokedName) && !statesByName.ContainsKey(invokedName)) continue;
             if (!xObjects.Items.TryGetValue(invokedName, out PdfObject? xObject)) {
                 AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.XObjectId, invokedName);
                 continue;
@@ -1395,6 +1422,8 @@ public sealed partial class PdfReadPage {
                 continue;
             }
 
+            if (visibility != null && stream.Dictionary.Items.TryGetValue("OC", out var layer) &&
+                visibility.IsHidden(layer)) continue;
             string? subtype = stream.Dictionary.Get<PdfName>("Subtype")?.Name;
             if (string.Equals(subtype, "Image", StringComparison.Ordinal)) {
                 CollectImageColorSpaceCapabilityDiagnostic(
@@ -1456,7 +1485,9 @@ public sealed partial class PdfReadPage {
                         invocation.StrokeColorSpace,
                         invocation.StrokePattern,
                         invocation.StrokePatternBaseColorSpace,
-                        formClip);
+                        formClip,
+                        inheritedPaint: invocation.PaintState,
+                        inheritedDefaults: defaultIssues);
                 } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception)) {
                     // The page render skips this form for the same reason.
                     AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.FormNestingStackId, entry.Key);

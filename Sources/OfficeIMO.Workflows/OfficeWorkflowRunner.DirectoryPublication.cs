@@ -348,6 +348,10 @@ public sealed partial class OfficeWorkflowRunner {
         var details = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["exceptionType"] = exception.GetType().Name
         };
+        if (exception is OfficeIMO.Pdf.PdfMutationBlockedException blocked) {
+            details["pdfOperation"] = blocked.Plan.Operation.ToString();
+            details["pdfBlockerCodes"] = string.Join(",", blocked.Plan.BlockerCodes);
+        }
         if (exception is DirectoryPublicationRecoveryException recoveryException) {
             details["destination"] = recoveryException.Destination;
             details["recoveryPaths"] = string.Join(Path.PathSeparator.ToString(), recoveryException.RecoveryPaths);

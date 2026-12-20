@@ -8,6 +8,233 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfIccColorRenderingTests {
+    private const string GrayPixel = "6 0 obj\n<< /Type /XObject /Subtype /Image /ColorSpace /DeviceGray /Width 1 /Height 1 /BitsPerComponent 8 /Length 1 >>\nstream\n" +
+        "@\nendstream\nendobj\n";
+
+    [Theory]
+    [InlineData("RGB")]
+    [InlineData("G")]
+    [InlineData("CMYK")]
+    public void ImageResourceNamesTakePrecedenceOverInlineAbbreviations(string name) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel.Replace("/DeviceGray", "/" + name).Replace("@", "\x01"),
+            colorSpaceResources: "/" + name + " [/Indexed /DeviceRGB 1 <000000FF8000>]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >>", contentOverride: "20 0 0 20 0 0 cm /Im Do");
+        Assert.Equal(OfficeColor.FromRgb(255, 128, 0), ReadSingleRenderedImagePixel(pdf));
+    }
+
+    [Theory]
+    [InlineData("[/CalGray << /Gamma 4 >>]")]
+    [InlineData("[/ICCBased 5 0 R]")]
+    public void ImageOnlyPageRetainsDeviceSamplesAndReportsInvalidDefaults(string declaration) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray " + declaration,
+            extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "1 0 0 1 50 0 cm Q 20 0 0 20 0 0 cm /Im Do");
+        var image = Assert.Single(PdfPageImageRenderer.RenderPage(pdf).Images);
+        Assert.Equal(50D, image.Projection.X, 6);
+        Assert.Equal(64, ReadSingleRenderedImagePixel(pdf).R);
+        var result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(result.CapabilityDiagnostics,
+            diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId && diagnostic.Subject == "DefaultGray");
+    }
+
+    [Theory]
+    [InlineData("/Hidden gs", false)]
+    [InlineData("1 0 0 1 300 0 cm", false)]
+    [InlineData("80 80 10 10 re W n", false)]
+    [InlineData("0 0 10 10 re W n", true)]
+    public void OnlyVisibleImagePaintReportsUnsupportedDeviceDefaults(string paint, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
+            contentOverride: paint + " 20 0 0 20 0 0 cm /Im Do");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    private static void AssertGrayDiagnostic(byte[] pdf, bool expected) {
+        var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.True(page.Succeeded, string.Join(", ", page.Diagnostics));
+        Assert.Equal(expected, page.CapabilityDiagnostics.Any(d =>
+            d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == "DefaultGray"));
+    }
+
+    [Theory]
+    [InlineData("/Hidden gs /Fm Do", false)]
+    [InlineData("/Fm Do", true)]
+    [InlineData("q /Hidden gs /Fm Do Q /Fm Do", true)]
+    [InlineData("80 80 10 10 re W n /Fm Do", false)]
+    public void FormImageDefaultDiagnosticsFollowEachInvocation(string content, bool expected) {
+        const string paint = "20 0 0 20 0 0 cm /Im Do";
+        string form = "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] " +
+            "/Resources << /XObject << /Im 6 0 R >> /ColorSpace << /DefaultGray [/ICCBased 5 0 R] >> >> " +
+            "/Length " + paint.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" + paint + "\nendstream\nendobj\n";
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel + form, colorSpaceResources: "",
+            extraResourceEntries: "/XObject << /Fm 7 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
+            contentOverride: content);
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData(310, true)]
+    [InlineData(10, false)]
+    public void ImageDefaultDiagnosticsUseTheCroppedPageOrigin(int x, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "20 0 0 20 " + x.ToString(CultureInfo.InvariantCulture) + " 10 cm /Im Do",
+            pageBox: "/MediaBox [0 0 600 200] /CropBox [300 0 540 200]");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("OFF", false)]
+    [InlineData("ON", true)]
+    public void ImageDefaultDiagnosticsRespectTheImagesOptionalContent(string state, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel.Replace("/Type /XObject", "/Type /XObject /OC 7 0 R") +
+                "7 0 obj\n<< /Type /OCG /Name (Image layer) >>\nendobj\n",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]", extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "20 0 0 20 0 0 cm /Im Do",
+            catalogEntries: "/OCProperties << /OCGs [7 0 R] /D << /" + state + " [7 0 R] >> >>");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("10 10 20 20 re f", true)]
+    [InlineData("10 10 20 20 re S", true)]
+    [InlineData("1 0 0 rg 10 10 20 20 re f", false)]
+    public void DefaultGrayIsUsedByImplicitBlackPaint(string content, bool expected) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]", contentOverride: content);
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("/Fm Do", "", false, true)]
+    [InlineData("0.25 g /Fm Do", "", false, true)]
+    [InlineData("0.25 g /Fm Do", "", true, true)]
+    [InlineData("0.25 g /Fm Do", "1 0 0 rg", false, false)]
+    [InlineData("0.25 g /Fm Do", "1 0 0 rg", true, false)]
+    [InlineData("1 0 0 rg /Fm Do", "", false, false)]
+    [InlineData("0.25 g /Fm Do 0 0 5 5 re f", "1 0 0 rg", false, true)]
+    [InlineData("/OC /Layer BDC /Fm Do EMC", "0.5 g", false, false)]
+    [InlineData("/OC /Layer BDC /Fm Do EMC /Fm Do", "0.5 g", false, true)]
+    public void FormDefaultsDependOnVisiblePaint(string content, string color, bool ownResources, bool expected) {
+        string paint = color + " 0 0 10 10 re f";
+        string form = "6 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] " +
+            (ownResources ? "/Resources << >> " : "") + "/Length " + paint.Length.ToString(CultureInfo.InvariantCulture) +
+            " >>\nstream\n" + paint + "\nendstream\nendobj\n";
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: form + "7 0 obj\n<< /Type /OCG /Name (Form layer) >>\nendobj\n",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Fm 6 0 R >> /Properties << /Layer 7 0 R >>",
+            contentOverride: content,
+            catalogEntries: "/OCProperties << /OCGs [7 0 R] /D << /OFF [7 0 R] >> >>");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("/Hidden gs", false)]
+    [InlineData("80 80 10 10 re W n", false)]
+    public void ImageMasksUseTheFillDefaultOnlyWhenVisible(string state, bool expected) {
+        const string mask = "6 0 obj\n<< /Type /XObject /Subtype /Image /ImageMask true /Width 1 /Height 1 /BitsPerComponent 1 /Length 1 >>\nstream\n" +
+            "\0\nendstream\nendobj\n";
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: mask, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: "/XObject << /Im 6 0 R >> /ExtGState << /Hidden << /ca 0 >> >>",
+            contentOverride: "0.25 g " + state + " 20 0 0 20 0 0 cm /Im Do");
+        AssertGrayDiagnostic(pdf, expected);
+    }
+
+    [Theory]
+    [InlineData("DefaultGray", "/CalGray", "0.25 g")]
+    [InlineData("DefaultRGB", "/CalRGB", "0.25 0.25 0.25 rg")]
+    public void BareCalibrationNamesCannotReplaceDeviceColors(string name, string declaration, string operation) {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            colorSpaceResources: "/" + name + " " + declaration, contentOverride: operation + " 10 10 20 20 re f");
+        Assert.Equal(64, Assert.Single(PdfPageImageRenderer.RenderPage(pdf).Shapes).Shape.FillColor!.Value.R);
+        var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(page.CapabilityDiagnostics, d => d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == name);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnusableIccAlternateKeepsNativeImageSamplesAndReportsRejection(bool inline) {
+        byte[] pdf = BuildIccContentPdf(new byte[] { 0, 1, 2 }, "/N 1 /Alternate /DeviceRGB", "",
+            extraObjects: inline ? "" : GrayPixel, colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            extraResourceEntries: inline ? "" : "/XObject << /Im 6 0 R >>",
+            contentOverride: "20 0 0 20 0 0 cm " + (inline ? "BI /W 1 /H 1 /CS /G /BPC 8 ID @ EI" : "/Im Do"));
+        Assert.Equal(64, ReadSingleRenderedImagePixel(pdf).R);
+        var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(page.CapabilityDiagnostics, d => d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == "DefaultGray");
+    }
+
+    [Theory]
+    [InlineData("DefaultGray", "/N 1 /Alternate /CalGray", "0.25 g")]
+    [InlineData("DefaultRGB", "/N 3 /Alternate /CalRGB", "0.25 0.25 0.25 rg")]
+    public void IccCannotWrapBareCalibrationAsAValidDefault(string name, string profileEntries, string operation) {
+        byte[] pdf = BuildIccContentPdf(new byte[] { 0, 1, 2 }, profileEntries, "",
+            colorSpaceResources: "/" + name + " [/ICCBased 5 0 R]", contentOverride: operation + " 10 10 20 20 re f");
+        Assert.Equal(64, Assert.Single(PdfPageImageRenderer.RenderPage(pdf).Shapes).Shape.FillColor!.Value.R);
+        var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(page.CapabilityDiagnostics, d => d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == name);
+    }
+
+    [Fact]
+    public void RgbDefaultRetainsTheValidatedCalibratedIccAlternate() {
+        const string alternate = "[/CalRGB << /WhitePoint [0.9505 1 1.089] /Gamma [4 4 4] >>]";
+        byte[] pdf = BuildIccContentPdf(new byte[] { 0, 1, 2 }, "/N 3 /Alternate " + alternate, "",
+            colorSpaceResources: "/DefaultRGB [/ICCBased 5 0 R] /Explicit " + alternate,
+            contentOverride: "0.25 0.25 0.25 rg 10 10 20 20 re f /Explicit cs 0.25 0.25 0.25 sc 50 10 20 20 re f");
+        var shapes = PdfPageImageRenderer.RenderPage(pdf).Shapes;
+        Assert.Equal(2, shapes.Count);
+        Assert.NotEqual(64, shapes[1].Shape.FillColor!.Value.R);
+        Assert.Equal(shapes[1].Shape.FillColor, shapes[0].Shape.FillColor);
+    }
+
+    [Fact]
+    public void DeviceGrayUsesTheResourceDefaultForPathsAndImageSamples() {
+        const string calibrated = "[/CalGray << /WhitePoint [0.9505 1 1.089] /Gamma 4 >>]";
+        const string resources = "/DefaultGray " + calibrated + " /Explicit " + calibrated;
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            extraObjects: GrayPixel,
+            colorSpaceResources: resources, extraResourceEntries: "/XObject << /Im 6 0 R >>",
+            contentOverride: "0.25 g 10 10 30 30 re f /DeviceGray cs 0.25 sc 50 10 30 30 re f " +
+                "/Explicit cs 0.25 sc 90 10 30 30 re f q 30 0 0 30 130 10 cm /Im Do Q");
+
+        var shapes = PdfPageImageRenderer.RenderPage(pdf).Shapes;
+        Assert.Equal(3, shapes.Count);
+        OfficeColor expected = shapes[2].Shape.FillColor!.Value;
+        Assert.InRange(expected.R, 0, 25);
+        Assert.Equal(expected, shapes[0].Shape.FillColor!.Value);
+        Assert.Equal(expected, shapes[1].Shape.FillColor!.Value);
+        Assert.InRange(Math.Abs(ReadSingleRenderedImagePixel(pdf).R - expected.R), 0, 2);
+
+        byte[] namedOnly = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "0.25 sc",
+            colorSpaceName: "CS1", colorSpaceResources: "/CS1 /DeviceGray /DefaultGray " + calibrated);
+        Assert.Equal(expected, Assert.Single(PdfPageImageRenderer.RenderPage(namedOnly).Shapes).Shape.FillColor!.Value);
+        byte[] arrayOnly = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "0.25 sc",
+            colorSpaceName: "CS1", colorSpaceResources: "/CS1 [/DeviceGray] /DefaultGray " + calibrated);
+        Assert.Equal(expected, Assert.Single(PdfPageImageRenderer.RenderPage(arrayOnly).Shapes).Shape.FillColor!.Value);
+    }
+
+    [Fact]
+    public void DeviceGrayRejectsAThreeComponentDefault() {
+        byte[] pdf = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "",
+            colorSpaceResources: "/DefaultGray [/ICCBased 5 0 R]",
+            contentOverride: "0.5 g 40 80 70 40 re f");
+        var result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(result.CapabilityDiagnostics,
+            diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId && diagnostic.Subject == "DefaultGray");
+    }
+
     [Fact]
     public void IccProfile_AcceptsMabClutWithoutOptionalACurves() {
         byte[] profileBytes = IccMabTestProfiles.CreateRgbXyz16WithoutInputCurves();
@@ -3069,13 +3296,15 @@ public class PdfIccColorRenderingTests {
         string colorSpaceName = "CsIcc",
         string colorSpaceResources = "/CsIcc [/ICCBased 5 0 R]",
         string extraResourceEntries = "",
-        string? contentOverride = null) {
+        string? contentOverride = null,
+        string pageBox = "/MediaBox [0 0 240 200]",
+        string catalogEntries = "") {
         string content = contentOverride ?? ("/" + colorSpaceName + " cs\n" + colorOperation + "\n40 80 70 40 re\nf");
         byte[] contentBytes = Encoding.ASCII.GetBytes(content);
         using var output = new MemoryStream();
         WriteAscii(output, "%PDF-1.4\n");
-        WriteAscii(output, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-        WriteAscii(output, "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] /MediaBox [0 0 240 200] >>\nendobj\n");
+        WriteAscii(output, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R " + catalogEntries + " >>\nendobj\n");
+        WriteAscii(output, "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] " + pageBox + " >>\nendobj\n");
         WriteAscii(output, "3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /ColorSpace << " + colorSpaceResources + " >> " + extraResourceEntries + " >> /Contents 4 0 R >>\nendobj\n");
         WriteAscii(output, "4 0 obj\n<< /Length " + contentBytes.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n");
         output.Write(contentBytes, 0, contentBytes.Length);

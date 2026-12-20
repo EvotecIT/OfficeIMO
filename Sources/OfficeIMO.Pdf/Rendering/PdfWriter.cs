@@ -498,6 +498,7 @@ internal static partial class PdfWriter {
         const int DirectImageComparisonLimit = 8;
         var imageXObjectIds = new List<(PdfImageStream Stream, int Id)>();
         Dictionary<string, List<(PdfImageStream Stream, int Id)>>? imageXObjectIdsByHash = null;
+        var bilevelCache = new Dictionary<string, (byte[] Data, string Suffix)?>(StringComparer.Ordinal);
         var optimizedImageCache = new Dictionary<string, OfficeImageOptimizationResult>(StringComparer.Ordinal);
         // Each SVG Form is written once per print-color context and referenced from every page that draws it.
         var svgFormIds = new Dictionary<(SvgFormXObject Form, PdfPrintColorTransform? Colors), int>();
@@ -832,6 +833,11 @@ internal static partial class PdfWriter {
                                 out string? conversionReason)) {
                             throw new NotSupportedException(conversionReason ?? "Raster image could not be converted to the configured PDF/X CMYK print condition.");
                         }
+                    }
+
+                    if (imageColorTransform == null && !img.IsOpacityData && opts.ImageOptimization is { Enabled: true } optimization &&
+                        optimization.Mode != OfficeImageOptimizationMode.Downsample) {
+                        TryCompressBilevelScan(img, imageStream, bilevelCache, cancellationToken);
                     }
 
                     if (img.Interpolate) {

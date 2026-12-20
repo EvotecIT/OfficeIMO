@@ -15,7 +15,8 @@ public sealed partial class PdfTaggedMergeTests {
 
         // The ordinary reader can inspect these pages: the failure belongs to class remapping.
         Assert.Single(PdfReadDocument.Open(incoming).Pages);
-        var error = Assert.Throws<InvalidOperationException>(() => PdfDocument.MergeToBytes(primary, incoming));
+        var error = Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.MergeToBytes(primary, incoming));
+        Assert.Contains("MergePolicy.TaggedStructure", error.Plan.BlockerCodes);
         Assert.Contains("Nested structure class arrays", error.Message);
         Assert.Equal(primarySnapshot, primary);
         Assert.Equal(incomingSnapshot, incoming);
@@ -73,8 +74,9 @@ public sealed partial class PdfTaggedMergeTests {
         });
         Assert.Single(PdfReadDocument.Open(deep).Pages);
         byte[] ordinary = Report("Ordinary", "en-US");
-        var error = Assert.Throws<InvalidOperationException>(() =>
+        var error = Assert.Throws<PdfMutationBlockedException>(() =>
             PdfDocument.MergeToBytes(incoming ? new[] { ordinary, deep } : new[] { deep, ordinary }));
+        Assert.Contains("MergePolicy.TaggedStructure", error.Plan.BlockerCodes);
         Assert.Contains("nesting limit", error.Message);
     }
 

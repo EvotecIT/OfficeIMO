@@ -20,6 +20,9 @@ public sealed partial class PdfReadPage {
         private readonly PdfPageColorSpace _strokeColorSpace;
         private readonly Matrix2D _invocationTransform;
         private readonly PdfPageClipPath? _invocationClip;
+        // A transparent invocation must not suppress a later visible use at the same position.
+        private readonly bool _hiddenFill;
+        private readonly bool _hiddenStroke;
 
         internal XObjectInvocationStateKey(PdfPageXObjectInvocation invocation) {
             _fillName = invocation.FillPattern?.Name;
@@ -38,9 +41,12 @@ public sealed partial class PdfReadPage {
             _strokeColorSpace = invocation.StrokeColorSpace;
             _invocationTransform = invocation.Transform;
             _invocationClip = invocation.ClipPath;
+            _hiddenFill = invocation.FillOpacity <= 0D;
+            _hiddenStroke = invocation.StrokeOpacity <= 0D;
         }
 
         public bool Equals(XObjectInvocationStateKey other) =>
+            _hiddenFill == other._hiddenFill && _hiddenStroke == other._hiddenStroke &&
             Same(_invocationTransform, other._invocationTransform) &&
             Same(_fillName, other._fillName) &&
             Same(_hasFillTint, other._hasFillTint) &&
@@ -63,6 +69,7 @@ public sealed partial class PdfReadPage {
         public override int GetHashCode() {
             unchecked {
                 int hash = _invocationTransform.GetHashCode();
+                hash = (hash * 31) + (_hiddenFill ? 1 : 0) + (_hiddenStroke ? 2 : 0);
                 hash = (hash * 31) + _fillPaintTransform.GetHashCode();
                 hash = (hash * 31) + _strokePaintTransform.GetHashCode();
                 hash = (hash * 31) + (_fillName is null ? 0 : StringComparer.Ordinal.GetHashCode(_fillName));

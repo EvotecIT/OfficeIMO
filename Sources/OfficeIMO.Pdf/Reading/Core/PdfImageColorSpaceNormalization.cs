@@ -420,6 +420,19 @@ internal sealed class PdfImageColorSpaceNormalization {
         }
     }
 
+    // Validate the declaration without decoding an ICC stream ahead of its
+    // normal image budget, retention context and cancellation checks.
+    internal static bool IsValidDeviceDefault(PdfArray array, string key, Dictionary<int, PdfIndirectObject> objects) {
+        if (ResolveObject(array.Items[0], objects) is not PdfName family) return false;
+        if (family.Name == "CalGray") return key == "DefaultGray" && TryCreateCalGray(array, objects, out _);
+        if (family.Name == "CalRGB") return key == "DefaultRGB" && TryCreateCalRgb(array, objects, out _);
+        if (family.Name != "ICCBased" || ResolveObject(array.Items[1], objects) is not PdfStream profile) return false;
+        int expected = key == "DefaultGray" ? 1 : key == "DefaultRGB" ? 3 : 4;
+        if (TryReadIccComponentCount(profile, objects) != expected) return false;
+        _ = TryReadIccRanges(profile.Dictionary, expected, objects, out bool valid);
+        return valid;
+    }
+
     private static bool TryCreateIcc(
         PdfArray colorSpaceArray,
         Dictionary<int, PdfIndirectObject> objects,

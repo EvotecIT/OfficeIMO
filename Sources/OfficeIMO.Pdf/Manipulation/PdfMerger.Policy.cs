@@ -131,7 +131,7 @@ internal static partial class PdfMerger {
                 return PdfMetadataEditor.ReplaceMetadata(merged, new PdfDocumentProperties(), readOptions, cancellationToken);
             case PdfMergeStructureMode.RejectIncoming:
                 int conflicts = sources.Where((source, index) => index != primarySourceIndex && HasMetadata(source.Metadata)).Count();
-                if (conflicts > 0) throw new InvalidOperationException("PDF merge policy rejected incoming metadata from " + conflicts + " source(s).");
+                if (conflicts > 0) throw Refusal("MergePolicy.Metadata", new InvalidOperationException("PDF merge policy rejected incoming metadata from " + conflicts + " source(s)."));
                 decisions.Add(new PdfMergeDecision("Metadata", mode, "No incoming metadata was present."));
                 return merged;
             case PdfMergeStructureMode.Combine:
@@ -157,7 +157,7 @@ internal static partial class PdfMerger {
                 decisions.Add(new PdfMergeDecision("Outlines", mode, "Kept the primary outline tree.", droppedCount: incomingCount));
                 return merged;
             case PdfMergeStructureMode.RejectIncoming:
-                if (incomingCount > 0) throw new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming outline node(s).");
+                if (incomingCount > 0) throw Refusal("MergePolicy.Outlines", new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming outline node(s)."));
                 decisions.Add(new PdfMergeDecision("Outlines", mode, "No incoming outline nodes were present."));
                 return merged;
             case PdfMergeStructureMode.Drop:

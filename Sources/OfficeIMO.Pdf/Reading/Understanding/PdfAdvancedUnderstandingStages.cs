@@ -200,6 +200,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
         PdfUnderstandingWord current,
         double angle,
         PdfReadingDirection direction) {
+        // An ActualText replacement can start with a raised mark and have zero
+        // advance. Preserve the intervening space even if the projected words
+        // overlap, and only for the pair it separated in the stream.
+        if (current.HasMarkedWordSeparatorBefore && current.SourceSequence == previous.SourceSequence + 1 ||
+            previous.HasMarkedWordSeparatorBefore && previous.SourceSequence == current.SourceSequence + 1) return true;
         if (SharesSourceRun(previous.SourceRuns, current.SourceRuns)) return true;
         if (HasExplicitBoundarySpace(previous.SourceRuns, current.SourceRuns, direction)) return true;
         double radians = angle * Math.PI / 180D;
@@ -359,9 +364,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     }
                     double startDistance = characterBoundaries is null ? 0D : characterBoundaries[start];
                     double endDistance = characterBoundaries is null ? singleCharacterBoundary : characterBoundaries[cursor];
-                    double startX = run.X + alongX * startDistance;
-                    double startY = run.Y + alongY * startDistance;
-                    double endX = run.X + alongX * endDistance;
+                    // A leading combining mark can sit above or below the word.
+                    // Group on the proven baseline, preserving the painted source run.
+                    double startX = run.LogicalLayoutX + alongX * startDistance;
+                    double startY = run.LogicalLayoutY + alongY * startDistance;
+                    double endX = run.LogicalLayoutX + alongX * endDistance;
                     double confidence = Math.Abs(run.RotationDegrees) <= 0.5D ? 0.96D : 0.9D;
                     int sourceSequence = result.Count;
                     string wordText = PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
@@ -382,7 +389,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
                         visualBounds: run.HasActualText && run.TextRenderingMode == 3
                             ? GetSelectionBounds(context, startX, startY, endDistance - startDistance, run.FontSize, run.RotationDegrees)
                             : null,
-                        sourceSequence: sourceSequence) { IsSelectionBox = run.HasActualText && run.TextRenderingMode == 3 });
+                        sourceSequence: sourceSequence) {
+                            IsSelectionBox = run.HasActualText && run.TextRenderingMode == 3,
+                            HasMarkedWordSeparatorBefore = start == 0 && run.HasActualText && runIndex >= 2 &&
+                                runs[runIndex - 1].Text == " " && runs[runIndex - 2].HasActualText &&
+                                result.Count > 0 && result[result.Count - 1].SourceRuns.Contains(runs[runIndex - 2])
+                        });
                 }
             }
             return result.Count == 0 ? Array.Empty<PdfUnderstandingWord>() : result.AsReadOnly();

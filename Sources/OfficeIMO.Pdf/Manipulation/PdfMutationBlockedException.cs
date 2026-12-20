@@ -2,8 +2,8 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Thrown when the shared PDF mutation planner cannot prove an execution path.</summary>
 public sealed class PdfMutationBlockedException : NotSupportedException {
-    internal PdfMutationBlockedException(PdfMutationPlan plan)
-        : base(BuildMessage(plan)) {
+    internal PdfMutationBlockedException(PdfMutationPlan plan, Exception? innerException = null)
+        : base(BuildMessage(plan), innerException) {
         Plan = plan;
     }
 
@@ -18,12 +18,15 @@ public sealed class PdfMutationBlockedException : NotSupportedException {
         new[] { "FullRewrite.ProofFailed." + proof }, plan.Warnings,
         new[] { diagnostic ?? "The required PDF " + proof + " proof could not be established." }));
 
+    internal static PdfMutationBlockedException PolicyConflict(PdfMutationPlan plan, string blockerCode, Exception cause) =>
+        PolicyConflict(plan, blockerCode, cause.Message, cause);
+
     /// <summary>Reports a document-structure merge policy that cannot be honored for these sources, before any output is written.</summary>
-    internal static PdfMutationBlockedException PolicyConflict(PdfMutationPlan plan, string blockerCode, string diagnostic) => new(new PdfMutationPlan(
+    internal static PdfMutationBlockedException PolicyConflict(PdfMutationPlan plan, string blockerCode, string diagnostic, Exception? innerException = null) => new(new PdfMutationPlan(
         plan.Operation, plan.ExecutionPreference, PdfMutationExecutionMode.Blocked,
         plan.Preflight, plan.AppendOnlyReport, fullRewriteAvailable: false, appendOnlyAvailable: false,
         plan.AffectedStructures, plan.CapabilityRecords, plan.PermissionChecks, plan.RequiredProofs,
-        new[] { blockerCode }, plan.Warnings, new[] { diagnostic }));
+        new[] { blockerCode }, plan.Warnings, new[] { diagnostic }), innerException);
 
     private static string BuildMessage(PdfMutationPlan plan) {
         if (plan.Operation == PdfMutationOperation.Optimize && plan.Preflight.Probe.Security.HasSignatures) {

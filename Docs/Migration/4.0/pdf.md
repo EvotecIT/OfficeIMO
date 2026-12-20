@@ -4,6 +4,22 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Pdf`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Xps`, `OfficeIMO.DjVu`, `OfficeIMO.Invoicing`. [All 4.0 changes](README.md)
 
+## Drawing order for right-to-left text
+
+`GetTextSpans()` returns drawing order. In untagged output, a pure right-to-left line with exact glyph mappings can now paint its leftmost word first. Use `ExtractText()` or `Read().Text` for logical text. Keep `GetTextSpans()` for positions and font information. Tagged paragraphs retain logical word order in marked content.
+
+| Before | After |
+| --- | --- |
+| `string.Concat(page.GetTextSpans().Select(span => span.Text))` | `page.ExtractText()` |
+
+## PDF merge and split refusals
+
+Catch `PdfMutationBlockedException` when a document or an explicit policy prevents a merge or split. Read `Plan.BlockerCodes` for the reasons and `Plan.Diagnostics` for details. For example, a grouped split denied by document permissions now reports `FullRewrite.Encryption` instead of throwing `PdfPermissionDeniedException`. Argument errors, invalid usage and errors from the report callback keep their original types.
+
+| Before | After |
+| --- | --- |
+| `catch (InvalidOperationException error)` | `catch (PdfMutationBlockedException error)` |
+
 ## PDF `Set...` methods
 
 Text runs, create options, portfolio options and AcroForm edit sessions drop the `Set` prefix and take the same arguments, for example `paragraph.AddText("Total").Bold().FontSize(12).Color(color)`. The other `PdfCreateOptions` setters follow the same pattern, such as `TextShapingProvider(...)`, `ViewerPreferences(...)`, `PageLabels(...)` and `Language(...)`; the new methods are extension methods in the `OfficeIMO.Pdf` namespace.

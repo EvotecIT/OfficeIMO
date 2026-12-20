@@ -27,6 +27,9 @@ public partial class PdfPageImageRendererTests {
 
         PdfReadPage page = PdfReadDocument.Open(labelled).Pages[0];
         Assert.Equal("Outlined AB", page.ExtractText().Trim());
+        using var document = PdfDocument.Load(labelled);
+        Assert.Equal("Outlined AB", document.ExtractText().Trim());
+        Assert.Equal("Outlined AB", document.Read().Text.Trim());
         OfficeDrawing drawing = page.ToDrawing();
         OfficeDrawingGroup group = Assert.Single(ActualTextGroups(drawing));
         Assert.Equal("Outlined AB", group.ActualText);
@@ -42,6 +45,21 @@ public partial class PdfPageImageRendererTests {
 
     private static byte[] RenderActualTextProof(OfficeDrawing drawing) => OfficePngWriter.Encode(
         OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FormRestoresCannotRemoveTheInvocationTransformOrBoxClip(bool isolated) {
+        byte[] pdf = BuildSingleStreamPdf("q 1 0 0 1 20 60 cm /Fm Do Q",
+            "<< /XObject << /Fm 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Resources << >>" +
+                (isolated ? " /Group << /S /Transparency /I true /K false >>" : string.Empty),
+                "Q Q q 1 0 0 rg 0 0 50 20 re f Q"));
+        OfficeDrawing drawing = PdfReadDocument.Open(pdf).Pages[0].ToDrawing();
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(25, 135));
+        Assert.Equal(OfficeColor.White, raster.GetPixel(55, 135));
+    }
 
     [Theory]
     [InlineData(false)]

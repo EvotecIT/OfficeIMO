@@ -44,6 +44,29 @@ public sealed class PdfSplitWorkflowTests {
     }
 
     [Fact]
+    public async Task RestrictedSplitReportsTheMutationDecisionWithoutPublishingParts() {
+        string root = NewRoot();
+        try {
+            string source = Path.Combine(root, "source.pdf");
+            string output = Path.Combine(root, "parts");
+            using var document = PdfDocument.Load(CreatePdf(2));
+            File.WriteAllBytes(source, document.Security.Encrypt(new PdfStandardEncryptionOptions("reader") {
+                OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
+            }).Pdf);
+            var result = await new OfficeWorkflowRunner().SplitPdfAsync(new() {
+                InputPath = source, OutputDirectory = output, PdfPassword = "reader", PagesPerDocument = 1
+            });
+            Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+            var failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "PdfSplitFailed");
+            Assert.Equal(nameof(PdfMutationBlockedException), failure.Details["exceptionType"]);
+            Assert.Equal(nameof(PdfMutationOperation.ExtractPages), failure.Details["pdfOperation"]);
+            Assert.Contains("FullRewrite.Encryption", failure.Details["pdfBlockerCodes"].Split(','));
+            Assert.Empty(result.Files);
+            Assert.False(Directory.Exists(output));
+        } finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public async Task ExplicitPlansProduceOneVerifiedFilePerPart() {
         string root = NewRoot();
         try {

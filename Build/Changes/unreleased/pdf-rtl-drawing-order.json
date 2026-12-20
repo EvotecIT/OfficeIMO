@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "pr": 4591,
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Eligible untagged right-to-left lines paint words in visual order. Use `ExtractText()` or `Read().Text` for logical text and `GetTextSpans()` for drawing order.",
+  "breaking": [
+    "pdf/pdf-rtl-drawing-order"
+  ]
+}

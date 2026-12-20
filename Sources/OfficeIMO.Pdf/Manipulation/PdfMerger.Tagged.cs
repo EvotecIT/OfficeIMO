@@ -20,7 +20,7 @@ internal static partial class PdfMerger {
         cancellationToken.ThrowIfCancellationRequested();
         if (sources[primarySourceIndex].Document.UncheckedXmpMetadata?.HasPdfUaIdentification == true &&
             sources.Any(source => !PdfTaggedPageOrganizer.IsTagged(source.Document)))
-            throw new NotSupportedException("Merging untagged pages into a PDF/UA document requires accessible tagging of those pages first.");
+            throw Refusal("MergePolicy.UntaggedPages", new NotSupportedException("Merging untagged pages into a PDF/UA document requires accessible tagging of those pages first."));
 
         // Reuse the canonical parser and serializer. Keeping the entire intermediate graph also retains
         // form resources that the existing merge policy has not attached to the final catalog yet.

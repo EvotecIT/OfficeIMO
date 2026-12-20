@@ -314,9 +314,19 @@ public sealed partial class PdfReadPage {
         }
     }
 
-    /// <summary>Gets text spans (text with position and font info) from this page.</summary>
+    /// <summary>Gets positioned text and font information in drawing order.</summary>
+    /// <remarks>Drawing order can differ from reading order. Use <see cref="ExtractText()"/> or
+    /// the document's structured read result for logical text.</remarks>
     public IReadOnlyList<PdfTextSpan> GetTextSpans() {
-        return GetTextSpans(_includeArtifactText, default);
+        var spans = GetTextSpans(_includeArtifactText, default);
+        // Collection visits each form after its parent. Interleave those streams
+        // by invocation path, retaining the order within a single show operator.
+        for (int index = 1; index < spans.Count; index++) {
+            if (spans[index - 1].ContentOrderKey?.CompareTo(spans[index].ContentOrderKey) > 0) {
+                return spans.OrderBy(span => span.ContentOrderKey).ToArray();
+            }
+        }
+        return spans;
     }
 
     internal IReadOnlyList<PdfTextSpan> GetTextSpans(bool includeArtifactText) {
@@ -1692,7 +1702,7 @@ public sealed partial class PdfReadPage {
                 var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
                 Matrix2D formTransform = ApplyFormMatrix(invocationTransform, formDict);
                 cancellationCheck?.Invoke();
-                string formContent = WrapFormContentWithBoundingBoxClip(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formDict);
+                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formDict);
                 cancellationCheck?.Invoke();
                 CollectImagePlacementsAndForms(
                     formContent,
@@ -2109,7 +2119,7 @@ public sealed partial class PdfReadPage {
         string prefix = FormatTransformPrefix(transform);
         const string Suffix = " Q";
         contentOffset = prefix.Length;
-        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix);
+        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix).WithWrapperDepth(1);
         return content.OperationReplay is { } replay && IsFinite(transform.A) && IsFinite(transform.B) &&
             IsFinite(transform.C) && IsFinite(transform.D) && IsFinite(transform.E) && IsFinite(transform.F)
             ? source.WithOperationReplay(replay, prefix)
@@ -2126,9 +2136,12 @@ public sealed partial class PdfReadPage {
         transform.E,
         transform.F);
 
-    private string WrapFormContentWithBoundingBoxClip(string content, PdfDictionary? formDict) {
+    private string WrapFormContentWithBoundingBoxClip(string content, PdfDictionary? formDict) =>
+        WrapFormForReading(content, formDict).Text!;
+
+    private PdfContentSource WrapFormForReading(string content, PdfDictionary? formDict) {
         string? prefix = FormatBoundingBoxClipPrefix(formDict);
-        return prefix is null ? content : prefix + content + " Q";
+        return prefix is null ? content : ((PdfContentSource)(prefix + content + " Q")).WithWrapperDepth(1);
     }
 
     private string? FormatBoundingBoxClipPrefix(PdfDictionary? formDict) {
@@ -2171,7 +2184,7 @@ public sealed partial class PdfReadPage {
         offset += content.Length;
         if (clipPrefix is not null) offset = WriteLatin1(Suffix, wrapped, offset);
         WriteLatin1(Suffix, wrapped, offset);
-        return PdfContentSource.FromBytes(wrapped);
+        return PdfContentSource.FromBytes(wrapped).WithWrapperDepth(clipPrefix is null ? 1 : 2);
 
         static int WriteLatin1(string value, byte[] destination, int start) {
             for (int index = 0; index < value.Length; index++) destination[start + index] = (byte)value[index];
@@ -2809,7 +2822,7 @@ public sealed partial class PdfReadPage {
             }
         }
         PdfContentSource wrapped = content.Text is string text
-            ? WrapContentWithTransform(text, transform, out contentOffset)
+            ? ((PdfContentSource)WrapContentWithTransform(text, transform, out contentOffset)).WithWrapperDepth(content.WrapperDepth + 1)
             : WrapContentBytesWithTransform(content, transform, out contentOffset);
         lock (DecodedContentReuseSync) {
             if (_decodedContentReuseDepth > 0) _reusableWrappedContent = (key, transform, contentOffset, wrapped);

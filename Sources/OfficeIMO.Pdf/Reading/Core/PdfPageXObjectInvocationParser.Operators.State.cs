@@ -25,7 +25,8 @@ internal static partial class PdfPageXObjectInvocationParser {
                         _softMaskInheritedGraphicsState));
                     break;
                 case "Q":
-                    _state = _stack.Count > 0 ? _stack.Pop() : _initialState;
+                    if (_stack.Count == 0) break;
+                    _state = _stack.Pop();
                     _hasInexactDash = _inexactDashStack.Count > 0 && _inexactDashStack.Pop();
                     _graphicsEffectState = _graphicsEffectStack.Count > 0 ? _graphicsEffectStack.Pop() : default;
                     _patternState = _patternStack.Count > 0 ? _patternStack.Pop() : _initialPatternState;

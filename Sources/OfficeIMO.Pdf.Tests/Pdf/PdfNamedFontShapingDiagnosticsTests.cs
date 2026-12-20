@@ -37,6 +37,18 @@ public sealed class PdfNamedFontShapingDiagnosticsTests {
         }
     }
 
+    [Fact]
+    public void LatinModeRetriesGsubOnlyAfterTheConfiguredProviderDeclines() {
+        var font = PdfTrueTypeFontProgram.Parse(ManagedTextShapingTestAssets.CreateMixedFiFlFont(), "Mixed");
+        var mode = PdfTextShapingMode.LatinLigatures;
+        var options = PdfTextShapingOptions.ForRendering("Mixed", mode, new DecliningProvider());
+        Assert.Equal(6, Assert.Single(font.ShapeText("fi", options).Glyphs).GlyphId);
+        var declined = font.ShapeText("flfi", options);
+        Assert.Equal(new[] { 5, 6 }, declined.Glyphs.Select(g => g.GlyphId));
+        var accepted = font.ShapeText("flfi", PdfTextShapingOptions.ForRendering("Mixed", mode, new ManagedTextShapingTestAssets.RecordingProvider()));
+        Assert.Equal(new[] { 1, 1, 1, 1 }, accepted.Glyphs.Select(g => g.GlyphId));
+    }
+
     private sealed class DecliningProvider : IOfficeTextShapingProvider {
         public OfficeTextShapingResult? ShapeText(OfficeTextShapingRequest request) => null;
     }

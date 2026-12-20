@@ -35,10 +35,10 @@ internal static class PdfContentStreamInterpreter {
             ? replay?.Start(limits)
             : null;
         if (content.Bytes is byte[] bytes) {
-            new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer)
+            new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth)
                 .InterpretAll(visit, stopRequested, capture);
         } else {
-            new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer)
+            new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth)
                 .InterpretAll(visit, stopRequested, capture);
         }
     }
@@ -56,9 +56,9 @@ internal static class PdfContentStreamInterpreter {
         content.ThrowIfNull(nameof(content));
         Guard.NotNull(visit, nameof(visit));
         return content.Bytes is byte[] bytes
-            ? new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations)
+            ? new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, wrapperDepth: content.WrapperDepth)
                 .InterpretUntil(visit)
-            : new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations)
+            : new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, wrapperDepth: content.WrapperDepth)
                 .InterpretUntil(visit);
     }
 
@@ -142,6 +142,7 @@ internal static class PdfContentStreamInterpreter {
         private readonly int _maxOperands;
         private readonly int _maxNestingDepth;
         private readonly int _maxGraphicsStateDepth;
+        private readonly int _wrapperDepth;
         private readonly Func<string, int>? _inlineImageComponentCount;
         private readonly Func<PdfArray, int>? _inlineImageArrayComponentCount;
         private readonly bool _dispatchInvalidOperations;
@@ -171,7 +172,9 @@ internal static class PdfContentStreamInterpreter {
             Func<string, int>? inlineImageComponentCount,
             Func<PdfArray, int>? inlineImageArrayComponentCount,
             bool dispatchInvalidOperations,
-            PdfContentOperands? operandBuffer = null) {
+            PdfContentOperands? operandBuffer = null,
+            int wrapperDepth = 0) {
+            _wrapperDepth = wrapperDepth;
             _content = content;
             _maxOperations = maxOperations;
             _maxOperands = maxOperands;
@@ -263,7 +266,15 @@ internal static class PdfContentStreamInterpreter {
                     capture?.Reject();
                     ClearOperands();
                 }
+                // An unmatched restore must never pop a synthetic transform or form clip. The
+                // generated suffix owns those saves. Count the operator even when it is ignored.
                 if (name == "Q" && _graphicsStateDepth == 0) capture?.Reject();
+                if (_wrapperDepth > 0 && name == "Q" && _graphicsStateDepth <= _wrapperDepth &&
+                    operatorOffset < _content.Length - 2 * _wrapperDepth) {
+                    capture?.Reject();
+                    ClearOperands();
+                    continue;
+                }
                 var operation = new PdfContentOperation(
                     name,
                     _borrowOperands ? _operands : _operands.ToObjectArray(),

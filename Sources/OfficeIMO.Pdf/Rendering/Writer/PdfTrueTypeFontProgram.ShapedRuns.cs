@@ -157,7 +157,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         Action<string, string, bool, bool> recorder) =>
         new(options.RecordGlyphUsage, options.ThrowOnMissingGlyph, options.SkipLayoutControls, options.ReportControlCharacters,
             options.Source, options.FontName, options.ShapingMode, options.ShapingProvider, recorder, options.Language,
-            options.FeatureSettings, options.Direction, options.PreservesPaintedGlyphs, options.ParagraphBidiLevels);
+            options.FeatureSettings, options.Direction, options.PreservesPaintedGlyphs, options.ParagraphBidiLevels, options.RetainPresentationForms);
 
     /// <summary>
     /// A bounded set of shaped runs keyed by text and every option that shaping reads. Lookups take no lock;
@@ -217,7 +217,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 _paragraphBidiLevels = options.ParagraphBidiLevels;
                 _flags = (options.RecordGlyphUsage ? 1 : 0) | (options.ThrowOnMissingGlyph ? 2 : 0) |
                     (options.SkipLayoutControls ? 4 : 0) | (options.ReportControlCharacters ? 8 : 0) |
-                    (options.PreservesPaintedGlyphs ? 16 : 0);
+                    (options.PreservesPaintedGlyphs ? 16 : 0) | (options.RetainPresentationForms ? 32 : 0);
             }
 
             public bool Equals(Key other) =>

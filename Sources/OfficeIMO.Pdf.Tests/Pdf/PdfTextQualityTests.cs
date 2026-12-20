@@ -122,17 +122,24 @@ public class PdfTextQualityTests {
         Assert.Equal(first, Tag());
     }
 
-    [Fact]
-    public void ArabicParagraphIsShapedAndWordsArePlacedRightToLeft() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArabicParagraphIsShapedAndWordsArePlacedRightToLeft(bool tagged) {
         string? fontPath = FindRepositoryFile("Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf");
         Assert.NotNull(fontPath);
         const string text = "مرحبا بالعالم";
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
+                CompressContentStreams = false,
+                TaggedStructureMode = tagged ? PdfTaggedStructureMode.CatalogMarkers : PdfTaggedStructureMode.None
+            }
                 .FontFamily(new PdfEmbeddedFontFamily("Arabic", File.ReadAllBytes(fontPath!))))
             .Paragraph(p => p.AddText(text))
             .ToBytes();
 
         Assert.Equal(text, PdfReadDocument.Open(pdf).ExtractText().Trim());
+        using var loaded = PdfDocument.Load(pdf);
+        Assert.Equal(text, loaded.Read().Text.Trim());
         var spans = PdfReadDocument.Open(pdf).Pages[0].GetTextSpans().Where(static span => span.Text.Trim().Length > 0).ToArray();
         // Simple reverse runs use ToUnicode in paint order. Composed clusters
         // can instead carry their original word through logical ActualText.
@@ -140,10 +147,12 @@ public class PdfTextQualityTests {
             ?? (span.HasActualText ? span.Text : new string(span.Text.Reverse().ToArray()));
         var first = Assert.Single(spans, span => Logical(span).Trim() == "مرحبا");
         var second = Assert.Single(spans, span => Logical(span).Trim() == "بالعالم");
-        // Logical first word stays first in content order but is painted to the right.
+        // The first word is on the right in either case. Only untagged text
+        // changes its drawing order. A screen reader can follow the marked words.
         Assert.True(first.X > second.X);
-        Assert.True(Array.IndexOf(spans, first) < Array.IndexOf(spans, second));
-        Assert.Equal(new[] { "مرحبا", "بالعالم" }, spans.Select(span => Logical(span).Trim()));
+        Assert.Equal(tagged, Array.IndexOf(spans, first) < Array.IndexOf(spans, second));
+        Assert.Equal(tagged ? new[] { "مرحبا", "بالعالم" } : new[] { "بالعالم", "مرحبا" },
+            spans.Select(span => Logical(span).Trim()));
         // Joined (contextual) forms replace the isolated letters.
         var program = PdfTrueTypeFontProgram.Parse(File.ReadAllBytes(fontPath!));
         Assert.True(program.TryGetGlyphId(0x0645, out int isolatedMeem));

@@ -13,20 +13,26 @@ internal readonly struct PdfContentSource {
     private readonly WrappedBytes? _wrapped;
 
     private PdfContentSource(string? text, byte[]? bytes, int length,
-        PdfContentOperationReplay? replay = null, string? replayPrefix = null, WrappedBytes? wrapped = null) {
+        PdfContentOperationReplay? replay = null, string? replayPrefix = null, WrappedBytes? wrapped = null, int wrapperDepth = 0) {
         Text = text;
         _bytes = bytes;
         _wrapped = wrapped;
         Length = length;
         OperationReplay = replay;
         ReplayPrefix = replayPrefix;
+        WrapperDepth = wrapperDepth;
     }
 
     internal PdfContentOperationReplay? OperationReplay { get; }
     internal string? ReplayPrefix { get; }
+    // Synthetic q operators for the page transform and optional form box. Each ends in a generated " Q".
+    internal int WrapperDepth { get; }
+
+    internal PdfContentSource WithWrapperDepth(int depth) =>
+        new(Text, _bytes, Length, OperationReplay, ReplayPrefix, _wrapped, depth);
 
     internal PdfContentSource WithOperationReplay(PdfContentOperationReplay replay, string? prefix = null) =>
-        new(Text, _bytes, Length, replay, prefix, _wrapped);
+        new(Text, _bytes, Length, replay, prefix, _wrapped, WrapperDepth);
 
     internal string? Text { get; }
 

@@ -369,7 +369,12 @@ internal static partial class PdfWriter {
                 content.BreakTextRun();
                 sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(lineActualText)).Append(" >> BDC\n");
             }
-            for (int si = 0; si < segs.Count; si++) {
+            // Marked content stays in logical order for assistive readers.
+            PdfTextShowCommand[]? visualRtl = bidi != null && lineAlign != OfficeAlignment.Justify && wordSpacing == 0D && !suppressRunActualText && !markedContentId.HasValue &&
+                opts.TaggedStructureMode != PdfTaggedStructureMode.CatalogMarkers
+                ? GetVisualRtlCommands(segs, bidi, opts) : null;
+            for (int paintIndex = 0; paintIndex < segs.Count; paintIndex++) {
+                int si = visualRtl == null ? paintIndex : segs.Count - 1 - paintIndex;
                 var s = segs[si];
                 // Line-box struts size the line but paint nothing, so they select no font.
                 if (s.IsLineBoxStrut && s.Text.Length == 0 && s.LeadingAdvance == 0D) continue;
@@ -426,7 +431,7 @@ internal static partial class PdfWriter {
 
                 double leadingGapAdvance = 0D;
                 double leadingGapStartX = xCursor;
-                if (s.LeadingSpace) {
+                if (s.LeadingSpace && visualRtl == null) {
                     double baseGap = s.LeadingAdvance;
                     double gap = baseGap + (s.LeadingSpaceIsExpandable ? wordSpacing * s.LeadingSpaceCount : 0);
                     leadingGapAdvance = gap;
@@ -575,7 +580,7 @@ internal static partial class PdfWriter {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 double segmentStartX = xCursor;
-                PdfTextShowCommand textCommand = (bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null)).WithSourceText(s.SourceText);
+                PdfTextShowCommand textCommand = (visualRtl?[si] ?? bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null)).WithSourceText(s.SourceText);
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate
                 // across paint boundaries or reach later inline decorations.
@@ -663,6 +668,12 @@ internal static partial class PdfWriter {
                         x2 = x1 + leadingGapAdvance;
                     }
                     AddLayoutAnchorRectangle(annots, s.LayoutAnchor, x1, baselineY - desc, x2, baselineY + asc);
+                }
+                // The logical space before this word is on its right.
+                if (visualRtl != null && s.LeadingSpace) {
+                    content.TextMatrix(lineXOrigin + dx + bidi!.GapX[si], lineY)
+                        .ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings,
+                            fontMetricScale: s.FontMetricScale), runFontSize, textRise);
                 }
                 xCursor += wSeg;
             }
