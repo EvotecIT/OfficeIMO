@@ -5,6 +5,35 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfDocumentImageOptimizationTests {
+    [Fact]
+    public void RecompressionUsesGroup4WhenItSavesSpaceWithoutChangingBilevelPixels() {
+        const int width = 513, height = 192, stride = (width + 7) / 8 + 1;
+        var rows = new byte[height * stride];
+        var random = new Random(41);
+        var edges = Enumerable.Range(0, 16).Select(index => 32 * index + 12).ToArray();
+        for (int y = 0; y < height; y++) {
+            for (int i = 0; i < edges.Length; i++) {
+                int center = i * 32 + 12;
+                edges[i] = Math.Max(center - 9, Math.Min(center + 9, edges[i] + random.Next(-1, 2)));
+            }
+            for (int x = 0; x < width; x++) {
+                if (x >= edges[Math.Min(edges.Length - 1, x / 32)])
+                    rows[y * stride + 1 + x / 8] |= (byte)(128 >> (x % 8));
+            }
+        }
+        byte[] png = PdfPngTestImages.CreatePngWithScanlines(width, height, 1, 0, rows);
+        byte[] original = PdfDocument.Create().Image(png, 256, 96).ToBytes();
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
+            ImageOptimization = new() { Enabled = true, Mode = OfficeImageOptimizationMode.Recompress }
+        }).Image(png, 256, 96).ToBytes();
+
+        Assert.True(pdf.Length < original.Length);
+        Assert.Contains("/CCITTFaxDecode", System.Text.Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.True(OfficePngReader.TryDecode(png, out var expected));
+        Assert.True(OfficePngReader.TryDecode(Assert.Single(PdfImageExtractor.ExtractImages(pdf)).Bytes, out var actual));
+        Assert.Equal(expected!.GetPixels(), actual!.GetPixels());
+    }
+
     [Theory]
     [InlineData(OfficeImageMetadataPolicy.Strip, false)]
     [InlineData(OfficeImageMetadataPolicy.Strip, true)]

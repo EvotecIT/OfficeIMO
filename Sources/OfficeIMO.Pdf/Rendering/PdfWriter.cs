@@ -834,6 +834,11 @@ internal static partial class PdfWriter {
                         }
                     }
 
+                    if (imageColorTransform == null && !img.IsOpacityData && opts.ImageOptimization is { Enabled: true } optimization &&
+                        optimization.Mode != OfficeImageOptimizationMode.Downsample) {
+                        TryCompressBilevelScan(img, imageStream, cancellationToken);
+                    }
+
                     if (img.Interpolate) {
                         imageStream.DictionarySuffix += " /Interpolate true";
                         if (imageStream.SoftMask != null) imageStream.SoftMask.DictionarySuffix += " /Interpolate true";
