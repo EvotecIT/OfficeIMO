@@ -36,7 +36,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 lineBreakGroups: inline.LineBreakGroups, continuationGroups: inline.ContinuationGroups,
                 trailingGroups: inline.TrailingGroups, forcedBreaks: inline.ForcedBreaks,
                 pageName: paragraphStyle.PageName, runningStringAssignments: inline.RunningStringAssignments,
-                layoutViewportWidth: ActiveSurfaceWidth, layoutViewportHeight: _activePageGeometry.Height,
+                layoutViewportWidth: CssViewportWidth, layoutViewportHeight: CssViewportHeight,
                 pagedPaintExtent: inline.PagedPaintExtent, avoidBreakRanges: inline.AvoidBreakRanges,
                 safeBreakRanges: inline.SafeBreakRanges);
             inlineBlock.HasZeroHeightOrdinaryContent = inline.Height == 0D && inline.HasInFlowLineBoxes == true;
@@ -157,7 +157,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ownerElement: blocks.FirstOrDefault()?.OwnerElement ?? blocks.LastOrDefault()?.OwnerElement,
             collapsesThrough: blocks.Count > 0 && blocks.All(block => block.CollapsesThrough),
             pageName: blocks.FirstOrDefault()?.PageName, runningStringAssignments: assignments, forcedBreaks: forced,
-            layoutViewportWidth: ActiveSurfaceWidth, layoutViewportHeight: _activePageGeometry.Height,
+            layoutViewportWidth: CssViewportWidth, layoutViewportHeight: CssViewportHeight,
             pagedPaintExtent: paintExtent, unclampedHeight: height, avoidBreakRanges: keeps,
             safeBreakRanges: ConstrainParallelPaintBreakRanges(
                 HtmlRenderBreakRange.Normalize(safeBreakRanges, paintExtent), painted));

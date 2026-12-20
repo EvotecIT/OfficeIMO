@@ -605,15 +605,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool IsViewportFixed { get; }
         internal PositionedLayer Resolve(HtmlRenderLayoutEngine engine, double width, double height) {
             bool pageViewportChanged = IsViewportFixed && engine._options.Mode == HtmlRenderMode.Paged
-                && (Math.Abs(engine._activePageGeometry.Width - _pageViewportWidth) > 0.0001D
-                    || Math.Abs(engine._activePageGeometry.Height - _pageViewportHeight) > 0.0001D);
+                && (Math.Abs(engine.CssViewportWidth - _pageViewportWidth) > 0.0001D
+                    || Math.Abs(engine.CssViewportHeight - _pageViewportHeight) > 0.0001D);
             if (_cached == null || Math.Abs(width - _width) > 0.0001D || Math.Abs(height - _height) > 0.0001D
                 || pageViewportChanged) {
                 _cached = engine.LayoutPositionedElement(this, width, height);
                 _width = width;
                 _height = height;
-                _pageViewportWidth = engine._activePageGeometry.Width;
-                _pageViewportHeight = engine._activePageGeometry.Height;
+                _pageViewportWidth = engine.CssViewportWidth;
+                _pageViewportHeight = engine.CssViewportHeight;
             }
             return _cached;
         }

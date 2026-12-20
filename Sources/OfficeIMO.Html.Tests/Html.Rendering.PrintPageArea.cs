@@ -7,6 +7,16 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlBrowserPrint_AnonymousTextUsesTheSameViewportAsItsPage() {
+        const string html = "<style>@page{size:400px 300px;margin:20px}body{display:contents}</style>"
+            + "Lead <span>text</span><div>Block</div>Tail";
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, AutoFitWidePrintRoot = false };
+        var rendered = HtmlRenderTestDriver.Render(html, options.UseBrowserUserAgentStyles());
+        Assert.Single(rendered.Pages);
+        Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PagePseudoGeometryPending);
+    }
+
+    [Fact]
     public void HtmlBrowserPrint_ViewportAndRootLengthsFollowPageAreaChanges() {
         const string html = "<style>@page{size:400px 300px;margin:20px}@page:left{margin:40px 20px}"
             + "html{font-size:10vw}body{margin:0}div{width:1rem;height:50vh;background:blue}</style>"

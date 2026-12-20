@@ -83,7 +83,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ownerElement: retainsRootReflow ? owner : null,
             runningStringAssignments: assignments, inlineBreakProgress: progress,
             supportsInlineContinuationReflow: blocks.Any(child => child.SupportsInlineContinuationReflow),
-            layoutViewportWidth: ActiveSurfaceWidth, layoutViewportHeight: _activePageGeometry.Height,
+            layoutViewportWidth: CssViewportWidth, layoutViewportHeight: CssViewportHeight,
             forcedBreaks: forced, avoidBreakRanges: keeps, pagedPaintExtent: columnOverflowExtent,
             safeBreakRanges: ConstrainParallelPaintBreakRanges(
                 HtmlRenderBreakRange.Normalize(safe, columnOverflowExtent), visuals));
