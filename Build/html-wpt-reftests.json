@@ -3,7 +3,7 @@
   "scope": "Selected reftest subset",
   "wptRevision": "d63987ce254c38880525061eb87949f3f56716a8",
   "wptManifestSha256": "ecb3c5e5875d6d942142c501674a911a6916efb2c11f709fd9b936f43f771db7",
-  "rendererVersion": "4.0.0\u002B10c7fff9e7f6b2f8d67fa78ba97cc3846ac3590b",
+  "rendererVersion": "4.0.0\u002B8bfca7754ae7a284dac4266cf2cae80ca2a6a56c",
   "platform": "macOS 27.2.1",
   "architecture": "Arm64",
   "runtime": ".NET 10.0.15",
