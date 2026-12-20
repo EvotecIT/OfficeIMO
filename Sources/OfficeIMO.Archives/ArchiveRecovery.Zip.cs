@@ -200,7 +200,10 @@ public static partial class ArchiveRecovery {
             if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
             budget.Charge(produced, method == 8 ? 0 : consumed);
             content = new byte[produced];
-        } else if (method == 0 && !descriptor) {
+        } else if (method == 8) {
+            // Skipped content is still decoded, so it counts toward the operation's expansion limit.
+            budget.Charge(produced, 0);
+        } else if (!descriptor) {
             budget.Charge(0, consumed);
         }
         // FindStoredLength already verified Store descriptors. Every other excluded
