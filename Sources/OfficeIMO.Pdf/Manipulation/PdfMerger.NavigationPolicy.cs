@@ -19,7 +19,7 @@ internal static partial class PdfMerger {
                 decisions.Add(new PdfMergeDecision("NamedDestinations", mode, "Kept primary named destinations.", droppedCount: incomingCount));
                 return merged;
             case PdfMergeStructureMode.RejectIncoming:
-                if (incomingCount > 0) throw new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming named destination(s).");
+                if (incomingCount > 0) throw Refusal("MergePolicy.NamedDestinations", new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming named destination(s)."));
                 decisions.Add(new PdfMergeDecision("NamedDestinations", mode, "No incoming named destinations were present."));
                 return merged;
             case PdfMergeStructureMode.Drop:
@@ -56,7 +56,7 @@ internal static partial class PdfMerger {
                 decisions.Add(new PdfMergeDecision("PageLabels", mode, "Kept primary page-label rules.", droppedCount: incomingCount));
                 return merged;
             case PdfMergeStructureMode.RejectIncoming:
-                if (incomingCount > 0) throw new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming page-label rule(s).");
+                if (incomingCount > 0) throw Refusal("MergePolicy.PageLabels", new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming page-label rule(s)."));
                 decisions.Add(new PdfMergeDecision("PageLabels", mode, "No incoming page-label rules were present."));
                 return merged;
             case PdfMergeStructureMode.Drop:
@@ -91,7 +91,7 @@ internal static partial class PdfMerger {
                 if (!destination.PageNumber.HasValue) continue;
                 string name = destination.Name;
                 if (!names.Add(name)) {
-                    if (collisionMode == PdfMergeCollisionMode.Reject) throw new InvalidOperationException("PDF named destination collision: " + name);
+                    if (collisionMode == PdfMergeCollisionMode.Reject) throw Refusal("MergePolicy.DestinationNameCollision", new InvalidOperationException("PDF named destination collision: " + name));
                     if (collisionMode == PdfMergeCollisionMode.KeepFirst) {
                         if (!droppedBySource.TryGetValue(sourceIndex, out HashSet<string>? sourceDropped)) {
                             sourceDropped = new HashSet<string>(StringComparer.Ordinal);

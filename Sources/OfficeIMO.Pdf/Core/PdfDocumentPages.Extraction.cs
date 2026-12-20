@@ -59,23 +59,24 @@ public sealed partial class PdfDocumentPages {
             throw new ArgumentOutOfRangeException(nameof(pagesPerDocument), pagesPerDocument, "Pages per document must be greater than zero.");
         }
 
-        PdfReadDocument readDocument = _document.GetReadDocument(options ?? _document.ReadOptions, cancellationToken);
-        readDocument.DemandContentExtraction("logical object");
-        int pageCount = readDocument.Pages.Count;
-        if (pageCount == 0) {
-            throw new InvalidOperationException("PDF does not contain any readable pages.");
-        }
-
-        var ranges = new List<PdfPageRange>();
-        for (int firstPage = 1; firstPage <= pageCount;) {
+        // Authorize before planning the groups, just as for one-page and selector splits.
+        byte[] input = _document.GetBytesForOperation(cancellationToken);
+        var source = new PdfPageExtractor.ExtractionSession(input, options, _document.GetOpenedReadDocumentFactory(options, cancellationToken), cancellationToken);
+        if (source.PageCount == 0) throw new InvalidOperationException("PDF does not contain any readable pages.");
+        var outputs = new List<byte[]>();
+        var counts = new List<int>();
+        var reports = new List<IReadOnlyList<string>>();
+        for (int firstPage = 1; firstPage <= source.PageCount;) {
             cancellationToken.ThrowIfCancellationRequested();
-            int lastPage = firstPage + Math.Min(pagesPerDocument - 1, pageCount - firstPage);
-            ranges.Add(PdfPageRange.From(firstPage, lastPage));
-            if (lastPage == pageCount) break;
+            int lastPage = firstPage + Math.Min(pagesPerDocument - 1, source.PageCount - firstPage);
+            var report = new List<string>();
+            outputs.Add(source.SplitPart(PdfPageRange.From(firstPage, lastPage).ToPageNumbers(), report: report));
+            counts.Add(lastPage - firstPage + 1);
+            reports.Add(report);
+            if (lastPage == source.PageCount) break;
             firstPage = lastPage + 1;
         }
-
-        return Split(ranges, options, cancellationToken);
+        return AdoptSplitOutputs(input, outputs, counts.ToArray(), options, reports, cancellationToken);
     }
 
     private PdfDocument[] Split(PdfPageSelection[] selections, PdfLoadOptions? options, CancellationToken cancellationToken = default) {
@@ -89,7 +90,7 @@ public sealed partial class PdfDocumentPages {
             cancellationToken.ThrowIfCancellationRequested();
             Guard.NotNull(selections[i], nameof(selections));
             var report = new List<string>();
-            outputs[i] = source.Extract(selections[i].ToRanges(), report);
+            outputs[i] = source.SplitPart(selections[i].ToRanges(), report);
             reports[i] = report;
             outputPageCounts[i] = selections[i].PageCount;
         }
@@ -118,7 +119,8 @@ public sealed partial class PdfDocumentPages {
     internal PdfDocument Split(PdfPageRange pageRange, long maximumOutputBytes) {
         byte[] input = _document.GetBytesForOperation();
         var report = new List<string>();
-        byte[] output = PdfPageExtractor.ExtractPages(input, pageRange.ToPageNumbers(), _document.ReadOptions, maximumOutputBytes, _document.GetOpenedReadDocumentFactory(), report: report);
+        var source = new PdfPageExtractor.ExtractionSession(input, _document.ReadOptions, _document.GetOpenedReadDocumentFactory());
+        byte[] output = source.SplitPart(pageRange.ToPageNumbers(), maximumOutputBytes, report);
         return AdoptSplitOutputs(input, new[] { output }, new[] { pageRange.PageCount }, _document.ReadOptions, reports: new IReadOnlyList<string>[] { report })[0];
     }
 

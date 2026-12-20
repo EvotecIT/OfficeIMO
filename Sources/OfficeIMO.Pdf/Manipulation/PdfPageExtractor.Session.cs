@@ -96,7 +96,23 @@ internal static partial class PdfPageExtractor {
             }
         }
 
-        internal byte[] Extract(PdfPageRange[] ranges, ICollection<string>? report = null) {
+        // Splitting reports a refused part through the mutation plan. Standalone extraction
+        // keeps its existing exception contract for unsupported serialization.
+        internal byte[] SplitPart(int[] pages, long? maximumOutputBytes = null, ICollection<string>? report = null) {
+            try {
+                return Extract(pages, maximumOutputBytes, report);
+            } catch (NotSupportedException error) when (error.GetType() == typeof(NotSupportedException)) {
+                throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.UnsupportedPageObject", error.Message);
+            }
+        }
+
+        internal byte[] SplitPart(PdfPageRange[] ranges, ICollection<string>? report = null) =>
+            SplitPart(ExpandRanges(ranges), report: report);
+
+        internal byte[] Extract(PdfPageRange[] ranges, ICollection<string>? report = null) =>
+            Extract(ExpandRanges(ranges), report: report);
+
+        private int[] ExpandRanges(PdfPageRange[] ranges) {
             _cancellationToken.ThrowIfCancellationRequested();
             Guard.NotNull(ranges, nameof(ranges));
             ValidatePageRanges(ranges, PageCount, "pageRanges", _cancellationToken);
@@ -115,7 +131,7 @@ internal static partial class PdfPageExtractor {
                     pages[index++] = number;
                 }
             }
-            return Extract(pages, report: report);
+            return pages;
         }
     }
 }

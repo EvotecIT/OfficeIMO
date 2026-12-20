@@ -19,7 +19,7 @@ internal static partial class PdfMerger {
             return merged;
         }
         if (mode == PdfMergeStructureMode.RejectIncoming && incomingCount > 0) {
-            throw new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming AcroForm field(s).");
+            throw Refusal("MergePolicy.Forms", new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming AcroForm field(s)."));
         }
         if (mode == PdfMergeStructureMode.Combine) ValidateCombinableForms(sources);
 
@@ -46,13 +46,13 @@ internal static partial class PdfMerger {
         int incomingXfaCount = sources.Where((source, index) => index != primarySourceIndex && source.Document.AcroFormXfa is not null).Count();
         if (mode == PdfMergeStructureMode.Drop) return;
         if (mode == PdfMergeStructureMode.RejectIncoming && incomingXfaCount > 0) {
-            throw new InvalidOperationException("PDF merge policy rejected " + incomingXfaCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " incoming XFA form(s).");
+            throw Refusal("MergePolicy.Xfa", new InvalidOperationException("PDF merge policy rejected " + incomingXfaCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " incoming XFA form(s)."));
         }
         if (mode == PdfMergeStructureMode.Combine && (primaryHasXfa || incomingXfaCount > 0)) {
-            throw new NotSupportedException("Combining XFA forms is not supported; flatten or remove XFA before merging.");
+            throw Refusal("MergePolicy.Xfa", new NotSupportedException("Combining XFA forms is not supported; flatten or remove XFA before merging."));
         }
         if (primaryHasXfa) {
-            throw new NotSupportedException("The primary XFA form cannot be preserved by this merge policy. Flatten or remove XFA before merging, or explicitly drop forms.");
+            throw Refusal("MergePolicy.Xfa", new NotSupportedException("The primary XFA form cannot be preserved by this merge policy. Flatten or remove XFA before merging, or explicitly drop forms."));
         }
     }
 
@@ -63,22 +63,22 @@ internal static partial class PdfMerger {
         PdfMergeStructureMode mode) {
         if (source.AcroFormXfa is null || mode == PdfMergeStructureMode.Drop) return;
         if (mode == PdfMergeStructureMode.Combine) {
-            throw new NotSupportedException("Combining XFA forms is not supported; flatten or remove XFA before merging.");
+            throw Refusal("MergePolicy.Xfa", new NotSupportedException("Combining XFA forms is not supported; flatten or remove XFA before merging."));
         }
         if (sourceIndex == primarySourceIndex) {
-            throw new NotSupportedException("The primary XFA form cannot be preserved by this merge policy. Flatten or remove XFA before merging, or explicitly drop forms.");
+            throw Refusal("MergePolicy.Xfa", new NotSupportedException("The primary XFA form cannot be preserved by this merge policy. Flatten or remove XFA before merging, or explicitly drop forms."));
         }
         if (mode == PdfMergeStructureMode.RejectIncoming) {
-            throw new InvalidOperationException("PDF merge policy rejected an incoming XFA form.");
+            throw Refusal("MergePolicy.Xfa", new InvalidOperationException("PDF merge policy rejected an incoming XFA form."));
         }
     }
 
     private static void ValidateCombinableForms(IReadOnlyList<ImportedSource> sources) {
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++) {
             PdfReadDocument document = sources[sourceIndex].Document;
-            if (document.AcroFormXfa != null) throw new NotSupportedException("Combining XFA forms is not supported; flatten or remove XFA before merging.");
+            if (document.AcroFormXfa != null) throw Refusal("MergePolicy.Xfa", new NotSupportedException("Combining XFA forms is not supported; flatten or remove XFA before merging."));
             if (document.FormFields.Any(static field => field.Kind == PdfFormFieldKind.Signature)) {
-                throw new NotSupportedException("Combining signature fields is not supported because a full-rewrite merge cannot preserve their signature validity.");
+                throw Refusal("MergePolicy.SignatureFields", new NotSupportedException("Combining signature fields is not supported because a full-rewrite merge cannot preserve their signature validity."));
             }
         }
     }
@@ -98,7 +98,7 @@ internal static partial class PdfMerger {
         }
 
         if (fields.Items.Any(item => item is not PdfReference))
-            throw new NotSupportedException("Form composition requires indirect AcroForm field roots.");
+            throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Form composition requires indirect AcroForm field roots."));
         collector.CollectObjectGraph(acroFormObject);
         return fields.Items
             .OfType<PdfReference>()
@@ -149,10 +149,10 @@ internal static partial class PdfMerger {
             if (!field.ObjectNumber.HasValue ||
                 !objects.TryGetValue(field.ObjectNumber.Value, out PdfIndirectObject? fieldObject) ||
                 fieldObject.Value is not PdfDictionary fieldDictionary) {
-                throw new NotSupportedException("Partial-page form composition requires indirect AcroForm field dictionaries.");
+                throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Partial-page form composition requires indirect AcroForm field dictionaries."));
             }
             if (selectedWidgets.Any(static widget => !widget.ObjectNumber.HasValue)) {
-                throw new NotSupportedException("Partial-page form composition requires indirect widget annotations.");
+                throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Partial-page form composition requires indirect widget annotations."));
             }
 
             var clone = new PdfDictionary();
@@ -244,7 +244,7 @@ internal static partial class PdfMerger {
             string originalNamespace = group.Key.Namespace.Name;
             string fieldNamespace = originalNamespace;
             if (include && !occupiedNamespaces.Add(fieldNamespace)) {
-                if (collisionMode == PdfMergeCollisionMode.Reject) throw new InvalidOperationException("PDF AcroForm field name collision: " + fieldNamespace);
+                if (collisionMode == PdfMergeCollisionMode.Reject) throw Refusal("MergePolicy.FieldNameCollision", new InvalidOperationException("PDF AcroForm field name collision: " + fieldNamespace));
                 if (collisionMode == PdfMergeCollisionMode.KeepFirst) {
                     include = false;
                     localDropped += group.Count();
@@ -253,7 +253,7 @@ internal static partial class PdfMerger {
                         (candidate.FieldDictionary.Items.ContainsKey("AA") || candidate.FieldDictionary.Items.ContainsKey("A") ||
                         candidate.WidgetObjectNumbers.Any(widget => objects[widget].Value is PdfDictionary dictionary &&
                             (dictionary.Items.ContainsKey("AA") || dictionary.Items.ContainsKey("A"))))))
-                        throw new NotSupportedException("Renaming colliding AcroForm fields with actions requires retargeting field-name references; this combination is not supported.");
+                        throw Refusal("MergePolicy.FieldActions", new NotSupportedException("Renaming colliding AcroForm fields with actions requires retargeting field-name references; this combination is not supported."));
                     fieldNamespace = GetUniqueFormFieldName(fieldNamespace, sourceIndex, reservedNames);
                     reservedNames.Add(fieldNamespace);
                     occupiedNamespaces.Add(fieldNamespace);
@@ -268,7 +268,7 @@ internal static partial class PdfMerger {
                     renamed.Add("source " + sourceIndex + ": " + root.FieldName + " -> " + renamedField);
                     root.FieldName = renamedField;
                 }
-                if (!fieldNames.Add(root.FieldName)) throw new InvalidOperationException("PDF AcroForm field name collision: " + root.FieldName);
+                if (!fieldNames.Add(root.FieldName)) throw Refusal("MergePolicy.FieldNameCollision", new InvalidOperationException("PDF AcroForm field name collision: " + root.FieldName));
                 PrepareFormRoot(objects, root);
                 selected.Add(root);
                 names.Add(root.FieldName);
@@ -367,7 +367,7 @@ internal static partial class PdfMerger {
         }
 
         if (field.Get<PdfName>("Subtype")?.Name == "Widget") widgets.Add(fieldObjectNumber);
-        if (string.IsNullOrEmpty(fullName)) throw new NotSupportedException("Combining unnamed AcroForm fields is not supported.");
+        if (string.IsNullOrEmpty(fullName)) throw Refusal("MergePolicy.UnnamedFields", new NotSupportedException("Combining unnamed AcroForm fields is not supported."));
         var discovered = new MergedFormRoot(
             sourceIndex,
             fieldObjectNumber,

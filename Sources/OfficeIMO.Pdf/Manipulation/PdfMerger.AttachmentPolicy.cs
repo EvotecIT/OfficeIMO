@@ -33,7 +33,7 @@ internal static partial class PdfMerger {
                 decisions.Add(new PdfMergeDecision("Attachments", mode, "Kept primary attachments.", droppedCount: incomingCount));
                 return merged;
             case PdfMergeStructureMode.RejectIncoming:
-                if (incomingCount > 0) throw new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming attachment(s).");
+                if (incomingCount > 0) throw Refusal("MergePolicy.Attachments", new InvalidOperationException("PDF merge policy rejected " + incomingCount + " incoming attachment(s)."));
                 decisions.Add(new PdfMergeDecision("Attachments", mode, "No incoming attachments were present."));
                 return merged;
             case PdfMergeStructureMode.Drop:
@@ -112,7 +112,7 @@ internal static partial class PdfMerger {
             foreach ((int? existingIndex, PdfEmbeddedFile attachment) in candidates) {
                 string name = attachment.FileName;
                 if (!names.Add(name)) {
-                    if (collisionMode == PdfMergeCollisionMode.Reject) throw new InvalidOperationException("PDF attachment name collision: " + name);
+                    if (collisionMode == PdfMergeCollisionMode.Reject) throw Refusal("MergePolicy.AttachmentNameCollision", new InvalidOperationException("PDF attachment name collision: " + name));
                     if (collisionMode == PdfMergeCollisionMode.KeepFirst) { dropped++; continue; }
                     string renamedName = GetUniqueIncomingName(name, sourceIndex, names);
                     renamed.Add("source " + sourceIndex + ": " + name + " -> " + renamedName);

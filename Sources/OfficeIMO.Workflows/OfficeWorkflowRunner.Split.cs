@@ -41,7 +41,7 @@ public sealed partial class OfficeWorkflowRunner {
             string captured = await inputs.CaptureOneAsync(source, sourceStream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
             var guard = inputs.Guard(hostGuard, limits.MaxInputBytes, [source]);
             PdfDocument document = await PdfDocument.LoadAsync(captured, loadOptions, cancellationToken).ConfigureAwait(false);
-            int pageCount = document.Inspect(loadOptions, cancellationToken).PageCount;
+            int pageCount = InspectCompositionSource(document, PdfMutationOperation.ExtractPages, cancellationToken).PageCount;
             if (pageCount < 1) throw new InvalidDataException("The source PDF has no pages.");
             PdfSplitPlan plan = request.Plan ?? PdfSplitPlan.Create(pageCount, pagesPerPart, maximumParts);
             plan.Validate(pageCount, maximumParts);

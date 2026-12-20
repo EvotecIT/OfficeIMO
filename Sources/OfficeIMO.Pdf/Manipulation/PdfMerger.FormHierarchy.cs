@@ -8,7 +8,7 @@ internal static partial class PdfMerger {
             var dictionary = (PdfDictionary)objects[number].Value;
             if (dictionary.Items.TryGetValue("T", out var value) && ResolveObject(objects, value) is PdfStringObj name) {
                 if (name.Value.Contains('.'))
-                    throw new NotSupportedException("AcroForm partial field names containing periods require repair before composition.");
+                    throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("AcroForm partial field names containing periods require repair before composition."));
                 if (name.Value.Length > 0) result = (number, name.Value);
             }
         }
@@ -60,7 +60,7 @@ internal static partial class PdfMerger {
             return;
         }
         if (fields.Items.Any(static item => item is not PdfReference))
-            throw new NotSupportedException("Form composition requires indirect AcroForm field roots.");
+            throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("Form composition requires indirect AcroForm field roots."));
         var visited = new HashSet<int>();
         foreach (PdfReference root in fields.Items.OfType<PdfReference>()) AlignFormParents(objects, root.ObjectNumber, visited);
     }
@@ -90,11 +90,11 @@ internal static partial class PdfMerger {
         int number = terminal;
         while (true) {
             if (!visited.Add(number) || !objects.TryGetValue(number, out var indirect) || indirect.Value is not PdfDictionary dictionary)
-                throw new NotSupportedException("AcroForm composition requires an acyclic indirect field hierarchy.");
+                throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("AcroForm composition requires an acyclic indirect field hierarchy."));
             yield return number;
             if (!dictionary.Items.TryGetValue("Parent", out var parent)) yield break;
             if (parent is not PdfReference reference)
-                throw new NotSupportedException("AcroForm composition requires indirect field parents.");
+                throw Refusal("MergePolicy.FieldHierarchy", new NotSupportedException("AcroForm composition requires indirect field parents."));
             number = reference.ObjectNumber;
         }
     }

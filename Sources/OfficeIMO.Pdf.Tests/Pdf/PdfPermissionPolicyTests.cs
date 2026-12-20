@@ -593,9 +593,17 @@ public class PdfPermissionPolicyTests {
     public void GroupedSplitPreservesContentPermissionAndExplicitReadOptions() {
         byte[] source = CreateRestrictedThreePagePdf("split-open", "split-owner");
         var enforced = new PdfLoadOptions { Password = "split-open" };
-        PdfPermissionDeniedException denied = Assert.Throws<PdfPermissionDeniedException>(() =>
-            PdfDocument.Load(source, enforced).Pages.Split(2));
-        Assert.Equal(PdfStandardPermissions.CopyContents, denied.Permission);
+        using var restricted = PdfDocument.Load(source, enforced);
+        foreach (Action split in new Action[] {
+            () => restricted.Pages.Split(),
+            () => restricted.Pages.Split(2),
+            () => restricted.Pages.Split(new[] { OfficePageSelector.From(1) })
+        }) {
+            var denied = Assert.Throws<PdfMutationBlockedException>(split);
+            Assert.Equal(PdfMutationOperation.ExtractPages, denied.Plan.Operation);
+            Assert.Contains("FullRewrite.Encryption", denied.Plan.BlockerCodes);
+            Assert.Contains(PdfMutationPermissionCheck.CopyContents, denied.Plan.PermissionChecks);
+        }
 
         var ignored = new PdfLoadOptions {
             Password = "split-open",

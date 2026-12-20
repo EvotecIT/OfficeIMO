@@ -6,7 +6,7 @@ internal static partial class PdfMerger {
         int incoming = sources.Where((source, index) => index != primarySourceIndex && HasViewerState(source)).Count();
         if (mode == PdfMergeStructureMode.KeepPrimary) { decisions.Add(new PdfMergeDecision("ViewerPreferences", mode, "Kept primary viewer preferences and initial view.", droppedCount: incoming)); return merged; }
         if (mode == PdfMergeStructureMode.RejectIncoming) {
-            if (incoming > 0) throw new InvalidOperationException("PDF merge policy rejected incoming viewer state from " + incoming + " source(s).");
+            if (incoming > 0) throw Refusal("MergePolicy.ViewerPreferences", new InvalidOperationException("PDF merge policy rejected incoming viewer state from " + incoming + " source(s)."));
             decisions.Add(new PdfMergeDecision("ViewerPreferences", mode, "No incoming viewer state was present; kept primary viewer state."));
             return merged;
         }
@@ -41,10 +41,10 @@ internal static partial class PdfMerger {
         int incoming = sources.Where((source, index) => index != primarySourceIndex && HasCatalogState(source)).Count();
         // MergeCore reports these conflicts as blocked plans before assembly; page import reaches this guard directly.
         string? optionalContentConflict = FindOptionalContentPolicyConflict(sources, primarySourceIndex, mode);
-        if (optionalContentConflict is not null) throw new NotSupportedException(optionalContentConflict);
+        if (optionalContentConflict is not null) throw Refusal("MergePolicy.OptionalContent", new NotSupportedException(optionalContentConflict));
         if (mode == PdfMergeStructureMode.KeepPrimary) { decisions.Add(new PdfMergeDecision("CatalogState", mode, "Kept primary compatible catalog state.", droppedCount: incoming)); return merged; }
         if (mode == PdfMergeStructureMode.RejectIncoming) {
-            if (incoming > 0) throw new InvalidOperationException("PDF merge policy rejected incoming catalog state from " + incoming + " source(s).");
+            if (incoming > 0) throw Refusal("MergePolicy.CatalogState", new InvalidOperationException("PDF merge policy rejected incoming catalog state from " + incoming + " source(s)."));
             decisions.Add(new PdfMergeDecision("CatalogState", mode, "No incoming catalog state was present; kept primary catalog state."));
             return merged;
         }

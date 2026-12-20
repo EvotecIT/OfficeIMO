@@ -90,6 +90,7 @@ public sealed partial class OfficeWorkflowRunner {
                     source,
                     validated,
                     remainingOutputBytes,
+                    sources.Count > 1,
                     diagnostics,
                     cancellationToken);
                 using (var measurement = new OfficeWorkflowBoundedCountingStream(remainingOutputBytes)) {
@@ -217,7 +218,7 @@ public sealed partial class OfficeWorkflowRunner {
                 ex.Message,
                 OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
-                new Dictionary<string, string>(StringComparer.Ordinal) { ["exceptionType"] = failure.GetType().Name }));
+                CreateFailureDetails(failure)));
             return new PdfAssemblyResult(
                 validated?.Id ?? request.Id,
                 OfficeWorkflowStatus.Failed,
@@ -762,10 +763,23 @@ public sealed partial class OfficeWorkflowRunner {
             out int value) && value > 0;
     }
 
+    // Inspection runs before the first part or merge is attempted. Keep the
+    // permission check, but report the same blocked plan as the PDF operation.
+    private static PdfDocumentInfo InspectCompositionSource(PdfDocument source, PdfMutationOperation operation, CancellationToken cancellationToken) {
+        try {
+            return source.Inspect(cancellationToken);
+        } catch (PdfPermissionDeniedException) {
+            PdfMutationPlan plan = source.PlanMutation(operation, cancellationToken: cancellationToken);
+            if (!plan.CanExecute) throw new PdfMutationBlockedException(plan);
+            throw;
+        }
+    }
+
     private static PdfDocument NormalizeAssemblySource(
         AssemblySource source,
         ValidatedAssemblyRequest request,
         long maximumNormalizedBytes,
+        bool merging,
         List<OfficeDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -790,7 +804,9 @@ public sealed partial class OfficeWorkflowRunner {
         switch (source.Kind) {
             case AssemblySourceKind.Pdf:
                 PdfDocument opened = PdfDocument.Load(input, request.PdfLoadOptions);
-                _ = opened.Inspect(request.PdfLoadOptions, cancellationToken);
+                _ = merging
+                    ? InspectCompositionSource(opened, PdfMutationOperation.MergeDocuments, cancellationToken)
+                    : opened.Inspect(request.PdfLoadOptions, cancellationToken);
                 AddAssemblySourceDiagnostic(source, "PDF pages retained", diagnostics);
                 return opened;
             case AssemblySourceKind.Image:

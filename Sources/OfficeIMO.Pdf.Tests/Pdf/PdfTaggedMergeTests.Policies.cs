@@ -47,7 +47,8 @@ public sealed partial class PdfTaggedMergeTests {
         byte[] primary = PdfDocument.Create(new PdfCreateOptions().PdfUaIdentification())
             .TaggedPdfCatalogMarkers().H1("Service review").ToBytes();
         byte[] plain = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Attachment")).ToBytes();
-        var error = Assert.Throws<NotSupportedException>(() => PdfDocument.MergeToBytes(primary, plain));
+        var error = Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.MergeToBytes(primary, plain));
+        Assert.Contains("MergePolicy.UntaggedPages", error.Plan.BlockerCodes);
         Assert.Contains("untagged", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -121,8 +122,9 @@ public sealed partial class PdfTaggedMergeTests {
     [Fact]
     public void TaggedMergeStillRejectsIncomingAttachmentsOnRequest() {
         var options = new PdfMergeOptions { Policy = new PdfMergePolicy { Attachments = PdfMergeStructureMode.RejectIncoming } };
-        var error = Assert.Throws<InvalidOperationException>(() =>
+        var error = Assert.Throws<PdfMutationBlockedException>(() =>
             PdfDocument.MergeToBytes(options, AttachmentReport("Primary", "x"), AttachmentReport("Incoming", "y")));
+        Assert.Contains("MergePolicy.Attachments", error.Plan.BlockerCodes);
         Assert.Contains("rejected 2 incoming attachment", error.Message, StringComparison.Ordinal);
     }
 

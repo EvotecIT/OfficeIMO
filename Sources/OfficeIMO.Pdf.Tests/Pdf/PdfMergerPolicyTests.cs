@@ -151,7 +151,8 @@ public class PdfMergerPolicyTests {
             "<< /Fields [] /XFA (unsupported-packet) >>");
         byte[] incoming = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Incoming")).ToBytes();
 
-        Assert.Throws<NotSupportedException>(() => PdfMerger.MergeResult(new PdfMergeOptions(), xfa, incoming));
+        var exception = Assert.Throws<PdfMutationBlockedException>(() => PdfMerger.MergeResult(new PdfMergeOptions(), xfa, incoming));
+        Assert.Contains("MergePolicy.Xfa", exception.Plan.BlockerCodes);
 
         PdfMergeResult dropped = PdfMerger.MergeResult(
             new PdfMergeOptions { Policy = new PdfMergePolicy { Forms = PdfMergeStructureMode.Drop } },
@@ -265,7 +266,8 @@ public class PdfMergerPolicyTests {
         byte[] second = PdfDocument.Create().ViewerPreferences(preferences => preferences.HideToolbar = true).Paragraph(p => p.AddText("Second")).ToBytes();
         var options = new PdfMergeOptions { Policy = new PdfMergePolicy { ViewerPreferences = PdfMergeStructureMode.RejectIncoming } };
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => PdfMerger.MergeResult(options, first, second));
+        PdfMutationBlockedException exception = Assert.Throws<PdfMutationBlockedException>(() => PdfMerger.MergeResult(options, first, second));
+        Assert.Contains("MergePolicy.ViewerPreferences", exception.Plan.BlockerCodes);
 
         Assert.Contains("rejected incoming viewer state", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
