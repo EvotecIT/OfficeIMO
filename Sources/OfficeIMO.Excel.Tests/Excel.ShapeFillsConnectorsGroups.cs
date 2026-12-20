@@ -574,6 +574,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
                     if (pixel.B < 200 || pixel.R > 100) continue;
                     left = Math.Min(left, x); top = Math.Min(top, y); right = Math.Max(right, x); bottom = Math.Max(bottom, y);
                 }
+            Assert.True(right >= left && bottom >= top, "The shape was not drawn.");
             return (left, top, right, bottom);
         }
         // A 120 by 80 shape turned upright covers the same area as an upright 80 by 120 shape in the same cell.
@@ -582,5 +583,19 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.InRange(Math.Abs(turned.Top - upright.Top), 0, 2);
         Assert.InRange(Math.Abs(turned.Left - upright.Left), 0, 2);
         Assert.InRange(Math.Abs(turned.Bottom - upright.Bottom), 0, 2);
+    }
+
+    [Fact]
+    public void QuarterTurnedShapeOnAHiddenRowIsLeftOutOfImageExport() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Hidden");
+        sheet.Cell(1, 1).Value("Start");
+        // The turned frame of a 120 by 80 shape at B5 starts on row 6, but Excel anchors it to hidden row 5.
+        sheet.AddShape("B5", new ExcelShapeOptions {
+            Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90, Fill = OfficeShapeFill.Solid(OfficeColor.Blue)
+        });
+        sheet.SetRowHidden(5, true);
+        var image = sheet.Range("A1:F14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+        Assert.Contains(image.Diagnostics, item => item.Message.Contains("hidden row or column"));
     }
 }
