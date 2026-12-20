@@ -1,52 +1,7 @@
 name: "OfficeIMO production CodeQL config"
 
 paths:
-  - Sources/OfficeIMO.Adf
-  - Sources/OfficeIMO.Csv
-  - Sources/OfficeIMO.Confluence
-  - Sources/OfficeIMO.Email
-  - Sources/OfficeIMO.Email.Image
-  - Sources/OfficeIMO.Epub
-  - Sources/OfficeIMO.Excel
-  - Sources/OfficeIMO.Excel.OpenDocument
-  - Sources/OfficeIMO.Excel.GoogleSheets
-  - Sources/OfficeIMO.Excel.Pdf
-  - Sources/OfficeIMO.GoogleWorkspace
-  - Sources/OfficeIMO.Html
-  - Sources/OfficeIMO.Html.Pdf
-  - Sources/OfficeIMO.Html.Rtf
-  - Sources/OfficeIMO.Markdown
-  - Sources/OfficeIMO.Markdown.Html
-  - Sources/OfficeIMO.MarkdownRenderer
-  - Sources/OfficeIMO.MarkdownRenderer.IntelligenceX
-  - Sources/OfficeIMO.MarkdownRenderer.SamplePlugin
-  - Sources/OfficeIMO.MarkdownRenderer.Wpf
-  - Sources/OfficeIMO.Mhtml
-  - Sources/OfficeIMO.Mhtml.Pdf
-  - Sources/OfficeIMO.OpenDocument
-  - Sources/OfficeIMO.OpenDocument.Odp.Pdf
-  - Sources/OfficeIMO.OpenDocument.Ods.Pdf
-  - Sources/OfficeIMO.OpenDocument.Odt.Pdf
-  - Sources/OfficeIMO.Pdf
-  - Sources/OfficeIMO.PowerPoint
-  - Sources/OfficeIMO.PowerPoint.OpenDocument
-  - Sources/OfficeIMO.Reader
-  - Sources/OfficeIMO.Reader.Csv
-  - Sources/OfficeIMO.Reader.Email
-  - Sources/OfficeIMO.Reader.Epub
-  - Sources/OfficeIMO.Reader.Html
-  - Sources/OfficeIMO.Reader.Json
-  - Sources/OfficeIMO.Reader.OpenDocument
-  - Sources/OfficeIMO.Reader.Xml
-  - Sources/OfficeIMO.Reader.Archives
-  - Sources/OfficeIMO.Shared
-  - Sources/OfficeIMO.Visio
-  - Sources/OfficeIMO.Word
-  - Sources/OfficeIMO.Word.OpenDocument
-  - Sources/OfficeIMO.Word.GoogleDocs
-  - Sources/OfficeIMO.Word.Html
-  - Sources/OfficeIMO.Word.Markdown
-  - Sources/OfficeIMO.Word.Pdf
+  - Sources
 
 paths-ignore:
   - Assets/PowerPointTemplates
@@ -55,6 +10,16 @@ paths-ignore:
   - Sources/OfficeIMO.*.Tests/**
   - Sources/OfficeIMO.*.Benchmarks*
   - Sources/OfficeIMO.*.Benchmarks*/**
+  - Sources/OfficeIMO.*.AotSmoke
+  - Sources/OfficeIMO.*.AotSmoke/**
+  - Sources/OfficeIMO.*Verification
+  - Sources/OfficeIMO.*Verification/**
+  - Sources/OfficeIMO.*.Examples
+  - Sources/OfficeIMO.*.Examples/**
+  - Sources/OfficeIMO.AotSmoke
+  - Sources/OfficeIMO.TestAssets
+  - Sources/Benchmarks
+  - Sources/TestSupport
   - Sources/OfficeIMO.Examples
   - Sources/OfficeIMO.VerifyTests
   - Sources/OfficeIMO.VerifyTests/**
