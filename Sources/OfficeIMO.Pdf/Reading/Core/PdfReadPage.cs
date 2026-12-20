@@ -345,24 +345,36 @@ public sealed partial class PdfReadPage {
     }
 
     /// <summary>
-    /// Counts visible text spans that this read leaves out because they are marked as artifacts (running headers,
-    /// footers and page numbers in tagged PDFs). Returns zero without reparsing when the content has no artifacts.
+    /// Returns visible text spans that this read leaves out because they are marked as artifacts (running headers,
+    /// footers and page numbers in tagged PDFs). Returns none without reparsing when the content has no artifacts.
     /// </summary>
-    internal int CountOmittedArtifactTextSpans(System.Threading.CancellationToken cancellationToken,
+    internal IReadOnlyList<PdfTextSpan> GetOmittedArtifactTextSpans(System.Threading.CancellationToken cancellationToken,
         bool recoverDecodableText = false) {
-        if (_includeArtifactText) return 0;
+        if (_includeArtifactText) return Array.Empty<PdfTextSpan>();
         var pageContentBudget = new PageContentBudget(this, cancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
-        if (content.IndexOf("/Artifact") < 0) return 0;
-        // These passes count spans only. Inspection already recorded failures on its logical pass.
+        if (content.IndexOf("/Artifact") < 0 && (content.IndexOf("Do") < 0 ||
+            !FormsMentionArtifacts(content, ResolveDictionary(GetInheritedValue("Resources")), pageContentBudget))) {
+            return Array.Empty<PdfTextSpan>();
+        }
+        // These passes compare spans only. Inspection already recorded failures on its logical pass.
         Action<PdfUnsupportedTextMappingException, int?>? ignoreUnmappableText = recoverDecodableText ? static (_, _) => { } : null;
-        int withArtifacts = GetTextSpans(includeArtifactText: true, cancellationToken,
-            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)
-            .Count(static span => span.IsVisible && !string.IsNullOrWhiteSpace(span.Text));
-        int withoutArtifacts = GetTextSpans(includeArtifactText: false, cancellationToken,
-            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)
-            .Count(static span => span.IsVisible && !string.IsNullOrWhiteSpace(span.Text));
-        return Math.Max(0, withArtifacts - withoutArtifacts);
+        var retained = new Dictionary<(double X, double Y, double Size, string Text), int>();
+        foreach (PdfTextSpan span in GetTextSpans(includeArtifactText: false, cancellationToken,
+            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)) {
+            if (!span.IsVisible || string.IsNullOrWhiteSpace(span.Text)) continue;
+            var key = (span.X, span.Y, span.FontSize, span.Text);
+            retained[key] = retained.TryGetValue(key, out int count) ? count + 1 : 1;
+        }
+        var omitted = new List<PdfTextSpan>();
+        foreach (PdfTextSpan span in GetTextSpans(includeArtifactText: true, cancellationToken,
+            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)) {
+            if (!span.IsVisible || string.IsNullOrWhiteSpace(span.Text)) continue;
+            var key = (span.X, span.Y, span.FontSize, span.Text);
+            if (retained.TryGetValue(key, out int count) && count > 0) retained[key] = count - 1;
+            else omitted.Add(span);
+        }
+        return omitted;
     }
 
     internal IReadOnlyList<PdfTextSpan> GetTextSpans(
@@ -1753,6 +1765,43 @@ public sealed partial class PdfReadPage {
         if (!HasSufficientExecutionStack()) {
             throw PdfReadLimit.CallStackExhausted(_limits.MaxContentNestingDepth, contentNestingDepth);
         }
+    }
+
+    /// <summary>
+    /// Whether a form the content draws, directly or through another form, marks an artifact. A form that cannot be
+    /// read counts as one that may. Forms that are only declared are not decoded.
+    /// </summary>
+    private bool FormsMentionArtifacts(PdfContentSource content, PdfDictionary? resources, PageContentBudget budget) {
+        // A form without its own resources looks names up in its caller's, so it is read once per caller.
+        var visited = new HashSet<(PdfStream Form, PdfDictionary? Names)>();
+        var pending = new Stack<(PdfContentSource Content, PdfDictionary? Resources)>();
+        pending.Push((content, resources));
+        while (pending.Count > 0) {
+            (PdfContentSource current, PdfDictionary? names) = pending.Pop();
+            if (current.IndexOf("Do") < 0 || !HasFormXObject(names)) continue;
+            foreach (var invocation in TextContentParser.ExtractFormInvocations(
+                current,
+                maxOperations: _limits.MaxContentOperations,
+                maxNestingDepth: _limits.MaxContentNestingDepth,
+                maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+                maxOperands: _limits.MaxContentOperands,
+                textClippingBudget: budget.AnalysisClippingBudget,
+                inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(names, name),
+                cancellationCheck: budget.CancellationToken.ThrowIfCancellationRequested)) {
+                if (!TryGetFormStream(names, invocation.Name, out PdfStream form)) continue;
+                PdfDictionary? formNames = (form.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? ResolveDictionary(own) : null) ?? names;
+                if (!visited.Add((form, formNames))) continue;
+                PdfContentSource formContent;
+                try {
+                    formContent = PdfEncoding.Latin1GetString(budget.Decode(form));
+                } catch (Exception failure) when (failure is InvalidDataException or NotSupportedException) {
+                    return true;
+                }
+                if (formContent.IndexOf("/Artifact") >= 0) return true;
+                pending.Push((formContent, formNames));
+            }
+        }
+        return false;
     }
 
     // Pages often name only image XObjects; their Do operators never invoke content to interpret.

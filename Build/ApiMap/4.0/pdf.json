@@ -2492,6 +2492,15 @@
       }
     },
     {
+      "id": "pdf-slides-keep-the-page-size",
+      "title": "PDF to PowerPoint slide size",
+      "action": "behavior",
+      "new": [
+        "PdfPowerPointExportOptions.KeepSourcePageSize"
+      ],
+      "replacement": "Editable slides take the size of the first PDF page, so text keeps its source size. They were scaled so the longer side was 10 inches. Set `KeepSourcePageSize = false`, or use `New-OfficePdfPowerPointOptions -NoSourcePageSize`, for the old size."
+    },
+    {
       "id": "pdf-default-alignment-start",
       "title": "PDF default alignment",
       "action": "behavior",

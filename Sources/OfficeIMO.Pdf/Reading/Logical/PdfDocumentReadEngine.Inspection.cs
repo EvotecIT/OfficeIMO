@@ -62,7 +62,8 @@ internal static partial class PdfDocumentReadEngine {
             PdfReadDocument inspectionDocument = inspectionPages is null ? document : document.WithInspectionPages(inspectionPages);
             IReadOnlyList<PdfUnderstandingPageResult> enriched = options.Profile == PdfReadProfile.Structured
                 ? PdfDocumentSemanticEnricher.Enrich(inspectionDocument, projectedNumbers, analyses, options.LayoutOptions,
-                    pipelineOptions.MaxRegionsPerPage, pipelineOptions.MaxDocumentWorkUnits, cancellationToken)
+                    pipelineOptions.MaxRegionsPerPage, pipelineOptions.MaxDocumentWorkUnits,
+                    pipelineOptions.InferTableHeaderFromColumnTypes, cancellationToken)
                 : analyses;
             PdfDocumentReadResult result = PdfDocumentReadResult.FromPageNumbers(inspectionDocument, options.LayoutOptions,
                 projectedNumbers, enriched, options.Profile, cancellationToken, preserveDocumentWideObjects: true,

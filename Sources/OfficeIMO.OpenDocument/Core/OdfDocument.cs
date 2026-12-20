@@ -105,6 +105,20 @@ public abstract partial class OdfDocument {
         [OdfDocumentKind.Graphics] = new[] { ".odg", ".otg", ".fodg" }
     };
 
+    /// <summary>Checks a converter's path destination before any work: the format it names, and an existing file when conflicts fail.</summary>
+    internal static void RequireDestination(string path, OdfDocumentKind kind, OfficeFileConflictPolicy conflict) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        RequireDestination(path, kind, (string?)null);
+        if (conflict is not (OfficeFileConflictPolicy.Replace or OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Rename)) {
+            throw new ArgumentOutOfRangeException(nameof(conflict), conflict, "File conflict policy is not supported.");
+        }
+        string fullPath = Path.GetFullPath(path);
+        if (Directory.Exists(fullPath)) throw new ArgumentException("Path refers to a directory; a file path is required.", nameof(path));
+        if (conflict == OfficeFileConflictPolicy.Fail && File.Exists(fullPath)) {
+            throw new IOException("The destination file already exists and FileConflict is Fail: " + fullPath);
+        }
+    }
+
     private static void RequireDestination(string path, OdfDocumentKind kind, string? associatedPath) {
         string[] allowed = ExtensionsByKind[kind];
         string extension = Path.GetExtension(path);

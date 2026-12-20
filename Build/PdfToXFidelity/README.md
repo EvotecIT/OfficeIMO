@@ -40,6 +40,8 @@ table score). A failed or unreadable conversion is scored as an empty document.
 | `reading_order` | Of the recovered words, the share that also appear in source order (longest matching blocks). |
 | `heading_recall`, `heading_precision`, `heading_level_acc` | Headings matched by text (similarity ≥ 0.8); level accuracy is the share of matched heading pairs (within 60 positions) whose relative level — higher, same or lower — agrees with the source. |
 | `list_recall`, `list_precision`, `list_level_acc`, `list_type_acc` | List items matched by text; nesting depth relative to the shallowest item; ordered versus bulleted. |
+| `paragraph_recall`, `paragraph_precision` | Paragraphs, headings and list items whose whole text matches one in the other document, so split and joined paragraphs count as losses. |
+| `running_text` | Share of the source's distinct header and footer words that the output holds in real headers and footers. |
 | `table_recall`, `table_precision` | Tables paired by cell-text overlap (F1 ≥ 0.3); tables with fewer than two cells are ignored. |
 | `teds`, `teds_struct`, `teds_all` | Tree edit similarity over table/row/cell trees, with rows aligned to rows (an upper bound on unconstrained tree edit distance). Cell rename cost is span mismatch, numeric inequality within the displayed precision, or normalised edit distance. `teds_struct` ignores text; `teds_all` counts missed tables as 0. |
 | `table_shape_acc`, `merged_cells`, `empty_cells` | Same grid size; non-empty merged cells reproduced with the same span; empty grid positions still empty. |
@@ -86,6 +88,17 @@ $tool = 'Build/PdfToXFidelity/bin/Release/net10.0/OfficeIMO.PdfToXFidelity.Tool.
 & $py -I Build/PdfToXFidelity/run.py visual --work $work
 & $py -I Build/PdfToXFidelity/run.py report --work $work
 ```
+
+`references` replaces `corpus` when LibreOffice is not available. It scores the PDFs that Microsoft Office and Apple
+iWork exported from DOCX, XLSX and PPTX files stored in this repository, with only the standard library:
+
+```sh
+python3 -I Build/PdfToXFidelity/run.py references --work "$WORK"
+python3 -I Build/PdfToXFidelity/run.py officeimo --work "$WORK" --tool "$TOOL"
+python3 -I Build/PdfToXFidelity/run.py score --work "$WORK"
+```
+
+The OpenDocument and RTF rows still need `normalize`, so they score as unreadable there.
 
 To add tagged PDFs, pass a folder of them to `corpus`, for example the `test/pdfs` folder of a pdf.js checkout:
 

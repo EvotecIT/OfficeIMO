@@ -1,0 +1,249 @@
+namespace OfficeIMO.Pdf;
+
+internal static partial class PdfDocumentSemanticEnricher {
+    /// <summary>Finds which footnote each piece of marked content belongs to, as its body or as the mark that points to it.</summary>
+    private static TaggedNoteIndex? BuildTaggedNoteIndex(
+        PdfReadDocument document,
+        TaggedStructureGraph? graph,
+        IReadOnlyList<PdfUnderstandingPageResult> pages,
+        PdfUnderstandingWorkBudget budget) {
+        if (graph is null) return null;
+        TaggedNoteIndex? index = null;
+        int? previousNote = null, previousPage = null;
+        PdfStructureElementInfo? ownerElement = null, previousElement = null;
+        foreach (PdfStructureElementInfo note in FindNotesInOrder(graph, budget)) {
+            int? lastPage = null;
+            int owner = note.ObjectNumber;
+            if (TryFindNoteReference(graph, note, budget, out List<PdfStructureElementInfo> reference)) {
+                index ??= new TaggedNoteIndex();
+                foreach (PdfStructureElementInfo element in reference) Collect(element, isBody: false);
+                lastPage = null;
+                Collect(note, isBody: true);
+                ownerElement = note;
+            } else {
+                // A note that runs on to the next page is tagged again there without a mark. Any other note without a
+                // known reference stays in the page text, and nothing after it can continue an earlier note.
+                int? page = FindPageObject(graph, note) is int pageObject ? document.GetPageNumberForObject(pageObject, budget.CancellationToken) : null;
+                if (!previousNote.HasValue || !page.HasValue || page != previousPage + 1 || StartsWithOwnMark(note)) {
+                    previousNote = null;
+                    continue;
+                }
+                owner = previousNote.Value;
+                Collect(note, isBody: true);
+            }
+            previousNote = owner;
+            previousElement = note;
+            previousPage = lastPage ?? previousPage;
+
+            void Collect(PdfStructureElementInfo root, bool isBody) =>
+                Visit(root, (page, key) => {
+                    lastPage = Math.Max(lastPage ?? 0, page);
+                    index!.Add(page, key, owner, isBody);
+                });
+        }
+        return index;
+
+        // A note of its own prints its number or symbol first, or tags it as a label. A continued note can also start
+        // with a number from its text, so a number is a mark only when it is set like one, when it follows the previous
+        // note's number, or when the previous note ended its sentence.
+        bool StartsWithOwnMark(PdfStructureElementInfo note) {
+            List<PdfTextSpan> runs = NoteRuns(note, out bool labelled);
+            if (labelled || runs.Count == 0) return true;
+            string text = LeadingText(runs);
+            bool smallerThanText = runs.Count > 1 && runs[0].FontSize < runs[1].FontSize * 0.9D;
+            if (char.IsLetter(text[0]) || text[0] is '"' or '\'' or '\u201C' or '\u2018' or '\u00AB') {
+                if (text.Length > 1 && text[1] is ')' or '.') return true;
+                // A letter alone is a mark, or the first word of text that is drawn word by word.
+                return text.TrimEnd().Length == 1 && (runs.Count == 1 || smallerThanText || PreviousNoteEndedItsSentence());
+            }
+
+            if (!TryReadLeadingNumber(text, out int number, out int length)) return true;
+            if (length < text.Length && text[length] is ')' or '.') return true;
+            if (string.IsNullOrWhiteSpace(text.Substring(length)) && smallerThanText) return true;
+            if (TryReadLeadingNumber(NoteRuns(ownerElement!, out _).FirstOrDefault()?.Text.TrimStart(), out int ownerNumber, out _) &&
+                number == ownerNumber + 1) return true;
+            return PreviousNoteEndedItsSentence();
+
+            bool PreviousNoteEndedItsSentence() =>
+                NoteRuns(previousElement!, out _).LastOrDefault() is { } last && ContentStructureExtractor.EndsWithSentenceTerminal(last.Text.TrimEnd());
+        }
+
+        // The first word can be drawn in pieces; pieces of one size that touch on one line belong together.
+        static string LeadingText(List<PdfTextSpan> runs) {
+            string text = runs[0].Text.TrimStart();
+            for (int index = 1; index < runs.Count && text.Length < 12; index++) {
+                PdfTextSpan previous = runs[index - 1], next = runs[index];
+                double tolerance = previous.FontSize * 0.1D;
+                if (Math.Abs(next.FontSize - previous.FontSize) > tolerance || Math.Abs(next.Y - previous.Y) > tolerance ||
+                    Math.Abs(next.X - previous.X - previous.Advance) > tolerance) break;
+                text += next.Text;
+            }
+            return text;
+        }
+
+        static bool TryReadLeadingNumber(string? text, out int number, out int length) {
+            number = length = 0;
+            while (length < text?.Length && text[length] is >= '0' and <= '9') {
+                // Longer digit groups are not note numbers; the value only has to differ from one.
+                if (length < 9) number = number * 10 + (text[length] - '0');
+                length++;
+            }
+
+            return length > 0;
+        }
+
+        List<PdfTextSpan> NoteRuns(PdfStructureElementInfo note, out bool labelled) {
+            var keys = new Dictionary<int, HashSet<MarkedContentKey>>();
+            bool foundLabel = false;
+            Visit(note, (page, key) => {
+                if (!keys.TryGetValue(page, out HashSet<MarkedContentKey>? onPage)) keys.Add(page, onPage = new HashSet<MarkedContentKey>());
+                onPage.Add(key);
+            }, element => foundLabel |= HasResolvedRole(graph.Tagged, element, "Lbl"));
+            labelled = foundLabel;
+            var runs = new List<PdfTextSpan>();
+            foreach (PdfUnderstandingPageResult page in pages) {
+                if (!keys.TryGetValue(page.PageNumber, out HashSet<MarkedContentKey>? onPage)) continue;
+                PdfReadPage readPage = document.Pages[page.PageNumber - 1];
+                foreach (PdfTextSpan run in page.DecodedRuns) {
+                    budget.Consume();
+                    if (!run.MarkedContentId.HasValue || string.IsNullOrWhiteSpace(run.Text)) continue;
+                    var key = new MarkedContentKey(run.ContentStreamObjectNumber, run.MarkedContentId.Value);
+                    if (onPage.Contains(key) || key.ContentStreamObjectNumber.HasValue && readPage.IsPageContentStreamObjectNumber(key.ContentStreamObjectNumber) &&
+                        onPage.Contains(new MarkedContentKey(null, key.MarkedContentId))) runs.Add(run);
+                }
+            }
+            return runs;
+        }
+
+        void Visit(PdfStructureElementInfo root, Action<int, MarkedContentKey> found, Action<PdfStructureElementInfo>? entered = null) {
+            var pending = new Stack<PdfStructureElementInfo>();
+            var visited = new HashSet<int>();
+            pending.Push(root);
+            while (pending.Count > 0) {
+                budget.Consume();
+                PdfStructureElementInfo element = pending.Pop();
+                if (!visited.Add(element.ObjectNumber)) continue;
+                entered?.Invoke(element);
+                foreach (PdfMarkedContentReference content in element.MarkedContentReferences) {
+                    budget.Consume();
+                    int? pageObject = content.PageObjectNumber ?? FindPageObject(graph, element);
+                    int? page = pageObject.HasValue ? document.GetPageNumberForObject(pageObject.Value, budget.CancellationToken) : null;
+                    if (page.HasValue) found(page.Value, new MarkedContentKey(content.ContentStreamObjectNumber, content.MarkedContentId));
+                }
+                foreach (int childNumber in element.ChildElementObjectNumbers) {
+                    if (TryGetReciprocalChild(graph, element, childNumber, out PdfStructureElementInfo? child)) pending.Push(child!);
+                }
+            }
+        }
+    }
+
+    private static List<PdfStructureElementInfo> FindNotesInOrder(TaggedStructureGraph graph, PdfUnderstandingWorkBudget budget) {
+        var notes = new List<PdfStructureElementInfo>();
+        if (!graph.Tagged.StructureElements.Any(element => IsNote(graph, element))) return notes;
+        var visited = new HashSet<int>();
+        var pending = new Stack<PdfStructureElementInfo>();
+        for (int index = graph.Tagged.StructureElements.Count - 1; index >= 0; index--) {
+            budget.Consume();
+            PdfStructureElementInfo element = graph.Tagged.StructureElements[index];
+            bool isRoot = element.ParentObjectNumber is not int parent || !graph.StructuresByObject.ContainsKey(parent);
+            if (isRoot && graph.ReachableObjectNumbers.Contains(element.ObjectNumber)) pending.Push(element);
+        }
+        while (pending.Count > 0) {
+            budget.Consume();
+            PdfStructureElementInfo element = pending.Pop();
+            if (!visited.Add(element.ObjectNumber)) continue;
+            if (IsNote(graph, element)) notes.Add(element);
+            for (int index = element.ChildElementObjectNumbers.Count - 1; index >= 0; index--) {
+                if (TryGetReciprocalChild(graph, element, element.ChildElementObjectNumbers[index], out PdfStructureElementInfo? child)) pending.Push(child!);
+            }
+        }
+        return notes;
+    }
+
+    private static bool IsNote(TaggedStructureGraph graph, PdfStructureElementInfo element) =>
+        HasResolvedRole(graph.Tagged, element, "Note") || HasResolvedRole(graph.Tagged, element, "FENote");
+
+    private static int? FindPageObject(TaggedStructureGraph graph, PdfStructureElementInfo element) {
+        PdfStructureElementInfo? current = element;
+        for (int depth = 0; current is not null && depth < 64; depth++) {
+            if (current.PageObjectNumber.HasValue) return current.PageObjectNumber;
+            current = current.ParentObjectNumber is int parent && graph.StructuresByObject.TryGetValue(parent, out PdfStructureElementInfo? found) ? found : null;
+        }
+        return null;
+    }
+
+    // The mark is either inside the link or reference element that also holds the note, or is the reference
+    // element just before it.
+    private static bool TryFindNoteReference(
+        TaggedStructureGraph graph,
+        PdfStructureElementInfo note,
+        PdfUnderstandingWorkBudget budget,
+        out List<PdfStructureElementInfo> reference) {
+        reference = new List<PdfStructureElementInfo>();
+        if (note.ParentObjectNumber is not int parentNumber ||
+            !graph.StructuresByObject.TryGetValue(parentNumber, out PdfStructureElementInfo? parent)) return false;
+        int position = IndexOfChild(parent.ChildElementObjectNumbers, note.ObjectNumber);
+        if (position < 1) return false;
+        budget.Consume(position);
+        bool holdsMark = HasResolvedRole(graph.Tagged, parent, "Link") || HasResolvedRole(graph.Tagged, parent, "Reference");
+        for (int index = holdsMark ? 0 : position - 1; index < position; index++) {
+            if (!TryGetReciprocalChild(graph, parent, parent.ChildElementObjectNumbers[index], out PdfStructureElementInfo? sibling)) continue;
+            if (IsNote(graph, sibling!)) continue;
+            if (holdsMark || HasResolvedRole(graph.Tagged, sibling!, "Reference") || HasResolvedRole(graph.Tagged, sibling!, "Link")) reference.Add(sibling!);
+        }
+        return reference.Count > 0;
+    }
+
+    private static PdfTaggedNoteSource[] BuildTaggedNoteSources(
+        PdfReadPage readPage,
+        PdfUnderstandingPageResult page,
+        TaggedNoteIndex? index,
+        PdfUnderstandingWorkBudget budget) {
+        if (index is null || !index.HasPage(page.PageNumber)) return Array.Empty<PdfTaggedNoteSource>();
+        var notes = new Dictionary<int, PdfTaggedNoteSource>();
+        foreach (PdfTextSpan run in page.DecodedRuns) {
+            budget.Consume();
+            if (!run.MarkedContentId.HasValue ||
+                index.Find(page.PageNumber, readPage, new MarkedContentKey(run.ContentStreamObjectNumber, run.MarkedContentId.Value)) is not { } owner) continue;
+            if (!notes.TryGetValue(owner.Note, out PdfTaggedNoteSource? note)) {
+                note = new PdfTaggedNoteSource(owner.Note);
+                notes.Add(owner.Note, note);
+            }
+            (owner.IsBody ? note.BodyRuns : note.ReferenceRuns).Add(run);
+        }
+        return notes.Values.ToArray();
+    }
+
+    private readonly record struct TaggedNoteContent(int Note, bool IsBody);
+
+    private sealed class TaggedNoteIndex {
+        private readonly Dictionary<int, Dictionary<MarkedContentKey, TaggedNoteContent>> _pages = new();
+
+        internal bool HasPage(int pageNumber) => _pages.ContainsKey(pageNumber);
+
+        internal void Add(int pageNumber, MarkedContentKey key, int note, bool isBody) {
+            if (!_pages.TryGetValue(pageNumber, out Dictionary<MarkedContentKey, TaggedNoteContent>? page)) {
+                page = new Dictionary<MarkedContentKey, TaggedNoteContent>();
+                _pages.Add(pageNumber, page);
+            }
+            page[key] = new TaggedNoteContent(note, isBody);
+        }
+
+        internal TaggedNoteContent? Find(int pageNumber, PdfReadPage readPage, MarkedContentKey key) {
+            Dictionary<MarkedContentKey, TaggedNoteContent> page = _pages[pageNumber];
+            if (page.TryGetValue(key, out TaggedNoteContent exact)) return exact;
+            return key.ContentStreamObjectNumber.HasValue && readPage.IsPageContentStreamObjectNumber(key.ContentStreamObjectNumber) &&
+                page.TryGetValue(new MarkedContentKey(null, key.MarkedContentId), out TaggedNoteContent unscoped) ? unscoped : null;
+        }
+    }
+}
+
+/// <summary>One tagged footnote and the runs of its mark and body on one page.</summary>
+internal sealed class PdfTaggedNoteSource {
+    internal PdfTaggedNoteSource(int objectNumber) => ObjectNumber = objectNumber;
+
+    /// <summary>Structure element of the note, the same on every page the note continues on.</summary>
+    internal int ObjectNumber { get; }
+    internal HashSet<PdfTextSpan> ReferenceRuns { get; } = new();
+    internal HashSet<PdfTextSpan> BodyRuns { get; } = new();
+}

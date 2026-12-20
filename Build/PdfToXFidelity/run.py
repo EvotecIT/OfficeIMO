@@ -1,6 +1,7 @@
 """PDF-to-X fidelity evaluation driver.
 
     python -I run.py corpus    --work <dir> --repo <checkout> [--tagged <pdf.js test/pdfs>]
+    python -I run.py references --work <dir> --repo <checkout>
     python -I run.py officeimo --work <dir> --tool <OfficeIMO.PdfToXFidelity.Tool.dll>
     python -I run.py tools     --work <dir> --venv-python <python.exe> [--only pdf2docx,docling,pymupdf4llm,libreoffice]
     python -I run.py normalize --work <dir>
@@ -96,6 +97,52 @@ def load_manifest(work: str) -> list[dict]:
 
 
 # ------------------------------------------------------------------------------------------------ corpus
+
+def reference_pairs(repo: str) -> list[tuple[str, str, str, str, str]]:
+    """(set, source, PDF, producer, licence) for every stored PDF that Microsoft Office or Apple iWork exported from
+    a source that is also in the repository. Sources written by OfficeIMO are left out."""
+    assets = os.path.join(repo, "Sources", "OfficeIMO.TestAssets", "Documents")
+    baselines = os.path.join(repo, "Sources", "OfficeIMO.Pdf.Tests", "Pdf", "ReferenceBaselines")
+    pairs = []
+    with open(os.path.join(baselines, "reference-corpus.json"), encoding="utf-8") as f:
+        for scenario in json.load(f)["scenarios"]:
+            pairs.append(("office-baselines", os.path.join(baselines, scenario["sourcePath"]),
+                          os.path.join(baselines, scenario["referencePdfPath"]), "microsoft-office",
+                          "OfficeIMO reference baselines (MIT)"))
+    for folder in ("WordPageFootnotes", "WordPageFootnoteSeparators"):
+        for pdf in sorted(glob.glob(os.path.join(assets, folder, "*.microsoft-word.pdf"))):
+            pairs.append(("word-footnotes", pdf.replace(".microsoft-word.pdf", ".docx"), pdf, "microsoft-office",
+                          f"OfficeIMO {folder} fixtures (MIT)"))
+    exports = os.path.join(assets, "IWorkCorpus", "native-exports")
+    for pdf in sorted(glob.glob(os.path.join(exports, "**", "*.pdf"), recursive=True)):
+        if "officeimo" in os.path.basename(pdf):
+            continue
+        for ext in (".docx", ".xlsx", ".pptx"):
+            source = pdf[:-4] + ext
+            if os.path.exists(source):
+                pairs.append(("iwork-exports", source, pdf, "apple-iwork",
+                              "OfficeIMO IWorkCorpus native exports (see IWorkCorpus/THIRD-PARTY-NOTICES.md)"))
+    return [p for p in pairs if os.path.exists(p[1]) and os.path.exists(p[2])]
+
+
+def cmd_references(args) -> None:
+    """Corpus of stored source/PDF pairs: needs no LibreOffice, Python packages or WSL."""
+    corpus = os.path.join(os.path.abspath(args.work), "corpus")
+    pdf_dir = os.path.join(corpus, "pdf")
+    os.makedirs(pdf_dir, exist_ok=True)
+    entries = []
+    for set_name, source, pdf, producer, licence in reference_pairs(args.repo):
+        stem, ext = os.path.splitext(os.path.basename(source))
+        family = {".docx": "word", ".xlsx": "excel", ".pptx": "slides"}[ext]
+        doc_id = f"{set_name}--{stem}"
+        dest = os.path.join(pdf_dir, doc_id + ".pdf")
+        shutil.copyfile(pdf, dest)
+        entries.append({"id": doc_id, "family": family, "source": source, "pdf": dest, "producer": producer,
+                        "set": set_name, "licence": licence})
+    with open(os.path.join(corpus, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(entries, f, indent=1)
+    print(f"{len(entries)} documents")
+
 
 def cmd_corpus(args) -> None:
     work = os.path.abspath(args.work)
@@ -481,7 +528,7 @@ def cmd_report(args) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["corpus", "officeimo", "tools", "normalize", "score", "visual", "report"])
+    p.add_argument("command", choices=["corpus", "references", "officeimo", "tools", "normalize", "score", "visual", "report"])
     p.add_argument("--work", required=True)
     p.add_argument("--repo", default=os.path.abspath(os.path.join(HERE, "..", "..")))
     p.add_argument("--tagged")
@@ -491,7 +538,7 @@ def main() -> None:
     p.add_argument("--parallel", type=int, default=8)
     p.add_argument("--timeout", type=int, default=300)
     args = p.parse_args()
-    {"corpus": cmd_corpus, "officeimo": cmd_officeimo, "tools": cmd_tools, "normalize": cmd_normalize,
+    {"corpus": cmd_corpus, "references": cmd_references, "officeimo": cmd_officeimo, "tools": cmd_tools, "normalize": cmd_normalize,
      "score": cmd_score, "visual": cmd_visual, "report": cmd_report}[args.command](args)
 
 

@@ -1047,6 +1047,10 @@ pdf.AddTable(rows, OfficeAlignment.Center, style);
 pdf.AddTable(rows, new PdfTableOptions { Alignment = OfficeAlignment.Center, Style = style });
 ```
 
+## PDF to PowerPoint slide size
+
+Editable slides take the size of the first PDF page, so text keeps its source size. They were scaled so the longer side was 10 inches. Set `KeepSourcePageSize = false`, or use `New-OfficePdfPowerPointOptions -NoSourcePageSize`, for the old size.
+
 ## PDF default alignment
 
 Block-level methods (`AddHeading`, `AddList`, `AddTable`, header and footer shapes and the matching `PdfContentBuilder` methods) default to `OfficeAlignment.Start` instead of `Left`. PDF output is left to right, so the layout is unchanged.

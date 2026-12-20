@@ -428,6 +428,8 @@ public sealed class PdfUnderstandingPageResult {
     internal long MaxWorkUnitsPerPage { get; }
     /// <summary>Tagged list membership over canonical source runs, independent of paragraph and heading classification.</summary>
     internal IReadOnlyList<PdfTaggedListItemSource> TaggedListItems { get; }
+    /// <summary>Tagged footnotes whose mark or body is on this page.</summary>
+    internal IReadOnlyList<PdfTaggedNoteSource> TaggedNotes { get; set; } = Array.Empty<PdfTaggedNoteSource>();
     /// <summary>Contents entries recognised from TOC/TOCI structure or from the contents-line pattern.</summary>
     internal IReadOnlyList<PdfContentsEntrySource> ContentsEntries { get; }
     /// <summary>Pre-enrichment line sequence retained by caller-supplied structural stages for logical projection.</summary>
@@ -470,7 +472,7 @@ public sealed class PdfUnderstandingPageResult {
             ImagePlacements,
             ImageRegions,
             MaxWorkUnitsPerPage,
-            TaggedListItems, TextDecodingDiagnostics, ContentsEntries) { TaggedTableDiagnostics = TaggedTableDiagnostics };
+            TaggedListItems, TextDecodingDiagnostics, ContentsEntries) { TaggedTableDiagnostics = TaggedTableDiagnostics, TaggedNotes = TaggedNotes };
     }
 
     private static IReadOnlyList<PdfUnderstandingLine> CollectLogicalProjectionLines(

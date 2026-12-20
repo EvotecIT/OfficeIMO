@@ -161,10 +161,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             } else if (context.InferTableHeaderFromColumnTypes &&
                 !string.Equals(table.Kind, "leaders", StringComparison.Ordinal) &&
                 PdfLogicalTableAnalysis.HasTypedColumnHeaderRow(table.Rows, table.Columns.Count)) {
-                evidence.Add(new PdfInferenceEvidence(
-                    "table-header-typed-columns",
-                    "Every first-row cell is text, and a column below it consistently holds numbers or dates.",
-                    0.75D));
+                evidence.Add(PdfLogicalTableAnalysis.TypedColumnHeaderEvidence());
             }
             result.Add(PdfUnderstandingTableCandidate.FromStructured(
                 table,

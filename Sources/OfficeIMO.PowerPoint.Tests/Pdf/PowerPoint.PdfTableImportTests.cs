@@ -307,11 +307,13 @@ public class PowerPointPdfTableImportTests {
     }
 
     [Theory]
-    [InlineData(360D, 180D, 2000)]
-    [InlineData(1440D, 720D, 500)]
+    [InlineData(360D, 180D, false, 2000)]
+    [InlineData(1440D, 720D, false, 500)]
+    [InlineData(1440D, 720D, true, 1000)]
     public void PdfDocument_ToPowerPointDocument_EditableTextScalesWithPageGeometry(
         double pageWidth,
         double pageHeight,
+        bool keepSourcePageSize,
         int expectedFontSizeHundredths) {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
@@ -322,8 +324,10 @@ public class PowerPointPdfTableImportTests {
             })
             .Paragraph(p => p.AddText("Scale probe"))
             .ToBytes();
+        var options = PdfPowerPointExportOptions.CreateEditableContent();
+        options.KeepSourcePageSize = keepSourcePageSize;
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf)
-            .ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent());
+            .ConvertToPowerPointWithEvidence(options);
 
         using var presentation = new MemoryStream();
         using (result.Value) result.Value.Save(presentation);
@@ -373,8 +377,13 @@ public class PowerPointPdfTableImportTests {
         Assert.True(transform.Extents!.Cx!.Value > transform.Extents.Cy!.Value);
     }
 
-    [Fact]
-    public void PdfDocument_ToPowerPointDocument_EditableContinuationTablesStayInsideSlide() {
+    [Theory]
+    [InlineData(true, 10D, 10D)]
+    [InlineData(false, 1D, 3D)]
+    public void PdfDocument_ToPowerPointDocument_EditableContinuationTablesStayInsideSlide(
+        bool keepSourcePageSize,
+        double minimumFontSize,
+        double maximumFontSize) {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
                     Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(3600D), global::OfficeIMO.OfficeLength.Points(1800D)),
@@ -390,6 +399,7 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle { HeaderRowCount = 1 })
             .ToBytes();
         var options = PdfPowerPointExportOptions.CreateEditableContent();
+        options.KeepSourcePageSize = keepSourcePageSize;
         options.MaxRowsPerSlide = 1;
         options.IncludeSourceTitles = false;
 
@@ -401,7 +411,7 @@ public class PowerPointPdfTableImportTests {
             double slideWidth = result.Value.SlideSize.Width.ToPoints();
             double slideHeight = result.Value.SlideSize.Height.ToPoints();
             double primaryFontSize = Assert.Single(result.Value.Slides[0].Tables).GetCell(0, 0).FontSize?.ToPoints() ?? 0;
-            Assert.InRange(primaryFontSize, 1, 3);
+            Assert.InRange(primaryFontSize, minimumFontSize, maximumFontSize);
             foreach (OfficeIMO.PowerPoint.PowerPointSlide slide in result.Value.Slides.Skip(1)) {
                 OfficeIMO.PowerPoint.PowerPointTable table = Assert.Single(slide.Tables);
                 Assert.InRange(table.Left.ToPoints(), 0D, slideWidth);
@@ -1108,7 +1118,7 @@ public class PowerPointPdfTableImportTests {
     }
 
     [Fact]
-    public void PdfEditableContent_PreservesTypographyAcrossUserUnitScaling() {
+    public void PdfEditableContent_UserUnitScalesSlideAndTypographyTogether() {
         byte[] source = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
                 PageSetup = {
                     Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
@@ -1148,8 +1158,9 @@ public class PowerPointPdfTableImportTests {
                 scaledSlide.TextBoxes,
                 static textBox => textBox.Text == "Standalone marker").Paragraphs[0].Runs[0].FontSize?.ToPoints();
 
-            Assert.Equal(baselineTableFontSize, scaledTableFontSize);
-            Assert.Equal(baselineTextFontSize, scaledTextFontSize);
+            Assert.Equal(baseline.Value.SlideSize.Width.ToPoints() * 2D, scaled.Value.SlideSize.Width.ToPoints(), 1);
+            Assert.Equal(baselineTableFontSize * 2D, scaledTableFontSize);
+            Assert.Equal(baselineTextFontSize * 2D, scaledTextFontSize);
         }
     }
 

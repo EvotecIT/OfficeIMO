@@ -141,3 +141,6 @@ static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableLeft(this 
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableStyle(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.PowerPoint.PowerPointTableStylePreset value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableTop(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
 static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableWidth(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.KeepSourcePageSize.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.KeepSourcePageSize.set -> void
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.KeepSourcePageSize(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, bool value = true) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!

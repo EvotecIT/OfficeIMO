@@ -11,7 +11,7 @@ Creates discoverable PDF-to-PowerPoint reconstruction settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfPowerPointOptions [-Mode <PowerPointPdfImportMode>] [-Page <OfficePageRange>] [-Dpi <Double>] [-MaxPages <Int32>] [-MaxPixelCountPerPage <Int64>] [-MaxOutputBytesPerPage <Int64>] [-MaxOutputBytes <Int64>] [-MaxEditableObjectsPerPage <Int32>] [-MaxRows <Int32>] [-MergePageContinuations] [-SuppressRepeatedBodyHeaderRows] [-MaxRowsPerSlide <Int32>] [-MaxColumnsPerSlide <Int32>] [-TableStyle <PowerPointTableStylePreset>] [-IncludeSourceTitles] [-IncludeColumnHeaderRows] [-BandedRows] [-AlignNumericColumns] [-EmptyPresentationTitle <string>] [-EmptyPresentationMessage <string>] [<CommonParameters>]
+New-OfficePdfPowerPointOptions [-Mode <PowerPointPdfImportMode>] [-Page <OfficePageRange>] [-Dpi <Double>] [-MaxPages <Int32>] [-MaxPixelCountPerPage <Int64>] [-MaxOutputBytesPerPage <Int64>] [-MaxOutputBytes <Int64>] [-MaxEditableObjectsPerPage <Int32>] [-NoSourcePageSize] [-MaxRows <Int32>] [-MergePageContinuations] [-SuppressRepeatedBodyHeaderRows] [-MaxRowsPerSlide <Int32>] [-MaxColumnsPerSlide <Int32>] [-TableStyle <PowerPointTableStylePreset>] [-IncludeSourceTitles] [-IncludeColumnHeaderRows] [-BandedRows] [-AlignNumericColumns] [-EmptyPresentationTitle <string>] [-EmptyPresentationMessage <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -299,6 +299,22 @@ Type: PowerPointPdfImportMode
 Parameter Sets: Default
 Aliases: None
 Possible values: VisualPages, EditableTables, HybridVisualAndEditableTables, EditableContent, Auto
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoSourcePageSize
+Scale slides to 10 inches on the longer side instead of keeping the size of the first PDF page.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

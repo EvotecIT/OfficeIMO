@@ -135,11 +135,11 @@ public static partial class OdpPdfConverterExtensions {
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Presentation, conflict);
         var timer = Stopwatch.StartNew();
         using OdpDocument value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken, path);
         report = global::OfficeIMO.Core.Internal.OfficeConversionOutput.Save(report, path, bytes, settings, cancellationToken);
         return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
@@ -162,12 +162,12 @@ public static partial class OdpPdfConverterExtensions {
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Presentation, conflict);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpDocument> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);
         using OdpDocument value = converted.Value;
         OfficeConversionReport report = converted.Report;
-        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken, path);
         report = await global::OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(report, path, bytes, settings, cancellationToken).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
@@ -227,11 +227,11 @@ public static partial class OdpPdfConverterExtensions {
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Presentation, conflict);
         var timer = Stopwatch.StartNew();
         using OdpDocument value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken, path);
         report = global::OfficeIMO.Core.Internal.OfficeConversionOutput.Save(report, path, bytes, settings, cancellationToken);
         return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
@@ -254,12 +254,12 @@ public static partial class OdpPdfConverterExtensions {
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
-        PdfConversionEvidence.ValidateDestination(path, conflict);
+        OdfDocument.RequireDestination(path, OdfDocumentKind.Presentation, conflict);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpDocument> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);
         using OdpDocument value = converted.Value;
         OfficeConversionReport report = converted.Report;
-        byte[] bytes = Encode(value, ref report, settings, cancellationToken);
+        byte[] bytes = Encode(value, ref report, settings, cancellationToken, path);
         report = await global::OfficeIMO.Core.Internal.OfficeConversionOutput.SaveAsync(report, path, bytes, settings, cancellationToken).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Odp", report.OutputPath, 0, timer.Elapsed, report.Diagnostics);
     }
@@ -278,6 +278,11 @@ public static partial class OdpPdfConverterExtensions {
         return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
-    private static byte[] Encode(OdpDocument value, ref OfficeConversionReport report, PdfOdpExportOptions settings, CancellationToken cancellationToken) =>
-        global::OfficeIMO.Core.Internal.OfficeConversionOutput.Encode<OdfSaveOptions>(ref report, settings, save => value.ToBytes(save, cancellationToken));
+    private static byte[] Encode(OdpDocument value, ref OfficeConversionReport report, PdfOdpExportOptions settings, CancellationToken cancellationToken,
+        string? path = null) =>
+        global::OfficeIMO.Core.Internal.OfficeConversionOutput.Encode<OdfSaveOptions>(ref report, settings, save => {
+            // A flat extension asks for flat XML, as saving the document itself does.
+            if (path != null && OdfFlatXml.IsFlatPath(path)) save.Format = OdfFileFormat.FlatXml;
+            return value.ToBytes(save, cancellationToken);
+        });
 }

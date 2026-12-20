@@ -1,7 +1,7 @@
 {
-  "version": 3,
-  "purpose": "Executable cross-producer evidence for semantic, editable, OpenDocument, and visual PDF reverse conversions. The matrix requires high semantic token recall in addition to successful source parsing, target serialization, package reopening, retained page scope, editable structure, deterministic visual output, and explicit omission reporting.",
-  "matrixCases": 56,
+  "version": 4,
+  "purpose": "Executable cross-producer evidence for semantic, editable, OpenDocument, and visual PDF reverse conversions. The matrix requires high semantic token recall in addition to successful source parsing, target serialization, package reopening, retained page scope, editable structure, deterministic visual output, and explicit omission reporting. The officeOriginals cases compare the recovered file with the Office file each PDF was exported from.",
+  "matrixCases": 120,
   "producers": [
     {
       "id": "microsoft-word-macos",
@@ -44,6 +44,63 @@
       "producer": "veraPDF validation corpus",
       "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/verapdf-tounicode-pass-j.pdf",
       "expectedTables": false
+    },
+    {
+      "id": "pdfua-ref-presentation",
+      "producer": "Adobe InDesign 15.0",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/pdfua-ref-presentation.pdf",
+      "license": "CC-BY-4.0",
+      "expectedTables": false
+    },
+    {
+      "id": "pdfua-ref-academic-abstract",
+      "producer": "pdfTeX 1.40.18 (LaTeX acmart)",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/pdfua-ref-academic-abstract.pdf",
+      "license": "CC-BY-4.0",
+      "expectedTables": false
+    },
+    {
+      "id": "pdfua-ref-formal-document",
+      "producer": "AbleDocs remediation",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/pdfua-ref-formal-document.pdf",
+      "license": "CC-BY-4.0",
+      "expectedTables": false
+    },
+    {
+      "id": "pdfua-ref-book-chapter-german",
+      "producer": "Adobe InDesign CC 13.1",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/pdfua-ref-book-chapter-german.pdf",
+      "license": "CC-BY-4.0",
+      "expectedTables": false
+    },
+    {
+      "id": "nist-cswp-29",
+      "producer": "Microsoft Word via Acrobat PDFMaker 23",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/nist-cswp-29.pdf",
+      "license": "United States government work",
+      "expectedTables": true
+    },
+    {
+      "id": "jp-digital-agency-word-betten",
+      "producer": "Microsoft Word (Japanese) via Acrobat PDFMaker 11",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/jp-digital-agency-word-betten.pdf",
+      "license": "Public Data License 1.0 (CC-BY-4.0 compatible)",
+      "expectedTables": false,
+      "knownGap": "The bordered boxes are read as paragraphs, not as one-cell tables, so the table routes are checked for omission reporting only."
+    },
+    {
+      "id": "qpdf-form-from-odt",
+      "producer": "LibreOffice 6.0 Writer",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/qpdf-form-from-odt.pdf",
+      "license": "Apache-2.0",
+      "expectedTables": false
+    },
+    {
+      "id": "rfc791-ghostscript",
+      "producer": "Aladdin Ghostscript 5.10",
+      "path": "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/rfc791-ghostscript.pdf",
+      "license": "IETF Trust Legal Provisions (unmodified redistribution)",
+      "expectedTables": false
     }
   ],
   "routes": [
@@ -55,6 +112,80 @@
     { "id": "pdf-to-ods", "target": "ods", "projection": "detected-tables", "minimumTableTokenRecall": 0.95 },
     { "id": "pdf-to-odp", "target": "odp", "projection": "editable-content", "minimumTokenRecall": 0.95 },
     { "id": "pdf-to-png", "target": "png", "projection": "visual-pages", "dpi": 72 }
+  ],
+  "officeOriginals": [
+    {
+      "id": "body-auto-after-spacing",
+      "producer": "Microsoft Word for Microsoft 365 on Windows",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/WordPageFootnotes/body-auto-after-spacing.docx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/WordPageFootnotes/body-auto-after-spacing.microsoft-word.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 1.0, "footnotes": 1.0 }
+    },
+    {
+      "id": "richnote-two-notes-one-page",
+      "producer": "Microsoft Word for Microsoft 365 on Windows",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/WordPageFootnotes/richnote-two-notes-one-page.docx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/WordPageFootnotes/richnote-two-notes-one-page.microsoft-word.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 1.0, "footnotes": 1.0 }
+    },
+    {
+      "id": "richnote-long-rich-continuation",
+      "producer": "Microsoft Word for Microsoft 365 on Windows",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/WordPageFootnotes/richnote-long-rich-continuation.docx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/WordPageFootnotes/richnote-long-rich-continuation.microsoft-word.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 1.0, "footnotes": 1.0 }
+    },
+    {
+      "id": "pages-everyday",
+      "producer": "Apple Pages 15.4",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-everyday-v15.4.docx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-everyday-v15.4.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 0.9 }
+    },
+    {
+      "id": "numbers-conditional-aggregates",
+      "producer": "Apple Numbers 14.5",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-cases-v14.5.xlsx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-cases-v14.5.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "typedNumbers": 0.75 }
+    },
+    {
+      "id": "numbers-created",
+      "producer": "Apple Numbers 14.5",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-created-v14.5.xlsx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-created-v14.5.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "typedNumbers": 1.0 }
+    },
+    {
+      "id": "powerpoint-dense-layout",
+      "producer": "Microsoft PowerPoint 16.109 on macOS",
+      "original": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/native-powerpoint-dense-layout.pptx",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-powerpoint-16.109-native-powerpoint-dense-layout.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 1.0 }
+    },
+    {
+      "id": "keynote-simple",
+      "producer": "Apple Keynote 15.4",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-simple-v15.4.pptx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-simple-v15.4.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 1.0 }
+    },
+    {
+      "id": "keynote-colors",
+      "producer": "Apple Keynote 15.4",
+      "original": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-colors-v15.4.pptx",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-colors-v15.4.pdf",
+      "license": "Original content of this project, exported by the producer",
+      "minimumRecall": { "paragraphs": 1.0 }
+    }
   ],
   "stressCases": [
     { "id": "image-only-ocr", "kind": "scanned", "requiredEvidence": ["ocr-provenance", "editable-semantic-output"] },
@@ -69,6 +200,7 @@
     "page-scope",
     "editable-structure",
     "semantic-token-recall",
+    "office-original-recall",
     "omission-reporting",
     "deterministic-visual-output",
     "hostile-input-behavior"

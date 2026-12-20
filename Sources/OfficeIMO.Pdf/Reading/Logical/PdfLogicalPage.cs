@@ -310,12 +310,15 @@ public sealed partial class PdfLogicalPage {
     public bool HasOptionalContentUsage { get; }
 
     /// <summary>Visible artifact-marked text spans (running headers, footers, page numbers) left out of this page.</summary>
-    /// <remarks>Only editable converters report this count, so it reparses the page on first use instead of during the read.</remarks>
-    internal int OmittedArtifactTextSpanCount => _omittedArtifactTextSpanCount.GetOrCreate(this, static (page, token) => {
-        int count = page._omittedArtifactTextSpanCountSource?.Invoke(token) ?? 0;
-        page._omittedArtifactTextSpanCountSource = null;
-        return count;
+    /// <remarks>Only editable converters use this text, so it reparses the page on first use instead of during the read.</remarks>
+    internal IReadOnlyList<PdfTextSpan> OmittedArtifactTextSpans => _omittedArtifactText.GetOrCreate(this, static (page, token) => {
+        IReadOnlyList<PdfTextSpan> spans = page._omittedArtifactTextSource?.Invoke(token) ?? Array.Empty<PdfTextSpan>();
+        page._omittedArtifactTextSource = null;
+        return spans;
     });
+
+    /// <summary>Number of <see cref="OmittedArtifactTextSpans"/>.</summary>
+    internal int OmittedArtifactTextSpanCount => OmittedArtifactTextSpans.Count;
 
     /// <summary>Bounded vector drawings (charts) that editable converters place as pictures.</summary>
     /// <remarks>Detected on first use unless the read already parsed the page's visual primitives.</remarks>
@@ -325,8 +328,8 @@ public sealed partial class PdfLogicalPage {
         return figures;
     });
 
-    private readonly PdfReadCache<int> _omittedArtifactTextSpanCount = new();
-    private Func<CancellationToken, int>? _omittedArtifactTextSpanCountSource;
+    private readonly PdfReadCache<IReadOnlyList<PdfTextSpan>> _omittedArtifactText = new();
+    private Func<CancellationToken, IReadOnlyList<PdfTextSpan>>? _omittedArtifactTextSource;
     private readonly PdfReadCache<IReadOnlyList<PdfLogicalVectorFigure>> _vectorFigures = new();
     private Func<CancellationToken, IReadOnlyList<PdfLogicalVectorFigure>>? _vectorFiguresSource;
 

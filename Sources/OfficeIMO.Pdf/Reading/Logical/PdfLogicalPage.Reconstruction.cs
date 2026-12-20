@@ -209,8 +209,8 @@ public sealed partial class PdfLogicalPage {
             includesImages: includeImages, includesFormWidgets: includeFormWidgets);
         logicalPage._visualPrimitiveCountsSource = visualCountsSource;
         if (annotations.Exists(static annotation => annotation.IsTextMarkup)) logicalPage._markupTextSource = page;
-        logicalPage._omittedArtifactTextSpanCountSource = deferredCancellationToken =>
-            page.CountOmittedArtifactTextSpans(deferredCancellationToken, recoverDecodableText);
+        logicalPage._omittedArtifactTextSource = deferredCancellationToken =>
+            page.GetOmittedArtifactTextSpans(deferredCancellationToken, recoverDecodableText);
         logicalPage._vectorFiguresSource = includeImages
             ? figureCancellationToken => logicalPage.GetUnrepresentedVectorPrimitiveCount(figureCancellationToken) >= 6
                 ? PdfLogicalVectorFigureAnalysis.Detect(page, textBlocks, tables, imagePlacements, figureCancellationToken)

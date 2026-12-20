@@ -1491,7 +1491,7 @@ public partial class PdfUnderstandingPipelineTests {
                 new PdfTextLayoutOptions(),
                 1,
                 10_000,
-                CancellationToken.None));
+                true, CancellationToken.None));
 
         Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxRegionsPerPage), exception.LimitName);
         Assert.Equal(1, exception.Limit);
@@ -2042,7 +2042,7 @@ public partial class PdfUnderstandingPipelineTests {
                 new PdfTextLayoutOptions(),
                 10,
                 1,
-                CancellationToken.None));
+                true, CancellationToken.None));
 
         Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxDocumentWorkUnits), exception.LimitName);
         Assert.Equal(1, exception.Limit);

@@ -497,6 +497,60 @@ public sealed class PdfTaggedTableReconstructionTests {
         Assert.Equal(new[] { "Alpha|10|11", "Beta|20|21" }, group.Rows.Select(static row => string.Join("|", row)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeaderInferredOnTheFirstPageCarriesOverToLaterPages(bool repeated) {
+        (int, string, int)[][] Rows(params (string Name, string Amount)[] rows) =>
+            rows.Select(static row => new[] { (0, row.Name, 1), (1, row.Amount, 1) }).ToArray();
+        var second = new List<(string, string)> { ("Gamma", "30"), ("Delta", "40") };
+        if (repeated) second.Insert(0, ("Name", "Amount"));
+        byte[] bytes = CreateTaggedDocument(
+            canvas => GridPage(canvas, Array.Empty<string[]>(), Rows(("Name", "Amount"), ("Alpha", "10"), ("Beta", "20"))),
+            canvas => GridPage(canvas, Array.Empty<string[]>(), Rows(second.ToArray())));
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
+
+        PdfLogicalTableContinuationGroup group = Assert.Single(document.Read().GetTableContinuationGroups());
+
+        Assert.Equal(new[] { "Name", "Amount" }, group.Columns);
+        Assert.Equal(new[] { "Alpha|10", "Beta|20", "Gamma|30", "Delta|40" }, group.Rows.Select(static row => string.Join("|", row)));
+
+        foreach (bool infer in new[] { true, false }) {
+            var options = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2), Pipeline = new PdfUnderstandingPipelineOptions { InferTableHeaderFromColumnTypes = infer } };
+            PdfLogicalTable selected = Assert.Single(Assert.Single(document.Read(options).Pages).Tables);
+            PdfLogicalTableData data = PdfLogicalTableAnalysis.Extract(selected);
+            Assert.Equal(infer, data.Columns.SequenceEqual(new[] { "Name", "Amount" }));
+            if (infer) Assert.Equal(new[] { "Gamma|30", "Delta|40" }, data.Rows.Select(static row => string.Join("|", row)));
+        }
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void SelectedContinuationIsReadWhenTheFirstPageIsDamaged(bool taggedHeader, bool singleRow) {
+        (int, string, int)[][] Rows(params (string Name, string Amount)[] rows) =>
+            rows.Select(static row => new[] { (0, row.Name, 1), (1, row.Amount, 1) }).ToArray();
+        string text = PdfEncoding.Latin1GetString(CreateTaggedDocument(
+            canvas => GridPage(canvas, taggedHeader ? new[] { new[] { "Name", "Amount" } } : Array.Empty<string[]>(),
+                taggedHeader ? Rows(("Alpha", "10"), ("Beta", "20")) : Rows(("Name", "Amount"), ("Alpha", "10"), ("Beta", "20"))),
+            canvas => GridPage(canvas, Array.Empty<string[]>(), singleRow ? Rows(("Gamma", "30")) : Rows(("Gamma", "30"), ("Delta", "40")))));
+        // The first page's content claims a compression it does not have; the stream gives up as many bytes as the entry adds.
+        const string filter = "/Filter /FlateDecode ";
+        Match first = Regex.Matches(text, @"<<\s*/Length (\d+)\s*>>\s*stream\r?\n").Cast<Match>()
+            .First(match => text.IndexOf("/MCID", match.Index, StringComparison.Ordinal) is int mark && mark >= 0 && mark < text.IndexOf("endstream", match.Index, StringComparison.Ordinal));
+        string length = first.Groups[1].Value;
+        string shorter = (int.Parse(length) - filter.Length).ToString().PadLeft(length.Length, '0');
+        string damaged = text.Substring(0, first.Index) + first.Value.Replace("/Length " + length, filter + "/Length " + shorter) +
+            text.Substring(first.Index + first.Length + filter.Length);
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(PdfEncoding.Latin1GetBytes(damaged)));
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(document.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }).Pages).Tables);
+
+        Assert.Equal(singleRow ? new[] { "Gamma|30" } : new[] { "Gamma|30", "Delta|40" }, table.Rows.Select(static row => string.Join("|", row)));
+    }
+
     [Fact]
     public void RowSpanContinuingOnTheNextPageStaysMergedThere() {
         byte[] bytes = CreateTaggedDocument(

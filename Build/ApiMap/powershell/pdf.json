@@ -17935,6 +17935,12 @@
               "pipeline": "none"
             },
             {
+              "name": "NoHeadersAndFooters",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "NoUriLinks",
               "type": "switch",
               "mandatory": false,
@@ -18043,6 +18049,12 @@
             {
               "name": "Mode",
               "type": "PowerPointPdfImportMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoSourcePageSize",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
