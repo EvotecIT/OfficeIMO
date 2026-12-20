@@ -47,6 +47,38 @@ public partial class Word {
         Assert.Empty(document.ValidateDocument());
     }
 
+    [Theory]
+    [InlineData(WordPdfMarkupView.AllMarkup, true)]
+    [InlineData(WordPdfMarkupView.Final, false)]
+    public void SaveAsPdf_DeletedCachedFieldKeepsTheNoteOnItsReferencePage(WordPdfMarkupView view, bool showDeletion) {
+        using WordDocument source = CreateFootnoteDiagnosticDocument();
+        source.AddParagraph("REFERENCE").AddFootnote("NOTEBODY");
+        source.AddPageBreak();
+        source.AddParagraph("LATERBODY");
+        WordPartXml.EditFootnotes(source, footnotes => {
+            W.Paragraph note = footnotes.Elements<W.Footnote>().Single(item => item.Id?.Value > 0).Elements<W.Paragraph>().Single();
+            note.Append(new W.DeletedRun(
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                new W.Run(new W.DeletedFieldCode("ADDIN HIDDENINSTRUCTION")),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+                new W.Run(new W.DeletedText("OLDCITATION")),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })) {
+                Id = "1", Author = "OfficeIMO Tests"
+            });
+        });
+        Assert.Empty(source.ValidateDocument());
+        var options = FootnoteDiagnosticOptions();
+        options.Markup = view;
+        var result = source.ConvertToPdfWithEvidence(options);
+        using var pdf = PdfPigDocument.Open(result.ToBytes());
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("NOTEBODY", pdf.GetPage(1).Text);
+        Assert.Contains("LATERBODY", pdf.GetPage(2).Text);
+        Assert.Equal(showDeletion, pdf.GetPage(1).Text.Contains("OLDCITATION"));
+        Assert.DoesNotContain("HIDDENINSTRUCTION", string.Concat(pdf.GetPages().Select(page => page.Text)));
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
+    }
+
     [Fact]
     public void SaveAsPdf_ComplexFieldFootnoteFallbackRetainsCachedDisplayWithoutInstructionsOrRemovedRevisions() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();

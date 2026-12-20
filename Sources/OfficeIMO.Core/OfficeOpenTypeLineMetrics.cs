@@ -48,9 +48,18 @@ internal readonly struct OfficeOpenTypeLineMetrics {
             if (length >= 78) {
                 descent = reader.ReadUInt16(offset + 76);
                 ascent = reader.ReadUInt16(offset + 74);
-                // Legacy line spacing includes Windows ascent/descent plus any
-                // external leading supplied by the horizontal header.
-                advance = Math.Max(advance, reader.ReadUInt16(offset + 74) + descent);
+                // Some fonts put clipping bounds in the Windows fields. When the Windows
+                // ascent alone spans the whole line and both line tables agree on a
+                // gapless box above one em, keep that box and its baseline together.
+                if (reader.LineGap == 0 && reader.Ascender > 0 && reader.Descender < 0 &&
+                    advance > reader.UnitsPerEm && ascent >= advance &&
+                    descent > -reader.Descender && reader.ReadInt16(offset + 68) == reader.Ascender &&
+                    reader.ReadInt16(offset + 70) == reader.Descender && reader.ReadInt16(offset + 72) == 0) {
+                    ascent = reader.Ascender;
+                    descent = -reader.Descender;
+                } else {
+                    advance = Math.Max(advance, ascent + descent);
+                }
             }
             // USE_TYPO_METRICS is defined from OS/2 version four onward. Older
             // versions reserve this bit; a truncated table cannot supply a gap.

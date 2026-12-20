@@ -243,8 +243,10 @@ namespace OfficeIMO.Word.Pdf {
 
                 NativeCharacterStyleDefaults characterStyle =
                     GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
-                lineHeight = Math.Max(
-                    lineHeight ?? 0D,
+                // This is the floor shared by every line. The PDF layout grows each
+                // line to the ascent and descent of the faces actually on that line.
+                lineHeight = Math.Min(
+                    lineHeight ?? double.PositiveInfinity,
                     ResolveNativeWordSingleLineHeight(
                         nativeFontMap,
                         EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
