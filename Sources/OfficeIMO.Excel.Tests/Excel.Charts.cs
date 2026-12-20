@@ -112,6 +112,29 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void ChartAddedAfterPackageImportAvoidsNewlyImportedAxisIds() {
+            using var source = ExcelDocument.Create();
+            using var target = ExcelDocument.Create();
+            var incoming = source.AddSheet("Incoming");
+            var local = target.AddSheet("Local");
+            var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) });
+            static OfficeIMO.Excel.ExcelChartOptions At(int row) => new() { Row = row, Column = 5 };
+            local.AddChart(OfficeChartType.Line, data, At(1));
+            incoming.AddChart(OfficeChartType.Line, data, At(1));
+            incoming.AddChart(OfficeChartType.Line, data, At(20));
+            target.ImportSheet(incoming, "Imported", options: new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+            local.AddChart(OfficeChartType.Line, data, At(20));
+
+            using var book = SpreadsheetDocument.Open(new MemoryStream(target.ToBytes()), false);
+            static HashSet<uint> Axes(WorksheetPart sheet) => sheet.DrawingsPart!.ChartParts
+                .SelectMany(part => part.ChartSpace.Descendants<C.AxisId>()).Select(id => id.Val!.Value).ToHashSet();
+            var imported = Axes(GetWorksheetPartByName(book, "Imported"));
+            var after = Axes(GetWorksheetPartByName(book, "Local"));
+            Assert.Equal(4, imported.Count);
+            Assert.Equal(2, after.Except(imported).Count());
+        }
+
+        [Fact]
         public void Test_ExcelCharts_ChartAddedToLoadedWorkbookAvoidsExistingAxisIds()
         {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.LoadedAxisIds.xlsx");

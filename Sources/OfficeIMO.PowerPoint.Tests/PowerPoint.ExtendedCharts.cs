@@ -58,6 +58,48 @@ public class PowerPointExtendedCharts {
     }
 
     [Fact]
+    public void SplitPieCarriesSeriesPaintAndHidesEveryCategory() {
+        using var deck = PowerPointDocument.Create();
+        var data = new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+            new OfficeSeries("Sales", new[] { 4d, 2d, 1d }) { ShowInLegend = false, Color = OfficeColor.Parse("#0B7FAB") }
+        });
+        var chart = deck.AddSlide().AddChart(OfficeChartType.PieOfPie, data);
+        var root = PowerPointPackageFixture.ReadChartSpace(chart);
+        var entries = root.Descendants<DocumentFormat.OpenXml.Drawing.Charts.LegendEntry>();
+        Assert.Equal(new uint[] { 0, 1, 2 }, entries.Where(entry => entry.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Delete>()?.Val?.Value == true)
+            .Select(entry => entry.Index!.Val!.Value));
+        var series = Assert.Single(root.Descendants<DocumentFormat.OpenXml.Drawing.Charts.PieChartSeries>());
+        Assert.Contains(series.Descendants<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>(), color => color.Val?.Value == "0B7FAB");
+    }
+
+    [Fact]
+    public void SharedFramesAndLinkedTitlesKeepTheirOriginalChartData() {
+        using var deck = PowerPointDocument.Create();
+        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) });
+        var chart = deck.AddSlide().AddChart(OfficeChartType.Funnel, data, new OfficeChartOptions { Title = "Sales" });
+        var shared = PackageEntries.RewriteXml(deck.ToBytes(), "ppt/slides/slide1.xml", root => {
+            var frame = root.Descendants(root.Name.Namespace + "graphicFrame").Single();
+            var copy = new System.Xml.Linq.XElement(frame);
+            copy.Descendants(root.Name.Namespace + "cNvPr").Single().SetAttributeValue("id", 100);
+            frame.AddAfterSelf(copy);
+        });
+        using var loaded = PowerPointDocument.Load(new MemoryStream(shared));
+        Assert.Equal(2, loaded.Slides[0].Charts.Count);
+        foreach (var item in loaded.Slides[0].Charts)
+            Assert.Throws<NotSupportedException>(() => item.UpdateData(data));
+
+        const string cx = PowerPointChart.Cx;
+        var tx = chart.ChartSpaceNode.Child(cx, "chart").Child(cx, "title").Child(cx, "tx");
+        tx.FirstChild.Remove();
+        var linked = tx.Append(tx.CreateElement(cx, "txData", "cx"));
+        linked.Append(linked.CreateElement(cx, "f", "cx")).SetInnerText("Sheet1!$B$1");
+        linked.Append(linked.CreateElement(cx, "v", "cx")).SetInnerText("Sales");
+        chart.MarkChartEdited();
+        Assert.Equal(PowerPointImportedChartSupport.PreservationOnly, chart.InspectImportedContent().Support);
+        Assert.Throws<NotSupportedException>(() => chart.UpdateData(data));
+    }
+
+    [Fact]
     public void LayoutChartWithUnnamedSeriesRefusesForeignWorksheetBindings() {
         using var deck = PowerPointDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("", new[] { 1d, 2d }) });
@@ -70,6 +112,8 @@ public class PowerPointExtendedCharts {
         Assert.Empty(snapshot.Data.Series.Single().Name);
         Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, chart.InspectImportedContent().Support);
 
+        Assert.False(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(chart, out _, out var reason));
+        Assert.Contains("ChartEx", reason);
         var workbook = Assert.Single(chart.SharedChartPart.EmbeddedPackages(2));
         using var buffer = new MemoryStream();
         using (var stream = workbook.OpenRead()) stream.CopyTo(buffer);

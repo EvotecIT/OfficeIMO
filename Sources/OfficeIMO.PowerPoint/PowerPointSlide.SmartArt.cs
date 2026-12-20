@@ -35,7 +35,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a native SmartArt diagram with editable node text.
         /// </summary>
         /// <param name="kind">
-        ///     The diagram layout. Process, hierarchy, cycle, list, matrix, pyramid and relationship layouts are supported.
+        ///     The diagram layout. Chevron process, vertical process and horizontal list have fixed node positions.
         /// </param>
         /// <param name="nodeTexts">The node texts in order, or null for one placeholder node.</param>
         /// <param name="bounds">Where the diagram goes; 6 by 3.5 inches at the slide's top-left corner when omitted.</param>

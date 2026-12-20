@@ -96,6 +96,7 @@ namespace OfficeIMO.Excel {
                 string validatedName = ValidateOrSanitizeSheetName(newSheetName, validationMode, currentSheetName: null);
                 ExcelPartRef sourcePart = ExcelPartRef.Worksheet(sourceSheet);
                 if (TryCopyWorksheetPartGraphToEmptyWorkbook(sourceDocument, sourceSheet, validatedName, out WorksheetPackageCopyResult? directCopy)) {
+                    ExcelChartAxisIdGenerator.Invalidate(ExcelPartRef.Workbook(this));
                     return directCopy!;
                 }
 
@@ -105,6 +106,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 ExcelPartRef copiedPart = AddWorksheetPartCopy(sourceSheet);
+                ExcelChartAxisIdGenerator.Invalidate(ExcelPartRef.Workbook(this));
                 OfficeXmlNode copiedWorksheet = copiedPart.Root;
                 ExcelWorksheetGrid copiedGrid = sourceSheet.GetOrCreateSheetData().Clone();
                 CarryDefaultWidthColumns(sourceDocument, sourcePart.Root, copiedWorksheet);

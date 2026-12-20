@@ -13,7 +13,11 @@ public class PowerPointPositionedSmartArt {
         using var deck = PowerPointDocument.Create();
         foreach (var kind in kinds) deck.AddSlide().AddSmartArt(kind, new[] { "Plan", "Build", "Ship" });
         using var loaded = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
-        foreach (var slide in loaded.Slides) slide.SmartArts.Single().NodeTexts[1] = "Review";
+        foreach (var slide in loaded.Slides) {
+            var diagram = slide.SmartArts.Single();
+            diagram.NodeTexts[1] = "Review";
+            diagram.Resize(OfficeLength.Points(360), OfficeLength.Points(180));
+        }
         byte[] bytes = loaded.ToBytes();
         using var reopened = PowerPointDocument.Load(new MemoryStream(bytes));
         for (int i = 0; i < kinds.Length; i++) {
@@ -23,6 +27,14 @@ public class PowerPointPositionedSmartArt {
             Assert.Equal("Review", diagram.NodeTexts[1]);
             Assert.True(diagram.TryCreateCachedDrawing(out var group, out var reason), reason);
             Assert.Equal(3, group.Shapes.Count);
+            var rendered = OfficeDiagramDrawingRenderer.Render(snapshot, includeBackground: false).Shapes;
+            Assert.Equal(3, rendered.Count);
+            Assert.Equal(kinds[i] == OfficeDiagramKind.VerticalProcess, rendered[2].Y > rendered[0].Y);
+            Assert.Equal(kinds[i] != OfficeDiagramKind.VerticalProcess, rendered[2].X > rendered[0].X);
+            for (int node = 0; node < rendered.Count; node++) {
+                Assert.Equal(rendered[node].Shape.Width, group.Shapes[node].Width.ToPoints(), 3);
+                Assert.Equal(rendered[node].Shape.Height, group.Shapes[node].Height.ToPoints(), 3);
+            }
         }
         using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
         foreach (var slide in package.PresentationPart!.SlideParts) {

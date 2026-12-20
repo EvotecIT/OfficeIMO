@@ -267,6 +267,10 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Equal(OfficePresetPatternType.Cross, snapshot.DrawingObjects[3].Fill!.Pattern);
         Assert.All(snapshot.DrawingObjects.Skip(4), picture => Assert.Equal(Png, picture.Fill!.ImageBytes));
 
+        var limited = range.CreateVisualSnapshot(new ExcelImageExportOptions { MaxTotalSourceImageBytes = Png.LongLength });
+        Assert.Single(limited.DrawingObjects.Where(item => item.Fill?.Kind == OfficeShapeFillKind.Picture));
+        Assert.Contains(limited.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ImageBytesMissing);
+
         OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
@@ -280,9 +284,13 @@ public sealed class ExcelShapeFillConnectorGroupTests {
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void GroupedPictureWithCropDoesNotExposeHiddenPixels(bool sourceCrop) {
+    [InlineData("srcRect")]
+    [InlineData("fillRect")]
+    [InlineData("inherited")]
+    [InlineData("custGeom")]
+    [InlineData("hiddenPicture")]
+    [InlineData("hiddenGroup")]
+    public void GroupedPicturesDoNotExposeHiddenPixels(string restriction) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Visual");
         var photo = sheet.AddImage("B2:C4", Png, new ExcelImageOptions { Name = "Private" });
@@ -292,12 +300,35 @@ public sealed class ExcelShapeFillConnectorGroupTests {
             var fill = root.Descendants().Single(item => item.Name.LocalName == "blipFill");
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             fill.Element(a + "srcRect")?.Remove();
-            if (sourceCrop) fill.Element(a + "blip")!.AddAfterSelf(new XElement(a + "srcRect", new XAttribute("l", "50000")));
-            else fill.Element(a + "stretch")!.ReplaceNodes(new XElement(a + "fillRect", new XAttribute("r", "-50000")));
+            var xdr = root.Name.Namespace;
+            var group = root.Descendants(xdr + "grpSp").Single();
+            var pic = group.Element(xdr + "pic")!;
+            if (restriction == "hiddenGroup" || restriction == "hiddenPicture") {
+                var properties = restriction == "hiddenGroup" ? group.Element(xdr + "nvGrpSpPr") : pic.Element(xdr + "nvPicPr");
+                properties!.Element(xdr + "cNvPr")!.SetAttributeValue("hidden", "1");
+            } else if (restriction == "custGeom") {
+                var properties = pic.Element(xdr + "spPr")!;
+                properties.Element(a + "prstGeom")?.Remove();
+                properties.Add(new XElement(a + "custGeom", new XElement(a + "pathLst")));
+            } else if (restriction == "fillRect") {
+                fill.Element(a + "stretch")!.ReplaceNodes(new XElement(a + "fillRect", new XAttribute("r", "-50000")));
+            } else {
+                fill.Element(a + "blip")!.AddAfterSelf(new XElement(a + "srcRect", new XAttribute("l", "50000")));
+                if (restriction == "inherited") {
+                    fill.Name = a + "blipFill";
+                    group.Element(xdr + "grpSpPr")!.Add(fill);
+                    pic.Remove();
+                    var properties = group.Element(xdr + "sp")!.Element(xdr + "spPr")!;
+                    properties.Elements().Where(e => e.Name.LocalName.EndsWith("Fill", StringComparison.Ordinal)).Remove();
+                    properties.Add(new XElement(a + "grpFill"));
+                }
+            }
         });
         using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
         var snapshot = reopened.Sheets[0].Range("A1:H12").CreateVisualSnapshot();
         Assert.DoesNotContain(snapshot.DrawingObjects, item => item.Fill?.ImageBytes != null);
-        Assert.Contains(snapshot.Diagnostics, item => item.Message.Contains("cropped pictures", StringComparison.Ordinal));
+        if (restriction == "hiddenGroup") Assert.Empty(snapshot.DrawingObjects);
+        else if (restriction != "hiddenPicture") Assert.Contains(snapshot.Diagnostics,
+            item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
     }
 }

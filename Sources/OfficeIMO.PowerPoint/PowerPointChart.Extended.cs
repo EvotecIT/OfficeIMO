@@ -74,6 +74,14 @@ namespace OfficeIMO.PowerPoint {
             original = Array.Empty<byte>();
             workbook = null!;
             if (!TryReadExtended(out current)) return false;
+            if (ExtendedChart.Child(Cx, "title").Child(Cx, "tx").Child(Cx, "txData").Child(Cx, "f").Exists)
+                return false;
+            // Two frames can share one relationship and therefore a single package graph edge.
+            string? id = XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData").Child(Cx, "chart")
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
+            if (id == null || OwnerPartRef.Root.ContentDescendants(ANs, "graphicData")
+                    .Count(item => item.Child(Cx, "chart").Attribute(OfficeXmlNamespaces.Relationships, "id") == id) != 1)
+                return false;
             IOfficeChartPart part = SharedChartPart;
             var packages = part.EmbeddedPackages(2);
             if (packages.Count != 1 || !PowerPointDocument.IsSafeChartWorkbookPart(part, packages[0])) return false;

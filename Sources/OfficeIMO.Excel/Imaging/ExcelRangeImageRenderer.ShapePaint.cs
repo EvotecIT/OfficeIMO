@@ -49,8 +49,17 @@ namespace OfficeIMO.Excel {
             int rows = (int)Math.Min(2048D, Math.Max(1D, Math.Ceiling(height)));
             var raster = new OfficeRasterImage(columns, rows);
             for (int y = 0; y < rows; y++) {
-                Span<byte> source = tile.GetPixelRow(y % tile.Height);
+                int sampleY = height > rows ? (int)(y * height / rows % tile.Height) : y % tile.Height;
+                Span<byte> source = tile.GetPixelRow(sampleY);
                 var target = raster.GetPixelRow(y);
+                if (width > columns) {
+                    // Sample the whole logical frame so capping the raster retains the tile period.
+                    for (int x = 0; x < columns; x++) {
+                        int sampleX = (int)(x * width / columns % tile.Width);
+                        source.Slice(sampleX * 4, 4).CopyTo(target.Slice(x * 4, 4));
+                    }
+                    continue;
+                }
                 while (!target.IsEmpty) {
                     int length = Math.Min(source.Length, target.Length);
                     source.Slice(0, length).CopyTo(target);

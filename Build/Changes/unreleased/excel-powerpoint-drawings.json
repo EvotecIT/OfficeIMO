@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 4592,
   "packages": ["OfficeIMO.Excel", "OfficeIMO.Excel.Pdf", "OfficeIMO.PowerPoint", "OfficeIMO.Core", "PSWriteOffice"],
-  "description": "PowerPoint adds editable split pie and Excel 2016 charts and three SmartArt layouts with cached shapes. PowerPoint shapes expose local shadow, glow, blur, soft edge and reflection parameters. Excel image and worksheet canvas PDF export draw patterned and picture fills and transform pictures and shapes inside groups. New Excel charts keep their axis IDs in range when a workbook contains high imported IDs."
+  "description": "PowerPoint adds editable charts, three SmartArt layouts with cached shapes and readable shape effects. Excel exports patterned and picture fills and transformed groups to images and worksheet canvas PDFs, and keeps new chart axis IDs in range after imports."
 }

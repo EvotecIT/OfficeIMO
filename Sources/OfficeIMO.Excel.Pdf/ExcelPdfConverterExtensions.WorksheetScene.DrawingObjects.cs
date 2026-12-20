@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel.Pdf {
             ISet<string>? exportedCells, bool filterToExportedCells) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
+            var budget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (filterToExportedCells && (drawing.CellReference == null || exportedCells?.Contains(drawing.CellReference) != true)) continue;
@@ -22,6 +23,12 @@ namespace OfficeIMO.Excel.Pdf {
                 if (!drawing.IsRenderable || options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas) {
                     AddWarning(options, sheetName, "worksheet-drawing-object",
                         $"Worksheet drawing '{drawing.Name}' was not exported: {drawing.UnsupportedReason ?? "drawing shapes require worksheet-canvas layout"}.",
+                        OfficeConversionLossKind.Omission);
+                    continue;
+                }
+                if (!drawing.TryLoadPicture(budget)) {
+                    AddWarning(options, sheetName, "worksheet-drawing-object",
+                        $"Worksheet drawing '{drawing.Name}' exceeded the source-image budget or has no picture data.",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -52,6 +59,14 @@ namespace OfficeIMO.Excel.Pdf {
             OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height, drawing.RotationDegrees,
                 x + width / 2D, y + height / 2D);
 
+        private static bool TryGetWorksheetDrawingOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
+            IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, ExcelWorksheetDrawingObjectInfo drawing,
+            double width, double height, out double x, out double y) {
+            var bounds = DrawingBounds(drawing, PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), width, height);
+            return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
+                out x, out y, bounds.Right, bounds.Bottom);
+        }
+
         private static void AddWorksheetSceneDrawingObjects(
             PdfCore.PdfPageCanvas canvas, WorksheetPdfExportPlan plan, TableChunk chunk,
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights,
@@ -59,8 +74,8 @@ namespace OfficeIMO.Excel.Pdf {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
             foreach (var drawing in plan.DrawingObjects.OrderBy(drawing => drawing.Order)) {
                 (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, out double x, out double y,
-                        PixelsToPoints(drawing.OffsetXPixels) + width, PixelsToPoints(drawing.OffsetYPixels) + height)) continue;
+                if (!TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
+                        width, height, out double x, out double y)) continue;
                 double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), width);
                 if (visible != null) {
                     var bounds = DrawingBounds(drawing, drawingX, y + PixelsToPoints(drawing.OffsetYPixels), width, height);

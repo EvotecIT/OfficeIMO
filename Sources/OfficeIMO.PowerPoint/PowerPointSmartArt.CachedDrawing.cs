@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -80,6 +81,29 @@ namespace OfficeIMO.PowerPoint {
                 failureReason = "The SmartArt cached drawing could not be read: " + exception.Message;
                 return false;
             }
+        }
+
+        // Recompute absolute EMUs from the authored constraints. Scaling the previous
+        // rounded extents accumulates error and loses the layout after a zero-size frame.
+        internal void ResizePositionedDrawing() {
+            if (!TryGetOfficeDiagramSnapshot(out var snapshot) ||
+                snapshot.Kind is not (OfficeDiagramKind.ChevronProcess or OfficeDiagramKind.VerticalProcess
+                    or OfficeDiagramKind.HorizontalList)) return;
+            var data = LoadDiagramXDocument(GetDiagramDataPart());
+            if (!TryFindCachedDrawingPart(data, out var part)) return;
+            ReadValidatedCachedDrawing(part);
+            var drawing = LoadPartXml(part, LoadOptions.PreserveWhitespace);
+            XNamespace dsp = PersistedDiagramNamespace;
+            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            var shapes = drawing.Root?.Element(dsp + "spTree")?.Elements(dsp + "sp").ToArray();
+            if (shapes == null || shapes.Length != snapshot.Nodes.Count) return;
+            var type = PowerPointSlide.ToSmartArtType(snapshot.Kind);
+            for (int i = 0; i < shapes.Length; i++) {
+                var transform = shapes[i].Element(dsp + "spPr")?.Element(a + "xfrm");
+                if (transform == null) return;
+                transform.ReplaceWith(PowerPointSlide.PositionedTransform(type, i, shapes.Length, Width.ToEmus(), Height.ToEmus()));
+            }
+            WritePartXml(part, drawing);
         }
 
         // The most bytes the character limit allows: four UTF-8 bytes a character, and a byte order mark.

@@ -18,6 +18,11 @@ namespace OfficeIMO.Excel {
             return ByWorkbook.GetValue(key, _ => new ExcelChartAxisIdGenerator(workbook));
         }
 
+        // A package import can introduce axis ids after the first allocation.
+        internal static void Invalidate(ExcelPartRef workbook) {
+            if (workbook.Identity is { } key) ByWorkbook.Remove(key);
+        }
+
         /// <summary>
         /// Reads every relationship part of a workbook with worksheet charts, without parsing any chart, so a malformed
         /// relationship part fails the load itself, as loading a chart root would.

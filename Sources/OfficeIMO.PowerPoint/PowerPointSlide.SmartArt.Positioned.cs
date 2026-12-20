@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Text;
 using System.Xml.Linq;
 
@@ -7,16 +8,13 @@ public partial class PowerPointSlide {
     internal static bool HasPositionedNodes(PowerPointSmartArtType type) =>
         type is PowerPointSmartArtType.ChevronProcess or PowerPointSmartArtType.VerticalProcess or PowerPointSmartArtType.HorizontalList;
 
-    // Fractions of the diagram frame drive both the native constraints and the persisted drawing.
     private static (string Shape, double X, double Y, double Width, double Height) NodeFrame(
-        PowerPointSmartArtType type, int index, int count) {
-        double center = (index + 0.5D) / count;
-        return type switch {
-            PowerPointSmartArtType.VerticalProcess => ("downArrow", 0.5D, center, 0.64D, 0.94D / count),
-            PowerPointSmartArtType.ChevronProcess => ("chevron", center, 0.5D, 0.98D / count, 0.42D),
-            _ => ("roundRect", center, 0.5D, 0.9D / count, 0.58D)
-        };
-    }
+        PowerPointSmartArtType type, int index, int count) =>
+        OfficeDiagramDrawingRenderer.NodeFrame(type switch {
+            PowerPointSmartArtType.VerticalProcess => OfficeDiagramKind.VerticalProcess,
+            PowerPointSmartArtType.ChevronProcess => OfficeDiagramKind.ChevronProcess,
+            _ => OfficeDiagramKind.HorizontalList
+        }, index, count);
 
     private static XElement PositionedLayout(PowerPointSmartArtType type, int count) {
         XElement root = CreateSmartArtCanvas(type.ToString(), CreateAlgorithm("composite"));
@@ -29,6 +27,16 @@ public partial class PowerPointSlide {
             root.Add(CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false));
         }
         return root;
+    }
+
+    internal static XElement PositionedTransform(PowerPointSmartArtType type, int index, int count, long width, long height) {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        var frame = NodeFrame(type, index, count);
+        return new XElement(a + "xfrm",
+            new XElement(a + "off", new XAttribute("x", (long)((frame.X - frame.Width / 2) * width)),
+                new XAttribute("y", (long)((frame.Y - frame.Height / 2) * height))),
+            new XElement(a + "ext", new XAttribute("cx", Math.Max(1L, (long)(frame.Width * width))),
+                new XAttribute("cy", Math.Max(1L, (long)(frame.Height * height)))));
     }
 
     internal static byte[] CreatePositionedDrawing(PowerPointSmartArtType type, ref byte[] model, string id, long width, long height) {
@@ -45,11 +53,7 @@ public partial class PowerPointSlide {
         var points = data.Descendants(SmartArtDiagram + "pt").Where(p => (string?)p.Attribute("type") != "doc").ToArray();
         for (int i = 0; i < points.Length; i++) {
             var frame = NodeFrame(type, i, points.Length);
-            var transform = new XElement(a + "xfrm",
-                new XElement(a + "off", new XAttribute("x", (long)((frame.X - frame.Width / 2) * width)),
-                    new XAttribute("y", (long)((frame.Y - frame.Height / 2) * height))),
-                new XElement(a + "ext", new XAttribute("cx", Math.Max(1L, (long)(frame.Width * width))),
-                    new XAttribute("cy", Math.Max(1L, (long)(frame.Height * height)))));
+            var transform = PositionedTransform(type, i, points.Length, width, height);
             var properties = new XElement(dsp + "spPr", transform,
                 new XElement(a + "prstGeom", new XAttribute("prst", frame.Shape), new XElement(a + "avLst")),
                 Fill(i % 2 == 0 ? "245594" : "126D78"), new XElement(a + "ln", new XElement(a + "noFill")));

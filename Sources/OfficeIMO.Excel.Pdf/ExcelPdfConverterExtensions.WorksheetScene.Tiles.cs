@@ -51,8 +51,8 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (var drawing in plan.DrawingObjects) {
                 (double drawingWidth, double drawingHeight) = GetWorksheetDrawingSize(plan, drawing);
-                if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, out double x, out double y,
-                        PixelsToPoints(drawing.OffsetXPixels) + drawingWidth, PixelsToPoints(drawing.OffsetYPixels) + drawingHeight)) {
+                if (TryGetWorksheetDrawingOffset(plan, chunk, columnWidths, rowHeights, drawing,
+                        drawingWidth, drawingHeight, out double x, out double y)) {
                     double drawingLeft = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), drawingWidth);
                     var turned = DrawingBounds(drawing, drawingLeft, y + PixelsToPoints(drawing.OffsetYPixels), drawingWidth, drawingHeight);
                     rects.Add((turned.Left, turned.Top, turned.Right - turned.Left, turned.Bottom - turned.Top));

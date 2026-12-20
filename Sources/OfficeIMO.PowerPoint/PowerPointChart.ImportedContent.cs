@@ -127,7 +127,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeChartType? NativeAdvancedType(OfficeXmlNode group, OfficeChartType projection) {
-            bool wireframe = group.ChildVal(CNs, "wireframe") is "1" or "true" or "on";
+            OfficeXmlNode wire = group.Child(CNs, "wireframe");
+            bool wireframe = wire.Exists && wire.Attribute("val") is null or "1" or "true" or "on";
             return group.LocalName switch {
                 "stockChart" => OfficeChartType.Stock,
                 "surfaceChart" => wireframe ? OfficeChartType.SurfaceContourWireframe : OfficeChartType.SurfaceContour,

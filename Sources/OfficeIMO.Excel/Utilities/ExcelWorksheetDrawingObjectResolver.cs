@@ -30,6 +30,7 @@ namespace OfficeIMO.Excel.Utilities {
             foreach (OfficeXmlNode anchor in worksheetDrawing.Children()) {
                 AnchorPosition position = GetAnchorPosition(anchor, geometry);
                 foreach (OfficeXmlNode element in anchor.Children()) {
+                    if (IsHiddenDrawing(element)) continue;
                     if (element.Is(Xdr, "sp")) {
                         objects.Add(CreateShapeInfo(element, position, order, workbookPart, drawingPart));
                     } else if (element.Is(Xdr, "cxnSp")) {
@@ -78,7 +79,7 @@ namespace OfficeIMO.Excel.Utilities {
             double scaleX = childWidth > 0L ? box.Width / (double)childWidth : 1D;
             double scaleY = childHeight > 0L ? box.Height / (double)childHeight : 1D;
             foreach (OfficeXmlNode child in group.Children()) {
-                if (child.NamespaceId != Xdr) continue;
+                if (child.NamespaceId != Xdr || IsHiddenDrawing(child)) continue;
                 OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(child);
                 OfficeXmlNode offset = transform.Child(A, "off");
                 OfficeXmlNode extents = transform.Child(A, "ext");
@@ -134,6 +135,8 @@ namespace OfficeIMO.Excel.Utilities {
             TryGetRotationDegrees(transform, out double rotationDegrees);
 
             bool picture = shape.Is(Xdr, "pic");
+            if (picture && shapeProperties.Child(A, "custGeom").Exists)
+                return CreateUnsupportedInfo(shape, position, order, "custom picture geometry cannot be clipped safely");
             string shapePresetName = "rect";
             OfficeShapeKind shapeKind = OfficeShapeKind.Rectangle;
             string? unsupportedReason;
@@ -142,19 +145,23 @@ namespace OfficeIMO.Excel.Utilities {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
             }
 
-            OfficeXmlNode pictureFill = picture ? shape.Child(Xdr, "blipFill") : shapeProperties.Child(A, "blipFill");
-            static bool HasInsets(OfficeXmlNode rectangle) => rectangle.Exists &&
-                new[] { "l", "t", "r", "b" }.Any(side => rectangle.Attribute(side) is not (null or "0" or "0%"));
-            if (HasInsets(pictureFill.Child(A, "srcRect")) || HasInsets(pictureFill.Child(A, "stretch").Child(A, "fillRect")))
-                return CreateUnsupportedInfo(shape, position, order, "cropped pictures cannot be drawn without exposing hidden content");
-
             string? fillColorArgb = null;
-            OfficeShapeFill? paint;
-            if (picture) {
-                paint = ExcelDrawingFillXml.ReadNonSolid(pictureFill, _ => null, drawingPart);
-                if (paint?.ImageBytes == null) return CreateUnsupportedInfo(shape, position, order, "missing picture data");
-            } else if (!TryGetFill(shapeProperties, workbookPart, drawingPart, out fillColorArgb, out paint, out unsupportedReason)) {
+            OfficeShapeFill? paint = null;
+            OfficeXmlNode pictureFill = shape.Child(Xdr, "blipFill");
+            if (!picture && !TryGetFill(shapeProperties, workbookPart, drawingPart, out fillColorArgb, out paint,
+                    out pictureFill, out unsupportedReason)) {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
+            }
+
+            (ExcelPartRef Image, bool Tile, double? Opacity)? source = null;
+            if (picture || pictureFill.Exists) {
+                static bool HasInsets(OfficeXmlNode rectangle) => rectangle.Exists &&
+                    new[] { "l", "t", "r", "b" }.Any(side => rectangle.Attribute(side) is not (null or "0" or "0%"));
+                if (HasInsets(pictureFill.Child(A, "srcRect")) || HasInsets(pictureFill.Child(A, "stretch").Child(A, "fillRect")))
+                    return CreateUnsupportedInfo(shape, position, order, "cropped pictures cannot be drawn without exposing hidden content");
+                source = ExcelDrawingFillXml.PictureSource(pictureFill, drawingPart);
+                if (source.Value.Image.Kind != ExcelPartKind.Image)
+                    return CreateUnsupportedInfo(shape, position, order, "missing picture data");
             }
 
             if (!TryGetStroke(
@@ -233,6 +240,7 @@ namespace OfficeIMO.Excel.Utilities {
                 shadow,
                 unsupportedReason: null) {
                 Paint = paint,
+                PictureSource = source,
                 StartArrow = outline.StartArrow,
                 EndArrow = outline.EndArrow
             };
@@ -495,8 +503,9 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         private static bool TryGetFill(OfficeXmlNode properties, ExcelPartRef workbookPart, ExcelPartRef drawingPart,
-            out string? fillColorArgb, out OfficeShapeFill? paint, out string? unsupportedReason) {
-            OfficeShapeFill? fill = ExcelDrawingShapeReader.ReadFill(properties, workbookPart, drawingPart, out bool unresolved);
+            out string? fillColorArgb, out OfficeShapeFill? paint, out OfficeXmlNode picture, out string? unsupportedReason) {
+            OfficeShapeFill? fill = ExcelDrawingShapeReader.ReadFill(properties, workbookPart, drawingPart, out bool unresolved,
+                out picture, deferPictures: true);
             fillColorArgb = null;
             paint = null;
             unsupportedReason = null;
@@ -513,11 +522,6 @@ namespace OfficeIMO.Excel.Utilities {
                     paint = fill;
                     return true;
                 case OfficeShapeFillKind.Pattern:
-                case OfficeShapeFillKind.Picture:
-                    if (fill.Kind == OfficeShapeFillKind.Picture && fill.ImageBytes == null) {
-                        unsupportedReason = "missing picture data";
-                        return false;
-                    }
                     paint = fill;
                     return true;
             }
@@ -723,6 +727,17 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             return null;
+        }
+
+        private static bool IsHiddenDrawing(OfficeXmlNode element) {
+            string? properties = element.LocalName switch {
+                "grpSp" => "nvGrpSpPr",
+                "pic" => "nvPicPr",
+                "sp" => "nvSpPr",
+                "cxnSp" => "nvCxnSpPr",
+                _ => null
+            };
+            return properties != null && ReadBooleanAttribute(element.Child(Xdr, properties).Child(Xdr, "cNvPr"), "hidden");
         }
 
         private static bool ReadBooleanAttribute(OfficeXmlNode element, string localName) {
@@ -1017,8 +1032,21 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal string? UnsupportedReason { get; }
 
-        /// <summary>A linear or path gradient fill, drawn instead of <see cref="FillColorArgb"/>.</summary>
         internal OfficeShapeFill? Paint { get; set; }
+
+        internal (ExcelPartRef Image, bool Tile, double? Opacity)? PictureSource { get; set; }
+
+        // Measurement and preflight need only the anchor. Read bytes after export filters
+        // and share the remaining source-image budget with standalone pictures.
+        internal bool TryLoadPicture(ExcelSourceImageBudget budget) {
+            if (PictureSource is not { } source || Paint != null) return true;
+            using Stream stream = source.Image.OpenRead();
+            if (!ExcelImageExportLimits.TryReadSourceImageBytes(stream, budget.RemainingBytes, out byte[] bytes)
+                || bytes.Length == 0) return false;
+            budget.Consume(bytes.LongLength);
+            Paint = OfficeShapeFill.PictureFromDocument(bytes, source.Image.ContentType, source.Tile, source.Opacity);
+            return true;
+        }
 
         internal OfficeLineMarkerKind StartArrow { get; set; }
 

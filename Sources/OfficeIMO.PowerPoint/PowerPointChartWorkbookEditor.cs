@@ -522,8 +522,8 @@ namespace OfficeIMO.PowerPoint {
             element.SetInnerText(value);
         }
 
-        // Numbers are written in the invariant culture's default double format.
-        private static string FormatNumber(double value) => value.ToString(CultureInfo.InvariantCulture);
+        // Preserve the cached double even on frameworks whose default format uses only 15 digits.
+        private static string FormatNumber(double value) => value.ToString("G17", CultureInfo.InvariantCulture);
 
         private static bool IsSimpleChartDataTable(SpreadsheetMarkup markup, OfficeXmlNode table) {
             if (table.IsNone) return false;
