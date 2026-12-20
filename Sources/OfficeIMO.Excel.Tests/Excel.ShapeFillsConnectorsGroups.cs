@@ -583,19 +583,33 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.InRange(Math.Abs(turned.Top - upright.Top), 0, 2);
         Assert.InRange(Math.Abs(turned.Left - upright.Left), 0, 2);
         Assert.InRange(Math.Abs(turned.Bottom - upright.Bottom), 0, 2);
+        Assert.InRange(Math.Abs(turned.Right - upright.Right), 0, 2);
     }
 
     [Fact]
-    public void QuarterTurnedShapeOnAHiddenRowIsLeftOutOfImageExport() {
-        using var document = ExcelDocument.Create();
-        var sheet = document.AddSheet("Hidden");
-        sheet.Cell(1, 1).Value("Start");
-        // The turned frame of a 120 by 80 shape at B5 starts on row 6, but Excel anchors it to hidden row 5.
-        sheet.AddShape("B5", new ExcelShapeOptions {
-            Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90, Fill = OfficeShapeFill.Solid(OfficeColor.Blue)
-        });
-        sheet.SetRowHidden(5, true);
-        var image = sheet.Range("A1:F14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
-        Assert.Contains(image.Diagnostics, item => item.Message.Contains("hidden row or column"));
+    public void QuarterTurnedShapeOnAHiddenRowIsLeftOutOfImageAndPdfExport() {
+        (byte[] Png, OfficeImageExportResult Image, int PdfImages) Export(bool withShape) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Hidden");
+            sheet.Cell(1, 1).Value("Start");
+            sheet.Cell(14, 6).Value("End");
+            // The turned frame of a 120 by 80 shape at B5 starts on row 6, but Excel anchors it to hidden row 5.
+            if (withShape) {
+                sheet.AddShape("B5", new ExcelShapeOptions {
+                    Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90, Fill = OfficeShapeFill.Picture(Png)
+                });
+            }
+            sheet.SetRowHidden(5, true);
+            var image = sheet.Range("A1:F14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+                WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
+            });
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+            return (image.Bytes, image, pdf.GetPage(1).GetImages().Count());
+        }
+        var hidden = Export(withShape: true);
+        Assert.Contains(hidden.Image.Diagnostics, item => item.Message.Contains("hidden row or column"));
+        Assert.Equal(Export(withShape: false).Png, hidden.Png);
+        Assert.Equal(0, hidden.PdfImages);
     }
 }
