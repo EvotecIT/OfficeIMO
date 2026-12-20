@@ -1,7 +1,8 @@
 {
   "$schema": "../changes.schema.json",
+  "pr": 4591,
   "kind": "changed",
-  "packages": ["OfficeIMO.Pdf"],
-  "description": "A refused PDF merge or split throws `PdfMutationBlockedException`, including when the selected policy rejects incoming content. Read `Plan.BlockerCodes` to decide how to handle the refusal.",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Workflows"],
+  "description": "A refused PDF merge or split throws `PdfMutationBlockedException`, including when the selected policy rejects incoming content. Read `Plan.BlockerCodes` for the reasons and `InnerException` for the original error when available.",
   "breaking": ["pdf/pdf-merge-split-refusals"]
 }

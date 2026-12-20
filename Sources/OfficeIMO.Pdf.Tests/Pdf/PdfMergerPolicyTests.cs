@@ -153,6 +153,8 @@ public class PdfMergerPolicyTests {
 
         var exception = Assert.Throws<PdfMutationBlockedException>(() => PdfMerger.MergeResult(new PdfMergeOptions(), xfa, incoming));
         Assert.Contains("MergePolicy.Xfa", exception.Plan.BlockerCodes);
+        Assert.IsType<NotSupportedException>(exception.InnerException);
+        Assert.Contains(exception.InnerException!.Message, exception.Plan.Diagnostics);
 
         PdfMergeResult dropped = PdfMerger.MergeResult(
             new PdfMergeOptions { Policy = new PdfMergePolicy { Forms = PdfMergeStructureMode.Drop } },
@@ -268,6 +270,8 @@ public class PdfMergerPolicyTests {
 
         PdfMutationBlockedException exception = Assert.Throws<PdfMutationBlockedException>(() => PdfMerger.MergeResult(options, first, second));
         Assert.Contains("MergePolicy.ViewerPreferences", exception.Plan.BlockerCodes);
+        Assert.IsType<InvalidOperationException>(exception.InnerException);
+        Assert.Contains(exception.InnerException!.Message, exception.Plan.Diagnostics);
 
         Assert.Contains("rejected incoming viewer state", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

@@ -768,9 +768,9 @@ public sealed partial class OfficeWorkflowRunner {
     private static PdfDocumentInfo InspectCompositionSource(PdfDocument source, PdfMutationOperation operation, CancellationToken cancellationToken) {
         try {
             return source.Inspect(cancellationToken);
-        } catch (PdfPermissionDeniedException) {
+        } catch (PdfPermissionDeniedException denial) {
             PdfMutationPlan plan = source.PlanMutation(operation, cancellationToken: cancellationToken);
-            if (!plan.CanExecute) throw new PdfMutationBlockedException(plan);
+            if (!plan.CanExecute) throw new PdfMutationBlockedException(plan, denial);
             throw;
         }
     }

@@ -283,9 +283,9 @@ internal static partial class PdfMerger {
                     sourcePermissionPolicy: sourcePermissionPolicy,
                     cancellationToken: cancellationToken));
             } catch (Exception error) when (error.Data[RefusalKey] is string code) {
-                throw PdfMutationBlockedException.PolicyConflict(sourceMergePlan, code, error.Message);
+                throw PdfMutationBlockedException.PolicyConflict(sourceMergePlan, code, error);
             } catch (Exception error) when (error.GetType() == typeof(InvalidOperationException) || error.GetType() == typeof(NotSupportedException)) {
-                throw PdfMutationBlockedException.PolicyConflict(sourceMergePlan, "MergePolicy.SourceGraph", error.Message);
+                throw PdfMutationBlockedException.PolicyConflict(sourceMergePlan, "MergePolicy.SourceGraph", error);
             }
             mergedPageOffset += importedSources[importedSources.Count - 1].PageObjectNumbers.Length;
         }
@@ -303,9 +303,9 @@ internal static partial class PdfMerger {
             blocker = "MergePolicy.Catalog";
             return ApplyMergePolicy(merged, importedSources, primarySourceIndex, options, outputReadOptions, cancellationToken: cancellationToken);
         } catch (Exception error) when (error.Data[RefusalKey] is string code) {
-            throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, code, error.Message);
+            throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, code, error);
         } catch (Exception error) when (error.GetType() == typeof(InvalidOperationException) || error.GetType() == typeof(NotSupportedException)) {
-            throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, blocker, error.Message);
+            throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, blocker, error);
         }
     }
 

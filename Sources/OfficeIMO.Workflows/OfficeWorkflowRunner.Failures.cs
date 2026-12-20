@@ -16,6 +16,9 @@ public sealed partial class OfficeWorkflowRunner {
         if (OfficeIMO.Provenance.OfficeProvenanceProviderContractException.Is(exception)) {
             return OfficeWorkflowFailureKind.OperationFailed;
         }
+        if (exception is OfficeIMO.Pdf.PdfMutationBlockedException { InnerException: OfficeIMO.Pdf.PdfPermissionDeniedException }) {
+            return OfficeWorkflowFailureKind.OperationFailed;
+        }
         // Output limits were sorted out above. Other limits are the input being larger than the caller allows, except a
         // render budget, which the operation's own pages use up.
         if (exception is NotSupportedException or InvalidDataException or OfficeIMO.Pdf.PdfAConversionException

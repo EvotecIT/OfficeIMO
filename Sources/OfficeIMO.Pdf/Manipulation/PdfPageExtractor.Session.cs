@@ -76,7 +76,7 @@ internal static partial class PdfPageExtractor {
                 } catch (InvalidOperationException exception) {
                     // The organizer refuses structure, navigation and form graphs it cannot retarget without losing
                     // or misattributing content; report that as a blocked mutation rather than an internal failure.
-                    throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.TaggedPageOrganization", exception.Message);
+                    throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.TaggedPageOrganization", exception);
                 }
             }
             var objects = new int[pageNumbers.Length];
@@ -92,7 +92,7 @@ internal static partial class PdfPageExtractor {
                 // A selected page can reach a missing or mismatched object that the page-graph preflight did not visit;
                 // refuse it the same way preflight refuses invalid references.
                 throw PdfMutationBlockedException.PolicyConflict(_plan,
-                    "FullRewrite." + PdfRewriteBlockerKind.InvalidObjectReferences, exception.Message);
+                    "FullRewrite." + PdfRewriteBlockerKind.InvalidObjectReferences, exception);
             }
         }
 
@@ -102,7 +102,7 @@ internal static partial class PdfPageExtractor {
             try {
                 return Extract(pages, maximumOutputBytes, report);
             } catch (NotSupportedException error) when (error.GetType() == typeof(NotSupportedException)) {
-                throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.UnsupportedPageObject", error.Message);
+                throw PdfMutationBlockedException.PolicyConflict(_plan, "FullRewrite.UnsupportedPageObject", error);
             }
         }
 
