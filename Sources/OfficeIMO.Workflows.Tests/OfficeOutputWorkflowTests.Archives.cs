@@ -11,13 +11,22 @@ public sealed partial class OfficeOutputWorkflowTests {
     [InlineData(true, true, 599, "RAR_LEGACY_COMPRESSION")]
     [InlineData(false, false, 598, "MaxEntryBytes")]
     [InlineData(true, true, 598, "MaxEntryBytes")]
-    public async Task CompressedLegacyRarIsSkippedOnlyWhenDiscoveredAndTheIgnoreOptionIsEnabled(bool ignore, bool explicitlySelected,
+    public async Task UnsupportedLegacyRarIsSkippedOnlyWhenDiscoveredAndTheIgnoreOptionIsEnabled(bool ignore, bool explicitlySelected,
         int maximumEntryBytes, string? expectedError) {
         using var scope = new TestDirectory();
         string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
         string report = CreatePdf(folder, "report.pdf", "Folder report");
         string backup = Path.Combine(folder, "backup.rar");
-        File.Copy(LegacyFixture("compressed"), backup);
+        // The producer's version 29 LZ stream is readable. Mark it as unsupported version 20
+        // and repair the header CRC so the workflow reaches the codec policy.
+        byte[] archive = File.ReadAllBytes(LegacyFixture("compressed"));
+        int file = 7 + BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(12));
+        Span<byte> header = archive.AsSpan(file, BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(file + 5)));
+        Assert.Equal(0x74, header[2]);
+        Assert.Equal(29, header[24]);
+        header[24] = 20;
+        BinaryPrimitives.WriteUInt16LittleEndian(header, (ushort)StoredRar5Fixture.Crc(header[2..]));
+        File.WriteAllBytes(backup, archive);
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
@@ -39,9 +48,11 @@ public sealed partial class OfficeOutputWorkflowTests {
     [Theory]
     [InlineData("stored", true, 599, "1")]
     [InlineData("stored", false, 599, "1")]
+    [InlineData("compressed", true, 599, "1")]
+    [InlineData("compressed", false, 599, "1")]
     [InlineData("mixed", false, 599, "2")]
     [InlineData("mixed", false, 598, null)]
-    public async Task StoredLegacyRarFollowsTheSelectedEntryLimitEvenBesideUnsupportedMembers(string fixture, bool explicitlySelected,
+    public async Task StoredAndCompressedLegacyRarDocumentsFollowTheSelectedEntryLimit(string fixture, bool explicitlySelected,
         int maximumEntryBytes, string? entryCount) {
         using var scope = new TestDirectory();
         string folder = Directory.CreateDirectory(Path.Combine(scope.Path, "input")).FullName;
@@ -62,8 +73,9 @@ public sealed partial class OfficeOutputWorkflowTests {
             return;
         }
         Assert.True(result.Succeeded, result.Summary);
-        Assert.Equal("A verified RAR5 document",
-            Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages).ExtractText().Trim());
+        var pages = PdfReadDocument.Open(File.ReadAllBytes(output)).Pages;
+        Assert.Equal(fixture == "mixed" ? 2 : 1, pages.Count);
+        Assert.All(pages, page => Assert.Equal("A verified RAR5 document", page.ExtractText().Trim()));
         OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == "ArchiveExpanded");
         Assert.Equal("RarLegacy", diagnostic.Details["format"]);
         Assert.Equal(entryCount, diagnostic.Details["entryCount"]);
