@@ -7,6 +7,16 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class PdfAssemblyFailureEvidenceTests {
     [Fact]
+    public void TaggedStructureRefusalKeepsTheCompositionFailureClassification() {
+        using var source = PdfDocument.Load(PdfDocument.Create().Paragraph(p => p.AddText("Tagged")).ToBytes());
+        var plan = source.PlanMutation(PdfMutationOperation.MergeDocuments);
+        var cause = new InvalidOperationException("Nested structure class arrays");
+        var refusal = PdfMutationBlockedException.PolicyConflict(plan, "MergePolicy.TaggedStructure", cause);
+        Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, OfficeWorkflowRunner.ClassifyFailure(refusal,
+            OfficeWorkflowRunner.WorkflowFailureStage.Operation));
+    }
+
+    [Fact]
     public async Task DeniedInspectionRemainsAnOperationFailureWithMergeEvidence() {
         string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-denied-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
