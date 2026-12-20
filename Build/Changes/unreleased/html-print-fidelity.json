@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html"
+  ],
+  "description": "HTML rendering respects zero-sized boxes, table minimums and breaks across fixed-height columns. Browser print uses the page area for viewport units, and missing images with zero-size text no longer prevent PDF export."
+}
