@@ -6,6 +6,7 @@ paths:
 paths-ignore:
   - Assets/PowerPointTemplates
   - Docs
+  - Sources/OfficeIMO.Tests
   - Sources/OfficeIMO.*.Tests
   - Sources/OfficeIMO.*.Tests/**
   - Sources/OfficeIMO.*.Benchmarks*
