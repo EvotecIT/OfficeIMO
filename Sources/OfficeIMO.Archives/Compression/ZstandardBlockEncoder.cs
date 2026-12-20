@@ -36,11 +36,14 @@ internal sealed partial class ZstandardBlockEncoder {
             ArchiveCompressionLevel.Fast => (Search.Double, 17, 16, 0, 6, 0, 0),
             ArchiveCompressionLevel.Best => (Search.Chain, 0, 18, 20, 0, 24, 128),
             ArchiveCompressionLevel.Smallest => (Search.Chain, 0, 20, 22, 0, 96, int.MaxValue),
-            _ => (Search.Double, 18, 17, 0, 7, 0, 0)
+            _ => (Search.Double, 18, 14, 0, 5, 0, 0)
         };
         // A frame that is one small block needs no more table entries than it has positions, dictionary included.
         int prefix = dictionary == null ? 0 : Math.Min(dictionary.Content.Length, window);
         int sizeBits = Log2((uint)Math.Max(blockSize + prefix, 1024) - 1) + 2;
+        _defaultSearch = level == ArchiveCompressionLevel.Default;
+        // A final short block alone has fewer distinct positions than the full long table.
+        if (_defaultSearch && blockSize < MaximumBlockCapacity && prefix == 0) sizeBits--;
         _longBits = Math.Min(longBits, sizeBits);
         _shortBits = Math.Min(shortBits, sizeBits);
         _long = _longBits > 0 ? new int[1 << _longBits] : Array.Empty<int>();
@@ -301,7 +304,6 @@ internal sealed partial class ZstandardBlockEncoder {
         internal int Size => _size;
         internal SymbolTransform[] Symbols => _symbols;
         internal ushort[] States => _states;
-        internal int[] Transitions => _transitions;
 
         internal int Precede(int symbol, int next, bool transition, ref SequenceBits bits) {
             int state = PreviousState(symbol, next);

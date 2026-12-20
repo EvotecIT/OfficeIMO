@@ -7,7 +7,7 @@ namespace OfficeIMO.Archives;
 internal static partial class ZipArchiveContent {
     private const string DeclaredFramedMemberLength = "ZipFramedMemberDeclaredLength";
 
-    private static bool IsFramedMethod(ushort method) => method is ZipEncryption.BZip2 or ZipEncryption.Lzma or ZipEncryption.Zstandard or ZipEncryption.Xz;
+    private static bool IsFramedMethod(ushort method) => method is (>= 1 and <= 6) or ZipEncryption.BZip2 or ZipEncryption.Lzma or ZipEncryption.Zstandard or ZipEncryption.Xz;
 
     private static Stream OpenFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, ref long work, CancellationToken token) {
@@ -32,6 +32,8 @@ internal static partial class ZipArchiveContent {
         var budget = new ArchiveBlockBudget(limits, work, expansionReserved: true);
         try {
             long decoded = scheme.Method switch {
+                >= 1 and <= 6 => LegacyZipDecoder.Decode(compressed, destination, record.UncompressedSize,
+                    scheme.Method, record.Flags, budget, token),
                 ZipEncryption.BZip2 => BZip2Decoder.Decode(compressed, destination.Write, record.UncompressedSize,
                     DeclaredFramedMemberLength, budget, token, allowConcatenated: false),
                 ZipEncryption.Lzma => LzmaMemberDecoder.DecodeZip(compressed, destination, record.UncompressedSize, record.Flags,

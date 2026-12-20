@@ -17,10 +17,10 @@ internal static partial class OfficeArchiveSafety {
 
     /// <summary>Supports UTF-8 names and descriptors, plus method-specific flags for Deflate, Deflate64 and LZMA.</summary>
     internal static bool HasSupportedZipFlags(ushort flags, ushort method, bool allowZstandard, bool allowBZip2,
-        bool allowDeflate64, bool allowLzma, bool allowXz) =>
-        (method == 0 || method == 8 || (allowDeflate64 && method == 9) ||
+        bool allowDeflate64, bool allowLzma, bool allowXz, bool allowLegacy = false) =>
+        ((allowLegacy && method is >= 1 and <= 6) || method == 0 || method == 8 || (allowDeflate64 && method == 9) ||
             (allowZstandard && method == 93) || (allowBZip2 && method == 12) || (allowLzma && method == 14) || (allowXz && method == 95)) &&
-        (flags & ~(method switch { 8 or 9 => 0x080e, 14 => 0x080a, _ => 0x0808 })) == 0;
+        (flags & ~(method switch { 6 or 8 or 9 => 0x080e, 14 => 0x080a, _ => 0x0808 })) == 0;
 
     private readonly struct ZipEntryCoordinates(ulong compressed, ulong expanded, ulong offset, uint disk, bool zip64) {
         internal ulong Compressed { get; } = compressed;
@@ -130,10 +130,10 @@ internal static partial class OfficeArchiveSafety {
 
     internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
         out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2, bool allowDeflate64,
-        bool allowLzma, bool allowXz) {
+        bool allowLzma, bool allowXz, bool allowLegacy = false) {
         try {
             return ValidateEntryPayloadAt(source, record, encrypted, out localExtra, out localEnd, requireZeroLocalCrc,
-                nextRecordOffset, allowZstandard, allowBZip2, allowDeflate64, allowLzma, allowXz);
+                nextRecordOffset, allowZstandard, allowBZip2, allowDeflate64, allowLzma, allowXz, allowLegacy);
         } catch (InvalidDataException error) when (!error.Data.Contains(OfficeCorruptData.OffsetKey)) {
             // Every check concerns the member whose local header starts here.
             throw OfficeCorruptData.At("ZIP", record.LocalHeaderOffset, error.Message);
@@ -142,8 +142,8 @@ internal static partial class OfficeArchiveSafety {
 
     private static long ValidateEntryPayloadAt(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
         out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2, bool allowDeflate64,
-        bool allowLzma, bool allowXz) {
-        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64, allowLzma, allowXz))
+        bool allowLzma, bool allowXz, bool allowLegacy = false) {
+        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64, allowLzma, allowXz, allowLegacy))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;
         long bound = Math.Min(nextRecordOffset ?? record.PayloadUpperBound, record.PayloadUpperBound);

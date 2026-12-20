@@ -21,7 +21,7 @@ Linux RAR 6.24 wrote the same four members to `harbour-legacy.cbr` with
 `rar a -cfg- -idq -ep1 -ma4 -m0 -s- -ts- harbour-legacy.cbr page10.png ComicInfo.xml cover.png page2.png`.
 The source files had mode `0644` and modification time 1577836800 in UTC.
 `harbour-legacy-compressed.cbr` uses `-m5` with the same inputs and tests
-rejection of compressed legacy page members. Windows bsdtar extracted every
+compressed legacy page members. Windows bsdtar extracted every
 member of both archives byte for byte against the original CBZ.
 The stored and compressed archives have SHA-256
 `cecde9903585708ecc655bcb3ee2f3c441dd049325efbe0466ba0b1486f08ba6` and

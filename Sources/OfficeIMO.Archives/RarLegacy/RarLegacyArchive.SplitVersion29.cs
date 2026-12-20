@@ -7,19 +7,21 @@ internal sealed partial class RarLegacyArchive {
         const int first = FirstVolume | VolumeFlag;
         int volumeFlags = mainFlags & ~SolidArchive;
         if (volumeFlags != first && volumeFlags != (first | NewNaming)) return false;
-        int allowedDependencies = SplitBefore | SplitAfter;
+        int allowedDependencies = SplitBefore | SplitAfter | DirectoryDictionary;
         if ((mainFlags & SolidArchive) != 0) allowedDependencies |= SolidFile;
         for (int i = 0; i < _volumes.Length; i++) {
             token.ThrowIfCancellationRequested();
             bool nonfinal = i < _volumes.Length - 1;
             Volume volume = _volumes[i];
-            if (volume.Trailer?.Flags != (nonfinal ? 0x400f : 0x400e) || volume.EndedWithOpenPart != nonfinal) return false;
+            // The seven reserved zero bytes are optional. IndexVolume has already checked
+            // continuation flags, volume order and the full footer, including its padding.
+            if (volume.Trailer is not Footer footer || (footer.Flags & ~4) != (nonfinal ? 0x400b : 0x400a)) return false;
         }
 
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
             FileRecord file = member.Identity;
-            if (file is not { Host: 3, Version: 29, Method: 0x33, IsDirectory: false, Unpacked: > 0 } ||
+            if (file is not { Host: 3, Version: 29, Method: >= 0x31 and <= 0x35, IsDirectory: false, Unpacked: > 0 } ||
                 (file.Attributes & 0xf000) != 0x8000 || (file.Flags & ~allowedDependencies) != LongBlock) return false;
             foreach (Part part in member.Parts) {
                 token.ThrowIfCancellationRequested();

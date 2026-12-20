@@ -55,10 +55,10 @@ internal static partial class ZipEncryption {
         scheme = default;
         if ((record.Flags & 1) == 0) {
             if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard or Xz)
-                && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma))
+                && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma or (>= 1 and <= 6)))
                 return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
             if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod,
-                allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods, allowXz: true))
+                allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods, allowXz: true, allowLegacy: allowReadOnlyMethods))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
 
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
@@ -111,7 +111,7 @@ internal static partial class ZipEncryption {
         long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra, out localEnd,
             requireZeroLocalCrc: !scheme.ChecksCrc, nextRecordOffset: nextRecordOffset,
             allowZstandard: scheme.Method == Zstandard, allowBZip2: scheme.Method == BZip2, allowDeflate64: scheme.Method == Deflate64,
-            allowLzma: scheme.Method == Lzma, allowXz: scheme.Method == Xz);
+            allowLzma: scheme.Method == Lzma, allowXz: scheme.Method == Xz, allowLegacy: scheme.Method is >= 1 and <= 6);
         // The local header must carry the same AES field as the central one, so the two cannot select different
         // versions, key strengths or compression methods.
         if (scheme.Cipher == ZipCipher.WinZipAes

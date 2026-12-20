@@ -17,6 +17,7 @@ OfficeIMO.Archives.ArchiveCompression.Brotli = 19 -> OfficeIMO.Archives.ArchiveC
 OfficeIMO.Archives.ArchiveCompression.Deflate = 1 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Deflate64 = 2 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.GZip = 9 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Implode = 22 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lz4 = 8 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzip = 10 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzma = 4 -> OfficeIMO.Archives.ArchiveCompression
@@ -26,6 +27,8 @@ OfficeIMO.Archives.ArchiveCompression.MsZip = 12 -> OfficeIMO.Archives.ArchiveCo
 OfficeIMO.Archives.ArchiveCompression.Quantum = 14 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Rar5 = 16 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.RarLegacy = 17 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Reduce = 21 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Shrink = 20 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Stored = 0 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.UnixCompress = 11 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Unknown = 18 -> OfficeIMO.Archives.ArchiveCompression
@@ -320,6 +323,8 @@ OfficeIMO.Archives.ArchiveReaderOptions.MaxPathDepth.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions.MaxPathDepth.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.MaxPathLength.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions.MaxPathLength.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxRar5DictionaryBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxRar5DictionaryBytes.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.MaxSevenZipPrefixBytes.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions.MaxSevenZipPrefixBytes.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.MaxStringPoolEntries.get -> int
@@ -354,6 +359,7 @@ OfficeIMO.Archives.ArchiveRecovery
 OfficeIMO.Archives.ArchiveRecoveryResult
 OfficeIMO.Archives.ArchiveRecoveryResult.DecodingError.get -> string?
 OfficeIMO.Archives.ArchiveRecoveryResult.DecodingErrorOffset.get -> long?
+OfficeIMO.Archives.ArchiveRecoveryResult.ExcludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Archives.ArchiveRecoveryResult.Members.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveRecoveredMember!>!
 OfficeIMO.Archives.ArchiveRecoveryResult.OutputFormat.get -> OfficeIMO.Archives.ArchiveFormat
 OfficeIMO.Archives.ArchiveRecoveryResult.SkippedMembers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveSkippedMember!>!
@@ -684,6 +690,7 @@ static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxInputBytes<TSelf>(this T
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxMetadataBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxPathDepth<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxPathLength<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxRar5DictionaryBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxSevenZipPrefixBytes<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxStringPoolEntries<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxTableRows<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!

@@ -48,7 +48,7 @@ public sealed partial class ArchiveReader {
                 : member.StructuralIssue is { } problem ? new ArchiveInspectionDiagnostic(RarLegacyArchive.StructuralDiagnostic, problem)
                 : member.CanRead ? null
                 : member.Method != RarLegacyArchive.Stored
-                    ? new ArchiveInspectionDiagnostic(RarLegacyArchive.CompressionDiagnostic, $"Legacy RAR method 0x{member.Method:x2} is unsupported.")
+                    ? new ArchiveInspectionDiagnostic(RarLegacyArchive.CompressionDiagnostic, member.UnsupportedReason ?? $"Legacy RAR method 0x{member.Method:x2} is unsupported.")
                     : new ArchiveInspectionDiagnostic("RAR_LEGACY_STORED_VERSION", "The legacy RAR stored-member version is unsupported.");
             ArchiveCompression compression = member.Method == RarLegacyArchive.Stored ? ArchiveCompression.Stored
                 : member.CanRead ? ArchiveCompression.RarLegacy : ArchiveCompression.Unknown;
