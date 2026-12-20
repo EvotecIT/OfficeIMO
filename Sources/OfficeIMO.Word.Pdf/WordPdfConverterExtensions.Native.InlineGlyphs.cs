@@ -17,7 +17,8 @@ public static partial class WordPdfConverterExtensions {
 
         void NormalizeStory(OfficeXmlNode root) {
             if (root.IsNone) return;
-            foreach (OfficeXmlNode text in root.DescendantElements(WordXml.W, "t")) {
+            foreach (OfficeXmlNode text in root.DescendantElements()) {
+                if (!text.IsW("t") && !text.IsW("delText")) continue;
                 cancellationToken.ThrowIfCancellationRequested();
                 if (text.Elements().Any()) continue;
                 string value = text.InnerText;

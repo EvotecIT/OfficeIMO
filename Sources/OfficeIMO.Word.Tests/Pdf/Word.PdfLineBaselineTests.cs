@@ -11,6 +11,25 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Fact]
+    public void SaveAsPdf_DeletedTextUsesTheSameSpacingAsVisibleTextInMarkup() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().Edit(p => p.Append(new Run(new Text("X Y Z"))));
+        document.AddParagraph().Edit(p => p.Append(
+            new DeletedRun(new Run(new DeletedText("X\r\nY\tZ"))) { Id = "1", Author = "Editor" }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            Markup = WordPdfMarkupView.Inline
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = Assert.Single(pdf.GetPages()).Letters;
+        foreach (string value in new[] { "X", "Y", "Z" }) {
+            var positions = letters.Where(l => l.Value == value).Select(l => l.StartBaseLine).ToArray();
+            Assert.Equal(2, positions.Length);
+            Assert.Equal(positions[0].X, positions[1].X, 3);
+            Assert.NotEqual(positions[0].Y, positions[1].Y);
+        }
+    }
+
+    [Fact]
     public void SaveAsPdf_LiteralWhitespaceKeepsTheLineAndStructuralBreaksAdvanceIt() {
         using WordDocument document = WordDocument.Create();
         var paragraph = document.AddParagraph();
