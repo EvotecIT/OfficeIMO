@@ -104,6 +104,43 @@ public sealed class ArchiveRecoveryTests {
         Assert.Equal("keep", Assert.Single(report.Members).Path);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithoutDirectoryOnlyVerifiedStoredExtentsCanHideLocalHeaders(bool nested) {
+        using var source = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Create, true)) {
+            void Store(string path, byte[] bytes) {
+                using var stream = zip.CreateEntry(path, System.IO.Compression.CompressionLevel.NoCompression).Open();
+                stream.Write(bytes, 0, bytes.Length);
+            }
+            Store("first", Text("first"));
+            Store("omit", nested ? Archive(false) : Text("omit"));
+            if (!nested) {
+                Store("keep", Text("keep"));
+                Store("last", Text("last"));
+            }
+        }
+        byte[] bytes = source.ToArray();
+        Array.Resize(ref bytes, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 6)));
+        int omit = LocalHeader(bytes, "omit");
+        Assert.Equal(0, bytes[omit + 8]);
+        if (!nested) {
+            // Both sizes agree and point at a real record but the checksum covers only omit.
+            int size = LocalHeader(bytes, "last") - (omit + 30 + 4);
+            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 18), size);
+            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 22), size);
+        }
+        var seen = new List<string>();
+        using var output = new MemoryStream();
+        var report = ArchiveRecovery.Recover(new MemoryStream(bytes), output, options: new ArchiveExtractionOptions {
+            IncludeFile = path => { seen.Add(path); return path != "omit"; }
+        });
+        Assert.Equal(nested ? new[] { "first", "omit" } : new[] { "first", "omit", "keep", "last" }, seen);
+        Assert.Equal("omit", Assert.Single(report.ExcludedPaths));
+        Assert.Equal(seen.Where(path => path != "omit"), report.Members.Select(member => member.Path));
+    }
+
     [Fact]
     public void FilteredTarLinksLeaveNoGapAndAreNotOfferedTwice() {
         using var source = new MemoryStream();

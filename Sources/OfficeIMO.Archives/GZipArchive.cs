@@ -237,7 +237,7 @@ internal static class GZipContent {
             complete = true;
             return true;
         } finally {
-            System.Buffers.ArrayPool<byte>.Shared.Return(packed);
+            System.Buffers.ArrayPool<byte>.Shared.Return(packed, clearArray: true);
             if (!complete) {
                 target.SetLength(0);
                 source.Position = start;

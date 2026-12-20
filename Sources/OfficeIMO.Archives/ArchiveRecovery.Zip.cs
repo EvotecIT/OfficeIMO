@@ -164,14 +164,6 @@ public static partial class ArchiveRecovery {
         long packed = member.Packed, plain = member.Plain, payload = member.Payload;
         bool descriptor = member.Descriptor;
         ushort method = member.Method;
-        if (!selected && !descriptor) {
-            if (packed > length - payload) return "The excluded member extends beyond the archive.";
-            // Nothing has verified this size, so it counts only when another record starts where it ends.
-            // Otherwise the caller rescans from the payload, which cannot hide a later member.
-            if (!RecordStarts(data, payload + packed, length)) return "The excluded member's size does not end at a ZIP record.";
-            member.End = payload + packed;
-            return null;
-        }
         if (member.Encrypted) return "The member is encrypted.";
         if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
         long remaining = selected ? sink.Remaining : limits.Entry;
@@ -196,11 +188,19 @@ public static partial class ArchiveRecovery {
         } else {
             if (plain != packed) return "A stored member declares different packed and plain sizes.";
             if (packed > length - payload) return "The stored data is truncated.";
-            if (plain > remaining) return "The member exceeds the entry or expansion limit.";
+            if (selected && plain > remaining) return "The member exceeds the entry or expansion limit.";
             consumed = produced = packed;
             if (selected) sink.Charge(produced);
         }
         if (!selected) {
+            if (!descriptor) {
+                // A following signature or EOF alone cannot confirm a declared extent. Deflate
+                // has a measured end. Store needs a checksum, even for an excluded member.
+                if (method == 0 && !StoredChecksumMatches(data, member, budget, token))
+                    return "The excluded stored member has an invalid checksum.";
+                member.End = payload + consumed;
+                return null;
+            }
             // Deflate measurement bounds the work. For excluded records use descriptor sizes
             // only to advance the scanner, without allocating or publishing their content.
             long at = payload + consumed;
@@ -267,11 +267,17 @@ public static partial class ArchiveRecovery {
         return -1;
     }
 
-    private static bool RecordStarts(Stream data, long offset, long length) {
-        if (length - offset < 4) return false;
-        var signature = new byte[4];
-        Read(data, offset, signature);
-        return IsRecord(U32(signature, 0));
+    private static bool StoredChecksumMatches(Stream data, Member member, ArchiveBlockBudget budget, CancellationToken token) {
+        budget.Charge(0, member.Packed);
+        var buffer = new byte[Math.Min(member.Packed, 64 * 1024)];
+        uint crc = OfficeCrc32.Begin();
+        for (long offset = 0; offset < member.Packed; offset += buffer.Length) {
+            token.ThrowIfCancellationRequested();
+            int count = (int)Math.Min(buffer.Length, member.Packed - offset);
+            Read(data, member.Payload + offset, buffer, count);
+            crc = OfficeCrc32.Append(crc, buffer, 0, count);
+        }
+        return OfficeCrc32.Complete(crc) == member.Crc;
     }
 
     private static bool IsRecord(uint signature) => signature is LocalHeaderSignature or 0x02014b50 or 0x06054b50 or 0x06064b50;

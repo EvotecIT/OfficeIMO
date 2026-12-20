@@ -22,6 +22,9 @@ presets. Containers held twelve documents totaling 211,358 bytes.
 
 ## Gzip reads
 
+These samples predate clearing the pooled compressed input on return.
+The cost of that cleanup has not been measured.
+
 Throughput in MiB/s is total plain bytes divided by summed minimum times
 over the five kinds at each size, or the one mixed stream at 100 MiB.
 
