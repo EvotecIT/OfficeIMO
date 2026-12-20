@@ -166,9 +166,12 @@ public static partial class ArchiveRecovery {
         ushort method = member.Method;
         if (member.Encrypted) return "The member is encrypted.";
         if (method != 0 && method != 8) return $"The member uses compression method {method}, which recovery does not decode.";
-        long remaining = selected ? sink.Remaining : limits.Entry;
+        // Skipped payloads consume work but never occupy the selected output buffer.
+        long remaining = selected ? sink.Remaining : limits.DecompressionWork.MaxBytes - budget.Work;
+        uint actual = 0;
         if (descriptor && method == 0) {
-            long measured = FindStoredLength(data, payload, length, remaining, budget, token);
+            long measured = FindStoredLength(data, payload, length, selected ? Math.Min(remaining, int.MaxValue - 64L) : remaining,
+                budget, token, out actual);
             if (measured < 0) return "No stored ZIP descriptor matches the payload length and checksum.";
             packed = plain = measured;
         }
@@ -192,30 +195,19 @@ public static partial class ArchiveRecovery {
             consumed = produced = packed;
             if (selected) sink.Charge(produced);
         }
-        if (!selected) {
-            if (!descriptor) {
-                // A following signature or EOF alone cannot confirm a declared extent. Deflate
-                // has a measured end. Store needs a checksum, even for an excluded member.
-                if (method == 0 && !StoredChecksumMatches(data, member, budget, token))
-                    return "The excluded stored member has an invalid checksum.";
-                member.End = payload + consumed;
-                return null;
-            }
-            // Deflate measurement bounds the work. For excluded records use descriptor sizes
-            // only to advance the scanner, without allocating or publishing their content.
-            long at = payload + consumed;
-            if (length - at < 12) return "The excluded ZIP descriptor is truncated.";
-            var fields = new byte[8];
-            Read(data, at, fields);
-            uint claimed = U32(fields, 0) == DescriptorSignature ? U32(fields, 4) : U32(fields, 0);
-            return TryDescriptor(data, at, length, claimed, consumed, produced, out member.End)
-                ? null : "The excluded ZIP descriptor has inconsistent sizes.";
+        byte[]? content = null;
+        if (selected) {
+            if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
+            budget.Charge(produced, method == 8 ? 0 : consumed);
+            content = new byte[produced];
+        } else if (method == 0 && !descriptor) {
+            budget.Charge(0, consumed);
         }
-        if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
-        budget.Charge(produced, method == 8 ? 0 : consumed);
+        // FindStoredLength already verified Store descriptors. Every other excluded
+        // extent needs a checksum before we may skip over other candidate headers.
+        if (selected || method != 0 || !descriptor)
+            actual = DecodeChecksum(data, payload, consumed, produced, method, content, token);
         long end = payload + consumed;
-        byte[] content = Decode(data, payload, consumed, produced, method, token);
-        uint actual = OfficeCrc32.Compute(content, 0, content.Length);
         if (descriptor) {
             if (!TryDescriptor(data, end, length, actual, consumed, produced, out long descriptorEnd))
                 return "The data descriptor is missing or does not match the decoded data.";
@@ -223,7 +215,7 @@ public static partial class ArchiveRecovery {
         } else if (actual != member.Crc) {
             return "The member's CRC-32 does not match its data.";
         }
-        if (member.IsDirectory && produced != 0) return "A directory member has content.";
+        if (selected && member.IsDirectory && produced != 0) return "A directory member has content.";
         member.Content = member.IsDirectory ? null : content;
         member.End = end;
         return null;
@@ -232,10 +224,11 @@ public static partial class ArchiveRecovery {
     // Store has no end marker. Accept a signed descriptor only at a record boundary and only
     // when both lengths and the CRC agree. Keep the running CRC across candidate signatures.
     private static long FindStoredLength(Stream data, long payload, long length, long remaining,
-        ArchiveBlockBudget budget, CancellationToken token) {
+        ArchiveBlockBudget budget, CancellationToken token, out uint checksum) {
+        checksum = 0;
         const int block = 64 * 1024;
         const int lookahead = 24 + 4;
-        long last = Math.Min(Math.Min(remaining, int.MaxValue - 64L), length - payload - 16);
+        long last = Math.Min(remaining, length - payload - 16);
         if (last < 0) return -1;
         var buffer = new byte[block + lookahead];
         uint crc = OfficeCrc32.Begin();
@@ -250,14 +243,15 @@ public static partial class ArchiveRecovery {
             for (int i = 0; i < count; i++) {
                 if (buffer[i] != 0x50 || U32(buffer, i) != DescriptorSignature) continue;
                 long size = offset + i;
-                if (U32(buffer, i + 8) != size) continue;
+                if (U32(buffer, i + 8) != unchecked((uint)size)) continue;
                 bool classic = U32(buffer, i + 12) == size && Boundary(i + 16);
                 bool wide = available - i >= 24 && U64(buffer, i + 8) == (ulong)size &&
                     U64(buffer, i + 16) == (ulong)size && Boundary(i + 24);
                 if (!classic && !wide) continue;
                 crc = OfficeCrc32.Append(crc, buffer, hashed, i - hashed);
                 hashed = i;
-                if (U32(buffer, i + 4) == OfficeCrc32.Complete(crc)) return size;
+                checksum = OfficeCrc32.Complete(crc);
+                if (U32(buffer, i + 4) == checksum) return size;
             }
             crc = OfficeCrc32.Append(crc, buffer, hashed, count - hashed);
 
@@ -267,30 +261,24 @@ public static partial class ArchiveRecovery {
         return -1;
     }
 
-    private static bool StoredChecksumMatches(Stream data, Member member, ArchiveBlockBudget budget, CancellationToken token) {
-        budget.Charge(0, member.Packed);
-        var buffer = new byte[Math.Min(member.Packed, 64 * 1024)];
-        uint crc = OfficeCrc32.Begin();
-        for (long offset = 0; offset < member.Packed; offset += buffer.Length) {
-            token.ThrowIfCancellationRequested();
-            int count = (int)Math.Min(buffer.Length, member.Packed - offset);
-            Read(data, member.Payload + offset, buffer, count);
-            crc = OfficeCrc32.Append(crc, buffer, 0, count);
-        }
-        return OfficeCrc32.Complete(crc) == member.Crc;
-    }
-
     private static bool IsRecord(uint signature) => signature is LocalHeaderSignature or 0x02014b50 or 0x06054b50 or 0x06064b50;
 
-    private static byte[] Decode(Stream data, long payload, long consumed, long produced, ushort method, CancellationToken token) {
-        var content = new byte[produced];
+    private static uint DecodeChecksum(Stream data, long payload, long consumed, long produced, ushort method,
+        byte[]? content, CancellationToken token) {
         using Stream source = method == 8
             ? OfficeDeflateStreamValidator.OpenInflateStream(new SeekableReadWindowStream(data, payload, consumed, cancellationToken: token), produced, token)
             : new SeekableReadWindowStream(data, payload, consumed, cancellationToken: token);
-        int total = 0, read;
-        while (total < content.Length && (read = source.Read(content, total, content.Length - total)) > 0) total += read;
-        if (total != content.Length) throw ArchiveCorruption.Create("The member ended before its decoded length.");
-        return content;
+        byte[] buffer = content ?? new byte[Math.Min(produced, 64 * 1024)];
+        uint crc = OfficeCrc32.Begin();
+        for (long total = 0; total < produced;) {
+            token.ThrowIfCancellationRequested();
+            int offset = content == null ? 0 : (int)total;
+            int read = source.Read(buffer, offset, (int)Math.Min(buffer.Length - offset, produced - total));
+            if (read == 0) throw ArchiveCorruption.Create("The member ended before its decoded length.");
+            crc = OfficeCrc32.Append(crc, buffer, offset, read);
+            total += read;
+        }
+        return OfficeCrc32.Complete(crc);
     }
 
     /// <summary>Accepts a classic or ZIP64 data descriptor, with or without its signature, that matches the data.</summary>

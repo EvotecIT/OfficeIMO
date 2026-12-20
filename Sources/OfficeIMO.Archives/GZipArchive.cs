@@ -227,9 +227,12 @@ internal static class GZipContent {
             if (source.Read(packed, 0, (int)payload) != payload) return false;
             target.SetLength(size);
             byte[] output = segment.Array!;
+            // The exact decoder does not report partial progress. Reserve its bounded
+            // input and output work even if the member scanner has to start over.
+            budget.Charge(0, payload + size);
             if (!OfficeDeflateStreamValidator.TryInflateExact(packed, 0, (int)payload, output, size, null, token))
                 return false;
-            budget.Charge(size, payload + size, size);
+            budget.Charge(size, 0, size);
             source.Position = start + payload + 8;
             if (OfficeCrc32.Compute(output, 0, size) != System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(trailer))
                 throw ArchiveCorruption.At(start + payload, "The gzip member checksum does not match.");

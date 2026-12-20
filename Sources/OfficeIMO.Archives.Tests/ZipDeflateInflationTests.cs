@@ -89,6 +89,27 @@ public sealed class ZipDeflateInflationTests {
         Assert.Equal(0, output.Length);
     }
 
+    [Fact]
+    public void ConcatenatedGzipChargesTheExactAttemptBeforeFallback() {
+        byte[] plain = new byte[4096];
+        using var source = new MemoryStream();
+        using (var compressor = new GZipStream(source, CompressionLevel.Optimal, leaveOpen: true))
+            compressor.Write(plain);
+        byte[] member = source.ToArray();
+        byte[] joined = member.Concat(member).ToArray();
+        long scan = 2L * (member.Length - 18 + plain.Length);
+        long attempt = joined.Length - 18 + plain.Length;
+        using var output = new MemoryStream(2 * plain.Length);
+        var options = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = scan + attempt - 1 };
+        var error = Assert.Throws<OfficeLimitExceededException>(() =>
+            GZipArchive.Decompress(new MemoryStream(joined), output, options));
+        Assert.Equal(nameof(options.MaxDecompressionWorkBytes), error.LimitName);
+        output.SetLength(0);
+        options.MaxDecompressionWorkBytes++;
+        GZipArchive.Decompress(new MemoryStream(joined), output, options);
+        Assert.Equal(2 * plain.Length, output.Length);
+    }
+
     private static byte[] Compress(byte[] bytes, CompressionLevel level) {
         using var result = new MemoryStream();
         using (var compressor = new DeflateStream(result, level, leaveOpen: true)) {

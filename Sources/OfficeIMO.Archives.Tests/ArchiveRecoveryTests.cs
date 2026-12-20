@@ -144,6 +144,59 @@ public sealed class ArchiveRecoveryTests {
         Assert.Equal(seen.Where(path => path != "omit"), report.Members.Select(member => member.Path));
     }
 
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    public void ExcludedExtentRequiresVerifiedChecksumEvenAboveEntryLimit(bool deflate, bool descriptor, bool corrupt) {
+        using var inner = new MemoryStream();
+        using (var zip = new ZipArchiveWriter(inner, leaveOpen: true)) {
+            zip.AddFile("keep", new byte[] { 42 }, Time);
+            zip.Complete();
+        }
+        byte[] bytes = inner.ToArray();
+        uint crc = OfficeIMO.Drawing.OfficeCrc32.Compute(bytes, 0, bytes.Length);
+        if (corrupt) crc ^= 1;
+        using var source = new MemoryStream();
+        using var writer = new BinaryWriter(source, Encoding.ASCII, leaveOpen: true);
+        writer.Write(0x04034b50);
+        writer.Write((ushort)20);
+        writer.Write((ushort)(descriptor ? 8 : 0));
+        writer.Write((ushort)(deflate ? 8 : 0));
+        writer.Write(0);
+        int packed = bytes.Length + (deflate ? 5 : 0);
+        writer.Write(descriptor ? 0u : crc);
+        writer.Write(descriptor ? 0 : packed);
+        writer.Write(descriptor ? 0 : bytes.Length);
+        writer.Write(1);
+        writer.Write((byte)'x');
+        if (deflate) {
+            // A final uncompressed Deflate block keeps the nested local header visible to a rescan.
+            writer.Write((byte)1);
+            writer.Write(checked((ushort)bytes.Length));
+            writer.Write(unchecked((ushort)~bytes.Length));
+        }
+        writer.Write(bytes);
+        if (descriptor) {
+            writer.Write(0x08074b50);
+            writer.Write(crc);
+            writer.Write(packed);
+            writer.Write(bytes.Length);
+        }
+        source.Position = 0;
+        var seen = new List<string>();
+        using var output = new MemoryStream();
+        var report = ArchiveRecovery.Recover(source, output, options: new ArchiveExtractionOptions {
+            MaxEntryBytes = 8, IncludeFile = path => { seen.Add(path); return path != "x"; }
+        });
+        Assert.Equal("x", Assert.Single(report.ExcludedPaths));
+        Assert.Equal(corrupt ? new[] { "x", "keep" } : new[] { "x" }, seen);
+        if (corrupt) Assert.Equal("keep", Assert.Single(report.Members).Path);
+        else Assert.Empty(report.Members);
+    }
+
     [Fact]
     public void FilteredTarLinksLeaveNoGapAndAreNotOfferedTwice() {
         using var source = new MemoryStream();
