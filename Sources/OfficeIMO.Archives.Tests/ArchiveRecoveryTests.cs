@@ -105,31 +105,34 @@ public sealed class ArchiveRecoveryTests {
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void WithoutDirectoryOnlyVerifiedStoredExtentsCanHideLocalHeaders(bool nested) {
+    [InlineData(true, ArchiveCompression.Stored)]
+    [InlineData(false, ArchiveCompression.Stored)]
+    [InlineData(true, ArchiveCompression.Deflate)]
+    [InlineData(false, ArchiveCompression.Deflate)]
+    public void WithoutDirectoryOnlyVerifiedExtentsCanHideLocalHeaders(bool nested, ArchiveCompression compression) {
         using var source = new MemoryStream();
-        using (var zip = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Create, true)) {
-            void Store(string path, byte[] bytes) {
-                using var stream = zip.CreateEntry(path, System.IO.Compression.CompressionLevel.NoCompression).Open();
-                stream.Write(bytes, 0, bytes.Length);
-            }
-            Store("first", Text("first"));
-            Store("omit", nested ? Archive(false) : Text("omit"));
+        // Framework ZipArchive can encode NoCompression as Deflate. Select the wire method explicitly.
+        using (var zip = new ZipArchiveWriter(source, new ZipArchiveWriterOptions { Compression = compression, LeaveOpen = true })) {
+            zip.AddFile("first", Text("first"), Time);
+            zip.AddFile("omit", nested ? Archive(false) : Text("omit"), Time);
             if (!nested) {
-                Store("keep", Text("keep"));
-                Store("last", Text("last"));
+                zip.AddFile("keep", Text("keep"), Time);
+                zip.AddFile("last", Text("last"), Time);
             }
+            zip.Complete();
         }
         byte[] bytes = source.ToArray();
         Array.Resize(ref bytes, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(bytes.Length - 6)));
         int omit = LocalHeader(bytes, "omit");
-        Assert.Equal(0, bytes[omit + 8]);
+        Assert.Equal(compression == ArchiveCompression.Stored ? 0 : 8, bytes[omit + 8]);
         if (!nested) {
-            // Both sizes agree and point at a real record but the checksum covers only omit.
-            int size = LocalHeader(bytes, "last") - (omit + 30 + 4);
+            // The false extent ends at a real record. Store also needs matching sizes to reach the CRC check.
+            int payload = omit + 30 + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(omit + 26))
+                + BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(omit + 28));
+            int size = LocalHeader(bytes, "last") - payload;
             BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 18), size);
-            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 22), size);
+            if (compression == ArchiveCompression.Stored)
+                BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(omit + 22), size);
         }
         var seen = new List<string>();
         using var output = new MemoryStream();
