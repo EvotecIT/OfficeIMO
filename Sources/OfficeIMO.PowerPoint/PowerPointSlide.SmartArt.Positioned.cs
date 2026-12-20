@@ -23,7 +23,11 @@ public partial class PowerPointSlide {
         for (int i = 0; i < count; i++) {
             var frame = NodeFrame(type, i, count);
             string name = "item" + (i + 1);
-            AppendPositionConstraints(constraints, name, frame.Width, frame.Height, frame.X, frame.Y);
+            // The positioned layouts use the same axes as the persisted DrawingML frame.
+            constraints.Add(CreateNamedConstraint("w", name, "w", frame.Width),
+                CreateNamedConstraint("h", name, "h", frame.Height),
+                CreateNamedConstraint("ctrX", name, "w", frame.X),
+                CreateNamedConstraint("ctrY", name, "h", frame.Y));
             root.Add(CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false));
         }
         return root;

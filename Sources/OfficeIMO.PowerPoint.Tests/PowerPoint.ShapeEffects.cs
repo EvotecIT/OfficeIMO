@@ -17,14 +17,14 @@ namespace OfficeIMO.Tests {
             rectangle.Reflection(startOpacityPercent: 70, endPositionPercent: 95);
             using var loaded = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
             var shape = Assert.Single(loaded.Slides[0].Shapes);
-            var shadow = shape.ShadowEffect!.Value;
+            var shadow = Assert.IsType<PowerPointShadowEffect>(shape.ShadowEffect);
             Assert.Equal(OfficeColor.Accent1, shadow.Color);
             Assert.Equal((135D, 0.6D, true), (shadow.AngleDegrees, shadow.Opacity, shadow.RotateWithShape));
-            Assert.Equal(OfficeColor.Parse("FF0000"), shape.GlowEffect!.Value.Color);
-            Assert.Equal(0.35D, shape.GlowEffect.Value.Opacity);
+            Assert.Equal(OfficeColor.Parse("FF0000"), shape.GlowEffect!.Color);
+            Assert.Equal(0.35D, shape.GlowEffect.Opacity);
             Assert.Equal(OfficeLength.Points(2), shape.SoftEdgeRadius);
-            Assert.Equal((OfficeLength.Points(3), true), shape.BlurEffect!.Value);
-            var reflection = shape.ReflectionEffect!.Value;
+            Assert.Equal((OfficeLength.Points(3), true), (shape.BlurEffect!.Radius, shape.BlurEffect.Grow));
+            var reflection = Assert.IsType<PowerPointReflectionEffect>(shape.ReflectionEffect);
             Assert.Equal((70D, 95D, PowerPointRectangleAlignment.Bottom),
                 (reflection.StartOpacityPercent, reflection.EndPositionPercent, reflection.Alignment));
             shape.ClearShadow();

@@ -91,16 +91,6 @@ namespace OfficeIMO.Excel.Pdf {
             return exported;
         }
 
-        private static IReadOnlyList<WorksheetImageExportData> FilterImagesByExportedCells(IReadOnlyList<WorksheetImageExportData> images, ISet<string>? exportedCellReferences, bool enabled) {
-            if (!enabled || images.Count == 0 || exportedCellReferences == null) {
-                return images;
-            }
-
-            return images
-                .Where(image => exportedCellReferences.Contains(NormalizeCellReference(image.CellReference)))
-                .ToList();
-        }
-
         private static IReadOnlyList<WorksheetChartExportData> FilterChartsByExportedCells(IReadOnlyList<WorksheetChartExportData> charts, ISet<string>? exportedCellReferences, bool enabled) {
             if (!enabled || charts.Count == 0 || exportedCellReferences == null) {
                 return charts;

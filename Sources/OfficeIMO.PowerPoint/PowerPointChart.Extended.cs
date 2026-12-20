@@ -14,6 +14,14 @@ namespace OfficeIMO.PowerPoint {
         private string ExtendedRenderNotice => "Image and PDF export cannot draw the ChartEx layout '" +
             ExtendedRegion.Child(Cx, "series").Attribute("layoutId") + "'.";
 
+        private bool HasSingleExtendedFrame() {
+            // Two frames can share one relationship and therefore a single package graph edge.
+            string? id = XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData").Child(Cx, "chart")
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
+            return id != null && OwnerPartRef.Root.Descendants(ANs, "graphicData")
+                    .Count(item => item.Child(Cx, "chart").Attribute(OfficeXmlNamespaces.Relationships, "id") == id) == 1;
+        }
+
         private string? ExtendedTitle {
             get {
                 OfficeXmlNode text = ExtendedChart.Child(Cx, "title").Child(Cx, "tx");
@@ -22,6 +30,9 @@ namespace OfficeIMO.PowerPoint {
                 return text.Exists ? text.InnerText : null;
             }
             set {
+                var part = ChartPartRef;
+                if (!HasSingleExtendedFrame() || part.Document?.HasExclusiveChartWorkbook(part.Name, null) != true)
+                    throw new NotSupportedException("A ChartEx title requires a chart part owned by one frame.");
                 OfficeXmlNode chart = ExtendedChart;
                 OfficeXmlNode old = chart.Child(Cx, "title");
                 if (old.Exists) old.Remove();
@@ -76,12 +87,10 @@ namespace OfficeIMO.PowerPoint {
             if (!TryReadExtended(out current)) return false;
             if (ExtendedChart.Child(Cx, "title").Child(Cx, "tx").Child(Cx, "txData").Child(Cx, "f").Exists)
                 return false;
-            // Two frames can share one relationship and therefore a single package graph edge.
-            string? id = XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData").Child(Cx, "chart")
-                .Attribute(OfficeXmlNamespaces.Relationships, "id");
-            if (id == null || OwnerPartRef.Root.ContentDescendants(ANs, "graphicData")
-                    .Count(item => item.Child(Cx, "chart").Attribute(OfficeXmlNamespaces.Relationships, "id") == id) != 1)
-                return false;
+            foreach (var axis in ExtendedChildren(ExtendedChart.Child(Cx, "plotArea"), "axis")) {
+                if (axis.Child(Cx, "title").Child(Cx, "tx").Child(Cx, "txData").Child(Cx, "f").Exists) return false;
+            }
+            if (!HasSingleExtendedFrame()) return false;
             IOfficeChartPart part = SharedChartPart;
             var packages = part.EmbeddedPackages(2);
             if (packages.Count != 1 || !PowerPointDocument.IsSafeChartWorkbookPart(part, packages[0])) return false;

@@ -31,8 +31,11 @@ namespace OfficeIMO.PowerPoint {
         ///     A central concept with surrounding related nodes.
         /// </summary>
         BasicRelationship,
+        /// <summary>Use chevrons to show successive steps or handoffs.</summary>
         ChevronProcess,
+        /// <summary>Stack steps vertically when the slide has a narrow column.</summary>
         VerticalProcess,
+        /// <summary>Place peer items side by side without implying a sequence.</summary>
         HorizontalList
     }
 }

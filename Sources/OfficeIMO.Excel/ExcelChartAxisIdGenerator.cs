@@ -42,8 +42,9 @@ namespace OfficeIMO.Excel {
         }
 
         private ExcelChartAxisIdGenerator(ExcelPartRef workbook) {
-            foreach (ExcelPartRef worksheetPart in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
-                ExcelPartRef drawings = worksheetPart.Drawings;
+            foreach (ExcelPartRef sheet in workbook.PartsOfKind(ExcelPartKind.Worksheet)
+                .Concat(workbook.PartsOfKind(ExcelPartKind.Chartsheet))) {
+                ExcelPartRef drawings = sheet.Drawings;
                 if (drawings.IsNone) {
                     continue;
                 }

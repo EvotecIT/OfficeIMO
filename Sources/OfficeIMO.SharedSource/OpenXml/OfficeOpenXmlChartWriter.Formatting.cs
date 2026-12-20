@@ -99,7 +99,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static bool IsSharedChartLayer(OfficeXmlNode element) =>
             element.NamespaceId == NsC && element.LocalName is "barChart" or "lineChart" or "areaChart" or
-                "radarChart" or "pieChart" or "doughnutChart" or "bubbleChart" or
+                "radarChart" or "pieChart" or "ofPieChart" or "doughnutChart" or "bubbleChart" or
                 "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
 
         private static bool AreCompatibleSharedChartLayers(OfficeXmlNode source,
@@ -107,6 +107,9 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeOpenXmlChartAxisGroups.Groups replacementGroups) {
             if (source.LocalName != replacement.LocalName) return false;
             switch (source.LocalName) {
+                case "ofPieChart":
+                    if (source.ChildVal(NsC, "ofPieType") != replacement.ChildVal(NsC, "ofPieType")) return false;
+                    break;
                 case "barChart":
                 case "bar3DChart":
                     if (source.ChildVal(NsC, "barDir") != replacement.ChildVal(NsC, "barDir") ||
@@ -130,6 +133,7 @@ namespace OfficeIMO.OpenXml.Internal {
             "areaChart" => CAreaChartView.Order,
             "radarChart" => CRadarChartView.Order,
             "pieChart" => CPieChartView.Order,
+            "ofPieChart" => COfPieChartView.Order,
             "doughnutChart" => CDoughnutChartView.Order,
             "bubbleChart" => CBubbleChartView.Order,
             "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart" => ThreeDLayerOrder,

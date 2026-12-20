@@ -89,21 +89,61 @@ namespace OfficeIMO.PowerPoint {
             if (!TryGetOfficeDiagramSnapshot(out var snapshot) ||
                 snapshot.Kind is not (OfficeDiagramKind.ChevronProcess or OfficeDiagramKind.VerticalProcess
                     or OfficeDiagramKind.HorizontalList)) return;
-            var data = LoadDiagramXDocument(GetDiagramDataPart());
+            var (data, _, bodies, _) = LoadNodeTextBodiesWithPart();
             if (!TryFindCachedDrawingPart(data, out var part)) return;
-            ReadValidatedCachedDrawing(part);
+            var root = ReadValidatedCachedDrawing(part);
+            var cached = root.Tree ?? ParseCachedDrawing(root.OuterXml());
+            int tree = FindShapeTree(cached);
+            if (tree == OfficeXmlTree.NoNode || !MatchesDiagramText(data, cached, tree, out var associations)) return;
+            var indices = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < bodies.Count; i++) {
+                string? id = (string?)bodies[i].Parent?.Attribute("modelId");
+                if (id == null || indices.ContainsKey(id)) return;
+                indices.Add(id, i);
+            }
             var drawing = LoadPartXml(part, LoadOptions.PreserveWhitespace);
             XNamespace dsp = PersistedDiagramNamespace;
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             var shapes = drawing.Root?.Element(dsp + "spTree")?.Elements(dsp + "sp").ToArray();
             if (shapes == null || shapes.Length != snapshot.Nodes.Count) return;
             var type = PowerPointSlide.ToSmartArtType(snapshot.Kind);
-            for (int i = 0; i < shapes.Length; i++) {
-                var transform = shapes[i].Element(dsp + "spPr")?.Element(a + "xfrm");
-                if (transform == null) return;
-                transform.ReplaceWith(PowerPointSlide.PositionedTransform(type, i, shapes.Length, Width.ToEmus(), Height.ToEmus()));
+            foreach (var shape in shapes) {
+                string? id = (string?)shape.Attribute("modelId");
+                if (id == null) return;
+                if (associations.TryGetValue(id, out var semantic)) id = semantic;
+                if (!indices.TryGetValue(id, out int index)) return;
+                indices.Remove(id);
+                var transform = shape.Element(dsp + "spPr")?.Element(a + "xfrm");
+                if (transform?.Element(a + "off") == null || transform.Element(a + "ext") == null) return;
+                var frame = PowerPointSlide.PositionedTransform(type, index, shapes.Length, Width.ToEmus(), Height.ToEmus());
+                var text = shape.Element(dsp + "txXfrm");
+                if (text != null && (!ResizeTextAxis(text, transform, frame, "x", "cx") ||
+                    !ResizeTextAxis(text, transform, frame, "y", "cy"))) return;
+                // Keep producer rotation and flip attributes on both transforms.
+                transform.Element(a + "off")?.ReplaceWith(frame.Element(a + "off")!);
+                transform.Element(a + "ext")?.ReplaceWith(frame.Element(a + "ext")!);
             }
             WritePartXml(part, drawing);
+        }
+
+        // Text boxes may be inset from their shape. Keep the same fractional inset after resizing.
+        private static bool ResizeTextAxis(XElement text, XElement before, XElement after, string axis, string size) {
+            XNamespace a = after.Name.Namespace;
+            long? start = (long?)before.Element(a + "off")?.Attribute(axis);
+            long? extent = (long?)before.Element(a + "ext")?.Attribute(size);
+            if (start == null || extent is null or <= 0) return false;
+            // A rotation-only text transform inherits its shape's position and size.
+            if (text.Element(a + "off") == null) text.AddFirst(new XElement(a + "off"));
+            if (text.Element(a + "ext") == null) text.Add(new XElement(a + "ext"));
+            long origin = (long?)text.Element(a + "off")?.Attribute(axis) ?? start.Value;
+            long length = (long?)text.Element(a + "ext")?.Attribute(size) ?? extent.Value;
+            double scale = (double)after.Element(a + "ext")!.Attribute(size)! / extent.Value;
+            double position = (double)after.Element(a + "off")!.Attribute(axis)! + (origin - (double)start.Value) * scale;
+            double width = length * scale;
+            if (position <= long.MinValue || position >= long.MaxValue || width >= long.MaxValue || width < 0) return false;
+            text.Element(a + "off")!.SetAttributeValue(axis, (long)Math.Round(position));
+            text.Element(a + "ext")!.SetAttributeValue(size, (long)Math.Round(width));
+            return true;
         }
 
         // The most bytes the character limit allows: four UTF-8 bytes a character, and a byte order mark.

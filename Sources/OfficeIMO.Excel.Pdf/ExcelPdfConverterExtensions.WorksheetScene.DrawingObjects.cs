@@ -6,10 +6,9 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            ISet<string>? exportedCells, bool filterToExportedCells) {
+            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
-            var budget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (filterToExportedCells && (drawing.CellReference == null || exportedCells?.Contains(drawing.CellReference) != true)) continue;

@@ -105,8 +105,18 @@ namespace OfficeIMO.Excel {
 
             ExpandEffectBounds(shape, ref offsetX, ref offsetY);
             var drawing = new OfficeDrawing(width + (offsetX * 2D), height + (offsetY * 2D));
-            if (drawingObject.Fill is { Kind: OfficeShapeFillKind.Picture or OfficeShapeFillKind.Pattern } paint)
+            if (drawingObject.Fill is { Kind: OfficeShapeFillKind.Picture or OfficeShapeFillKind.Pattern } paint) {
+                if (shape.Shadow != null || shape.Glow != null) {
+                    var effects = shape.Clone();
+                    effects.StrokeColor = null;
+                    effects.StrokeWidth = 0D;
+                    effects.StrokeStartMarker = effects.StrokeEndMarker = null;
+                    drawing.AddShape(effects, offsetX, offsetY);
+                    shape.Shadow = null;
+                    shape.Glow = null;
+                }
                 AddShapePaint(drawing, shape, drawingObject, paint, offsetX, offsetY, scale);
+            }
             drawing.AddShape(shape, offsetX, offsetY);
 
             if (!string.IsNullOrWhiteSpace(drawingObject.Text)) {

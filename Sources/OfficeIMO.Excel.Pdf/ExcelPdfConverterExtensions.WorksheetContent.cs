@@ -42,22 +42,31 @@ namespace OfficeIMO.Excel.Pdf {
                    && workbookSheet?.Hidden == true;
         }
 
-        private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName) {
+        private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,
+            ExcelPdfExportOptions options, string sheetName, ISet<string>? exportedCells, bool filterToExportedCells,
+            ExcelSourceImageBudget budget) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
             }
 
             var images = new List<WorksheetImageExportData>();
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                string cell = ExcelA1.CellReference(image.RowIndex, image.ColumnIndex);
+                if (filterToExportedCells && exportedCells != null && !exportedCells.Contains(NormalizeCellReference(cell))) continue;
                 string contentType = image.ContentType;
-                byte[] bytes = image.ToBytes();
+                if (!image.TryReadBytes(budget.RemainingBytes, out byte[] bytes)) {
+                    AddWarning(options, sheetName, "worksheet-image",
+                        $"Worksheet image at {cell} could not be read within the remaining image budget.", OfficeConversionLossKind.Omission);
+                    continue;
+                }
                 byte[]? vectorBytes = null;
                 // An SVG picture is drawn as vectors; one the PDF writer cannot draw exports its raster fallback.
                 if (OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Svg) {
                     string? svgReason = "the SVG part is empty.";
                     if (bytes.Length > 0 && PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, default, out byte[] svg, out _, out svgReason)) {
                         vectorBytes = svg;
-                    } else if (image.TryGetRasterFallback(out byte[] fallback, out string fallbackType)) {
+                    } else if (image.TryGetRasterFallback(out byte[] fallback, out string fallbackType, budget.RemainingBytes)) {
                         bytes = fallback;
                         contentType = fallbackType;
                         AddWarning(
@@ -100,6 +109,13 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
 
+                long size = Math.Max(bytes.LongLength, preparedBytes.LongLength);
+                if (size > budget.RemainingBytes) {
+                    AddWarning(options, sheetName, "worksheet-image",
+                        $"Prepared worksheet image at {cell} exceeded the remaining image budget.", OfficeConversionLossKind.Omission);
+                    continue;
+                }
+                budget.Consume(size);
                 string? alternativeText = string.IsNullOrWhiteSpace(image.AltText)
                     ? string.IsNullOrWhiteSpace(image.AltTextTitle) ? null : image.AltTextTitle
                     : image.AltText;

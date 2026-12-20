@@ -464,11 +464,12 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             List<OfficeDiagnostic> diagnostics) {
             var drawingObjects = new List<ExcelVisualDrawingObject>();
-            if (!options.Includes(ExcelImageExportContent.DrawingObjects)) {
+            if (!options.Includes(ExcelImageExportContent.DrawingObjects) && !options.Includes(ExcelImageExportContent.Images)) {
                 return drawingObjects;
             }
 
             foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
+                if (!drawing.IncludedIn(options)) continue;
                 if (!drawing.IsRenderable) {
                     ReportUnsupportedDrawingObject(sheet, drawing, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
                     continue;
@@ -505,7 +506,8 @@ namespace OfficeIMO.Excel {
                     out double x,
                     out double y,
                     out double width,
-                    out double height)) {
+                    out double height,
+                    drawing.RotationDegrees)) {
                     continue;
                 }
 
@@ -636,7 +638,8 @@ namespace OfficeIMO.Excel {
                     out double x,
                     out double y,
                     out double width,
-                    out double height)) {
+                    out double height,
+                    image.Rotation)) {
                     continue;
                 }
 

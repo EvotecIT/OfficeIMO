@@ -343,6 +343,8 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static IReadOnlyList<WorksheetPdfExportPlan> BuildWorksheetExportPlans(ExcelDocument document, ExcelDocumentReader reader, IReadOnlyList<string> sheetNames, ExcelPdfExportOptions options, bool hasExplicitSheetSelection, PdfCore.PdfStandardFont defaultFontFamily) {
             var plans = new List<WorksheetPdfExportPlan>();
+            // Every plan retains its drawing payload until the entire document is rendered.
+            var imageBudget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
             long materializedCells = 0;
             for (int i = 0; i < sheetNames.Count; i++) {
                 string sheetName = sheetNames[i];
@@ -419,11 +421,11 @@ namespace OfficeIMO.Excel.Pdf {
                     else wholeSheetExported = true;
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
-                        : FilterImagesByExportedCells(ReadWorksheetImages(workbookSheet, options, sheetName), exportedCellReferences, filterMediaToExportedCells);
+                        : ReadWorksheetImages(workbookSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget);
                     IReadOnlyList<WorksheetChartExportData> charts = boundedRead
                         ? Array.Empty<WorksheetChartExportData>()
                         : FilterChartsByExportedCells(worksheetCharts, exportedCellReferences, filterMediaToExportedCells);
-                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells);
+                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget);
                     if (!hasTable && images.Count == 0 && charts.Count == 0 && drawings.Count == 0) {
                         continue;
                     }

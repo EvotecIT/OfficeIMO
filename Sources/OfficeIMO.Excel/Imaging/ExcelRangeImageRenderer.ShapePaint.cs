@@ -48,18 +48,13 @@ namespace OfficeIMO.Excel {
             int columns = (int)Math.Min(2048D, Math.Max(1D, Math.Ceiling(width)));
             int rows = (int)Math.Min(2048D, Math.Max(1D, Math.Ceiling(height)));
             var raster = new OfficeRasterImage(columns, rows);
+            if (width > columns || height > rows) {
+                FilterRepeatedTile(tile, raster, Math.Max(1D, width / columns), Math.Max(1D, height / rows));
+                return raster.ToBytes(OfficeImageExportFormat.Png);
+            }
             for (int y = 0; y < rows; y++) {
-                int sampleY = height > rows ? (int)(y * height / rows % tile.Height) : y % tile.Height;
-                Span<byte> source = tile.GetPixelRow(sampleY);
+                Span<byte> source = tile.GetPixelRow(y % tile.Height);
                 var target = raster.GetPixelRow(y);
-                if (width > columns) {
-                    // Sample the whole logical frame so capping the raster retains the tile period.
-                    for (int x = 0; x < columns; x++) {
-                        int sampleX = (int)(x * width / columns % tile.Width);
-                        source.Slice(sampleX * 4, 4).CopyTo(target.Slice(x * 4, 4));
-                    }
-                    continue;
-                }
                 while (!target.IsEmpty) {
                     int length = Math.Min(source.Length, target.Length);
                     source.Slice(0, length).CopyTo(target);
@@ -67,6 +62,41 @@ namespace OfficeIMO.Excel {
                 }
             }
             return raster.ToBytes(OfficeImageExportFormat.Png);
+        }
+
+        // Average the covered source pixels with premultiplied alpha. Work directly
+        // from the repeated rows so even a large picture needs no tile-sized resize buffer.
+        private static void FilterRepeatedTile(OfficeRasterImage tile, OfficeRasterImage raster, double stepX, double stepY) {
+            // At the worksheet anchor limit each output pixel covers at most eight
+            // source pixels per axis. Bound work for oversized PDF marker spans too.
+            double windowX = Math.Min(8D, stepX), windowY = Math.Min(8D, stepY);
+            for (int y = 0; y < raster.Height; y++) {
+                double top = y * stepY % tile.Height;
+                double bottom = top + windowY;
+                Span<byte> target = raster.GetPixelRow(y);
+                for (int x = 0; x < raster.Width; x++) {
+                    double left = x * stepX % tile.Width;
+                    double right = left + windowX;
+                    double alpha = 0, red = 0, green = 0, blue = 0;
+                    for (int row = (int)top; row < bottom; row++) {
+                        Span<byte> source = tile.GetPixelRow(row % tile.Height);
+                        double weight = Math.Min(row + 1, bottom) - Math.Max(row, top);
+                        for (int column = (int)left; column < right; column++) {
+                            int index = column % tile.Width * 4;
+                            double opacity = source[index + 3] * weight * (Math.Min(column + 1, right) - Math.Max(column, left));
+                            alpha += opacity;
+                            red += source[index] * opacity;
+                            green += source[index + 1] * opacity;
+                            blue += source[index + 2] * opacity;
+                        }
+                    }
+                    if (alpha <= 0D) continue;
+                    target[x * 4] = (byte)Math.Round(red / alpha);
+                    target[x * 4 + 1] = (byte)Math.Round(green / alpha);
+                    target[x * 4 + 2] = (byte)Math.Round(blue / alpha);
+                    target[x * 4 + 3] = (byte)Math.Round(alpha / (windowX * windowY));
+                }
+            }
         }
 
         // DrawingML names patterns but leaves pixel geometry up to the consumer. Use a periodic mask

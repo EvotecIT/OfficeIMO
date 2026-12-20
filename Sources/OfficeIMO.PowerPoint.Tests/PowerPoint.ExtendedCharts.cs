@@ -70,6 +70,14 @@ public class PowerPointExtendedCharts {
             .Select(entry => entry.Index!.Val!.Value));
         var series = Assert.Single(root.Descendants<DocumentFormat.OpenXml.Drawing.Charts.PieChartSeries>());
         Assert.Contains(series.Descendants<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>(), color => color.Val?.Value == "0B7FAB");
+        var updated = new OfficeChartData(data.Categories, new[] { new OfficeSeries("Sales", new[] { 8d, 6d, 3d }) });
+        chart.UpdateData(updated);
+        var edited = PowerPointPackageFixture.ReadChartSpace(chart);
+        Assert.Contains(edited.Descendants<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>(), color => color.Val?.Value == "0B7FAB");
+        Assert.Equal(3, edited.Descendants<DocumentFormat.OpenXml.Drawing.Charts.LegendEntry>().Count());
+        OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.UpdateSharedChartData(chart.SharedChartPart, updated, OfficeChartType.PieOfPie);
+        var saved = PowerPointPackageFixture.ReadChartSpace(chart);
+        Assert.Contains(saved.Descendants<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>(), color => color.Val?.Value == "0B7FAB");
     }
 
     [Fact]
@@ -85,8 +93,21 @@ public class PowerPointExtendedCharts {
         });
         using var loaded = PowerPointDocument.Load(new MemoryStream(shared));
         Assert.Equal(2, loaded.Slides[0].Charts.Count);
-        foreach (var item in loaded.Slides[0].Charts)
+        foreach (var item in loaded.Slides[0].Charts) {
             Assert.Throws<NotSupportedException>(() => item.UpdateData(data));
+            Assert.Throws<NotSupportedException>(() => item.Title = "Shared");
+            Assert.Throws<NotSupportedException>(() => item.Title = null);
+            Assert.Equal("Sales", item.Title);
+        }
+
+        var wrapped = PackageEntries.RewriteXml(shared, "ppt/slides/slide1.xml", root => {
+            var second = root.Descendants(root.Name.Namespace + "graphicFrame").Last();
+            System.Xml.Linq.XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            second.ReplaceWith(new System.Xml.Linq.XElement(mc + "AlternateContent",
+                new System.Xml.Linq.XElement(mc + "Fallback", second)));
+        });
+        using var compatible = PowerPointDocument.Load(new MemoryStream(wrapped));
+        Assert.Throws<NotSupportedException>(() => compatible.Slides[0].Charts[0].Title = "Shared");
 
         const string cx = PowerPointChart.Cx;
         var tx = chart.ChartSpaceNode.Child(cx, "chart").Child(cx, "title").Child(cx, "tx");
@@ -96,6 +117,11 @@ public class PowerPointExtendedCharts {
         linked.Append(linked.CreateElement(cx, "v", "cx")).SetInnerText("Sales");
         chart.MarkChartEdited();
         Assert.Equal(PowerPointImportedChartSupport.PreservationOnly, chart.InspectImportedContent().Support);
+        Assert.Throws<NotSupportedException>(() => chart.UpdateData(data));
+        var plot = chart.ChartSpaceNode.Child(cx, "chart").Child(cx, "plotArea");
+        var axis = plot.Append(plot.CreateElement(cx, "axis", "cx"));
+        axis.Append(tx.Parent.Clone());
+        chart.Title = "Literal";
         Assert.Throws<NotSupportedException>(() => chart.UpdateData(data));
     }
 

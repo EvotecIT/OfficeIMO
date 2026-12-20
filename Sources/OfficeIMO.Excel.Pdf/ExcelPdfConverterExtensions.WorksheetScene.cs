@@ -4,6 +4,11 @@ using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
+        private static (double Left, double Top, double Right, double Bottom) WorksheetImageBounds(WorksheetImageExportData image) =>
+            OfficeGeometry.GetRotatedRectangleBounds(image.OffsetXPoints, image.OffsetYPoints, image.WidthPoints,
+                image.HeightPoints, image.RotationDegrees, image.OffsetXPoints + image.WidthPoints / 2,
+                image.OffsetYPoints + image.HeightPoints / 2);
+
         private const double WorksheetHeadingHeight = 22D;
         private const double WorksheetEdgeBorderRoom = 1.5D;
 
@@ -448,15 +453,16 @@ namespace OfficeIMO.Excel.Pdf {
             double right = 0D;
             double bottom = 0D;
             foreach (WorksheetImageExportData image in plan.Images) {
+                var bounds = WorksheetImageBounds(image);
                 if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        image.OffsetXPoints + image.WidthPoints, image.OffsetYPoints + image.HeightPoints)) {
+                        bounds.Right, bounds.Bottom)) {
                     continue;
                 }
 
-                left = Math.Min(left, x + image.OffsetXPoints);
-                top = Math.Min(top, y + image.OffsetYPoints);
-                right = Math.Max(right, x + image.OffsetXPoints + image.WidthPoints);
-                bottom = Math.Max(bottom, y + image.OffsetYPoints + image.HeightPoints);
+                left = Math.Min(left, x + bounds.Left);
+                top = Math.Min(top, y + bounds.Top);
+                right = Math.Max(right, x + bounds.Right);
+                bottom = Math.Max(bottom, y + bounds.Bottom);
             }
 
             foreach (WorksheetChartExportData chart in plan.Charts) {
@@ -509,14 +515,15 @@ namespace OfficeIMO.Excel.Pdf {
             Func<double, double, double, double, bool>? visible = null) {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
             foreach (WorksheetImageExportData image in plan.Images) {
+                var bounds = WorksheetImageBounds(image);
                 if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        image.OffsetXPoints + image.WidthPoints, image.OffsetYPoints + image.HeightPoints)) {
+                        bounds.Right, bounds.Bottom)) {
                     continue;
                 }
 
                 double imageX = GetWorksheetSceneObjectX(plan, tableWidth, x + image.OffsetXPoints, image.WidthPoints);
-                if (visible != null && !visible(sceneX + imageX * scale, sceneY + (y + image.OffsetYPoints) * scale,
-                        image.WidthPoints * scale, image.HeightPoints * scale)) {
+                if (visible != null && !visible(sceneX + (imageX + bounds.Left - image.OffsetXPoints) * scale,
+                        sceneY + (y + bounds.Top) * scale, (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) {
                     continue;
                 }
 

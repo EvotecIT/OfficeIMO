@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
@@ -7,6 +8,37 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public class PowerPointPositionedSmartArt {
+    [Fact]
+    public void ResizingKeepsNodeIdentityAndTextGeometryWhenPaintOrderDiffers() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Review", "Ship" });
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var slide = Assert.Single(package.PresentationPart!.SlideParts);
+        var drawing = Assert.Single(slide.DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/');
+        var layout = Assert.Single(slide.DiagramLayoutDefinitionParts).Uri.OriginalString.TrimStart('/');
+        var centers = PackageEntries.ReadXml(bytes, layout).Descendants().Where(node =>
+            (string?)node.Attribute("type") == "ctrX" && (string?)node.Attribute("refType") == "w").ToList();
+        Assert.Equal(3, centers.Count);
+        Assert.Equal(1d / 6, (double)centers[0].Attribute("fact")!, 5);
+        var reordered = PackageEntries.RewriteXml(bytes, drawing, root => {
+            var ns = root.Name.Namespace;
+            var first = root.Descendants(ns + "sp").First();
+            first.Add(new XElement(ns + "txXfrm", new XAttribute("rot", 60000)));
+            first.Remove();
+            root.Element(ns + "spTree")!.Add(first);
+        });
+        using var loaded = PowerPointDocument.Load(new MemoryStream(reordered));
+        var diagram = loaded.Slides[0].SmartArts.Single();
+        diagram.Resize(OfficeLength.Points(360), OfficeLength.Points(180));
+        var saved = PackageEntries.ReadXml(loaded.ToBytes(), drawing);
+        var plan = saved.Descendants().Single(e => e.Name.LocalName == "sp" && e.Value == "Plan");
+        var offsets = plan.Descendants().Where(e => e.Name.LocalName == "off").Select(e => (long)e.Attribute("x")!).ToList();
+        Assert.Equal(2, offsets.Count);
+        Assert.Equal(offsets[0], offsets[1]);
+        Assert.InRange(offsets[0], 0L, OfficeLength.Points(2).ToEmus());
+    }
+
     [Fact]
     public void TextEditsKeepTheNativeDiagramAndCachedShapesInSync() {
         var kinds = new[] { OfficeDiagramKind.ChevronProcess, OfficeDiagramKind.VerticalProcess, OfficeDiagramKind.HorizontalList };

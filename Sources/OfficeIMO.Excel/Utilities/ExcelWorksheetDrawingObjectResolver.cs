@@ -159,6 +159,22 @@ namespace OfficeIMO.Excel.Utilities {
                     new[] { "l", "t", "r", "b" }.Any(side => rectangle.Attribute(side) is not (null or "0" or "0%"));
                 if (HasInsets(pictureFill.Child(A, "srcRect")) || HasInsets(pictureFill.Child(A, "stretch").Child(A, "fillRect")))
                     return CreateUnsupportedInfo(shape, position, order, "cropped pictures cannot be drawn without exposing hidden content");
+                // Rendering the original bytes without a visibility effect can expose deliberately hidden pixels.
+                var blip = pictureFill.Child(A, "blip");
+                bool hasOpacity = false;
+                foreach (var effect in blip.Children()) {
+                    if (effect.Is(A, "extLst")) continue;
+                    if (!effect.Is(A, "alphaModFix") || hasOpacity ||
+                        effect.Attribute("amt") != null && OfficeDrawingColorTransforms.ParsePercentage(effect.Attribute("amt")) == null)
+                        return CreateUnsupportedInfo(shape, position, order, "picture effects cannot be reproduced safely");
+                    hasOpacity = true;
+                }
+                OfficeXmlNode tile = pictureFill.Child(A, "tile");
+                if (tile.Exists && (tile.Attribute("sx") is not (null or "100000" or "100%") ||
+                    tile.Attribute("sy") is not (null or "100000" or "100%") ||
+                    tile.Attribute("tx") is not (null or "0") || tile.Attribute("ty") is not (null or "0") ||
+                    tile.Attribute("flip") is not (null or "none") || tile.Attribute("algn") is not (null or "tl")))
+                    return CreateUnsupportedInfo(shape, position, order, "transformed picture tiles are unsupported");
                 source = ExcelDrawingFillXml.PictureSource(pictureFill, drawingPart);
                 if (source.Value.Image.Kind != ExcelPartKind.Image)
                     return CreateUnsupportedInfo(shape, position, order, "missing picture data");
@@ -198,7 +214,7 @@ namespace OfficeIMO.Excel.Utilities {
 
             return new ExcelWorksheetDrawingObjectInfo(
                 name,
-                "shape",
+                picture ? "pic" : "shape",
                 order,
                 position.Row,
                 position.Column,
@@ -431,7 +447,7 @@ namespace OfficeIMO.Excel.Utilities {
             int maximumColumn = Math.Min(16384, ExcelImageExportLimits.MaximumAnchorSpanCells);
             for (column = 1; column <= maximumColumn; column++) {
                 int width = geometry.GetSimpleColumnWidthPixels(column);
-                if (cursor + width >= absolutePixels) {
+                if (cursor + width > absolutePixels) {
                     offsetPixels = Math.Max(0, absolutePixels - cursor);
                     return;
                 }
@@ -449,7 +465,7 @@ namespace OfficeIMO.Excel.Utilities {
             int maximumRow = Math.Min(1048576, ExcelImageExportLimits.MaximumAnchorSpanCells);
             for (row = 1; row <= maximumRow; row++) {
                 int height = geometry.GetRowHeightPixels(row);
-                if (cursor + height >= absolutePixels) {
+                if (cursor + height > absolutePixels) {
                     offsetPixels = Math.Max(0, absolutePixels - cursor);
                     return;
                 }
@@ -951,6 +967,9 @@ namespace OfficeIMO.Excel.Utilities {
         internal string Name { get; }
 
         internal string Kind { get; }
+
+        internal bool IncludedIn(ExcelImageExportOptions options) =>
+            options.Includes(Kind == "pic" ? ExcelImageExportContent.Images : ExcelImageExportContent.DrawingObjects);
 
         internal int Order { get; }
 

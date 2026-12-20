@@ -2,12 +2,12 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        internal bool HasExclusiveChartWorkbook(string chart, string workbook) {
+        internal bool HasExclusiveChartWorkbook(string chart, string? workbook) {
             int chartOwners = 0, workbookOwners = 0;
             return ReadablePackage is { } package && TryVisitPackageGraph(package, default, edge => {
                 if (string.Equals(edge.Part, chart, StringComparison.OrdinalIgnoreCase)) chartOwners++;
                 if (string.Equals(edge.Part, workbook, StringComparison.OrdinalIgnoreCase)) workbookOwners++;
-            }) && chartOwners == 1 && workbookOwners == 1;
+            }) && chartOwners == 1 && (workbook == null || workbookOwners == 1);
         }
 
         private const string ChartWorkbookContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

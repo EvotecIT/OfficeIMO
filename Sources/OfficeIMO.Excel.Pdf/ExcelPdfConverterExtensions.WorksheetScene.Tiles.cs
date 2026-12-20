@@ -33,10 +33,12 @@ namespace OfficeIMO.Excel.Pdf {
             var rects = new List<(double X, double Y, double Width, double Height)>();
             if (plan.HasTable && chunk.RowIndexes.Count > 0 && chunk.ColumnCount > 0) rects.Add((0D, 0D, tableWidth, tableHeight));
             foreach (WorksheetImageExportData image in plan.Images) {
+                var imageBounds = WorksheetImageBounds(image);
                 if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        image.OffsetXPoints + image.WidthPoints, image.OffsetYPoints + image.HeightPoints)) {
-                    rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + image.OffsetXPoints, image.WidthPoints),
-                        y + image.OffsetYPoints, image.WidthPoints, image.HeightPoints));
+                        imageBounds.Right, imageBounds.Bottom)) {
+                    double imageWidth = imageBounds.Right - imageBounds.Left;
+                    rects.Add((GetWorksheetSceneObjectX(plan, tableWidth, x + imageBounds.Left, imageWidth),
+                        y + imageBounds.Top, imageWidth, imageBounds.Bottom - imageBounds.Top));
                 }
             }
 
