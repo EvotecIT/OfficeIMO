@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word PDF export keeps taller fonts from stretching unrelated lines and prints literal whitespace inside text runs as spaces. Deleted fields with cached text can stay in page footnotes, and documents with many sections avoid repeated footnote width checks."
+}

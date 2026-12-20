@@ -33,7 +33,7 @@ Premium claim rule: A converter can be marked externally-verified only when its 
 
 ## Detailed Conversion Contracts
 
-- [Word-to-PDF layout and controls](../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout)
+- [Word-to-PDF layout, line spacing, footnotes and controls](../Sources/OfficeIMO.Word.Pdf/README.md#word-to-pdf-layout)
 
 ## Current Direct And Composed Routes
 
