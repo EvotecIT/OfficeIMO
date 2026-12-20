@@ -1319,7 +1319,7 @@ internal static partial class ResourceResolver {
         }
 
         PdfObject? colorSpaceObject = stream.Dictionary.Items.TryGetValue("ColorSpace", out var colorSpaceObj) ? colorSpaceObj : null;
-        PdfObject? resolvedColorSpaceObject = ResolveColorSpaceResource(colorSpaceObject, resources, objects);
+        PdfObject? resolvedColorSpaceObject = ResolveColorSpaceResource(colorSpaceObject, resources, objects, out PdfName? deviceFallback);
         PdfObject? effectiveColorSpaceObject = resolvedColorSpaceObject ?? colorSpaceObject;
         string colorSpace = isImageMask ? "ImageMask" : GetNameOrEmpty(effectiveColorSpaceObject, objects);
         string filter = GetFilterName(stream.Dictionary.Items.TryGetValue("Filter", out var filterObj) ? filterObj : null, objects);
@@ -1340,12 +1340,12 @@ internal static partial class ResourceResolver {
         int deferredPayloadIndex = 0;
         if (deferredPayloads is null) {
             payload = BuildExtractedImagePayload(stream, objects, objectNumber, width, height, bitsPerComponent, isImageMask,
-                colorSpaceObject, effectiveColorSpaceObject, colorSpace, filter, hasMalformedFilterDeclaration, hasSupportedOutputIntent,
+                colorSpaceObject, effectiveColorSpaceObject, deviceFallback, colorSpace, filter, hasMalformedFilterDeclaration, hasSupportedOutputIntent,
                 imageMaskColor, colorizeImageMask, maxDecodedStreamBytes, renderingIntent, outputIntentColorTransform,
                 colorFunctionEvaluationBudget, functionResolutionContext, indexedSoftMaskMemo, compositeSoftMasks, cancellationToken);
         } else {
             deferredPayloadIndex = deferredPayloads.Add((budget, context, token) => BuildExtractedImagePayload(stream, objects, objectNumber,
-                width, height, bitsPerComponent, isImageMask, colorSpaceObject, effectiveColorSpaceObject, colorSpace, filter,
+                width, height, bitsPerComponent, isImageMask, colorSpaceObject, effectiveColorSpaceObject, deviceFallback, colorSpace, filter,
                 hasMalformedFilterDeclaration, hasSupportedOutputIntent, imageMaskColor, colorizeImageMask, maxDecodedStreamBytes,
                 renderingIntent, outputIntentColorTransform, budget, context, indexedSoftMaskMemo, compositeSoftMasks, token));
         }
@@ -1397,6 +1397,7 @@ internal static partial class ResourceResolver {
         bool isImageMask,
         PdfObject? colorSpaceObject,
         PdfObject? effectiveColorSpaceObject,
+        PdfName? deviceFallback,
         string colorSpace,
         string filter,
         bool hasMalformedFilterDeclaration,
@@ -1417,6 +1418,15 @@ internal static partial class ResourceResolver {
         bool ownsBytes = false;
         string? transparencyMaskKind = GetTransparencyMaskKind(stream.Dictionary, objects);
         bool transparencyMaskResolved = false;
+
+        // An ICC default can pass structural checks yet have neither a readable
+        // profile nor a usable alternate. Resolve it only inside the image budget.
+        if (deviceFallback != null && !PdfImageColorSpaceNormalization.TryResolve(effectiveColorSpaceObject, colorSpace,
+                objects, maxDecodedStreamBytes, renderingIntent, outputIntentColorTransform, colorFunctionEvaluationBudget,
+                functionResolutionContext, out _)) {
+            effectiveColorSpaceObject = deviceFallback;
+            colorSpace = deviceFallback.Name;
+        }
 
         bool hasUnsupportedJpxColorSpaceDeclaration = colorSpaceObject != null &&
             PdfObjectLookup.ResolveChain(objects, effectiveColorSpaceObject) is not PdfName;
@@ -1717,7 +1727,12 @@ internal static partial class ResourceResolver {
         return string.Empty;
     }
 
-    private static PdfObject? ResolveColorSpaceResource(PdfObject? colorSpaceObject, PdfDictionary? resources, Dictionary<int, PdfIndirectObject> objects) {
+    private static PdfObject? ResolveColorSpaceResource(PdfObject? colorSpaceObject, PdfDictionary? resources, Dictionary<int, PdfIndirectObject> objects) =>
+        ResolveColorSpaceResource(colorSpaceObject, resources, objects, out _);
+
+    private static PdfObject? ResolveColorSpaceResource(PdfObject? colorSpaceObject, PdfDictionary? resources,
+        Dictionary<int, PdfIndirectObject> objects, out PdfName? deviceFallback) {
+        deviceFallback = null;
         if (!PdfObjectLookup.TryResolveReferenceChain(objects, colorSpaceObject, out PdfObject? resolved)) return null;
         if (resolved is not PdfName name || resources == null) {
             return resolved;
@@ -1730,18 +1745,25 @@ internal static partial class ResourceResolver {
         if (!PdfObjectLookup.TryResolveReferenceChain(objects, colorSpaceResourcesObject, out PdfObject? resolvedResources) ||
             resolvedResources is not PdfDictionary colorSpaceResources) return resolved;
 
-        string? key = PdfPageColorSpace.DefaultForDevice(name.Name);
-        if (key == null && colorSpaceResources.Items.TryGetValue(name.Name, out var alias)) {
-            if (!PdfObjectLookup.TryResolveReferenceChain(objects, alias, out resolved)) return null;
-            if (resolved is not PdfName device) return resolved;
-            key = PdfPageColorSpace.DefaultForDevice(device.Name);
-        }
+        resolved = ResolveNamedColorSpace(name, colorSpaceResources, objects);
+        if (resolved is not PdfName device) return resolved;
+        string? key = PdfPageColorSpace.DefaultForDevice(device.Name);
 
         // A bad resource must not change the sample stride or make a readable
         // device image disappear. Diagnostics report the rejected substitution.
         if (key == null || !colorSpaceResources.Items.TryGetValue(key, out var substitute) ||
             ResolveObject(substitute, objects) is not PdfArray { Items.Count: 2 } array) return resolved;
-        return PdfImageColorSpaceNormalization.IsValidDeviceDefault(array, key, objects) ? array : resolved;
+        if (!PdfImageColorSpaceNormalization.IsValidDeviceDefault(array, key, objects)) return resolved;
+        if (ResolveObject(array.Items[0], objects) is PdfName { Name: "ICCBased" }) deviceFallback = device;
+        return array;
+    }
+
+    // Inline image abbreviations are expanded by the content interpreter. In
+    // an XObject, RGB, G and CMYK can instead name a palette or another space.
+    internal static PdfObject? ResolveNamedColorSpace(PdfName name, PdfDictionary? colorSpaces, Dictionary<int, PdfIndirectObject> objects) {
+        if (name.Name is "DeviceGray" or "DeviceRGB" or "DeviceCMYK" ||
+            colorSpaces == null || !colorSpaces.Items.TryGetValue(name.Name, out var alias)) return name;
+        return PdfObjectLookup.TryResolveReferenceChain(objects, alias, out var resolved) ? resolved : null;
     }
 
     private static PdfObject? ResolveObject(PdfObject? obj, Dictionary<int, PdfIndirectObject> objects) {

@@ -66,8 +66,8 @@ internal readonly struct PdfPageColorSpace {
         replacement.IsCompatibleDefault(name) ? replacement : this;
 
     internal bool IsCompatibleDefault(string name) => name switch {
-        "DefaultGray" => ComponentCount == 1 && (Kind == PdfPageColorSpaceKind.CalGray || Kind == PdfPageColorSpaceKind.DeviceGray && !IsPlainDeviceColorSpace),
-        "DefaultRGB" => ComponentCount == 3 && (Kind == PdfPageColorSpaceKind.CalRgb || Kind == PdfPageColorSpaceKind.DeviceRgb && !IsPlainDeviceColorSpace),
+        "DefaultGray" => ComponentCount == 1 && (Kind == PdfPageColorSpaceKind.CalGray && _custom != null || Kind == PdfPageColorSpaceKind.DeviceGray && !IsPlainDeviceColorSpace),
+        "DefaultRGB" => ComponentCount == 3 && (Kind == PdfPageColorSpaceKind.CalRgb && (_calRgb != null || UsesIccApproximation) || Kind == PdfPageColorSpaceKind.DeviceRgb && !IsPlainDeviceColorSpace),
         "DefaultCMYK" => ComponentCount == 4 && Kind is (PdfPageColorSpaceKind.DeviceCmyk or PdfPageColorSpaceKind.DeviceRgb) && !IsPlainDeviceColorSpace,
         _ => true
     };

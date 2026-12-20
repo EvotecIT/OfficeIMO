@@ -318,7 +318,15 @@ public sealed partial class PdfReadPage {
     /// <remarks>Drawing order can differ from reading order. Use <see cref="ExtractText()"/> or
     /// the document's structured read result for logical text.</remarks>
     public IReadOnlyList<PdfTextSpan> GetTextSpans() {
-        return GetTextSpans(_includeArtifactText, default);
+        var spans = GetTextSpans(_includeArtifactText, default);
+        // Collection visits each form after its parent. Interleave those streams
+        // by invocation path, retaining the order within a single show operator.
+        for (int index = 1; index < spans.Count; index++) {
+            if (spans[index - 1].ContentOrderKey?.CompareTo(spans[index].ContentOrderKey) > 0) {
+                return spans.OrderBy(span => span.ContentOrderKey).ToArray();
+            }
+        }
+        return spans;
     }
 
     internal IReadOnlyList<PdfTextSpan> GetTextSpans(bool includeArtifactText) {

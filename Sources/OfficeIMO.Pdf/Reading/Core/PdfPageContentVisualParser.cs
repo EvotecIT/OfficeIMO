@@ -1137,7 +1137,7 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private OfficeColor ReadPatternTint(OfficeColor fallback, PdfPageColorSpace? baseColorSpace) {
-            if (baseColorSpace.HasValue && TryReadColor(baseColorSpace.Value, out OfficeColor color)) return color;
+            if (baseColorSpace.HasValue && TryReadColor(baseColorSpace.Value.WithDeviceDefault(_colorSpaces), out OfficeColor color)) return color;
             int componentCount = _args.Count > 0 && _args[_args.Count - 1] is string ? _args.Count - 1 : _args.Count;
             if (componentCount >= 3) return ReadRgb(componentCount - 3);
             if (componentCount >= 1) return ReadGray(componentCount - 1);

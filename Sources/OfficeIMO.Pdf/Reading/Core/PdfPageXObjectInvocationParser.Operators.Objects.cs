@@ -111,9 +111,10 @@ internal static partial class PdfPageXObjectInvocationParser {
                             imageMaskObject is PdfBoolean { Value: true };
                         if (consumesFillColor) PublishVisibleColorSpaceUse(PdfType3PaintChannels.Fill);
                         if (channels != PdfType3PaintChannels.None && !consumesFillColor &&
-                            TryGetInlineImageColorSpaceName(_currentInlineImage.Dictionary, out string? imageColorSpaceName) &&
-                            !IsBuiltInColorSpaceName(imageColorSpaceName!)) {
-                            _visibleColorSpaceVisitor?.Invoke(imageColorSpaceName!);
+                            TryGetInlineImageColorSpaceName(_currentInlineImage.Dictionary, out string? imageColorSpaceName)) {
+                            string? key = PdfPageColorSpace.DefaultForDevice(imageColorSpaceName!);
+                            if (key != null && _colorSpaces?.ContainsKey(key) == true) _visibleColorSpaceVisitor?.Invoke(key);
+                            else if (!IsBuiltInColorSpaceName(imageColorSpaceName!)) _visibleColorSpaceVisitor?.Invoke(imageColorSpaceName!);
                         }
                         PublishDeferredPatternUse(
                             fill: consumesFillColor,

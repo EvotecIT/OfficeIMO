@@ -2572,9 +2572,8 @@ public sealed partial class PdfReadPage {
         PdfDictionary? colorSpaces = ResolveDictionary(resources?.Items.TryGetValue("ColorSpace", out var spaces) == true ? spaces : null);
         void RegisterDefault(PdfObject? selection) {
             if (ResolveObject(selection) is not PdfName selected) return;
-            string? key = PdfPageColorSpace.DefaultForDevice(selected.Name);
-            if (key == null && colorSpaces?.Items.TryGetValue(selected.Name, out var alias) == true &&
-                ResolveObject(alias) is PdfName device) key = PdfPageColorSpace.DefaultForDevice(device.Name);
+            if (ResourceResolver.ResolveNamedColorSpace(selected, colorSpaces, _objects) is not PdfName device) return;
+            string? key = PdfPageColorSpace.DefaultForDevice(device.Name);
             if (key != null && placeholders.ContainsKey(key) && names.ColorSpaces.Add(key) &&
                 referencedColorSpaces?.Contains(key) == true) unseenColorSpaces--;
         }
@@ -2604,7 +2603,10 @@ public sealed partial class PdfReadPage {
             visibleColorSpaceVisitor: name => {
                 if (!names.ColorSpaces.Add(name)) return;
                 if (referencedColorSpaces?.Contains(name) == true) unseenColorSpaces--;
-                if (colorSpaces?.Items.TryGetValue(name, out var selection) == true) RegisterDefault(selection);
+                if (colorSpaces?.Items.TryGetValue(name, out var selection) != true) return;
+                if (ResolveObject(selection) is PdfArray pattern && pattern.Items.Count == 2 &&
+                    ResolveObject(pattern.Items[0]) is PdfName { Name: "Pattern" }) RegisterDefault(pattern.Items[1]);
+                else RegisterDefault(selection);
             },
             operatorVisitor: names.ObserveOperator,
             operationCheck: operationCheck,

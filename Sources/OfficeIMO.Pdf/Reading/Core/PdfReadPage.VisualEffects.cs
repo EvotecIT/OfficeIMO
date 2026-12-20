@@ -1099,7 +1099,7 @@ public sealed partial class PdfReadPage {
         var registeredFonts = new Dictionary<(string Family, OfficeFontStyle Style), PdfFontResource>();
         RegisterEmbeddedFonts(drawing, resources, new HashSet<PdfStream>(), 0, registeredFonts, cancellationToken: cancellationToken);
         ConfigureDrawingFonts(drawing, registeredFonts, pageContentBudget);
-        string content = WrapFormContentWithBoundingBoxClip(
+        PdfContentSource content = WrapFormForReading(
             decodedContent ?? PdfEncoding.Latin1GetString(pageContentBudget.Decode(form)),
             form.Dictionary);
         if (content.Length == 0) return drawing;
@@ -1140,7 +1140,7 @@ public sealed partial class PdfReadPage {
             ResourceResolver.GetBudgetedFontDecodersForForm(form.Dictionary, _objects));
         Dictionary<string, Func<byte[], double>> widthProviders = MergeWidthProviders(ResourceResolver.GetFontWidthProviders(PageDictionary, _objects), ResourceResolver.GetFontWidthProviders(form.Dictionary, _objects));
         Dictionary<string, PdfFontResource> fonts = MergeFonts(_fontResourceCache.GetFonts(pageResources, _objects, forDrawing: true, cancellationToken), _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, cancellationToken));
-        string transformedContent = WrapContentWithTransform(content, transform, out int transformedOffset);
+        PdfContentSource transformedContent = WrapReusedContentWithTransform(content, transform, out int transformedOffset);
         CollectTextAndForms(
             transformedContent,
             resources,
