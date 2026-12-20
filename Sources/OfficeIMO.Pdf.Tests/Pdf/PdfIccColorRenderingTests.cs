@@ -64,6 +64,17 @@ public class PdfIccColorRenderingTests {
         Assert.Contains(page.CapabilityDiagnostics, d => d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == "DefaultGray");
     }
 
+    [Theory]
+    [InlineData("DefaultGray", "/N 1 /Alternate /CalGray", "0.25 g")]
+    [InlineData("DefaultRGB", "/N 3 /Alternate /CalRGB", "0.25 0.25 0.25 rg")]
+    public void IccCannotWrapBareCalibrationAsAValidDefault(string name, string profileEntries, string operation) {
+        byte[] pdf = BuildIccContentPdf(new byte[] { 0, 1, 2 }, profileEntries, "",
+            colorSpaceResources: "/" + name + " [/ICCBased 5 0 R]", contentOverride: operation + " 10 10 20 20 re f");
+        Assert.Equal(64, Assert.Single(PdfPageImageRenderer.RenderPage(pdf).Shapes).Shape.FillColor!.Value.R);
+        var page = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { ContinueOnError = true }));
+        Assert.Contains(page.CapabilityDiagnostics, d => d.Code == PdfRenderCapabilities.ColorSpaceId && d.Subject == name);
+    }
+
     [Fact]
     public void RgbDefaultRetainsTheValidatedCalibratedIccAlternate() {
         const string alternate = "[/CalRGB << /WhitePoint [0.9505 1 1.089] /Gamma [4 4 4] >>]";
@@ -97,6 +108,9 @@ public class PdfIccColorRenderingTests {
         byte[] namedOnly = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "0.25 sc",
             colorSpaceName: "CS1", colorSpaceResources: "/CS1 /DeviceGray /DefaultGray " + calibrated);
         Assert.Equal(expected, Assert.Single(PdfPageImageRenderer.RenderPage(namedOnly).Shapes).Shape.FillColor!.Value);
+        byte[] arrayOnly = BuildIccContentPdf(PdfIccProfiles.SrgbIec6196621, "/N 3", "0.25 sc",
+            colorSpaceName: "CS1", colorSpaceResources: "/CS1 [/DeviceGray] /DefaultGray " + calibrated);
+        Assert.Equal(expected, Assert.Single(PdfPageImageRenderer.RenderPage(arrayOnly).Shapes).Shape.FillColor!.Value);
     }
 
     [Fact]

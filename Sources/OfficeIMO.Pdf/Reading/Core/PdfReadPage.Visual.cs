@@ -2571,7 +2571,9 @@ public sealed partial class PdfReadPage {
         (double Width, double Height) pageSize = GetVisualPageSize();
         PdfDictionary? colorSpaces = ResolveDictionary(resources?.Items.TryGetValue("ColorSpace", out var spaces) == true ? spaces : null);
         void RegisterDefault(PdfObject? selection) {
-            if (ResolveObject(selection) is not PdfName selected) return;
+            PdfObject? space = ResolveObject(selection);
+            if (space is PdfArray { Items.Count: 1 } array) space = ResolveObject(array.Items[0]);
+            if (space is not PdfName selected) return;
             if (ResourceResolver.ResolveNamedColorSpace(selected, colorSpaces, _objects) is not PdfName device) return;
             string? key = PdfPageColorSpace.DefaultForDevice(device.Name);
             if (key != null && placeholders.ContainsKey(key) && names.ColorSpaces.Add(key) &&
