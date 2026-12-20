@@ -11,7 +11,7 @@ namespace OfficeIMO.PowerPoint {
             uint id = AllocateShapeId();
             string name = GenerateUniqueName("SmartArt");
             var relationships = document.AddPackageSmartArtParts(PartRef, type, nodes,
-                width / (double)height);
+                width, height);
             const int p = OfficeXmlNamespaces.PresentationML;
             const int a = OfficeXmlNamespaces.DrawingML;
             const int dgm = OfficeXmlNamespaces.Diagram;

@@ -70,8 +70,10 @@ namespace OfficeIMO.OpenXml.Internal {
             return seriesElement;
         }
 
-        internal static OfficeXmlNode CreatePieChart(OfficeXmlNode context, OfficeChartData data) {
-            OfficeXmlNode pieChart = context.CreateElement(NsC, "pieChart");
+        internal static OfficeXmlNode CreatePieChart(OfficeXmlNode context, OfficeChartData data, OfficeChartType kind = OfficeChartType.Pie) {
+            bool split = kind is OfficeChartType.PieOfPie or OfficeChartType.BarOfPie;
+            OfficeXmlNode pieChart = context.CreateElement(NsC, split ? "ofPieChart" : "pieChart");
+            if (split) pieChart.AppendVal(NsC, "ofPieType", kind == OfficeChartType.BarOfPie ? "bar" : "pie");
             pieChart.AppendVal(NsC, "varyColors", Text(true));
 
             for (int i = 0; i < data.Series.Count; i++) {
@@ -79,7 +81,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             pieChart.Append(CreateDefaultDataLabels(pieChart));
-            pieChart.AppendVal(NsC, "firstSliceAng", "0");
+            if (!split) pieChart.AppendVal(NsC, "firstSliceAng", "0");
             return pieChart;
         }
 

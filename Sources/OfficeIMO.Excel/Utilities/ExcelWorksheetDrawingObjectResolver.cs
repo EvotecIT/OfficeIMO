@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel.Utilities {
                     } else if (element.Is(Xdr, "grpSp")) {
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
                         var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
-                        AddGroupMembers(objects, element, box, position, order, workbookPart, drawingPart, geometry);
+                        AddGroupMembers(objects, element, ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform), position, order, workbookPart, drawingPart, geometry);
                     } else if (IsUnsupportedDrawingElement(element)) {
                         objects.Add(CreateUnsupportedInfo(element, position, order, null));
                     }
@@ -59,12 +59,17 @@ namespace OfficeIMO.Excel.Utilities {
         /// </summary>
         private static void AddGroupMembers(List<ExcelWorksheetDrawingObjectInfo> objects, OfficeXmlNode group,
             (long X, long Y, long Width, long Height) box, AnchorPosition position, int order,
-            ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry) {
+            ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry,
+            double parentRotation = 0, bool parentH = false, bool parentV = false) {
             OfficeXmlNode frame = ExcelDrawingAnchorGeometry.TransformOf(group);
-            if ((frame.Int64Attribute("rot") ?? 0L) % 21600000L != 0L || ReadBooleanAttribute(frame, "flipH") || ReadBooleanAttribute(frame, "flipV")) {
-                objects.Add(CreateUnsupportedInfo(group, position, order, "rotated or flipped groups are not rendered yet"));
-                return;
-            }
+            TryGetRotationDegrees(frame, out double localRotation);
+            // A single reflection reverses the direction of every rotation inside it.
+            double rotation = parentRotation + (parentH ^ parentV ? -localRotation : localRotation);
+            bool flipH = parentH ^ ReadBooleanAttribute(frame, "flipH");
+            bool flipV = parentV ^ ReadBooleanAttribute(frame, "flipV");
+            var orientation = new OfficeImageFrameTransform(rotation, box.X + box.Width / 2D,
+                box.Y + box.Height / 2D, flipH, flipV);
+            OfficeTransform transformCenters = orientation.CreateDestinationTransform();
 
             OfficeXmlNode childOffset = frame.Child(A, "chOff");
             OfficeXmlNode childExtents = frame.Child(A, "chExt");
@@ -82,17 +87,21 @@ namespace OfficeIMO.Excel.Utilities {
                     Y: box.Y + (long)Math.Round(((offset.Int64Attribute("y") ?? 0L) - childY) * scaleY),
                     Width: (long)Math.Round((extents.Int64Attribute("cx") ?? 0L) * scaleX),
                     Height: (long)Math.Round((extents.Int64Attribute("cy") ?? 0L) * scaleY));
+                if (orientation.HasTransform) {
+                    OfficePoint center = transformCenters.TransformPoint(new OfficePoint(
+                        childBox.X + childBox.Width / 2D, childBox.Y + childBox.Height / 2D));
+                    childBox.X = (long)Math.Round(center.X - childBox.Width / 2D);
+                    childBox.Y = (long)Math.Round(center.Y - childBox.Height / 2D);
+                }
                 AnchorPosition childPosition = AbsolutePosition(childBox, geometry);
                 switch (child.LocalName) {
                     case "sp":
                     case "cxnSp":
-                        objects.Add(CreateShapeInfo(child, childPosition, order, workbookPart, drawingPart));
+                    case "pic":
+                        objects.Add(CreateShapeInfo(child, childPosition, order, workbookPart, drawingPart, rotation, flipH, flipV));
                         break;
                     case "grpSp":
-                        AddGroupMembers(objects, child, childBox, childPosition, order, workbookPart, drawingPart, geometry);
-                        break;
-                    case "pic":
-                        objects.Add(CreateUnsupportedInfo(child, childPosition, order, "pictures inside groups are not rendered yet"));
+                        AddGroupMembers(objects, child, childBox, childPosition, order, workbookPart, drawingPart, geometry, rotation, flipH, flipV);
                         break;
                     case "graphicFrame":
                         objects.Add(CreateUnsupportedInfo(child, childPosition, order, "charts and graphic frames inside groups are not rendered yet"));
@@ -106,24 +115,45 @@ namespace OfficeIMO.Excel.Utilities {
             int y = ExcelImageExportLimits.ClampAbsoluteOffsetPixels(ParseEmuPixels(box.Y));
             ResolveAbsoluteColumn(geometry, x, out int column, out int columnOffset);
             ResolveAbsoluteRow(geometry, y, out int row, out int rowOffset);
+            // Rotation can put a child partly outside the sheet. Keep its signed displacement
+            // from the first row or column so the exporter clips it instead of shifting it.
+            if (box.X < 0) columnOffset = ExcelImageExportLimits.OffsetPixels(OfficeLength.Emus(box.X));
+            if (box.Y < 0) rowOffset = ExcelImageExportLimits.OffsetPixels(OfficeLength.Emus(box.Y));
             return new AnchorPosition(row, column, columnOffset, rowOffset,
                 ExcelImageExportLimits.ClampExtentPixels(ParseEmuPixels(box.Width)),
                 ExcelImageExportLimits.ClampExtentPixels(ParseEmuPixels(box.Height)),
                 toColumn: null, toRow: null, toOffsetXPixels: 0, toOffsetYPixels: 0);
         }
 
-        private static ExcelWorksheetDrawingObjectInfo CreateShapeInfo(OfficeXmlNode shape, AnchorPosition position, int order, ExcelPartRef workbookPart, ExcelPartRef drawingPart) {
+        private static ExcelWorksheetDrawingObjectInfo CreateShapeInfo(OfficeXmlNode shape, AnchorPosition position, int order, ExcelPartRef workbookPart, ExcelPartRef drawingPart,
+            double parentRotation = 0, bool parentH = false, bool parentV = false) {
             string name = GetDrawingName(shape, "shape");
             OfficeXmlNode shapeProperties = shape.Child(Xdr, "spPr");
             OfficeXmlNode textBody = shape.Child(Xdr, "txBody");
             OfficeXmlNode transform = shapeProperties.Child(A, "xfrm");
             TryGetRotationDegrees(transform, out double rotationDegrees);
 
-            if (!TryGetShapePreset(shapeProperties, out string shapePresetName, out OfficeShapeKind shapeKind, out string? unsupportedReason)) {
+            bool picture = shape.Is(Xdr, "pic");
+            string shapePresetName = "rect";
+            OfficeShapeKind shapeKind = OfficeShapeKind.Rectangle;
+            string? unsupportedReason;
+            if ((!picture || shapeProperties.Child(A, "prstGeom").Exists) &&
+                !TryGetShapePreset(shapeProperties, out shapePresetName, out shapeKind, out unsupportedReason)) {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
             }
 
-            if (!TryGetFill(shapeProperties, workbookPart, drawingPart, out string? fillColorArgb, out OfficeShapeFill? gradientFill, out unsupportedReason)) {
+            OfficeXmlNode pictureFill = picture ? shape.Child(Xdr, "blipFill") : shapeProperties.Child(A, "blipFill");
+            static bool HasInsets(OfficeXmlNode rectangle) => rectangle.Exists &&
+                new[] { "l", "t", "r", "b" }.Any(side => rectangle.Attribute(side) is not (null or "0" or "0%"));
+            if (HasInsets(pictureFill.Child(A, "srcRect")) || HasInsets(pictureFill.Child(A, "stretch").Child(A, "fillRect")))
+                return CreateUnsupportedInfo(shape, position, order, "cropped pictures cannot be drawn without exposing hidden content");
+
+            string? fillColorArgb = null;
+            OfficeShapeFill? paint;
+            if (picture) {
+                paint = ExcelDrawingFillXml.ReadNonSolid(pictureFill, _ => null, drawingPart);
+                if (paint?.ImageBytes == null) return CreateUnsupportedInfo(shape, position, order, "missing picture data");
+            } else if (!TryGetFill(shapeProperties, workbookPart, drawingPart, out fillColorArgb, out paint, out unsupportedReason)) {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
             }
 
@@ -175,9 +205,9 @@ namespace OfficeIMO.Excel.Utilities {
                 position.ToOffsetYPixels,
                 shapePresetName,
                 shapeKind,
-                ReadBooleanAttribute(transform, "flipH"),
-                ReadBooleanAttribute(transform, "flipV"),
-                rotationDegrees,
+                parentH ^ ReadBooleanAttribute(transform, "flipH"),
+                parentV ^ ReadBooleanAttribute(transform, "flipV"),
+                parentRotation + (parentH ^ parentV ? -rotationDegrees : rotationDegrees),
                 fillColorArgb,
                 strokeColorArgb,
                 strokeWidth,
@@ -202,7 +232,7 @@ namespace OfficeIMO.Excel.Utilities {
                 glow,
                 shadow,
                 unsupportedReason: null) {
-                GradientFill = gradientFill,
+                Paint = paint,
                 StartArrow = outline.StartArrow,
                 EndArrow = outline.EndArrow
             };
@@ -465,10 +495,10 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         private static bool TryGetFill(OfficeXmlNode properties, ExcelPartRef workbookPart, ExcelPartRef drawingPart,
-            out string? fillColorArgb, out OfficeShapeFill? gradientFill, out string? unsupportedReason) {
+            out string? fillColorArgb, out OfficeShapeFill? paint, out string? unsupportedReason) {
             OfficeShapeFill? fill = ExcelDrawingShapeReader.ReadFill(properties, workbookPart, drawingPart, out bool unresolved);
             fillColorArgb = null;
-            gradientFill = null;
+            paint = null;
             unsupportedReason = null;
             switch (fill?.Kind) {
                 case OfficeShapeFillKind.None:
@@ -480,14 +510,16 @@ namespace OfficeIMO.Excel.Utilities {
                 case OfficeShapeFillKind.PathGradient:
                     // The first stop stands in where a renderer cannot paint the gradient.
                     fillColorArgb = fill.GradientStops[0].Color.ToArgbHex();
-                    gradientFill = fill;
+                    paint = fill;
                     return true;
                 case OfficeShapeFillKind.Pattern:
-                    unsupportedReason = "pattern fills are not rendered yet";
-                    return false;
                 case OfficeShapeFillKind.Picture:
-                    unsupportedReason = "picture fills are not rendered yet";
-                    return false;
+                    if (fill.Kind == OfficeShapeFillKind.Picture && fill.ImageBytes == null) {
+                        unsupportedReason = "missing picture data";
+                        return false;
+                    }
+                    paint = fill;
+                    return true;
             }
 
             // A shape with no fill choice and no style has an implicit fill this exporter does not guess.
@@ -986,7 +1018,7 @@ namespace OfficeIMO.Excel.Utilities {
         internal string? UnsupportedReason { get; }
 
         /// <summary>A linear or path gradient fill, drawn instead of <see cref="FillColorArgb"/>.</summary>
-        internal OfficeShapeFill? GradientFill { get; set; }
+        internal OfficeShapeFill? Paint { get; set; }
 
         internal OfficeLineMarkerKind StartArrow { get; set; }
 

@@ -10,7 +10,7 @@ using PSWriteOffice.Services.PowerPoint;
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Adds a chart to a PowerPoint slide.</summary>
-/// <para>Supports default chart data or object-based category/series mappings for standard and scatter charts.</para>
+/// <para>Use sample data or select category and value properties from objects. For Stock, pass High, Low, Close in order, optionally preceded by Open. PieOfPie and BarOfPie take one series. Funnel, Waterfall, BoxWhisker, Treemap and Sunburst use an embedded Excel workbook.</para>
 /// <example>
 ///   <summary>Add a clustered column chart from objects.</summary>
 ///   <code>$rows = @(
@@ -123,7 +123,7 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
             });
 
             if (!string.IsNullOrWhiteSpace(Title)) {
-                chart.Title(Title!);
+                chart.Title = Title;
             }
 
             if (scope != null && ReferenceEquals(scope.NativeSlide, slide)) {
@@ -143,7 +143,13 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
         }
     }
 
-    private OfficeChartData BuildSampleData() => Type == OfficeChartType.Scatter
+    private OfficeChartData BuildSampleData() => Type == OfficeChartType.Stock
+        ? new OfficeChartData(new[] { "Q1", "Q2", "Q3" }, new[] {
+            new OfficeSeries("High", new[] { 15d, 20d, 18d }),
+            new OfficeSeries("Low", new[] { 9d, 12d, 13d }),
+            new OfficeSeries("Close", new[] { 12d, 18d, 14d })
+        })
+        : Type == OfficeChartType.Scatter
         ? new OfficeChartData(new[] { "1", "2", "3" },
             new[] { new OfficeSeries("Series 1", new[] { 12d, 18d, 14d }) { XValues = new[] { 1d, 2d, 3d } } })
         : new OfficeChartData(new[] { "Q1", "Q2", "Q3" },

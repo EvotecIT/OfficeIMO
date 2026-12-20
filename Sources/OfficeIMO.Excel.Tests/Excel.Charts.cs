@@ -161,6 +161,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(2, charts.Count);
                 List<uint> added = charts.Single(ids => !ids.All(existing.Contains));
                 Assert.All(added, id => Assert.DoesNotContain(id, existing));
+                Assert.All(added, id => Assert.InRange(id, 1U, (uint)int.MaxValue));
             }
         }
 

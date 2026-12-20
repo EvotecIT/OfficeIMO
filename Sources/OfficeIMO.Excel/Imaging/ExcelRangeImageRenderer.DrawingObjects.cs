@@ -105,6 +105,8 @@ namespace OfficeIMO.Excel {
 
             ExpandEffectBounds(shape, ref offsetX, ref offsetY);
             var drawing = new OfficeDrawing(width + (offsetX * 2D), height + (offsetY * 2D));
+            if (drawingObject.Fill is { Kind: OfficeShapeFillKind.Picture or OfficeShapeFillKind.Pattern } paint)
+                AddShapePaint(drawing, shape, drawingObject, paint, offsetX, offsetY, scale);
             drawing.AddShape(shape, offsetX, offsetY);
 
             if (!string.IsNullOrWhiteSpace(drawingObject.Text)) {

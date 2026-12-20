@@ -7,6 +7,39 @@ using A = DocumentFormat.OpenXml.Drawing;
 namespace OfficeIMO.Tests {
     public class PowerPointShapeEffectsTests {
         [Fact]
+        public void ReadsLocalEffectParametersAfterSavingAndClearing() {
+            using var deck = PowerPointDocument.Create();
+            var rectangle = deck.AddSlide().AddRectangle(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(80), OfficeLength.Points(40));
+            rectangle.Shadow(OfficeColor.Accent1, angleDegrees: 135, opacity: 0.6, rotateWithShape: true);
+            rectangle.Glow(OfficeColor.Parse("FF0000"), OfficeLength.Points(6), opacity: 0.35);
+            rectangle.SoftEdges(OfficeLength.Points(2));
+            rectangle.Blur(OfficeLength.Points(3), grow: true);
+            rectangle.Reflection(startOpacityPercent: 70, endPositionPercent: 95);
+            using var loaded = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+            var shape = Assert.Single(loaded.Slides[0].Shapes);
+            var shadow = shape.ShadowEffect!.Value;
+            Assert.Equal(OfficeColor.Accent1, shadow.Color);
+            Assert.Equal((135D, 0.6D, true), (shadow.AngleDegrees, shadow.Opacity, shadow.RotateWithShape));
+            Assert.Equal(OfficeColor.Parse("FF0000"), shape.GlowEffect!.Value.Color);
+            Assert.Equal(0.35D, shape.GlowEffect.Value.Opacity);
+            Assert.Equal(OfficeLength.Points(2), shape.SoftEdgeRadius);
+            Assert.Equal((OfficeLength.Points(3), true), shape.BlurEffect!.Value);
+            var reflection = shape.ReflectionEffect!.Value;
+            Assert.Equal((70D, 95D, PowerPointRectangleAlignment.Bottom),
+                (reflection.StartOpacityPercent, reflection.EndPositionPercent, reflection.Alignment));
+            shape.ClearShadow();
+            shape.ClearGlow();
+            shape.ClearBlur();
+            shape.ClearReflection();
+            shape.ClearSoftEdges();
+            Assert.Null(shape.ShadowEffect);
+            Assert.Null(shape.GlowEffect);
+            Assert.Null(shape.BlurEffect);
+            Assert.Null(shape.ReflectionEffect);
+            Assert.Null(shape.SoftEdgeRadius);
+        }
+
+        [Fact]
         public void CanSetAndClearShapeShadow() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {

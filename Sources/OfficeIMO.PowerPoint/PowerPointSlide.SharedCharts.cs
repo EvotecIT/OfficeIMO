@@ -35,12 +35,15 @@ namespace OfficeIMO.PowerPoint {
             long nativeHeight = (options?.Height ?? defaults.Height).ToEmus();
             if (nativeWidth <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Chart width must be positive.");
             if (nativeHeight <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Chart height must be positive.");
-            byte[] workbookBytes = OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind);
+            bool extended = OfficeOpenXmlChartExWriter.IsChartExKind(type);
+            if (extended) PowerPointChart.ValidateExtendedData(type, data);
+            byte[] workbookBytes = OfficeOpenXmlChartWriter.BuildWorkbook(PowerPointChart.WorkbookData(type, data), chartKind);
             PowerPointChart chart = AddChartInternal(workbookBytes, (chartPart, embeddedRelId) =>
                 OfficeOpenXmlChartWriter.PopulateSharedChart(chartPart, embeddedRelId, data, chartKind,
                     AuthoringTheme),
-                nativeLeft, nativeTop, nativeWidth, nativeHeight);
-            if (options?.Title != null) chart.SetTitle(options.Title);
+                nativeLeft, nativeTop, nativeWidth, nativeHeight,
+                extended ? id => PowerPointChart.ExtendedMarkup(type, data, options?.Title, id, AuthoringTheme) : null);
+            if (!extended && options?.Title != null) chart.SetTitle(options.Title);
             ApplySharedChartAccessibility(chart, data, chartKind, options);
             if (automatic) AttachAuthoringContent(chart);
             return chart;

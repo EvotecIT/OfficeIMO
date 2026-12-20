@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -61,6 +62,24 @@ public class PowerPointTextBoxWithoutSdkTests {
         PowerPointParagraph paragraph = box.AddParagraph("First", configure: added => added.Text = "Second", run: run => run.Bold = true);
         Assert.Equal("SecondFirst", paragraph.Text);
         Assert.Contains(paragraph.Runs, run => run.Text == "First" && run.Bold);
+    }
+
+    [Fact]
+    public void TextDirectionCanBeAuthoredChangedAndClearedOnTheSlide() {
+        var modes = (OfficeDrawingTextDirection[])Enum.GetValues(typeof(OfficeDrawingTextDirection));
+        using var deck = PowerPointDocument.Create();
+        foreach (var mode in modes) deck.AddSlide().AddTextBox("Vertical").TextDirection = mode;
+        using var loaded = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+        for (int i = 0; i < modes.Length; i++) {
+            var box = loaded.Slides[i].TextBoxes.Single();
+            Assert.Equal(modes[i], box.TextDirection);
+            box.TextDirection = i == 0 ? null : modes[i - 1];
+        }
+        byte[] edited = loaded.ToBytes();
+        Assert.Null(XDocument.Parse(SlideXml(edited)).Descendants(A + "bodyPr").Single().Attribute("vert"));
+        using var reopened = PowerPointDocument.Load(new MemoryStream(edited));
+        Assert.Null(reopened.Slides[0].TextBoxes.Single().TextDirection);
+        Assert.Equal(modes.Take(modes.Length - 1), reopened.Slides.Skip(1).Select(slide => slide.TextBoxes.Single().TextDirection!.Value));
     }
 
     private static byte[] CreateDeck() {

@@ -32,6 +32,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static XElement CreateSmartArtRootLayoutNode(
             PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
+            if (HasPositionedNodes(type)) return PositionedLayout(type, nodeCount);
             switch (type) {
                 case PowerPointSmartArtType.BasicProcess:
                     return CreateLinearSmartArtLayout();

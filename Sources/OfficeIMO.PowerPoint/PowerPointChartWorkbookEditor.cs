@@ -61,6 +61,39 @@ namespace OfficeIMO.PowerPoint {
             return TryGetEditableParts(package, out _);
         }
 
+        // Replacing sheetData must not discard notes or values outside the chart's rectangle.
+        internal static bool ContainsOnlyChartTable(byte[] source, OfficeChartData expected) {
+            using var input = new MemoryStream(source, writable: false);
+            using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+            if (!TryGetEditableParts(package, out EditableParts parts) || parts.Table != null) return false;
+            SpreadsheetMarkup markup = parts.Markup;
+            var sheet = markup.Root(package, parts.Worksheet, "worksheet");
+            var rows = markup.Children(markup.Child(sheet, "sheetData"), "row");
+            if (rows.Count != expected.Categories.Count + 1) return false;
+            var strings = markup.Children(markup.Root(package, parts.SharedStrings, "sst"), "si")
+                .Select(item => GetSharedStringText(markup, item)).ToArray();
+            for (int i = 0; i < rows.Count; i++) {
+                string number = (i + 1).ToString(CultureInfo.InvariantCulture);
+                var cells = markup.Children(rows[i], "c");
+                if (rows[i].Attribute("r") != number || cells.Count != expected.Series.Count + 1) return false;
+                for (int j = 0; j < cells.Count; j++) {
+                    var cell = cells[j];
+                    if (cell.Attribute("r") != GetExcelColumn(j + 1) + number) return false;
+                    string value = markup.Child(cell, "v").InnerText;
+                    if (i == 0 || j == 0) {
+                        if (cell.Attribute("t") != "s" ||
+                            !int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
+                            index >= strings.Length) return false;
+                        string text = i > 0 ? expected.Categories[i - 1] : j > 0 ? expected.Series[j - 1].Name : " ";
+                        if (strings[index] != text) return false;
+                    } else if (cell.Attribute("t") is not (null or "n") ||
+                        !double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric) ||
+                        numeric != expected.Series[j - 1].Values[i - 1]) return false;
+                }
+            }
+            return true;
+        }
+
         internal static byte[] Update(byte[] source,
             OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(source);

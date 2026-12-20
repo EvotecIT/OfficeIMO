@@ -14,7 +14,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The chart part the frame's <c>c:chart</c> reference points to, from the part that holds the frame.</summary>
         internal PowerPointPartRef ChartPartRef {
             get {
-                OfficeXmlNode reference = XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData").Child(CNs, "chart");
+                OfficeXmlNode graphic = XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData");
+                OfficeXmlNode reference = graphic.Child(CNs, "chart");
+                if (reference.IsNone) reference = graphic.Child(Cx, "chart");
                 string? relationshipId = reference.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (relationshipId == null) {
                     throw new InvalidOperationException("Chart reference not found for the shape.");

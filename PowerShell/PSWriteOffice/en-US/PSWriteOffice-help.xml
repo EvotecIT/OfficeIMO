@@ -41578,7 +41578,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Supports default chart data or object-based category/series mappings for standard and scatter charts.</maml:para>
+      <maml:para>Use sample data or select category and value properties from objects. For Stock, pass High, Low, Close in order, optionally preceded by Open. PieOfPie and BarOfPie take one series. Funnel, Waterfall, BoxWhisker, Treemap and Sunburst use an embedded Excel workbook.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Sample">

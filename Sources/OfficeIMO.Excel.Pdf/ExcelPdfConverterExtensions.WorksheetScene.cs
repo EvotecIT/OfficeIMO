@@ -476,10 +476,11 @@ namespace OfficeIMO.Excel.Pdf {
                 (double width, double height) = GetWorksheetDrawingSize(plan, drawing);
                 if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, out double x, out double y,
                         PixelsToPoints(drawing.OffsetXPixels) + width, PixelsToPoints(drawing.OffsetYPixels) + height)) continue;
-                left = Math.Min(left, x + PixelsToPoints(drawing.OffsetXPixels));
-                top = Math.Min(top, y + PixelsToPoints(drawing.OffsetYPixels));
-                right = Math.Max(right, x + PixelsToPoints(drawing.OffsetXPixels) + width);
-                bottom = Math.Max(bottom, y + PixelsToPoints(drawing.OffsetYPixels) + height);
+                var bounds = DrawingBounds(drawing, x + PixelsToPoints(drawing.OffsetXPixels), y + PixelsToPoints(drawing.OffsetYPixels), width, height);
+                left = Math.Min(left, bounds.Left);
+                top = Math.Min(top, bounds.Top);
+                right = Math.Max(right, bounds.Right);
+                bottom = Math.Max(bottom, bounds.Bottom);
             }
             // Only the last page of each axis grows for objects; on earlier pages the rest
             // of an object continues on the page that holds the following rows or columns.

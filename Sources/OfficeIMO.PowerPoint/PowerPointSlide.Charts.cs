@@ -792,22 +792,24 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private PowerPointChart AddChartInternal(byte[] workbookBytes, Action<IOfficeChartPart, string> populateChart,
-            long left, long top, long width, long height) {
+            long left, long top, long width, long height, Func<string, byte[]>? extendedMarkup = null) {
             PowerPointChartAxisIdGenerator.EnsureSeeded(PartRef.Document);
             uint shapeId = AllocateShapeId();
             PowerPointPartRef owner = PartRef;
             string chartId = string.Empty;
             string workbookId = string.Empty;
             PowerPointChartPart storage = OwnerDocument?.TryAddPackageChartStorage(owner, workbookBytes,
-                out chartId, out workbookId)
+                out chartId, out workbookId, extendedMarkup)
                 ?? throw new InvalidOperationException("The chart could not be added to the slide.");
 
             OfficeXmlNode frame = default;
             try {
-                populateChart(storage, workbookId);
-                OfficeOpenXmlChartThemeWriter.Apply(storage.ChartSpace, AuthoringTheme);
-                storage.MarkEdited();
-                frame = CreateChartFrame(owner, shapeId, chartId, left, top, width, height);
+                if (extendedMarkup == null) {
+                    populateChart(storage, workbookId);
+                    OfficeOpenXmlChartThemeWriter.Apply(storage.ChartSpace, AuthoringTheme);
+                    storage.MarkEdited();
+                }
+                frame = CreateChartFrame(owner, shapeId, chartId, left, top, width, height, extendedMarkup != null);
                 var chart = (PowerPointChart)WrapSlideShape(frame, owner)!;
                 owner.MarkEdited();
                 return TrackShape(chart);
@@ -819,7 +821,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private OfficeXmlNode CreateChartFrame(PowerPointPartRef part, uint shapeId, string chartId,
-            long left, long top, long width, long height) {
+            long left, long top, long width, long height, bool extended) {
             const int p = OfficeXmlNamespaces.PresentationML;
             const int a = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode tree = new PSlideView(part.Root).GetOrAddCSld().GetOrAddSpTree().Element;
@@ -838,8 +840,10 @@ namespace OfficeIMO.PowerPoint {
             extents.SetInt64Attribute("cx", width);
             extents.SetInt64Attribute("cy", height);
             OfficeXmlNode graphic = frame.AppendNew(a, "graphic").AppendNew(a, "graphicData");
-            graphic.SetAttribute("uri", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Chart)!);
-            graphic.AppendNew(OfficeXmlNamespaces.Chart, "chart").SetAttribute(OfficeXmlNamespaces.Relationships, "id", chartId);
+            graphic.SetAttribute("uri", extended ? PowerPointChart.Cx : OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Chart)!);
+            OfficeXmlNode reference = extended ? graphic.Append(graphic.CreateElement(PowerPointChart.Cx, "chart", "cx"))
+                : graphic.AppendNew(OfficeXmlNamespaces.Chart, "chart");
+            reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", chartId);
             return tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
         }
     }

@@ -30,6 +30,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     A central concept with surrounding related nodes.
         /// </summary>
-        BasicRelationship
+        BasicRelationship,
+        ChevronProcess,
+        VerticalProcess,
+        HorizontalList
     }
 }

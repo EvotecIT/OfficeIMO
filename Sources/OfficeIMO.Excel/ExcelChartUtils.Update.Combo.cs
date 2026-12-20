@@ -3,7 +3,7 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     internal static partial class ExcelChartUtils {
-        private static void UpdateComboChartData(OfficeXmlNode plotArea, ExcelChartData data, ExcelChartDataRange range, IReadOnlyList<SeriesDescriptor> descriptors) {
+        private static void UpdateComboChartData(ExcelChartAxisIdGenerator ids, OfficeXmlNode plotArea, ExcelChartData data, ExcelChartDataRange range, IReadOnlyList<SeriesDescriptor> descriptors) {
             if (plotArea.IsNone) throw new ArgumentNullException(nameof(plotArea));
 
             SeriesDescriptorSummary summary = SummarizeSeriesDescriptors(descriptors);
@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
             string secondaryCategoryPosition = isBarOrientation ? AxisPositionRight : AxisPositionTop;
             string secondaryValuePosition = isBarOrientation ? AxisPositionTop : AxisPositionRight;
 
-            var axisIds = EnsureAxisPairs(plotArea, summary.HasSecondary, primaryCategoryPosition, primaryValuePosition, secondaryCategoryPosition, secondaryValuePosition);
+            var axisIds = EnsureAxisPairs(ids, plotArea, summary.HasSecondary, primaryCategoryPosition, primaryValuePosition, secondaryCategoryPosition, secondaryValuePosition);
 
             var usedCharts = new List<OfficeXmlNode>();
             foreach (SeriesDescriptorGroup group in GroupSeriesDescriptors(descriptors)) {
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static AxisIdSet EnsureAxisPairs(OfficeXmlNode plotArea, bool includeSecondary, string primaryCategoryPosition,
+        private static AxisIdSet EnsureAxisPairs(ExcelChartAxisIdGenerator ids, OfficeXmlNode plotArea, bool includeSecondary, string primaryCategoryPosition,
             string primaryValuePosition, string secondaryCategoryPosition, string secondaryValuePosition) {
             List<OfficeXmlNode> categoryAxes = plotArea.Children(C, "catAx").ToList();
             List<OfficeXmlNode> valueAxes = plotArea.Children(C, "valAx").ToList();
@@ -103,8 +103,8 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode primaryCategory = FindAxis(categoryAxes, primaryCategoryPosition, fallBackToFirst: true);
             OfficeXmlNode primaryValue = FindAxis(valueAxes, primaryValuePosition, fallBackToFirst: true);
 
-            uint primaryCategoryId = primaryCategory.Child(C, "axId").UInt32Val() ?? ExcelChartAxisIdGenerator.GetNextId();
-            uint primaryValueId = primaryValue.Child(C, "axId").UInt32Val() ?? ExcelChartAxisIdGenerator.GetNextId();
+            uint primaryCategoryId = primaryCategory.Child(C, "axId").UInt32Val() ?? ids.GetNextId();
+            uint primaryValueId = primaryValue.Child(C, "axId").UInt32Val() ?? ids.GetNextId();
 
             if (primaryCategory.IsNone) {
                 plotArea.Append(CreateCategoryAxis(plotArea, primaryCategoryId, primaryValueId, primaryCategoryPosition));
@@ -128,8 +128,8 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode secondaryCategory = FindAxis(categoryAxes, secondaryCategoryPosition, fallBackToFirst: false);
                 OfficeXmlNode secondaryValue = FindAxis(valueAxes, secondaryValuePosition, fallBackToFirst: false);
 
-                secondaryCategoryId = secondaryCategory.Child(C, "axId").UInt32Val() ?? ExcelChartAxisIdGenerator.GetNextId();
-                secondaryValueId = secondaryValue.Child(C, "axId").UInt32Val() ?? ExcelChartAxisIdGenerator.GetNextId();
+                secondaryCategoryId = secondaryCategory.Child(C, "axId").UInt32Val() ?? ids.GetNextId();
+                secondaryValueId = secondaryValue.Child(C, "axId").UInt32Val() ?? ids.GetNextId();
 
                 if (secondaryCategory.IsNone) {
                     plotArea.Append(CreateCategoryAxis(plotArea, secondaryCategoryId, secondaryValueId, secondaryCategoryPosition));

@@ -48,7 +48,7 @@ Columns:
 | Solid fill and transparency | Yes | Yes | Yes | Yes | `FillColor`, `FillOpacity`. |
 | Gradient, picture and pattern fill | Yes | Partial | Yes | Yes | `Fill` on shapes, text boxes and table cells accepts `OfficeShapeFill` gradients, pictures and patterns. A fill with details the model cannot express, such as a colour transform or picture effect, reads as its closest description. Assigning that value back within the same slide keeps the original markup. |
 | Outline | Yes | Yes | Yes | Yes | Colour, width, dash, transparency and arrowheads. Compound lines, caps and joins have no typed API. |
-| Effects | Yes | Partial | Yes | Yes | Shadow, glow, soft edges, blur and reflection can be set and cleared; shadow and glow strength is an `opacity` from 0 to 1. Their parameters aren't readable. 3-D bevel and rotation aren't exposed. |
+| Effects | Yes | Yes | Yes | Yes | Read local parameters with `ShadowEffect`, `GlowEffect`, `SoftEdgeRadius`, `BlurEffect` and `ReflectionEffect`. Clearing an effect returns its property to null. Shadow and glow opacity includes the colour alpha and ranges from 0 to 1. Inherited effects and complex colour transforms are outside this model. 3-D bevel and rotation aren't exposed. |
 | Rotation and flip | Yes | Yes | Yes | Yes | `Rotation`, `HorizontalFlip`, `VerticalFlip`. |
 | Groups | Yes | Yes | Yes | Yes | `GroupShapes`, `UngroupShape`, typed access to children, alignment within the group. |
 | Connectors | Yes | Yes | Yes | Yes | `AddConnector` with glue to connection sites; glued connectors follow shape moves. |
@@ -58,7 +58,7 @@ Columns:
 | Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indents, levels, line spacing, space before and after, tab stops, right-to-left. |
 | Bullets and numbering | Yes | Yes | Yes | Yes | Bullets, numbering schemes, start values, bullet size and font. Picture bullets aren't authored. |
 | Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `TextAutoFit`, `TextMargins`, `TextVerticalAlignment`. The engine doesn't compute the shrink-on-overflow scale; PowerPoint recalculates it. |
-| Vertical text | Partial | Partial | Partial | Yes | `TextDirection` writes and reads every vertical mode. Only the legacy `.ppt` path has tests for it. |
+| Vertical text | Yes | Yes | Yes | Yes | `TextDirection` reads, writes and clears all seven DrawingML modes on text boxes. This covers PPTX editing and preservation. Export fidelity depends on the text renderer. |
 | Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. |
 | Find and replace | n/a | Yes | Yes | Yes | `ReplaceText` and `ReplaceAll` across text boxes, tables and runs, with match-case options. |
 
@@ -71,8 +71,8 @@ Columns:
 | Table styles | Yes | Yes | Yes | Yes | Built-in styles by ID or name, with header row, total row, first and last column and banding options. Custom table styles can't be authored. |
 | Cell borders, fill and padding | Yes | Yes | Yes | Yes | Per-edge borders with dashes, fills, padding and alignment. Diagonal borders aren't exposed. |
 | Column widths and row heights | Yes | Yes | Yes | Yes | Exact, by ratio and evenly distributed. |
-| Charts | Partial | Yes | Yes | Yes | Column, bar, line and area (clustered, stacked and 100%), pie, doughnut, scatter, bubble, radar, 3-D column, bar, line, area and pie, and combo charts with a secondary axis. Titles, axes, legends, data labels, trendlines and series formatting; `UpdateData` on authored and loaded charts. Stock, surface, pie-of-pie and the newer chart types (funnel, waterfall, box and whisker, treemap, sunburst) throw `NotSupportedException`; existing ones are preserved. |
-| SmartArt | Partial | Yes | Partial | Yes | Seven layouts (list, process, cycle, hierarchy, relationship, matrix and pyramid) with node text edits and topology changes that keep their meaning. Custom layouts accept text edits only. |
+| Charts | Yes | Yes | Yes | Yes | Column, bar, line and area (clustered, stacked and 100%), pie, doughnut, scatter, bubble, radar, 3-D column, bar, line, area and pie, combos, stock, surface and wireframe (3-D or contour), pie-of-pie and bar-of-pie. For stock, supply high, low and close in order, optionally preceded by open. Split pies take one series. Funnel, waterfall, box and whisker, treemap and sunburst use ChartEx. Each chart has an embedded workbook. For advanced charts, `InspectImportedContent().NativeChartType` identifies the original type separately from the export projection. Use `UpdateData` with the same number of series for advanced charts. Image and PDF export report simplified projections for classic advanced charts and report skipped ChartEx layouts by name. |
+| SmartArt | Yes | Yes | Yes | Yes | List, process, cycle, hierarchy, relationship, matrix and pyramid support text edits and compatible changes to the node tree. `ChevronProcess` shows handoffs, `VerticalProcess` fits narrow columns and `HorizontalList` places peers side by side. These three layouts have fixed topology. Editing `NodeTexts[index]` updates both the data model and cached drawing. Other custom layouts accept text edits only. |
 
 ## Pictures, media and embedded content
 

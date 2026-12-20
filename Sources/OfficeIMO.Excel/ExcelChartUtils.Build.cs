@@ -52,10 +52,10 @@ namespace OfficeIMO.Excel {
             chart.Append(chart.NewVal(C, "showDLblsOverMax", false));
         }
 
-        internal static void PopulateChart(ExcelPartRef chartPart, OfficeChartType type, ExcelChartDataRange range,
+        internal static void PopulateChart(ExcelChartAxisIdGenerator ids, ExcelPartRef chartPart, OfficeChartType type, ExcelChartDataRange range,
             ExcelChartData? data, string? title = null, IReadOnlyList<string>? nativeSeriesNames = null) {
             if (chartPart.IsNone) throw new ArgumentNullException(nameof(chartPart));
-            BuildChartSpace(chartPart, chartSpace => PopulateChartSpace(chartSpace, type, range, data, title, nativeSeriesNames));
+            BuildChartSpace(chartPart, chartSpace => PopulateChartSpace(ids, chartSpace, type, range, data, title, nativeSeriesNames));
         }
 
         // Each cached point is a pt element with an idx attribute and a v element holding its text. Reserving them up front
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
             chartSpace.Tree?.EnsureCapacity((int)points * 3 + 512, (int)points + 256);
         }
 
-        private static void PopulateChartSpace(OfficeXmlNode chartSpace, OfficeChartType type, ExcelChartDataRange range,
+        private static void PopulateChartSpace(ExcelChartAxisIdGenerator ids, OfficeXmlNode chartSpace, OfficeChartType type, ExcelChartDataRange range,
             ExcelChartData? data, string? title, IReadOnlyList<string>? nativeSeriesNames) {
             if (data != null) ReserveCachedPoints(chartSpace, data);
             OfficeXmlNode chart = CreateChartElement(chartSpace, title);
@@ -105,18 +105,18 @@ namespace OfficeIMO.Excel {
                     throw new NotSupportedException("Scatter charts cannot be combined with other chart types.");
                 }
 
-                uint xAxisId = ExcelChartAxisIdGenerator.GetNextId();
-                uint yAxisId = ExcelChartAxisIdGenerator.GetNextId();
+                uint xAxisId = ids.GetNextId();
+                uint yAxisId = ids.GetNextId();
                 plotArea.Append(CreateScatterChart(plotArea, range, descriptors, xAxisId, yAxisId, data));
                 plotArea.Append(CreateValueAxis(plotArea, xAxisId, yAxisId, AxisPositionBottom));
                 plotArea.Append(CreateValueAxis(plotArea, yAxisId, xAxisId, AxisPositionLeft));
             } else if (summary.HasMultipleTypes || summary.HasSecondary) {
-                BuildComboPlotArea(plotArea, range, descriptors, summary);
+                BuildComboPlotArea(ids, plotArea, range, descriptors, summary);
             } else {
                 OfficeChartType chartType = descriptors.Count > 0 ? descriptors[0].ChartType : type;
-                uint categoryAxisId = ExcelChartAxisIdGenerator.GetNextId();
-                uint valueAxisId = ExcelChartAxisIdGenerator.GetNextId();
-                uint seriesAxisId = IsSurfaceChartType(chartType) || chartType == OfficeChartType.Line3D || IsBar3DChartType(chartType) || IsArea3DChartType(chartType) ? ExcelChartAxisIdGenerator.GetNextId() : 0;
+                uint categoryAxisId = ids.GetNextId();
+                uint valueAxisId = ids.GetNextId();
+                uint seriesAxisId = IsSurfaceChartType(chartType) || chartType == OfficeChartType.Line3D || IsBar3DChartType(chartType) || IsArea3DChartType(chartType) ? ids.GetNextId() : 0;
 
                 switch (chartType) {
                     case OfficeChartType.ColumnClustered:
@@ -339,7 +339,7 @@ namespace OfficeIMO.Excel {
             return texts;
         }
 
-        internal static void PopulateChartFromSeriesRanges(ExcelPartRef chartPart, OfficeChartType type, string defaultSheetName,
+        internal static void PopulateChartFromSeriesRanges(ExcelChartAxisIdGenerator ids, ExcelPartRef chartPart, OfficeChartType type, string defaultSheetName,
             IReadOnlyList<ExcelChartSeriesRange> seriesRanges, string? title = null) {
             if (chartPart.IsNone) throw new ArgumentNullException(nameof(chartPart));
             ArgumentException.ThrowIfNullOrWhiteSpace(defaultSheetName);
@@ -358,8 +358,8 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode chart = CreateChartElement(chartSpace, title);
 
             OfficeXmlNode plotArea = CreatePlotArea(chart);
-            uint xAxisId = ExcelChartAxisIdGenerator.GetNextId();
-            uint yAxisId = ExcelChartAxisIdGenerator.GetNextId();
+            uint xAxisId = ids.GetNextId();
+            uint yAxisId = ids.GetNextId();
 
             if (type == OfficeChartType.Scatter) {
                 plotArea.Append(CreateScatterChartFromRanges(plotArea, seriesRanges, defaultSheetName, xAxisId, yAxisId));
@@ -377,7 +377,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private static void BuildComboPlotArea(OfficeXmlNode plotArea, ExcelChartDataRange range, IReadOnlyList<SeriesDescriptor> descriptors, SeriesDescriptorSummary summary) {
+        private static void BuildComboPlotArea(ExcelChartAxisIdGenerator ids, OfficeXmlNode plotArea, ExcelChartDataRange range, IReadOnlyList<SeriesDescriptor> descriptors, SeriesDescriptorSummary summary) {
             if (summary.HasBubble) {
                 throw new NotSupportedException("Bubble charts cannot be combined with other chart types.");
             }
@@ -414,10 +414,10 @@ namespace OfficeIMO.Excel {
             string secondaryCategoryPosition = isBarOrientation ? AxisPositionRight : AxisPositionTop;
             string secondaryValuePosition = isBarOrientation ? AxisPositionTop : AxisPositionRight;
 
-            uint primaryCategoryId = ExcelChartAxisIdGenerator.GetNextId();
-            uint primaryValueId = ExcelChartAxisIdGenerator.GetNextId();
-            uint secondaryCategoryId = summary.HasSecondary ? ExcelChartAxisIdGenerator.GetNextId() : 0;
-            uint secondaryValueId = summary.HasSecondary ? ExcelChartAxisIdGenerator.GetNextId() : 0;
+            uint primaryCategoryId = ids.GetNextId();
+            uint primaryValueId = ids.GetNextId();
+            uint secondaryCategoryId = summary.HasSecondary ? ids.GetNextId() : 0;
+            uint secondaryValueId = summary.HasSecondary ? ids.GetNextId() : 0;
 
             foreach (SeriesDescriptorGroup group in GroupSeriesDescriptors(descriptors)) {
                 uint categoryAxisId = group.AxisGroup == OfficeChartAxisGroup.Secondary ? secondaryCategoryId : primaryCategoryId;

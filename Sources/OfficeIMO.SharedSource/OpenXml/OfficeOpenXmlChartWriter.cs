@@ -138,6 +138,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (index < 0 || index >= data.Series.Count) continue;
                 OfficeSeries series = data.Series[index];
                 OfficeChartType kind = FlatKind(series.ChartType ?? defaultKind);
+                if (kind is OfficeChartType.PieOfPie or OfficeChartType.BarOfPie) kind = OfficeChartType.Pie;
                 // Surface charts color bands, not series.
                 if (IsSurfaceKind(kind)) continue;
                 if (kind == OfficeChartType.Stock) {
@@ -175,8 +176,8 @@ namespace OfficeIMO.OpenXml.Internal {
         private static void AppendFlatChartContent(OfficeXmlNode plotArea, OfficeChartData data,
             OfficeChartType defaultKind) {
             List<SharedSeriesDescriptor> descriptors = DescribeSharedSeries(data, defaultKind);
-            if (descriptors.All(item => item.Kind == OfficeChartType.Pie)) {
-                plotArea.Append(CreatePieChart(plotArea, data));
+            if (descriptors.Count > 0 && descriptors[0].Kind is OfficeChartType.Pie or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie) {
+                plotArea.Append(CreatePieChart(plotArea, data, descriptors[0].Kind));
                 return;
             }
             if (descriptors.All(item => item.Kind == OfficeChartType.Doughnut)) {
@@ -617,6 +618,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeChartType.Scatter => "scatterChart",
             OfficeChartType.Radar => "radarChart",
             OfficeChartType.Pie or OfficeChartType.Doughnut => "pieChart",
+            OfficeChartType.PieOfPie or OfficeChartType.BarOfPie => "ofPieChart",
             OfficeChartType.Bubble => "bubbleChart",
             OfficeChartType.Stock => "stockChart",
             OfficeChartType.Surface or OfficeChartType.SurfaceWireframe => "surface3DChart",

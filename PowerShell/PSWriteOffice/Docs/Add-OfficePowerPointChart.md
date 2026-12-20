@@ -20,7 +20,7 @@ Add-OfficePowerPointChart -InputObject <Object[]> -Category <string> -Value <str
 ```
 
 ## DESCRIPTION
-Supports default chart data or object-based category/series mappings for standard and scatter charts.
+Use sample data or select category and value properties from objects. For Stock, pass High, Low, Close in order, optionally preceded by Open. PieOfPie and BarOfPie take one series. Funnel, Waterfall, BoxWhisker, Treemap and Sunburst use an embedded Excel workbook.
 
 ## EXAMPLES
 

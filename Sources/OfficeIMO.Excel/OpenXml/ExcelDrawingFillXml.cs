@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel.OpenXml {
                 return OfficeShapeFill.Patterned(pattern, foreground, background);
             }
 
-            if (fill.Is(A, "blipFill")) {
+            if (fill.Is(A, "blipFill") || fill.Is(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetDrawing, "blipFill")) {
                 OfficeXmlNode blip = fill.Child(A, "blip");
                 bool tile = fill.Child(A, "tile").Exists;
                 double? opacity = OfficeDrawingColorTransforms.ParsePercentage(blip.Child(A, "alphaModFix").Attribute("amt")) is int amount

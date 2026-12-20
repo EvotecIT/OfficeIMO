@@ -47,6 +47,20 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static string RequiredNamespace(OfficeChartType kind) =>
             kind == OfficeChartType.Funnel ? FunnelNamespace : Office2016Namespace;
 
+        internal static OfficeChartType? ParseType(IReadOnlyList<OfficeXmlNode> series) {
+            string? layout = series.Count == 0 ? null : series[0].Attribute("layoutId");
+            return layout switch {
+                "funnel" => OfficeChartType.Funnel,
+                "waterfall" => OfficeChartType.Waterfall,
+                "boxWhisker" => OfficeChartType.BoxWhisker,
+                "treemap" => OfficeChartType.Treemap,
+                "sunburst" => OfficeChartType.Sunburst,
+                "clusteredColumn" => series.Any(item => item.Attribute("layoutId") == "paretoLine")
+                    ? OfficeChartType.Pareto : OfficeChartType.Histogram,
+                _ => null
+            };
+        }
+
         /// <summary>The <c>layoutId</c> of the chart's data series.</summary>
         internal static string Layout(OfficeChartType kind) => kind switch {
             OfficeChartType.Funnel => "funnel",

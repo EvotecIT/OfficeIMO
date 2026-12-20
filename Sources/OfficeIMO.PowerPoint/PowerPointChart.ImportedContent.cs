@@ -12,21 +12,26 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Data can be edited in place; export uses a documented semantic projection.</summary>
         EditableWithProjectedRendering,
         /// <summary>The package content is retained but is not safe to edit or render.</summary>
-        PreservationOnly
+        PreservationOnly,
+        /// <summary>Data is editable but the chart geometry is unavailable for export.</summary>
+        EditableWithoutRendering
     }
 
     /// <summary>Inspection result for imported chart content.</summary>
     public sealed class PowerPointImportedChartReport {
         internal PowerPointImportedChartReport(string family,
             PowerPointImportedChartSupport support, OfficeChartType? projection,
-            IEnumerable<string> diagnostics) {
+            IEnumerable<string> diagnostics, OfficeChartType? nativeType = null) {
             Family = family;
+            NativeChartType = nativeType;
             Support = support;
             ExportProjection = projection;
             Diagnostics = new ReadOnlyCollection<string>(diagnostics.ToList());
         }
         /// <summary>Native Open XML chart family.</summary>
         public string Family { get; }
+        /// <summary>Native type of an advanced chart when it differs from its export projection or has no renderer.</summary>
+        public OfficeChartType? NativeChartType { get; }
         /// <summary>Typed edit/export support.</summary>
         public PowerPointImportedChartSupport Support { get; }
         /// <summary>Semantic image/PDF projection when exact rendering is unavailable.</summary>
@@ -50,6 +55,14 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Inspects native family, typed-edit support, and export fidelity.</summary>
         public PowerPointImportedChartReport InspectImportedContent() {
+            if (IsExtended) {
+                bool editable = TryGetExtendedEdit(out _, out _, out _);
+                return new PowerPointImportedChartReport("chartEx", editable
+                    ? PowerPointImportedChartSupport.EditableWithoutRendering
+                    : PowerPointImportedChartSupport.PreservationOnly, null, editable
+                        ? new[] { ExtendedRenderNotice } : new[] { UnsafeExtendedEdit, ExtendedRenderNotice },
+                    OfficeOpenXmlChartExWriter.ParseType(ExtendedChildren(ExtendedRegion, "series").ToList()));
+            }
             OfficeXmlNode plotArea = ChartNode.Child(CNs, "plotArea");
             OfficeXmlNode[] groups = plotArea.Children().ToList()
                 .Where(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal))
@@ -69,17 +82,18 @@ namespace OfficeIMO.PowerPoint {
             string family = groups[0].LocalName;
             if (AdvancedChartProjections.ContainsKey(family)) {
                 OfficeChartType projection = GetAdvancedProjection(groups[0]);
+                OfficeChartType? nativeType = NativeAdvancedType(groups[0], projection);
                 string? editBlocker = DescribeAdvancedEditBlocker(groups[0]);
                 if (editBlocker != null) {
                     return new PowerPointImportedChartReport(family,
                         PowerPointImportedChartSupport.PreservationOnly, projection,
-                        new[] { editBlocker });
+                        new[] { editBlocker }, nativeType);
                 }
                 return new PowerPointImportedChartReport(family,
                     PowerPointImportedChartSupport.EditableWithProjectedRendering,
                     projection, new[] {
                         $"Image and PDF export use the {projection} semantic projection; native {family} geometry remains preserved for PowerPoint."
-                    });
+                    }, nativeType);
             }
             if (family == "barChart" || family == "lineChart" || family == "areaChart" ||
                 family == "radarChart" || family == "scatterChart" || family == "bubbleChart" ||
@@ -110,6 +124,30 @@ namespace OfficeIMO.PowerPoint {
             return unsupported
                 ? $"Imported {group.LocalName} uses producer-specific literal or numeric category storage; editing is rejected so the native data model remains unchanged."
                 : null;
+        }
+
+        private static OfficeChartType? NativeAdvancedType(OfficeXmlNode group, OfficeChartType projection) {
+            bool wireframe = group.ChildVal(CNs, "wireframe") is "1" or "true" or "on";
+            return group.LocalName switch {
+                "stockChart" => OfficeChartType.Stock,
+                "surfaceChart" => wireframe ? OfficeChartType.SurfaceContourWireframe : OfficeChartType.SurfaceContour,
+                "surface3DChart" => wireframe ? OfficeChartType.SurfaceWireframe : OfficeChartType.Surface,
+                "ofPieChart" => group.ChildVal(CNs, "ofPieType") == "bar" ? OfficeChartType.BarOfPie : OfficeChartType.PieOfPie,
+                "pie3DChart" => OfficeChartType.Pie3D,
+                "line3DChart" => OfficeChartType.Line3D,
+                _ => projection switch {
+                    OfficeChartType.ColumnClustered => OfficeChartType.Column3DClustered,
+                    OfficeChartType.ColumnStacked => OfficeChartType.Column3DStacked,
+                    OfficeChartType.ColumnStacked100 => OfficeChartType.Column3DStacked100,
+                    OfficeChartType.BarClustered => OfficeChartType.Bar3DClustered,
+                    OfficeChartType.BarStacked => OfficeChartType.Bar3DStacked,
+                    OfficeChartType.BarStacked100 => OfficeChartType.Bar3DStacked100,
+                    OfficeChartType.Area => OfficeChartType.Area3D,
+                    OfficeChartType.AreaStacked => OfficeChartType.Area3DStacked,
+                    OfficeChartType.AreaStacked100 => OfficeChartType.Area3DStacked100,
+                    _ => null
+                }
+            };
         }
 
         internal static OfficeChartType GetAdvancedProjection(OfficeXmlNode group) {

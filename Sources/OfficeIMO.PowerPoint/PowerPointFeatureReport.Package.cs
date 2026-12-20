@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         private static HashSet<FeaturePart> GetSafeChartWorkbookParts(IEnumerable<FeaturePart> parts) {
             var workbooks = new HashSet<FeaturePart>();
             foreach (FeaturePart chart in parts) {
-                if (!chart.IsOfficeRelationship("chart")) continue;
+                if (!chart.IsOfficeRelationship("chart") && chart.RelationshipType != OfficeOpenXmlChartExWriter.RelationshipType) continue;
                 foreach (LegacyPptRelationshipView edge in chart.Part.Relationships) {
                     LegacyPptPartView workbook = edge.TargetPart;
                     if (!workbook.IsNone && edge.IsType(EmbeddedPackageRelationshipType) &&

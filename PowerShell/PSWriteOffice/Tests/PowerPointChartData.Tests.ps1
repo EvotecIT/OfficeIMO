@@ -12,6 +12,19 @@
 }
 
 Describe 'PowerPoint chart calculated properties' {
+    It 'keeps a native waterfall chart with a title and an editable data source' {
+        $path = Join-Path $TestDrive 'waterfall.pptx'
+        $deck = New-OfficePowerPoint -Path $path
+        try {
+            Add-OfficePowerPointChart -Slide ($deck.AddSlide()) -Type Waterfall -Title 'Movement' -ErrorAction Stop
+            Save-OfficePowerPoint -Document $deck
+        } finally { $deck.Dispose() }
+        $chart = Read-SavedChart $path
+        $chart.SelectSingleNode("//*[local-name()='series']").layoutId | Should -Be 'waterfall'
+        $chart.SelectSingleNode("//*[local-name()='title']").InnerText | Should -Be 'Movement'
+        $chart.SelectSingleNode("//*[local-name()='externalData']") | Should -Not -BeNullOrEmpty
+    }
+
     It 'saves categorical labels and numeric series projected by Select-Object' {
         $rows = @(
             [pscustomobject]@{ Site = 'Łódź'; Tickets = 20 }

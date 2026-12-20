@@ -64,6 +64,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal static PowerPointSmartArtType ToSmartArtType(OfficeDiagramKind kind) => kind switch {
+            OfficeDiagramKind.ChevronProcess => PowerPointSmartArtType.ChevronProcess,
+            OfficeDiagramKind.VerticalProcess => PowerPointSmartArtType.VerticalProcess,
+            OfficeDiagramKind.HorizontalList => PowerPointSmartArtType.HorizontalList,
             OfficeDiagramKind.Process => PowerPointSmartArtType.BasicProcess,
             OfficeDiagramKind.Hierarchy => PowerPointSmartArtType.BasicHierarchy,
             OfficeDiagramKind.Cycle => PowerPointSmartArtType.BasicCycle,
@@ -132,7 +135,8 @@ namespace OfficeIMO.PowerPoint {
             return nodes;
         }
 
-        private static string GetSmartArtLayoutId(PowerPointSmartArtType type) {
+        internal static string GetSmartArtLayoutId(PowerPointSmartArtType type) {
+            if (HasPositionedNodes(type)) return "urn:officeimo:diagram:" + type;
             switch (type) {
                 case PowerPointSmartArtType.BasicHierarchy:
                     return "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy1";
@@ -155,6 +159,7 @@ namespace OfficeIMO.PowerPoint {
             switch (type) {
                 case PowerPointSmartArtType.BasicHierarchy: return "hierarchy";
                 case PowerPointSmartArtType.BasicCycle: return "cycle";
+                case PowerPointSmartArtType.HorizontalList:
                 case PowerPointSmartArtType.BasicList: return "list";
                 case PowerPointSmartArtType.BasicMatrix: return "matrix";
                 case PowerPointSmartArtType.BasicPyramid: return "pyramid";

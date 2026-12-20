@@ -2565,3 +2565,10 @@ static OfficeIMO.PowerPoint.PowerPointClassicCommentFluent.Created(this OfficeIM
 static OfficeIMO.PowerPoint.PowerPointLoadOptionsFluent.MaxInputBytes(this OfficeIMO.PowerPoint.PowerPointLoadOptions! powerPointLoadOptions, long value) -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 static OfficeIMO.PowerPoint.PowerPointModernCommentFluent.Created(this OfficeIMO.PowerPoint.PowerPointModernComment! powerPointModernComment, System.DateTimeOffset? value) -> OfficeIMO.PowerPoint.PowerPointModernComment!
 static OfficeIMO.PowerPoint.PowerPointModernCommentReplyFluent.Created(this OfficeIMO.PowerPoint.PowerPointModernCommentReply! powerPointModernCommentReply, System.DateTimeOffset? value) -> OfficeIMO.PowerPoint.PowerPointModernCommentReply!
+OfficeIMO.PowerPoint.PowerPointImportedChartSupport.EditableWithoutRendering = 3 -> OfficeIMO.PowerPoint.PowerPointImportedChartSupport
+OfficeIMO.PowerPoint.PowerPointShape.ShadowEffect.get -> (OfficeIMO.OfficeColor? Color, OfficeIMO.OfficeLength Blur, OfficeIMO.OfficeLength Distance, double AngleDegrees, double Opacity, bool RotateWithShape)?
+OfficeIMO.PowerPoint.PowerPointShape.GlowEffect.get -> (OfficeIMO.OfficeColor? Color, OfficeIMO.OfficeLength Radius, double Opacity)?
+OfficeIMO.PowerPoint.PowerPointShape.SoftEdgeRadius.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointShape.BlurEffect.get -> (OfficeIMO.OfficeLength Radius, bool Grow)?
+OfficeIMO.PowerPoint.PowerPointShape.ReflectionEffect.get -> (OfficeIMO.OfficeLength Blur, OfficeIMO.OfficeLength Distance, double DirectionDegrees, double FadeDirectionDegrees, double StartOpacityPercent, double EndOpacityPercent, double StartPositionPercent, double EndPositionPercent, OfficeIMO.PowerPoint.PowerPointRectangleAlignment Alignment, bool RotateWithShape)?
+OfficeIMO.PowerPoint.PowerPointImportedChartReport.NativeChartType.get -> OfficeIMO.OfficeChartType?

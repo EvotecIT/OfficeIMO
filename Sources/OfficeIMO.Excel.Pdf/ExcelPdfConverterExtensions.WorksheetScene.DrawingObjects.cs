@@ -45,6 +45,13 @@ namespace OfficeIMO.Excel.Pdf {
             return (Math.Max(0.75D, width), Math.Max(0.75D, height));
         }
 
+        // Worksheet anchors describe the frame before rotation. Page clipping and tile
+        // visibility must include the corners that turn outside that frame.
+        private static (double Left, double Top, double Right, double Bottom) DrawingBounds(
+            ExcelWorksheetDrawingObjectInfo drawing, double x, double y, double width, double height) =>
+            OfficeGeometry.GetRotatedRectangleBounds(x, y, width, height, drawing.RotationDegrees,
+                x + width / 2D, y + height / 2D);
+
         private static void AddWorksheetSceneDrawingObjects(
             PdfCore.PdfPageCanvas canvas, WorksheetPdfExportPlan plan, TableChunk chunk,
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights,
@@ -55,8 +62,11 @@ namespace OfficeIMO.Excel.Pdf {
                 if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column, out double x, out double y,
                         PixelsToPoints(drawing.OffsetXPixels) + width, PixelsToPoints(drawing.OffsetYPixels) + height)) continue;
                 double drawingX = GetWorksheetSceneObjectX(plan, tableWidth, x + PixelsToPoints(drawing.OffsetXPixels), width);
-                if (visible != null && !visible(sceneX + drawingX * scale,
-                        sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale, width * scale, height * scale)) continue;
+                if (visible != null) {
+                    var bounds = DrawingBounds(drawing, drawingX, y + PixelsToPoints(drawing.OffsetYPixels), width, height);
+                    if (!visible(sceneX + bounds.Left * scale, sceneY + bounds.Top * scale,
+                            (bounds.Right - bounds.Left) * scale, (bounds.Bottom - bounds.Top) * scale)) continue;
+                }
                 ExcelVisualDrawingObject visual = drawing.ToVisual(0D, 0D, width / 0.75D, height / 0.75D, plan.SheetName);
                 // DrawingML's shared visual model uses logical 96-DPI pixels. PDF uses points.
                 var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale);

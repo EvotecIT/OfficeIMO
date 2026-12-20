@@ -259,7 +259,8 @@ namespace OfficeIMO.PowerPoint {
                 int data = graphic == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(graphic, OfficeXmlNamespaces.DrawingML, "graphicData");
                 if (data == OfficeXmlTree.NoNode) return null;
                 if (slide.FindChild(data, OfficeXmlNamespaces.DrawingML, "tbl") != OfficeXmlTree.NoNode) return new PowerPointTable(this, slide, element);
-                if (slide.FindChild(data, OfficeXmlNamespaces.Chart, "chart") != OfficeXmlTree.NoNode) return new PowerPointChart(this, slide, element);
+                if (slide.FindChild(data, OfficeXmlNamespaces.Chart, "chart") != OfficeXmlTree.NoNode ||
+                    new OfficeXmlNode(slide, data).Child(PowerPointChart.Cx, "chart").Exists) return new PowerPointChart(this, slide, element);
                 if (slide.FindChild(data, OfficeXmlNamespaces.Diagram, "relIds") != OfficeXmlTree.NoNode) return new PowerPointSmartArt(this, slide, element);
                 if (slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "oleObj") != OfficeXmlTree.NoNode) return new PowerPointEmbeddedObject(this, slide, element);
                 return null;

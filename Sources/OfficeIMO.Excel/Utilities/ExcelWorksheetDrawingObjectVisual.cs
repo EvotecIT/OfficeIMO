@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.Utilities {
                     drawing.Glow,
                     drawing.Shadow,
                     source) {
-                Fill = drawing.GradientFill,
+                Fill = drawing.Paint,
                 StartArrow = drawing.StartArrow,
                 EndArrow = drawing.EndArrow
             };
