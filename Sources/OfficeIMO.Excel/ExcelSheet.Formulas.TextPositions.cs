@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
                     out FormulaArgumentValue replacement)) return false;
 
             bool unicode = UseUnicodeFormulaTextPositions();
-            var results = new FormulaArgumentValue[source.Values.Length];
+            var results = new FormulaArgumentValue[source.Length];
             int remainingText = CoerceValueHelper.SharedStringCharacterLimit * 32;
             for (int index = 0; index < results.Length; index++) {
                 FormulaArgumentValue value = ReplaceFormulaText(source.Values[index], start, length, replacement, unicode);

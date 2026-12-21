@@ -20,6 +20,8 @@ namespace OfficeIMO.Excel {
             var context = GetFixedArraySheetIndex();
             if (context.DynamicOwnersPlanned) return;
             context.PlanningDynamicOwners = true;
+            FormulaEvaluationGuardState guard = _formulaEvaluationGuardState!;
+            var previousEvaluation = guard.BeginIndependentEvaluation();
             try {
                 IReadOnlyList<FixedArrayOwner> pending = context.DynamicOwners;
                 while (pending.Count != 0) {
@@ -36,6 +38,7 @@ namespace OfficeIMO.Excel {
                 }
                 context.DynamicOwnersPlanned = true;
             } finally {
+                guard.EndIndependentEvaluation(previousEvaluation);
                 context.PlanningDynamicOwners = false;
                 context.DynamicOwnerProbePending = false;
             }
@@ -43,6 +46,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryPlanDynamicArray(FixedArrayOwner owner, FormulaArrayValue array,
             out FormulaArgumentValue result) {
+            result = default;
+            if (array.Length > MaxFormulaArrayCells) return false;
             var context = ArrayCalculationContexts.GetOrCreateValue(_formulaEvaluationCache!);
             var index = GetFixedArraySheetIndex();
             TryCaptureOriginalDynamicSpillCaches();
@@ -115,8 +120,9 @@ namespace OfficeIMO.Excel {
                             array.Values[(row - top) * array.Columns + column - left];
                         index.DynamicRetiredCells.Remove(DynamicCellKey(row, column));
                     }
+            index.IncludeInExtent(plan.Bottom, plan.Right);
             RetireOldDynamicChildren(plan);
-            result = array.Values[0];
+            result = array.First;
             return true;
         }
 
@@ -216,7 +222,7 @@ namespace OfficeIMO.Excel {
 
         private static bool CanDynamicOwnerReachCell(FixedArrayOwner owner, int row, int column) {
             int rows = row - owner.Top + 1, columns = column - owner.Left + 1;
-            return rows > 0 && columns > 0 && (long)rows * columns <= MaxResolvedFormulaRangeCells
+            return rows > 0 && columns > 0 && (long)rows * columns <= MaxFormulaArrayCells
                 && (!owner.KnownRows.HasValue || rows <= owner.KnownRows)
                 && (!owner.KnownColumns.HasValue || columns <= owner.KnownColumns);
         }
@@ -234,12 +240,14 @@ namespace OfficeIMO.Excel {
             frames.Push(boundary);
             index.DynamicOwnerProbeDepth++;
             bool found = false;
+            var previousEvaluation = guard.BeginIndependentEvaluation();
             try {
                 TryEvaluateFormulaCellValue(owner.Cell, out _);
                 found = index.DynamicCells.TryGetValue(key, out result);
                 pending = !found && index.DynamicOwnerProbePending && !TryGetDynamicArrayPlan(owner.Cell, out _);
                 return found;
             } finally {
+                guard.EndIndependentEvaluation(previousEvaluation);
                 index.DynamicOwnerProbeDepth--;
                 frames.Pop();
                 guard.DependencyGuardBlocked = previouslyBlocked;

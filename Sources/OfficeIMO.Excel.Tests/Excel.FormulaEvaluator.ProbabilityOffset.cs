@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_UnqualifiedProbabilityAndReferencePathsPreserveCaches() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Bounds");
-            string[] formulas = { "PROB(A1:A50001,B1:B50001,1)", "SUM(OFFSET(A1,0,0,100001,1))",
+            string[] formulas = { "PROB(A1:A50001,B1:B50001,1)", "SUM(OFFSET(A1,0,0,UNKNOWN(),1))",
                 "RANDBETWEEN(7.1,7.1)", "RANDBETWEEN(9007199254740992,9007199254740992)", "PROB(A1:A2,B1:B2,1)",
                 "OFFSET(A1,0,0,2,1)", "PROB(A1:A2,B1:B2,,2)" };
             for (int index = 0; index < formulas.Length; index++) {
@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             for (int row = 1; row <= 8; row++) AssertFormulaCache(sheet, row, 4, "42");
             sheet.Cell(1, 6).Value(99d); sheet.Cell(1, 6).Formula("OFFSET(F1,0,0)");
             document.Calculate();
-            Assert.False(sheet.TryGetCachedFormulaValue(1, 6, out _)); // Dynamic target cycle cannot consume a stale cache.
+            AssertFormulaCache(sheet, 1, 6, "99"); // A cycle found while calculating keeps the value Excel or the caller stored.
         }
 
         [Fact]
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Unsupported");
             string[] expressions = { "RANDBETWEEN(7.1,7.1)", "RANDBETWEEN(9007199254740992,9007199254740992)",
                 "PROB(A1:A2,B1:B2,1)", "PROB(A1:A50001,B1:B50001,1)",
-                "OFFSET(A1,0,0,2,1)", "SUM(OFFSET(A1,0,0,100001,1))", "SUM(A1:A100001)",
+                "OFFSET(A1,0,0,2,1)", "SUM(OFFSET(A1,0,0,UNKNOWN(),1))",
                 "RANDBETWEEN(7.1,7.1)/0", "UNKNOWN()/0" };
             int row = 0;
             foreach (string expression in expressions) {

@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel {
                 array = ArrayError("#CALC!");
                 return true;
             }
-            if (rows > ExcelA1.MaxRows || columns > ExcelA1.MaxColumns || rows * columns > MaxResolvedFormulaRangeCells) return false;
+            if (rows > ExcelA1.MaxRows || columns > ExcelA1.MaxColumns || rows * columns > MaxFormulaArrayCells) return false;
 
             var values = new FormulaArgumentValue[(int)(rows * columns)];
             double step = whole ? GetRandomArrayIntegerStep(first, last) : 1;

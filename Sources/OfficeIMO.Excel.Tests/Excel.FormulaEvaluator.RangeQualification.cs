@@ -106,22 +106,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData("GCD", "12")]
+        [InlineData("GCD", "6")]
         [InlineData("LCM", "0")]
-        [InlineData("SUM", "12")]
-        public void Scalar_references_share_the_aggregate_range_cell_budget(string function, string exactLimitResult) {
+        [InlineData("SUM", "30")]
+        public void Scalar_references_combine_with_a_long_range(string function, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Budget");
             sheet.Cell(1, 1).Value(12d); sheet.Cell(1, 2).Value(18d);
-            sheet.Cell(1, 4).Formula(function + "(A1:A100000)");
-            sheet.Cell(2, 4).Value(42d); sheet.Cell(2, 4).Formula(function + "(A1:A100000,B1)");
-            sheet.Cell(3, 4).Value(42d); sheet.Cell(3, 4).Formula(function + "(A1:A100000,OFFSET(B1,0,0))");
-            Assert.Equal(1, document.Calculate());
-            Assert.True(sheet.TryGetCachedFormulaValue(1, 4, out string? exactLimit));
-            Assert.Equal(exactLimitResult, exactLimit);
-            for (int row = 2; row <= 3; row++) {
+            sheet.Cell(1, 4).Formula(function + "(A1:A150000,B1)");
+            sheet.Cell(2, 4).Formula(function + "(A1:A150000,OFFSET(B1,0,0))");
+            Assert.Equal(2, document.Calculate());
+            for (int row = 1; row <= 2; row++) {
                 Assert.True(sheet.TryGetCachedFormulaValue(row, 4, out string? cache));
-                Assert.Equal("42", cache);
+                Assert.Equal(expected, cache);
             }
         }
 

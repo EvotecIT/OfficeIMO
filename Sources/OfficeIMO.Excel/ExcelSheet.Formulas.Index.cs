@@ -17,8 +17,8 @@ namespace OfficeIMO.Excel {
                 && TryParseCellReference(_formulaEvaluationCellReference, out int evaluationRow, out _) ? evaluationRow : null;
             if (TryResolveIndexRange(args, currentRow, out ExcelSheet sheet, out int r1, out int c1,
                 out int r2, out int c2, out FormulaArgumentValue areaError)) {
-                selected = areaError.IsError ? LookupScalarSource(areaError)
-                    : FormulaLookupSource.FromReference(this, sheet, r2 - r1 + 1, c2 - c1 + 1, r1, c1);
+                if (areaError.IsError) selected = LookupScalarSource(areaError);
+                else if (!TryCreateReferenceSource(sheet, r1, c1, r2, c2, out selected)) return false;
                 return true;
             }
             if (tokens.Count == 4) return false;
@@ -58,8 +58,6 @@ namespace OfficeIMO.Excel {
                 for (int index = 0; index < areas.Count; index++) {
                     if (!TryResolveFormulaRangeReference(areas[index], currentRow, out ExcelSheet areaSheet,
                         out int ar1, out int ac1, out int ar2, out int ac2)
-                        && !TryParseQualifiedFormulaWholeRange(areas[index], this, out areaSheet,
-                            out ar1, out ac1, out ar2, out ac2, out _)
                         && !_formulaReferenceError.IsError) return false;
                     if (firstAreaSheet == null) firstAreaSheet = areaSheet;
                     else if (!firstAreaSheet.FormulaSheetKey.Equals(areaSheet.FormulaSheetKey)) differentSheets = true;
@@ -82,7 +80,6 @@ namespace OfficeIMO.Excel {
                 sheet = selectedSheet;
                 r1 = baseR1 + row; c1 = baseC1 + column;
                 r2 = r1 + rows - 1; c2 = c1 + columns - 1;
-                if (!TryGetFormulaRangeCellCount(r1, c1, r2, c2, out _)) return false;
                 return true;
             } finally {
                 _formulaReferenceError = previousError;

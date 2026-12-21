@@ -9,9 +9,9 @@ namespace OfficeIMO.Excel {
             int modeIndex = xlookup ? 4 : 2;
             if (tokens.Count <= modeIndex || !TryGetModernLookupMode(tokens[modeIndex], search: false, out int mode, out _)
                 || mode != 3 || !TryEvaluateArrayValue(tokens[0], depth + 1, out FormulaArrayValue patterns)
-                || patterns.Values.Length < 2) return false;
+                || patterns.Length < 2) return false;
 
-            var results = new FormulaArgumentValue[patterns.Values.Length];
+            var results = new FormulaArgumentValue[patterns.Length];
             for (int i = 0; i < results.Length; i++) {
                 FormulaArgumentValue pattern = patterns.Values[i];
                 if (xlookup) {

@@ -1,13 +1,23 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const int ArrayOperatorTextBudget = MaxResolvedFormulaRangeCells * 32;
+        private const int ArrayOperatorTextBudget = 32 * 1024 * 1024;
+
+        private static ScalarExpressionNode? GetArrayPlan(string expression) {
+            if (expression.Length > MaxSupportedFormulaLength) return null;
+            ExcelFormulaSyntaxCache? cache = ExcelFormulaSyntaxCache.Current;
+            if (cache == null) return ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
+            if (!cache.TryGetArray(expression, out object? compiled)) {
+                compiled = ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
+                cache.AddArray(expression, compiled);
+            }
+            return (ScalarExpressionNode?)compiled;
+        }
 
         private static ScalarExpressionNode? GetArrayOperatorPlan(string expression, bool allowComparisons = false) {
-            if (expression.Length > MaxSupportedFormulaLength) return null;
-            var plan = ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
+            ScalarExpressionNode? plan = GetArrayPlan(expression);
             var unwrapped = plan;
             while (unwrapped?.Kind == ScalarExpressionNodeKind.Parentheses) unwrapped = unwrapped.Left;
-            return unwrapped?.Kind is ScalarExpressionNodeKind.Unary or ScalarExpressionNodeKind.Chain
+            return (unwrapped?.Kind is ScalarExpressionNodeKind.Unary or ScalarExpressionNodeKind.Chain || unwrapped != plan)
                 && SupportsArrayOperatorTree(plan!, allowComparisons) ? plan : null;
         }
 
@@ -29,8 +39,8 @@ namespace OfficeIMO.Excel {
                 return TryEvaluateArrayOperatorPlan(node.Left!, ref budget, ref textBudget, out value, depth: depth);
             if (node.Kind == ScalarExpressionNodeKind.Unary) {
                 if (!TryEvaluateArrayOperatorPlan(node.Left!, ref budget, ref textBudget, out FormulaArrayValue operand, depth: depth)
-                    || operand.Values.Length > budget) return false;
-                budget -= operand.Values.Length;
+                    || operand.StoredValues.Length > budget) return false;
+                budget -= operand.StoredValues.Length;
                 value = ApplyArrayUnary(operand, node.Number);
                 return true;
             }
@@ -40,8 +50,8 @@ namespace OfficeIMO.Excel {
                 for (int stepIndex = 0; stepIndex < steps.Length; stepIndex++) {
                     ScalarExpressionStep step = steps[stepIndex];
                     if (step.Operator == "%") {
-                        if (value.Values.Length > budget) return false;
-                        budget -= value.Values.Length;
+                        if (value.StoredValues.Length > budget) return false;
+                        budget -= value.StoredValues.Length;
                         value = ApplyArrayUnary(value, 0.01);
                         continue;
                     }
@@ -65,8 +75,8 @@ namespace OfficeIMO.Excel {
                     break;
                 default:
                     if (!TryEvaluateArrayValue(node.Text!, depth, out value, preserveScalarValue: true)
-                        || value.Values.Length > budget) return false;
-                    budget -= value.Values.Length;
+                        || value.StoredValues.Length > budget) return false;
+                    budget -= value.StoredValues.Length;
                     return true;
             }
             if (budget <= 0) return false;
@@ -76,9 +86,9 @@ namespace OfficeIMO.Excel {
         }
 
         private FormulaArrayValue ApplyArrayUnary(FormulaArrayValue operand, double factor) {
-            var values = new FormulaArgumentValue[operand.Values.Length];
+            var values = new FormulaArgumentValue[operand.StoredValues.Length];
             for (int index = 0; index < values.Length; index++)
-                values[index] = ScalarFormulaParser.NumericUnary(this, operand.Values[index], factor);
+                values[index] = ScalarFormulaParser.NumericUnary(this, operand.StoredValues[index], factor);
             return new FormulaArrayValue(operand.Rows, operand.Columns, values, isScalarArgument: operand.IsScalarArgument);
         }
 
@@ -87,13 +97,16 @@ namespace OfficeIMO.Excel {
             value = null!;
             int rows = Math.Max(left.Rows, right.Rows);
             int columns = Math.Max(left.Columns, right.Columns);
-            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count) || count > budget) return false;
+            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out _)) return false;
+            int storedRows = Math.Max(left.GetStoredRows(rows), right.GetStoredRows(rows));
+            int count = storedRows * columns;
+            if (count > budget) return false;
             budget -= count;
 
             var values = new FormulaArgumentValue[count];
             bool scalar = left.IsScalarArgument && right.IsScalarArgument;
             int index = 0;
-            for (int row = 0; row < rows; row++) {
+            for (int row = 0; row < storedRows; row++) {
                 for (int column = 0; column < columns; column++) {
                     if (!TryGetArrayOperatorOperand(left, row, column, out FormulaArgumentValue first)
                         || !TryGetArrayOperatorOperand(right, row, column, out FormulaArgumentValue second)) {
@@ -124,7 +137,7 @@ namespace OfficeIMO.Excel {
             if (input.Columns == 1) column = 0;
             value = default;
             if (row >= input.Rows || column >= input.Columns) return false;
-            value = input.Values[row * input.Columns + column];
+            value = input.At(row, column);
             return true;
         }
     }

@@ -25,15 +25,15 @@ namespace OfficeIMO.Excel {
             string trueToken = tokens[1];
             string? falseToken = tokens.Count == 3 ? tokens[2] : null;
             if (condition.IsScalarArgument) {
-                FormulaArgumentValue value = CoerceIfCondition(condition.Values[0]);
+                FormulaArgumentValue value = CoerceIfCondition(condition.First);
                 if (value.IsError) { array = ConditionalScalar(value); return true; }
                 return TryReadConditionalBranch(value.Number!.Value != 0 ? trueToken : falseToken, depth, out array);
             }
 
-            var decisions = new FormulaArgumentValue[condition.Values.Length];
+            var decisions = new FormulaArgumentValue[condition.StoredValues.Length];
             bool needsTrue = false, needsFalse = false;
             for (int index = 0; index < decisions.Length; index++) {
-                FormulaArgumentValue value = decisions[index] = CoerceIfCondition(condition.Values[index]);
+                FormulaArgumentValue value = decisions[index] = CoerceIfCondition(condition.StoredValues[index]);
                 if (!value.IsError && value.Number!.Value == 0) needsFalse = true;
                 if (!value.IsError && value.Number!.Value != 0) needsTrue = true;
             }
@@ -46,13 +46,16 @@ namespace OfficeIMO.Excel {
             int rows = Math.Max(condition.Rows, Math.Max(trueShape.Rows, falseShape.Rows));
             int columns = Math.Max(condition.Columns, Math.Max(trueShape.Columns, falseShape.Columns));
             if ((long)rows * columns > MaxResolvedFormulaRangeCells) return false;
-            var results = new FormulaArgumentValue[rows * columns];
-            for (int row = 0; row < rows; row++) {
+            var selection = new FormulaArrayValue(condition.Rows, condition.Columns, decisions);
+            int storedRows = Math.Max(selection.GetStoredRows(rows),
+                Math.Max(whenTrue?.GetStoredRows(rows) ?? 1, whenFalse?.GetStoredRows(rows) ?? 1));
+            var results = new FormulaArgumentValue[storedRows * columns];
+            for (int row = 0; row < storedRows; row++) {
                 for (int column = 0; column < columns; column++) {
-                    FormulaArgumentValue decision = ReadConditionalElement(condition.Rows, condition.Columns, decisions, row, column);
+                    FormulaArgumentValue decision = ReadConditionalElement(selection, row, column);
                     if (decision.IsError) { results[row * columns + column] = decision; continue; }
                     FormulaArrayValue selected = (decision.Number!.Value != 0 ? whenTrue : whenFalse)!;
-                    results[row * columns + column] = ReadConditionalElement(selected.Rows, selected.Columns, selected.Values, row, column);
+                    results[row * columns + column] = ReadConditionalElement(selected, row, column);
                 }
             }
             array = new FormulaArrayValue(rows, columns, results);
@@ -82,7 +85,7 @@ namespace OfficeIMO.Excel {
             _formulaReferenceError = default;
             try {
                 if (!TryEvaluateArrayValue(token, depth + 1, out array, preserveScalarValue: true)
-                    || array.Values.Any(value => value.IsUnresolvedFormula)) return false;
+                    || array.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
                 if (_formulaReferenceError.IsError) array = ConditionalScalar(_formulaReferenceError);
                 return true;
             } finally {
@@ -90,13 +93,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static FormulaArgumentValue ReadConditionalElement(int rows, int columns, FormulaArgumentValue[] values, int row, int column) {
-            int sourceRow = rows == 1 ? 0 : row;
-            int sourceColumn = columns == 1 ? 0 : column;
-            return sourceRow >= rows || sourceColumn >= columns
-                ? FormulaArgumentValue.Error("#N/A")
-                : values[sourceRow * columns + sourceColumn];
-        }
+        private static FormulaArgumentValue ReadConditionalElement(FormulaArrayValue array, int row, int column) =>
+            TryGetArrayOperatorOperand(array, row, column, out FormulaArgumentValue value) ? value : FormulaArgumentValue.Error("#N/A");
 
         private static FormulaArrayValue ConditionalScalar(FormulaArgumentValue value) =>
             new FormulaArrayValue(1, 1, new[] { value }, isScalarArgument: true);

@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
                 value = lexical.Scalar;
-                return lexical.Array == null || lexical.Array.Values.Length == 1;
+                return lexical.Array == null || lexical.Array.Length == 1;
             }
             // A built-in call is no literal, name or reference unless it selects one.
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(trimmed, out ExcelFormulaFunctionCallSyntax? call)
@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel {
                         && !rangeValues[0].HasValue && !rangeValues[0].IsUnresolvedFormula
                         && !rangeValues[0].IsUnevaluatedFormulaCache
                         && TryParseQualifiedFormulaCellReference(trimmed, out _, out _, out _)) continue;
-                    values.AddRange(rangeValues);
+                    values.AddRange(GetAggregateValues(rangeValues));
                     continue;
                 }
                 // A recognized reference that exceeds the shared budget must

@@ -28,8 +28,6 @@ namespace OfficeIMO.Excel {
                 string name = FormulaParameterName(tokens[index].Trim());
                 if (!IsFormulaDefinedNameToken(name) || name.IndexOf('.') >= 0
                     || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
-                    || name.Equals("R", StringComparison.OrdinalIgnoreCase)
-                    || name.Equals("C", StringComparison.OrdinalIgnoreCase)
                     || !names.Add(name)) return false;
                 parameters[index] = name;
             }
@@ -114,7 +112,7 @@ namespace OfficeIMO.Excel {
 
         private FormulaEvaluationGuardState BeginLambdaArguments() {
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState ??= new FormulaEvaluationGuardState();
-            if (guard.LambdaArgumentsDepth++ == 0) guard.RemainingLambdaInvocations = MaxResolvedFormulaRangeCells;
+            if (guard.LambdaArgumentsDepth++ == 0) guard.RemainingLambdaInvocations = MaxFormulaArrayCells;
             return guard;
         }
 
@@ -201,8 +199,8 @@ namespace OfficeIMO.Excel {
             if (arrayContext) {
                 if (!TryEvaluateArrayValue(expression, depth, out FormulaArrayValue array, preserveScalarValue: true)) return false;
                 value = array.IsScalarArgument
-                    ? new FormulaLexicalValue(array.Values[0])
-                    : new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                    ? new FormulaLexicalValue(array.First)
+                    : new FormulaLexicalValue(array.Length == 1 ? array.First : default, array);
                 return true;
             }
             if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;

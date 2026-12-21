@@ -28,10 +28,10 @@ namespace OfficeIMO.Excel {
                 if (!TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue operand)) return false;
                 if (!operand.IsScalarArgument) {
                     if (!TryEvaluateIfArray(tokens, operand, depth, out FormulaArrayValue array)) return false;
-                    value = new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                    value = new FormulaLexicalValue(array.Length == 1 ? array.First : default, array);
                     return true;
                 }
-                error = CoerceIfCondition(operand.Values[0]);
+                error = CoerceIfCondition(operand.First);
                 condition = error.Number.GetValueOrDefault() != 0;
             } else if (!TryEvaluateCondition(tokens[0], out condition, out error)) {
                 return false;

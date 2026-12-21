@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel calculation returns values for whole-column, whole-row and very long ranges, array expressions inside functions such as `SUM` and `SUMPRODUCT`, and dependency chains of any length. `TEXT` formats elapsed time and 12-hour clocks as Excel does, `5=\"5\"` is `FALSE`, and a formula that can't be calculated keeps its cached value. `MaxDependencyDepth` no longer limits chains to 256 cells by default."
+}

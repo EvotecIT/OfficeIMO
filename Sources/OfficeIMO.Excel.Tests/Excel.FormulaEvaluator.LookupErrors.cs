@@ -148,7 +148,6 @@ namespace OfficeIMO.Tests {
         [InlineData("INDEX(A1:B2,1,)")]
         [InlineData("INDEX(A1:B1,1,)")]
         [InlineData("VLOOKUP(1,A1:B2,UNKNOWN(),FALSE)")]
-        [InlineData("MATCH(1,A1:A100001,NA())")]
         public void Test_FormulaEvaluator_UnsupportedLookupDoesNotActivateFallback(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Lookup");

@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Error("#VALUE!");
                 return true;
             }
-            if ((long)database.RowCount * (criteria.RowCount - 1) * criteria.ColumnCount > MaxResolvedFormulaRangeCells) return false;
+            if ((long)database.RowCount * (criteria.RowCount - 1) * criteria.ColumnCount > MaxFormulaArrayCells) return false;
 
             var headers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int column = database.Left; column <= database.Right; column++) {
@@ -61,6 +61,7 @@ namespace OfficeIMO.Excel {
             if (reference.EndsWith("[]", StringComparison.Ordinal)) reference = reference.Substring(0, reference.Length - 2);
             if (TryResolveFormulaRangeReferenceWithError(reference, out ExcelSheet sheet, out int top, out int left,
                 out int bottom, out int right, out error)) {
+                bottom = GetStoredRangeBottom(sheet, top, left, bottom, right);
                 if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out _)) return false;
                 range = new FormulaDatabaseRange(sheet, top, left, bottom, right);
                 return true;

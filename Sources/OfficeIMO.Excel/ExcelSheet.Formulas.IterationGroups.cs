@@ -21,8 +21,7 @@ namespace OfficeIMO.Excel {
 
             // Overlapping downstream calculations must run in the same sweep.
             // Independent groups can still recalculate when another group is unsupported.
-            context.CircularGroupCells = new HashSet<long>();
-            int remainingWork = MaxResolvedFormulaRangeCells;
+            int remainingWork = MaxFormulaArrayCells;
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             bool evaluatedAny = false;
             foreach (string root in affected) {
@@ -46,15 +45,13 @@ namespace OfficeIMO.Excel {
 
             context.GuardState.DependencyGuardBlocked = true;
             if (!evaluatedAny) return false;
+            // Cells downstream of a solved group failed only while it was unsolved.
+            context.GuardState.Failures.Clear();
             context.GuardState.DependencyGuardBlocked = false;
             if (TryEvaluateFormulaCellValue(cell, out result)) return true;
             context.GuardState.DependencyGuardBlocked = true;
             return false;
         }
-
-        private bool PreserveUnsolvedCircularGroupCache(ExcelFormulaCell cell, FormulaCalculationContext context) =>
-            context.CircularGroupCells is { } cells && NormalizeFormulaCellReference(cell.Reference) is string reference
-            && cells.Contains(GetFormulaEvaluationCacheKey(reference));
 
         private bool TryReadCircularIterationSteps(FormulaCalculationContext context,
             List<ExcelFormulaDependencyNode> nodes, out List<CircularFormulaStep> steps) {
@@ -66,7 +63,6 @@ namespace OfficeIMO.Excel {
                     supported = false;
                     continue;
                 }
-                context.CircularGroupCells!.Add(sheet.GetFormulaEvaluationCacheKey(node.CellReference));
                 ExcelFormulaCell cell = sheet.GetFormulaCell(row, column);
                 if (!context.IsWorkbookPass && !string.Equals(Name, node.SheetName, StringComparison.OrdinalIgnoreCase)
                     || !cell.HasFormula || cell.FormulaKind != ExcelFormulaKind.Normal || string.IsNullOrEmpty(cell.FormulaText)
@@ -129,7 +125,7 @@ namespace OfficeIMO.Excel {
                     double maximumChange = 0;
                     foreach (CircularFormulaStep step in steps) {
                         context.GuardState.DependencyGuardBlocked = false;
-                        context.Ranges.Clear();
+                        context.ForgetRanges();
                         if (!step.Sheet.TryEvaluateCircularIterationStep(step, context, out FormulaArgumentValue value)) return false;
                         double before = context.Cache[step.Key].Number!.Value;
                         double after = value.Number!.Value;
@@ -143,7 +139,7 @@ namespace OfficeIMO.Excel {
             } finally {
                 context.CircularSweepInputs = null;
                 context.GuardState.DependencyGuardBlocked = originalGuard;
-                context.Ranges.Clear();
+                context.ForgetRanges();
                 if (!completed) {
                     foreach (CircularFormulaStep step in steps) {
                         if (step.Original is FormulaArgumentValue value) context.Cache[step.Key] = value;

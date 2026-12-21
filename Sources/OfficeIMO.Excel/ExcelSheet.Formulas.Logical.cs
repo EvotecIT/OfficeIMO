@@ -240,37 +240,19 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!TryResolveFormulaRangeReference(
-                    tokens[0],
-                    out _,
-                    out int r1,
-                    out int c1,
-                    out int r2,
-                    out int c2)
-                && !TryParseQualifiedFormulaWholeRange(
-                    tokens[0],
-                    null,
-                    out _,
-                    out r1,
-                    out c1,
-                    out r2,
-                    out c2,
-                    out _)) {
+            if (!TryResolveFormulaRangeReference(tokens[0], out _, out int r1, out int c1, out int r2, out int c2)) {
                 if (_formulaReferenceError.IsError) return true;
                 // Scalar literals have one row and one column. Do not turn an
                 // unresolved reference or unsupported array into a scalar value.
                 string literal = tokens[0].Trim();
-                bool hasLexicalArray = IsConditionalArrayCall(literal) || (_formulaLexicalScope != null
-                    ? literal.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(literal)
-                    : ExcelFormulaExpressionParser.TryParseFunctionCall(literal, out ExcelFormulaFunctionCallSyntax? call)
-                        && GetArrayFunctionName(call!.Name) is { } name && (name == "LET" || IsMatrixArrayFunction(name)));
-                if (hasLexicalArray) {
+                if (literal.StartsWith("{", StringComparison.Ordinal) || IsConditionalArrayCall(literal)
+                    || IsSupportedArrayCall(literal) || YieldsArray(literal)) {
                     if (!TryEvaluateArrayValue(literal, 0, out FormulaArrayValue array, preserveScalarValue: true)
                         || _formulaEvaluationDepthFrames?.Count > 0
                         && _formulaEvaluationDepthFrames.Peek().UsedUnevaluatedFormulaCache) return false;
-                    if (array.IsScalarArgument && array.Values[0].IsError
-                        && array.Values[0].SourceCellKind != ExcelCellDataKind.Error)
-                        _formulaReferenceError = array.Values[0];
+                    if (array.IsScalarArgument && array.First.IsError
+                        && array.First.SourceCellKind != ExcelCellDataKind.Error)
+                        _formulaReferenceError = array.First;
                     else result = function == "ROWS" ? array.Rows : array.Columns;
                     return true;
                 }
@@ -328,9 +310,16 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (string token in tokens) {
-                if (!TryEvaluateCondition(token, out bool condition)) {
+                if (YieldsArray(token)) {
+                    if (!TryEvaluateLogicalValues(token, useAnd, out bool decided)) return false;
+                    if (_formulaReferenceError.IsError) return true;
+                    if (decided) { result = !useAnd; return true; }
+                    continue;
+                }
+                if (!TryEvaluateCondition(token, out bool condition, out FormulaArgumentValue error)) {
                     return false;
                 }
+                if (error.IsError) { _formulaReferenceError = error; return true; }
 
                 if (useAnd && !condition) {
                     result = false;
@@ -347,12 +336,33 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        /// <summary>
+        /// Reads AND or OR's array argument. Text and blank elements are ignored, and an array without any logical or
+        /// numeric element is a <c>#VALUE!</c> error. <paramref name="decided"/> tells whether an element settles the result.
+        /// </summary>
+        private bool TryEvaluateLogicalValues(string token, bool useAnd, out bool decided) {
+            decided = false;
+            if (!TryResolveFormulaRange(token, out IReadOnlyList<FormulaArgumentValue> values)) return false;
+            if (_formulaReferenceError.IsError) return true;
+            bool hasLogical = false;
+            foreach (FormulaArgumentValue value in GetStoredValues(values)) {
+                if (value.IsUnresolvedFormula) return false;
+                if (value.IsError) { _formulaReferenceError = value; return true; }
+                if (value.Number is not double number || !value.IsBoolean && !value.IsNumericAggregateValue) continue;
+                hasLogical = true;
+                if (number != 0 != useAnd) decided = true;
+            }
+            if (!hasLogical) _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!");
+            return true;
+        }
+
         private bool TryEvaluateNot(string args, out bool result) {
             result = false;
             var tokens = SplitFormulaArguments(args);
-            if (tokens.Count != 1 || !TryEvaluateCondition(tokens[0], out bool condition)) {
+            if (tokens.Count != 1 || !TryEvaluateCondition(tokens[0], out bool condition, out FormulaArgumentValue error)) {
                 return false;
             }
+            if (error.IsError) { _formulaReferenceError = error; return true; }
 
             result = !condition;
             return true;
@@ -362,11 +372,13 @@ namespace OfficeIMO.Excel {
             result = 0;
             var tokens = SplitFormulaArguments(args);
             if (tokens.Count != 1 || !TryResolveFormulaRange(tokens[0], out var values)
-                || values.Any(value => value.IsUnresolvedFormula)) {
+                || ContainsUnresolvedFormula(values)) {
                 return false;
             }
 
-            result = values.Count(IsFormulaBlankValue);
+            FormulaRangeWalk walk = WalkRange(values);
+            for (int index = 0; index < walk.Count; index++)
+                if (IsFormulaBlankValue(values[index])) result += walk.Weight(index);
             return true;
         }
 
@@ -389,7 +401,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                values.AddRange(rangeValues);
+                values.AddRange(GetAggregateValues(rangeValues));
             }
             if (values.Any(value => value.IsUnresolvedFormula)) return false;
             if (_formulaReferenceError.IsError) return true;
@@ -448,20 +460,25 @@ namespace OfficeIMO.Excel {
             } else if (function == "AVERAGEIF") {
                 aggregateValues = criteriaValues;
             }
-            if (criteriaValues.Concat(aggregateValues).Any(value => value.IsUnresolvedFormula)) return false;
+            if (ContainsUnresolvedFormula(criteriaValues) || ContainsUnresolvedFormula(aggregateValues)) return false;
             if (_formulaReferenceError.IsError) return true;
             if (aggregateValues.Count != criteriaValues.Count) return false;
 
+            var walk = new FormulaRangeWalk(criteriaValues.Count);
+            walk.Include(criteriaValues);
+            walk.Include(aggregateValues);
+            if (function == "COUNTIF") {
+                for (int index = 0; index < walk.Count; index++)
+                    if (MatchesCriteria(criteriaValues[index], criteria)) result += walk.Weight(index);
+                return true;
+            }
+
             var matched = new List<FormulaArgumentValue>();
-            for (int index = 0; index < criteriaValues.Count; index++) {
+            for (int index = 0; index < walk.Count; index++) {
+                // The rows after the last stored one are blank and add nothing to a sum or an average.
                 if (MatchesCriteria(criteriaValues[index], criteria)) {
                     matched.Add(aggregateValues[index]);
                 }
-            }
-
-            if (function == "COUNTIF") {
-                result = matched.Count;
-                return true;
             }
 
             // Selected errors survive aggregation; unmatched errors remain irrelevant.
