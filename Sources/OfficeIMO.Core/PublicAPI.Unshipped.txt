@@ -4329,3 +4329,4 @@ OfficeIMO.Drawing.OfficeDrawing.AddHyperlink(string! uri, double x, double y, do
 OfficeIMO.Drawing.OfficeDiagramKind.ChevronProcess = 9 -> OfficeIMO.Drawing.OfficeDiagramKind
 OfficeIMO.Drawing.OfficeDiagramKind.VerticalProcess = 10 -> OfficeIMO.Drawing.OfficeDiagramKind
 OfficeIMO.Drawing.OfficeDiagramKind.HorizontalList = 11 -> OfficeIMO.Drawing.OfficeDiagramKind
+const OfficeIMO.OfficeDiagnosticCodes.BrokenXrefChain = "broken-xref-chain" -> string!

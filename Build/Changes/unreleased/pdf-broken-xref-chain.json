@@ -1,7 +1,8 @@
 {
   "kind": "fixed",
   "packages": [
+    "OfficeIMO.Core",
     "OfficeIMO.Pdf"
   ],
-  "description": "PDF files open when an update's `/Prev` points into the padding before the earlier cross-reference section, continues a cross-reference stream from a table, or leads nowhere. In the last case the lost objects are recovered by scanning and the repair report lists `broken-xref-chain`; strict parsing rejects the file."
+  "description": "PDF files open when an update's `/Prev` points into the padding before the earlier cross-reference section, continues a cross-reference stream from a table, or leads nowhere. In the last case the lost objects are recovered by scanning and the repair report lists `broken-xref-chain`; strict parsing rejects the file. Streams whose `/Length` object is missing or unreadable keep their data instead of becoming empty."
 }

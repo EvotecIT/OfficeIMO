@@ -29,6 +29,13 @@ public class PdfParsingModeTests {
     }
 
     [Fact]
+    public void StreamWhoseLengthObjectIsMissingKeepsItsData() {
+        PdfReadDocument document = PdfReadDocument.Open(BuildStreamPdf("/Length 99 0 R"));
+
+        Assert.Contains("Recovered stream text", document.ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MissingStreamLengthIsReportedOrRejectedByPolicy() {
         byte[] pdf = BuildStreamPdf(string.Empty);
 

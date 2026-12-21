@@ -114,6 +114,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string BrokenPageParent = "broken-page-parent";
     /// <summary>Stable code: <c>broken-page-tree-root</c>.</summary>
     public const string BrokenPageTreeRoot = "broken-page-tree-root";
+    /// <summary>Stable code: <c>broken-xref-chain</c>.</summary>
+    public const string BrokenXrefChain = "broken-xref-chain";
     /// <summary>Stable code: <c>canvas-text-box-canvas-clip-paint-clipped</c>.</summary>
     public const string CanvasTextBoxCanvasClipPaintClipped = "canvas-text-box-canvas-clip-paint-clipped";
     /// <summary>Stable code: <c>canvas-text-box-content-clipped</c>.</summary>
