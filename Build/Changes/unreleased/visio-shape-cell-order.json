@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Visio"],
+  "description": "Saving a loaded Visio drawing now writes the cells a shape or connector did not have before its sections, text and child shapes, as the VSDX schema requires, instead of after them."
+}

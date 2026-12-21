@@ -35,7 +35,15 @@ namespace OfficeIMO.Visio {
 
             if (connector.PreservedShapeChildren.Count > 0) {
                 HashSet<string> emittedTokens = new(StringComparer.OrdinalIgnoreCase);
+                bool wroteMissingCells = false;
                 foreach (VisioConnector.PreservedShapeChildEntry entry in connector.PreservedShapeChildren) {
+                    // A shape's cells must come before its sections and text, so cells
+                    // the source did not have are written before the first of those.
+                    if (!wroteMissingCells && IsNonCellShapeChild(entry.RawElement, entry.Token)) {
+                        WriteMissingConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
+                        wroteMissingCells = true;
+                    }
+
                     if (entry.RawElement != null) {
                         string? name = (string?)entry.RawElement.Attribute("N");
                         if (entry.RawElement.Name.LocalName == "Cell" && VisioConnectorGeometry.IsTransformCell(name)) {
@@ -53,8 +61,6 @@ namespace OfficeIMO.Visio {
                     }
                 }
 
-                foreach (string name in ConnectorTransformCells)
-                    if (emittedTokens.Add("Cell:" + name)) WriteConnectorTransform(writer, ns, connector, name);
                 WriteRemainingConnectorShapeChildren(writer, ns, connector, connectorOriginalId, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
                 return;
             }
@@ -141,6 +147,62 @@ namespace OfficeIMO.Visio {
             return false;
         }
 
+        private void WriteRemainingConnectorCells(
+            XmlWriter writer,
+            string ns,
+            VisioConnector connector,
+            ISet<string> emittedTokens,
+            double startX,
+            double startY,
+            double endX,
+            double endY,
+            IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue) {
+            foreach (string name in ConnectorTransformCells)
+                if (emittedTokens.Add("Cell:" + name)) WriteConnectorTransform(writer, ns, connector, name);
+
+            bool hasEndpointCells = emittedTokens.Contains("Cell:BeginX") &&
+                emittedTokens.Contains("Cell:BeginY") &&
+                emittedTokens.Contains("Cell:EndX") &&
+                emittedTokens.Contains("Cell:EndY");
+            if (!hasEndpointCells && emittedTokens.Add("XForm1D")) {
+                WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
+            }
+
+            WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
+        }
+
+        // Writes only the cells the source does not have: the ones it has stay where they are in its order.
+        private void WriteMissingConnectorCells(
+            XmlWriter writer,
+            string ns,
+            VisioConnector connector,
+            ISet<string> emittedTokens,
+            double startX,
+            double startY,
+            double endX,
+            double endY,
+            IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue) {
+            HashSet<string> sourceTokens = new(StringComparer.OrdinalIgnoreCase);
+            foreach (VisioConnector.PreservedShapeChildEntry entry in connector.PreservedShapeChildren) {
+                if (entry.Token is string token) {
+                    sourceTokens.Add(token);
+                } else if (entry.RawElement != null && entry.RawElement.Name.LocalName == "Cell") {
+                    string? name = (string?)entry.RawElement.Attribute("N");
+                    if (VisioConnectorGeometry.IsTransformCell(name)) {
+                        sourceTokens.Add("Cell:" + name);
+                    }
+                }
+            }
+
+            HashSet<string> handledTokens = new(emittedTokens, StringComparer.OrdinalIgnoreCase);
+            handledTokens.UnionWith(sourceTokens);
+            WriteRemainingConnectorCells(writer, ns, connector, handledTokens, startX, startY, endX, endY, layerIndexes, glue);
+            handledTokens.ExceptWith(sourceTokens);
+            emittedTokens.UnionWith(handledTokens);
+        }
+
         private void WriteRemainingConnectorShapeChildren(
             XmlWriter writer,
             string ns,
@@ -153,15 +215,7 @@ namespace OfficeIMO.Visio {
             double endY,
             IReadOnlyDictionary<string, int> layerIndexes,
             (string? Start, string? End) glue) {
-            bool hasEndpointCells = emittedTokens.Contains("Cell:BeginX") &&
-                emittedTokens.Contains("Cell:BeginY") &&
-                emittedTokens.Contains("Cell:EndX") &&
-                emittedTokens.Contains("Cell:EndY");
-            if (!hasEndpointCells && emittedTokens.Add("XForm1D")) {
-                WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
-            }
-
-            WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
+            WriteRemainingConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
 
             if (emittedTokens.Add("Section:Hyperlink")) {
                 WriteHyperlinkSection(writer, ns, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, this));
