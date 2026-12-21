@@ -20,10 +20,12 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static string MapSchemeColor(string scheme, OfficeXmlNode colorMap) {
             if (colorMap.IsNone) return scheme;
             string attribute = scheme.ToLowerInvariant() switch {
-                "dark1" or "dk1" or "text1" or "tx1" => "tx1",
-                "light1" or "lt1" or "background1" or "bg1" => "bg1",
-                "dark2" or "dk2" or "text2" or "tx2" => "tx2",
-                "light2" or "lt2" or "background2" or "bg2" => "bg2",
+                // The dark and light slots name theme colours directly; only the text and background roles are mapped.
+                "dark1" or "dk1" or "light1" or "lt1" or "dark2" or "dk2" or "light2" or "lt2" => string.Empty,
+                "text1" or "tx1" => "tx1",
+                "background1" or "bg1" => "bg1",
+                "text2" or "tx2" => "tx2",
+                "background2" or "bg2" => "bg2",
                 "hyperlink" or "hlink" => "hlink",
                 "followedhyperlink" or "folhlink" => "folHlink",
                 _ => scheme

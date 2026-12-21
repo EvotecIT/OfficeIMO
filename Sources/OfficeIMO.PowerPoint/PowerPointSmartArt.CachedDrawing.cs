@@ -319,12 +319,8 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointPartRef part = slide.PartRef;
                 PowerPointThemeScope scope = PowerPointThemeScope.For(part);
                 _scheme = scope.ColorScheme;
-                // The slide's override mapping, else its layout's, else the master's map.
-                PowerPointPartRef layout = part.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
-                OfficeXmlNode map = part.Root.Child(P, "clrMapOvr").Child(D, "overrideClrMapping");
-                if (map.IsNone && !layout.IsNone) map = layout.Root.Child(P, "clrMapOvr").Child(D, "overrideClrMapping");
-                if (map.IsNone && !scope.Master.IsNone) map = scope.Master.Root.Child(P, "clrMap");
-                _colorMap = map;
+                // The slide's effective mapping: a slide that asks for the master's mapping skips its layout's override.
+                _colorMap = scope.ColorMap;
             }
 
             internal int Resolve(OfficeXmlTree output, int shape) {

@@ -78,12 +78,14 @@ public partial class PowerPointSlide {
             var transform = PositionedTransform(type, i, points.Length, width, height);
             var properties = new XElement(dsp + "spPr", transform,
                 new XElement(a + "prstGeom", new XAttribute("prst", frame.Shape), new XElement(a + "avLst", tip)),
-                Fill(i % 2 == 0 ? "245594" : "126D78"), new XElement(a + "ln", new XElement(a + "noFill")));
+                // The accent1_2 colour scheme the diagram declares fills every node with the theme's first accent and writes
+                // its text in the light theme colour, which is what PowerPoint draws when it lays the diagram out again.
+                SchemeFill("accent1"), new XElement(a + "ln", new XElement(a + "noFill")));
             var text = new XElement(dsp + "txBody",
                 new XElement(a + "bodyPr", new XAttribute("anchor", "ctr"), new XElement(a + "normAutofit")),
                 new XElement(a + "lstStyle"),
                 new XElement(a + "p", new XElement(a + "pPr", new XAttribute("algn", "ctr")),
-                    new XElement(a + "r", new XElement(a + "rPr", new XAttribute("sz", 1600), Fill("FFFFFF")),
+                    new XElement(a + "r", new XElement(a + "rPr", new XAttribute("sz", 1600), SchemeFill("lt1")),
                         new XElement(a + "t", points[i].Element(SmartArtDiagram + "t")!.Value))));
             tree.Add(new XElement(dsp + "sp", new XAttribute(points[i].Attribute("modelId")!),
                 new XElement(dsp + "nvSpPr", NonVisual(i + 1), new XElement(dsp + "cNvSpPr")), properties, text));
@@ -93,6 +95,6 @@ public partial class PowerPointSlide {
         return Encoding.UTF8.GetBytes(drawing.ToString(SaveOptions.DisableFormatting));
 
         XElement NonVisual(int index) => new(dsp + "cNvPr", new XAttribute("id", index), new XAttribute("name", "Node " + index));
-        XElement Fill(string rgb) => new(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", rgb)));
+        XElement SchemeFill(string color) => new(a + "solidFill", new XElement(a + "schemeClr", new XAttribute("val", color)));
     }
 }

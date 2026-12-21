@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -22,6 +23,83 @@ public class PowerPointPositionedSmartArt {
         var guides = PackageEntries.ReadXml(bytes, drawing).Descendants().Where(node => node.Name.LocalName == "gd").ToList();
         Assert.Equal(5, guides.Count);
         Assert.All(guides, guide => Assert.Equal(("adj1", "val 70000"), ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
+    }
+
+    [Fact]
+    public void StoredDrawingPaintsNodesInTheThemeColorsItsColorSchemeNames() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build", "Test" });
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var slide = Assert.Single(package.PresentationPart!.SlideParts);
+        Assert.Equal("urn:microsoft.com/office/officeart/2005/8/colors/accent1_2",
+            (string)PackageEntries.ReadXml(bytes, Assert.Single(slide.DiagramColorsParts).Uri.OriginalString.TrimStart('/')).Root!.Attribute("uniqueId")!);
+        var drawing = PackageEntries.ReadXml(bytes, Assert.Single(slide.DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/'));
+        // accent1_2 fills each node with the first accent and writes its text in the light colour, as PowerPoint redraws it.
+        var nodes = drawing.Descendants().Where(node => node.Name.LocalName == "sp").ToList();
+        Assert.Equal(3, nodes.Count);
+        Assert.All(nodes, node => {
+            var fill = node.Elements().Single(element => element.Name.LocalName == "spPr").Elements().Single(element => element.Name.LocalName == "solidFill");
+            Assert.Equal("accent1", (string)fill.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
+            var text = node.Descendants().Single(element => element.Name.LocalName == "rPr").Elements().Single(element => element.Name.LocalName == "solidFill");
+            Assert.Equal("lt1", (string)text.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
+        });
+    }
+
+    [Theory]
+    [InlineData(false, "3F64D7")]
+    [InlineData(true, "DC7536")]
+    public void CachedDrawingFollowsTheSlidesEffectiveColorMap(bool slideUsesLayoutMapping, string expectedFill) {
+        using var deck = PowerPointDocument.Create();
+        var slide = deck.AddSlide();
+        slide.AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build" });
+        // The layout maps accent1 to the theme's second accent; a slide that asks for the master's mapping ignores that.
+        var layout = PowerPointPackageFixture.LayoutPart(slide);
+        var masterMap = PowerPointPackageFixture.MasterPart(layout).Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap");
+        var layoutMap = new DocumentFormat.OpenXml.Drawing.OverrideColorMapping();
+        layoutMap.SetAttributes(new DocumentFormat.OpenXml.Presentation.ColorMap(System.Text.Encoding.UTF8.GetString(masterMap.OuterXml())).GetAttributes());
+        layoutMap.Accent1 = DocumentFormat.OpenXml.Drawing.ColorSchemeIndexValues.Accent2;
+        layout.Root.RemoveChildren(OfficeXmlNamespaces.PresentationML, "clrMapOvr");
+        layout.Root.InsertBefore(PowerPointPackageFixture.ReadNode(new DocumentFormat.OpenXml.Presentation.ColorMapOverride(layoutMap)),
+            layout.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").NextSibling);
+        layout.MarkEdited();
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", slideUsesLayoutMapping ? null
+            : new DocumentFormat.OpenXml.Presentation.ColorMapOverride(new DocumentFormat.OpenXml.Drawing.MasterColorMapping()));
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+        Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
+        Assert.Equal(2, group.Shapes.Count);
+        Assert.All(group.Shapes, node => Assert.Equal(expectedFill, node.FillColor!.Value.ToRgbHex()));
+    }
+
+    [Fact]
+    public void CachedDrawingTextKeepsTheLightThemeSlotOnADarkMappedMaster() {
+        using var deck = PowerPointDocument.Create();
+        var slide = deck.AddSlide();
+        slide.AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build" });
+        var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        // A dark master maps the background role to dk1; the drawing's lt1 text still names the light slot itself.
+        var map = master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap");
+        map.SetAttribute(OfficeXmlNamespaces.None, "bg1", "dk1"); map.SetAttribute(OfficeXmlNamespaces.None, "tx1", "lt1");
+        map.SetAttribute(OfficeXmlNamespaces.None, "bg2", "dk2"); map.SetAttribute(OfficeXmlNamespaces.None, "tx2", "lt2");
+        master.MarkEdited();
+        // A light slot other than white, so the text can't pass by being painted a fixed colour.
+        const string light = "F2E6C9";
+        var stream = new MemoryStream();
+        byte[] saved = deck.ToBytes();
+        stream.Write(saved, 0, saved.Length);
+        using (var package = PresentationDocument.Open(stream, true)) {
+            var slot = package.PresentationPart!.SlideMasterParts.Single().ThemePart!.Theme.ThemeElements!.ColorScheme!.Light1Color!;
+            slot.RemoveAllChildren();
+            slot.Append(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = light });
+        }
+
+        stream.Position = 0;
+        using var reopened = PowerPointDocument.Load(stream);
+        Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
+        var runs = group.TextBoxes.SelectMany(box => box.Paragraphs).SelectMany(paragraph => paragraph.Runs).ToList();
+        Assert.Equal(2, runs.Count);
+        Assert.All(runs, run => Assert.Equal(light, run.Color!.Value.ToRgbHex(), ignoreCase: true));
     }
 
     [Fact]
