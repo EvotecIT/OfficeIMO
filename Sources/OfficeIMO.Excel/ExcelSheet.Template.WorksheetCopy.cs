@@ -273,7 +273,8 @@ namespace OfficeIMO.Excel {
                 tablePart.SaveRoot();
             }
 
-            foreach (ExcelPartRef chartPart in worksheet.Drawings.PartsOfKind(ExcelPartKind.Chart)) {
+            foreach (ExcelPartRef chartPart in worksheet.Drawings.PartsOfKind(ExcelPartKind.Chart)
+                .Concat(worksheet.Drawings.PartsOfKind(ExcelPartKind.ExtendedChart))) {
                 if (chartPart.Root.IsNone) continue;
                 RewriteDefinedNameReferences(chartPart.Root, definedNameMap);
                 chartPart.SaveRoot();
@@ -286,6 +287,9 @@ namespace OfficeIMO.Excel {
             }
             foreach (OfficeXmlNode formula in root.ContentDescendants(OfficeXmlNamespaces.Chart, "f")) {
                 RewriteDefinedNameFormulaText(formula, definedNameMap);
+            }
+            if (root.LocalName == "chartSpace" && !root.Is(OfficeXmlNamespaces.Chart, "chartSpace")) {
+                foreach (OfficeXmlNode formula in ExcelDrawingXml.DescendantsNamed(root, "f")) RewriteDefinedNameFormulaText(formula, definedNameMap);
             }
             if (root.Is(WorksheetMarkup, "table")) {
                 foreach (OfficeXmlNode column in root.Child(WorksheetMarkup, "tableColumns").Children(WorksheetMarkup, "tableColumn")) {
@@ -466,7 +470,7 @@ namespace OfficeIMO.Excel {
         private static void CopyTemplateKnownPartRelationship(ExcelPartRef source, ExcelPartRef destination, string id) {
             ExcelPartKind kind = source.Kind;
             ExcelPartKind parent = destination.Kind;
-            if (kind == ExcelPartKind.Image && parent is ExcelPartKind.Drawings or ExcelPartKind.Chart or ExcelPartKind.ChartDrawing
+            if (kind == ExcelPartKind.Image && parent is ExcelPartKind.Drawings or ExcelPartKind.Chart or ExcelPartKind.ExtendedChart or ExcelPartKind.ChartDrawing
                 or ExcelPartKind.DiagramData or ExcelPartKind.DiagramLayout or ExcelPartKind.DiagramPersistLayout
                 || kind == ExcelPartKind.EmbeddedPackage && parent is ExcelPartKind.Chart or ExcelPartKind.ExtendedChart) {
                 CopyPartStream(source, destination.AddBinaryPart(kind, source.ContentType, id));
@@ -483,6 +487,10 @@ namespace OfficeIMO.Excel {
         }
 
         private static void CopyTemplateChildPartRelationships(ExcelPartRef source, ExcelPartRef destination) {
+            // Chart text and shapes can link out; their r:id values stay, so the links keep their IDs.
+            foreach (var relationship in source.Hyperlinks()) {
+                destination.AddHyperlink(relationship.Target, relationship.IsExternal, relationship.Id);
+            }
             foreach ((string id, ExcelPartRef part) in source.Parts) CopyTemplateKnownPartRelationship(part, destination, id);
         }
 

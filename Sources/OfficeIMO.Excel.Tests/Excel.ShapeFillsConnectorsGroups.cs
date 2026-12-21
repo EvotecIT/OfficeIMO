@@ -612,4 +612,22 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Equal(Export(withShape: false).Png, hidden.Png);
         Assert.Equal(0, hidden.PdfImages);
     }
+
+    [Fact]
+    public void QuarterTurnedShapeStaysInAPrintAreaHoldingItsAnchorCell() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Turned");
+        sheet.Cell(2, 2).Value("Start");
+        sheet.Cell(2, 3).Value("End");
+        // The turned frame of a 120 by 80 shape at B2 starts on row 3, below the one-row print area.
+        sheet.AddShape("B2", new ExcelShapeOptions {
+            Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90, Fill = OfficeShapeFill.Picture(Png)
+        });
+        sheet.PageSetup.PrintArea = "B2:C2";
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+            WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+        Assert.Single(pdf.GetPage(1).GetImages());
+    }
 }

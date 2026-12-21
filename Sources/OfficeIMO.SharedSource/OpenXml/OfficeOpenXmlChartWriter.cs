@@ -84,6 +84,8 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
             if (plotArea.IsNone) throw new InvalidOperationException("Chart plot area not found.");
             OfficeXmlNode firstLayer = GetSharedNativeChartLayers(plotArea).FirstOrDefault();
+            // A 2-D surface group is a contour, drawn through a top-down view the next kind may not want.
+            bool previousContour = GetSharedNativeChartLayers(plotArea).Any(layer => layer.Is(NsC, "surfaceChart"));
             bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "pie3DChart") || firstLayer.Is(NsC, "ofPieChart") || firstLayer.Is(NsC, "doughnutChart");
 
             ISet<uint>? preservedSeriesIndexes = null;
@@ -107,7 +109,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     }
                 }
                 plotArea.ReplaceWith(replacement);
-                EnsureSharedView3D(chart, SharedPlotKind(data, defaultKind));
+                EnsureSharedView3D(chart, SharedPlotKind(data, defaultKind), previousContour);
             }
 
             if (cacheOnlySource) {

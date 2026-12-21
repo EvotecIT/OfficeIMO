@@ -6,11 +6,16 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget) {
+            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
+                if (drawing.Absolute is { } position) {
+                    var anchor = geometry.AbsoluteOrigin(PixelsToPoints(position.X), PixelsToPoints(position.Y));
+                    drawing.Row = anchor.Row;
+                    drawing.Column = anchor.Column;
+                }
                 // A turned shape belongs to the cell its outline is anchored to, even when its frame starts elsewhere.
                 string? anchorCell = drawing.CellOutline is { Row: > 0, Column: > 0 } outline
                     ? ExcelA1.CellReference(outline.Row, outline.Column) : drawing.CellReference;
@@ -28,9 +33,10 @@ namespace OfficeIMO.Excel.Pdf {
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
-                if (!drawing.TryLoadPicture(budget)) {
+                if (!drawing.TryLoadPicture(budget, options.CancellationToken, out string? reason,
+                    PdfCore.PdfDocument.TryPrepareImageKeepingSvg)) {
                     AddWarning(options, sheetName, "worksheet-drawing-object",
-                        $"Worksheet drawing '{drawing.Name}' exceeded the source-image budget or has no picture data.",
+                        $"Worksheet drawing '{drawing.Name}' was not exported: {reason ?? "source-image budget exceeded or picture data missing"}",
                         OfficeConversionLossKind.Omission);
                     continue;
                 }
@@ -64,9 +70,21 @@ namespace OfficeIMO.Excel.Pdf {
         private static bool TryGetWorksheetDrawingOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
             IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, ExcelWorksheetDrawingObjectInfo drawing,
             double width, double height, out double x, out double y) {
+            if (drawing.CellOutline is { Row: > 0, Column: > 0 } outline) {
+                // Measure from the cell the turned outline is anchored to, so a print area that holds that cell keeps the
+                // drawing even when its frame starts in a later row or column. The frame shares the outline's centre.
+                double frameX = PixelsToPoints(outline.OffsetX) + (height - width) / 2D;
+                double frameY = PixelsToPoints(outline.OffsetY) + (width - height) / 2D;
+                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, outline.Row, outline.Column, null,
+                        frameX, frameY, DrawingBounds(drawing, frameX, frameY, width, height), out x, out y)) return false;
+                x += frameX - PixelsToPoints(drawing.OffsetXPixels);
+                y += frameY - PixelsToPoints(drawing.OffsetYPixels);
+                return true;
+            }
             var bounds = DrawingBounds(drawing, PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), width, height);
-            return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
-                out x, out y, bounds.Right, bounds.Bottom, bounds.Left, bounds.Top);
+            return TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, drawing.Row, drawing.Column,
+                drawing.Absolute is { } p ? (PixelsToPoints(p.X), PixelsToPoints(p.Y)) : null,
+                PixelsToPoints(drawing.OffsetXPixels), PixelsToPoints(drawing.OffsetYPixels), bounds, out x, out y);
         }
 
         private static void AddWorksheetSceneDrawingObjects(

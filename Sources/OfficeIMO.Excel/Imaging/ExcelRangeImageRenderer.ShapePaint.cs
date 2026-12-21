@@ -29,10 +29,10 @@ namespace OfficeIMO.Excel {
                 } else if (bytes != null) {
                     OfficeRasterImageDecoder.TryDecode(bytes, out tile);
                 }
-                if (tile != null) {
-                    bytes = RepeatTile(tile, shape.Width / scale, shape.Height / scale);
-                    type = "image/png";
-                }
+                // Never fall through to a stretched fill when a tile cannot be decoded.
+                if (tile == null) return;
+                bytes = RepeatTile(tile, shape.Width / scale, shape.Height / scale);
+                type = "image/png";
             }
             if (bytes == null) return;
             surface.AddImage(bytes, type, new OfficeImageProjection(area), new OfficeDrawingImageOptions {
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
                 P.NarrowHorizontal => y % 4 == 0, P.NarrowVertical => x % 4 == 0,
                 P.DashedHorizontal => y % 4 == 0 && (x + y) % 8 < 4,
                 P.DashedVertical => x % 4 == 0 && (x + y) % 8 < 4,
-                P.Cross => x % 8 == 0 || y % 8 == 0,
+                P.Cross or P.LargeGrid => x % 8 == 0 || y % 8 == 0,
                 P.DownwardDiagonal => down < 2, P.UpwardDiagonal => up < 2,
                 P.LightDownwardDiagonal => down == 0, P.LightUpwardDiagonal => up == 0,
                 P.DarkDownwardDiagonal => down % 4 < 2, P.DarkUpwardDiagonal => up % 4 < 2,
@@ -133,7 +133,6 @@ namespace OfficeIMO.Excel {
                 P.SmallCheckerBoard => (x / 2 + y / 2) % 2 == 0,
                 P.LargeCheckerBoard => (x / 8 + y / 8) % 2 == 0,
                 P.SmallGrid => x % 4 == 0 || y % 4 == 0,
-                P.LargeGrid => x == 0 || y == 0,
                 P.DottedGrid => x % 8 == 0 && y % 2 == 0 || y % 8 == 0 && x % 2 == 0,
                 P.SmallConfetti => (x * 7 + y * 13 + x * y) % 17 < 2,
                 P.LargeConfetti => (x / 2 * 5 + y / 2 * 7) % 11 < 2,

@@ -251,7 +251,7 @@ namespace OfficeIMO.Excel {
 
             List<ExcelVisualSparkline> sparklines = BuildSparklines(sheet, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
-            List<ExcelVisualDrawingObject> drawingObjects = BuildDrawingObjects(geometry, sheet, options, sourceImageBudget, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, diagnostics);
+            List<ExcelVisualDrawingObject> drawingObjects = BuildDrawingObjects(geometry, sheet, options, sourceImageBudget, cancellationToken, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
             List<ExcelVisualImage> images = BuildImages(geometry, sheet, options, sourceImageBudget, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
@@ -453,6 +453,7 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet,
             ExcelImageExportOptions options,
             ExcelSourceImageBudget sourceImageBudget,
+            CancellationToken cancellationToken,
             int firstRow,
             int firstColumn,
             int lastRow,
@@ -516,10 +517,10 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!drawing.TryLoadPicture(sourceImageBudget)) {
+                if (!drawing.TryLoadPicture(sourceImageBudget, cancellationToken, out string? reason)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning,
-                        ExcelImageExportDiagnosticCodes.ImageBytesMissing,
-                        "Drawing picture omitted because its bytes could not be read within the remaining source-image budget.",
+                        reason == null ? ExcelImageExportDiagnosticCodes.ImageBytesMissing : ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported,
+                        "Drawing picture omitted because " + (reason ?? "its bytes could not be read within the remaining source-image budget") + ".",
                         GetDrawingDiagnosticSource(sheet, drawing)));
                     continue;
                 }

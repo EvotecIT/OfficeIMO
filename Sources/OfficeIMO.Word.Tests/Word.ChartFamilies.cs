@@ -37,6 +37,42 @@ public sealed class WordChartFamilyTests {
         Assert.Empty(reopened.ValidateDocument());
     }
 
+    [Fact]
+    public void ContourChart_UpdatedToAColumnChartDropsTheTopDownView() {
+        string[] names = { "Low", "Mid", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.SurfaceContour, Data(names, 0));
+        using WordDocument reopened = Reload(document);
+        OfficeChartData columns = Data(names, 10);
+        reopened.Charts.Single().UpdateData(new OfficeChartData(columns.Categories,
+            columns.Series.Select(series => series with { ChartType = OfficeChartType.Column3DClustered }).ToArray()));
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.View3D view = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
+        Assert.NotEqual((sbyte)90, view.RotateX!.Val!.Value);
+    }
+
+    [Fact]
+    public void ColumnChartWithATopDownViewKeepsItWhenItsDataChanges() {
+        string[] names = { "Low", "Mid", "High" };
+        OfficeChartData columns = Data(names, 0);
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Column3DClustered, columns);
+        byte[] saved = document.ToBytes();
+        var bytes = new MemoryStream();
+        bytes.Write(saved, 0, saved.Length);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(bytes, true)) {
+            C.View3D authored = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
+            authored.RotateX = new C.RotateX { Val = 90 };
+            authored.RotateY = new C.RotateY { Val = 0 };
+            authored.Perspective = new C.Perspective { Val = 0 };
+        }
+        bytes.Position = 0;
+        using WordDocument reopened = WordDocument.Load(bytes);
+        reopened.Charts.Single().UpdateData(Data(names, 10));
+        using WordprocessingDocument updated = WordPackageXml.OpenSaved(reopened);
+        Assert.Equal((sbyte)90, updated.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single().RotateX!.Val!.Value);
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Surface, false, false)]
     [InlineData(OfficeChartType.SurfaceWireframe, false, true)]
@@ -245,8 +281,12 @@ public sealed class WordChartFamilyTests {
         Assert.Equal("Sales pipeline", choice.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties>().Single().Description!.Value);
         // Office writes a Pareto axis reference as a val attribute and refuses element text, which is all the SDK schema allows.
         Assert.Empty(reopened.ValidateDocument().Where(error => error.NodeName != "axisId"));
+        var writtenAxes = space.Descendants().Where(element => element.LocalName == "axis")
+            .Select(element => element.GetAttribute("id", "").Value).ToList();
         Assert.All(space.Descendants<Cx.AxisId>(), axis => {
-            Assert.NotEmpty(axis.GetAttribute("val", "").Value!);
+            string value = axis.GetAttribute("val", "").Value!;
+            Assert.True(uint.TryParse(value, out _), value);
+            Assert.Contains(value, writtenAxes);
             Assert.Empty(axis.InnerText);
         });
     }

@@ -29,9 +29,14 @@ public partial class PowerPointSlide {
                 CreateNamedConstraint("ctrX", name, "w", frame.X),
                 CreateNamedConstraint("ctrY", name, "h", frame.Y));
             XElement node = CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false);
-            if (type == PowerPointSmartArtType.ChevronProcess) {
+            double? adjustment = type switch {
+                PowerPointSmartArtType.ChevronProcess => OfficeDiagramDrawingRenderer.ChevronTip,
+                PowerPointSmartArtType.VerticalProcess => OfficeDiagramDrawingRenderer.VerticalArrowShaft,
+                _ => null
+            };
+            if (adjustment.HasValue) {
                 node.Element(SmartArtDiagram + "shape")!.Element(SmartArtDiagram + "adjLst")!.Add(
-                    DiagramElement("adj", new XAttribute("idx", 1), new XAttribute("val", OfficeDiagramDrawingRenderer.ChevronTip)));
+                    DiagramElement("adj", new XAttribute("idx", 1), new XAttribute("val", adjustment.Value)));
             }
             root.Add(node);
         }
@@ -60,10 +65,14 @@ public partial class PowerPointSlide {
             new XElement(dsp + "nvGrpSpPr", NonVisual(0), new XElement(dsp + "cNvGrpSpPr")),
             new XElement(dsp + "grpSpPr"));
         var points = data.Descendants(SmartArtDiagram + "pt").Where(p => (string?)p.Attribute("type") != "doc").ToArray();
-        // Preset geometry stores the same tip in 100,000ths.
-        XElement? tip = type == PowerPointSmartArtType.ChevronProcess
-            ? new XElement(a + "gd", new XAttribute("name", "adj"), new XAttribute("fmla", "val " + (int)(OfficeDiagramDrawingRenderer.ChevronTip * 100000D)))
-            : null;
+        // Preset geometry stores the same adjustment in 100,000ths.
+        XElement? tip = type switch {
+            PowerPointSmartArtType.ChevronProcess => new XElement(a + "gd", new XAttribute("name", "adj"),
+                new XAttribute("fmla", "val " + (int)(OfficeDiagramDrawingRenderer.ChevronTip * 100000D))),
+            PowerPointSmartArtType.VerticalProcess => new XElement(a + "gd", new XAttribute("name", "adj1"),
+                new XAttribute("fmla", "val " + (int)(OfficeDiagramDrawingRenderer.VerticalArrowShaft * 100000D))),
+            _ => null
+        };
         for (int i = 0; i < points.Length; i++) {
             var frame = NodeFrame(type, i, points.Length);
             var transform = PositionedTransform(type, i, points.Length, width, height);

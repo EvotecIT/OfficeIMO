@@ -9,6 +9,22 @@ namespace OfficeIMO.Tests;
 
 public class PowerPointPositionedSmartArt {
     [Fact]
+    public void VerticalProcessArrowsKeepTheirWideShaftWhenPowerPointRedraws() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build", "Test", "Ship", "Run" });
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var slide = Assert.Single(package.PresentationPart!.SlideParts);
+        var drawing = Assert.Single(slide.DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/');
+        var layout = Assert.Single(slide.DiagramLayoutDefinitionParts).Uri.OriginalString.TrimStart('/');
+        Assert.All(PackageEntries.ReadXml(bytes, layout).Descendants().Where(node => node.Name.LocalName == "adj"),
+            node => Assert.Equal(0.7, (double)node.Attribute("val")!));
+        var guides = PackageEntries.ReadXml(bytes, drawing).Descendants().Where(node => node.Name.LocalName == "gd").ToList();
+        Assert.Equal(5, guides.Count);
+        Assert.All(guides, guide => Assert.Equal(("adj1", "val 70000"), ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
+    }
+
+    [Fact]
     public void ResizingKeepsNodeIdentityAndTextGeometryWhenPaintOrderDiffers() {
         using var deck = PowerPointDocument.Create();
         deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Review", "Ship" });
