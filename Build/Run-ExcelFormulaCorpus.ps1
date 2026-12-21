@@ -72,7 +72,7 @@ function Expand-Workbooks([string] $Archive, [string] $Destination) {
 }
 
 $build = @('--framework', 'net10.0', '--configuration', 'Release')
-$comparison = if ($Engine -contains 'onedocument') { @('-p:OneDocumentComparison=true') } else { @() }
+$comparison = @(if ($Engine -contains 'onedocument') { '-p:OneDocumentComparison=true' })
 & dotnet build $project @build @comparison --nologo --verbosity quiet
 if ($LASTEXITCODE -ne 0) { throw "The corpus runner did not build (exit code $LASTEXITCODE)." }
 

@@ -151,10 +151,10 @@ Failures are grouped by cause. A failure starts at a formula whose own inputs we
 To fetch the corpora and measure them, outside the repository:
 
 ```powershell
-pwsh -NoProfile -File Build/Run-ExcelFormulaCorpus.ps1 -OutputDirectory <scratch>/excel-formulas
+./Build/Run-ExcelFormulaCorpus.ps1 -OutputDirectory <scratch>/excel-formulas
 ```
 
-`-Corpus` selects some of them and `-SkipFetch` reuses what is already there. `-Engine officeimo,onedocument` also measures the published `RecursiveAI.OneDocument.Spreadsheets` package on the same formulas under the same rules; only this opt-in build of the runner references it.
+`-Corpus` selects some of them and `-SkipFetch` reuses what is already there. `-Engine officeimo,onedocument` also measures the published `RecursiveAI.OneDocument.Spreadsheets` package on the same formulas under the same rules; only this opt-in build of the runner references it. Discarding the saved results is stricter than recalculating on top of them, as published accuracy figures often do: an engine that calculates `INDIRECT` before the cells it points at then reads an empty cell instead of the saved value.
 
 | Corpus | Contents |
 | --- | --- |
