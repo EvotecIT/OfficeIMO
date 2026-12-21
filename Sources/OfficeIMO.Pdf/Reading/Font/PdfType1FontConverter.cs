@@ -123,6 +123,11 @@ internal static partial class PdfType1FontConverter {
         return output.ToArray();
     }
 
+    /// <summary>Whether a reader without segment headers finds the start of a binary eexec section: no leading white space, and not four hexadecimal digits.</summary>
+    internal static bool IsUnambiguousBinarySection(byte[] program, int start) =>
+        start + 4 <= program.Length && !IsWhitespace(program[start]) &&
+        !(IsHexDigit(program[start]) && IsHexDigit(program[start + 1]) && IsHexDigit(program[start + 2]) && IsHexDigit(program[start + 3]));
+
     private static byte[] ExtractEncrypted(byte[] data, int start, bool declaredBinary) {
         // Binary eexec sections are the norm in PDF; a hexadecimal section starts with four hex digits.
         bool hex = !declaredBinary && start + 4 <= data.Length;

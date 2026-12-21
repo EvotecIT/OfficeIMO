@@ -104,7 +104,7 @@ public sealed partial class PdfReadPage {
         private OfficeClipPath CreateClip(TextContentParser.DrawingTextClipScope scope) {
             _budget.CancellationToken.ThrowIfCancellationRequested();
             if (_runs.TryGetValue(scope.TextObject, out List<PdfTextSpan>? runs) &&
-                !runs.Any(static run => run.Text.Contains(PdfPaintedGlyphRuns.UndecodedGlyphText))) {
+                !_budget.TextClipsWithUnnamedGlyphs.Contains(scope.TextObject)) {
                 OfficeDrawing outlines = CreateSurface(_drawing);
                 foreach (PdfTextSpan run in runs) AddTextSpan(outlines, _pageHeight, run.WithClipOutlinePaint(), _budget, _budget.CancellationToken);
                 // Runs outside the page are left out of the scene, so they clip everything on it.

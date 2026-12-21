@@ -377,17 +377,13 @@ internal static partial class PdfSyntax {
             }
         }
 
-        if (xrefStreams.Count == 0) {
-            return false;
-        }
-
         if (!TryGetLatestStartXrefOffset(text, out int activeXrefOffset, cancellationToken)) {
             return false;
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         SortXrefStreams(xrefStreams, cancellationToken);
-        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, out _, cancellationToken);
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, out _, cancellationToken);
         if (!sections.Exists(static section => section.Stream is not null)) return false;
 
         var parsedObjectsByOffset = new Dictionary<int, PdfIndirectObject?>();
@@ -406,7 +402,7 @@ internal static partial class PdfSyntax {
         return true;
     }
 
-    private static bool ApplyCompressedXrefStreamEntries(Dictionary<int, PdfIndirectObject> map, PdfByteContentText text, Dictionary<int, int> parsedOffsets, PdfReadLimits limits, PdfDecodedStreamBudget decodedStreamBudget, Action<int> reportUnreadable, Action<int> reportRelocated, bool rejectRelocation,
+    private static bool ApplyCompressedXrefStreamEntries(Dictionary<int, PdfIndirectObject> map, PdfByteContentText text, Dictionary<int, int> parsedOffsets, PdfReadLimits limits, XrefObjectScanBudget scanBudget, PdfDecodedStreamBudget decodedStreamBudget, Action<int> reportUnreadable, Action<int> reportRelocated, bool rejectRelocation,
         System.Threading.CancellationToken cancellationToken) {
         var xrefStreams = new List<(int ObjectNumber, int Offset, PdfStream Stream)>();
         foreach (var entry in map.Values) {
@@ -419,20 +415,16 @@ internal static partial class PdfSyntax {
             }
         }
 
-        if (xrefStreams.Count == 0) {
-            return false;
-        }
-
         if (!TryGetLatestStartXrefOffset(text, out int activeXrefOffset, cancellationToken)) {
             return false;
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         SortXrefStreams(xrefStreams, cancellationToken);
-        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, out _, cancellationToken);
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, out _, cancellationToken);
         if (sections.Count == 0) return false;
         int entryCapacity = 0;
-        foreach (var xrefStream in xrefStreams) entryCapacity = Math.Max(entryCapacity, GetXrefEntryCapacity(xrefStream.Stream.Dictionary, limits, maximumRows: UndecodedXrefPresizeLimit));
+        foreach (XrefSection section in sections) if (section.Stream is not null) entryCapacity = Math.Max(entryCapacity, GetXrefEntryCapacity(section.Stream.Dictionary, limits, maximumRows: UndecodedXrefPresizeLimit));
         // Dictionary enumeration follows insertion and removal order, never capacity, so presizing keeps entry order.
         var activeEntries = new Dictionary<int, XrefStreamEntry>(entryCapacity);
         foreach (XrefSection section in sections) {

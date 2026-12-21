@@ -62,7 +62,7 @@ internal static partial class PdfSyntax {
             position = SkipRevisionTrivia(position);
             int first = position;
             while (position < text.Length && text[position] >= '0' && text[position] <= '9') position++;
-            if (!TryParseXrefInteger(text, first, position - first, out int target) || target != offsets[index])
+            if (!TryParseXrefInteger(text, first, position - first, out int target) || SkipXrefPadding(text, target) != offsets[index])
                 throw new InvalidDataException("An earlier PDF update's terminal pointer does not match its cross-reference section.");
             position = SkipRevisionTrivia(position);
             if (position + 5 > text.Length || !MatchesAt(text, position, "%%EOF"))

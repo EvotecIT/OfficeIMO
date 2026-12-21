@@ -32,7 +32,25 @@ public sealed class PdfXrefChainTests {
         }
     }
 
-    private static byte[] BuildUpdatedPdf(Previous previous, bool updateUsesTable) {
+    [Fact]
+    public void ProvenanceReadsRevisionsWhosePointersStopInTheWhiteSpaceBeforeTheirSection() {
+        byte[] pdf = BuildUpdatedPdf(Previous.FewBytesEarly, updateUsesTable: true, firstPointer: -4);
+
+        Assert.Single(PdfSyntax.GetHistoricalRevisionEnds(pdf, PdfReadDocument.Open(pdf), default));
+        Assert.NotNull(PdfProvenance.Inspect(pdf));
+    }
+
+    [Fact]
+    public void SectionWhoseStreamObjectALaterUpdateFreesStaysInTheChain() {
+        byte[] pdf = BuildUpdatedPdf(Previous.Exact, updateUsesTable: true, freesFirstSection: true);
+
+        PdfReadDocument document = PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict });
+
+        Assert.Equal("Updated", document.ExtractText().Trim());
+        Assert.False(document.Objects.ContainsKey(7));
+    }
+
+    private static byte[] BuildUpdatedPdf(Previous previous, bool updateUsesTable, int firstPointer = 0, bool freesFirstSection = false) {
         var file = new MemoryStream();
         var offsets = new Dictionary<int, int>();
         void Write(string text) {
@@ -66,7 +84,7 @@ public sealed class PdfXrefChainTests {
         int firstXref = (int)file.Position;
         Object(7, Stream("/Type /XRef /Size 8 /W [1 2 1] /Root 1 0 R",
             Row(0, 0, 0) + Row(2, 6, 0) + Row(2, 6, 1) + Row(2, 6, 2) + Row(1, offsets[4], 0) + Row(2, 6, 3) + Row(1, offsets[6], 0) + Row(1, firstXref, 0)));
-        Write("startxref\n" + firstXref + "\n%%EOF\n");
+        Write("startxref\n" + (firstXref + firstPointer) + "\n%%EOF\n");
 
         Object(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
         Object(4, Stream("", "BT /F1 12 Tf 20 50 Td (Updated) Tj ET"));
@@ -74,7 +92,7 @@ public sealed class PdfXrefChainTests {
         int xref = (int)file.Position;
         if (updateUsesTable) {
             Write("xref\n3 2\n" + offsets[3].ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n" +
-                offsets[4].ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \ntrailer\n<< /Size 9 /Root 1 0 R /Prev " + prev + " >>\n");
+                offsets[4].ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n" + (freesFirstSection ? "7 1\n0000000000 00001 f \n" : "") + "trailer\n<< /Size 9 /Root 1 0 R /Prev " + prev + " >>\n");
         } else {
             Object(8, Stream("/Type /XRef /Size 9 /W [1 2 1] /Index [3 2 8 1] /Root 1 0 R /Prev " + prev,
                 Row(1, offsets[3], 0) + Row(1, offsets[4], 0) + Row(1, xref, 0)));

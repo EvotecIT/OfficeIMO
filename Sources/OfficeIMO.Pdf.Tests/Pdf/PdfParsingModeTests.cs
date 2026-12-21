@@ -35,6 +35,17 @@ public class PdfParsingModeTests {
         Assert.Contains("Recovered stream text", document.ExtractText(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("q\nendstream Q\n")]
+    public void StreamWhoseLengthObjectIsMissingEndsAtItsClosingKeyword(string data) {
+        byte[] pdf = PdfEncoding.Latin1GetBytes(PdfEncoding.Latin1GetString(BuildStreamPdf("/Length 99 0 R", "@")).Replace("@\n", data));
+
+        var (objects, _) = PdfSyntax.ParseObjects(pdf);
+
+        Assert.Equal(data.TrimEnd(), PdfEncoding.Latin1GetString(Assert.IsType<PdfStream>(objects[4].Value).Data));
+    }
+
     [Fact]
     public void MissingStreamLengthIsReportedOrRejectedByPolicy() {
         byte[] pdf = BuildStreamPdf(string.Empty);

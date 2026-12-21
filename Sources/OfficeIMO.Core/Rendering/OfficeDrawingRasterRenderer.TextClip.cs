@@ -73,14 +73,31 @@ internal static partial class OfficeDrawingRasterRenderer {
 
     private static bool TryAppendContours(IReadOnlyList<List<OfficePoint>> contours, OfficeTransform placement,
         List<OfficePathCommand> commands) {
+        // Fonts and mirrored text wind their glyphs in different directions. All runs share one non-zero path, so each
+        // is turned to the same direction; overlapping glyphs then add up instead of cancelling each other.
+        var placed = new List<List<OfficePoint>>(contours.Count);
+        long count = commands.Count;
+        double area = 0D;
         foreach (List<OfficePoint> contour in contours) {
             if (contour.Count < 3) continue;
-            if (commands.Count + (long)contour.Count >= MaximumTextClipPoints) return false;
-            for (int index = 0; index < contour.Count; index++) {
-                OfficePoint point = placement.TransformPoint(new OfficePoint(contour[index].X / TextClipScale, contour[index].Y / TextClipScale));
+            count += contour.Count + 1L;
+            if (count > MaximumTextClipPoints) return false;
+            var points = new List<OfficePoint>(contour.Count);
+            foreach (OfficePoint source in contour) {
+                OfficePoint point = placement.TransformPoint(new OfficePoint(source.X / TextClipScale, source.Y / TextClipScale));
                 if (double.IsNaN(point.X) || double.IsInfinity(point.X) || double.IsNaN(point.Y) || double.IsInfinity(point.Y)) return false;
-                commands.Add(index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point));
+                points.Add(point);
             }
+            OfficePoint origin = points[0];
+            for (int index = 1; index + 1 < points.Count; index++) {
+                area += (points[index].X - origin.X) * (points[index + 1].Y - origin.Y) - (points[index + 1].X - origin.X) * (points[index].Y - origin.Y);
+            }
+            placed.Add(points);
+        }
+        foreach (List<OfficePoint> points in placed) {
+            if (area < 0D) points.Reverse();
+            commands.Add(OfficePathCommand.MoveTo(points[0]));
+            for (int index = 1; index < points.Count; index++) commands.Add(OfficePathCommand.LineTo(points[index]));
             commands.Add(OfficePathCommand.Close());
         }
         return true;

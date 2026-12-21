@@ -915,7 +915,8 @@ public sealed partial class PdfReadPage {
                      textClippingBudget: textClippingBudget,
                      initialStrokeDashPattern: initialStrokeDashPattern,
                      operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
-                     maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth)) {
+                     maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+                     clipFontResolver: name => FindFontResource(resources, name))) {
             if (!TryGetFormStream(resources, invocation.Name, out PdfStream formStream) || !activeForms.Add(formStream)) continue;
             PdfContentOrderKey? formOrderPrefix = contentOrderPrefix?.Append(invocation.SourceOperatorIndex);
             if (pageContentBudget.HasProjectedTransparencyGroup(formOrderPrefix)) {

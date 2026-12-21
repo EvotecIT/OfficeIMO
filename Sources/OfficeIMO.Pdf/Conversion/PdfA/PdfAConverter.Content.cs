@@ -37,7 +37,7 @@ internal sealed partial class PdfAConverter {
         internal string Location { get; }
         internal SortedSet<int> Codes { get; } = new();
         internal SortedSet<int> VisibleCodes { get; } = new();
-        internal List<byte[]> CompositeStrings { get; } = new();
+        internal List<(byte[] Text, bool Visible)> CompositeStrings { get; } = new();
         /// <summary>A text-showing operator drew with this font in a visible mode, even if its string was empty.</summary>
         internal bool Visible { get; set; }
     }
@@ -344,8 +344,7 @@ internal sealed partial class PdfAConverter {
                     if (visible) use.VisibleCodes.Add(code);
                 }
             } else if (use.CompositeStrings.Count < 4096) {
-                use.CompositeStrings.Add(text);
-                if (visible) use.VisibleCodes.Add(-1);
+                use.CompositeStrings.Add((text, visible));
             }
             return;
         }

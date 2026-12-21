@@ -78,6 +78,13 @@ internal sealed partial class PdfAConverter {
             }
             return false;
         }
+        if (lengths[1] > 0 && !PdfType1FontConverter.IsUnambiguousBinarySection(unwrapped, lengths[0])) {
+            if (use.Visible) {
+                AddViolation(PdfAConversionRefusalReason.FontNotEmbeddable, location,
+                    "The encrypted part of the embedded Type 1 font program starts with bytes the Type 1 format does not allow there, so it cannot be told apart from the text before it without the PFB segment headers, which PDF does not allow.", use.Font);
+            }
+            return false;
+        }
         if (Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
                 "Removed the PFB segment headers around the Type 1 font program, which PDF does not allow; the program is unchanged.", program)) {
             for (int index = 0; index < lengths.Length; index++) {

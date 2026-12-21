@@ -235,7 +235,7 @@ public sealed partial class PdfReadPage {
         bool deferFontRegistration = false) {
         SplitAlternateGlyphRuns(elements, registeredFonts, pageContentBudget, cancellationToken);
         MapPaintedGlyphs(registeredFonts, elements, maps);
-        RemoveUnresolvedPlaceholders(elements);
+        RemoveUnresolvedPlaceholders(elements, pageContentBudget);
         if (!deferFontRegistration) ApplyPaintedGlyphMappings(drawing, registeredFonts, maps);
     }
 
@@ -328,6 +328,9 @@ public sealed partial class PdfReadPage {
         }
     }
 
+    private PdfFontResource? FindFontResource(PdfDictionary? resources, string name) =>
+        resources != null && _fontResourceCache.GetOrCreate(resources, _objects).Fonts.TryGetValue(name, out PdfFontResource? font) ? font : null;
+
     // Clipping text needs its painted glyphs even when nothing fills or strokes them.
     private static bool DrawsGlyphOutlines(PdfTextSpan span) =>
         span.IsVisible && span.Color?.A != 0 || span.TextRenderingMode >= 4;
@@ -336,12 +339,11 @@ public sealed partial class PdfReadPage {
         (span.DrawingFontFamily!, ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic).Style);
 
     // A placeholder for an undecoded glyph that no embedded program could name must not be drawn.
-    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements) {
+    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements, PageContentBudget pageContentBudget) {
         for (int index = elements.Count - 1; index >= 0; index--) {
             if (elements[index].Kind != PdfPageDrawingElementKind.Text || elements[index].TextSpan is not PdfTextSpan span ||
                 span.Text.IndexOf(PdfPaintedGlyphRuns.UndecodedGlyph) < 0) continue;
-            // A text clip reports the glyphs it cannot outline.
-            if (!span.IsVisible && span.TextRenderingMode >= 4) continue;
+            if (span is { TextRenderingMode: >= 4, TextObjectOrderKey: { } textObject }) pageContentBudget.TextClipsWithUnnamedGlyphs.Add(textObject);
             string text = span.Text.Replace(PdfPaintedGlyphRuns.UndecodedGlyphText, string.Empty);
             if (string.IsNullOrWhiteSpace(text)) elements.RemoveAt(index);
             else {
@@ -2661,6 +2663,7 @@ public sealed partial class PdfReadPage {
             visibleColorSpaceVisitor: name => RegisterSelection(name, painted: true),
             formColorSpaceVisitor: name => RegisterSelection(name, painted: false),
             hiddenXObjectVisitor: names.RecordHiddenXObject,
+            clipFontResolver: name => FindFontResource(resources, name),
             operatorVisitor: names.ObserveOperator,
             operationCheck: operationCheck,
             textClippingBudget: new PdfTextClippingBudget(_limits),

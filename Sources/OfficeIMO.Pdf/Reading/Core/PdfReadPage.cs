@@ -1594,7 +1594,8 @@ public sealed partial class PdfReadPage {
                      textClippingBudget: textClippingBudget,
                      inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
                      mcidForProperty: propertyName => GetMarkedContentMcid(resources, propertyName),
-                     operationCheck: operationCheck)) {
+                     operationCheck: operationCheck,
+                     clipFontResolver: name => FindFontResource(resources, name))) {
             cancellationCheck?.Invoke();
             Matrix2D invocationTransform = invocation.Transform;
             PdfContentOrderKey? invocationOrder = contentOrderPrefix?.Append(invocation.SourceOperatorIndex);

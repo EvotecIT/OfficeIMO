@@ -18,6 +18,9 @@ public sealed partial class PdfReadPage {
         /// <summary>Whether page content streams that cannot be decoded are left out instead of failing the read.</summary>
         internal bool SkipsUndecodableContentStreams { get; init; }
 
+        /// <summary>Clipping text objects with a glyph that is not drawn because no font names it.</summary>
+        internal HashSet<PdfContentOrderKey> TextClipsWithUnnamedGlyphs { get; } = new();
+
         /// <summary>Page content streams left out because they could not be decoded.</summary>
         internal int SkippedContentStreams { get; set; }
 

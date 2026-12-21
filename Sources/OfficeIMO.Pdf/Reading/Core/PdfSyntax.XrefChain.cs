@@ -34,6 +34,8 @@ internal static partial class PdfSyntax {
         PdfByteContentText text,
         List<(int ObjectNumber, int Offset, PdfStream Stream)> xrefStreams,
         int activeXrefOffset,
+        Dictionary<int, PdfIndirectObject> map,
+        XrefObjectScanBudget scanBudget,
         out bool broken,
         CancellationToken cancellationToken) {
         var byOffset = new Dictionary<int, (int ObjectNumber, PdfStream Stream)>();
@@ -61,6 +63,11 @@ internal static partial class PdfSyntax {
             } else if (TryParseClassicXrefTable(text, current, out var entries, out int? previous, out _, out int? hybridStreamOffset, cancellationToken)) {
                 sections.Add(new XrefSection(entries, hybridStreamOffset));
                 offset = previous;
+            } else if (TryParseIndirectObjectAt(text, current, map, scanBudget, out PdfIndirectObject former, cancellationToken) &&
+                former.Value is PdfStream formerStream && formerStream.Dictionary.Get<PdfName>("Type")?.Name == "XRef") {
+                // A later update may free or replace the stream object; its section still belongs to the chain.
+                sections.Add(new XrefSection(former.ObjectNumber, formerStream));
+                offset = GetPreviousXrefOffset(formerStream.Dictionary);
             } else {
                 broken = sections.Count > 0;
                 break;
@@ -93,6 +100,7 @@ internal static partial class PdfSyntax {
         Dictionary<int, PdfIndirectObject> map,
         PdfByteContentText text,
         Dictionary<int, int> parsedOffsets,
+        XrefObjectScanBudget scanBudget,
         PdfDecodedStreamBudget decodedStreamBudget,
         CancellationToken cancellationToken) {
         if (!TryGetLatestStartXrefOffset(text, out int activeXrefOffset, cancellationToken)) return null;
@@ -106,7 +114,7 @@ internal static partial class PdfSyntax {
             }
         }
 
-        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, out bool broken, cancellationToken);
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, out bool broken, cancellationToken);
         if (!broken) return null;
         var objects = new HashSet<int>();
         void AddStreamEntries(PdfStream stream) {

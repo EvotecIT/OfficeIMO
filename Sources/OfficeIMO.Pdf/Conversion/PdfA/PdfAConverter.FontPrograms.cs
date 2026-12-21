@@ -13,7 +13,8 @@ internal sealed partial class PdfAConverter {
             array.Items.Count > 0 ? ResolveDictionary(array.Items[0]) : null;
         if (composite && descendant is null) return;
         // The codes of a font with another CMap select CIDs, by which the widths and the program are read.
-        SortedSet<int>? codes = composite && use.CompositeStrings.Count > 0 ? ReadPaintedCids(use) : use.Codes;
+        SortedSet<int> visibleCodes = use.VisibleCodes;
+        SortedSet<int>? codes = composite && use.CompositeStrings.Count > 0 ? ReadPaintedCids(use, out visibleCodes) : use.Codes;
         if (codes is null) {
             if (use.Visible) {
                 AddViolation(PdfAConversionRefusalReason.FontEncodingNotCompliant, location,
@@ -21,7 +22,6 @@ internal sealed partial class PdfAConverter {
             }
             return;
         }
-        SortedSet<int> visibleCodes = ReferenceEquals(codes, use.Codes) ? use.VisibleCodes : use.Visible ? codes : new SortedSet<int>();
         PdfDictionary? descriptor = ResolveDictionary((composite ? descendant! : use.Font).Items.TryGetValue("FontDescriptor", out PdfObject? fd) ? fd : null);
         if (descriptor is null) return;
 
@@ -104,7 +104,8 @@ internal sealed partial class PdfAConverter {
     }
 
     /// <summary>Returns the CIDs a composite font with a predefined or embedded CMap paints, or null when its CMap cannot be read.</summary>
-    private SortedSet<int>? ReadPaintedCids(FontUse use) {
+    private SortedSet<int>? ReadPaintedCids(FontUse use, out SortedSet<int> visible) {
+        visible = new SortedSet<int>();
         PdfPredefinedCMap? cmap;
         try {
             cmap = ResourceResolver.CreateFontResource(use.ResourceName, use.Font, _objects).PredefinedCMap?.Value;
@@ -113,11 +114,13 @@ internal sealed partial class PdfAConverter {
         }
         if (cmap is null || ReferenceEquals(cmap, PdfPredefinedCMap.Empty)) return null;
         var cids = new SortedSet<int>();
-        foreach (byte[] text in use.CompositeStrings) {
+        foreach ((byte[] text, bool isVisible) in use.CompositeStrings) {
             for (int offset = 0; offset < text.Length;) {
                 int length = cmap.GetCodeLength(text, offset);
                 if (length <= 0 || offset + length > text.Length) break;
-                cids.Add(cmap.TryGetPaintedCid(text, offset, length, out int cid) ? cid : 0);
+                if (!cmap.TryGetPaintedCid(text, offset, length, out int cid)) cid = 0;
+                cids.Add(cid);
+                if (isVisible) visible.Add(cid);
                 offset += length;
             }
         }
