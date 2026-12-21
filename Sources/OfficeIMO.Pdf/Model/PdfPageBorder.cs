@@ -47,12 +47,16 @@ public sealed class PdfPageBorder {
     /// <summary>Border dash style.</summary>
     public OfficeStrokeDashStyle DashStyle { get; set; } = OfficeStrokeDashStyle.Solid;
 
+    // Replaces the uniform rectangle with sides of their own.
+    internal PdfPageBorderFrame? Frame { get; set; }
+
     /// <summary>Creates a deep copy of this page border.</summary>
     public PdfPageBorder Clone() => new PdfPageBorder {
         Color = Color,
         Width = Width,
         Inset = Inset,
         Opacity = Opacity,
-        DashStyle = DashStyle
+        DashStyle = DashStyle,
+        Frame = Frame
     };
 }

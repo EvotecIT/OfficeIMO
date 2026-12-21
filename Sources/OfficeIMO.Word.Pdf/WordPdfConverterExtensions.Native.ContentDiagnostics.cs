@@ -21,15 +21,15 @@ namespace OfficeIMO.Word.Pdf {
             int borders = 0, lineNumbers = 0, verticalText = 0;
             foreach (WordSection section in document.Sections) {
                 OfficeXmlNode properties = section.Node();
-                if (properties.WChild("pgBorders").Elements().Any(border => border.WAttr("val") is string value && value is not ("none" or "nil"))) borders++;
+                if (IsNativePageBorderApproximated(properties.WChild("pgBorders"))) borders++;
                 OfficeXmlNode numbering = properties.WChild("lnNumType");
                 if (numbering.Exists && WordXml.ParseInt32(numbering.WAttr("countBy")) is not (null or <= 0)) lineNumbers++;
                 if (properties.WChild("textDirection").WAttr("val") is string direction && direction is not ("lrTb" or "tb")) verticalText++;
             }
 
             if (borders > 0) {
-                AddNativeExportWarning(options, "content-omitted", "page borders",
-                    Count(borders) + " section(s) have page borders, which the PDF does not draw.");
+                AddNativeExportWarning(options, "content-approximated", "page borders",
+                    Count(borders) + " section(s) have art, compound, shadowed or 3-D page borders, which the PDF draws as plain lines.");
             }
             if (lineNumbers > 0) {
                 AddNativeExportWarning(options, "content-omitted", "line numbers",

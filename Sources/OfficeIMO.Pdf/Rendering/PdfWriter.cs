@@ -677,6 +677,7 @@ internal static partial class PdfWriter {
                 AddImageWatermark(page, pageOpts, imageWatermark);
             }
             PdfPageBorder? pageBorder = pageOpts.PageBorderSnapshot;
+            if (pageBorder?.Frame?.AppliesTo(pageNumberInfo.VariantPageNumber) == false) pageBorder = null;
             string? pageBorderGraphicsStateName = null;
             if (pageBorder != null && pageBorder.Opacity > 0D && pageBorder.Opacity < 1D) {
                 pageBorderGraphicsStateName = EnsureHeaderFooterGraphicsState(page, 1D, pageBorder.Opacity);
@@ -1995,6 +1996,11 @@ internal static partial class PdfWriter {
     }
 
     private static void AppendPageBorder(StringBuilder sb, PdfCreateOptions options, PdfPageBorder border, string? graphicsStateName) {
+        if (border.Frame is { } frame) {
+            AppendPageBorderFrame(sb, options, frame);
+            return;
+        }
+
         double inset = border.Inset.ToPoints();
         double pathX = inset;
         double pathY = inset;

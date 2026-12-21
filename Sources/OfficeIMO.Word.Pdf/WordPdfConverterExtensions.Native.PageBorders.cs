@@ -1,0 +1,68 @@
+using PdfCore = OfficeIMO.Pdf;
+
+namespace OfficeIMO.Word.Pdf {
+    public static partial class WordPdfConverterExtensions {
+        private static readonly string[] NativePageBorderSides = { "top", "left", "bottom", "right" };
+
+        /// <summary>Draws a section's page borders with the distances, sides and pages Word stores for them.</summary>
+        private static void ConfigureNativePageBorders(PdfCore.PdfPageBuilder page, WordSection section) {
+            OfficeXmlNode borders = section.Node().WChild("pgBorders");
+            if (!HasNativePageBorders(borders)) return;
+            bool fromText = borders.WAttr("offsetFrom") != "page";
+            OfficeXmlNode settings = section._document.SettingsNode();
+            page.PageBorder(new PdfCore.PdfPageBorder {
+                Frame = new PdfCore.PdfPageBorderFrame {
+                    Top = CreateNativePageBorderSide(borders.WChild("top")),
+                    Right = CreateNativePageBorderSide(borders.WChild("right")),
+                    Bottom = CreateNativePageBorderSide(borders.WChild("bottom")),
+                    Left = CreateNativePageBorderSide(borders.WChild("left")),
+                    Space = (Space("top"), Space("right"), Space("bottom"), Space("left")),
+                    MeasuredFromText = fromText,
+                    // Unless the document turns it off, a border measured from the text goes around headers and footers too.
+                    HeaderDistance = fromText && settings.WChild("bordersDoNotSurroundHeader").OnOff() != true && HasNativeSectionStory(section, isFooter: false)
+                        ? section.PageSetup.Margins.HeaderDistance?.ToPoints() : null,
+                    FooterDistance = fromText && settings.WChild("bordersDoNotSurroundFooter").OnOff() != true && HasNativeSectionStory(section, isFooter: true)
+                        ? section.PageSetup.Margins.FooterDistance?.ToPoints() : null,
+                    Pages = borders.WAttr("display") switch {
+                        "firstPage" => PdfCore.PdfPageBorderPages.First,
+                        "notFirstPage" => PdfCore.PdfPageBorderPages.NotFirst,
+                        _ => PdfCore.PdfPageBorderPages.All
+                    }
+                }
+            });
+
+            double Space(string side) => borders.WChild(side).WUInt32("space") ?? 0U;
+        }
+
+        private static PdfCore.PdfCellBorderSide? CreateNativePageBorderSide(OfficeXmlNode border) =>
+            // An art border stores its size in points, not eighths, and is drawn as a thin line in its place.
+            IsNativeArtBorder(border.WVal())
+                ? CreateNativeCellBorderSide("single", border.WAttr("color"), 8U)
+                : CreateNativeCellBorderSide(border);
+
+        private static bool HasNativePageBorders(OfficeXmlNode borders) =>
+            NativePageBorderSides.Any(side => HasNativeBorder(borders.WChild(side).WVal()));
+
+        private static bool IsNativePageBorderApproximated(OfficeXmlNode borders) =>
+            NativePageBorderSides.Select(side => borders.WChild(side)).Any(border => HasNativeBorder(border.WVal()) &&
+                (border.WVal() is not ("single" or "thick" or "double" or "dotted" or "dashed" or "dashSmallGap" or "dotDash") ||
+                 WordXml.ParseOnOff(border.WAttr("shadow")) == true || WordXml.ParseOnOff(border.WAttr("frame")) == true));
+
+        private static bool IsNativeArtBorder(string? style) => HasNativeBorder(style) && style is not (
+            "single" or "thick" or "double" or "dotted" or "dashed" or "dotDash" or "dotDotDash" or "triple" or
+            "thinThickSmallGap" or "thickThinSmallGap" or "thinThickThinSmallGap" or "thinThickMediumGap" or "thickThinMediumGap" or
+            "thinThickThinMediumGap" or "thinThickLargeGap" or "thickThinLargeGap" or "thinThickThinLargeGap" or "wave" or "doubleWave" or
+            "dashSmallGap" or "dashDotStroked" or "threeDEmboss" or "threeDEngrave" or "outset" or "inset");
+
+        /// <summary>Whether two sections draw the same page borders, so one page setup can serve both.</summary>
+        private static bool NativePageBordersEquivalent(WordSection first, WordSection second) =>
+            string.Equals(DescribeNativePageBorders(first), DescribeNativePageBorders(second), StringComparison.Ordinal);
+
+        private static string DescribeNativePageBorders(WordSection section) {
+            OfficeXmlNode borders = section.Node().WChild("pgBorders");
+            return !HasNativePageBorders(borders) ? string.Empty : borders.WAttr("offsetFrom") + "|" + borders.WAttr("display") + "|" +
+                string.Join("|", NativePageBorderSides.Select(side => borders.WChild(side)).Select(border => string.Join(",",
+                    border.WVal(), border.WAttr("sz"), border.WAttr("space"), border.WAttr("color"))));
+        }
+    }
+}

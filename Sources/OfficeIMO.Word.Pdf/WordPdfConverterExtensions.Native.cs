@@ -274,6 +274,7 @@ namespace OfficeIMO.Word.Pdf {
                     // even when it changes margins, numbering or running stories.
                     page.ContinueOnCurrentPage(sectionIndex > 0 && firstSection.BreakType == WordSectionBreakType.Continuous);
                     page.AlignContentVertically(firstSection.VerticalAlignment);
+                    ConfigureNativePageBorders(page, firstSection);
                     ConfigureNativePageNumbering(page, firstSection);
                     ConfigureNativeHeaderFooter(page, firstSection, options, headerFooterMarginExpansion.Header, headerFooterMarginExpansion.Footer, nativeFontMap, listMarkers);
                     ConfigureNativeRunningHeaderFooter(page, firstSection, options, nativeFontMap, listMarkers, nativeDefaults);
@@ -470,7 +471,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            if (previous.VerticalAlignment != current.VerticalAlignment) {
+            if (previous.VerticalAlignment != current.VerticalAlignment || !NativePageBordersEquivalent(previous, current)) {
                 return false;
             }
 
