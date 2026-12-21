@@ -71,7 +71,9 @@ public sealed class ExtractedArchiveFile {
 /// <summary>The complete verified result of a single-container extraction.</summary>
 public sealed class ArchiveExtractionResult {
     internal ArchiveExtractionResult(ArchiveFormatKind format, IReadOnlyList<ExtractedArchiveFile> files, long totalBytes, ArchiveResourceUsage usage,
-        IReadOnlyList<string>? skippedFiles = null, IReadOnlyList<string>? links = null) {
+        IReadOnlyList<string>? skippedFiles = null, IReadOnlyList<string>? links = null,
+        IReadOnlyList<ArchiveExtractionAdjustment>? adjustedMembers = null) {
+        AdjustedMembers = adjustedMembers ?? Array.Empty<ArchiveExtractionAdjustment>();
         SkippedFiles = skippedFiles ?? Array.Empty<string>();
         Links = links ?? Array.Empty<string>();
         Format = ArchiveFormat.From(format); Files = files; TotalBytes = totalBytes; ResourceUsage = usage;
@@ -90,4 +92,7 @@ public sealed class ArchiveExtractionResult {
     /// <summary>Relative paths of the symbolic and hard links created under
     /// <see cref="ArchiveExtractionLink.Create"/>, in ordinal order.</summary>
     public IReadOnlyList<string> Links { get; }
+    /// <summary>Members that <see cref="ArchiveExtractionOptions.UnsupportedMembers"/> left out or extracted under another
+    /// path, in archive order. Links left out because of their target follow.</summary>
+    public IReadOnlyList<ArchiveExtractionAdjustment> AdjustedMembers { get; }
 }

@@ -20,7 +20,7 @@ internal sealed partial class RarLegacyArchive {
         _limits = limits;
         _budget = new ArchiveBlockBudget(limits);
         _volumes = new Volume[sources.Count];
-        if (validatePaths) _paths = new ArchivePaths(limits, limits.Metadata);
+        if (validatePaths && limits.UnsupportedMembers == ArchiveUnsupportedMember.Fail) _paths = new ArchivePaths(limits, limits.Metadata);
         for (int i = 0; i < _volumes.Length; i++) _volumes[i] = new Volume(sources[i]);
     }
 

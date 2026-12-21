@@ -156,6 +156,11 @@ OfficeIMO.Archives.ArchiveEntryKind.File = 0 -> OfficeIMO.Archives.ArchiveEntryK
 OfficeIMO.Archives.ArchiveEntryKind.HardLink = 3 -> OfficeIMO.Archives.ArchiveEntryKind
 OfficeIMO.Archives.ArchiveEntryKind.Special = 4 -> OfficeIMO.Archives.ArchiveEntryKind
 OfficeIMO.Archives.ArchiveEntryKind.SymbolicLink = 2 -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveExtractionAdjustment
+OfficeIMO.Archives.ArchiveExtractionAdjustment.Kind.get -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveExtractionAdjustment.Name.get -> string!
+OfficeIMO.Archives.ArchiveExtractionAdjustment.Reason.get -> string!
+OfficeIMO.Archives.ArchiveExtractionAdjustment.RelativePath.get -> string?
 OfficeIMO.Archives.ArchiveExtractionConflict
 OfficeIMO.Archives.ArchiveExtractionConflict.Fail = 0 -> OfficeIMO.Archives.ArchiveExtractionConflict
 OfficeIMO.Archives.ArchiveExtractionConflict.Overwrite = 2 -> OfficeIMO.Archives.ArchiveExtractionConflict
@@ -177,12 +182,15 @@ OfficeIMO.Archives.ArchiveExtractionOptions.Links.get -> OfficeIMO.Archives.Arch
 OfficeIMO.Archives.ArchiveExtractionOptions.Links.set -> void
 OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions.get -> OfficeIMO.Archives.ArchiveExtractionPermission
 OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions.set -> void
+OfficeIMO.Archives.ArchiveExtractionOptions.UnsupportedMembers.get -> OfficeIMO.Archives.ArchiveUnsupportedMember
+OfficeIMO.Archives.ArchiveExtractionOptions.UnsupportedMembers.set -> void
 OfficeIMO.Archives.ArchiveExtractionOptionsFluent
 OfficeIMO.Archives.ArchiveExtractionPermission
 OfficeIMO.Archives.ArchiveExtractionPermission.All = 2 -> OfficeIMO.Archives.ArchiveExtractionPermission
 OfficeIMO.Archives.ArchiveExtractionPermission.Execute = 1 -> OfficeIMO.Archives.ArchiveExtractionPermission
 OfficeIMO.Archives.ArchiveExtractionPermission.None = 0 -> OfficeIMO.Archives.ArchiveExtractionPermission
 OfficeIMO.Archives.ArchiveExtractionResult
+OfficeIMO.Archives.ArchiveExtractionResult.AdjustedMembers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveExtractionAdjustment!>!
 OfficeIMO.Archives.ArchiveExtractionResult.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ExtractedArchiveFile!>!
 OfficeIMO.Archives.ArchiveExtractionResult.Format.get -> OfficeIMO.Archives.ArchiveFormat
 OfficeIMO.Archives.ArchiveExtractionResult.Links.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -422,6 +430,10 @@ OfficeIMO.Archives.ArchiveTraversalWarning
 OfficeIMO.Archives.ArchiveTraversalWarning.Code.get -> string?
 OfficeIMO.Archives.ArchiveTraversalWarning.EntryPath.get -> string!
 OfficeIMO.Archives.ArchiveTraversalWarning.Message.get -> string!
+OfficeIMO.Archives.ArchiveUnsupportedMember
+OfficeIMO.Archives.ArchiveUnsupportedMember.Fail = 0 -> OfficeIMO.Archives.ArchiveUnsupportedMember
+OfficeIMO.Archives.ArchiveUnsupportedMember.Rename = 2 -> OfficeIMO.Archives.ArchiveUnsupportedMember
+OfficeIMO.Archives.ArchiveUnsupportedMember.Skip = 1 -> OfficeIMO.Archives.ArchiveUnsupportedMember
 OfficeIMO.Archives.ArchiveVerificationResult
 OfficeIMO.Archives.ArchiveVerificationResult.Members.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveMemberVerification!>!
 OfficeIMO.Archives.ArchiveVerificationResult.ResourceUsage.get -> OfficeIMO.Archives.ArchiveResourceUsage!
@@ -625,6 +637,7 @@ static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.Configure(this OfficeIM
 static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.FileConflict(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveExtractionConflict value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
 static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.Links(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveExtractionLink value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
 static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.UnixPermissions(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveExtractionPermission value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
+static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.UnsupportedMembers(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveUnsupportedMember value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
 static OfficeIMO.Archives.ArchiveFormat.Ar.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.BZip2.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Brotli.get -> OfficeIMO.Archives.ArchiveFormat

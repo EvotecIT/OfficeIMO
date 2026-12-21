@@ -1,0 +1,178 @@
+using System.IO.Compression;
+using System.Runtime.InteropServices;
+
+namespace OfficeIMO.Archives.Tests;
+
+public sealed class ArchiveUnsupportedMemberTests {
+    // The policy follows the target: Windows and macOS destinations do not tell names apart by case, Linux ones do.
+    private static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+    private static readonly bool FoldsCase = Windows || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+
+    [Theory]
+    [InlineData("zip")]
+    [InlineData("tar")]
+    [InlineData("cab")]
+    [InlineData("7z")]
+    [InlineData("rar5")]
+    public void RepeatedNamesFailUnlessTheCallerSkipsOrRenamesThem(string format) {
+        byte[] archive = Repeated(format);
+        using var fixture = new ArchiveFixtures();
+        string package = fixture.Package(archive);
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(package, fixture.Destination));
+        Assert.False(Directory.Exists(fixture.Destination));
+
+        string skipped = Path.Combine(fixture.Root, "skipped"), renamed = Path.Combine(fixture.Root, "renamed");
+        ArchiveExtractionResult result = Extract(package, skipped, ArchiveUnsupportedMember.Skip);
+        Assert.Equal(new[] { "aa.txt" }, result.Files.Select(file => file.RelativePath));
+        Assert.Equal("1", File.ReadAllText(Path.Combine(skipped, "aa.txt")));
+        ArchiveExtractionAdjustment adjustment = Assert.Single(result.AdjustedMembers);
+        Assert.Equal("aa.txt", adjustment.Name);
+        Assert.Null(adjustment.RelativePath);
+
+        result = Extract(package, renamed, ArchiveUnsupportedMember.Rename);
+        Assert.Equal(new[] { "aa (2).txt", "aa.txt" }, result.Files.Select(file => file.RelativePath));
+        Assert.Equal("1", File.ReadAllText(Path.Combine(renamed, "aa.txt")));
+        Assert.Equal("2", File.ReadAllText(Path.Combine(renamed, "aa (2).txt")));
+        Assert.Equal("aa (2).txt", Assert.Single(result.AdjustedMembers).RelativePath);
+    }
+
+    [Fact]
+    public void NamesFollowTheRulesOfTheTargetPlatform() {
+        byte[] archive = Zip("aux.c", "a:b", "Docs/one", "docs/two", "docs/ONE", "file", "file/inner");
+        using var fixture = new ArchiveFixtures();
+        ArchiveExtractionResult result = Extract(fixture.Package(archive), fixture.Destination, ArchiveUnsupportedMember.Rename);
+
+        string[] expected = Windows
+            ? new[] { "aux_.c", "a_b", "Docs/one", "Docs/two", "Docs/ONE (2)", "file", "file (2)/inner" }
+            : new[] { "aux.c", "a:b", "Docs/one", FoldsCase ? "Docs/two" : "docs/two", FoldsCase ? "Docs/ONE (2)" : "docs/ONE", "file", "file (2)/inner" };
+        Assert.Equal(expected.OrderBy(path => path, StringComparer.Ordinal), result.Files.Select(file => file.RelativePath));
+        Assert.Equal(new[] { "1", "2", "3", "4", "5", "6", "7" },
+            expected.Select(path => File.ReadAllText(Path.Combine(fixture.Destination, path))));
+    }
+
+    [Theory]
+    [InlineData("aux.c", "aux_.c")]
+    [InlineData("CON .txt", "CON_ .txt")]
+    [InlineData("a:b?", "a_b_")]
+    [InlineData("name. ", "name._")]
+    public void WindowsReplacementsAreValidWindowsNames(string name, string expected) {
+        string replaced = ArchivePaths.Portable(name, windows: true);
+        Assert.Equal(expected, replaced);
+        ArchivePaths.ValidateSegment(replaced);
+    }
+
+    [Fact]
+    public void ExcludedMembersDoNotReserveTheirNames() {
+        using var fixture = new ArchiveFixtures();
+        int calls = 0;
+        ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(Repeated("zip")), fixture.Destination,
+            new ArchiveExtractionOptions { UnsupportedMembers = ArchiveUnsupportedMember.Skip, IncludeFile = _ => calls++ == 1 });
+        Assert.Equal("2", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(result.Files).RelativePath)));
+        Assert.Empty(result.AdjustedMembers);
+    }
+
+    [Theory]
+    [InlineData("../escape")]
+    [InlineData("a/../../escape")]
+    [InlineData("/escape")]
+    [InlineData("C:/escape")]
+    public void PathsThatLeaveTheDestinationFailUnderEveryPolicy(string name) {
+        using var fixture = new ArchiveFixtures();
+        string package = fixture.Package(Zip(name, "ok"));
+        foreach (ArchiveUnsupportedMember policy in new[] { ArchiveUnsupportedMember.Skip, ArchiveUnsupportedMember.Rename })
+            Assert.Throws<OfficeInvalidFileException>(() => Extract(package, fixture.Destination, policy));
+        Assert.False(Directory.Exists(fixture.Destination));
+    }
+
+    [Fact]
+    public void DevicesAreLeftOutAndReported() {
+        using var fixture = new ArchiveFixtures();
+        string package = fixture.Package(TarArchiveTests.Build((TarArchiveTests.TarHeader("dev/null", '3', 0), null),
+            (TarArchiveTests.TarHeader("ok", '0', 1), new[] { (byte)'!' })));
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(package, fixture.Destination));
+        ArchiveExtractionResult result = Extract(package, fixture.Destination, ArchiveUnsupportedMember.Rename);
+        Assert.Equal("ok", Assert.Single(result.Files).RelativePath);
+        ArchiveExtractionAdjustment device = Assert.Single(result.AdjustedMembers);
+        Assert.Equal(("dev/null", ArchiveEntryKind.Special, null), (device.Name, device.Kind, device.RelativePath));
+    }
+
+#if NET6_0_OR_GREATER
+    [Fact]
+    public void LinksFollowRenamedMembersAndGoWithSkippedOnes() {
+        if (Windows) return;
+        // "x" is a file and a folder, so the folder and everything below it moves.
+        byte[] archive = TarArchiveTests.Build(
+            (TarArchiveTests.TarHeader("x", '0', 1), new[] { (byte)'1' }),
+            (TarArchiveTests.TarHeader("x/data", '0', 1), new[] { (byte)'2' }),
+            (TarArchiveTests.TarHeader("sub/soft", '2', 0, "../x/data"), null),
+            (TarArchiveTests.TarHeader("hard", '1', 0, "x/data"), null));
+        using var fixture = new ArchiveFixtures();
+        string package = fixture.Package(archive), skipped = Path.Combine(fixture.Root, "skipped");
+        ArchiveExtractionResult result = Extract(package, fixture.Destination, ArchiveUnsupportedMember.Rename);
+        Assert.Equal(new[] { "hard", "sub/soft" }, result.Links);
+        Assert.Equal("../x (2)/data", new FileInfo(Path.Combine(fixture.Destination, "sub", "soft")).LinkTarget);
+        Assert.Equal("2", File.ReadAllText(Path.Combine(fixture.Destination, "sub", "soft")));
+        Assert.Equal("2", File.ReadAllText(Path.Combine(fixture.Destination, "hard")));
+
+        result = Extract(package, skipped, ArchiveUnsupportedMember.Skip);
+        Assert.Empty(result.Links);
+        Assert.Equal(new[] { "x/data", "sub/soft", "hard" }, result.AdjustedMembers.Select(member => member.Name));
+
+        // A renamed folder does not let a link out of the destination.
+        string escaping = Path.Combine(fixture.Root, "escaping.tar");
+        File.WriteAllBytes(escaping, TarArchiveTests.Build((TarArchiveTests.TarHeader("x", '0', 1), new[] { (byte)'1' }),
+            (TarArchiveTests.TarHeader("x/up", '2', 0, "../../out"), null)));
+        Assert.Throws<IOException>(() => Extract(escaping, Path.Combine(fixture.Root, "out"), ArchiveUnsupportedMember.Rename));
+    }
+#endif
+
+    private static ArchiveExtractionResult Extract(string package, string destination, ArchiveUnsupportedMember policy) =>
+        ArchiveReader.Extract(package, destination, new ArchiveExtractionOptions { UnsupportedMembers = policy, Links = ArchiveExtractionLink.Create });
+
+    /// <summary>A ZIP whose members hold "1", "2" and so on.</summary>
+    private static byte[] Zip(params string[] names) {
+        using var output = new MemoryStream();
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+            for (int index = 0; index < names.Length; index++) {
+                using var writer = new StreamWriter(zip.CreateEntry(names[index]).Open());
+                writer.Write(index + 1);
+            }
+        }
+        return output.ToArray();
+    }
+
+    /// <summary>An archive with two different files named "aa.txt".</summary>
+    private static byte[] Repeated(string format) {
+        byte[] one = { (byte)'1' }, two = { (byte)'2' };
+        switch (format) {
+            case "zip": return Zip("aa.txt", "aa.txt");
+            case "tar": return TarArchiveTests.Build((TarArchiveTests.TarHeader("aa.txt", '0', 1), one), (TarArchiveTests.TarHeader("aa.txt", '0', 1), two));
+            case "cab": return ArchiveFixtures.StoredCab(("aa.txt", one), ("aa.txt", two));
+            case "7z":
+                using (var output = new MemoryStream()) {
+                    TestArchives.Write(new ArchiveFormat(ArchiveContainer.SevenZip, ArchiveCompression.Stored), output,
+                        new[] { ArchiveWriteEntry.File("aa.txt", one), ArchiveWriteEntry.File("ab.txt", two) });
+                    byte[] bytes = output.ToArray(), name = Encoding.Unicode.GetBytes("ab.txt");
+                    SevenZipArchiveTests.RewriteNextHeader(bytes, (data, start) => {
+                        int at = start;
+                        while (!data.Skip(at).Take(name.Length).SequenceEqual(name)) at++;
+                        data[at + 2] = (byte)'a';
+                    });
+                    return bytes;
+                }
+            default:
+                // Signature, main header, two stored files and the end record of a RAR 5 archive.
+                return Encoding.ASCII.GetBytes("Rar!\x1a\x07\x01\0").Concat(Rar5Block(1, 0, 0)).Concat(Rar5File(one)).Concat(Rar5File(two))
+                    .Concat(Rar5Block(5, 0, 0)).ToArray();
+        }
+    }
+
+    private static byte[] Rar5File(byte[] data) => Rar5Block(new byte[] { 2, 2, (byte)data.Length, 4, (byte)data.Length, 0 }
+        .Concat(BitConverter.GetBytes(OfficeIMO.Drawing.OfficeCrc32.Compute(data, 0, data.Length))).Concat(new byte[] { 0, 1, 6 })
+        .Concat(Encoding.ASCII.GetBytes("aa.txt")).ToArray()).Concat(data).ToArray();
+
+    private static byte[] Rar5Block(params byte[] fields) {
+        byte[] sized = new[] { (byte)fields.Length }.Concat(fields).ToArray();
+        return BitConverter.GetBytes(OfficeIMO.Drawing.OfficeCrc32.Compute(sized, 0, sized.Length)).Concat(sized).ToArray();
+    }
+}

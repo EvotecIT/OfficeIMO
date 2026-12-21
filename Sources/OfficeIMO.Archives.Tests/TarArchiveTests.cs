@@ -375,7 +375,7 @@ public sealed class TarArchiveTests {
         return output.ToArray();
     }
 
-    private static byte[] TarHeader(string name, char type, long size, string? link = null, bool gnu = false) {
+    internal static byte[] TarHeader(string name, char type, long size, string? link = null, bool gnu = false) {
         var block = new byte[512];
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
         Array.Copy(nameBytes, block, Math.Min(100, nameBytes.Length));
@@ -388,7 +388,7 @@ public sealed class TarArchiveTests {
         return block;
     }
 
-    private static byte[] Build(params (byte[] Header, byte[]? Data)[] members) {
+    internal static byte[] Build(params (byte[] Header, byte[]? Data)[] members) {
         var output = new MemoryStream();
         foreach (var (header, data) in members) {
             output.Write(header, 0, header.Length);

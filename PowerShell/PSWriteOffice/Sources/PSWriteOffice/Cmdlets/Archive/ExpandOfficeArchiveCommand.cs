@@ -13,6 +13,8 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>Expand-OfficeArchive -Path ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
 /// <example><summary>Merge an archive into an existing folder, keeping newer local files.</summary>
 /// <code>Expand-OfficeArchive -Path ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }</code></example>
+/// <example><summary>Extract an archive whose names clash on this platform and list what was renamed.</summary>
+/// <code>(Expand-OfficeArchive -Path ./linux.tar.gz -OutputDirectory ./unpacked -Options @{ UnsupportedMembers = 'Rename' }).AdjustedMembers</code></example>
 /// <example><summary>Extract a member from an ordered split ZIP.</summary>
 /// <code>Expand-OfficeArchive -Path ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'</code></example>
 [Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true, DefaultParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
@@ -40,7 +42,7 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
 
     /// <summary>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
     /// Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
-    /// path before applying this filter, including unselected members. When Options also selects files, both filters must match.
+    /// path before applying this filter, including unselected members, unless UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
     /// Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
     /// list the regular files explicitly.</summary>
     [Parameter, ValidateNotNullOrEmpty]
@@ -48,7 +50,8 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
 
     /// <summary>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
     /// requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
-    /// SkippedFiles lists the files kept.</summary>
+    /// SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
+    /// device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveExtractionOptions))]
     public ArchiveExtractionOptions? Options { get; set; }
 

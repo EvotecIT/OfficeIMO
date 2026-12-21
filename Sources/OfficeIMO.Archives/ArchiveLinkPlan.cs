@@ -25,6 +25,9 @@ internal sealed class ArchiveLinkPlan {
 
     internal int Count => _links.Count;
 
+    /// <summary>The names chosen for this extraction, when members can be renamed or left out.</summary>
+    internal ArchivePaths? Names { get; set; }
+
     /// <summary>Applies the link policy to one selected link member: refuses it, leaves it out, or records it.</summary>
     internal void Add(ArchiveExtractionLink policy, string path, ArchiveEntryKind kind, string? target, string format) {
         string description = kind == ArchiveEntryKind.HardLink ? "hard link" : "symbolic link";
@@ -45,6 +48,7 @@ internal sealed class ArchiveLinkPlan {
 
     /// <summary>Checks the recorded links against each other and against the staged files, before publication.</summary>
     internal void Validate(IReadOnlyCollection<ExtractedArchiveFile> files) {
+        if (Names != null) FollowNames(Names);
         var links = new HashSet<string>(_links.Select(link => Key(link.Path)), PathComparer);
         var extracted = new HashSet<string>(files.Select(file => Key(file.RelativePath)), PathComparer);
         // A hard link is bound to the exact name of an extracted file, so a differently normalized name already in a
@@ -66,6 +70,36 @@ internal sealed class ArchiveLinkPlan {
                 if (links.Contains(path.Substring(0, slash)))
                     throw new IOException("An archived link is used as a folder: " + path.Substring(0, slash));
         }
+    }
+
+    /// <summary>Points each link at the path its target was extracted to and drops links whose target was left out. The
+    /// checks that follow see the final paths and targets only.</summary>
+    private void FollowNames(ArchivePaths names) {
+        var links = new List<Link>(_links.Count);
+        foreach (Link link in _links) {
+            string authored = names.AuthoredPath(link.Path);
+            string resolved = link.Hard ? link.Resolved : Normalize(Join(authored, link.Target, link.Path), link.Path);
+            string? target = names.Locate(resolved);
+            if (target == null)
+                names.ReportLeftOut(authored, link.Hard ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink,
+                    "The member it links to was left out: " + link.Target);
+            else if (target == link.Resolved) links.Add(link);
+            else if (link.Hard) links.Add(new Link(link.Path, true, target, target, target));
+            else {
+                string relative = Relative(link.Path, target);
+                links.Add(new Link(link.Path, false, relative, target, Join(link.Path, relative, link.Path)));
+            }
+        }
+        _links.Clear();
+        _links.AddRange(links);
+    }
+
+    /// <summary>The target text that leads from a link's folder to a path in the destination.</summary>
+    private static string Relative(string linkPath, string target) {
+        string[] from = linkPath.Split('/'), to = target.Split('/');
+        int common = 0;
+        while (common < from.Length - 1 && common < to.Length - 1 && from[common] == to[common]) common++;
+        return string.Join("/", Enumerable.Repeat("..", from.Length - 1 - common).Concat(to.Skip(common)));
     }
 
     /// <summary>The paths a symbolic link's target passes through, one name at a time as the filesystem follows it, so a

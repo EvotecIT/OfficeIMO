@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-internal sealed class ArchivePaths {
+internal sealed partial class ArchivePaths {
     private readonly HashSet<string> _files = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _directories = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _explicitDirectories = new(StringComparer.OrdinalIgnoreCase);
@@ -48,9 +48,12 @@ internal sealed class ArchivePaths {
             throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);
         string[] parts = path.Split('/');
         foreach (string part in parts) ValidateSegment(part, _writing);
-        ArchiveLimits.Check(path.Length, _limits.PathLength, "MaxPathLength");
-        ArchiveLimits.Check(parts.Length, _limits.Depth, "MaxPathDepth");
+        CheckLimits(path);
         return path;
+    }
+    private void CheckLimits(string path) {
+        ArchiveLimits.Check(path.Length, _limits.PathLength, "MaxPathLength");
+        ArchiveLimits.Check(path.Count(character => character == '/') + 1, _limits.Depth, "MaxPathDepth");
     }
     /// <summary>Rejects a path whose parents collide with registered paths before anything is registered, so a refused
     /// path leaves the set unchanged.</summary>

@@ -51,6 +51,9 @@ internal sealed partial class ArchiveLimits {
             Overwrite = extraction.FileConflict;
             UnixPermissions = extraction.UnixPermissions;
             Links = extraction.Links;
+            if (!Enum.IsDefined(typeof(ArchiveUnsupportedMember), extraction.UnsupportedMembers))
+                throw new ArgumentOutOfRangeException(nameof(extraction.UnsupportedMembers));
+            UnsupportedMembers = extraction.UnsupportedMembers;
         }
         Progress = options.Progress;
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxTemporaryBytes, nameof(options.MaxTemporaryBytes));
@@ -92,6 +95,9 @@ internal sealed partial class ArchiveLimits {
     internal Func<string, bool>? Include { get; }
     internal ArchiveExtractionPermission UnixPermissions { get; }
     internal ArchiveExtractionLink Links { get; }
+    internal ArchiveUnsupportedMember UnsupportedMembers { get; }
+    /// <summary>Members left out or moved by the unsupported member policy of the current extraction.</summary>
+    internal List<ArchiveExtractionAdjustment> Adjusted { get; } = new();
     /// <summary>Link members staged by the current extraction, created after its files are published.</summary>
     internal ArchiveLinkPlan LinkPlan { get; }
     internal ArchiveExtractionConflict Overwrite { get; }
