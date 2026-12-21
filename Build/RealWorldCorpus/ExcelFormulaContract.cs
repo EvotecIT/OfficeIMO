@@ -10,6 +10,9 @@ internal static class ExcelFormulaContract {
     public static int Run() {
         CheckComparison();
         CheckClassification();
+        CheckNameScope();
+        CheckArrayMembers();
+        foreach (string engine in ExcelFormulaEngines.Available) CheckLostFormulas(engine);
         CheckLegacyResults();
         Console.WriteLine("Excel formula results are compared and classified as documented.");
         return 0;
@@ -81,6 +84,65 @@ internal static class ExcelFormulaContract {
         }
     }
 
+    // Rate is the clock on Sheet1 and a constant everywhere else, and Sheet1's definition comes first in the file.
+    private static void CheckNameScope() {
+        const string names = """<definedName name="Rate" localSheetId="0">NOW()</definedName><definedName name="Rate">0.5</definedName><definedName name="Double">Rate*2</definedName><definedName name="Double" localSheetId="0">Rate*2</definedName>""";
+        const string first = """
+            <c r="A1"><f>Rate+1</f><v>1</v></c>
+            <c r="A2"><f>Double</f><v>1</v></c>
+            """;
+        const string second = """
+            <c r="A1"><f>Rate+1</f><v>1.5</v></c>
+            <c r="A2"><f>Double</f><v>1</v></c>
+            <c r="A3"><f>Sheet1!Rate</f><v>1</v></c>
+            """;
+        CorpusExcelFormulaEvidence evidence = ExcelFormulaLane.Probe(Workbook(first, "Microsoft Excel", string.Empty, names, second), ExcelFormulaEngines.OfficeImo, false, false);
+        Require(evidence is { Formulas: 5, Testable: 2, InspectionException: null } && evidence.NotTestable.GetValueOrDefault(ExcelFormulaAnalysis.VolatileFunction) == 3,
+            "a name was not resolved from the sheet that uses it: " + JsonSerializer.Serialize(evidence, CorpusJson.Options));
+    }
+
+    // B1 reads the second cell of a volatile array. B3 reads the second cell of an array whose saved result is wrong.
+    private static void CheckArrayMembers() {
+        const string cells = """
+            <c r="A1"><f t="array" ref="A1:A2">NOW()*{1;2}</f><v>1</v></c><c r="B1"><f>A2+1</f><v>3</v></c>
+            <c r="A2"><v>2</v></c>
+            <c r="A3"><f t="array" ref="A3:A4">2*{1;2}</f><v>98</v></c><c r="B3"><f>A4+1</f><v>99</v></c>
+            <c r="A4"><v>98</v></c>
+            """;
+        CorpusExcelFormulaEvidence evidence = ExcelFormulaLane.Probe(Workbook(cells, "Microsoft Excel", string.Empty), ExcelFormulaEngines.OfficeImo, false, false);
+        Require(evidence is { Formulas: 4, Testable: 2, UncomparedArrayMembers: 2 } && evidence.NotTestable.GetValueOrDefault(ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction) == 1,
+            "a volatile array was not followed through its second cell: " + JsonSerializer.Serialize(evidence, CorpusJson.Options));
+        Require(evidence.Causes is [{ Roots: 1, Formulas: 2 }], "a failed array was not followed through its second cell: " + JsonSerializer.Serialize(evidence.Causes, CorpusJson.Options));
+    }
+
+    // The engine loads a workbook where A2, A3 and A4 hold only the results of the formulas the file has: a formula, and an
+    // array of two cells. What reads them must not find those results.
+    private static void CheckLostFormulas(string engineName) {
+        const string readers = """<c r="B1"><f>A2+1</f><v>5</v></c><c r="C1"><f>A4+1</f><v>7</v></c>""";
+        const string complete = $"""
+            <c r="A1"><v>2</v></c>{readers}
+            <c r="A2"><f>A1*2</f><v>4</v></c>
+            <c r="A3"><f t="array" ref="A3:A4">ROW(A3:A4)+2</f><v>5</v></c>
+            <c r="A4"><v>6</v></c>
+            """;
+        const string loaded = $"""
+            <c r="A1"><v>2</v></c>{readers}
+            <c r="A2"><v>4</v></c>
+            <c r="A3"><v>5</v></c>
+            <c r="A4"><v>6</v></c>
+            """;
+        ExcelSavedWorkbook saved = ExcelSavedFormulas.Read(Workbook(complete, "Microsoft Excel", string.Empty)) ?? throw new InvalidOperationException("The results were not read.");
+        using IExcelFormulaEngine engine = ExcelFormulaEngines.Create(engineName);
+        engine.Load(Workbook(loaded, "Microsoft Excel", string.Empty));
+        engine.DiscardResults(saved);
+        engine.Calculate();
+        foreach (ExcelSavedFormula formula in saved.Formulas) {
+            bool lost = formula.Column == 1;
+            Require(engine.HasFormula(formula) != lost, $"{engineName} reports R{formula.Row}C{formula.Column} as {(lost ? "loaded" : "lost")}");
+            if (!lost) Require(engine.Read(formula) is { Kind: ExcelFormulaValueKind.Number, Number: 1D }, $"{engineName} calculated {engine.Read(formula)} from the saved result of a lost formula");
+        }
+    }
+
     private const string LegacyCells = """
         <c r="A1"><v>2</v></c>
         <c r="A2"><f>A1*2</f><v>4</v></c>
@@ -105,22 +167,28 @@ internal static class ExcelFormulaContract {
     }
 
     // Without calculation settings the workbook also has no external link: neither can be saved as XLS.
-    private static byte[] Workbook(string cells, string application, string? calculation) {
+    private static byte[] Workbook(string cells, string application, string? calculation, string? names = null, string? secondSheet = null) {
         const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
             package = "http://schemas.openxmlformats.org/package/2006", type = "application/vnd.openxmlformats-officedocument.";
         using var stream = new MemoryStream();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true)) {
-            Add("[Content_Types].xml", $"""<Types xmlns="{package}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="{type}spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="{type}spreadsheetml.worksheet+xml"/>{(calculation == null ? null : $"<Override PartName=\"/xl/externalLinks/externalLink1.xml\" ContentType=\"{type}spreadsheetml.externalLink+xml\"/>")}<Override PartName="/docProps/app.xml" ContentType="{type}extended-properties+xml"/></Types>""");
+            Add("[Content_Types].xml", $"""<Types xmlns="{package}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="{type}spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="{type}spreadsheetml.worksheet+xml"/>{(secondSheet == null ? null : $"<Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"{type}spreadsheetml.worksheet+xml\"/>")}{(calculation == null ? null : $"<Override PartName=\"/xl/externalLinks/externalLink1.xml\" ContentType=\"{type}spreadsheetml.externalLink+xml\"/>")}<Override PartName="/docProps/app.xml" ContentType="{type}extended-properties+xml"/></Types>""");
             Add("_rels/.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" Type="{office}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="{office}/extended-properties" Target="docProps/app.xml"/></Relationships>""");
             Add("docProps/app.xml", $"""<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>{application}</Application></Properties>""");
-            Add("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="{office}"><fileVersion appName="xl"/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets>{(calculation == null ? null : $"<externalReferences><externalReference r:id=\"rId2\"/></externalReferences><calcPr calcId=\"191029\" {calculation}/>")}</workbook>""");
-            Add("xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" Type="{office}/worksheet" Target="worksheets/sheet1.xml"/>{(calculation == null ? null : $"<Relationship Id=\"rId2\" Type=\"{office}/externalLink\" Target=\"externalLinks/externalLink1.xml\"/>")}</Relationships>""");
+            Add("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="{office}"><fileVersion appName="xl"/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/>{(secondSheet == null ? null : "<sheet name=\"Sheet2\" sheetId=\"2\" r:id=\"rId3\"/>")}</sheets>{(calculation == null ? null : "<externalReferences><externalReference r:id=\"rId2\"/></externalReferences>")}{(names == null ? null : $"<definedNames>{names}</definedNames>")}{(calculation == null ? null : $"<calcPr calcId=\"191029\" {calculation}/>")}</workbook>""");
+            Add("xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" Type="{office}/worksheet" Target="worksheets/sheet1.xml"/>{(secondSheet == null ? null : $"<Relationship Id=\"rId3\" Type=\"{office}/worksheet\" Target=\"worksheets/sheet2.xml\"/>")}{(calculation == null ? null : $"<Relationship Id=\"rId2\" Type=\"{office}/externalLink\" Target=\"externalLinks/externalLink1.xml\"/>")}</Relationships>""");
             if (calculation != null) {
                 Add("xl/externalLinks/externalLink1.xml", $"""<externalLink xmlns="{main}"><externalBook xmlns:r="{office}" r:id="rId1"><sheetNames><sheetName val="Sheet1"/></sheetNames></externalBook></externalLink>""");
                 Add("xl/externalLinks/_rels/externalLink1.xml.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" Type="{office}/externalLinkPath" Target="Other.xlsx" TargetMode="External"/></Relationships>""");
             }
-            string rows = string.Concat(cells.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select((cell, index) => $"<row r=\"{index + 1}\">{cell.Trim()}</row>"));
-            Add("xl/worksheets/sheet1.xml", $"""<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>""");
+            AddSheet("xl/worksheets/sheet1.xml", cells);
+            if (secondSheet != null) AddSheet("xl/worksheets/sheet2.xml", secondSheet);
+
+            // Each line of cells is a row.
+            void AddSheet(string name, string content) {
+                string rows = string.Concat(content.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select((cell, index) => $"<row r=\"{index + 1}\">{cell.Trim()}</row>"));
+                Add(name, $"""<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>""");
+            }
 
             void Add(string name, string content) {
                 using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));

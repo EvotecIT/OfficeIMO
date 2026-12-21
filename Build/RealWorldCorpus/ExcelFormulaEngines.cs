@@ -8,6 +8,10 @@ namespace OfficeIMO.RealWorldCorpus;
 /// <summary>A calculation engine under test: load, forget the saved results, calculate, read each result back.</summary>
 internal interface IExcelFormulaEngine : IDisposable {
     void Load(byte[] content);
+    /// <summary>
+    /// Clears every calculated result the file holds, also in cells whose formula the engine lost on load. A result left
+    /// there would feed Excel's answer to the formulas that read it.
+    /// </summary>
     void DiscardResults(ExcelSavedWorkbook workbook);
     void Calculate();
     /// <summary>Whether the engine still holds a formula in this cell. A formula lost on load would otherwise look like a perfect match.</summary>
@@ -20,6 +24,14 @@ internal interface IExcelFormulaEngine : IDisposable {
 internal static class ExcelFormulaEngines {
     internal const string OfficeImo = "officeimo";
     internal const string OneDocument = "onedocument";
+
+    /// <summary>The engines in this build.</summary>
+    internal static readonly string[] Available = {
+        OfficeImo,
+#if ONEDOCUMENT_COMPARISON
+        OneDocument
+#endif
+    };
 
     internal static IExcelFormulaEngine Create(string name) => name switch {
         OfficeImo => new OfficeImoFormulaEngine(),
@@ -54,7 +66,21 @@ internal sealed class OfficeImoFormulaEngine : IExcelFormulaEngine {
         foreach (ExcelSheet sheet in _document.Sheets) _sheets.TryAdd(ExcelFormulaAnalysis.SheetKey(sheet.Name), sheet);
     }
 
-    public void DiscardResults(ExcelSavedWorkbook workbook) => _document!.ClearCachedFormulaResults();
+    public void DiscardResults(ExcelSavedWorkbook workbook) {
+        _document!.ClearCachedFormulaResults();
+        // What still has a value is an ordinary cell to OfficeIMO: a lost formula, or a cell a lost array or a data table fills.
+        foreach (var group in workbook.ResultCells.GroupBy(cell => (Sheet: ExcelFormulaAnalysis.SheetKey(cell.Sheet), cell.Column))) {
+            if (!_sheets.TryGetValue(group.Key.Sheet, out ExcelSheet? sheet)) continue;
+            int first = 0, last = 0;
+            foreach (int row in group.Select(cell => cell.Row).Order().Append(int.MaxValue)) {
+                bool kept = row != int.MaxValue && sheet.Cell(row, group.Key.Column).GetValue() is { IsBlank: false, HasFormula: false };
+                if (kept && first > 0 && row <= last + 1) { last = row; continue; }
+                // One range at a time: clearing walks the whole sheet.
+                if (first > 0) sheet.Range(first, group.Key.Column, last, group.Key.Column).Clear(ExcelClearOptions.Values);
+                first = last = kept ? row : 0;
+            }
+        }
+    }
 
     public void Calculate() => _document!.Calculate();
 
@@ -90,10 +116,8 @@ internal sealed class OneDocumentFormulaEngine : IExcelFormulaEngine {
     }
 
     public void DiscardResults(ExcelSavedWorkbook workbook) {
-        foreach (ExcelSavedFormula cell in workbook.Formulas) {
-            if (_sheets.TryGetValue(ExcelFormulaAnalysis.SheetKey(cell.Sheet), out One.Worksheet? sheet) && sheet[cell.Row, cell.Column].Formula != null) sheet[cell.Row, cell.Column].ClearValue();
-        }
-        foreach ((string name, int row, int column) in workbook.Members) {
+        // ClearValue keeps the formula, and also empties a cell that has only the value left.
+        foreach ((string name, int row, int column) in workbook.ResultCells) {
             if (_sheets.TryGetValue(ExcelFormulaAnalysis.SheetKey(name), out One.Worksheet? sheet)) sheet[row, column].ClearValue();
         }
     }

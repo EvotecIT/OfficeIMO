@@ -12,12 +12,18 @@ internal sealed record ExcelSavedFormula(string Sheet, int Row, int Column, Exce
     internal string? NotTestableTokens { get; init; }
 }
 
+/// <summary>A cell filled by the array formula or data table in the owner cell of the same sheet.</summary>
+internal sealed record ExcelSavedMember(string Sheet, int Row, int Column, int OwnerRow, int OwnerColumn);
+
 /// <summary>The formula cells of one workbook with the results its file stores, and what the file says about who calculated them.</summary>
 internal sealed class ExcelSavedWorkbook {
     internal string Format { get; set; } = string.Empty;
     internal List<ExcelSavedFormula> Formulas { get; } = new();
     /// <summary>Cells filled by a multi-cell array formula or data table other than its first cell. They are cleared but not compared.</summary>
-    internal List<(string Sheet, int Row, int Column)> Members { get; } = new();
+    internal List<ExcelSavedMember> Members { get; } = new();
+    /// <summary>Every cell whose saved value is a calculated result: what each engine must forget before it calculates.</summary>
+    internal IEnumerable<(string Sheet, int Row, int Column)> ResultCells => Formulas.Select(formula => (formula.Sheet, formula.Row, formula.Column))
+        .Concat(Members.Select(member => (member.Sheet, member.Row, member.Column)));
     /// <summary>Why the saved results cannot be taken as Excel's current ones; null when they can.</summary>
     internal string? NotTestableReason { get; set; }
     internal bool Iterates { get; set; }
@@ -89,7 +95,7 @@ internal static class ExcelSavedFormulas {
 
     private static void ReadWorksheet(ExcelSavedWorkbook workbook, string sheet, ZipArchiveEntry entry) {
         using XmlReader xml = Open(entry);
-        var areas = new List<ExcelCellArea>();
+        var areas = new List<(ExcelCellArea Area, int Row, int Column)>();
         var plainCells = new List<(int Row, int Column)>();
         int row = 0, column = 0;
         while (xml.Read()) {
@@ -109,11 +115,15 @@ internal static class ExcelSavedFormulas {
         }
         if (areas.Count == 0) return;
         foreach ((int memberRow, int memberColumn) in plainCells) {
-            if (areas.Any(area => area.Contains(memberRow, memberColumn))) workbook.Members.Add((sheet, memberRow, memberColumn));
+            foreach ((ExcelCellArea area, int ownerRow, int ownerColumn) in areas) {
+                if (!area.Contains(memberRow, memberColumn)) continue;
+                workbook.Members.Add(new ExcelSavedMember(sheet, memberRow, memberColumn, ownerRow, ownerColumn));
+                break;
+            }
         }
     }
 
-    private static void ReadCell(ExcelSavedWorkbook workbook, string sheet, XmlReader xml, int row, int column, List<ExcelCellArea> areas, List<(int, int)> plainCells) {
+    private static void ReadCell(ExcelSavedWorkbook workbook, string sheet, XmlReader xml, int row, int column, List<(ExcelCellArea, int, int)> areas, List<(int, int)> plainCells) {
         string? type = xml.GetAttribute("t");
         bool richValue = xml.GetAttribute("vm") != null;
         bool formula = false, array = false, dataTable = false;
@@ -128,7 +138,7 @@ internal static class ExcelSavedFormulas {
                     string? kind = xml.GetAttribute("t");
                     array = kind == "array";
                     dataTable = kind == "dataTable";
-                    if ((array || dataTable) && xml.GetAttribute("ref") is { } range && ExcelCellArea.TryParse(range, out ExcelCellArea area) && !area.IsSingleCell) areas.Add(area);
+                    if ((array || dataTable) && xml.GetAttribute("ref") is { } range && ExcelCellArea.TryParse(range, out ExcelCellArea area) && !area.IsSingleCell) areas.Add((area, row, column));
                     // Excel leaves an empty formula in some cells an array fills; only the array's first cell has one of its own.
                     formula = xml.ReadElementContentAsString().Length > 0 || dataTable || kind == "shared";
                     advance = false;
@@ -287,15 +297,16 @@ internal static class ExcelSavedFormulas {
             if (records[index].Type != Formula || records[index].Length < 20) continue;
             ReadOnlySpan<byte> data = stream.AsSpan(records[index].Offset, records[index].Length);
             int row = BinaryPrimitives.ReadUInt16LittleEndian(data) + 1, column = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]) + 1;
-            bool array = false, dataTable = false, member = false;
+            bool array = false, dataTable = false;
+            ExcelSavedMember? member = null;
             foreach ((ExcelCellArea area, bool isTable) in areas) {
                 if (!area.Contains(row, column)) continue;
                 array = !isTable;
                 dataTable = isTable;
-                member = area.Top != row || area.Left != column;
+                if (area.Top != row || area.Left != column) member = new ExcelSavedMember(sheet, row, column, area.Top, area.Left);
                 break;
             }
-            if (member) workbook.Members.Add((sheet, row, column));
+            if (member != null) workbook.Members.Add(member);
             else workbook.Formulas.Add(new ExcelSavedFormula(sheet, row, column, ReadBiffResult(stream, records, index, data.Slice(6, 8), biff8, ansi), array, dataTable, false) {
                 NotTestableTokens = biff8 ? TokenReason(stream, records, index, data[20..], links, sharedReasons) : null
             });
