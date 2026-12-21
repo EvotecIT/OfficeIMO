@@ -26,7 +26,10 @@ namespace OfficeIMO.Visio {
         internal int? SectionIndex { get; set; }
 
         // The loaded Connection row, so saving keeps its formulas and the cells the model does not hold (Type, AutoGen, Prompt...).
+        // It is used only for the shape it was loaded with, because another shape may inherit other values from its master.
         internal XElement? SourceRow { get; set; }
+
+        internal VisioShape? SourceShape { get; set; }
 
         /// <summary>
         /// Gets or sets the X coordinate of the connection point relative to the shape.

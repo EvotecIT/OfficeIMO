@@ -133,14 +133,15 @@ namespace OfficeIMO.Visio {
             writer.WriteEndElement();
         }
 
-        private static void WriteConnectionSection(XmlWriter writer, string ns, IList<VisioConnectionPoint> points) {
+        private static void WriteConnectionSection(XmlWriter writer, string ns, VisioShape shape) {
+            IList<VisioConnectionPoint> points = shape.ConnectionPointList;
             if (points.Count == 0) return;
             Dictionary<VisioConnectionPoint, int> pointIndices = BuildConnectionPointIndices(points);
             writer.WriteStartElement("Section", ns);
             writer.WriteAttributeString("N", "Connection");
             for (int i = 0; i < points.Count; i++) {
                 VisioConnectionPoint cp = points[i];
-                if (cp.SourceRow != null) {
+                if (cp.SourceRow != null && cp.SourceShape == shape) {
                     WriteLoadedConnectionRow(writer, cp, pointIndices[cp]);
                     continue;
                 }

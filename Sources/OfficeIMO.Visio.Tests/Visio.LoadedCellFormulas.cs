@@ -140,6 +140,40 @@ public sealed class VisioLoadedCellFormulaTests {
         Assert.DoesNotContain(ConnectionRows(written).Elements(V + "Cell"), _ => (string?)_.Attribute("F") == "Inh");
     }
 
+    [Fact]
+    public void AFormulaWhoseResultEqualsTheMasterSizeIsKept() {
+        string path = Template("DrawingWithShapes.vsdx");
+        VisioShape rectangle = VisioDocument.Load(path).Pages[0].Shapes.Single(_ => _.Id == "1");
+        using MemoryStream package = new();
+        package.Write(File.ReadAllBytes(path));
+        using (ZipArchive archive = new(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream stream = archive.GetEntry("visio/pages/page1.xml")!.Open();
+            XDocument page = XDocument.Load(stream);
+            Cell(FindShape(page, "1"), "PinY").AddAfterSelf(new XElement(V + "Cell", new XAttribute("N", "Width"),
+                new XAttribute("V", rectangle.WidthInches.ToString("R", CultureInfo.InvariantCulture)), new XAttribute("F", "Height*1")));
+            stream.SetLength(0);
+            page.Save(stream);
+        }
+        package.Position = 0;
+
+        XElement written = FindShape(ReadPage(VisioDocument.Load(package).ToBytes()), "1");
+
+        AssertCell(written, "Width", rectangle.WidthInches, "Height*1");
+        Assert.DoesNotContain(written.Elements(V + "Cell"), _ => (string?)_.Attribute("N") == "Height");
+    }
+
+    [Fact]
+    public void AConnectionPointAddedToAnotherShapeTakesOnlyItsValues() {
+        VisioDocument document = VisioDocument.Load(Template("VisioAdvancedRoadmap.vsdx"));
+        VisioShape source = document.Pages[0].Shapes.Single(_ => _.Id == "4");
+        document.Pages[0].Shapes.Single(_ => _.Id == "1").AddConnectionPoint(source.ConnectionPoints[1]);
+
+        XDocument saved = ReadPage(document.ToBytes());
+
+        AssertCell(ConnectionRows(FindShape(saved, "1")).Last(), "X", 2.05, null);
+        AssertCell(ConnectionRows(FindShape(saved, "4"))[1], "X", 2.05, "Width*1");
+    }
+
     private static string Template(string name) =>
         Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", name);
 

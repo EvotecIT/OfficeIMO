@@ -133,7 +133,7 @@ public partial class VisioDocument {
         WriteTextBlockCells(writer, ns, shape.TextStyle);
         WriteCell(writer, ns, "ShapeSplit", 1);
         WriteCell(writer, ns, "QuickStyleType", 2);
-        WriteConnectionSection(writer, ns, shape.ConnectionPointList);
+        WriteConnectionSection(writer, ns, shape);
         WriteMasterUserSection(writer, ns);
         WriteMasterCharacterSection(writer, ns, shape.TextStyle);
         WriteParaSection(writer, ns, shape.TextStyle);

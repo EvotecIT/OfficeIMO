@@ -363,7 +363,8 @@ namespace OfficeIMO.Visio {
                     }
                     shape.ConnectionPointList.Add(new VisioConnectionPoint(x, y, dirX, dirY) {
                         SectionIndex = sectionIndex,
-                        SourceRow = new XElement(row)
+                        SourceRow = new XElement(row),
+                        SourceShape = shape
                     });
                 }
             }

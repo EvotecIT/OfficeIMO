@@ -46,6 +46,13 @@ public partial class VisioDocument {
         WriteCell(writer, ns, name, value);
     }
 
+    // A value that equals the master's is not written, except when the loaded shape had its own formula for it.
+    private static void WriteLoadedFrameCell(XmlWriter writer, string ns, IReadOnlyDictionary<string, XElement>? nativeCells, string name, double value) {
+        if (nativeCells?.ContainsKey(name) == true) {
+            WriteFrameCell(writer, ns, nativeCells, name, value);
+        }
+    }
+
     // A value recomputed from an unchanged model, such as a connector's text frame, can differ in the last bits.
     private static bool IsSameCellValue(double loaded, double value) =>
         loaded == value || Math.Abs(loaded - value) <= 1e-10;
