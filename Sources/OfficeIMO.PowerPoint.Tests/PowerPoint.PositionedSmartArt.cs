@@ -72,6 +72,32 @@ public class PowerPointPositionedSmartArt {
     }
 
     [Fact]
+    public void CachedDrawingTextKeepsTheLightThemeSlotOnADarkMappedMaster() {
+        using var deck = PowerPointDocument.Create();
+        var slide = deck.AddSlide();
+        slide.AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build" });
+        var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
+        // A dark master maps the background role to dk1; the drawing's lt1 text still names the light slot itself.
+        var map = master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap");
+        map.SetAttribute(OfficeXmlNamespaces.None, "bg1", "dk1"); map.SetAttribute(OfficeXmlNamespaces.None, "tx1", "lt1");
+        map.SetAttribute(OfficeXmlNamespaces.None, "bg2", "dk2"); map.SetAttribute(OfficeXmlNamespaces.None, "tx2", "lt2");
+        master.MarkEdited();
+        byte[] bytes = deck.ToBytes();
+        string light;
+        using (var package = PresentationDocument.Open(new MemoryStream(bytes), false)) {
+            var slot = package.PresentationPart!.SlideMasterParts.Single().ThemePart!.Theme.ThemeElements!.ColorScheme!.Light1Color!;
+            light = slot.GetFirstChild<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>()?.Val?.Value
+                ?? slot.GetFirstChild<DocumentFormat.OpenXml.Drawing.SystemColor>()!.LastColor!.Value!;
+        }
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(bytes));
+        Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
+        var runs = group.TextBoxes.SelectMany(box => box.Paragraphs).SelectMany(paragraph => paragraph.Runs).ToList();
+        Assert.Equal(2, runs.Count);
+        Assert.All(runs, run => Assert.Equal(light, run.Color!.Value.ToRgbHex(), ignoreCase: true));
+    }
+
+    [Fact]
     public void ResizingKeepsNodeIdentityAndTextGeometryWhenPaintOrderDiffers() {
         using var deck = PowerPointDocument.Create();
         deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Review", "Ship" });

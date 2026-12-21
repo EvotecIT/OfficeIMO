@@ -1,6 +1,8 @@
 {
   "pr": 4597,
   "kind": "fixed",
-  "packages": ["OfficeIMO.PowerPoint"],
-  "description": "SmartArt nodes are painted in the theme's accent colour that their colour scheme names, so PowerPoint, other apps and slide image and PDF export show the same colours instead of PowerPoint alone using the theme."
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "SmartArt nodes are painted in the theme's accent colour that their colour scheme names, so PowerPoint, other apps and slide image and PDF export show the same colours. Theme colours named by their dark or light slot (dk1, lt1, dk2, lt2) are no longer swapped on masters that map the background to a dark colour, and SmartArt export follows the slide's effective colour map."
 }
