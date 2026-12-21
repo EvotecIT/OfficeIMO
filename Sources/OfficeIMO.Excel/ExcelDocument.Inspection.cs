@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
                     ExcelSheet sourceSheet = this[sheetName];
                     IReadOnlyDictionary<string, string> resolvedFormulaTexts = sourceSheet.BuildResolvedFormulaTextMap();
                     var readerSheet = reader.GetSheet(sheetName, worksheetPart);
-                    string usedRangeA1 = readerSheet.GetUsedRangeA1();
+                    string usedRangeA1 = readerSheet.GetUsedRangeA1(cancellationToken);
                     var hyperlinkMap = ExcelWorksheetHyperlinkResolver.BuildMap(worksheetPart, usedRangeA1);
                     var commentMap = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(worksheetPart);
                     var threadedCommentMap = ExcelSheet.ReadThreadedComments(worksheetPart, threadedCommentPeople, sheetName)
