@@ -27,25 +27,34 @@ internal static class MarkdownBenchmarkValidation {
     }
 
     /// <summary>
-    /// Checks the HTML the measured OfficeIMO and Markdig lanes produce for one corpus: after whitespace normalization
-    /// both must render the same CommonMark HTML. Records the result for both libraries and throws on a mismatch.
+    /// Checks the HTML the measured lanes produce for one corpus: after whitespace normalization every library must
+    /// render the same CommonMark HTML as OfficeIMO. Records the result per library and throws on a mismatch.
     /// </summary>
-    internal static void ValidateMeasuredLanes(string corpusName, string caseName, string officeHtml, string markdigHtml) {
+    internal static void ValidateMeasuredLanes(
+        string corpusName,
+        string caseName,
+        string officeHtml,
+        params (string Library, string Html)[] others) {
         string office = NormalizeHtml(officeHtml);
-        string markdig = NormalizeHtml(markdigHtml);
-        string detail = $"CorpusName={corpusName}; normalized HTML characters OfficeIMO={office.Length}, Markdig={markdig.Length}";
-        if (office.Length > 0 && string.Equals(office, markdig, StringComparison.Ordinal)) {
-            BenchmarkOutputValidationLog.Passed("OfficeIMO", detail + "; identical CommonMark HTML", caseName);
-            BenchmarkOutputValidationLog.Passed("Markdig", detail + "; identical CommonMark HTML", caseName);
-            return;
+        var failures = new List<string>();
+        foreach ((string library, string html) in others) {
+            string other = NormalizeHtml(html);
+            string detail = $"CorpusName={corpusName}; normalized HTML characters OfficeIMO={office.Length}, {library}={other.Length}";
+            if (office.Length > 0 && string.Equals(office, other, StringComparison.Ordinal)) {
+                BenchmarkOutputValidationLog.Passed("OfficeIMO", detail + "; identical CommonMark HTML", caseName);
+                BenchmarkOutputValidationLog.Passed(library, detail + "; identical CommonMark HTML", caseName);
+                continue;
+            }
+
+            int difference = FindFirstDifference(office, other);
+            string message = $"CommonMark output of the measured lanes differs for corpus '{corpusName}' at character {difference}. " +
+                $"OfficeIMO: '{GetDifferenceWindow(office, difference)}'; {library}: '{GetDifferenceWindow(other, difference)}'.";
+            BenchmarkOutputValidationLog.Failed("OfficeIMO", detail + "; " + message, caseName);
+            BenchmarkOutputValidationLog.Failed(library, detail + "; " + message, caseName);
+            failures.Add(message);
         }
 
-        int difference = FindFirstDifference(office, markdig);
-        string message = $"CommonMark output of the measured lanes differs for corpus '{corpusName}' at character {difference}. " +
-            $"OfficeIMO: '{GetDifferenceWindow(office, difference)}'; Markdig: '{GetDifferenceWindow(markdig, difference)}'.";
-        BenchmarkOutputValidationLog.Failed("OfficeIMO", detail + "; " + message, caseName);
-        BenchmarkOutputValidationLog.Failed("Markdig", detail + "; " + message, caseName);
-        throw new InvalidOperationException(message);
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, failures));
     }
 
     internal static string NormalizeHtml(string html) {
@@ -72,6 +81,12 @@ internal static class MarkdownBenchmarkValidation {
         }
 
         return string.Concat(segments).Trim();
+    }
+
+    internal static string DescribeDifference(string officeHtml, string otherHtml, string library) {
+        int difference = FindFirstDifference(officeHtml, otherHtml);
+        return $"At character {difference}, OfficeIMO: '{GetDifferenceWindow(officeHtml, difference)}'; " +
+            $"{library}: '{GetDifferenceWindow(otherHtml, difference)}'.";
     }
 
     private static int FindFirstDifference(string left, string right) {
