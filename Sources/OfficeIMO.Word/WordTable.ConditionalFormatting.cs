@@ -26,7 +26,9 @@ namespace OfficeIMO.Word {
             ArgumentException.ThrowIfNullOrEmpty(columnName);
             if (matchText == null) matchText = string.Empty;
 
-            // Formatting cells never adds or removes rows, so one row list serves the whole pass.
+            // Formatting cells never adds or removes rows, so one row list serves the whole pass unless a caller's action,
+            // which could change the table, runs in between.
+            bool rowsMayChange = matchTextFormat != null || noMatchTextFormat != null;
             var rows = Rows;
             int headerIndex = -1;
             System.Collections.Generic.Dictionary<string, int> headerMap = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
@@ -92,6 +94,7 @@ namespace OfficeIMO.Word {
                         }
                     }
                 }
+                if (rowsMayChange) rows = Rows;
             }
         }
 
@@ -121,7 +124,9 @@ namespace OfficeIMO.Word {
             var conditionList = conditions.ToList();
             if (conditionList.Count == 0) throw new ArgumentException("At least one condition is required", nameof(conditions));
 
-            // Formatting cells never adds or removes rows, so one row list serves the whole pass.
+            // Formatting cells never adds or removes rows, so one row list serves the whole pass unless a caller's action,
+            // which could change the table, runs in between.
+            bool rowsMayChange = matchTextFormat != null || noMatchTextFormat != null;
             var rows = Rows;
             var headerMap = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
             if (rows.Count > 0) {
@@ -204,6 +209,7 @@ namespace OfficeIMO.Word {
                         }
                     }
                 }
+                if (rowsMayChange) rows = Rows;
             }
         }
 

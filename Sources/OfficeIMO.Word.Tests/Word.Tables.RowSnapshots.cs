@@ -128,6 +128,24 @@ public sealed class WordTableRowSnapshotTests {
         Assert.Empty(table.Rows);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConditionalFormattingReachesARowAddedByItsAction(bool severalConditions) {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = CreateTable(document, 2);
+        var formatted = new List<string>();
+        void Format(WordParagraph paragraph) {
+            formatted.Add(paragraph.Text);
+            if (formatted.Count == 1) table.TableNode.Append(table.Rows[1].RowNode.Clone());
+        }
+
+        if (severalConditions) table.ConditionalFormatting(new[] { ("R0", "R1", WordTextMatchType.Equals) }, matchAll: true, matchTextFormat: Format);
+        else table.ConditionalFormatting("R0", "R1", WordTextMatchType.Equals, matchTextFormat: Format);
+
+        Assert.Equal(new[] { "R1", "R1" }, formatted);
+    }
+
     private static WordTable CreateTable(WordDocument document, int rows) {
         WordTable table = document.AddTable(rows, 2);
         for (int row = 0; row < rows; row++) table.Rows[row].Cells[0].Paragraphs[0].Text = "R" + row;
