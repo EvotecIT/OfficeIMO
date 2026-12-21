@@ -5,8 +5,8 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         /// <summary>
         /// Reports document content the PDF does not show as Word does: comments, which are never
-        /// drawn; equations, which are written as their linear text instead of being typeset; and
-        /// section and inline features the layout does not draw (page borders, line numbers,
+        /// drawn; equations that keep their linear text; and
+        /// section and inline features the layout does not draw as Word does (decorative page borders,
         /// vertical text, symbols without a Unicode character, ink, unread graphics, ruby and
         /// East Asian run layout).
         /// </summary>
@@ -18,12 +18,11 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void ReportNativeSectionDecorations(WordDocument document, WordPdfExportOptions options) {
-            int borders = 0, lineNumbers = 0, verticalText = 0;
+            int borders = 0, justifiedColumns = 0, verticalText = 0;
             foreach (WordSection section in document.Sections) {
                 OfficeXmlNode properties = section.Node();
                 if (IsNativePageBorderApproximated(properties.WChild("pgBorders"))) borders++;
-                OfficeXmlNode numbering = properties.WChild("lnNumType");
-                if (numbering.Exists && WordXml.ParseInt32(numbering.WAttr("countBy")) is not (null or <= 0)) lineNumbers++;
+                if (section.VerticalAlignment == OfficeSectionVerticalAlignment.Justified && HasNativeTextColumns(section)) justifiedColumns++;
                 if (properties.WChild("textDirection").WAttr("val") is string direction && direction is not ("lrTb" or "tb")) verticalText++;
             }
 
@@ -31,9 +30,9 @@ namespace OfficeIMO.Word.Pdf {
                 AddNativeExportWarning(options, "content-approximated", "page borders",
                     Count(borders) + " section(s) have art, compound, shadowed or 3-D page borders, which the PDF draws as plain lines.");
             }
-            if (lineNumbers > 0) {
-                AddNativeExportWarning(options, "content-omitted", "line numbers",
-                    Count(lineNumbers) + " section(s) number their lines; the PDF does not draw line numbers.");
+            if (justifiedColumns > 0) {
+                AddNativeExportWarning(options, "content-approximated", "section vertical alignment",
+                    Count(justifiedColumns) + " section(s) justify text columns vertically; their paragraphs keep their own spacing.");
             }
             if (verticalText > 0) {
                 AddNativeExportWarning(options, "content-approximated", "section text direction",

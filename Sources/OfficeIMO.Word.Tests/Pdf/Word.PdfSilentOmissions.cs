@@ -211,14 +211,6 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_ReportsLineNumbers() {
-        ConvertSilentOmissionDocument("<w:p><w:r><w:t>Numbered line</w:t></w:r></w:p>", out OfficeConversionReport report,
-            sectionProperties: "<w:lnNumType w:countBy=\"1\" w:restart=\"continuous\"/>");
-
-        AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
-    }
-
-    [Fact]
     public void SaveAsPdf_ReportsVerticalSectionTextDirection() {
         ConvertSilentOmissionDocument("<w:p><w:r><w:t>Vertical section</w:t></w:r></w:p>", out OfficeConversionReport report,
             sectionProperties: "<w:textDirection w:val=\"tbRl\"/>");

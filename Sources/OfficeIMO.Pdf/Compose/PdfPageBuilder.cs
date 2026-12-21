@@ -28,6 +28,12 @@ public sealed class PdfPageBuilder {
         return this;
     }
 
+    /// <summary>Numbers the lines of this group's body text, or not.</summary>
+    internal PdfPageBuilder NumberLines(PdfLineNumbering? numbering) {
+        Options.LineNumbering = numbering;
+        return this;
+    }
+
     /// <summary>Aligns the body between the top and bottom margins of every page in this group.</summary>
     internal PdfPageBuilder AlignContentVertically(OfficeSectionVerticalAlignment alignment) {
         Options.VerticalContentAlignment = alignment;

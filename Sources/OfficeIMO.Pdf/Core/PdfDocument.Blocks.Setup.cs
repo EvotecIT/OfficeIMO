@@ -94,8 +94,8 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Adds the line of an empty paragraph, in points.</summary>
-    internal PdfDocument EmptyLine(double height) {
-        AddBlock(new SpacerBlock(height) { IsEmptyLine = true });
+    internal PdfDocument EmptyLine(double height, bool suppressLineNumber = false) {
+        AddBlock(new SpacerBlock(height) { IsEmptyLine = true, SuppressLineNumber = suppressLineNumber });
         return this;
     }
 

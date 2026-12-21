@@ -141,6 +141,7 @@ public sealed class PdfHeadingStyle {
     public PdfHeadingStyle Clone() {
         var clone = new PdfHeadingStyle {
             AnchoredCanvas = AnchoredCanvas,
+            SuppressLineNumbers = SuppressLineNumbers,
             UseWordJustificationSpacing = UseWordJustificationSpacing,
             LeftIndent = LeftIndent,
             RightIndent = RightIndent,
@@ -163,6 +164,9 @@ public sealed class PdfHeadingStyle {
         foreach (PdfTabStop stop in _tabStops) clone._tabStops.Add(stop.Clone());
         return clone;
     }
+
+    /// <summary>Whether the lines are left out of the line numbers beside the text.</summary>
+    internal bool SuppressLineNumbers { get; set; }
 
     /// <summary>Absolute page content bound to the heading after pagination.</summary>
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }

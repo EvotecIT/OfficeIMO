@@ -174,7 +174,7 @@ internal static partial class PdfWriter {
             using var context = new LayoutContext(opts, sections, pageNumbers, deferredMaterializations,
                 runningAssets: runningAssets, previousRunningPages: previousRunningPages,
                 previousDocumentPages: previousDocumentPages, cancellationToken: cancellationToken,
-                drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms, previousBodyExtents: previousBodyExtents);
+                drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms, previousBodyExtents: previousBodyExtents) { NumbersLines = true };
             result = context.Layout(blockList);
             IReadOnlyList<PageNumberInfo> runningPages = BuildPageNumberInfos(result.Pages);
             bool runningStable = RunningContentContextsMatch(result, runningPages);

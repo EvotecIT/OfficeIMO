@@ -9,6 +9,8 @@ internal sealed class SpacerBlock : IPdfBlock {
     /// <summary>Whether the space is the line of an empty paragraph rather than space between paragraphs.</summary>
     public bool IsEmptyLine { get; init; }
 
+    public bool SuppressLineNumber { get; init; }
+
     public SpacerBlock(double height, bool clipsAtFrameEnd = false) {
         Guard.NonNegative(height, nameof(height));
         Height = height;

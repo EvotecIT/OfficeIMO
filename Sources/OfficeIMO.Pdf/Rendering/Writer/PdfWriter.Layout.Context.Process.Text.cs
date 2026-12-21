@@ -396,6 +396,8 @@ internal static partial class PdfWriter {
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: segmentSpacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                     paragraphBidiLevels: sliceBidiLevels);
+                NumberLines(sliceLines, sliceHeights, FirstTextBaselineFromTop(paragraphFont, size, y), size,
+                    paragraphStyle?.SuppressLineNumbers == true, gaps: floatingLineGaps?.GetRange(lineIndex, take));
                 y -= heightSum;
                 lineIndex += take;
                 runningAdmission = null;

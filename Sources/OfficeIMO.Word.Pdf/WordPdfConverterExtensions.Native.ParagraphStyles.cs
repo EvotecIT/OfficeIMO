@@ -116,6 +116,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossPages : PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossFrames;
             style.KeepWithNext = ReadNativeDirectParagraphOnOff(paragraph, "keepNext") ?? styleDefaults.KeepWithNext ?? false;
             style.WidowControl = ReadNativeDirectParagraphOnOff(paragraph, "widowControl") ?? styleDefaults.WidowControl ?? nativeDefaults.ParagraphWidowControl;
+            style.SuppressLineNumbers = ReadNativeDirectParagraphOnOff(paragraph, "suppressLineNumbers") ?? styleDefaults.SuppressLineNumbers ?? false;
             ApplyNativeParagraphJustification(style, paragraph);
             return style;
         }

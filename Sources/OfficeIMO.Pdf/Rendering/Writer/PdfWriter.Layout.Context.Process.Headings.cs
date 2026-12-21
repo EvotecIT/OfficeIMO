@@ -168,6 +168,7 @@ internal static partial class PdfWriter {
                     paragraphSpacingAfter: lineIndex + take == lines.Count ? spacingAfter : 0D,
                     paragraphSpacingBefore: firstLogicalLine ? appliedSpacingBefore : 0D,
                     lineTopGaps: lineGaps.GetRange(lineIndex, take), suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                NumberLines(sliceLines, sliceHeights, firstBaseline, size, headingStyle?.SuppressLineNumbers == true, headingFont, lineGaps.GetRange(lineIndex, take));
                 MarkRichFonts(headingRuns);
                 if (GetHeadingBold(headingStyle)) {
                     currentPage!.UsedBold = true;

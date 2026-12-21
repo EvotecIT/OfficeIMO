@@ -36,6 +36,7 @@ namespace OfficeIMO.Word.Pdf {
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
             public bool? SuppressAutoHyphens { get; init; }
+            public bool? SuppressLineNumbers { get; init; }
             public NativeLatinFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
@@ -124,7 +125,7 @@ namespace OfficeIMO.Word.Pdf {
             bool? widowControl = null;
             bool? contextualSpacing = null;
             bool? bidi = documentBidi;
-            bool? suppressAutoHyphens = null;
+            bool? suppressAutoHyphens = null, suppressLineNumbers = null;
             NativeParagraphSpacing paragraphSpacing = default;
             string? shadingFillColorHex = null;
             NativeParagraphBorders borders = NativeParagraphBorders.Empty;
@@ -194,6 +195,7 @@ namespace OfficeIMO.Word.Pdf {
                     contextualSpacing = ReadNativeOnOff(paragraphProperties.WChild("contextualSpacing")) ?? contextualSpacing;
                     bidi = ReadNativeOnOff(paragraphProperties.WChild("bidi")) ?? bidi;
                     suppressAutoHyphens = ReadNativeOnOff(paragraphProperties.WChild("suppressAutoHyphens")) ?? suppressAutoHyphens;
+                    suppressLineNumbers = ReadNativeOnOff(paragraphProperties.WChild("suppressLineNumbers")) ?? suppressLineNumbers;
                     if (paragraphProperties.WChild("shd") is { Exists: true } shading) {
                         // A derived style's automatic fill clears the inherited fill.
                         shadingFillColorHex = NormalizeNativeShadingFill(shading.WAttr("fill"));
@@ -229,7 +231,7 @@ namespace OfficeIMO.Word.Pdf {
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing };
+                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }

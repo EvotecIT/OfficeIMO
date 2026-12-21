@@ -206,6 +206,7 @@ public sealed class PdfParagraphStyle {
             AllowFirstLineOverlapWithRunningFooter = AllowFirstLineOverlapWithRunningFooter,
             FitIndentsToFrame = FitIndentsToFrame,
             KeepWithNext = KeepWithNext,
+            SuppressLineNumbers = SuppressLineNumbers,
             WidowControl = WidowControl,
             MinimumOrphanLines = MinimumOrphanLines,
             MinimumWidowLines = MinimumWidowLines
@@ -217,6 +218,9 @@ public sealed class PdfParagraphStyle {
 
         return clone;
     }
+
+    /// <summary>Whether the lines are left out of the line numbers beside the text.</summary>
+    internal bool SuppressLineNumbers { get; set; }
 
     /// <summary>Adds an explicit paragraph tab stop.</summary>
     /// <param name="position">Physical tab stop position relative to the paragraph text frame.</param>

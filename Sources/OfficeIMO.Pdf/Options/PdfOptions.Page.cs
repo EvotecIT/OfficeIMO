@@ -26,6 +26,8 @@ public sealed partial class PdfCreateOptions {
     // running content and numbering start on the next page.
     internal bool ContinuesCurrentPage { get; set; }
 
+    internal PdfLineNumbering? LineNumbering { get; set; }
+
     // Where the body sits between the top and bottom margins of each page that does not fill them.
     internal OfficeSectionVerticalAlignment VerticalContentAlignment { get; set; }
 

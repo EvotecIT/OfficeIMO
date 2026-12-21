@@ -400,7 +400,7 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             if (height > 0D) {
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.EmptyLine(height);
+                pdf.EmptyLine(height, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
             }
         }
@@ -1284,6 +1284,7 @@ namespace OfficeIMO.Word.Pdf {
             // carries that result, so a value missing from the heading style inherits it.
             var style = new PdfCore.PdfHeadingStyle {
                 AnchoredCanvas = paragraphStyle.AnchoredCanvas,
+                SuppressLineNumbers = paragraphStyle.SuppressLineNumbers,
                 UseWordJustificationSpacing = paragraphStyle.UseWordJustificationSpacing,
                 JustificationMode = paragraphStyle.JustificationMode,
                 JustifyExplicitLineBreaks = paragraphStyle.JustifyExplicitLineBreaks,

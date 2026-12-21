@@ -227,6 +227,7 @@ internal static partial class PdfWriter {
             PrepareAndRenderRunningContents();
             runningNonContentObjectCount = CountCurrentPageNonContentObjects();
             StartPageVerticalAlignment();
+            RestartLineNumbers(PdfLineNumberRestart.Page);
             StartPageFootnotes();
             for (int i = 0; i < activeLayers.Count; i++) {
                 BeginLayerContent(activeLayers[i]);

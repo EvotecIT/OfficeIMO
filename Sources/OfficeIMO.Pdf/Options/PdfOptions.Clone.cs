@@ -126,6 +126,7 @@ public sealed partial class PdfCreateOptions {
             UseContinuingPageNumberForStartParity = UseContinuingPageNumberForStartParity,
             ContinuesCurrentPage = ContinuesCurrentPage,
             VerticalContentAlignment = VerticalContentAlignment,
+            LineNumbering = LineNumbering,
             HeaderFormat = HeaderFormat,
             HeaderContent = HeaderContent,
             FirstPageHeaderContent = FirstPageHeaderContent,

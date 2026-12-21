@@ -54,6 +54,7 @@ internal static partial class PdfWriter {
                         currentPage = null;
                         StartPage(currentOpts);
                     }
+                    RestartLineNumbers(PdfLineNumberRestart.Section);
                     ProcessBlocks(pageBlock.Blocks);
                     pendingFloatingBookmarks.Clear();
                     bool nextContinues = nextBlock is PageBlock following && ContinuesCurrentPage(following);
@@ -142,6 +143,8 @@ internal static partial class PdfWriter {
                 }
                 if (block is SpacerBlock spacer) {
                     ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
+                    if (spacer.IsEmptyLine && !spacer.SuppressLineNumber) NumberLine(y + spacer.Height * .22D);
                     continue;
                 }
                 if (block is HeadingBlock heading) { RenderHeadingFlowBlock(heading, nextBlock, blockList, blockIndex); continue; }

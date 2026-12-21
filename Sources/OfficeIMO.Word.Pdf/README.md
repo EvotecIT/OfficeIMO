@@ -85,9 +85,12 @@ are left out and reported as `comments-omitted` with their number. When the
 balloons on a page are taller than the pane, their text is drawn smaller so
 they all fit.
 
-Equations are written as linear text, such as
-`x=(-b±sqrt(b^(2)-4ac))/(2a)`, and reported as `native-equation-linear-text`
-with the number of equations.
+Equations are set as mathematics, inline on the baseline of their line or as
+display equations. Their text stays searchable, and tagged output gives each
+one alternative text. Equations in headers, footers, hyperlinks and shown
+revisions, and equations with characters the math font lacks, are written as
+linear text such as `x=(-b±sqrt(b^(2)-4ac))/(2a)` and reported as
+`native-equation-linear-text` with their number.
 
 ### Export with page and metadata options
 
@@ -130,6 +133,14 @@ document.SaveAsPdf("report.pdf", new WordPdfExportOptions {
 Fields that display text need a cached result unless PDF export calculates them, such as page counters in headers and footers. When a recognized display field has no stored result, export reports `NativeFieldResultUnavailable` with warning severity and `LossKind = Omission`, so the conversion report's `HasLoss` is `true`. Explicitly stored empty results remain empty. Hidden fields and instructions that produce no display text do not add this warning.
 
 ### Word-to-PDF layout
+
+When a document turns on automatic hyphenation, words break by the language of their run, following the consecutive-line limit, the hyphenation zone, the rule for words in capitals and paragraphs that opt out. English (United States) and German have patterns; text in other languages is not hyphenated and is reported as `automatic-hyphenation-unavailable` with those languages. Text extracted from the PDF does not contain the added hyphens.
+
+Sections can align their pages to the top, center or bottom, or spread their paragraphs over the page. Paragraphs in justified sections with several columns keep their own spacing, which is reported as `content-approximated`.
+
+Page borders follow each section's sides, colors, widths, distances from the page or the text, and first-page rules. Single, thick, double, dotted and dashed lines are drawn as stored; art, compound, wave, shadowed and 3-D borders are drawn as plain lines and reported as `content-approximated`.
+
+Line numbers follow a section's start, interval, distance, restart rule and the "line number" style. Tables, notes, text boxes, headers and footers are not counted, and neither are paragraphs that suppress line numbers.
 
 Inline date pickers, drop-down lists and combo boxes retain their position among text in body paragraphs and table-cell paragraphs. Date pickers become editable PDF text fields; list and combo controls become editable PDF choice fields. Cached display runs retain their effective fonts, sizes, colors and ordinary line wrapping. The initial appearance uses that cached text, while the field keeps its logical date value or selected option. A missing date or choice cache can use the current logical display value. Wrapped controls can have several widgets belonging to one logical field. Filling the field replaces its cached appearance without leaving the original text underneath. A control with an effective run highlight or background retains static text and reports `NativeInlineControlBackgroundStatic`: its background must paint beneath surrounding paragraph glyphs, while PDF widgets paint above page content.
 
