@@ -69,6 +69,39 @@ public sealed class ArchiveUnsupportedMemberTests {
     }
 
     [Fact]
+    public void ANameOfDotsThatIsTooLongStillExtracts() {
+        using var fixture = new ArchiveFixtures();
+        ArchiveExtractionResult result = Extract(fixture.Package(Zip(new string('.', 256), new string('.', 300))), fixture.Destination,
+            ArchiveUnsupportedMember.Rename);
+        Assert.Equal(2, result.Files.Count);
+        Assert.All(result.Files, file => Assert.True(File.Exists(Path.Combine(fixture.Destination, file.RelativePath))));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EveryShortenedOrNumberedNameIsAUsableName(bool windows) {
+        // Long names built from what shortening trims or uncovers, each as a file twice and as a folder.
+        var members = new List<(string, ArchiveEntryKind, string?)>();
+        foreach (string start in new[] { "", ".", "..", "CON", "CON.", "a", "\ud83d\ude00" })
+            foreach (char fill in ". b")
+                foreach (string end in new[] { "", ".", "..", " ", ". ", " .", ".txt" })
+                    foreach (int length in new[] { 251, 255, 256, 300 }) {
+                        string name = start + new string(fill, length - start.Length - end.Length) + end;
+                        members.Add((name, ArchiveEntryKind.File, null));
+                        members.Add((name, ArchiveEntryKind.File, null));
+                        members.Add((name + "/x", ArchiveEntryKind.File, null));
+                    }
+        string?[] paths = Choose(ArchiveUnsupportedMember.Rename, windows ? ArchivePaths.NameRules.Windows : ArchivePaths.NameRules.Exact, members.ToArray()).Paths;
+        Assert.Equal(paths.Length, paths.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        foreach (string segment in paths.SelectMany(path => path!.Split('/'))) {
+            Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(segment), 1, 255);
+            Assert.False(segment is "." or "..");
+            if (windows) ArchivePaths.ValidateSegment(segment);
+        }
+    }
+
+    [Fact]
     public void SkippingDoesNotDependOnAnEarlierFolderWithTheReplacementName() {
         string usable = Windows ? "a_b" : new string('a', 255), refused = Windows ? "a:b" : new string('a', 256);
         using var fixture = new ArchiveFixtures();
@@ -136,6 +169,45 @@ public sealed class ArchiveUnsupportedMemberTests {
             ("hard", ArchiveEntryKind.HardLink, "A"), ("soft", ArchiveEntryKind.SymbolicLink, "A"));
         Assert.Equal(new[] { "dev", "a" }, result.LeftOut);
         Assert.Equal(2, result.Links);
+    }
+
+    [Fact]
+    public void LinksFindTheFileWhoseNameALinkThatWasLeftOutHeld() {
+        (string, ArchiveEntryKind, string?)[] members = {
+            ("dev", ArchiveEntryKind.Special, null), ("early", ArchiveEntryKind.HardLink, "x"), ("chain", ArchiveEntryKind.SymbolicLink, "y"),
+            ("x", ArchiveEntryKind.SymbolicLink, "dev"), ("x", ArchiveEntryKind.File, null),
+            ("y", ArchiveEntryKind.SymbolicLink, "gone"), ("y", ArchiveEntryKind.SymbolicLink, "dev"), ("y", ArchiveEntryKind.File, null),
+            ("gone", ArchiveEntryKind.HardLink, "dev"), ("hard", ArchiveEntryKind.HardLink, "x"),
+            ("soft", ArchiveEntryKind.SymbolicLink, "x"), ("through", ArchiveEntryKind.SymbolicLink, "x/../early")
+        };
+        var result = Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Exact, members);
+        Assert.Equal(new[] { "x (2)", "y (3)", "x (2)", "x (2)" }, result.Targets);
+        Assert.Equal(new[] { "dev", "gone", "through", "x", "y", "y" }, result.LeftOut.OrderBy(name => name, StringComparer.Ordinal));
+
+        // Skip left the files out as well, so nothing is there to link to.
+        Assert.Equal(0, Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Exact, members).Links);
+    }
+
+    [Fact]
+    public void AFolderAnswersForALinkThatWasLeftOutOnlyToSymbolicLinks() {
+        var result = Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Exact, ("dev", ArchiveEntryKind.Special, null),
+            ("x", ArchiveEntryKind.SymbolicLink, "dev"), ("x/one", ArchiveEntryKind.File, null),
+            ("soft", ArchiveEntryKind.SymbolicLink, "x"), ("hard", ArchiveEntryKind.HardLink, "x"));
+        Assert.Equal(new[] { "x (2)" }, result.Targets);
+        Assert.Equal(new[] { "dev", "x", "hard" }, result.LeftOut);
+    }
+
+    [Theory]
+    [InlineData(ArchiveUnsupportedMember.Skip)]
+    [InlineData(ArchiveUnsupportedMember.Rename)]
+    public void ATargetThatRunsThroughAnAdjustedLinkIsNotRedirected(ArchiveUnsupportedMember policy) {
+        // "li:k/../one" is a file next to the folder the link leads to, not "one" itself.
+        (string, ArchiveEntryKind, string?)[] members = {
+            ("one", ArchiveEntryKind.File, null), ("sub/deep/two", ArchiveEntryKind.File, null),
+            ("li:k", ArchiveEntryKind.SymbolicLink, "sub/deep"), ("through", ArchiveEntryKind.SymbolicLink, "li:k/../one")
+        };
+        if (policy == ArchiveUnsupportedMember.Rename) Assert.Throws<IOException>(() => Choose(policy, ArchivePaths.NameRules.Windows, members));
+        else Assert.Equal(new[] { "li:k", "through" }, Choose(policy, ArchivePaths.NameRules.Windows, members).LeftOut);
     }
 
     [Theory]

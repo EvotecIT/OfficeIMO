@@ -83,51 +83,75 @@ internal sealed class ArchiveLinkPlan {
     /// <summary>Points each link at the path its target was extracted to and drops links whose target was left out. The
     /// checks that follow see the final paths and targets only.</summary>
     private void FollowNames(ArchivePaths names) {
-        var links = new List<Link>(_links.Count);
-        var omitted = new Queue<string>();
-        foreach (Link link in _links) {
-            string authored = names.AuthoredPath(link.Path);
-            string walk = link.Hard ? link.Walk : Join(authored, link.Target, link.Path);
-            string resolved = link.Hard ? link.Resolved : Normalize(walk, link.Path);
-            string? target = names.Locate(resolved, link.Hard);
-            if (target == null) LeaveOut(link);
-            // The text also changes when it only passes a folder that moved, as in "moved/../file".
-            else if (target == link.Resolved && (link.Hard || Steps(walk).All(step => names.Locate(step, hardLink: false) == step))) links.Add(link);
-            else if (link.Hard) links.Add(new Link(link.Path, true, target, target, target));
-            else {
-                string relative = Relative(link.Path, target);
-                links.Add(new Link(link.Path, false, relative, target, Join(link.Path, relative, link.Path)));
-            }
+        // This asks which member a target names, so it follows the platform's names. The checks in Validate stay as careful
+        // as the destination needs.
+        var kept = new HashSet<string>(_links.Select(link => names.Key(link.Path)), names.Names);
+        var omitted = new HashSet<string>(names.Names);
+        var dependents = new Dictionary<string, List<int>>(names.Names);
+        var pending = new Queue<string>();
+        var resolved = new Link?[_links.Count];
+        for (int index = 0; index < resolved.Length; index++) Follow(index);
+        // Links that named one that was left out look again, whatever their order in the archive. What they find then is a
+        // file, a folder or nothing, never another link, so each looks a fixed number of times.
+        while (pending.Count != 0) {
+            if (!dependents.TryGetValue(pending.Dequeue(), out List<int>? waiting)) continue;
+            foreach (int index in waiting)
+                if (resolved[index] != null) Follow(index);
         }
         _links.Clear();
-        _links.AddRange(links);
-        if (omitted.Count == 0) return;
+        foreach (Link? link in resolved) if (link != null) _links.Add(link.Value);
 
-        // A link that needs one that was left out goes too, whatever their order in the archive. This asks which member a
-        // target names, so it follows the platform's names. The checks in Validate stay as careful as the destination needs.
-        var dependents = new Dictionary<string, List<Link>>(names.Names);
-        var paths = new HashSet<string>(links.Select(link => names.Key(link.Path)).Concat(omitted), names.Names);
-        foreach (Link link in links) {
-            foreach (string step in link.Hard ? new[] { link.Resolved } : Steps(link.Walk)) {
-                string key = names.Key(step);
-                if (!paths.Contains(key)) continue;
-                if (!dependents.TryGetValue(key, out List<Link>? waiting)) dependents.Add(key, waiting = new List<Link>());
-                waiting.Add(link);
+        void Follow(int index) {
+            Link authored = _links[index];
+            Link? followed = Resolve(names, authored, kept);
+            string[] steps = followed is not { } link ? Array.Empty<string>()
+                : (link.Hard ? new[] { link.Resolved } : Steps(link.Walk)).Select(names.Key).ToArray();
+            resolved[index] = followed;
+            if (followed == null || steps.Any(omitted.Contains)) {
+                resolved[index] = null;
+                names.ReportLeftOut(names.AuthoredPath(authored.Path), authored.Hard ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink,
+                    "The member it links to was left out: " + authored.Target);
+                names.Drop(authored.Path);
+                string key = names.Key(authored.Path);
+                kept.Remove(key);
+                omitted.Add(key);
+                pending.Enqueue(key);
+                return;
+            }
+            foreach (string step in steps) {
+                if (!kept.Contains(step)) continue;
+                if (!dependents.TryGetValue(step, out List<int>? waiting)) dependents.Add(step, waiting = new List<int>());
+                waiting.Add(index);
             }
         }
-        var removed = new HashSet<string>(StringComparer.Ordinal);
-        while (omitted.Count != 0) {
-            if (!dependents.TryGetValue(omitted.Dequeue(), out List<Link>? waiting)) continue;
-            foreach (Link link in waiting)
-                if (removed.Add(link.Path)) LeaveOut(link);
-        }
-        _links.RemoveAll(link => removed.Contains(link.Path));
+    }
 
-        void LeaveOut(Link link) {
-            names.ReportLeftOut(names.AuthoredPath(link.Path), link.Hard ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink,
-                "The member it links to was left out: " + link.Target);
-            omitted.Enqueue(names.Key(link.Path));
+    /// <summary>One link with its target at the extracted path, or null when nothing was extracted there.</summary>
+    private static Link? Resolve(ArchivePaths names, Link link, HashSet<string> links) {
+        string? target;
+        if (link.Hard) {
+            target = names.Locate(link.Resolved, hardLink: true, out _);
+            return target == null ? null : target == link.Resolved ? link : new Link(link.Path, true, target, target, target);
         }
+        string walk = Join(names.AuthoredPath(link.Path), link.Target, link.Path), resolved = Normalize(walk, link.Path);
+        string[] steps = Steps(walk).ToArray();
+        // The text also changes when it only passes a folder that moved, as in "moved/../file".
+        bool unchanged = true;
+        int passed = steps.Length != 0 && steps[steps.Length - 1] == resolved ? steps.Length - 1 : steps.Length;
+        for (int index = 0; index < passed; index++) {
+            string? step = names.Locate(steps[index], hardLink: false, out bool folder);
+            unchanged &= step == steps[index];
+            if (folder) continue;
+            // Past a link the rest of the text leads somewhere else, so a new text would change what the link means. Validate
+            // refuses the step when the link is created.
+            if (step != null && links.Contains(names.Key(step))) return link with { Walk = step };
+            if (names.IsLink(steps[index])) return null;
+        }
+        target = names.Locate(resolved, hardLink: false, out _);
+        if (target == null) return null;
+        if (unchanged && target == link.Resolved) return link;
+        string relative = Relative(link.Path, target);
+        return new Link(link.Path, false, relative, target, Join(link.Path, relative, link.Path));
     }
 
     /// <summary>The target text that leads from a link's folder to a path in the destination.</summary>

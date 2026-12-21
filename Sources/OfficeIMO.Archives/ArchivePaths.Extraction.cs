@@ -27,6 +27,10 @@ internal sealed partial class ArchivePaths {
     private readonly Dictionary<string, int> _numbers;
     private readonly Dictionary<string, string?> _members = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _authored = new(StringComparer.Ordinal);
+    // The authored paths of links, the file extracted for a path that a link has, and the paths whose link was dropped.
+    private HashSet<string>? _links;
+    private Dictionary<string, string>? _filesBehindLinks;
+    private HashSet<string>? _dropped;
 
     /// <summary>The path one member is extracted to, or null when it is not selected or is left out. Unless the policy is
     /// <see cref="ArchiveUnsupportedMember.Fail"/>, a member that is not selected does not reserve its name.</summary>
@@ -78,10 +82,14 @@ internal sealed partial class ArchivePaths {
 
     /// <summary>Where an authored path is after extraction, or null when its member was left out. Paths that name no member
     /// follow their folder, but one with a name this platform does not allow leads nowhere.</summary>
-    internal string? Locate(string authored, bool hardLink) {
+    /// <param name="authored">The path as the archive names it.</param>
+    /// <param name="hardLink">Whether a hard link names it. A hard link never means a folder.</param>
+    /// <param name="folder">Whether the result is a folder that was extracted.</param>
+    internal string? Locate(string authored, bool hardLink, out bool folder) {
         string current = string.Empty;
-        if (authored.Length == 0) return current;
-        bool folder = false, usable = true;
+        folder = authored.Length == 0;
+        if (folder) return current;
+        bool usable = true;
         foreach (string part in authored.Split('/')) {
             string path = Join(current, part);
             folder = _folders.TryGetValue(Key(path), out var known);
@@ -89,16 +97,40 @@ internal sealed partial class ArchivePaths {
             current = folder ? known.Path : path;
         }
         if (!_members.TryGetValue(authored, out string? member)) return usable ? current : null;
-        // One path can name both a file and a folder. A symbolic link keeps meaning the one that has the path.
-        return !hardLink && folder && current == authored && member != authored ? authored : member;
+        // One path can name both a file and a folder. A symbolic link keeps meaning the one that has the path, or the folder
+        // when the other was a link that was dropped.
+        folder &= !hardLink && (current == authored ? member != authored : member == null && _dropped?.Contains(authored) == true);
+        return folder ? current : member;
+    }
+
+    /// <summary>Whether the archive has a link at an authored path.</summary>
+    internal bool IsLink(string authored) => _links?.Contains(Key(authored)) == true;
+
+    /// <summary>Forgets a link that is not created after all, so its path means the file extracted for it, if any.</summary>
+    internal void Drop(string path) {
+        string authored = AuthoredPath(path);
+        if (!_members.TryGetValue(authored, out string? member) || member != path) return;
+        string? file = null;
+        _filesBehindLinks?.TryGetValue(authored, out file);
+        _members[authored] = file;
+        if (file == null) (_dropped ??= new HashSet<string>(StringComparer.Ordinal)).Add(authored);
     }
 
     /// <summary>Remembers where a member went for the links that name it. The first member with a path keeps it, except
     /// that a member that was left out gives way to one that was not.</summary>
     private void Place(string authored, ArchiveEntryKind kind, string? target) {
         if (_limits.Links != ArchiveExtractionLink.Create || kind == ArchiveEntryKind.Directory && target != null) return;
+        bool link = kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink;
+        if (link && (_links ??= new HashSet<string>(Names)).Add(Key(authored))) ChargeIndex(authored, 0);
         if (_members.TryGetValue(authored, out string? earlier)) {
-            if (earlier != null || target == null) return;
+            if (target == null) return;
+            if (earlier != null) {
+                if (kind == ArchiveEntryKind.File && IsLink(authored) && !(_filesBehindLinks ??= new Dictionary<string, string>(StringComparer.Ordinal)).ContainsKey(authored)) {
+                    ChargeIndex(authored, 0);
+                    _filesBehindLinks.Add(authored, target);
+                }
+                return;
+            }
         } else ChargeIndex(authored, 0);
         _members[authored] = target;
     }
@@ -183,7 +215,8 @@ internal sealed partial class ArchivePaths {
     }
 
     private static string Allowed(string name, bool windows) {
-        if (name.Length == 0) return "_";
+        // Shortening can also leave nothing, or only the dot before an extension.
+        if (name is "" or "." or "..") return "_";
         if (windows) {
             char[] text = name.Select(character => character < 32 || ":<>\"|?*".IndexOf(character) >= 0 ? '_' : character).ToArray();
             if (text[text.Length - 1] is '.' or ' ') text[text.Length - 1] = '_';
