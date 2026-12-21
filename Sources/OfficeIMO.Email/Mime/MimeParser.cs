@@ -473,7 +473,9 @@ internal static partial class MimeParser {
         IList<EmailDiagnostic> diagnostics, string location) {
         string? received = MimeHeaderParser.GetValues(headers, "Received").FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(received)) {
-            int separator = received!.LastIndexOf(';');
+            // A comment can hold a semicolon too.
+            received = MimeDateParser.RemoveComments(received!);
+            int separator = received.LastIndexOf(';');
             if (separator >= 0) {
                 return ParseDate(received.Substring(separator + 1), diagnostics,
                     string.Concat(location, "/Received"), false);

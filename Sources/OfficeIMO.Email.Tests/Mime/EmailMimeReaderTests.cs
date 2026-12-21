@@ -246,6 +246,10 @@ public sealed class EmailMimeReaderTests {
     [InlineData("Fri, 10 Jul 2026 23:59:60 +0000", "2026-07-10T23:59:59.0000000+00:00")]
     [InlineData("Fri, 10 Jul 2026 12:30:00", "2026-07-10T12:30:00.0000000+00:00")]
     [InlineData("2026-07-10T12:30:00+02:00", "2026-07-10T12:30:00.0000000+02:00")]
+    [InlineData("10 Jul 2026 01:30 PM", "2026-07-10T13:30:00.0000000+00:00")]
+    [InlineData("10 Jul 2026 12(hour) : 30 EST", "2026-07-10T12:30:00.0000000-05:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 +0100 (queue; retry)", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 +0100 (CET", "2026-07-10T12:30:00.0000000+01:00")]
     public void ReadsRfc5322Dates(string date, string expected) {
         string eml = "From: sender@example.com\r\n" +
             "Received: from final.example; " + date + "\r\n" +
@@ -262,6 +266,7 @@ public sealed class EmailMimeReaderTests {
     [InlineData("Fri, 31 Feb 2026 12:30:00 +0000")]
     [InlineData("Fri, 10 Foo 2026 12:30:00 +0000")]
     [InlineData("Fri, 10 Jul 2026 24:30:00 +0000")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 (sent -0800")]
     [InlineData("not a date")]
     public void ReportsDatesThatAreNotRfc5322(string date) {
         string eml = "From: sender@example.com\r\nDate: " + date + "\r\n\r\nbody";

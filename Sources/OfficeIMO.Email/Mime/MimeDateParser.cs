@@ -25,8 +25,13 @@ internal static class MimeDateParser {
         // The day of the week only restates the date, so it is not checked against it.
         int comma = text.IndexOf(',');
         if (comma >= 0) text = text.Substring(comma + 1);
+        // An unclosed comment is dropped only after a zone, because it may hide one.
+        int unclosed = text.IndexOf('(');
+        if (unclosed >= 0) text = text.Substring(0, unclosed);
+        // The obsolete syntax allows white space and comments around the colons of the time.
+        text = string.Join(":", text.Split(':').Select(static field => field.Trim()));
         string[] parts = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 4 && parts.Length != 5) return false;
+        if (parts.Length != 5 && (parts.Length != 4 || unclosed >= 0)) return false;
         if (!TryParseDigits(parts[0], 1, 2, out int day)) return false;
         int month = Array.IndexOf(Months, parts[1].ToLowerInvariant()) + 1;
         if (month == 0) return false;
@@ -76,6 +81,9 @@ internal static class MimeDateParser {
             if (!(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z')) return false;
         }
         switch (value.ToUpperInvariant()) {
+            // A twelve-hour time, which the general parser reads.
+            case "AM":
+            case "PM": return false;
             case "EDT": offset = TimeSpan.FromHours(-4); break;
             case "EST":
             case "CDT": offset = TimeSpan.FromHours(-5); break;
@@ -101,17 +109,20 @@ internal static class MimeDateParser {
     }
 
     // Comments may nest and may escape a parenthesis with a backslash. Each becomes a space, so
-    // "-0800(PST)" still separates.
-    private static string RemoveComments(string value) {
+    // "-0800(PST)" still separates. A comment that is never closed is left as it is.
+    internal static string RemoveComments(string value) {
         if (value.IndexOf('(') < 0) return value;
         var builder = new StringBuilder(value.Length);
-        int depth = 0;
+        int depth = 0, start = 0;
         for (int i = 0; i < value.Length; i++) {
             char c = value[i];
             if (depth > 0 && c == '\\') {
                 i++;
             } else if (c == '(') {
-                if (depth == 0) builder.Append(' ');
+                if (depth == 0) {
+                    builder.Append(' ');
+                    start = i;
+                }
                 depth++;
             } else if (c == ')' && depth > 0) {
                 depth--;
@@ -119,6 +130,7 @@ internal static class MimeDateParser {
                 builder.Append(c);
             }
         }
+        if (depth > 0) builder.Append(value, start, value.Length - start);
         return builder.ToString();
     }
 }
