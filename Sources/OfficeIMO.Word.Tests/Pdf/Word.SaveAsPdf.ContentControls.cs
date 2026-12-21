@@ -204,7 +204,7 @@ public partial class Word {
         string text = pdf.GetPage(1).Text;
         Assert.Contains("Native body control text", text);
         Assert.Contains("NativeTableControlText", text);
-        Assert.Contains("x=1", text);
+        Assert.Contains("x=1", PlainMathText(text));
     }
 
     [Fact]
