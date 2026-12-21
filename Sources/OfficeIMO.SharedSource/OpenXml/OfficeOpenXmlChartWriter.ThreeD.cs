@@ -93,7 +93,13 @@ namespace OfficeIMO.OpenXml.Internal {
         // view keeps its rotation.
         private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind) {
             bool contour = IsContourKind(kind);
-            if (!Is3DKind(kind) && !contour || !chart.Child(NsC, "view3D").IsNone) return;
+            OfficeXmlNode existing = chart.Child(NsC, "view3D");
+            // A chart changed from a contour to another 3-D kind drops the top-down view; any other view is kept.
+            if (!contour && existing.Exists && IsContourView(existing)) {
+                existing.Remove();
+                existing = default;
+            }
+            if (!Is3DKind(kind) && !contour || existing.Exists) return;
             bool pie = kind == OfficeChartType.Pie3D;
             OfficeXmlNode view = chart.CreateElement(NsC, "view3D");
             view.AppendVal(NsC, "rotX", contour ? "90" : pie ? "30" : "15");
@@ -107,6 +113,10 @@ namespace OfficeIMO.OpenXml.Internal {
             if (before.IsNone) before = chart.Child(NsC, "plotArea");
             chart.InsertBefore(view, before);
         }
+
+        private static bool IsContourView(OfficeXmlNode view) =>
+            view.Child(NsC, "rotX").Attribute("val") == "90" && view.Child(NsC, "rotY").Attribute("val") is null or "0"
+            && view.Child(NsC, "perspective").Attribute("val") == "0";
 
         private static OfficeChartType SharedPlotKind(OfficeChartData data, OfficeChartType defaultKind) =>
             data.Series.FirstOrDefault()?.ChartType ?? defaultKind;

@@ -37,6 +37,20 @@ public sealed class WordChartFamilyTests {
         Assert.Empty(reopened.ValidateDocument());
     }
 
+    [Fact]
+    public void ContourChart_UpdatedToAColumnChartDropsTheTopDownView() {
+        string[] names = { "Low", "Mid", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.SurfaceContour, Data(names, 0));
+        using WordDocument reopened = Reload(document);
+        OfficeChartData columns = Data(names, 10);
+        reopened.Charts.Single().UpdateData(new OfficeChartData(columns.Categories,
+            columns.Series.Select(series => series with { ChartType = OfficeChartType.Column3DClustered }).ToArray()));
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.View3D view = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
+        Assert.NotEqual((sbyte)90, view.RotateX!.Val!.Value);
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Surface, false, false)]
     [InlineData(OfficeChartType.SurfaceWireframe, false, true)]

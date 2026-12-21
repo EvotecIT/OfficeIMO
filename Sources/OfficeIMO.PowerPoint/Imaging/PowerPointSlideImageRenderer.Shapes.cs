@@ -34,7 +34,8 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        if (!OfficeShapePresets.TryCreate(presetName, width, height, out OfficeShape? drawingShape) || drawingShape == null) {
+        if (!OfficeShapePresets.TryCreate(presetName, width, height, (shape as PowerPointAutoShape)?.AdjustmentValues, out OfficeShape? drawingShape)
+            || drawingShape == null) {
             AddUnsupportedShapeDiagnostic(diagnostics, shape, "Skipped a PowerPoint auto shape geometry that is not yet projected through OfficeIMO.Drawing.");
             return;
         }

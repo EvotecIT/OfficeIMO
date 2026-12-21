@@ -2523,6 +2523,16 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void OfficeShapePresetsUseStoredChevronAndDownArrowAdjustments() {
+        Assert.True(OfficeShapePresets.TryCreate("downArrow", 100, 50, new Dictionary<string, long> { ["adj1"] = 70000 }, out OfficeShape? arrow));
+        // A 70% shaft leaves 15 on each side; the head keeps its default half of the shorter side.
+        Assert.Equal(new OfficePoint(15, 0), arrow!.Points[0]);
+        Assert.Equal(new OfficePoint(85, 25), arrow.Points[2]);
+        Assert.True(OfficeShapePresets.TryCreate("chevron", 100, 40, new Dictionary<string, long> { ["adj"] = 25000 }, out OfficeShape? chevron));
+        Assert.Equal(new OfficePoint(90, 0), chevron!.Points[1]);
+    }
+
+    [Fact]
     public void OfficeShapePresetsCreateReusableDrawingMlGeometry() {
         Assert.True(OfficeShapePresets.TryCreate("triangle", 120, 80, out OfficeShape? triangle));
         Assert.NotNull(triangle);

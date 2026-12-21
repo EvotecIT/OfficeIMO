@@ -427,6 +427,34 @@ internal static partial class OfficeShapePresets {
     public static bool TryCreate(string? presetName, double width, double height, out OfficeShape? shape) =>
         TryCreate(presetName, width, height, horizontalFlip: false, verticalFlip: false, out shape);
 
+    /// <summary>
+    /// Creates a preset shape using the adjustments a document stores for it, in 100,000ths, where this projection
+    /// supports them: the tip of a chevron, and the shaft width and head length of a down arrow.
+    /// </summary>
+    internal static bool TryCreate(string? presetName, double width, double height, IReadOnlyDictionary<string, long>? adjustments, out OfficeShape? shape) {
+        string normalized = NormalizePresetName(presetName);
+        double shortSide = Math.Min(width, height);
+        if (adjustments != null && HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)) {
+            if (normalized == "chevron" && adjustments.TryGetValue("adj", out long tipValue)) {
+                double tip = Math.Min(width, shortSide * Fraction(tipValue, 1D));
+                shape = OfficeShape.Polygon(new OfficePoint(0, 0), new OfficePoint(width - tip, 0), new OfficePoint(width, height / 2),
+                    new OfficePoint(width - tip, height), new OfficePoint(0, height), new OfficePoint(tip, height / 2));
+                return true;
+            }
+            if (normalized == "downarrow" && (adjustments.ContainsKey("adj1") || adjustments.ContainsKey("adj2"))) {
+                double shaft = width * Fraction(adjustments.TryGetValue("adj1", out long shaftValue) ? shaftValue : 50000L, 1D);
+                double head = Math.Min(height, shortSide * Fraction(adjustments.TryGetValue("adj2", out long headValue) ? headValue : 50000L, 1D));
+                double inset = (width - shaft) / 2D, shoulder = height - head;
+                shape = OfficeShape.Polygon(new OfficePoint(inset, 0), new OfficePoint(width - inset, 0), new OfficePoint(width - inset, shoulder),
+                    new OfficePoint(width, shoulder), new OfficePoint(width / 2, height), new OfficePoint(0, shoulder), new OfficePoint(inset, shoulder));
+                return true;
+            }
+        }
+        return TryCreate(presetName, width, height, out shape);
+    }
+
+    private static double Fraction(long value, double maximum) => Math.Max(0D, Math.Min(maximum, value / 100000D));
+
     private static OfficeShape? Polygon(double width, double height, bool horizontalFlip, bool verticalFlip, params (double X, double Y)[] points) {
         if (!HasArea(width, height)) {
             return null;
