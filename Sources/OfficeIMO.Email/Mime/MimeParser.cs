@@ -495,7 +495,7 @@ internal static partial class MimeParser {
     private static DateTimeOffset? ParseDate(string? value, IList<EmailDiagnostic> diagnostics, string location,
         bool reportInvalid = true) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        if (DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset result)) {
+        if (MimeDateParser.TryParse(value, out DateTimeOffset result)) {
             return result;
         }
         if (reportInvalid) {

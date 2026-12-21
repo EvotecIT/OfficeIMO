@@ -1,0 +1,124 @@
+using System.Globalization;
+using System.Text;
+
+namespace OfficeIMO.Email;
+
+// RFC 5322 section 3.3 date-time, with the obsolete forms of section 4.3 that mail still carries:
+// comments such as "(PST)", named and military zones, and two- and three-digit years. A date that
+// names no zone is read as UTC, so the result does not depend on the machine that reads it.
+internal static class MimeDateParser {
+    private static readonly string[] Months = {
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"
+    };
+
+    internal static bool TryParse(string? value, out DateTimeOffset result) {
+        result = default;
+        if (value == null || string.IsNullOrWhiteSpace(value)) return false;
+        string text = RemoveComments(value);
+        if (TryParseDateTime(text, out result)) return true;
+        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
+            DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
+    }
+
+    private static bool TryParseDateTime(string text, out DateTimeOffset result) {
+        result = default;
+        // The day of the week only restates the date, so it is not checked against it.
+        int comma = text.IndexOf(',');
+        if (comma >= 0) text = text.Substring(comma + 1);
+        string[] parts = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 4 && parts.Length != 5) return false;
+        if (!TryParseDigits(parts[0], 1, 2, out int day)) return false;
+        int month = Array.IndexOf(Months, parts[1].ToLowerInvariant()) + 1;
+        if (month == 0) return false;
+        if (!TryParseDigits(parts[2], 2, 4, out int year)) return false;
+        if (parts[2].Length == 2) {
+            year += year < 50 ? 2000 : 1900;
+        } else if (parts[2].Length == 3) {
+            year += 1900;
+        }
+        if (!TryParseTime(parts[3], out int hour, out int minute, out int second)) return false;
+        TimeSpan offset = TimeSpan.Zero;
+        if (parts.Length == 5 && !TryParseZone(parts[4], out offset)) return false;
+        try {
+            result = new DateTimeOffset(year, month, day, hour, minute, second, offset);
+            return true;
+        } catch (ArgumentOutOfRangeException) {
+            return false;
+        }
+    }
+
+    private static bool TryParseTime(string value, out int hour, out int minute, out int second) {
+        hour = minute = second = 0;
+        string[] fields = value.Split(':');
+        if (fields.Length != 2 && fields.Length != 3) return false;
+        if (!TryParseDigits(fields[0], 1, 2, out hour) || hour > 23) return false;
+        if (!TryParseDigits(fields[1], 2, 2, out minute) || minute > 59) return false;
+        if (fields.Length == 3) {
+            if (!TryParseDigits(fields[2], 2, 2, out second) || second > 60) return false;
+            // A leap second has no DateTimeOffset, so it is read as the second before it.
+            if (second == 60) second = 59;
+        }
+        return true;
+    }
+
+    private static bool TryParseZone(string value, out TimeSpan offset) {
+        offset = TimeSpan.Zero;
+        if (value.Length == 5 && (value[0] == '+' || value[0] == '-')) {
+            if (!TryParseDigits(value.Substring(1, 2), 2, 2, out int hours) ||
+                !TryParseDigits(value.Substring(3, 2), 2, 2, out int minutes) || minutes > 59) {
+                return false;
+            }
+            offset = new TimeSpan(hours, minutes, 0);
+            if (value[0] == '-') offset = -offset;
+            return true;
+        }
+        foreach (char c in value) {
+            if (!(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z')) return false;
+        }
+        switch (value.ToUpperInvariant()) {
+            case "EDT": offset = TimeSpan.FromHours(-4); break;
+            case "EST":
+            case "CDT": offset = TimeSpan.FromHours(-5); break;
+            case "CST":
+            case "MDT": offset = TimeSpan.FromHours(-6); break;
+            case "MST":
+            case "PDT": offset = TimeSpan.FromHours(-7); break;
+            case "PST": offset = TimeSpan.FromHours(-8); break;
+            // UT, GMT, the military letters, whose sign RFC 822 had backwards, and any other zone
+            // name are equivalent to -0000: the time is UTC, and the local zone is unknown.
+        }
+        return true;
+    }
+
+    private static bool TryParseDigits(string value, int minLength, int maxLength, out int number) {
+        number = 0;
+        if (value.Length < minLength || value.Length > maxLength) return false;
+        foreach (char c in value) {
+            if (c < '0' || c > '9') return false;
+            number = number * 10 + (c - '0');
+        }
+        return true;
+    }
+
+    // Comments may nest and may escape a parenthesis with a backslash. Each becomes a space, so
+    // "-0800(PST)" still separates.
+    private static string RemoveComments(string value) {
+        if (value.IndexOf('(') < 0) return value;
+        var builder = new StringBuilder(value.Length);
+        int depth = 0;
+        for (int i = 0; i < value.Length; i++) {
+            char c = value[i];
+            if (depth > 0 && c == '\\') {
+                i++;
+            } else if (c == '(') {
+                if (depth == 0) builder.Append(' ');
+                depth++;
+            } else if (c == ')' && depth > 0) {
+                depth--;
+            } else if (depth == 0) {
+                builder.Append(c);
+            }
+        }
+        return builder.ToString();
+    }
+}
