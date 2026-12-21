@@ -38,7 +38,7 @@
   <!-- Independent readers for the merge qualification: test-only, never referenced by OfficeIMO runtime projects. -->
   <ItemGroup>
     <PackageReference Include="SharpYaml" Version="3.17.0" />
-    <PackageReference Include="YamlDotNet" Version="18.0.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <ItemGroup>
