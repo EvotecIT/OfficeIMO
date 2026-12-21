@@ -1,7 +1,7 @@
 # Current CSV comparisons
 
-I use this opt-in runner for CsvHelper 34.0.0 and FourLambda.Csv 1.1.0 alongside
-OfficeIMO.Csv and Sep 0.17.1. CsvHelper 34 replaces the configuration and parser APIs used by
+I use this opt-in runner for CsvHelper 34.0.0, FourLambda.Csv 1.1.0 and
+Meziantou.Framework.Csv 6.0.5 alongside OfficeIMO.Csv and Sep 0.19.0. CsvHelper 34 replaces the configuration and parser APIs used by
 the existing comparison project. Keeping the runners separate preserves that
 project's CsvHelper 33.1.0, wide-field, delimiter and writer comparisons. This
 project stays outside the normal solution and does not ship with either library.
@@ -10,7 +10,7 @@ FourLambda's MPL-2.0 dependency is confined to this opt-in executable.
 The 65K comparison opens the same hash-pinned sales CSV and returns owned strings
 for every field. Each operation checks the fixed row/cell counts, decoded
 character count and ordered checksum. Setup also validates every participant.
-All four use default string ownership and read the column count once per row.
+All use default string ownership and read the column count once per row.
 `MarkPflug65KInternedCsvBenchmarks.OfficeIMO_InternStrings` sets `InternStrings=true`
 and measures per-read string reuse while returning the same complete observation.
 It is a separate option measurement, not the default reader, and runs in its own
@@ -23,6 +23,14 @@ and complete typed writes once, without collecting timings.
 dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Csv.Benchmarks.Modern -- --filter "*MarkPflug65KModernCsvBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
 ```
 
+Meziantou.Framework.Csv reads UTF-8 bytes and text through separate readers. Its
+lanes take the bytes, like Sep and FourLambda, and leave its string pool off, which
+is its default; `Meziantou_PoolStrings` measures the pool on its own.
+
+`CsvWriteModernBenchmarks` adds Meziantou.Framework.Csv to the complete writes of
+objects, a `DataTable` and a data reader. The library has no table or data-reader
+writer, so those lanes write each value through its row writer with the type's own
+overload. Output is validated like every other lane.
 
 ## Generated input
 

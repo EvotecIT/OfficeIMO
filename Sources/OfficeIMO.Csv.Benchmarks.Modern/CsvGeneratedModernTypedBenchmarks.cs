@@ -13,6 +13,10 @@ namespace OfficeIMO.Csv.Benchmarks;
 [global::CsvHelper.CsvRecordMap(typeof(CsvBenchmarkRow))]
 internal partial class GeneratedCsvRecordMap { }
 
+[global::Meziantou.Framework.Csv.Serialization.CsvSourceGenerationOptions(NewLine = "\n")]
+[global::Meziantou.Framework.Csv.Serialization.CsvSerializable(typeof(CsvBenchmarkRow))]
+internal partial class MeziantouCsvContext : global::Meziantou.Framework.Csv.Serialization.CsvSerializerContext { }
+
 /// <summary>Compares complete typed CSV reads and writes using current public APIs.</summary>
 [MemoryDiagnoser]
 public class CsvGeneratedModernTypedBenchmarks {
@@ -31,7 +35,8 @@ public class CsvGeneratedModernTypedBenchmarks {
         try {
             OfficeIMO_Parse();
             CsvHelper_Parse();
-            foreach (var (name, output) in new[] { ("OfficeIMO", OfficeIMO_Write()), ("OfficeIMO_Stream", OfficeIMO_WriteStream()), ("CsvHelper", CsvHelper_Write()) }) {
+            Meziantou_Parse();
+            foreach (var (name, output) in new[] { ("OfficeIMO", OfficeIMO_Write()), ("OfficeIMO_Stream", OfficeIMO_WriteStream()), ("CsvHelper", CsvHelper_Write()), ("Meziantou", Meziantou_Write()) }) {
                 ValidateHeaders(output);
                 Consume(ReadOfficeIMO(output));
                 Consume(ReadCsvHelper(output));
@@ -57,6 +62,12 @@ public class CsvGeneratedModernTypedBenchmarks {
     }
 
     [Benchmark]
+    public int Meziantou_Parse() {
+        using var input = new MemoryStream(_input, writable: false);
+        return Consume(global::Meziantou.Framework.Csv.Serialization.CsvSerializer.DeserializeEnumerable(input, MeziantouCsvContext.Default.CsvBenchmarkRow));
+    }
+
+    [Benchmark]
     public byte[] OfficeIMO_Write() {
         using var output = new MemoryStream();
         using (var text = new StreamWriter(output, new UTF8Encoding(false), leaveOpen: true))
@@ -78,6 +89,13 @@ public class CsvGeneratedModernTypedBenchmarks {
         using (var writer = global::CsvHelper.CsvWriter.Create(output,
             new global::CsvHelper.CsvWriterOptions { NewLine = "\n", FormatProvider = CultureInfo.InvariantCulture }, leaveOpen: true))
             writer.WriteRecords(_rows);
+        return output.ToArray();
+    }
+
+    [Benchmark]
+    public byte[] Meziantou_Write() {
+        using var output = new MemoryStream();
+        global::Meziantou.Framework.Csv.Serialization.CsvSerializer.Serialize(output, _rows, MeziantouCsvContext.Default.CsvBenchmarkRow);
         return output.ToArray();
     }
 
