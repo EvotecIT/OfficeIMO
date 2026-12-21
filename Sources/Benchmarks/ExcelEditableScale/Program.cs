@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 
 // Usage: ExcelEditableScale <library> <lane> <iterations> [workbook.xlsx]
-//   library: officeimo, closedxml, epplus, npoi, xlibur, sdk
+//   library: officeimo, closedxml, epplus, npoi, xlibur, onedocument, sdk
 //   lane:    write1m, styles, merged, cfdv, namestables, recalc, autofit, preserve (needs the workbook)
 // Runs one library and one lane per process and prints the median and minimum time, allocation per run and the
 // process peak working set, then validates the output. autofit times only the autofit call; recalc times loading the
@@ -136,6 +136,14 @@ internal static class Program {
             ("npoi", "preserve") => Timed(() => NpoiLanes.Preserve(input!)),
             ("npoi", "recalc") => TimedCheck(() => NpoiLanes.Recalc(input!)),
             ("npoi", "autofit") => Inner(NpoiLanes.AutoFit),
+
+            ("onedocument", "write1m") => Timed(OneDocumentLanes.Write1M),
+            ("onedocument", "styles") => Timed(OneDocumentLanes.Styles),
+            ("onedocument", "merged") => Timed(OneDocumentLanes.Merged),
+            ("onedocument", "cfdv") => Timed(OneDocumentLanes.CfDv),
+            ("onedocument", "namestables") => Timed(OneDocumentLanes.NamesTables),
+            ("onedocument", "preserve") => Timed(() => OneDocumentLanes.Preserve(input!)),
+            ("onedocument", "recalc") => TimedCheck(() => OneDocumentLanes.Recalc(input!)),
 
             ("sdk", "write1m") => Timed(SdkLanes.Write1M),
             ("sdk", "preserve") => Timed(() => SdkLanes.Preserve(input!)),
