@@ -309,9 +309,10 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
+            bool hasLogical = false;
             foreach (string token in tokens) {
                 if (YieldsArray(token)) {
-                    if (!TryEvaluateLogicalValues(token, useAnd, out bool decided)) return false;
+                    if (!TryEvaluateLogicalValues(token, useAnd, ref hasLogical, out bool decided)) return false;
                     if (_formulaReferenceError.IsError) return true;
                     if (decided) { result = !useAnd; return true; }
                     continue;
@@ -320,6 +321,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
                 if (error.IsError) { _formulaReferenceError = error; return true; }
+                hasLogical = true;
 
                 if (useAnd && !condition) {
                     result = false;
@@ -332,19 +334,19 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            if (!hasLogical) _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!");
             result = useAnd;
             return true;
         }
 
         /// <summary>
-        /// Reads AND or OR's array argument. Text and blank elements are ignored, and an array without any logical or
-        /// numeric element is a <c>#VALUE!</c> error. <paramref name="decided"/> tells whether an element settles the result.
+        /// Reads AND or OR's array argument. Text and blank elements are ignored; <paramref name="hasLogical"/> is set when
+        /// a logical or numeric one remains. <paramref name="decided"/> tells whether an element settles the result.
         /// </summary>
-        private bool TryEvaluateLogicalValues(string token, bool useAnd, out bool decided) {
+        private bool TryEvaluateLogicalValues(string token, bool useAnd, ref bool hasLogical, out bool decided) {
             decided = false;
             if (!TryResolveFormulaRange(token, out IReadOnlyList<FormulaArgumentValue> values)) return false;
             if (_formulaReferenceError.IsError) return true;
-            bool hasLogical = false;
             foreach (FormulaArgumentValue value in GetStoredValues(values)) {
                 if (value.IsUnresolvedFormula) return false;
                 if (value.IsError) { _formulaReferenceError = value; return true; }
@@ -352,7 +354,6 @@ namespace OfficeIMO.Excel {
                 hasLogical = true;
                 if (number != 0 != useAnd) decided = true;
             }
-            if (!hasLogical) _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!");
             return true;
         }
 

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const string ElementNamePrefix = "_element_";
+        // A private-use character, which no Excel name can contain, keeps these apart from the names a formula uses.
+        private const string ElementNamePrefix = "\uE000";
 
         /// <summary>
         /// Whether a function takes a single value at this position, so that an array there makes Excel calculate the
@@ -115,11 +116,13 @@ namespace OfficeIMO.Excel {
             var inputs = new List<(string Name, FormulaArrayValue Values)>();
             var arguments = new string[tokens.Count];
             int rows = 1, columns = 1;
+            bool scalar = true;
             for (int index = 0; index < arguments.Length; index++) {
                 arguments[index] = tokens[index];
                 if (!IsElementwiseArgument(function, index) || !YieldsArray(tokens[index])) continue;
                 if (!TryEvaluateArrayValue(tokens[index], depth + 1, out FormulaArrayValue input, preserveScalarValue: true)
                     || input.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
+                scalar &= input.IsScalarArgument;
                 rows = Math.Max(rows, input.Rows);
                 columns = Math.Max(columns, input.Columns);
                 arguments[index] = ElementNamePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -155,7 +158,7 @@ namespace OfficeIMO.Excel {
             } finally {
                 _formulaLexicalScope = previous;
             }
-            array = new FormulaArrayValue(rows, columns, results);
+            array = new FormulaArrayValue(rows, columns, results, isScalarArgument: scalar);
             return true;
         }
 

@@ -131,6 +131,14 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("TEXTJOIN(\",\",TRUE,IF(A1:A5>3,C1:C5,\"\"))", "fig,apple")]
     [InlineData("AND(A1:A5>0)", "1")]
     [InlineData("OR(A1:A5>5)", "0")]
+    [InlineData("AND(TRUE,F1:F5)", "1")]
+    [InlineData("OR(C1:C5,FALSE)", "0")]
+    [InlineData("AND(C1:C5,F1:F5)", "#VALUE!")]
+    [InlineData("LET(_element_0,3,SUM(ROUND(A1:A5/2,_element_0-3)))", "9")]
+    [InlineData("LET(_element_0,A1:A5,SUM(MATCH({1,2},_element_0,0)))", "3")]
+    [InlineData("SUM(IFERROR(INDEX(E7,1),TRUE))", "1")]
+    [InlineData("SUM(IFERROR(INDEX(E7,1),\"5\"))", "5")]
+    [InlineData("SUM(IFERROR(E7:E8,TRUE))", "0")]
     [InlineData("ROWS(UNIQUE(C1:C5))", "3")]
     [InlineData("COUNTA(UNIQUE(C1:C5))", "3")]
     [InlineData("COLUMNS(TRANSPOSE(A1:A5))", "5")]
@@ -148,6 +156,7 @@ public sealed class ExcelOrdinaryFormulaTests {
         }
         sheet.Cell(1, 4).Value(1d);
         sheet.Cell(2, 4).Value(2d);
+        sheet.Cell(7, 5).Formula("NA()");
         sheet.Cell(1, 7).Formula(formula);
         document.Calculate();
         sheet.TryGetCachedFormulaValue(1, 7, out string? value);
