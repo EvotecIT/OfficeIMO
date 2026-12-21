@@ -8,17 +8,27 @@ internal sealed partial class PdfAConverter {
     /// Correcting either would move or change glyphs, so a disagreement refuses the source.
     /// </summary>
     private void CheckEmbeddedProgram(FontUse use, string location, bool composite) {
-        if (use.Codes.Count == 0) return;
+        if (use.Codes.Count == 0 && use.CompositeStrings.Count == 0) return;
         PdfDictionary? descendant = composite && Resolve(use.Font.Items.TryGetValue("DescendantFonts", out PdfObject? descendants) ? descendants : null) is PdfArray array &&
             array.Items.Count > 0 ? ResolveDictionary(array.Items[0]) : null;
-        if (composite && (descendant is null || GetName(use.Font, "Encoding") is not ("Identity-H" or "Identity-V"))) return;
+        if (composite && descendant is null) return;
+        // The codes of a font with another CMap select CIDs, by which the widths and the program are read.
+        SortedSet<int>? codes = composite && use.CompositeStrings.Count > 0 ? ReadPaintedCids(use) : use.Codes;
+        if (codes is null) {
+            if (use.Visible) {
+                AddViolation(PdfAConversionRefusalReason.FontEncodingNotCompliant, location,
+                    "The CMap of the composite font cannot be read, so the glyphs it draws cannot be checked.", use.Font);
+            }
+            return;
+        }
+        SortedSet<int> visibleCodes = ReferenceEquals(codes, use.Codes) ? use.VisibleCodes : use.Visible ? codes : new SortedSet<int>();
         PdfDictionary? descriptor = ResolveDictionary((composite ? descendant! : use.Font).Items.TryGetValue("FontDescriptor", out PdfObject? fd) ? fd : null);
         if (descriptor is null) return;
 
         Func<int, int>? glyphForCode;
         Func<int, double?> advance;
         int glyphCount;
-        if (Resolve(descriptor.Items.TryGetValue("FontFile2", out PdfObject? trueType) ? trueType : null) is PdfStream) {
+        if (Resolve(descriptor.Items.TryGetValue("FontFile2", out PdfObject? trueType) ? trueType : null) is PdfStream trueTypeStream) {
             PdfDrawingFontProgram? drawing;
             try {
                 drawing = ResourceResolver.CreateFontResource(use.ResourceName, use.Font, _objects).ForDrawing(_cancellationToken).DrawingProgram;
@@ -26,7 +36,19 @@ internal sealed partial class PdfAConverter {
                 AddViolation(PdfAConversionRefusalReason.FontNotEmbeddable, location, "The embedded font program cannot be read: " + exception.Message, use.Font);
                 return;
             }
-            if (drawing is null || !SfntMetrics.TryRead(drawing.Program, out SfntMetrics metrics)) return;
+            if (drawing is null || !SfntMetrics.TryRead(drawing.Program, out SfntMetrics metrics)) {
+                // Some programs cannot be drawn as they are but still tell which glyph each code of a simple font selects.
+                if (composite || !Filters.StreamDecoder.TryDecode(trueTypeStream, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects)) return;
+                // Text recognition adds searchable text in glyphless fonts, whose only glyph is empty and not a missing one.
+                if (SfntMetrics.TryRead(data, out SfntMetrics raw) && raw.GlyphCount == 1) return;
+                List<int> unmapped = codes.Where(code => PdfTrueTypeUnicodeCmap.ResolveSymbolicCodeGlyph(data, code) == 0 &&
+                    PdfTrueTypeUnicodeCmap.ResolveNamedCodeGlyph(data, code, CreateNameDecoder(use.Font)) == 0).ToList();
+                if (unmapped.Count > 0) {
+                    AddViolation(PdfAConversionRefusalReason.FontGlyphMissing, location,
+                        "The character maps of the embedded font program have no glyph for the drawn code(s) " + FormatCodes(unmapped) + ".", use.Font);
+                }
+                return;
+            }
             glyphForCode = drawing.GlyphForCode;
             advance = glyph => metrics.GetAdvance1000(glyph);
             glyphCount = metrics.GlyphCount;
@@ -47,21 +69,19 @@ internal sealed partial class PdfAConverter {
 
         Dictionary<int, double>? cidWidths = composite ? ReadCidWidths(descendant!) : null;
         double defaultWidth = composite && Resolve(descendant!.Items.TryGetValue("DW", out PdfObject? dw) ? dw : null) is PdfNumber dwNumber ? dwNumber.Value : 1000D;
-        bool symbolic = Resolve(descriptor.Items.TryGetValue("Flags", out PdfObject? flags) ? flags : null) is PdfNumber flagNumber &&
-            ((int)flagNumber.Value & 4) != 0;
 
         var notdef = new List<int>();
         var mismatched = new List<string>();
         int mismatchCount = 0;
-        foreach (int code in use.Codes) {
+        foreach (int code in codes) {
             if (code < 0) continue;
             int glyph = glyphForCode(code);
             if (glyph < 0) continue;
             if (glyph == 0 || glyph >= glyphCount) {
-                if (!symbolic || composite) notdef.Add(code);
+                notdef.Add(code);
                 continue;
             }
-            if (!use.VisibleCodes.Contains(code) || advance(glyph) is not double actual) continue;
+            if (!visibleCodes.Contains(code) || advance(glyph) is not double actual) continue;
             double expected = composite
                 ? cidWidths!.TryGetValue(code, out double cidWidth) ? cidWidth : defaultWidth
                 : ExpectedWidth(use.Font, descriptor, code, 0, null) ?? 0D;
@@ -81,6 +101,27 @@ internal sealed partial class PdfAConverter {
                 mismatchCount.ToString(CultureInfo.InvariantCulture) + " drawn glyph(s) have widths in the font dictionary that differ from the embedded program (" +
                 string.Join(", ", mismatched) + "). Correcting them would move text.", use.Font);
         }
+    }
+
+    /// <summary>Returns the CIDs a composite font with a predefined or embedded CMap paints, or null when its CMap cannot be read.</summary>
+    private SortedSet<int>? ReadPaintedCids(FontUse use) {
+        PdfPredefinedCMap? cmap;
+        try {
+            cmap = ResourceResolver.CreateFontResource(use.ResourceName, use.Font, _objects).PredefinedCMap?.Value;
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
+            return null;
+        }
+        if (cmap is null || ReferenceEquals(cmap, PdfPredefinedCMap.Empty)) return null;
+        var cids = new SortedSet<int>();
+        foreach (byte[] text in use.CompositeStrings) {
+            for (int offset = 0; offset < text.Length;) {
+                int length = cmap.GetCodeLength(text, offset);
+                if (length <= 0 || offset + length > text.Length) break;
+                cids.Add(cmap.TryGetPaintedCid(text, offset, length, out int cid) ? cid : 0);
+                offset += length;
+            }
+        }
+        return cids;
     }
 
     /// <summary>Reads a FontFile3 CFF or OpenType program, or a FontFile Type 1 program converted to CFF.</summary>

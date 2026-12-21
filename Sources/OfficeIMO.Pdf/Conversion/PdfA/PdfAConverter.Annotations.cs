@@ -154,9 +154,24 @@ internal sealed partial class PdfAConverter {
             }
             return;
         }
-        bool buttonWidget = subtype == "Widget" && GetInheritedFieldType(annotation) == "Btn";
-        if (buttonWidget || normal is not PdfDictionary states) return;
         string? selected = GetName(annotation, "AS");
+        if (subtype == "Widget" && GetInheritedFieldType(annotation) == "Btn") {
+            if (normal is PdfStream) {
+                if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
+                        "Stored the button's appearance as the appearance of its current state, because PDF/A requires buttons to have a state dictionary.", annotation)) {
+                    selected ??= "Off";
+                    var buttonStates = new PdfDictionary();
+                    buttonStates.Items[selected] = n!;
+                    appearances.Items["N"] = buttonStates;
+                    annotation.Items["AS"] = new PdfName(selected);
+                }
+            } else if (normal is not PdfDictionary buttonAppearances || !buttonAppearances.Items.Values.Any(state => Resolve(state) is PdfStream)) {
+                AddViolation(PdfAConversionRefusalReason.AnnotationAppearanceMissing, location,
+                    "The button's normal appearance has no appearance stream for any state; PDF/A requires one.", annotation);
+            }
+            return;
+        }
+        if (normal is not PdfDictionary states) return;
         if (selected is not null && states.Items.TryGetValue(selected, out PdfObject? selectedAppearance) && Resolve(selectedAppearance) is PdfStream) {
             if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
                     "Replaced the appearance state dictionary with the selected state's appearance, as PDF/A requires for this annotation type.", annotation)) {

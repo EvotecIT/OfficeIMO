@@ -243,8 +243,15 @@ internal sealed partial class PdfAConverter {
                             }
                             break;
                         case "gs":
-                            if (operands.Count >= 1 && operands[0] is string stateName && ResolveResourceObject(resources, "ExtGState", stateName) is null) {
-                                ReportUndefinedResource(location, owner, "graphics state", stateName);
+                            if (operands.Count >= 1 && operands[0] is string stateName) {
+                                if (ResolveResourceObject(resources, "ExtGState", stateName) is not PdfDictionary state) {
+                                    ReportUndefinedResource(location, owner, "graphics state", stateName);
+                                } else if (Resolve(state.Items.TryGetValue("Font", out PdfObject? stateFont) ? stateFont : null) is PdfArray { Items.Count: > 0 } fontAndSize &&
+                                    ResolveDictionary(fontAndSize.Items[0]) is PdfDictionary selectedFont) {
+                                    fontName = stateName;
+                                    font = selectedFont;
+                                    if (GetName(font, "Subtype") == "Type3") WalkType3(font, resources, location, depth);
+                                }
                             }
                             break;
                         case "Do":

@@ -92,11 +92,19 @@ internal static partial class PdfType1FontConverter {
         return new Result(BuildCff(fontName, names, outlines, fontMatrix, fontBBox), builtinEncoding);
     }
 
-    private static byte[] StripPfbHeaders(byte[] data) => StripPfbHeaders(data, out _);
+    private static byte[] StripPfbHeaders(byte[] data) => StripPfbHeaders(data, out int[] _);
 
     private static byte[] StripPfbHeaders(byte[] data, out int binaryStart) {
-        binaryStart = -1;
+        byte[] program = StripPfbHeaders(data, out int[] lengths);
+        binaryStart = lengths[1] > 0 ? lengths[0] : -1;
+        return program;
+    }
+
+    /// <summary>Joins the segments of a PFB file and returns the clear text, binary and trailer lengths; other data is returned as it is.</summary>
+    internal static byte[] StripPfbHeaders(byte[] data, out int[] segmentLengths) {
+        segmentLengths = new int[3];
         if (data.Length < 6 || data[0] != 0x80) return data;
+        int part = 0;
         using var output = new MemoryStream(data.Length);
         int cursor = 0;
         while (cursor + 2 <= data.Length && data[cursor] == 0x80) {
@@ -106,7 +114,9 @@ internal static partial class PdfType1FontConverter {
             int length = data[cursor + 2] | (data[cursor + 3] << 8) | (data[cursor + 4] << 16) | (data[cursor + 5] << 24);
             cursor += 6;
             if (length < 0 || length > data.Length - cursor) throw new InvalidDataException("Truncated PFB segment.");
-            if (type == 2 && binaryStart < 0) binaryStart = checked((int)output.Position);
+            if (type == 2 && part == 0) part = 1;
+            else if (type == 1 && part == 1) part = 2;
+            segmentLengths[part] += length;
             output.Write(data, cursor, length);
             cursor += length;
         }
