@@ -61,7 +61,7 @@ internal static class ExcelExtractionExtensions {
         if (chunking.MaxTableRows < 1) chunking.MaxTableRows = 1;
 
         var sheet = reader.GetSheet(sheetName);
-        var range = string.IsNullOrWhiteSpace(a1Range) ? sheet.GetUsedRangeA1() : a1Range!;
+        var range = string.IsNullOrWhiteSpace(a1Range) ? sheet.GetUsedRangeA1(cancellationToken) : a1Range!;
 
         // Determine headers from the first row in the overall range.
         (int r1, int c1, int r2, int c2) = ExcelA1.ParseRange(range);

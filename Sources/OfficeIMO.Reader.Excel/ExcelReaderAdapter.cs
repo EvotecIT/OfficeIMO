@@ -56,7 +56,7 @@ internal static partial class ExcelReaderAdapter {
         ReaderExcelOptions options,
         CancellationToken cancellationToken) {
         using ExcelDocument document = LoadForProjection(path, readerOptions, cancellationToken, out var sourceWarnings);
-        using ExcelDocumentReader reader = CreateProjectionReader(document, options, out ExcelCellDisplayText? display);
+        using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
         ReaderChunk[] chunks = Extract(reader, path, readerOptions, options, warnings, cancellationToken).ToArray();
@@ -80,7 +80,7 @@ internal static partial class ExcelReaderAdapter {
         ReaderExcelOptions options,
         CancellationToken cancellationToken) {
         using ExcelDocument document = LoadForProjection(stream, sourceName, readerOptions, cancellationToken, out var sourceWarnings);
-        using ExcelDocumentReader reader = CreateProjectionReader(document, options, out ExcelCellDisplayText? display);
+        using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "workbook.xlsx" : sourceName!;
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
@@ -106,7 +106,7 @@ internal static partial class ExcelReaderAdapter {
         CancellationToken cancellationToken,
         IReadOnlyList<string>? sourceWarnings = null,
         string capabilityId = OfficeDocumentReaderBuilderExcelExtensions.LegacyHandlerId) {
-        using ExcelDocumentReader reader = CreateProjectionReader(document, options, out ExcelCellDisplayText? display);
+        using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
         ReaderChunk[] chunks = Extract(reader, sourceName, readerOptions, options,
@@ -125,15 +125,17 @@ internal static partial class ExcelReaderAdapter {
     }
 
     /// <summary>Opens the tabular reader with displayed-text conversion when formatted cell text is selected.</summary>
-    internal static ExcelDocumentReader CreateProjectionReader(ExcelDocument document, ReaderExcelOptions options) =>
-        CreateProjectionReader(document, options, out _);
+    internal static ExcelDocumentReader CreateProjectionReader(ExcelDocument document, ReaderExcelOptions options,
+        CancellationToken cancellationToken) =>
+        CreateProjectionReader(document, options, cancellationToken, out _);
 
     internal static ExcelDocumentReader CreateProjectionReader(ExcelDocument document, ReaderExcelOptions options,
-        out ExcelCellDisplayText? display) {
-        ExcelReaderOptions? readOptions = options.CellText == ReaderExcelCellText.Formatted
-            ? ExcelCellDisplayText.Apply(document, options.ReadOptions, options.CellTextCulture)
-            : options.ReadOptions;
-        display = readOptions?.DisplayText;
+        CancellationToken cancellationToken, out ExcelCellDisplayText? display) {
+        ExcelReaderOptions readOptions = (options.ReadOptions ?? new ExcelReaderOptions()).WithCancellationToken(cancellationToken);
+        if (options.CellText == ReaderExcelCellText.Formatted) {
+            readOptions = ExcelCellDisplayText.Apply(document, readOptions, options.CellTextCulture);
+        }
+        display = readOptions.DisplayText;
         return NativeReaderAdmission.Load(() => document.CreateReader(readOptions));
     }
 
