@@ -28,6 +28,12 @@ public sealed class PdfPageBuilder {
         return this;
     }
 
+    /// <summary>Aligns the body between the top and bottom margins of every page in this group.</summary>
+    internal PdfPageBuilder AlignContentVertically(OfficeSectionVerticalAlignment alignment) {
+        Options.VerticalContentAlignment = alignment;
+        return this;
+    }
+
     /// <summary>Sets page size using a predefined <see cref="OfficePageSize"/>.</summary>
     public PdfPageBuilder Size(OfficePageSize size) {
         Guard.Positive(size.Width.ToPoints(), nameof(size));

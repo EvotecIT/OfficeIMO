@@ -79,6 +79,7 @@ internal static partial class PdfWriter {
                 }
 
                 EnsurePage();
+                if (block is not SpacerBlock { IsEmptyLine: false }) AlignParagraphGap();
                 ReserveFootnoteKeepChain(blockList, blockIndex);
 
                 if (HasFloatingTables && (block is HeadingBlock || block is PdfListBlock || block is ImageBlock ||

@@ -61,6 +61,7 @@ namespace OfficeIMO.Word.Pdf {
             void PageBreak(bool preserveEmptyPage = false);
             void ColumnBreak();
             void Spacer(double height);
+            void EmptyLine(double height);
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
@@ -103,6 +104,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false) => _pdf.PageBreak(preserveEmptyPage);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
+            public void EmptyLine(double height) => _pdf.EmptyLine(height);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.Spacer(height); }
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
@@ -156,6 +158,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false) => _column.PageBreak(preserveEmptyPage);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
+            public void EmptyLine(double height) => _column.EmptyLine(height);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void Bookmark(string name) => _column.Bookmark(name);
@@ -270,6 +273,7 @@ namespace OfficeIMO.Word.Pdf {
                     // A continuous section stays on the current page whenever the paper size allows,
                     // even when it changes margins, numbering or running stories.
                     page.ContinueOnCurrentPage(sectionIndex > 0 && firstSection.BreakType == WordSectionBreakType.Continuous);
+                    page.AlignContentVertically(firstSection.VerticalAlignment);
                     ConfigureNativePageNumbering(page, firstSection);
                     ConfigureNativeHeaderFooter(page, firstSection, options, headerFooterMarginExpansion.Header, headerFooterMarginExpansion.Footer, nativeFontMap, listMarkers);
                     ConfigureNativeRunningHeaderFooter(page, firstSection, options, nativeFontMap, listMarkers, nativeDefaults);
@@ -463,6 +467,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool CanMergeNativeContinuousSection(WordSection previous, WordSection current, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             if (current.BreakType != WordSectionBreakType.Continuous) {
+                return false;
+            }
+
+            if (previous.VerticalAlignment != current.VerticalAlignment) {
                 return false;
             }
 

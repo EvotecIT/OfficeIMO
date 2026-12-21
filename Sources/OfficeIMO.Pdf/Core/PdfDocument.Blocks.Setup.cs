@@ -93,6 +93,12 @@ public sealed partial class PdfDocument {
         return this;
     }
 
+    /// <summary>Adds the line of an empty paragraph, in points.</summary>
+    internal PdfDocument EmptyLine(double height) {
+        AddBlock(new SpacerBlock(height) { IsEmptyLine = true });
+        return this;
+    }
+
     /// <summary>Configures a page-scoped flow with its own page setup and default styles.</summary>
     internal PdfDocument Page(System.Action<PdfPageBuilder> configure) {
         AddComposedPage(configure);

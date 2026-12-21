@@ -163,7 +163,7 @@ internal static partial class PdfWriter {
         }
 
         private double GetFullPageContentHeight() {
-            return GetCurrentFramePageStartY() - currentOpts.MarginBottom.ToPoints();
+            return GetCurrentFramePageStartY() + pageTopOffset - currentOpts.MarginBottom.ToPoints();
         }
 
         private double? MeasureFlowBlocks(IReadOnlyList<IPdfBlock> blocks) {

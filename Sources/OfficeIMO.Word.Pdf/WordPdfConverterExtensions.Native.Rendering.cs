@@ -400,7 +400,7 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             if (height > 0D) {
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.Spacer(height);
+                pdf.EmptyLine(height);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
             }
         }

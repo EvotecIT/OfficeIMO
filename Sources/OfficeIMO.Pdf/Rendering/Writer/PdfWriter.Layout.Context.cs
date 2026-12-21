@@ -92,7 +92,9 @@ internal static partial class PdfWriter {
             int previousDocumentPages = 1,
             DrawingPatternAnnotationBudget? drawingPatternAnnotations = null,
             PictureAnchorState? pictureAnchors = null, SvgFormRegistry? svgForms = null,
+            IReadOnlyDictionary<int, PageBodyExtent>? previousBodyExtents = null,
             System.Threading.CancellationToken cancellationToken = default) {
+            this.previousBodyExtents = previousBodyExtents;
             this.pictureAnchors = pictureAnchors ?? new PictureAnchorState();
             this.svgForms = svgForms ?? new SvgFormRegistry();
             this.drawingPatternAnnotations = drawingPatternAnnotations ?? new DrawingPatternAnnotationBudget();
@@ -224,6 +226,7 @@ internal static partial class PdfWriter {
             pageHasBodyContent = false;
             PrepareAndRenderRunningContents();
             runningNonContentObjectCount = CountCurrentPageNonContentObjects();
+            StartPageVerticalAlignment();
             StartPageFootnotes();
             for (int i = 0; i < activeLayers.Count; i++) {
                 BeginLayerContent(activeLayers[i]);
@@ -299,6 +302,7 @@ internal static partial class PdfWriter {
 
         private void FlushPage(bool force = false) {
             if (currentPage == null) return;
+            RecordBodyExtent(y);
             FlushPageFootnotes();
             if (!force && !pageDirty && !HasCurrentPageNonContentObjects()) {
                 currentPage = null;
