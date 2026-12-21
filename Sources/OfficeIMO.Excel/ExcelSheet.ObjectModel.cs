@@ -48,9 +48,14 @@ namespace OfficeIMO.Excel {
         public ExcelTable Table(string nameOrRange) => new ExcelTable(this, nameOrRange);
 
         internal ExcelCellData GetCellValueSnapshot(int row, int column) {
+            MaterializeDeferredDataSetImportKeepingPendingCells();
+            using (EnterCellReadLock()) {
+                if (!TryGetPendingCell(row, column, out ExcelBufferedCell pending)) return ReadCellValueSnapshot(row, column);
+                if (TryReadPendingCell(pending, out ExcelCellData data)) return data;
+            }
+
             MaterializeDeferredDataSetImportIfNeeded();
-            using Locking.ReadScope read = EnterCellReadLock();
-            return ReadCellValueSnapshot(row, column);
+            using (EnterCellReadLock()) return ReadCellValueSnapshot(row, column);
         }
 
         private ExcelCellData ReadCellValueSnapshot(int row, int column) {
@@ -60,21 +65,45 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Reads a cell as <typeparamref name="T"/> under one read lock: a stored number or text directly, anything else through its snapshot.</summary>
         internal T? GetCellValue<T>(int row, int column) {
-            MaterializeDeferredDataSetImportIfNeeded();
-            object? value;
+            MaterializeDeferredDataSetImportKeepingPendingCells();
+            object? value = null;
+            bool found;
             using (EnterCellReadLock()) {
-                if (TryReadStoredValue(row, column, out T? stored)) return stored;
-                // An ISO date cell holds text; its date is converted rather than the text, as the row mapping does.
-                value = ExcelTemporalValueConversion.Handles(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T))
-                    && TryGetExistingCell(row, column) is { ValueType: ExcelCellValueType.Date } dateCell
-                    && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, out DateTime date)
-                        ? date
-                        : ReadCellValueSnapshot(row, column).Value;
+                found = !TryGetPendingCell(row, column, out ExcelBufferedCell pending);
+                if (found) {
+                    if (TryReadCellValue(row, column, out T? stored, out value)) return stored;
+                } else {
+                    if (typeof(T) == typeof(string) && pending.Kind == ExcelBufferedCellKind.Text) return (T)pending.Reference!;
+                    if (TryReadPendingCell(pending, out ExcelCellData data)) {
+                        value = data.Value;
+                        found = true;
+                    }
+                }
+            }
+
+            if (!found) {
+                MaterializeDeferredDataSetImportIfNeeded();
+                using (EnterCellReadLock()) {
+                    if (TryReadCellValue(row, column, out T? stored, out value)) return stored;
+                }
             }
 
             if (value == null) return default;
             if (value is T typed) return typed;
             return (T?)ConvertCellValue(value, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
+        }
+
+        /// <summary>Reads a worksheet cell directly as <typeparamref name="T"/>, or returns false with the value to convert.</summary>
+        private bool TryReadCellValue<T>(int row, int column, out T? stored, out object? value) {
+            value = null;
+            if (TryReadStoredValue(row, column, out stored)) return true;
+            // An ISO date cell holds text; its date is converted rather than the text, as the row mapping does.
+            value = ExcelTemporalValueConversion.Handles(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T))
+                && TryGetExistingCell(row, column) is { ValueType: ExcelCellValueType.Date } dateCell
+                && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, out DateTime date)
+                    ? date
+                    : ReadCellValueSnapshot(row, column).Value;
+            return false;
         }
 
         private object ConvertCellValue(object value, Type destination) {
@@ -196,7 +225,12 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
-                MaterializeDeferredDataSetImportIfNeeded();
+                WriteLock(() => {
+                    StyleCells(r1, c1, r2, c2, ExcelStyleOperation.NumberFormat(numberFormat));
+                    ClearHeaderCacheForCellMutation(r1, c1);
+                    if (c2 != c1) ClearHeaderCacheForCellMutation(r1, c2);
+                });
+                return;
             }
 
             WriteLock(() => FormatRangeCore(r1, c1, r2, c2, numberFormat));

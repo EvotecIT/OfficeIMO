@@ -390,7 +390,7 @@ namespace OfficeIMO.Excel {
             using var formulaMarks = DeferDefinedNameFormulaMarksForValueWrite();
             _pendingCellValueDirectSaveThreadId = Environment.CurrentManagedThreadId;
             _pendingCellValueDirectSaveBuffer = buffer;
-            int mirrored = MirrorPendingDirectCellValueBufferToWorksheet ? buffer.CellCount : Math.Min(MirroredCellCount, buffer.CellCount);
+            int mirrored = MirrorPendingDirectCellValueBufferToWorksheet ? buffer.CellCount : Math.Min(buffer.MirroredCellCount, buffer.CellCount);
             for (int written = 0; written < buffer.WrittenRowCount; written++) {
                 int first = buffer.GetFirstCellIndex(written);
                 if (first >= mirrored) break;

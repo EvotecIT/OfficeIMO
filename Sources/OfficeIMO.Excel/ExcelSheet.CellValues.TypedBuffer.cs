@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel {
                 if (date && _pendingCellValueDirectSaveBuffer is { } created) {
                     int cellIndex = created.CellCount - 1;
                     created.SetStyle(cellIndex, dateStyle);
-                    if (IsMirroredBufferedCell(cellIndex)) {
+                    if (created.IsMirrored(cellIndex)) {
                         GetCell(row, column).Markup.SetUInt32Attribute("s", dateStyle);
                     }
                 }
