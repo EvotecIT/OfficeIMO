@@ -121,6 +121,6 @@
   </Target>
   <ItemGroup>
     <!-- Puts the PowerForge module loader in bin, so the source module imports after dotnet build. -->
-    <PackageReference Include="PowerForge.ModuleLoader" Version="3.0.203" PrivateAssets="all" />
+    <PackageReference Include="PowerForge.ModuleLoader" Version="3.0.208" PrivateAssets="all" />
   </ItemGroup>
 </Project>

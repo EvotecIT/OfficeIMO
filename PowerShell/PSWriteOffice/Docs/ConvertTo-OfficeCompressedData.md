@@ -124,7 +124,7 @@ GZip, Zstandard, Xz, BZip2, Lz4, Lzip or Brotli.
 Type: ArchiveCompression
 Parameter Sets: Data, File
 Aliases: None
-Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli
+Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli, Shrink, Reduce, Implode
 
 Required: False
 Position: named
