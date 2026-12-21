@@ -22,6 +22,10 @@ namespace OfficeIMO.Excel {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private ExcelStoredCell[] _compact = Array.Empty<ExcelStoredCell>();
         private List<ExcelGridCell>? _markupCells;
+        // Counts changes to the markup cells and their references. _markupOrder holds the count the cells were last
+        // checked at, shifted left, with the low bit set when they were in column order.
+        private int _markupVersion;
+        private int _markupOrder = -1;
         private int _storedFormulas;
         private OfficeXmlNode _markup;
         // The row number of a row that has no markup yet; zero once it has.
@@ -271,6 +275,7 @@ namespace OfficeIMO.Excel {
             List<ExcelGridCell> cells = _markupCells ??= new List<ExcelGridCell>();
             if (before == null) cells.Add(cell);
             else cells.Insert(cells.IndexOf(before), cell);
+            MarkupCellsChanged();
             return cell;
         }
 
@@ -303,6 +308,7 @@ namespace OfficeIMO.Excel {
 
         private ExcelGridCell? FindMarkupCell(int column, bool following) {
             if (_markupCells == null) return null;
+            if (MarkupCellsInColumnOrder() && TrySearchMarkupCells(column, following, out ExcelGridCell? found)) return found;
             int nextImplicit = 1;
             int visitedCompact = 0;
             foreach (ExcelGridCell cell in _markupCells) {
@@ -316,6 +322,56 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
+        /// <summary>Records a change to the markup cells or to one of their references.</summary>
+        internal void MarkupCellsChanged() => Volatile.Write(ref _markupVersion, _markupVersion + 1);
+
+        /// <summary>
+        /// True when every markup cell has a column of its own and the cells are in column order, which a row read in
+        /// order keeps unless cells are moved out of it. The answer is kept until the cells or their references change.
+        /// </summary>
+        private bool MarkupCellsInColumnOrder() {
+            int checkedAt = (Volatile.Read(ref _markupVersion) & 0x3FFFFFFF) << 1;
+            int order = Volatile.Read(ref _markupOrder);
+            if ((order & ~1) == checkedAt) return (order & 1) != 0;
+
+            List<ExcelGridCell> cells = _markupCells!;
+            bool ordered = true;
+            int previous = 0;
+            for (int index = 0; index < cells.Count && ordered; index++) {
+                int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cells[index].Reference);
+                ordered = column > 0 && column >= previous;
+                previous = column;
+            }
+            Volatile.Write(ref _markupOrder, checkedAt | (ordered ? 1 : 0));
+            return ordered;
+        }
+
+        /// <summary>
+        /// Finds what the walk in <see cref="FindMarkupCell(int, bool)"/> finds, by binary search over cells in column
+        /// order, returning the first of cells that share a column as the walk does. Returns false when a cell it
+        /// reads has no column of its own, should the cells change while it reads them.
+        /// </summary>
+        private bool TrySearchMarkupCells(int column, bool following, out ExcelGridCell? found) {
+            List<ExcelGridCell> cells = _markupCells!;
+            int low = 0, high = cells.Count, highColumn = 0;
+            while (low < high) {
+                int middle = low + ((high - low) >> 1);
+                int candidate = ExcelA1.ParseColumnIndexFromCellReferenceFast(cells[middle].Reference);
+                if (candidate <= 0) {
+                    found = null;
+                    return false;
+                }
+                if (candidate < column || (following && candidate == column)) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                    highColumn = candidate;
+                }
+            }
+            found = high < cells.Count && (following || highColumn == column) ? cells[high] : null;
+            return true;
+        }
+
         internal int CompactsBefore(ExcelGridCell cell) {
             if (!HasOrderedCells && cell.CompactBefore >= 0) return Math.Min(cell.CompactBefore, CompactCount);
             int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference);
@@ -326,6 +382,7 @@ namespace OfficeIMO.Excel {
         internal ExcelGridCell AdoptMarkupCell(OfficeXmlNode node) {
             var cell = new ExcelGridCell(node) { Row = this };
             (_markupCells ??= new List<ExcelGridCell>()).Add(cell);
+            MarkupCellsChanged();
             return cell;
         }
 
@@ -339,6 +396,7 @@ namespace OfficeIMO.Excel {
             cell.Markup = Markup.InsertBefore(cell.Markup, reference);
             cell.Row = this;
             cells.Insert(position, cell);
+            MarkupCellsChanged();
         }
 
         internal void InsertAfter(ExcelGridCell cell, ExcelGridCell after) {
@@ -373,6 +431,7 @@ namespace OfficeIMO.Excel {
             }
             ClearCompactCells();
             _markupCells = cells;
+            MarkupCellsChanged();
             return _markupCells;
         }
 
@@ -426,6 +485,7 @@ namespace OfficeIMO.Excel {
 
         internal void RemoveMarkupCell(ExcelGridCell cell) {
             if (_markupCells == null || !_markupCells.Remove(cell)) return;
+            MarkupCellsChanged();
             cell.Markup.Remove();
             cell.Row = null;
         }
@@ -442,6 +502,7 @@ namespace OfficeIMO.Excel {
             ExcelGridCell attached = InsertCompactMarkup(value, rowIndex, before?.Markup ?? ExcelGridMarkup.TerminalExtension(Markup));
             List<ExcelGridCell> cells = _markupCells ??= new List<ExcelGridCell>();
             cells.Insert(before == null ? cells.Count : cells.IndexOf(before), attached);
+            MarkupCellsChanged();
             if (!HasOrderedCells) {
                 attached.CompactBefore = index;
                 foreach (ExcelGridCell item in cells) {
@@ -508,6 +569,7 @@ namespace OfficeIMO.Excel {
             Array.Clear(_compact, kept, count - kept);
             CompactCount = kept;
             _markupCells = cells;
+            MarkupCellsChanged();
 
             void Place(int index, OfficeXmlNode before) {
                 if (!selected[index]) {
