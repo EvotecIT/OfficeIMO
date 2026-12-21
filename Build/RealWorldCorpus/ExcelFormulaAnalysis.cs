@@ -233,7 +233,8 @@ internal sealed partial class ExcelFormulaAnalysis {
     private static string[] Features(string searchable, ExcelFormulaCellInfo cell, string[] functions, HashSet<string> supported) {
         var features = new List<string>();
         if (functions.Any(function => ExcelFormulaFunctions.IsDocumented(function) && !supported.Contains(function))) features.Add("unsupported-function");
-        if (WholeColumnOrRow().IsMatch(searchable)) features.Add("whole-column-or-row");
+        // Table column names can look like references, such as [7:00 AM].
+        if (WholeColumnOrRow().IsMatch(BracketedName().Replace(searchable, "[]"))) features.Add("whole-column-or-row");
         if (SheetSpan().IsMatch(searchable)) features.Add("sheet-span");
         if (searchable.Contains('[')) features.Add("structured-reference");
         if (searchable.Contains('{')) features.Add("array-constant");
@@ -249,6 +250,9 @@ internal sealed partial class ExcelFormulaAnalysis {
     // A structured reference such as Table1[Amount] has no sheet separator after its bracket.
     [GeneratedRegex(@"'[^']*(?:\[[^\]]+\]|\\|\.xl\w+)[^']*'!|\[[^\[\]]+\][\p{L}\p{N}_. ]*!|\.xl\w+!", RegexOptions.IgnoreCase)]
     private static partial Regex ExternalReference();
+
+    [GeneratedRegex(@"\[[^\[\]]*\]")]
+    private static partial Regex BracketedName();
 
     [GeneratedRegex(@"[\p{L}_\\][\p{L}\p{N}_.\\?]*")]
     private static partial Regex NameToken();
