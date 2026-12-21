@@ -89,9 +89,14 @@ internal static partial class SpreadsheetNumberFormatDisplay {
 
     private static IFormatProvider ResolveTemporalProvider(SpreadsheetNumberFormatSyntax syntax, IFormatProvider provider) {
         foreach (var token in syntax.Tokens) {
-            if (!int.TryParse(token.LocaleCode, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int locale)) continue;
+            // [$-409] names a locale by its identifier and [$-en-US] by its name.
+            // System directives such as [$-x-sysdate] keep the caller's culture.
+            string? code = token.LocaleCode;
+            if (string.IsNullOrEmpty(code) || code!.StartsWith("x-", StringComparison.OrdinalIgnoreCase)) continue;
+            bool numeric = int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int locale);
+            if (!numeric && code.IndexOf('-') < 0) continue;
             try {
-                provider = CultureInfo.GetCultureInfo(locale);
+                provider = numeric ? CultureInfo.GetCultureInfo(locale) : CultureInfo.GetCultureInfo(code);
             } catch (CultureNotFoundException) {
                 // Preserve the caller's culture for unsupported system/calendar directives.
             }
@@ -163,7 +168,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return unit is 'h' or 'm' or 's' && token.Value.All(ch => char.ToLowerInvariant(ch) == unit) ? unit : '\0';
     }
 
-    private static bool IsTemporalMinute(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
+    internal static bool IsTemporalMinute(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
         AdjacentTemporalUnit(tokens, index, -1) == 'h' || AdjacentTemporalUnit(tokens, index, 1) == 's';
 
     private static char AdjacentTemporalUnit(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index, int direction) {
