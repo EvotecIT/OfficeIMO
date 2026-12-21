@@ -234,10 +234,11 @@ namespace OfficeIMO.PowerPoint {
                             }
                             slideIds.Add(id);
                         } else if (reader.Depth == 2 && reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldSz")) {
-                            if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "type", out string sizeType)) {
-                                if (!UnchangedSaveNames.SlideSizeTypes.Contains(sizeType)) return false;
-                                presentationFormat = sizeType == "screen4x3" ? "Standard" : sizeType == "custom" ? "Custom" : "Widescreen";
-                            }
+                            string? sizeType = reader.TryGetAttribute(OfficeXmlNamespaces.None, "type", out string type) ? type : null;
+                            if (sizeType != null && !UnchangedSaveNames.SlideSizeTypes.Contains(sizeType)) return false;
+                            reader.TryGetAttribute(OfficeXmlNamespaces.None, "cx", out string cx);
+                            reader.TryGetAttribute(OfficeXmlNamespaces.None, "cy", out string cy);
+                            presentationFormat = DescribeSlideSize(sizeType, cx, cy);
                         } else if (reader.Depth == 3 && inExtensionList && reader.IsElement(OfficeXmlNamespaces.PresentationML, "ext")
                             && reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri)
                             && string.Equals(uri, FooterDefinitionsUri, StringComparison.Ordinal)) {
@@ -333,6 +334,16 @@ namespace OfficeIMO.PowerPoint {
             return null;
         }
 
+        // Only the on-screen 4:3, 16:9 and 16:10 presets are standard or widescreen. A slide size with no type is
+        // custom, as the schema defaults it, except PowerPoint's own 13.333 by 7.5 inch widescreen, which it writes
+        // with no type because the schema has no preset for it.
+        private static string DescribeSlideSize(string? sizeType, string? cx, string? cy) {
+            if (sizeType == "screen4x3") return "Standard";
+            if (sizeType == "screen16x9" || sizeType == "screen16x10") return "Widescreen";
+            if (sizeType == null && cx == "12192000" && cy == "6858000") return "Widescreen";
+            return "Custom";
+        }
+
         // The pending package's presentation, read as the pull reader reads the loaded one.
         private static bool TryReadPresentation(OfficeXmlTree presentation, List<string> slideIds, ref string presentationFormat,
             out bool hasFooterDefinitions, ref HashSet<string>? legacyHiddenIds, ref bool hasLegacySlideVisibility, ref int hidden) {
@@ -352,10 +363,11 @@ namespace OfficeIMO.PowerPoint {
             }
             for (int child = presentation.FirstChildOf(root); child != OfficeXmlTree.NoNode; child = presentation.NextSiblingOf(child)) {
                 if (presentation.IsElement(child, OfficeXmlNamespaces.PresentationML, "sldSz")) {
-                    if (presentation.TryGetAttribute(child, OfficeXmlNamespaces.None, "type", out string sizeType)) {
-                        if (!UnchangedSaveNames.SlideSizeTypes.Contains(sizeType)) return false;
-                        presentationFormat = sizeType == "screen4x3" ? "Standard" : sizeType == "custom" ? "Custom" : "Widescreen";
-                    }
+                    string? sizeType = presentation.TryGetAttribute(child, OfficeXmlNamespaces.None, "type", out string type) ? type : null;
+                    if (sizeType != null && !UnchangedSaveNames.SlideSizeTypes.Contains(sizeType)) return false;
+                    presentation.TryGetAttribute(child, OfficeXmlNamespaces.None, "cx", out string cx);
+                    presentation.TryGetAttribute(child, OfficeXmlNamespaces.None, "cy", out string cy);
+                    presentationFormat = DescribeSlideSize(sizeType, cx, cy);
                 } else if (presentation.IsElement(child, OfficeXmlNamespaces.PresentationML, "extLst")) {
                     for (int extension = presentation.FindChild(child, OfficeXmlNamespaces.PresentationML, "ext"); extension != OfficeXmlTree.NoNode;
                          extension = presentation.FindNextSibling(extension, OfficeXmlNamespaces.PresentationML, "ext")) {

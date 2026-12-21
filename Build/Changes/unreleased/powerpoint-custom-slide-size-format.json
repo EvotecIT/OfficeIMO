@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.PowerPoint"],
+  "description": "Saving a presentation describes a custom or paper slide size as `Custom` in `PresentationFormat`, instead of `Widescreen`. Only the 16:9 and 16:10 presets, and PowerPoint's own 13.333 by 7.5 inch size, are `Widescreen`."
+}
