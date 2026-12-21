@@ -75,7 +75,8 @@ public sealed partial class PdfReadPage {
             }
             while (_nextScope < _scopes.Length && _scopes[_nextScope].Start.CompareTo(key) < 0) {
                 TextContentParser.DrawingTextClipScope scope = _scopes[_nextScope++];
-                if (scope.End.CompareTo(key) <= 0 || CreateClip(scope) is not { } clip) continue;
+                if (scope.End.CompareTo(key) <= 0) continue;
+                OfficeClipPath clip = CreateClip(scope);
                 Flush();
                 _active.Push((scope, clip));
                 _combined = null;
@@ -98,8 +99,9 @@ public sealed partial class PdfReadPage {
                 : clips.Length == 1 ? clips[0] : clips[0].WithIntersections(clips.Skip(1));
         }
 
-        // Null when the text object paints no outline, which leaves the clipping path unchanged.
-        private OfficeClipPath? CreateClip(TextContentParser.DrawingTextClipScope scope) {
+        // The parser opens a scope only for glyphs that are not blank, so runs without any outline are ones
+        // whose font could not supply it.
+        private OfficeClipPath CreateClip(TextContentParser.DrawingTextClipScope scope) {
             _budget.CancellationToken.ThrowIfCancellationRequested();
             if (_runs.TryGetValue(scope.TextObject, out List<PdfTextSpan>? runs) &&
                 !runs.Any(static run => run.Text.Contains(PdfPaintedGlyphRuns.UndecodedGlyphText))) {
@@ -107,7 +109,7 @@ public sealed partial class PdfReadPage {
                 foreach (PdfTextSpan run in runs) AddTextSpan(outlines, _pageHeight, run.WithClipOutlinePaint(), _budget, _budget.CancellationToken);
                 // Runs outside the page are left out of the scene, so they clip everything on it.
                 if (outlines.Elements.Count == 0) return OfficeClipPath.Empty();
-                if (OfficeDrawingRasterRenderer.TryCreateTextClip(outlines, _budget.CancellationToken, out OfficeClipPath? clip)) return clip;
+                if (OfficeDrawingRasterRenderer.TryCreateTextClip(outlines, _budget.CancellationToken, out OfficeClipPath? clip) && clip != null) return clip;
             }
             _budget.RecordRenderDegradation(PdfRenderCapabilities.TextClippingId, "glyph outlines unavailable");
             return CreateFrameClip(scope.TextFrames);
@@ -116,8 +118,7 @@ public sealed partial class PdfReadPage {
         private OfficeClipPath CreateFrameClip(PdfPageClipPath frames) {
             if (!TryFitClipToDrawing(frames, _drawing.Width, _drawing.Height, out PdfPageClipPath fitted) ||
                 fitted.Width <= 0D || fitted.Height <= 0D) return OfficeClipPath.Empty();
-            OfficeClipPath? local = fitted.ToOfficeClipPath(0D, 0D);
-            IEnumerable<OfficePathCommand> commands = !fitted.IsRectangle && local != null ? fitted.Commands : new[] {
+            IEnumerable<OfficePathCommand> commands = !fitted.IsRectangle && fitted.Commands.Count > 0 ? fitted.Commands : new[] {
                 OfficePathCommand.MoveTo(new OfficePoint(fitted.X, fitted.Y)),
                 OfficePathCommand.LineTo(new OfficePoint(fitted.X + fitted.Width, fitted.Y)),
                 OfficePathCommand.LineTo(new OfficePoint(fitted.X + fitted.Width, fitted.Y + fitted.Height)),

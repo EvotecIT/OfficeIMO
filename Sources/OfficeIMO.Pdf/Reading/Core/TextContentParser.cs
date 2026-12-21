@@ -1582,7 +1582,8 @@ internal static partial class TextContentParser {
 
             // Blank glyphs have no outline, so they add nothing to the clipping path.
             bool PaintsOnlyBlankGlyphs() {
-                if (!AddsTextToClippingPath(textRenderingMode) || hasUndecodableGlyph || !string.IsNullOrWhiteSpace(paintedRun)) return false;
+                if (!AddsTextToClippingPath(textRenderingMode) || hasUndecodableGlyph ||
+                    paintedRun.Length == 0 || !string.IsNullOrWhiteSpace(paintedRun)) return false;
                 if (isEmptyPaintedGlyphForResource == null) return true;
                 for (int index = 0; index < decodedGlyphBytes.Count; index++) {
                     if (!isEmptyPaintedGlyphForResource(font, decodedGlyphBytes[index])) return false;
