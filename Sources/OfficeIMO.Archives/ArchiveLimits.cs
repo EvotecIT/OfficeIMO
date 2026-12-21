@@ -13,6 +13,8 @@ internal sealed partial class ArchiveLimits {
         }
         if (options.ZipLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ZipLegacyCodePage));
         ZipLegacyCodePage = options.ZipLegacyCodePage;
+        if (options.TarLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.TarLegacyCodePage));
+        TarLegacyCodePage = options.TarLegacyCodePage;
         Rar5Dictionary = Positive(options.MaxRar5DictionaryBytes, nameof(options.MaxRar5DictionaryBytes));
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = SevenZipPassword = Rar5Password = options.Password;
@@ -61,6 +63,7 @@ internal sealed partial class ArchiveLimits {
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
+    internal int? TarLegacyCodePage { get; }
     internal long Rar5Dictionary { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }

@@ -39,6 +39,9 @@ public sealed partial class ArchiveReader {
         return Array.AsReadOnly(entries);
     }
 
+    /// <summary>A TAR member's uninterpreted pax records, for rewriting it.</summary>
+    internal IReadOnlyList<TarPaxRecord>? TarExtensions(int ordinal) => _tarMembers?[ordinal].Extensions;
+
     private static ArchiveEntry TarEntry(int ordinal, string name, long size, ArchiveEntryKind kind,
         DateTimeOffset? time, string? linkTarget, int? mode, long? compressedLength, ArchiveCompression compression = ArchiveCompression.Stored) {
         ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null

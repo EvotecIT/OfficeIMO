@@ -345,6 +345,8 @@ OfficeIMO.Archives.ArchiveReaderOptions.Progress.get -> System.IProgress<OfficeI
 OfficeIMO.Archives.ArchiveReaderOptions.Progress.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.SourceName.get -> string?
 OfficeIMO.Archives.ArchiveReaderOptions.SourceName.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.TarLegacyCodePage.get -> int?
+OfficeIMO.Archives.ArchiveReaderOptions.TarLegacyCodePage.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.UseTrustedInputLimits() -> void
 OfficeIMO.Archives.ArchiveReaderOptions.ZipLegacyCodePage.get -> int?
 OfficeIMO.Archives.ArchiveReaderOptions.ZipLegacyCodePage.set -> void
@@ -701,6 +703,7 @@ static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OperationBudget<TSelf>(this
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Password<TSelf>(this TSelf! archiveReaderOptions, string? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Progress<TSelf>(this TSelf! archiveReaderOptions, System.IProgress<OfficeIMO.Archives.ArchiveProgress!>? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.SourceName<TSelf>(this TSelf! archiveReaderOptions, string? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.TarLegacyCodePage<TSelf>(this TSelf! archiveReaderOptions, int? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.ZipLegacyCodePage<TSelf>(this TSelf! archiveReaderOptions, int? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveRecovery.Recover(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveFormat? format = null, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, OfficeIMO.Archives.ArchiveWriterOptions? writerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveRecoveryResult!
 static OfficeIMO.Archives.ArchiveTimestamp.FromSourceDateEpoch() -> System.DateTimeOffset?

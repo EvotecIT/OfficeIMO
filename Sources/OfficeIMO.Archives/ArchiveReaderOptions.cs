@@ -15,6 +15,9 @@ public class ArchiveReaderOptions {
     /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     public int? ZipLegacyCodePage { get; set; }
+    /// <summary>Code page for TAR member names and link targets that are not valid UTF-8, such as 28591 (Latin-1). Null, the
+    /// default, refuses such names, because TAR does not record their encoding. Valid UTF-8 names are never affected.</summary>
+    public int? TarLegacyCodePage { get; set; }
     /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
     /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>

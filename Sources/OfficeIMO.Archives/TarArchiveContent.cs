@@ -21,9 +21,11 @@ public enum ArchiveEntryKind {
 /// <summary>One TAR member's metadata, as authored. Listing never writes files, so names are not path-validated here.</summary>
 internal sealed class TarArchiveEntry {
     internal TarArchiveEntry(int ordinal, string name, ArchiveEntryKind kind, long length, string? linkTarget,
-        DateTimeOffset? lastWriteTime, int mode, long dataOffset, long bodySize, TarSparseMap? sparse) {
+        DateTimeOffset? lastWriteTime, int mode, long dataOffset, long bodySize, TarSparseMap? sparse,
+        IReadOnlyList<TarPaxRecord>? extensions) {
         Ordinal = ordinal; Name = name; Kind = kind; Length = length; LinkTarget = linkTarget;
         LastWriteTime = lastWriteTime; Mode = mode; _dataOffset = dataOffset; BodySize = bodySize; _sparse = sparse;
+        Extensions = extensions;
     }
     /// <summary>Zero-based position among the archive's members, excluding extended headers.</summary>
     public int Ordinal { get; }
@@ -39,6 +41,9 @@ internal sealed class TarArchiveEntry {
     public DateTimeOffset? LastWriteTime { get; }
     /// <summary>The Unix permission bits (for example 0644), without the file type.</summary>
     public int Mode { get; }
+    /// <summary>The member's own pax records that no reader field interprets, such as extended attributes, as stored
+    /// bytes; null when it has none.</summary>
+    internal IReadOnlyList<TarPaxRecord>? Extensions { get; }
     private readonly long _dataOffset;
     internal long DataOffset => _dataOffset;
     internal bool IsSparse => _sparse != null;
@@ -51,7 +56,14 @@ internal sealed class TarArchiveEntry {
         : new SeekableReadWindowStream(source, _dataOffset, Length, cancellationToken: token);
 }
 
-/// <summary>Parses POSIX ustar, pax (x/g), GNU (L/K, base-256 numbers) and v7 headers from a seekable TAR stream.</summary>
+/// <summary>One pax record kept as stored. The key maps each byte to one character, so any key survives a round trip.</summary>
+internal readonly struct TarPaxRecord {
+    internal TarPaxRecord(string key, byte[] value) { Key = key; Value = value; }
+    internal string Key { get; }
+    internal byte[] Value { get; }
+}
+
+/// <summary>Parses POSIX ustar, pax (x/g), GNU (L/K/S, base-256 numbers) and v7 headers from a seekable TAR stream.</summary>
 internal static class TarArchiveContent {
     private const int Block = 512;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -110,6 +122,7 @@ internal static class TarArchiveContent {
         private readonly Dictionary<string, string> _global = new(StringComparer.Ordinal);
         private Dictionary<string, string>? _local;
         private List<KeyValuePair<string, string>>? _sparseRecords;
+        private List<TarPaxRecord>? _extensions;
         private string? _longName, _longLink;
         private long _metadata, _position, _bodyEnd;
         private readonly long _length;
@@ -195,7 +208,7 @@ internal static class TarArchiveContent {
                     case 'g': {
                         var records = ReadExtension(_source, dataOffset, size, length, _limits, ref _metadata, token);
                         ParsePax(records, type == 'g' ? _global : _local ??= new Dictionary<string, string>(StringComparer.Ordinal),
-                            type == 'x', ref _sparseRecords, token);
+                            type == 'x', _limits.TarLegacyCodePage, ref _sparseRecords, ref _extensions, token);
                         Advance(dataOffset, size, length);
                         continue;
                     }
@@ -203,7 +216,7 @@ internal static class TarArchiveContent {
                     case 'K': {
                         byte[] value = ReadExtension(_source, dataOffset, size, length, _limits, ref _metadata, token);
                         int end = Array.IndexOf(value, (byte)0); if (end < 0) end = value.Length;
-                        string text = Decode(value, 0, end, "GNU long " + (type == 'L' ? "name" : "link"));
+                        string text = DecodeName(value, 0, end, "GNU long " + (type == 'L' ? "name" : "link"), _limits.TarLegacyCodePage);
                         if (type == 'L') _longName = text; else _longLink = text;
                         Advance(dataOffset, size, length);
                         continue;
@@ -211,8 +224,8 @@ internal static class TarArchiveContent {
                     case 'V':
                         Advance(dataOffset, size, length);
                         continue;
-                    case 'S': case 'M': case 'N':
-                        throw new NotSupportedException("Old GNU sparse, multi-volume and old long-name TAR members are not supported.");
+                    case 'M': case 'N':
+                        throw new NotSupportedException("Multi-volume and old long-name TAR members are not supported.");
                 }
                 Dictionary<string, string>? effective = _local == null && _global.Count == 0 ? null : Merge(_global, _local);
                 // A deleted size has no replacement boundary, so the header size stays in force.
@@ -222,8 +235,12 @@ internal static class TarArchiveContent {
                     if (deletedOrPath.Length == 0) throw ArchiveCorruption.Create("A pax header deletes the TAR member name.");
                     paxPath = deletedOrPath;
                 }
-                if (size > length - dataOffset) throw ArchiveCorruption.Create("A TAR member body is truncated.");
                 TarSparseMap? sparse = null;
+                if (type == 'S') {
+                    if (_forward != null) throw new NotSupportedException("Sparse TAR members cannot be read from a forward-only stream.");
+                    sparse = TarSparseMap.ReadOldGnu(block, _source, ref dataOffset, size, length, _limits, ref _metadata, token);
+                }
+                if (size > length - dataOffset) throw ArchiveCorruption.Create("A TAR member body is truncated.");
                 if (effective != null && effective.Any(IsActiveSparseAttribute)) {
                     if (_forward != null) throw new NotSupportedException("Sparse TAR members cannot be read from a forward-only stream.");
                     if (_sparseRecords == null || _global.Any(pair => IsActiveSparseAttribute(pair) && _local?.ContainsKey(pair.Key) != true))
@@ -233,12 +250,13 @@ internal static class TarArchiveContent {
                     sparse = TarSparseMap.Read(sparsePax, _source, dataOffset, size, _limits, ref _metadata, token);
                 }
                 long logicalSize = sparse?.Length ?? size;
-                string name = sparse?.Name ?? paxPath ?? _longName ?? HeaderName(block, posix);
-                string? link = effective != null && effective.TryGetValue("linkpath", out string? paxLink) ? paxLink
-                    : _longLink ?? Field(block, 157, 100, "link name");
+                string name = sparse?.Name ?? paxPath ?? _longName ?? HeaderName(block, posix, _limits.TarLegacyCodePage);
+                string? link = type is not ('1' or '2') ? null
+                    : effective != null && effective.TryGetValue("linkpath", out string? paxLink) ? paxLink
+                    : _longLink ?? DecodeName(block, 157, FieldLength(block, 157, 100), "link name", _limits.TarLegacyCodePage);
                 ArchiveEntryKind kind;
                 switch (type) {
-                    case '0': case '\0': case '7':
+                    case '0': case '\0': case '7': case 'S':
                         kind = sparse == null && name.EndsWith("/", StringComparison.Ordinal) && size == 0 ? ArchiveEntryKind.Directory : ArchiveEntryKind.File; break;
                     case '5': case 'D': kind = ArchiveEntryKind.Directory; break;
                     case '1': kind = ArchiveEntryKind.HardLink; break;
@@ -254,9 +272,8 @@ internal static class TarArchiveContent {
                 _limits.Operation.AdmitEntries(1);
                 if (_checkEntrySize && kind == ArchiveEntryKind.File) _limits.CheckEntry(logicalSize);
                 var entry = new TarArchiveEntry(_count++, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
-                    kind == ArchiveEntryKind.HardLink || kind == ArchiveEntryKind.SymbolicLink ? link : null, time, mode, dataOffset,
-                    kind == ArchiveEntryKind.File ? size : 0, sparse);
-                _local = null; _sparseRecords = null; _longName = null; _longLink = null;
+                    link, time, mode, dataOffset, kind == ArchiveEntryKind.File ? size : 0, sparse, _extensions);
+                _local = null; _sparseRecords = null; _extensions = null; _longName = null; _longLink = null;
                 Advance(dataOffset, size, length);
                 return entry;
             }
@@ -298,8 +315,10 @@ internal static class TarArchiveContent {
     private static bool IsActiveSparseAttribute(KeyValuePair<string, string> pair) =>
         pair.Value.Length != 0 && pair.Key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal);
 
-    private static void ParsePax(byte[] data, Dictionary<string, string> target, bool perMember,
-        ref List<KeyValuePair<string, string>>? sparseRecords, CancellationToken token) {
+    /// <summary>Reads pax records. Only the keys this reader interprets are decoded as text; every other value can hold any
+    /// bytes (extended attributes do), so a member's own ones are kept as stored.</summary>
+    private static void ParsePax(byte[] data, Dictionary<string, string> target, bool perMember, int? codePage,
+        ref List<KeyValuePair<string, string>>? sparseRecords, ref List<TarPaxRecord>? extensions, CancellationToken token) {
         int offset = 0;
         var records = new Dictionary<string, string>(StringComparer.Ordinal);
         while (offset < data.Length) {
@@ -321,31 +340,81 @@ internal static class TarArchiveContent {
             int end = offset + (int)recordLength - 1;
             int equals = Array.IndexOf(data, (byte)'=', space + 1, end - space - 1);
             if (equals <= space + 1) throw ArchiveCorruption.Create("A pax record has no key.");
-            string key = Decode(data, space + 1, equals - space - 1, "pax key");
-            string value = Decode(data, equals + 1, end - equals - 1, "pax value");
+            string key = StoredKey(data, space + 1, equals - space - 1);
+            int start = equals + 1, count = end - start;
+            offset = end + 1;
+            string value;
+            switch (key) {
+                case "path":
+                case "linkpath":
+                case TarSparsePax.Prefix + "name":
+                    value = DecodeName(data, start, count, "pax " + key, codePage);
+                    break;
+                case "size":
+                case "mtime":
+                case "hdrcharset":
+                    value = Decode(data, start, count, "pax " + key);
+                    break;
+                default:
+                    if (key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) goto case "size";
+                    // The writer sets owners itself, so an edited archive has the same ones on every member.
+                    if (perMember && key is not ("uid" or "gid" or "uname" or "gname")) {
+                        var stored = new byte[count];
+                        Buffer.BlockCopy(data, start, stored, 0, count);
+                        (extensions ??= new List<TarPaxRecord>()).Add(new TarPaxRecord(key, stored));
+                    }
+                    continue;
+            }
             if (perMember && key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) {
                 sparseRecords ??= new List<KeyValuePair<string, string>>();
                 ArchiveLimits.Check(sparseRecords.Count + 1L, TarSparsePax.MaxAttributes, "TAR sparse attributes");
                 sparseRecords.Add(new KeyValuePair<string, string>(key, value));
             }
             records[key] = value;
-            offset = end + 1;
         }
-        if (records.TryGetValue("hdrcharset", out string? charset) && charset != "ISO-IR 10646 2000 UTF-8")
-            throw new NotSupportedException("pax headers with a non-UTF-8 character set are not supported.");
+        // BINARY says that the producer stored names it could not convert. They still decode as UTF-8 or the chosen code page.
+        if (records.TryGetValue("hdrcharset", out string? charset) && charset is not ("ISO-IR 10646 2000 UTF-8" or "BINARY" or ""))
+            throw new NotSupportedException("Unsupported pax header character set: " + charset);
         foreach (var pair in records) target[pair.Key] = pair.Value;
     }
 
-    private static string HeaderName(byte[] block, bool posix) {
-        string name = Field(block, 0, 100, "name");
-        if (!posix || block[345] == 0) return name;
-        return Field(block, 345, 155, "prefix") + "/" + name;
+    private static string HeaderName(byte[] block, bool posix, int? codePage) {
+        int length = FieldLength(block, 0, 100);
+        if (!posix || block[345] == 0) return DecodeName(block, 0, length, "name", codePage);
+        int prefix = FieldLength(block, 345, 155);
+        var path = new byte[prefix + 1 + length];
+        Buffer.BlockCopy(block, 345, path, 0, prefix);
+        path[prefix] = (byte)'/';
+        Buffer.BlockCopy(block, 0, path, prefix + 1, length);
+        return DecodeName(path, 0, path.Length, "name", codePage);
     }
 
-    private static string Field(byte[] block, int offset, int length, string field) {
-        int end = offset;
-        while (end < offset + length && block[end] != 0) end++;
-        return Decode(block, offset, end - offset, field);
+    private static int FieldLength(byte[] block, int offset, int length) {
+        int end = Array.IndexOf(block, (byte)0, offset, length);
+        return end < 0 ? length : end - offset;
+    }
+
+    private static string StoredKey(byte[] bytes, int offset, int count) {
+        var characters = new char[count];
+        for (int index = 0; index < count; index++) characters[index] = (char)bytes[offset + index];
+        return new string(characters);
+    }
+
+    /// <summary>Decodes a member name or link target: UTF-8 when the bytes are valid UTF-8, otherwise the caller's code page.
+    /// TAR does not record the encoding, so without a code page such a name is refused.</summary>
+    private static string DecodeName(byte[] bytes, int offset, int count, string field, int? codePage) {
+        try { return StrictUtf8.GetString(bytes, offset, count); }
+        catch (DecoderFallbackException error) {
+            if (codePage is not { } page || page == 65001)
+                throw ArchiveCorruption.Create("The TAR " + field + " is not valid UTF-8. Set TarLegacyCodePage to the code page it was written in.", error);
+        }
+        try {
+            return OfficeCodePages.GetEncoding(codePage.Value, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(bytes, offset, count);
+        } catch (DecoderFallbackException error) {
+            throw ArchiveCorruption.Create("The TAR " + field + " is not valid in the selected code page.", error);
+        } catch (ArgumentException error) {
+            throw new NotSupportedException("Unsupported TAR name encoding.", error);
+        }
     }
 
     private static string Decode(byte[] bytes, int offset, int count, string field) {
