@@ -12,6 +12,7 @@ internal static partial class PdfSyntax {
         while (visited.Add(current) && newestFirst.Count < limits.MaxRevisions) {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfParsingTimeExceeded(timer, limits);
+            current = SkipXrefPadding(text, current);
             int? previous;
             if (TryParseClassicXrefTable(text, current, out _, out previous, out _, out _, cancellationToken)) {
                 // A hybrid /XRefStm describes the same update; only /Prev changes its owner.

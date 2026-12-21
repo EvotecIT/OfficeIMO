@@ -158,7 +158,7 @@ internal static partial class PdfSyntax {
         System.Threading.CancellationToken cancellationToken = default) {
         var newestToOldest = new List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)>();
         var visited = new HashSet<int>();
-        int currentOffset = activeXrefOffset;
+        int currentOffset = SkipXrefPadding(text, activeXrefOffset);
         while (visited.Add(currentOffset) &&
             newestToOldest.Count < 64 &&
             TryParseClassicXrefTable(text, currentOffset, out var entries, out int? previousOffset, out _, out int? xrefStreamOffset, cancellationToken)) {
@@ -168,7 +168,7 @@ internal static partial class PdfSyntax {
                 break;
             }
 
-            currentOffset = previousOffset.Value;
+            currentOffset = SkipXrefPadding(text, previousOffset.Value);
         }
 
         newestToOldest.Reverse();
@@ -387,25 +387,20 @@ internal static partial class PdfSyntax {
 
         cancellationToken.ThrowIfCancellationRequested();
         SortXrefStreams(xrefStreams, cancellationToken);
-        var activeChainOffsets = GetXrefStreamChainOffsets(xrefStreams, activeXrefOffset, cancellationToken);
-        if (activeChainOffsets.Count == 0) {
-            return false;
-        }
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, out _, cancellationToken);
+        if (!sections.Exists(static section => section.Stream is not null)) return false;
 
-        var classicPredecessors = GetClassicPredecessorTablesForXrefStreamChain(text, xrefStreams, activeXrefOffset, cancellationToken);
         var parsedObjectsByOffset = new Dictionary<int, PdfIndirectObject?>();
-        foreach (var table in classicPredecessors) {
+        foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
-            ApplyClassicXrefTableEntries(map, parsedOffsets, text, table.Entries, scanBudget, parsedObjectsByOffset: parsedObjectsByOffset, cancellationToken: cancellationToken);
-            if (table.XrefStreamOffset.HasValue) {
-                ApplyXrefStreamAtOffset(map, parsedOffsets, text, table.XrefStreamOffset.Value, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+            if (section.Stream is not null) {
+                ApplyXrefStreamObjectEntries(map, parsedOffsets, text, section.Stream, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+                continue;
             }
-        }
-
-        foreach (int chainOffset in activeChainOffsets) {
-            cancellationToken.ThrowIfCancellationRequested();
-            var xrefStream = xrefStreams.First(item => item.Offset == chainOffset);
-            ApplyXrefStreamObjectEntries(map, parsedOffsets, text, xrefStream.Stream, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+            ApplyClassicXrefTableEntries(map, parsedOffsets, text, section.Entries, scanBudget, parsedObjectsByOffset: parsedObjectsByOffset, cancellationToken: cancellationToken);
+            if (section.HybridStreamOffset.HasValue) {
+                ApplyXrefStreamAtOffset(map, parsedOffsets, text, section.HybridStreamOffset.Value, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+            }
         }
 
         return true;
@@ -434,35 +429,30 @@ internal static partial class PdfSyntax {
 
         cancellationToken.ThrowIfCancellationRequested();
         SortXrefStreams(xrefStreams, cancellationToken);
-        var activeChainOffsets = GetXrefStreamChainOffsets(xrefStreams, activeXrefOffset, cancellationToken);
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, out _, cancellationToken);
+        if (sections.Count == 0) return false;
         int entryCapacity = 0;
         foreach (var xrefStream in xrefStreams) entryCapacity = Math.Max(entryCapacity, GetXrefEntryCapacity(xrefStream.Stream.Dictionary, limits, maximumRows: UndecodedXrefPresizeLimit));
         // Dictionary enumeration follows insertion and removal order, never capacity, so presizing keeps entry order.
         var activeEntries = new Dictionary<int, XrefStreamEntry>(entryCapacity);
-        var classicTables = activeChainOffsets.Count == 0
-            ? GetClassicXrefTableChain(text, activeXrefOffset, cancellationToken)
-            : GetClassicPredecessorTablesForXrefStreamChain(text, xrefStreams, activeXrefOffset, cancellationToken);
-        if (classicTables.Count == 0 && activeChainOffsets.Count == 0) return false;
-        foreach (var table in classicTables) {
+        foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (section.Stream is not null) {
+                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, decodedStreamBudget, limits,
+                    () => reportUnreadable(section.StreamObjectNumber), cancellationToken);
+                continue;
+            }
             // A hybrid stream belongs to its classic section. Apply its compressed
             // entries before that section's direct entries, then let newer sections win.
-            if (table.XrefStreamOffset.HasValue) {
-                var xrefStream = xrefStreams.FirstOrDefault(item => item.Offset == table.XrefStreamOffset.Value);
+            if (section.HybridStreamOffset.HasValue) {
+                var xrefStream = xrefStreams.FirstOrDefault(item => item.Offset == section.HybridStreamOffset.Value);
                 if (xrefStream.Stream is not null)
                     UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, decodedStreamBudget, limits,
                         () => reportUnreadable(xrefStream.ObjectNumber), cancellationToken);
             }
-            for (int i = 0; i < table.Entries.Length; i++) {
+            for (int i = 0; i < section.Entries.Length; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                activeEntries.Remove(table.Entries[i].ObjectNumber);
-            }
-        }
-        if (activeChainOffsets.Count != 0) {
-            foreach (int chainOffset in activeChainOffsets) {
-                cancellationToken.ThrowIfCancellationRequested();
-                var xrefStream = xrefStreams.First(item => item.Offset == chainOffset);
-                UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, decodedStreamBudget, limits, () => reportUnreadable(xrefStream.ObjectNumber), cancellationToken);
+                activeEntries.Remove(section.Entries[i].ObjectNumber);
             }
         }
 
@@ -629,64 +619,6 @@ internal static partial class PdfSyntax {
         map.TryGetValue(objectNumber, out PdfIndirectObject? existing) &&
         !IsUnbuiltWithOtherType(existing, "XRef") &&
         ReferenceEquals(existing.Value, xrefStream);
-
-    private static List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)> GetClassicPredecessorTablesForXrefStreamChain(
-        PdfByteContentText text,
-        List<(int ObjectNumber, int Offset, PdfStream Stream)> xrefStreams,
-        int activeXrefOffset,
-        System.Threading.CancellationToken cancellationToken) {
-        var byOffset = new Dictionary<int, PdfStream>();
-        foreach (var xrefStream in xrefStreams) {
-            cancellationToken.ThrowIfCancellationRequested();
-            byOffset[xrefStream.Offset] = xrefStream.Stream;
-        }
-
-        var visited = new HashSet<int>();
-        int currentOffset = activeXrefOffset;
-        while (byOffset.TryGetValue(currentOffset, out PdfStream? stream) &&
-            visited.Add(currentOffset) &&
-            visited.Count < 64) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (stream.Dictionary.Get<PdfNumber>("Prev") is not PdfNumber previous ||
-                previous.Value < 0 ||
-                previous.Value > int.MaxValue) {
-                return new List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)>();
-            }
-
-            currentOffset = (int)Math.Floor(previous.Value);
-        }
-
-        return GetClassicXrefTableChain(text, currentOffset, cancellationToken);
-    }
-
-    private static List<int> GetXrefStreamChainOffsets(List<(int ObjectNumber, int Offset, PdfStream Stream)> xrefStreams, int activeXrefOffset,
-        System.Threading.CancellationToken cancellationToken) {
-        var byOffset = new Dictionary<int, PdfStream>();
-        foreach (var xrefStream in xrefStreams) {
-            cancellationToken.ThrowIfCancellationRequested();
-            byOffset[xrefStream.Offset] = xrefStream.Stream;
-        }
-
-        var newestToOldest = new List<int>();
-        var visited = new HashSet<int>();
-        int currentOffset = activeXrefOffset;
-        while (byOffset.TryGetValue(currentOffset, out PdfStream? stream) &&
-            visited.Add(currentOffset) &&
-            newestToOldest.Count < 64) {
-            cancellationToken.ThrowIfCancellationRequested();
-            newestToOldest.Add(currentOffset);
-            if (stream.Dictionary.Get<PdfNumber>("Prev") is not PdfNumber previous ||
-                previous.Value < 0 ||
-                previous.Value > int.MaxValue) {
-                break;
-            }
-
-            currentOffset = (int)Math.Floor(previous.Value);
-        }
-
-        newestToOldest.Reverse();
-        return newestToOldest;
-    }
 
     private static bool TryGetLatestStartXrefOffset(PdfByteContentText text, out int offset,
         System.Threading.CancellationToken cancellationToken = default) {

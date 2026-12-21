@@ -334,12 +334,20 @@ internal static partial class PdfSyntax {
             }
         }
 
+        // Objects of a lost section are recovered by scanning. The readable sections stay authoritative
+        // for the objects they describe, so an update is never undone by an earlier version.
+        HashSet<int>? readableChainObjects = GetObjectsOfBrokenXrefChain(map, text, parsedOffsets, decodedStreamBudget, cancellationToken);
+        if (readableChainObjects is not null) {
+            HandleStructuralDefect(parsingMode, repairDiagnostics, "broken-xref-chain",
+                "An earlier cross-reference section named by /Prev could not be read; lenient parsing recovered its objects with a bounded scan.", null);
+            ExpandObjectStreams(map, parsedOffsets, null, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken, readableChainObjects);
+        }
         if (appliedXrefStreamEntries) {
             // Xref streams are never encrypted, but the object streams they reference can be.
             // Materialize compressed objects only after authentication and decryption so their
             // decoded bytes are charged exactly once and no encrypted payload is parsed as data.
             ApplyCompressedXrefStreamEntries(map, text, parsedOffsets, limits, decodedStreamBudget, ReportUnreadableCompressedObject, ReportRelocatedCompressedObject, parsingMode == PdfParsingMode.Strict, cancellationToken);
-        } else {
+        } else if (readableChainObjects is null) {
             // Compatibility fallback for simple parser-supported files whose compressed objects are only discoverable by scanning.
             ExpandObjectStreams(map, parsedOffsets, appliedClassicEntries ? activeClassicObjectNumbers : null, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken);
         }
