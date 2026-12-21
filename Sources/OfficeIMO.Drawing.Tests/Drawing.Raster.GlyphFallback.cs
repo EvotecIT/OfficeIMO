@@ -21,6 +21,19 @@ public sealed class DrawingRasterGlyphFallbackTests {
         Assert.True(InkBounds(actual).Pixels > 0);
     }
 
+    [Fact]
+    public void LongTextTrimsToTheLongestPrefixThatFits() {
+        var actual = new OfficeRasterImage(120, 50);
+        var expected = new OfficeRasterImage(120, 50);
+        var canvas = CreateSparseCanvas(actual);
+        const double size = 20D;
+        double width = canvas.MeasureText("AA...", size) + 6.5D;
+        canvas.DrawText(new string('A', 5000), 0D, 0D, width, 40D, OfficeColor.Black, size);
+        CreateSparseCanvas(expected).DrawText("AA...", 0D, 0D, width, 40D, OfficeColor.Black, size);
+        Assert.Equal(expected.GetPixels(), actual.GetPixels());
+        Assert.True(InkBounds(actual).Pixels > 0);
+    }
+
     [Theory]
     [InlineData("\U0001F469\u200D\U0001F4BB")]
     [InlineData("\u0915\u093F")]
