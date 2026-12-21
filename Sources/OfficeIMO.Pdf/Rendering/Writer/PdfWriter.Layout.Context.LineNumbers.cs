@@ -40,7 +40,7 @@ internal static partial class PdfWriter {
             double column = (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints();
             AppendArtifactBegin(sb, emitGeneratedStructure);
             WriteRichParagraph(sb, new RichParagraphBlock(runs, OfficeAlignment.Left, null), painted, layout.LineHeights, currentOpts,
-                baseline, size, size, currentPage!.Annotations, column - numbering.Distance - width, width, fontPage: currentPage,
+                baseline, size, size, currentPage!.Annotations, column - (numbering.Distance ?? (activeColumnFlow == null ? 18D : 9D)) - width, width, fontPage: currentPage,
                 suppressInlineAccessibility: true);
             AppendArtifactEnd(sb, emitGeneratedStructure);
             MarkRichFonts(runs);

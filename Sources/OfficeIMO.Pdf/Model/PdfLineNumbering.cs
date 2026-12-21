@@ -14,8 +14,8 @@ internal sealed class PdfLineNumbering {
     /// <summary>Shows every number that is a multiple of this one.</summary>
     public int CountBy { get; init; } = 1;
 
-    /// <summary>Points between the numbers and the text.</summary>
-    public double Distance { get; init; }
+    /// <summary>Points between the numbers and the text, or null for a quarter inch, and half of that beside a column.</summary>
+    public double? Distance { get; init; }
     public PdfLineNumberRestart Restart { get; init; }
     public Func<string, PdfTextRun> CreateRun { get; init; } = static text => new PdfTextRun(text);
 }

@@ -18,8 +18,7 @@ namespace OfficeIMO.Word.Pdf {
             page.NumberLines(new PdfCore.PdfLineNumbering {
                 Start = numbering.Start,
                 CountBy = numbering.CountBy,
-                // Word's automatic distance is a quarter inch, and about half of that between columns.
-                Distance = numbering.Distance is { } distance && distance.ToPoints() > 0D ? distance.ToPoints() : HasNativeTextColumns(section) ? 9D : 18D,
+                Distance = numbering.Distance is { } distance && distance.ToPoints() > 0D ? distance.ToPoints() : null,
                 Restart = numbering.Restart switch {
                     WordLineNumberRestart.NewSection => PdfCore.PdfLineNumberRestart.Section,
                     WordLineNumberRestart.Continuous => PdfCore.PdfLineNumberRestart.Never,
@@ -41,7 +40,7 @@ namespace OfficeIMO.Word.Pdf {
             WordLineNumbering first = previous.LineNumbering, second = current.LineNumbering;
             return NumbersNativeLines(previous) && NumbersNativeLines(current) && second.Restart != WordLineNumberRestart.NewSection &&
                 first.Restart == second.Restart && first.Start == second.Start && first.CountBy == second.CountBy &&
-                Equals(first.Distance, second.Distance) && HasNativeTextColumns(previous) == HasNativeTextColumns(current);
+                Equals(first.Distance, second.Distance);
         }
     }
 }

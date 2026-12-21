@@ -333,7 +333,10 @@ namespace OfficeIMO.Word.Pdf {
                             headingDestinations,
                             nativeDefaults,
                             nativeFontMap,
-                            balanceColumns: currentSectionIndex + 1 < sectionGroupEnd,
+                            // A following section that only changes borders, alignment or line numbers still ends the columns level.
+                            balanceColumns: currentSectionIndex + 1 < sectionGroupEnd || sectionGroupEnd < sections.Count &&
+                                !NativeSectionDecorationsEquivalent(section, sections[sectionGroupEnd]) &&
+                                CanMergeNativeContinuousSection(section, sections[sectionGroupEnd], options, listMarkers, canContinueRunningStories),
                             // A continuous column section below earlier text starts a fresh column
                             // frame, but Word collapses its first paragraph with the text above.
                             preserveSpacingBefore: currentSectionIndex > sectionIndex || preserveSectionStartSpacing,
@@ -460,20 +463,21 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int GetNativePdfSectionGroupEnd(IReadOnlyList<WordSection> sections, int startIndex, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             int endIndex = startIndex + 1;
-            while (endIndex < sections.Count && CanMergeNativeContinuousSection(sections[endIndex - 1], sections[endIndex], options, listMarkers, canContinueRunningStories)) {
+            while (endIndex < sections.Count && NativeSectionDecorationsEquivalent(sections[endIndex - 1], sections[endIndex]) &&
+                CanMergeNativeContinuousSection(sections[endIndex - 1], sections[endIndex], options, listMarkers, canContinueRunningStories)) {
                 endIndex++;
             }
 
             return endIndex;
         }
 
+        /// <summary>Whether one page setup can align, frame and number both sections.</summary>
+        private static bool NativeSectionDecorationsEquivalent(WordSection previous, WordSection current) =>
+            previous.VerticalAlignment == current.VerticalAlignment && NativePageBordersEquivalent(previous, current) &&
+            ContinuesNativeLineNumbers(previous, current);
+
         private static bool CanMergeNativeContinuousSection(WordSection previous, WordSection current, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             if (current.BreakType != WordSectionBreakType.Continuous) {
-                return false;
-            }
-
-            if (previous.VerticalAlignment != current.VerticalAlignment || !NativePageBordersEquivalent(previous, current) ||
-                !ContinuesNativeLineNumbers(previous, current)) {
                 return false;
             }
 
