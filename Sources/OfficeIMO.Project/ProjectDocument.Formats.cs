@@ -211,6 +211,7 @@ public sealed partial class ProjectDocument {
             }
         }
         int taskRow = 0;
+        var tasksWithAssignmentProgress = ProjectXmlCodec.TasksWithAssignmentProgress(this, token);
         foreach (var task in AllTasks) {
             token.ThrowIfCancellationRequested(); string path = "/Task[UID=" + task.Uid + "]";
             int? writtenDisplayId = ProjectXmlCodec.WrittenTaskDisplayId(this, task, ref taskRow);
@@ -218,10 +219,20 @@ public sealed partial class ProjectDocument {
                 diagnostics.Add(ProjectDiagnostics.Create("PROJECT_XML_TASK_ROWS", OfficeDiagnosticSeverity.Warning,
                     "Project XML assigns task display IDs from the current outline order; this value becomes " + writtenDisplayId + ".",
                     path + "/DisplayId", true));
-            if (ProjectXmlCodec.RequiresRemainingDurationDefault(this, task))
-                diagnostics.Add(ProjectDiagnostics.Create("PROJECT_XML_REMAINING_DURATION_DEFAULT", OfficeDiagnosticSeverity.Warning,
-                    "Project XML requires remaining duration for a newly authored unstarted task and normalizes it to the task duration.",
-                    path + "/RemainingDuration", true));
+            if (ProjectXmlCodec.NeedsRemainingDuration(this, task)) {
+                if (ProjectXmlCodec.HasProgress(task, tasksWithAssignmentProgress))
+                    diagnostics.Add(ProjectDiagnostics.Create("PROJECT_XML_REMAINING_DURATION_REQUIRED", OfficeDiagnosticSeverity.Warning,
+                        "Set an explicit remaining duration for a task with progress so Project can import its duration correctly.",
+                        path + "/RemainingDuration", OfficeConversionLossKind.Omission));
+                else {
+                    // A loaded MPX or MPP task has an outline level from its source.
+                    bool imported = task.SourceOutlineLevel.HasValue;
+                    diagnostics.Add(ProjectDiagnostics.Create("PROJECT_XML_REMAINING_DURATION_DEFAULT",
+                        imported ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
+                        "Project XML writes the task duration as the initial remaining duration for an unstarted task.",
+                        path + "/RemainingDuration", imported));
+                }
+            }
             Check(task.Cost, path + "/Cost"); Check(task.ActualCost, path + "/ActualCost");
             Check(task.RemainingCost, path + "/RemainingCost"); Check(task.FixedCost, path + "/FixedCost");
             CheckDuration(task.Duration, path + "/Duration"); CheckDuration(task.ActualDuration, path + "/ActualDuration");

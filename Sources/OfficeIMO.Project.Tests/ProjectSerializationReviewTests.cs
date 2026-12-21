@@ -143,22 +143,84 @@ public sealed class ProjectSerializationReviewTests {
     }
 
     [Fact]
-    public void NewXmlTaskRemainingDurationDefaultRequiresLossAcceptance() {
+    public void NewUnstartedXmlTaskSavesRemainingDurationWithoutLoss() {
         using var document = ProjectDocument.Create();
         var task = document.Tasks.Add("Task"); task.Duration = ProjectDuration.WorkingHours(8);
-        var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Xml };
 
-        var diagnostic = Assert.Single(document.AssessSave(strict).Diagnostics,
+        using var output = new MemoryStream();
+        var report = document.Save(output);
+
+        var diagnostic = Assert.Single(report.Diagnostics,
             item => item.Code == "PROJECT_XML_REMAINING_DURATION_DEFAULT");
-        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+        Assert.Equal(OfficeConversionLossKind.None, diagnostic.LossKind);
         Assert.Equal("/Task[UID=" + task.Uid + "]/RemainingDuration", diagnostic.Location);
-        using var rejected = new MemoryStream();
-        Assert.ThrowsAny<InvalidOperationException>(() => document.Save(rejected, strict)); Assert.Equal(0, rejected.Length);
 
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report };
-        using var output = new MemoryStream(); document.Save(output, allow);
-        using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
-        Assert.Equal(task.Duration, reopened.Tasks.GetByUid(task.Uid).RemainingDuration);
+        output.Position = 0;
+        var xml = System.Xml.Linq.XDocument.Load(output);
+        var ns = xml.Root!.Name.Namespace;
+        var savedTask = Assert.Single(xml.Descendants(ns + "Task"));
+        Assert.Equal("PT8H0M0S", (string?)savedTask.Element(ns + "Duration"));
+        Assert.Equal("PT8H0M0S", (string?)savedTask.Element(ns + "RemainingDuration"));
+        Assert.Null(task.RemainingDuration);
+    }
+
+    [Theory]
+    [InlineData("actual duration")]
+    [InlineData("actual start")]
+    [InlineData("percent complete")]
+    [InlineData("assignment actual work")]
+    [InlineData("stop")]
+    [InlineData("assignment actual work interval")]
+    [InlineData("assignment overflowing actual work interval")]
+    [InlineData("assignment tiny actual cost interval")]
+    [InlineData("task percent complete interval")]
+    public void StartedXmlTaskRequiresExplicitRemainingDurationForStrictSave(string progress) {
+        using var document = ProjectDocument.Create();
+        var task = document.Tasks.Add("Started");
+        task.Duration = ProjectDuration.WorkingHours(8);
+        switch (progress) {
+            case "actual duration": task.ActualDuration = ProjectDuration.WorkingHours(4); break;
+            case "actual start": task.ActualStart = new DateTime(2026, 10, 5, 8, 0, 0); break;
+            case "percent complete": task.PercentComplete = 50; break;
+            case "assignment actual work":
+                document.Assignments.Add(task, document.Resources.AddWork("Engineer")).ActualWork = ProjectWork.Hours(4);
+                break;
+            case "stop": task.Stop = new DateTime(2026, 10, 5, 12, 0, 0); break;
+            case "assignment actual work interval":
+            case "assignment overflowing actual work interval":
+            case "assignment tiny actual cost interval":
+                var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer"));
+                var interval = assignment.TimephasedData.Add();
+                interval.Uid = assignment.Uid;
+                interval.Type = progress.Contains("cost") ? ProjectTimephasedType.AssignmentActualCost : ProjectTimephasedType.AssignmentActualWork;
+                interval.Start = new DateTime(2026, 10, 5, 8, 0, 0); interval.Finish = new DateTime(2026, 10, 5, 12, 0, 0);
+                interval.Value = progress.Contains("overflowing") ? "P10675200D" : progress.Contains("cost") ? "1E-400" : "PT4H0M0S";
+                break;
+            case "task percent complete interval":
+                var completion = task.TimephasedData.Add();
+                completion.Uid = task.Uid; completion.Type = ProjectTimephasedType.TaskPercentComplete;
+                completion.Start = new DateTime(2026, 10, 5, 8, 0, 0); completion.Finish = new DateTime(2026, 10, 5, 12, 0, 0);
+                completion.Value = "25";
+                break;
+        }
+
+        using var output = new MemoryStream();
+        var exception = Assert.Throws<OfficeConversionException>(() => document.Save(output));
+        Assert.Contains(exception.Report.Diagnostics, item =>
+            item.Code == "PROJECT_XML_REMAINING_DURATION_REQUIRED" && item.LossKind != OfficeConversionLossKind.None &&
+            item.Location == "/Task[UID=" + task.Uid + "]/RemainingDuration");
+        Assert.Equal(0, output.Length);
+
+        string reportedXml = document.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        using var incomplete = ProjectDocument.Parse(reportedXml);
+        Assert.Null(incomplete.Tasks.GetByUid(task.Uid).RemainingDuration);
+
+        task.RemainingDuration = ProjectDuration.WorkingHours(4);
+        document.Save(output);
+        output.Position = 0;
+        using var reopened = ProjectDocument.Load(output);
+        Assert.Equal(task.RemainingDuration, reopened.Tasks.GetByUid(task.Uid).RemainingDuration);
     }
 
     [Fact]

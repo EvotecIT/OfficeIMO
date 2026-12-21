@@ -11,16 +11,22 @@ public sealed partial class ProjectDocument {
         var options = new ProjectSaveOptions();
         if (ResolveFormat(options) != ProjectFileFormat.Xml) return RestoreState(Clone(cancellationToken: token));
         var defaults = new List<int>();
+        bool hasMissingRemainingDuration = false;
+        var tasksWithAssignmentProgress = ProjectXmlCodec.TasksWithAssignmentProgress(this, token);
         foreach (var task in AllTasks) {
             token.ThrowIfCancellationRequested();
-            if (ProjectXmlCodec.RequiresRemainingDurationDefault(this, task)) defaults.Add(task.Uid);
+            if (!ProjectXmlCodec.NeedsRemainingDuration(this, task)) continue;
+            hasMissingRemainingDuration = true;
+            if (!ProjectXmlCodec.HasProgress(task, tasksWithAssignmentProgress))
+                defaults.Add(task.Uid);
         }
-        if (defaults.Count == 0) return RestoreState(Clone(cancellationToken: token));
-        // Undo the XML-only import default before either calculation. Refuse all other losses.
+        if (!hasMissingRemainingDuration) return RestoreState(Clone(cancellationToken: token));
+        // The analysis copy keeps missing remaining durations, including those Project would reinterpret.
         options.Format = ProjectFileFormat.Xml;
         var report = AssessSave(options, token);
         report.ThrowIfErrors();
-        if (report.Diagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None && d.Code != "PROJECT_XML_REMAINING_DURATION_DEFAULT"))
+        if (report.Diagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None &&
+            d.Code is not ("PROJECT_XML_REMAINING_DURATION_DEFAULT" or "PROJECT_XML_REMAINING_DURATION_REQUIRED")))
             report.ThrowIfLoss();
         options.LossPolicy = OfficeLossPolicy.Report;
         var copy = Clone(options, cancellationToken: token);
