@@ -478,7 +478,10 @@ internal static partial class MimeParser {
             // One that is never closed is still there, and the date usually comes before it.
             int unclosed = received.IndexOf('(');
             int separator = unclosed < 0 ? -1 : received.LastIndexOf(';', unclosed);
-            if (separator < 0) separator = received.LastIndexOf(';');
+            if (separator >= 0 && MimeDateParser.TryParse(received.Substring(separator + 1), out DateTimeOffset beforeComment)) {
+                return beforeComment;
+            }
+            separator = received.LastIndexOf(';');
             if (separator >= 0) {
                 return ParseDate(received.Substring(separator + 1), diagnostics,
                     string.Concat(location, "/Received"), false);

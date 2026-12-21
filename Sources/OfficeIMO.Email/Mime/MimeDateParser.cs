@@ -109,15 +109,24 @@ internal static class MimeDateParser {
     }
 
     // Comments may nest and may escape a parenthesis with a backslash. Each becomes a space, so
-    // "-0800(PST)" still separates. A comment that is never closed is left as it is.
+    // "-0800(PST)" still separates. A comment that is never closed is left as it is, and so is a quoted
+    // string, where a parenthesis is only a character.
     internal static string RemoveComments(string value) {
         if (value.IndexOf('(') < 0) return value;
         var builder = new StringBuilder(value.Length);
         int depth = 0, start = 0;
+        bool quotesClose = true;
         for (int i = 0; i < value.Length; i++) {
             char c = value[i];
             if (depth > 0 && c == '\\') {
                 i++;
+            } else if (depth == 0 && c == '"' && quotesClose) {
+                int end = i + 1;
+                while (end < value.Length && value[end] != '"') end += value[end] == '\\' ? 2 : 1;
+                quotesClose = end < value.Length;
+                if (!quotesClose) end = i;
+                builder.Append(value, i, end - i + 1);
+                i = end;
             } else if (c == '(') {
                 if (depth == 0) {
                     builder.Append(' ');

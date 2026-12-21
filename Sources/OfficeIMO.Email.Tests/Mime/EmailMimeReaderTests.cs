@@ -264,6 +264,19 @@ public sealed class EmailMimeReaderTests {
     }
 
     [Theory]
+    [InlineData("from \"relay;(one\" by final.example; Fri, 10 Jul 2026 12:30:00 +0000")]
+    [InlineData("from \"relay(one\" by final.example (queue); Fri, 10 Jul 2026 12:30:00 +0000 (UTC; checked)")]
+    [InlineData("from \"relay by final.example (queue); Fri, 10 Jul 2026 12:30:00 +0000 (UTC; checked)")]
+    [InlineData("from origin.example; by final.example (broken; Fri, 10 Jul 2026 12:30:00 +0000")]
+    public void FindsTheReceivedDateAroundParentheses(string received) {
+        string eml = "From: sender@example.com\r\nReceived: " + received + "\r\n\r\nbody";
+
+        EmailDocument document = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml)).Document;
+
+        Assert.Equal(new DateTimeOffset(2026, 7, 10, 12, 30, 0, TimeSpan.Zero), document.ReceivedDate);
+    }
+
+    [Theory]
     [InlineData("Fri, 31 Feb 2026 12:30:00 +0000")]
     [InlineData("Fri, 10 Foo 2026 12:30:00 +0000")]
     [InlineData("Fri, 10 Jul 2026 24:30:00 +0000")]
