@@ -406,6 +406,9 @@ namespace OfficeIMO.Visio {
 
         internal VisioTextSectionSource? ParagraphSectionSource { get; set; }
 
+        // Loaded transform and text-block cells with a formula, unit or other native attribute, by cell name.
+        internal Dictionary<string, XElement>? NativeFrameCells { get; set; }
+
         internal IList<XElement> PreservedDataRows { get; } = new List<XElement>();
 
         internal string ShapeDataSectionName { get; set; } = "Prop";

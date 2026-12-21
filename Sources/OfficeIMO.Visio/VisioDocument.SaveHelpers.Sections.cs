@@ -140,6 +140,11 @@ namespace OfficeIMO.Visio {
             writer.WriteAttributeString("N", "Connection");
             for (int i = 0; i < points.Count; i++) {
                 VisioConnectionPoint cp = points[i];
+                if (cp.SourceRow != null) {
+                    WriteLoadedConnectionRow(writer, cp, pointIndices[cp]);
+                    continue;
+                }
+
                 writer.WriteStartElement("Row", ns);
                 writer.WriteAttributeString("T", "Connection");
                 writer.WriteAttributeString("IX", XmlConvert.ToString(pointIndices[cp]));

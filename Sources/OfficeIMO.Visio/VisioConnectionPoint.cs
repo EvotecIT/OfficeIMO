@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a connection point on a Visio shape.
@@ -22,6 +24,9 @@ namespace OfficeIMO.Visio {
         }
 
         internal int? SectionIndex { get; set; }
+
+        // The loaded Connection row, so saving keeps its formulas and the cells the model does not hold (Type, AutoGen, Prompt...).
+        internal XElement? SourceRow { get; set; }
 
         /// <summary>
         /// Gets or sets the X coordinate of the connection point relative to the shape.
