@@ -999,7 +999,12 @@ public sealed class StudioNativeEngineTests : IDisposable {
     public async Task Documents_convert_to_other_formats_than_PDF() {
         string workbook = Path.Combine(_root, "figures.xlsx");
         using (var document = OfficeIMO.Excel.ExcelDocument.Create(workbook)) {
-            document.AddSheet("Data").Cell(1, 1).Value("Quarterly figures");
+            var data = document.AddSheet("Data");
+            data.Cell(1, 1).Value("Quarterly figures");
+            // More semicolons than commas, which are part of the heading and not separators.
+            data.Cell(1, 2).Value("Notes (a; b; c)");
+            data.Cell(2, 1).Value("North");
+            data.Cell(2, 2).Value("ok");
             document.AddSheet("More").Cell(1, 1).Value("Left out");
             document.Save();
         }
@@ -1049,6 +1054,35 @@ public sealed class StudioNativeEngineTests : IDisposable {
         Assert.False(File.Exists(word));
         await DocumentConversion.ConvertAsync(pdf, word, "owner");
         Assert.True(File.Exists(word));
+    }
+
+    [Fact]
+    public async Task A_PDF_encrypted_for_a_certificate_does_not_ask_for_a_password() {
+        using RSA key = RSA.Create(2048);
+        using X509Certificate2 recipient = new CertificateRequest("CN=Studio recipient", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+            .CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        string pdf = Path.Combine(_root, "recipient.pdf");
+        File.WriteAllBytes(pdf, PdfDocument.Load(PdfDocument.Create(document => document.Content(content =>
+                content.Paragraph(paragraph => paragraph.AddText("Quarterly secret")))).ToBytes())
+            .Security.EncryptForRecipients(new PdfPublicKeyEncryptionOptions(new OfficeSecurityProvider(), new[] { recipient })).Pdf);
+
+        var refused = await Assert.ThrowsAsync<OfficePasswordException>(() => DocumentConversion.ConvertAsync(pdf, Path.Combine(_root, "recipient.docx")));
+        Assert.Equal(OfficePasswordFailureReason.CertificateRequired, refused.Reason);
+        Assert.Equal(StudioNativeAbi.Unsupported, StudioNativeAbi.StatusOf(refused));
+    }
+
+    [Fact]
+    public async Task A_protected_drawing_converts_with_its_password() {
+        var drawing = OfficeIMO.OpenDocument.OdgDocument.Create();
+        drawing.AddPage("Plan");
+        string input = Path.Combine(_root, "plan.odg");
+        drawing.Save(input, new OfficeIMO.OpenDocument.OdfSaveOptions { Encryption = new OfficeIMO.OpenDocument.OdfEncryptionOptions { Password = "open me" } });
+        string output = Path.Combine(_root, "plan.pdf");
+
+        var required = await Assert.ThrowsAsync<OfficePasswordException>(() => DocumentConversion.ConvertAsync(input, output));
+        Assert.Equal(OfficePasswordFailureReason.Required, required.Reason);
+        await DocumentConversion.ConvertAsync(input, output, "open me");
+        Assert.True(File.Exists(output));
     }
 
     [Fact]

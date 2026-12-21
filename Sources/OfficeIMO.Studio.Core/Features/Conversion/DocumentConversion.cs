@@ -170,6 +170,9 @@ internal static class DocumentConversion {
                 bool restricted = FailedWith(result, nameof(PdfPermissionDeniedException));
                 if (restricted && hasPassword)
                     throw new InvalidOperationException($"{failure}: This password opens the PDF, but doesn’t allow its content to be copied. Use its permissions password.");
+                // No password opens a file encrypted for the holders of certificates.
+                if (PasswordReason(result) is { } reason and not (OfficePasswordFailureReason.Required or OfficePasswordFailureReason.Incorrect))
+                    throw new OfficePasswordException("studio", reason);
                 if (restricted || FailedWith(result, nameof(OfficePasswordException)))
                     throw new OfficePasswordException("studio", hasPassword ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required);
                 string detail = result.Diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message
@@ -177,6 +180,10 @@ internal static class DocumentConversion {
                 throw new InvalidOperationException($"{failure}: {detail}");
         }
     }
+
+    private static OfficePasswordFailureReason? PasswordReason(OfficeWorkflowResult result) =>
+        result.Diagnostics.Select(static diagnostic => diagnostic.Details.GetValueOrDefault("passwordReason")).FirstOrDefault(static value => value is not null)
+            is { } value && Enum.TryParse(value, out OfficePasswordFailureReason reason) ? reason : null;
 
     private static bool FailedWith(OfficeWorkflowResult result, string exception) =>
         result.Diagnostics.Any(diagnostic => diagnostic.Details.GetValueOrDefault("exceptionType") == exception);

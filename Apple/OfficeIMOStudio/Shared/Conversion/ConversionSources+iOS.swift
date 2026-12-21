@@ -12,7 +12,7 @@ enum ConversionSources {
             do {
                 let types = try await DocumentConversion.contentTypes()
                 guard let input = await DocumentPickerSession(types: types, allowsMultiple: false).run().first else { return }
-                present(input, removesInput: true)
+                present(input)
             } catch {
                 let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
@@ -22,12 +22,13 @@ enum ConversionSources {
     }
 
     /// Asks what a file should become. The picker's own copy is removed once the sheet closes.
-    private static func present(_ input: URL, removesInput: Bool) {
+    private static func present(_ input: URL) {
         // Weak, as the view's own closure refers to it.
         weak var host: UIHostingController<ConvertSheet>?
-        let controller = UIHostingController(rootView: ConvertSheet(input: input, removesInput: removesInput) { pdf in
+        let controller = ConvertController(rootView: ConvertSheet(input: input) { pdf in
             host?.dismiss(animated: true) { if let pdf { LaunchDocuments.open { pdf } } }
         })
+        controller.temporaryInput = input
         host = controller
         Task { _ = await ScanSources.present(controller) }
     }
@@ -59,6 +60,17 @@ enum ConversionSources {
                 }
             }
         }
+    }
+}
+
+/// Holds the Convert sheet, and removes the picker's copy of the file when the sheet is dismissed.
+private final class ConvertController: UIHostingController<ConvertSheet> {
+    var temporaryInput: URL?
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed, let temporaryInput else { return }
+        try? FileManager.default.removeItem(at: temporaryInput)
     }
 }
 

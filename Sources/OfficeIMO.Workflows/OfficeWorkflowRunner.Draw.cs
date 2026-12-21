@@ -11,6 +11,7 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         using var stream = new MemoryStream(input, writable: false);
         var loadOptions = new OdfLoadOptions {
+            Password = request.UnifiedConversionOptions?.SourcePassword,
             MaxInputBytes = request.Limits.MaxInputBytes,
             MaxXmlCharacters = request.Limits.MaxXmlCharactersInPart
         };

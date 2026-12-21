@@ -10,8 +10,8 @@ struct ConvertSheet: View {
     private let close: @MainActor (URL?) -> Void
 
     /// close receives the PDF to open, or nil when there is none.
-    init(input: URL, removesInput: Bool = false, close: @escaping @MainActor (URL?) -> Void) {
-        _model = State(initialValue: ConvertModel(input: input, removesInput: removesInput))
+    init(input: URL, close: @escaping @MainActor (URL?) -> Void) {
+        _model = State(initialValue: ConvertModel(input: input))
         self.close = close
     }
 
@@ -41,7 +41,8 @@ struct ConvertSheet: View {
         .frame(width: 460, height: 520)
         #endif
         .task { await model.load() }
-        .onDisappear { model.close() }
+        // Only a running conversion: a Save or Share panel over the whole screen also hides the sheet for a while.
+        .onDisappear { model.cancel() }
         .fileExporter(isPresented: $isSaving, document: model.result?.file.document, contentType: model.result?.file.contentType ?? .data,
                       defaultFilename: model.result?.file.name) { result in
             switch result {
@@ -175,7 +176,6 @@ final class ConvertModel {
     }
 
     let input: URL
-    private let removesInput: Bool
     private(set) var phase = Phase.loading
     private(set) var targets: [ConversionTarget] = []
     private(set) var message: String?
@@ -187,10 +187,7 @@ final class ConvertModel {
     /// The engine stops a cancelled conversion between its steps, so what an earlier attempt still reports is ignored.
     private var attempt = 0
 
-    init(input: URL, removesInput: Bool) {
-        self.input = input
-        self.removesInput = removesInput
-    }
+    init(input: URL) { self.input = input }
 
     var name: String { input.lastPathComponent }
     var canConvert: Bool { target != nil && (!needsPassword || !password.isEmpty) }
@@ -257,6 +254,7 @@ final class ConvertModel {
     }
 
     func cancel() {
+        guard case .converting = phase else { return }
         attempt += 1
         work?.cancel()
         phase = .choosing
@@ -264,12 +262,6 @@ final class ConvertModel {
 
     func chooseAgain() {
         phase = .choosing
-    }
-
-    func close() {
-        cancel()
-        guard removesInput else { return }
-        try? FileManager.default.removeItem(at: input)
     }
 }
 
