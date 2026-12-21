@@ -403,6 +403,7 @@ namespace OfficeIMO.Word.Pdf {
             cancellationToken.ThrowIfCancellationRequested();
             if (options != null) {
                 ReportNativeLinearEquations(document, options, nativeFontMap);
+                ReportNativeUnsupportedHyphenation(nativeDefaults.Hyphenation, options);
             }
             return pdf;
         }

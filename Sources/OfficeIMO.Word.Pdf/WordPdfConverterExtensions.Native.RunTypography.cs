@@ -52,6 +52,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeTextStyle(PdfCore.PdfParagraph builder, NativeResolvedTextStyle style) {
             builder.RunDefaults.HorizontalTextScaling = style.TextSpacing.WidthPercentage ?? 100D;
             builder.RunDefaults.BaselineShift = style.TextSpacing.Position ?? 0D;
+            builder.RunDefaults.Hyphenation = style.TextSpacing.Hyphenation;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
             builder.RunDefaults.Bold = style.Bold;
@@ -153,12 +154,15 @@ namespace OfficeIMO.Word.Pdf {
             color = ResolveNativeGroupedHeaderFooterTextColor(paragraph, color);
             markerColor = ResolveNativeGroupedHeaderFooterTextColor(paragraph, markerColor);
 
+            NativeTextSpacing textSpacing = resolvedNativeDefaults.TextSpacing.Merge(tableRunStyleDefaults.TextSpacing)
+                .Merge(styleDefaults.TextSpacing).Merge(characterStyleDefaults.TextSpacing).Merge(runProperties).Resolve(resolvedNativeDefaults.OpenTypeFeaturesEnabled);
+            if (resolvedNativeDefaults.Hyphenation != null)
+                textSpacing = textSpacing with { Hyphenation = resolvedNativeDefaults.Hyphenation.For(textSpacing.Language, paragraph, styleSource, styleDefaults) };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
                 MarkerColor = markerColor,
                 EffectiveFontSize = fontSize ?? nativeFontMap?.DefaultFontSize ?? resolvedNativeDefaults.FontSize,
-                TextSpacing = resolvedNativeDefaults.TextSpacing.Merge(tableRunStyleDefaults.TextSpacing)
-                    .Merge(styleDefaults.TextSpacing).Merge(characterStyleDefaults.TextSpacing).Merge(runProperties).Resolve(resolvedNativeDefaults.OpenTypeFeaturesEnabled),
+                TextSpacing = textSpacing,
                 // Numbering uses the paragraph mark, independently of the first body run.
                 ListMarkerTextSpacing = resolvedNativeDefaults.TextSpacing.Merge(tableRunStyleDefaults.TextSpacing)
                     .Merge(styleDefaults.TextSpacing).Merge(markerCharacterStyle.TextSpacing).Merge(markerProperties).Resolve(resolvedNativeDefaults.OpenTypeFeaturesEnabled)
@@ -176,6 +180,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.HorizontalTextScaling = 100D;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(0D);
             builder.RunDefaults.BaselineShift = 0D;
+            builder.RunDefaults.Hyphenation = null;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;

@@ -178,6 +178,13 @@ namespace OfficeIMO.Word.Pdf {
             AddNativeExportWarning(options, "native-equation-linear-text", "equations", message);
         }
 
+        private static void ReportNativeUnsupportedHyphenation(NativeHyphenation? hyphenation, WordPdfExportOptions options) {
+            if (hyphenation == null || hyphenation.UnsupportedLanguages.Count == 0) return;
+            AddNativeExportWarning(options, "automatic-hyphenation-unavailable", "hyphenation",
+                "The document hyphenates automatically, but no hyphenation patterns are available for " +
+                string.Join(", ", hyphenation.UnsupportedLanguages) + "; words in that text are not hyphenated, so lines can break differently than in Word.");
+        }
+
         private static bool IsNestedNativeEquation(OfficeXmlNode equation) {
             for (OfficeXmlNode ancestor = equation.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                 if (ancestor.Is(WordXml.M, "oMath")) return true;

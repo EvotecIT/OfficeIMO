@@ -85,4 +85,7 @@ public sealed class PdfTextRunDefaults {
 
     /// <summary>Raises (positive) or lowers new text runs from the baseline, in points, without changing the line box.</summary>
     internal double BaselineShift { get; set; }
+
+    /// <summary>Automatic hyphenation of new text runs, or null to keep their words whole.</summary>
+    internal PdfTextHyphenation? Hyphenation { get; set; }
 }

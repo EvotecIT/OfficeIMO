@@ -11,13 +11,13 @@ internal static partial class PdfWriter {
     private static readonly char[] SoftLineSplitChars = new[] { ' ', '\t' };
     private static readonly char[] DecimalTabAnchorChars = new[] { '.', ',' };
     private static readonly char[] LongTokenDelimiterBreakChars = new[] { '-', '.', '_', '/', '\\', ':', '|' };
-    private static int[] GetValidHyphenationBreakpoints(string token, PdfCreateOptions? options) {
+    private static int[] GetValidHyphenationBreakpoints(string token, PdfCreateOptions? options, PdfTextHyphenation? hyphenation = null) {
         OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback = options?.TextHyphenationCallbackSnapshot;
-        if (callback == null || string.IsNullOrEmpty(token)) {
+        if (callback == null && hyphenation == null || string.IsNullOrEmpty(token)) {
             return Array.Empty<int>();
         }
 
-        System.Collections.Generic.IReadOnlyList<int>? points = callback(token);
+        System.Collections.Generic.IReadOnlyList<int>? points = callback != null ? callback(token) : hyphenation!.GetBreakpoints(token);
         if (points == null || points.Count == 0) {
             return Array.Empty<int>();
         }

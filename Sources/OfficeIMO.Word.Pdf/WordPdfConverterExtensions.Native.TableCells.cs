@@ -840,6 +840,7 @@ namespace OfficeIMO.Word.Pdf {
             string.Equals(left.FontFamily, right.FontFamily, StringComparison.OrdinalIgnoreCase) &&
             left.Baseline == right.Baseline &&
             left.BaselineShift == right.BaselineShift &&
+            left.Hyphenation == right.Hyphenation &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

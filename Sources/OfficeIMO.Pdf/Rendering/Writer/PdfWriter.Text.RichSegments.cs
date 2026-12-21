@@ -164,6 +164,11 @@ internal static partial class PdfWriter {
 
         public double ScriptLineBoxSize { get; private set; }
 
+        /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
+        internal PdfTextHyphenation? Hyphenation { get; set; }
+        /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
+        internal bool EndsWithAddedHyphen { get; set; }
+
         public double MeasuredWidth { get; private set; }
 
         public PdfTextShowCommand? KerningCommand { get; set; }
@@ -177,6 +182,8 @@ internal static partial class PdfWriter {
             LineAlignmentRise = source.LineAlignmentRise;
             BaselineShift = source.BaselineShift;
             ScriptLineBoxSize = source.ScriptLineBoxSize;
+            Hyphenation = source.Hyphenation;
+            EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
             LayoutAnchor = source.LayoutAnchor;

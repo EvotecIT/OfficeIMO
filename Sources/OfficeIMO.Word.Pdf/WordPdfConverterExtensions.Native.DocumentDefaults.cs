@@ -11,6 +11,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeLatinFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
+            /// <summary>Automatic hyphenation settings, or null when the document does not hyphenate.</summary>
+            public NativeHyphenation? Hyphenation { get; init; }
             public NativeCharacterStyleDefaults RunStyle { get; init; }
             public bool OpenTypeFeaturesEnabled { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
@@ -45,7 +47,10 @@ namespace OfficeIMO.Word.Pdf {
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
                     NativeDocumentDefaults.WordDefault.ParagraphWidowControl,
-                    defaultTabStopWidth) { OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document) };
+                    defaultTabStopWidth) {
+                    OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
+                    Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
+                };
             }
 
             NativeLatinFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"));
@@ -85,6 +90,7 @@ namespace OfficeIMO.Word.Pdf {
                     null) {
                     SmallCaps = ReadNativeOnOff(defaultRuns.WChild("smallCaps"))
                 },
+                Hyphenation = NativeHyphenation.Create(document, language),
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                 LineSpacing = missingParagraphDefaults
                     ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto")

@@ -123,12 +123,14 @@ internal static partial class PdfWriter {
     // Largest prefix ending at a UAX #14 opportunity (or a hyphenation point, which adds a hyphen)
     // that fits the space left on the line. Word-style text breaks inside a word only after a hyphen or dash.
     private static bool TrySplitTokenAtLineEnd(string token, double available, PdfCreateOptions? options, bool dashBreaksOnly,
-        Func<string, double> measure, out string head, out double headWidth, out int consumed,
+        Func<string, double> measure, out string head, out double headWidth, out int consumed, out bool addedHyphen,
+        PdfTextHyphenation? hyphenation = null,
         System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         head = string.Empty;
         headWidth = 0D;
         consumed = 0;
+        addedHyphen = false;
         if (available <= 0D) return false;
         var candidates = new SortedDictionary<int, bool>();
         foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
@@ -144,7 +146,7 @@ internal static partial class PdfWriter {
                     candidates[index + 1] = false;
             }
         }
-        foreach (int position in GetValidHyphenationBreakpoints(token, options)) {
+        foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
         // Composed text keeps identifiers such as invoice numbers whole; Word breaks after their hyphens.
@@ -166,6 +168,7 @@ internal static partial class PdfWriter {
             head = text;
             headWidth = width;
             consumed = candidate.Key;
+            addedHyphen = candidate.Value;
         }
         return consumed > 0;
     }

@@ -53,6 +53,8 @@ internal static partial class PdfWriter {
         }
 
         private static PdfTextRun BuildTextRunFromWrappedSegment(string text, RichSeg segment, bool preserveFootnote = true, bool preserveTab = false) {
+            // The word goes back together: its continuation may break elsewhere, or not at all.
+            if (segment.EndsWithAddedHyphen && ReferenceEquals(text, segment.Text)) text = text.Substring(0, text.Length - 1);
             var run = new PdfTextRun(
                 text,
                 segment.Bold,
@@ -85,6 +87,7 @@ internal static partial class PdfWriter {
             // Imported script text already carries its own size, so its offset and stated size travel with it.
             run.BaselineShift = segment.BaselineShift;
             run.ScriptLineBoxSize = segment.ScriptLineBoxSize;
+            run.Hyphenation = segment.Hyphenation;
             if (!preserveTab && segment.FormField != null) run = run.WithFormField(segment.FormField);
             if (preserveFootnote && segment.FootnoteReference != null && text == segment.Text) run = run.WithFootnoteReference(segment.FootnoteReference);
             return run;
