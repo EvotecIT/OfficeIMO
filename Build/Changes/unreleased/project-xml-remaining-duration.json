@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Project"],
+  "description": "Strict Project XML saves use the task duration as the initial remaining duration for newly authored unstarted tasks. Tasks with recorded progress need an explicit remaining duration."
+}

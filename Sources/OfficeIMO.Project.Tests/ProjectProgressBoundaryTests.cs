@@ -69,6 +69,7 @@ public sealed class ProjectProgressBoundaryTests {
         var task = document.Tasks.Add("Work"); task.Duration = ProjectDuration.WorkingHours(1);
         task.ActualStart = Monday.AddDays(1); task.ActualFinish = Monday.AddDays(1).AddHours(1);
         task.ActualDuration = ProjectDuration.WorkingHours(1);
+        task.RemainingDuration = ProjectDuration.WorkingHours(0);
         var resource = document.Resources.AddWork("Engineer"); resource.StandardRate = 100m;
         var assignment = document.Assignments.Add(task, resource);
         assignment.Work = assignment.ActualWork = ProjectWork.Hours(1); assignment.ActualStart = task.ActualStart; assignment.ActualFinish = task.ActualFinish;

@@ -29,6 +29,7 @@ public sealed class ProjectCostIntegrityTests {
         using var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek(); document.Settings.StartDate = Monday;
         var summary = document.Tasks.AddSummary("Phase"); var task = summary.Children.Add("Work"); task.Duration = ProjectDuration.WorkingDays(1);
         task.ActualStart = Monday; task.ActualDuration = ProjectDuration.WorkingDays(.5m); task.Stop = Monday.AddHours(4);
+        task.RemainingDuration = ProjectDuration.WorkingDays(.5m);
         var owner = summaryAdjustment ? summary : task; owner.FixedCost = 100; owner.ActualCost = 75;
         var schedule = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }); schedule.Report.ThrowIfErrors();
         string before = document.ToXml(); long revision = document.Revision;
@@ -193,6 +194,7 @@ public sealed class ProjectCostIntegrityTests {
         document.CaptureBaseline(document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }));
         task.PercentComplete = 50; task.Stop = Monday.AddHours(12);
         if (changeCurrentDuration) task.Duration = ProjectDuration.WorkingDays(1);
+        task.RemainingDuration = changeCurrentDuration ? ProjectDuration.WorkingDays(.5m) : ProjectDuration.ElapsedHours(12);
         var result = Assert.Single(document.AnalyzeEarnedValue(statusDate: Monday.AddHours(12)).Tasks);
         Assert.Equal(120m, result.PlannedValue); Assert.Equal(120m, result.EarnedValue);
         using var copy = document.Clone();

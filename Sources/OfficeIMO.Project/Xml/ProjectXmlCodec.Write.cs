@@ -3,9 +3,26 @@ using System.Xml.Linq;
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectXmlCodec {
-    internal static bool RequiresRemainingDurationDefault(ProjectDocument document, ProjectTask task) =>
-        document.Source?.Element(task) == null && task.Duration.HasValue && !task.RemainingDuration.HasValue &&
-        !task.ActualDuration.HasValue && (task.PercentComplete ?? 0) == 0;
+    internal static bool NeedsRemainingDuration(ProjectDocument document, ProjectTask task) =>
+        document.Source?.Element(task) == null && task.Duration.HasValue && !task.RemainingDuration.HasValue;
+
+    internal static bool HasProgress(ProjectTask task, HashSet<int> tasksWithAssignmentProgress) =>
+        task.ActualStart.HasValue || task.ActualFinish.HasValue || task.ActualDuration?.Value > 0 ||
+        task.PercentComplete > 0 || task.PercentWorkComplete > 0 || task.PhysicalPercentComplete > 0 ||
+        (task.ActualWork?.Minutes ?? 0) != 0 || (task.ActualCost ?? 0) != 0 ||
+        tasksWithAssignmentProgress.Contains(task.Uid);
+
+    internal static HashSet<int> TasksWithAssignmentProgress(ProjectDocument document, CancellationToken token) {
+        var result = new HashSet<int>();
+        foreach (var assignment in document.Assignments) {
+            token.ThrowIfCancellationRequested();
+            if (assignment.Task is { } task && (assignment.ActualStart.HasValue || assignment.ActualFinish.HasValue ||
+                assignment.PercentWorkComplete > 0 || (assignment.ActualWork?.Minutes ?? 0) != 0 ||
+                (assignment.ActualOvertimeWork?.Minutes ?? 0) != 0 || (assignment.ActualCost ?? 0) != 0))
+                result.Add(task.Uid);
+        }
+        return result;
+    }
     internal static int? WrittenTaskDisplayId(ProjectDocument document, ProjectTask task, ref int row) {
         if (!document.StructureChanged && document.Source != null) return task.DisplayId;
         int generated = task.Uid == 0 ? 0 : ++row;
@@ -26,6 +43,7 @@ internal static partial class ProjectXmlCodec {
         WriteLookupTables(document, root, token);
         ReplaceContainer(root, "Calendars", "Calendar", document.Calendars.Select(calendar => WriteCalendar(calendar, document, token)), RootOrder);
         var links = document.Dependencies.GroupBy(d => d.Successor).ToDictionary(g => g.Key, g => g.ToArray());
+        var tasksWithAssignmentProgress = TasksWithAssignmentProgress(document, token);
         int row = 0;
         var levels = new Dictionary<ProjectTask, int>();
         ReplaceContainer(root, "Tasks", "Task", document.AllTasks.Select(task => {
@@ -46,7 +64,7 @@ internal static partial class ProjectXmlCodec {
             // Project imports a newly authored, unstarted task as zero duration when
             // RemainingDuration is absent. This initial value is a serialization default,
             // not calendar arithmetic or recalculation of an imported schedule.
-            if (RequiresRemainingDurationDefault(document, task))
+            if (NeedsRemainingDuration(document, task) && !HasProgress(task, tasksWithAssignmentProgress))
                 Field("RemainingDuration", ProjectXmlValue.Duration(task.Duration, document));
             ReplaceChildren(node, "PredecessorLink", links.TryGetValue(task, out var predecessors) ? predecessors.Select(d => WriteDependency(d, document, token)) : Enumerable.Empty<XElement>(), TaskOrder);
             WriteRich(node, task.Baselines, task.CustomFields, task.TimephasedData, document, TaskOrder, token);
