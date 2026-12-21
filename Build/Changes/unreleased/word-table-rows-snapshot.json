@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4619,
   "packages": ["OfficeIMO.Word"],
   "description": "`WordTable.Rows` keeps its row list while cell text, formatting and the rest of the document change, and reads the rows again only when rows are added, removed or moved. Loops that index `table.Rows[r]` while editing cells, and table conditional formatting, now take milliseconds instead of seconds on tables with thousands of rows."
 }
