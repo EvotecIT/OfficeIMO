@@ -12,7 +12,7 @@ compares the current `OfficeIMO.Word` source with:
 - [Open XML SDK 3.5.1](https://github.com/dotnet/Open-XML-SDK), Microsoft's MIT-
   licensed low-level API for the document format.
 
-- [RecursiveAI.OneDocument.Documents 1.0.0](https://www.nuget.org/packages/RecursiveAI.OneDocument.Documents/1.0.0),
+- [RecursiveAI.OneDocument.Documents 1.0.1](https://www.nuget.org/packages/RecursiveAI.OneDocument.Documents/1.0.1),
   a managed Word library licensed `MIT OR Apache-2.0`. It targets `net10.0`
   only, so its lanes exist only when the runner is built for `net10.0`.
 
