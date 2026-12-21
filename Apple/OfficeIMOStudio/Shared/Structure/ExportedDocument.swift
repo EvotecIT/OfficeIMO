@@ -15,7 +15,7 @@ struct ExportedFile: Identifiable {
 /// A written file or folder. FileWrapper reads its children lazily instead of serializing the whole export into Data.
 struct ExportedDocument: FileDocument {
     static let readableContentTypes: [UTType] = [.pdf, .plainText, .markdown, .json, .html, .folder, .data]
-    static let writableContentTypes: [UTType] = readableContentTypes + ExportFormat.documents.map(\.contentType)
+    static let writableContentTypes: [UTType] = readableContentTypes + ExportFormat.documents.map(\.contentType) + ConversionTarget.contentTypes
     private let source: URL
     private let staging: ExportStaging
 

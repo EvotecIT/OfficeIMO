@@ -62,7 +62,7 @@ private enum StartJob: CaseIterable, Identifiable {
         switch self {
         case .open: "folder"
         case .scan: "doc.viewfinder"
-        case .convert: StudioTool.convertToPDF.systemImage
+        case .convert: StudioTool.convert.systemImage
         case .combine: StudioTool.combine.systemImage
         case .sign: StudioTool.sign.systemImage
         case .all: "square.grid.2x2"
@@ -85,7 +85,7 @@ private enum StartJob: CaseIterable, Identifiable {
         case .open: LaunchDocuments.openFromFiles()
         // Photos of the pages take the camera's place where there is none.
         case .scan: LaunchDocuments.start(ScanSources.isCameraAvailable ? .scan : .images)
-        case .convert: LaunchDocuments.start(.convertToPDF)
+        case .convert: LaunchDocuments.start(.convert)
         case .combine: LaunchDocuments.start(.combine)
         case .sign: LaunchDocuments.start(.sign)
         case .all: ToolGallerySheet.present()

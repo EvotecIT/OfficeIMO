@@ -68,7 +68,7 @@ struct OfficeIMOStudioApp: App {
         #if os(iOS)
         // The start view covers this title and these buttons, which show only if it can't be placed.
         DocumentGroupLaunchScene(Text("What would you like to do?")) {
-            Button("Convert to PDF") { LaunchDocuments.start(.convertToPDF) }
+            Button("Convert") { LaunchDocuments.start(.convert) }
             Button("All Tools") { ToolGallerySheet.present() }
         } background: {
             Color(uiColor: .systemGroupedBackground)
@@ -92,7 +92,7 @@ struct StudioCommands: Commands {
         CommandGroup(after: .newItem) {
             Button("Project Schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
-            Button("Convert to PDF…") { ConversionSources.newDocumentFromFile(newDocument) }
+            Button("Convert…") { ConversionSources.convert(newDocument) }
             Button("Combine Files…") { ConversionSources.newDocumentFromFiles(newDocument) }
             Button("Try a Sample PDF") { SampleDocument.open(newDocument) }
         }

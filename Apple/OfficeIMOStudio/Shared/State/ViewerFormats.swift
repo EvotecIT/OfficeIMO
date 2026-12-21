@@ -2,7 +2,7 @@ import Foundation
 
 /// The documents OfficeIMO Studio opens to view: Word, Excel, PowerPoint and the other formats the engine converts to
 /// PDF in process, among them web pages, XPS, Visio, Publisher, OpenDocument drawings and EPUB books. Pages, Numbers and
-/// Keynote files aren't listed: the engine converts them only through the separate iWork workflow.
+/// Keynote files aren't listed: the system shows them itself, and Convert offers them.
 /// They show as converted pages, read-only, and become a PDF only when the person chooses Edit as PDF or Save as PDF.
 /// Both Info.plists declare these types with the Viewer role, so Files and Finder offer Studio for them.
 enum ViewerFormats {

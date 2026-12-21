@@ -3,7 +3,7 @@ import SwiftUI
 /// Everything the app can start before a document is open, for the start screens and the tools gallery. A tool that
 /// works on a PDF asks for one first and then runs in that document's window.
 enum StudioTool: String, CaseIterable, Identifiable {
-    case convertToPDF, combine, scan, images, convertPDF, makeSearchable, compress, blank, projectSchedules, sample
+    case convert, combine, scan, images, exportPDF, makeSearchable, compress, blank, projectSchedules, sample
     case markup, fillForm, sign, signWithCertificate, verifySignatures
     case organize, split, crop, pageSize, headerFooter, watermark, bates
     case password, redact, flatten
@@ -43,7 +43,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .convertToPDF, .combine, .scan, .images, .convertPDF, .makeSearchable, .compress, .blank, .projectSchedules, .sample: .create
+        case .convert, .combine, .scan, .images, .exportPDF, .makeSearchable, .compress, .blank, .projectSchedules, .sample: .create
         case .markup, .fillForm, .sign, .signWithCertificate, .verifySignatures: .sign
         case .organize, .split, .crop, .pageSize, .headerFooter, .watermark, .bates: .organize
         case .password, .redact, .flatten: .protect
@@ -54,7 +54,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
     /// Whether the tool works on a PDF the user chooses, rather than making a document itself.
     var needsDocument: Bool {
         switch self {
-        case .convertToPDF, .combine, .scan, .images, .blank, .projectSchedules, .sample: false
+        case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: false
         default: true
         }
     }
@@ -71,11 +71,11 @@ enum StudioTool: String, CaseIterable, Identifiable {
 
     var title: LocalizedStringResource {
         switch self {
-        case .convertToPDF: "Convert to PDF"
+        case .convert: "Convert"
         case .combine: "Combine Files"
         case .scan: "Scan Document"
         case .images: "PDF from Images"
-        case .convertPDF: "Convert PDF"
+        case .exportPDF: "Export from PDF"
         case .makeSearchable: "Make PDF Searchable"
         case .compress: "Compress PDF"
         case .blank: "New Blank PDF"
@@ -103,11 +103,11 @@ enum StudioTool: String, CaseIterable, Identifiable {
 
     var detail: LocalizedStringResource {
         switch self {
-        case .convertToPDF: "Word, Excel, PowerPoint and more"
+        case .convert: "Between PDF, Word, Excel, PowerPoint and more"
         case .combine: "PDFs, images and documents into one PDF"
         case .scan: "Paper into a searchable PDF"
         case .images: "One page for each photo or image"
-        case .convertPDF: "To Word, Excel, PowerPoint, images and more"
+        case .exportPDF: "Page images, pictures, text and more"
         case .makeSearchable: "Recognize the text in scanned pages"
         case .compress: "Make a PDF smaller to send or store"
         case .blank: "Start with an empty page"
@@ -135,11 +135,11 @@ enum StudioTool: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
-        case .convertToPDF: "arrow.right.doc.on.clipboard"
+        case .convert: "arrow.triangle.2.circlepath.doc.on.clipboard"
         case .combine: "doc.on.doc"
         case .scan: "doc.viewfinder"
         case .images: "photo.on.rectangle"
-        case .convertPDF: "square.and.arrow.up.on.square"
+        case .exportPDF: "square.and.arrow.up.on.square"
         case .makeSearchable: "text.viewfinder"
         case .compress: "arrow.down.right.and.arrow.up.left"
         case .blank: "doc.badge.plus"

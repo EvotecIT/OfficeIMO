@@ -8,7 +8,7 @@ extension DocumentSession {
         case .fillForm: canFillForms
         case .signWithCertificate: canSignWithCertificate
         case .verifySignatures, .compress, .standard, .health: canCheck
-        case .convertPDF: canExportDocument
+        case .exportPDF: canExportDocument
         case .makeSearchable: canMakeSearchable
         // The page list itself says which changes a document allows.
         case .organize: isReady
@@ -19,7 +19,7 @@ extension DocumentSession {
         case .password: canChangeSecurity
         case .redact: canRedact
         case .flatten: canFlattenForms || canFlattenMarkup
-        case .convertToPDF, .combine, .scan, .images, .blank, .projectSchedules, .sample: false
+        case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: false
         }
     }
 
@@ -33,7 +33,7 @@ extension DocumentSession {
             if let signature = SignatureStore.shared.signatures.last { beginSigning(with: signature) } else { isCreatingSignature = true }
         case .signWithCertificate: securitySheet = .sign
         case .verifySignatures: structureSheet = .signatures
-        case .convertPDF: structureSheet = .export
+        case .exportPDF: structureSheet = .export
         case .makeSearchable: makeSearchable()
         case .compress: structureSheet = .compress
         case .organize: task = .pages
@@ -48,7 +48,7 @@ extension DocumentSession {
         case .flatten: structureSheet = .flatten
         case .standard: structureSheet = .standard
         case .health: structureSheet = .health
-        case .convertToPDF, .combine, .scan, .images, .blank, .projectSchedules, .sample: break
+        case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: break
         }
     }
 

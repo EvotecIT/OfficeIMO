@@ -47,7 +47,7 @@ static void *load_symbol(library_handle library, const char *name) { return dlsy
     X(officeimo_document_extract_pages) X(officeimo_document_search_json) X(officeimo_document_add_annotation_json) \
     X(officeimo_document_annotations_json) X(officeimo_document_update_annotation_json) X(officeimo_document_remove_annotation) \
     X(officeimo_document_page_text_json) X(officeimo_create_pdf_from_scan_json) X(officeimo_document_import_pages_json) \
-    X(officeimo_document_make_searchable_json) X(officeimo_conversion_sources_json) X(officeimo_convert_to_pdf_json) \
+    X(officeimo_document_make_searchable_json) X(officeimo_conversion_sources_json) X(officeimo_convert_json) \
     X(officeimo_document_form_fields_json) X(officeimo_document_fill_form_json) X(officeimo_document_search_stream_json) \
     X(officeimo_document_save_copy) X(officeimo_document_save_protected_copy_json) X(officeimo_document_save_signed_copy_json) \
     X(officeimo_document_structure_json) X(officeimo_document_edit_json) X(officeimo_document_write_json) \
@@ -582,7 +582,7 @@ int main(int argc, char **argv) {
     path_in(converted, sizeof converted, work, "notes.pdf");
     FILE *text = fopen(notes, "wb");
     if (text) { fputs("Converted journey notes\n", text); fclose(text); }
-    CHECK("convert to pdf", engine_officeimo_convert_to_pdf_json(notes, converted, 0, &json, &error), OFFICEIMO_OK);
+    CHECK("convert to pdf", engine_officeimo_convert_json(notes, converted, NULL, NULL, NULL, 0, &json, &error), OFFICEIMO_OK);
     expect(json && strstr(json, "\"txt-pdf\"") != NULL, "the text file did not use the text route", json);
     engine_officeimo_free(json);
     officeimo_document converted_document = 0;
@@ -593,7 +593,7 @@ int main(int argc, char **argv) {
         engine_officeimo_free(json);
         engine_officeimo_document_close(converted_document);
     }
-    CHECK("convert unknown format", engine_officeimo_convert_to_pdf_json(page_png, converted, 0, &json, &error), OFFICEIMO_UNSUPPORTED);
+    CHECK("convert unknown format", engine_officeimo_convert_json(page_png, converted, NULL, NULL, NULL, 0, &json, &error), OFFICEIMO_UNSUPPORTED);
 
     if (failures) {
         printf("%d step(s) failed.\n", failures);
