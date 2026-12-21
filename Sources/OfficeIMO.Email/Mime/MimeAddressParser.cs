@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 internal static class MimeAddressParser {
-    private enum AddressListBoundary { GroupStart, GroupEnd, Separator }
+    private enum AddressListBoundary { GroupStart, GroupEnd, Separator, Semicolon }
 
     internal static IEnumerable<EmailAddress> ParseMany(string? input) {
         if (string.IsNullOrWhiteSpace(input)) yield break;
@@ -104,7 +104,14 @@ internal static class MimeAddressParser {
     /// <summary>Splits a list into mailboxes and rejoins names such as <c>Doe, Jane</c> that were written without quotes.</summary>
     private static IEnumerable<string> SplitMailboxes(string input) {
         var names = new List<string>();
-        foreach (string item in Split(input, allowSemicolonSeparator: true)) {
+        bool newPart = false;
+        foreach (string item in Split(input, allowSemicolonSeparator: true, ObserveBoundary)) {
+            // Only a comma can be part of a name, so what stands before a semicolon or in another group is on its own.
+            if (newPart) {
+                foreach (string name in names) yield return name;
+                names.Clear();
+                newPart = false;
+            }
             if (IsPossibleNamePart(item)) {
                 names.Add(item);
                 continue;
@@ -123,6 +130,8 @@ internal static class MimeAddressParser {
             yield return item;
         }
         foreach (string name in names) yield return name;
+
+        void ObserveBoundary(AddressListBoundary boundary) => newPart |= boundary != AddressListBoundary.Separator;
     }
 
     private static bool IsPossibleNamePart(string item) =>
@@ -285,7 +294,7 @@ internal static class MimeAddressParser {
             }
             if (current.Length > 0) yield return current.ToString();
             if (groupEnd) onBoundary?.Invoke(AddressListBoundary.GroupEnd);
-            else if (!inGroup) onBoundary?.Invoke(AddressListBoundary.Separator);
+            else if (!inGroup) onBoundary?.Invoke(character == ';' ? AddressListBoundary.Semicolon : AddressListBoundary.Separator);
             current.Clear();
             angleEnd = 0;
             isMailbox = false;

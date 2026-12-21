@@ -241,6 +241,8 @@ public sealed class EmailLenientReadingTests {
     [InlineData("\"Team @ HQ\": jane@example.test, Bob <bob@example.test>;", "|jane@example.test;Bob|bob@example.test")]
     [InlineData("=?utf-8?Q?J=C3=A4ne_=3Cjane=40example=2Etest=3E?=", "J\u00e4ne|jane@example.test")]
     [InlineData("<<jane@example.test>>", "|jane@example.test")]
+    [InlineData("Local:alice;,Remote:Bob <bob@example.test>;", "|alice;Bob|bob@example.test")]
+    [InlineData("alice; Doe, Bob <bob@example.test>", "|alice;Doe, Bob|bob@example.test")]
     public void MalformedAddressListsKeepEveryMailbox(string value, string expected) {
         using EmailDocument document = Load("To: " + value + "\r\n\r\nbody", out EmailLoadReport report);
 
