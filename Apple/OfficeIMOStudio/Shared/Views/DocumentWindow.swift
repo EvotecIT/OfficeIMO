@@ -85,7 +85,8 @@ struct DocumentWindow: View {
                 session.undoManager = undoManager
                 if let tool = ToolRequest.shared.take(for: fileURL) { requestedTool = tool }
                 await session.load(originalURL: fileURL)
-                startRequestedTool()
+                // Loading goes on after the window is closed.
+                if !Task.isCancelled { startRequestedTool() }
                 #if os(iOS)
                 session.transientNotice = LaunchDocuments.pendingNotice
                 LaunchDocuments.pendingNotice = nil

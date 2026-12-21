@@ -82,6 +82,12 @@ extension DocumentSession {
         for page in 1...max(pageCount, 1) {
             guard let form = try? await engine.formFields(page: page), revision == opened, isReady else { return }
             if form.fields.contains(where: \.isFillable) {
+                // Marked areas aren't saved anywhere else, so only the person who marked them can drop them.
+                guard redactionAreas?.isEmpty != false else {
+                    noticeTitle = String(localized: StudioTool.fillForm.title)
+                    notice = String(localized: "This PDF has areas marked for redaction. Choose Redact or Cancel for them first, then fill in the form.")
+                    return
+                }
                 // Each of these takes the taps and drags that filling a field needs.
                 endEditingForm()
                 redactionAreas = nil

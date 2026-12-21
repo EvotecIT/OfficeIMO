@@ -22980,6 +22980,46 @@
         }
       }
     },
+    "This PDF has areas marked for redaction. Choose Redact or Cancel for them first, then fill in the form." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieser PDF sind Bereiche zum Schwärzen markiert. Wähle dafür zuerst „Schwärzen“ oder „Abbrechen“ und fülle dann das Formular aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF tiene áreas marcadas para censurar. Elige primero Censurar o Cancelar y luego rellena el formulario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce PDF contient des zones marquées à caviarder. Choisissez d’abord Caviarder ou Annuler, puis remplissez le formulaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo PDF contiene aree contrassegnate da oscurare. Scegli prima Oscura o Annulla, poi compila il modulo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik PDF ma obszary zaznaczone do utajnienia. Najpierw wybierz Utajnij lub Anuluj, a potem wypełnij formularz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF tem áreas marcadas para ocultar. Primeiro escolha Ocultar ou Cancelar e depois preencha o formulário."
+          }
+        }
+      }
+    },
     "This PDF has no form fields that can be filled in." : {
       "localizations" : {
         "de" : {
