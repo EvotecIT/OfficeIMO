@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4624,
   "packages": ["OfficeIMO.Excel"],
   "description": "Reading a cell's formatted text or style, and rendering a sheet to an image, look up cell formats, fonts, fills, borders and number format codes by index instead of walking the stylesheet for every cell. A 10,000-cell sheet whose cells use the last of 60,000 cell formats formats in under half a second instead of 14 seconds, and renders in about a second instead of 17."
 }
