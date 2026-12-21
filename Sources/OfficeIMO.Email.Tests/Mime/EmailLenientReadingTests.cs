@@ -53,13 +53,19 @@ public sealed class EmailLenientReadingTests {
     [InlineData("SGVsbG8gdGVhbSwgZ29vZCBuZXdz", "Hello team, good news")]
     public void MailingListFooterAfterBase64BodyIsKeptAsText(string payload, string expected) {
         const string footer = "_______________________________________________\r\nExample mailing list\r\nlist@lists.example.test";
-        using EmailDocument document = Load("Subject: List post\r\nContent-Type: text/plain; charset=utf-8\r\n" +
-            "Content-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n" + footer + "\r\n", out EmailLoadReport report);
+        string eml = "Subject: List post\r\nContent-Type: text/plain; charset=utf-8\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n" + footer + "\r\n";
+        using EmailDocument document = Load(eml, out EmailLoadReport report);
 
         Assert.StartsWith(expected, document.Body.Text, StringComparison.Ordinal);
         Assert.EndsWith(footer, document.Body.Text!.TrimEnd(), StringComparison.Ordinal);
         Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_TRAILING_TEXT");
         Assert.False(report.HasErrors);
+
+        // The retained text includes the line break that separates the footer from the decoded body.
+        int length = document.Body.Text!.Length;
+        Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(Encoding.ASCII.GetBytes(eml),
+            new EmailLoadOptions { MaxDecodedPropertyBytes = length - 1 }));
     }
 
     [Theory]
@@ -87,6 +93,41 @@ public sealed class EmailLenientReadingTests {
         Assert.True(report.HasErrors);
         Assert.Equal("message/part[1]", Assert.Single(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_INVALID").Location);
         Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_TRAILING_TEXT" && item.Location == "message/part[3]");
+    }
+
+    [Theory]
+    [InlineData("QUJD\r\nRE VG\r\n-- \r\nScanned by example.test", EmailReadContentStorage.Memory)]
+    [InlineData("QUJD\r\nRE VG\r\n-- \r\nScanned by example.test", EmailReadContentStorage.TemporaryFiles)]
+    [InlineData("QQ==\r\n\0\u007f", EmailReadContentStorage.Memory)]
+    [InlineData("QQ==\r\n\0\u007f", EmailReadContentStorage.TemporaryFiles)]
+    public void Base64FollowedByPossibleDataIsNotCutOff(string payload, EmailReadContentStorage storage) {
+        using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            Attachment("broken.bin", "base64", payload) + "--x--\r\n", out EmailLoadReport report, storage);
+
+        Assert.Equal(payload, Encoding.ASCII.GetString(Read(document.Attachments[0])));
+        Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_BASE64_INVALID");
+    }
+
+    [Theory]
+    [InlineData("***", EmailReadContentStorage.Memory)]
+    [InlineData("***", EmailReadContentStorage.TemporaryFiles)]
+    [InlineData("Subject: Inner\r\n\r\n--=_OfficeIMO_mixed_\r\n", EmailReadContentStorage.Memory)]
+    public void SavingAnUndecodedAttachedMessageKeepsItsSourceUntilItIsEdited(string payload, EmailReadContentStorage storage) {
+        string encoded = "Content-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n--";
+        using EmailDocument document = Load("Subject: Outer\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nbody\r\n" +
+            Attachment("inner.eml", "base64", payload).Replace("application/octet-stream", "message/rfc822") + "--x--\r\n", out _, storage);
+        document.Subject = "Changed";
+
+        Assert.Contains(encoded, Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+
+        document.Attachments[0].EmbeddedDocument!.Subject = "Edited";
+        string edited = Encoding.ASCII.GetString(document.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Contains("Subject: Edited", edited, StringComparison.Ordinal);
+        Assert.Equal(payload != "***", document.AnalyzeConversion(new EmailSaveOptions()).CanWrite);
+
+        document.Attachments[0].EmbeddedDocument = new EmailDocument { Subject = "Replaced" };
+        Assert.Contains("Subject: Replaced", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -132,6 +173,11 @@ public sealed class EmailLenientReadingTests {
     public void ArtifactsWithoutAReadableMessageStillThrow() {
         Assert.Throws<OfficeInvalidFileException>(() => EmailDocument.Load(Encoding.ASCII.GetBytes("no header here")));
         Assert.Throws<OfficeInvalidFileException>(() => EmailMailbox.Load(Encoding.ASCII.GetBytes("Subject: not a mailbox\n\nbody\n")));
+        Assert.Throws<OfficeInvalidFileException>(() => EmailMailbox.Load(
+            Encoding.ASCII.GetBytes("From a@example.test Mon Mar 02 10:00:00 2026\n").Concat(new byte[] { 0x78, 0x9F, 0x3E, 0x22 }).ToArray()));
+        Assert.Throws<OfficeLimitExceededException>(() => EmailMailbox.Load(Encoding.ASCII.GetBytes(
+            "From a@example.test Mon Mar 02 10:00:00 2026\n>From " + new string('a', 100) + "\nSubject: Small\n\nbody"),
+            new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { MaxInputBytes = 64 } }));
         Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(Encoding.ASCII.GetBytes(
             "Content-Type: multipart/mixed; boundary=x\r\n\r\n" + Attachment("large.bin", "base64", "AAAAAAAAAAAA") + "--x--\r\n"),
             new EmailLoadOptions { MaxAttachmentBytes = 4 }));
@@ -142,15 +188,19 @@ public sealed class EmailLenientReadingTests {
         const string mbox = "From a@example.test Mon Mar 02 10:00:00 2026\nSubject: First\n\none\n\n" +
             "From b@example.test Mon Mar 02 10:01:00 2026\nSubject: Damaged\nContent-Type: application/octet-stream; name=b.bin\n" +
             "Content-Transfer-Encoding: base64\n\n***\n\n" +
-            "From c@example.test Mon Mar 02 10:02:00 2026\n>From c@example.test Mon Mar 02 09:00:00 2026\nSubject: Forwarded\n\nthree\n";
+            "From c@example.test Mon Mar 02 10:02:00 2026\n>From c@example.test Mon Mar 02 09:00:00 2026\nSubject: Forwarded\n\nthree\n\n" +
+            "From d@example.test Mon Mar 02 10:03:00 2026\n>From Alice\nremaining body\n\n" +
+            "From e@example.test Mon Mar 02 10:04:00 2026\n>From Bob\n\nlast\n";
         EmailLoadReport? report = null;
 
         using EmailMailbox mailbox = EmailMailbox.Load(Encoding.ASCII.GetBytes(mbox), new EmailMailboxLoadOptions {
             OnReport = delivered => report = (EmailLoadReport)delivered
         });
 
-        Assert.Equal(new[] { "First", "Damaged", "Forwarded" }, mailbox.Messages.Select(entry => entry.Document.Subject));
+        Assert.Equal(new[] { "First", "Damaged", "Forwarded", null, null }, mailbox.Messages.Select(entry => entry.Document.Subject));
         Assert.Equal("three", mailbox.Messages[2].Document.Body.Text!.Trim());
+        Assert.Equal("From Alice\nremaining body", mailbox.Messages[3].Document.Body.Text!.Trim());
+        Assert.Equal("From Bob\n\nlast", mailbox.Messages[4].Document.Body.Text!.Trim());
         Assert.StartsWith("message[1]", Assert.Single(report!.NativeDiagnostics, item =>
             item.Severity == OfficeDiagnosticSeverity.Error).Location, StringComparison.Ordinal);
     }
@@ -191,12 +241,42 @@ public sealed class EmailLenientReadingTests {
     [Theory]
     [InlineData("Alice <alice@example.test>, Bob <bob@example.test>")]
     [InlineData("Authors: Alice <alice@example.test>, Bob <bob@example.test>;")]
+    [InlineData("alice@example.test, Bob <bob@example.test>")]
+    [InlineData("Alice <alice@example.test> Bob <bob@example.test>")]
+    [InlineData("alice@example.test; bob@example.test")]
     public void SeveralAuthorsGiveTheFirstAsFromAndSurviveARewrite(string from) {
         using EmailDocument document = Load("From: " + from + "\r\nSubject: Joint\r\n\r\nbody", out _);
 
         Assert.Equal("alice@example.test", document.From?.Address);
         string rewritten = Encoding.ASCII.GetString(document.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("From: " + from + "\r\n", rewritten, StringComparison.Ordinal);
+
+        document.From = new EmailAddress("carol@example.test");
+        Assert.False(document.AnalyzeConversion(new EmailSaveOptions()).CanWrite);
+    }
+
+    [Theory]
+    [InlineData("Doe, Jane <jane@example.test>", "Doe, Jane", 0)]
+    [InlineData("Doe/Sales, Jane <jane@example.test>", "Doe/Sales, Jane", 0)]
+    [InlineData("jane@example.test <jane@example.test>", "jane@example.test", 0)]
+    [InlineData("bad>, jane@example.test", null, 1)]
+    public void AnAuthorIsReadFromAMalformedField(string from, string? displayName, int warnings) {
+        using EmailDocument document = Load("From: " + from + "\r\n\r\nbody", out EmailLoadReport report);
+
+        Assert.Equal("jane@example.test", document.From?.Address);
+        Assert.Equal(displayName, document.From?.DisplayName);
+        Assert.Equal(warnings, report.NativeDiagnostics.Count(item => item.Code == "EMAIL_MIME_ADDRESS_INVALID"));
+    }
+
+    [Theory]
+    [InlineData("Name ", ' ', " Surname jane@example.test")]
+    [InlineData("jane@example.test", ':', "")]
+    public async Task LongRunsInAnAddressListDoNotStallTheReader(string start, char repeated, string end) {
+        Task<List<EmailAddress>> parsing = Task.Run(() =>
+            MimeAddressParser.ParseMany(start + new string(repeated, 1_000_000) + end).ToList());
+
+        // The work must grow with the length, not with its square, which would take minutes.
+        Assert.Same(parsing, await Task.WhenAny(parsing, Task.Delay(TimeSpan.FromSeconds(30))));
     }
 
     [Theory]

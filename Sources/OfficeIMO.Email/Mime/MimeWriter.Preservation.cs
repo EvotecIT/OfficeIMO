@@ -8,6 +8,6 @@ internal static partial class MimeWriter {
 
     /// <summary>An unchanged part that could not be decoded is written back in its original transfer encoding.</summary>
     internal static bool WritesUndecodedContent(EmailAttachment attachment) =>
-        attachment.EmbeddedDocument == null && !CanPreservePartHeaders(attachment) &&
-        !string.IsNullOrWhiteSpace(attachment.MimeTransferEncoding) && attachment.HasUndecodedContent;
+        !CanPreservePartHeaders(attachment) && !string.IsNullOrWhiteSpace(attachment.MimeTransferEncoding) &&
+        attachment.HasUndecodedContent && attachment.HasUneditedUndecodedMessage;
 }

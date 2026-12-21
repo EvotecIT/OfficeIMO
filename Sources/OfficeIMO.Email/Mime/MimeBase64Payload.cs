@@ -39,6 +39,11 @@ internal sealed class MimeBase64Payload {
         for (; offset < end && !_rejected; offset++) {
             byte value = input[offset];
             _position++;
+            if (value < 0x20 && value != '\t' && value != '\n' && value != '\f' && value != '\r' && value != 0x1B || value == 0x7F) {
+                // Control bytes are damage, not a footer. Escape switches the character set in ISO-2022 text.
+                _rejected = true;
+                return;
+            }
             if (value == '\n') {
                 EndLine();
                 continue;
@@ -101,8 +106,10 @@ internal sealed class MimeBase64Payload {
         if (!_tailStarted) {
             _tailStarted = true;
             bool separator = _lineLength > 1 && _lineFirst == _lineSecond && !IsSymbol(_lineFirst);
-            // Without padding, only a line that reads as text proves that the payload was complete.
-            if (_symbols % 4 != 0 || !_padded && !separator && !_lineHasInnerSpace) _rejected = true;
+            // Without padding, only a line that reads as text proves that the payload was complete. Base64 can itself be
+            // broken up by spaces, so words made of its symbols count only after a blank line.
+            bool words = _lineHasInnerSpace && (_lineHasOther || _afterBlank);
+            if (_symbols % 4 != 0 || !_padded && !separator && !words) _rejected = true;
         }
         if (encoded && _lineSymbols >= LongLine) _rejected = true;
         if (!encoded) _tailHasText = true;

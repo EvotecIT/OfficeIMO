@@ -240,27 +240,29 @@ public sealed class EmailMailboxReader {
 
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, byte[] messageBytes,
         EmailLoadOptions options, CancellationToken cancellationToken) {
+        // The limit covers the whole entry, including separators that are skipped below.
+        if (messageBytes.LongLength > options.MaxInputBytes) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), messageBytes.LongLength, options.MaxInputBytes);
+        }
         int headerStart = 0;
         while (StartsWith(messageBytes, headerStart, "From ")) {
             while (headerStart < messageBytes.Length && messageBytes[headerStart] != '\r' && messageBytes[headerStart] != '\n') headerStart++;
             headerStart = SkipLineEnding(messageBytes, headerStart);
         }
-        if (headerStart > 0) {
+        EmailReadResult result = reader.ReadDocument(headerStart == 0 ? messageBytes :
+            MsgBinary.Slice(messageBytes, headerStart, messageBytes.Length - headerStart), cancellationToken);
+        if (!RequiresHeaderlessFallback(result)) {
+            MboxReceivedTime.ApplyFromHeaders(result.Document);
+            if (headerStart == 0) return result;
             // Forwarding tools leave an earlier separator above the headers. It would make the message look like a mailbox.
-            EmailReadResult message = ReadEntryMessage(reader,
-                MsgBinary.Slice(messageBytes, headerStart, messageBytes.Length - headerStart), options, cancellationToken);
-            var reported = new List<EmailDiagnostic>(message.Diagnostics) {
+            var reported = new List<EmailDiagnostic>(result.Diagnostics) {
                 new EmailDiagnostic("EMAIL_MBOX_SEPARATOR_REPEATED",
                     "An mbox separator above the message headers was skipped.", OfficeDiagnosticSeverity.Warning)
             };
-            return new EmailReadResult(message.Document, reported.AsReadOnly(), messageBytes.LongLength,
-                processingBudget: message.ProcessingBudget);
+            return new EmailReadResult(result.Document, reported.AsReadOnly(), messageBytes.LongLength,
+                processingBudget: result.ProcessingBudget);
         }
-        EmailReadResult result = reader.ReadDocument(messageBytes, cancellationToken);
-        if (!RequiresHeaderlessFallback(result)) {
-            MboxReceivedTime.ApplyFromHeaders(result.Document);
-            return result;
-        }
+        // Without headers after it, a leading "From " line is the first line of the body.
 
         var diagnostics = result.Diagnostics
             .Where(diagnostic => diagnostic.Code != "EMAIL_FORMAT_UNKNOWN")

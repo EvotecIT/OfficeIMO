@@ -293,7 +293,7 @@ internal static partial class MimeParser {
         byte[] decoded = MimeTextCodec.DecodeTransfer(data, offset, payloadCount, decodedLength,
             transferEncoding, state.Diagnostics, location, base64Analysis);
         if (isBody && payloadCount < count) {
-            state.Budget.CountDecodedPropertyBytes(count - payloadCount);
+            state.Budget.CountDecodedPropertyBytes((long)count - payloadCount + (NeedsLineBreak(decoded) ? 2 : 0));
             decoded = AppendTrailingText(decoded, data, offset + payloadCount, count - payloadCount);
         }
 
@@ -345,7 +345,7 @@ internal static partial class MimeParser {
             embedded.MimeDecodingWasAmbiguous = state.Diagnostics
                 .Skip(payloadDiagnosticStart)
                 .Any(IsAmbiguousMimeDecodingDiagnostic);
-            if (state.Diagnostics.Skip(payloadDiagnosticStart).Any(IsUndecodedPayloadDiagnostic)) embedded.MarkContentUndecoded();
+            bool undecoded = state.Diagnostics.Skip(payloadDiagnosticStart).Any(IsUndecodedPayloadDiagnostic);
             if (!state.Options.IncludeEmbeddedMessages) {
                 // The caller requested only the parent representation.
             } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth) {
@@ -356,6 +356,7 @@ internal static partial class MimeParser {
                 embedded.EmbeddedDocument = ParseMessage(decoded, 0, decoded.Length, state,
                     nestedMessageDepth + 1, string.Concat(location, "/message"));
             }
+            if (undecoded) embedded.MarkContentUndecoded();
             document.AttachmentList.Add(embedded);
             return;
         }
@@ -431,8 +432,10 @@ internal static partial class MimeParser {
         }
     }
 
+    private static bool NeedsLineBreak(byte[] decoded) => decoded.Length > 0 && decoded[decoded.Length - 1] != '\n';
+
     private static byte[] AppendTrailingText(byte[] decoded, byte[] data, int offset, int count) {
-        bool separate = decoded.Length > 0 && decoded[decoded.Length - 1] != '\n';
+        bool separate = NeedsLineBreak(decoded);
         int start = decoded.Length + (separate ? 2 : 0);
         var result = new byte[checked(start + count)];
         Buffer.BlockCopy(decoded, 0, result, 0, decoded.Length);

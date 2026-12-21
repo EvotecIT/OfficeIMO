@@ -655,13 +655,14 @@ internal static partial class MimeWriter {
                 return;
             }
         }
-        if (attachment.EmbeddedDocument != null) {
+        bool writesUndecodedContent = WritesUndecodedContent(attachment);
+        if (attachment.EmbeddedDocument != null && !writesUndecodedContent) {
             MimeContentPlan embeddedPlan = CreateContentPlan(attachment.EmbeddedDocument, state);
             CollectBoundaryCollisions(attachment.EmbeddedDocument, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
             return;
         }
         if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !preservePartHeaders &&
-            !WritesUndecodedContent(attachment)) return;
+            !writesUndecodedContent) return;
         if (attachment.Content != null) {
             using var input = new MemoryStream(attachment.Content, writable: false);
             CollectBoundaryCollisions(input, markerPrefix, collisions, state.Options.MaxOutputBytes);

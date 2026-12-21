@@ -237,7 +237,7 @@ public sealed class EmailMailbox : IDisposable {
         // One damaged message is reported and does not reject the others.
         EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic =>
             diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
-            (result.Mailbox.Messages.Count == 0 || diagnostic.LimitName != null));
+            (diagnostic.LimitName != null || !result.Mailbox.Messages.Any(entry => EmailDocument.HoldsMessage(entry.Document))));
         if (error != null) {
             throw new InvalidDataException("The mailbox could not be loaded: " + error.Code + ": " + error.Message);
         }

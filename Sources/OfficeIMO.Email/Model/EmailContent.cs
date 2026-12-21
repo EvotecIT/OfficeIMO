@@ -61,18 +61,27 @@ public sealed class EmailAttachment {
     private byte[]? _undecodedContent;
     private byte[]? _undecodedHash;
     private IEmailContentSource? _undecodedSource;
+    private EmailDocument? _undecodedMessage;
+    private byte[]? _undecodedMessageState;
 
     /// <summary>Records that the current content is the encoded source, because it could not be decoded.</summary>
     internal void MarkContentUndecoded() {
         _undecodedContent = Content;
         _undecodedHash = Content == null ? null : ComputeHash(Content);
         _undecodedSource = ContentSource;
+        _undecodedMessage = EmbeddedDocument;
+        _undecodedMessageState = EmbeddedDocument == null ? null : EmailDocumentStateFingerprint.TryCompute(EmbeddedDocument);
     }
+
+    /// <summary>True while the message read from the encoded source was not edited.</summary>
+    internal bool HasUneditedUndecodedMessage => EmbeddedDocument == null ||
+        _undecodedMessageState != null && EmailDocumentStateFingerprint.Matches(EmbeddedDocument, _undecodedMessageState);
 
     /// <summary>True while the content still is the encoded source that could not be decoded.</summary>
     internal bool HasUndecodedContent {
         get {
             if (_undecodedContent == null && _undecodedSource == null) return false;
+            if (EmbeddedDocument != null && !ReferenceEquals(EmbeddedDocument, _undecodedMessage)) return false;
             // The caller can also edit the retained array in place.
             return ReferenceEquals(Content, _undecodedContent) && ReferenceEquals(ContentSource, _undecodedSource) &&
                 (_undecodedHash == null || ComputeHash(_undecodedContent!).AsSpan().SequenceEqual(_undecodedHash));

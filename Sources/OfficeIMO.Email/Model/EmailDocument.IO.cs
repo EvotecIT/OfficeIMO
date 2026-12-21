@@ -438,10 +438,13 @@ public sealed partial class EmailDocument : IOfficeDocument {
 
     // A damaged part is reported and the rest of the message stays usable. Only an artifact without a message is refused.
     private static bool HoldsMessage(EmailReadResult result) {
-        EmailDocument document = result.Document;
         // A diagnostic with a limit name means that reading stopped early to protect the host.
         if (result.Diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
                 (diagnostic.LimitName != null || diagnostic.Code == EmlxMessageCountDiagnosticCode))) return false;
+        return HoldsMessage(result.Document);
+    }
+
+    internal static bool HoldsMessage(EmailDocument document) {
         switch (document.Format) {
             case EmailFileFormat.Unknown:
             case EmailFileFormat.Mbox:

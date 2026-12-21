@@ -25,11 +25,19 @@ internal static class MimeAddressParser {
     /// <summary>Reads an originator field, which the message model holds as one mailbox: the first one named.</summary>
     internal static EmailAddress? ParseFirst(string? input, IList<EmailDiagnostic> diagnostics, string location) {
         if (string.IsNullOrWhiteSpace(input)) return null;
-        EmailAddress? result = ParseOne(input,
-            value => DecodeDisplayName(MimeTextCodec.DecodeHeader(value, diagnostics, location)));
-        if (result != null) return result;
         var problems = new List<EmailDiagnostic>();
-        result = ParseMany(input, problems, location).FirstOrDefault();
+        EmailAddress? result = ParseOne(input,
+            value => DecodeDisplayName(MimeTextCodec.DecodeHeader(value, problems, location)));
+        // An "@" in the name can be an earlier mailbox of a list, so the list decides which one is first.
+        if (result == null || result.DisplayName?.IndexOf('@') >= 0) {
+            var listProblems = new List<EmailDiagnostic>();
+            EmailAddress? first = ParseMany(input, listProblems, location).ToList().FirstOrDefault();
+            if (first != null) {
+                result = first;
+                problems = listProblems;
+            }
+        }
+        foreach (EmailDiagnostic problem in problems) diagnostics.Add(problem);
         if (result == null) AddInvalidAddressDiagnostic(diagnostics, location);
         return result;
     }
@@ -134,10 +142,12 @@ internal static class MimeAddressParser {
             if (address[index] == ' ' || address[index] == '\t') {
                 int next = index;
                 while (address[next] == ' ' || address[next] == '\t') next++;
-                if (IsAtomSeparator(address[next]) || IsAtomSeparator(address[index - 1])) {
-                    index = next - 1;
-                    continue;
+                // The whole run is taken at once, so a long one is not scanned again for each of its characters.
+                if (!IsAtomSeparator(address[next]) && !IsAtomSeparator(address[index - 1])) {
+                    result.Append(address, index, next - index);
                 }
+                index = next - 1;
+                continue;
             }
             result.Append(address[index]);
         }
@@ -179,13 +189,15 @@ internal static class MimeAddressParser {
     }
 
     internal static bool HasStructuredList(string value, bool multipleMailboxesAreStructured) {
-        if (value.IndexOf(':') < 0 && (!multipleMailboxesAreStructured || value.IndexOf(',') < 0)) return false;
         bool foundGroup = false;
-        int mailboxes = 0;
-        foreach (string mailbox in Split(value, allowSemicolonSeparator: false, ObserveGroup)) {
-            if (foundGroup || multipleMailboxesAreStructured && ++mailboxes > 1) return true;
+        if (value.IndexOf(':') >= 0) {
+            foreach (string mailbox in Split(value, allowSemicolonSeparator: false, ObserveGroup)) {
+                if (foundGroup) return true;
+            }
         }
-        return foundGroup;
+        // Mailboxes can also be separated by semicolons or by nothing at all.
+        return foundGroup || multipleMailboxesAreStructured &&
+            SplitMailboxes(value).Count(mailbox => !string.IsNullOrWhiteSpace(mailbox)) > 1;
 
         void ObserveGroup(AddressListBoundary boundary) {
             if (boundary == AddressListBoundary.GroupStart) foundGroup = true;
@@ -226,6 +238,8 @@ internal static class MimeAddressParser {
         bool inGroup = false;
         // Length of the current item up to its closing bracket, or zero before one was read.
         int angleEnd = 0;
+        // An item that was not a group label at one colon is not one at a later colon either.
+        bool isMailbox = false;
         for (int index = 0; index < input.Length; index++) {
             char character = input[index];
             int next = skipper.Skip(index);
@@ -235,6 +249,7 @@ internal static class MimeAddressParser {
                     yield return current.ToString(0, angleEnd);
                     current.Remove(0, angleEnd);
                     angleEnd = 0;
+                    isMailbox = false;
                 }
                 next = SkipAngleAddress(input, index);
                 if (next > index) {
@@ -253,11 +268,14 @@ internal static class MimeAddressParser {
                 index = next - 1;
                 continue;
             }
-            if (character == ':' && !inGroup && angleEnd == 0 && IsGroupLabel(current)) {
-                onBoundary?.Invoke(AddressListBoundary.GroupStart);
-                current.Clear();
-                inGroup = true;
-                continue;
+            if (character == ':' && !inGroup && angleEnd == 0 && !isMailbox) {
+                if (IsGroupLabel(current)) {
+                    onBoundary?.Invoke(AddressListBoundary.GroupStart);
+                    current.Clear();
+                    inGroup = true;
+                    continue;
+                }
+                isMailbox = current.Length > 0;
             }
             bool groupEnd = character == ';' && inGroup;
             if (!groupEnd && character != ',' && !(allowSemicolonSeparator && character == ';')) {
@@ -269,6 +287,7 @@ internal static class MimeAddressParser {
             else if (!inGroup) onBoundary?.Invoke(AddressListBoundary.Separator);
             current.Clear();
             angleEnd = 0;
+            isMailbox = false;
             if (groupEnd) inGroup = false;
         }
         if (current.Length > 0) yield return current.ToString();
