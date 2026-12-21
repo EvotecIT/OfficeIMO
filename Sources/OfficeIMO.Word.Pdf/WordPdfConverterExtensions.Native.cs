@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false) => _column.PageBreak(preserveEmptyPage);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
-            public void EmptyLine(double height, bool suppressLineNumber) => _column.EmptyLine(height, suppressLineNumber);
+            public void EmptyLine(double height, bool suppressLineNumber) => _column.EmptyLine(global::OfficeIMO.OfficeLength.Points(height), suppressLineNumber);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void Bookmark(string name) => _column.Bookmark(name);
