@@ -25,6 +25,27 @@ public class PowerPointPositionedSmartArt {
     }
 
     [Fact]
+    public void StoredDrawingPaintsNodesInTheThemeColorsItsColorSchemeNames() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build", "Test" });
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var slide = Assert.Single(package.PresentationPart!.SlideParts);
+        Assert.Equal("urn:microsoft.com/office/officeart/2005/8/colors/accent1_2",
+            (string)PackageEntries.ReadXml(bytes, Assert.Single(slide.DiagramColorsParts).Uri.OriginalString.TrimStart('/')).Root!.Attribute("uniqueId")!);
+        var drawing = PackageEntries.ReadXml(bytes, Assert.Single(slide.DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/'));
+        // accent1_2 fills each node with the first accent and writes its text in the light colour, as PowerPoint redraws it.
+        var nodes = drawing.Descendants().Where(node => node.Name.LocalName == "sp").ToList();
+        Assert.Equal(3, nodes.Count);
+        Assert.All(nodes, node => {
+            var fill = node.Elements().Single(element => element.Name.LocalName == "spPr").Elements().Single(element => element.Name.LocalName == "solidFill");
+            Assert.Equal("accent1", (string)fill.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
+            var text = node.Descendants().Single(element => element.Name.LocalName == "rPr").Elements().Single(element => element.Name.LocalName == "solidFill");
+            Assert.Equal("lt1", (string)text.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
+        });
+    }
+
+    [Fact]
     public void ResizingKeepsNodeIdentityAndTextGeometryWhenPaintOrderDiffers() {
         using var deck = PowerPointDocument.Create();
         deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Review", "Ship" });
