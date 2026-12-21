@@ -10,6 +10,8 @@ internal static partial class ProjectXmlCodec {
         task.ActualStart.HasValue || task.ActualFinish.HasValue || task.ActualDuration?.Value > 0 ||
         task.PercentComplete > 0 || task.PercentWorkComplete > 0 || task.PhysicalPercentComplete > 0 ||
         (task.ActualWork?.Minutes ?? 0) != 0 || (task.ActualCost ?? 0) != 0 ||
+        // Stop and Resume bound the completed portion of a task, so either one means work was recorded.
+        task.Stop.HasValue || task.Resume.HasValue ||
         tasksWithAssignmentProgress.Contains(task.Uid);
 
     internal static HashSet<int> TasksWithAssignmentProgress(ProjectDocument document, CancellationToken token) {
@@ -18,10 +20,32 @@ internal static partial class ProjectXmlCodec {
             token.ThrowIfCancellationRequested();
             if (assignment.Task is { } task && (assignment.ActualStart.HasValue || assignment.ActualFinish.HasValue ||
                 assignment.PercentWorkComplete > 0 || (assignment.ActualWork?.Minutes ?? 0) != 0 ||
-                (assignment.ActualOvertimeWork?.Minutes ?? 0) != 0 || (assignment.ActualCost ?? 0) != 0))
+                (assignment.ActualOvertimeWork?.Minutes ?? 0) != 0 || (assignment.ActualCost ?? 0) != 0 ||
+                assignment.Stop.HasValue || assignment.Resume.HasValue || HasActualIntervals(assignment.TimephasedData)))
                 result.Add(task.Uid);
         }
         return result;
+    }
+
+    // Actual work, overtime or cost recorded only per interval is progress too. A value that can't be read counts,
+    // so strict saves ask for the remaining duration instead of guessing.
+    private static bool HasActualIntervals(IEnumerable<ProjectTimephasedValue> intervals) {
+        foreach (var interval in intervals) {
+            if (interval.Type is not (ProjectTimephasedType.AssignmentActualWork or ProjectTimephasedType.AssignmentActualOvertimeWork
+                or ProjectTimephasedType.AssignmentActualCost) || string.IsNullOrWhiteSpace(interval.Value)) continue;
+            string value = interval.Value!.Trim();
+            if (interval.Type == ProjectTimephasedType.AssignmentActualCost) {
+                if (!decimal.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out decimal cost)
+                    || cost != 0) return true;
+                continue;
+            }
+            try {
+                if (System.Xml.XmlConvert.ToTimeSpan(value) != TimeSpan.Zero) return true;
+            } catch (FormatException) {
+                return true;
+            }
+        }
+        return false;
     }
     internal static int? WrittenTaskDisplayId(ProjectDocument document, ProjectTask task, ref int row) {
         if (!document.StructureChanged && document.Source != null) return task.DisplayId;

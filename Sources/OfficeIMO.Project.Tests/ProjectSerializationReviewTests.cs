@@ -170,6 +170,8 @@ public sealed class ProjectSerializationReviewTests {
     [InlineData("actual start")]
     [InlineData("percent complete")]
     [InlineData("assignment actual work")]
+    [InlineData("stop")]
+    [InlineData("assignment actual work interval")]
     public void StartedXmlTaskRequiresExplicitRemainingDurationForStrictSave(string progress) {
         using var document = ProjectDocument.Create();
         var task = document.Tasks.Add("Started");
@@ -180,6 +182,14 @@ public sealed class ProjectSerializationReviewTests {
             case "percent complete": task.PercentComplete = 50; break;
             case "assignment actual work":
                 document.Assignments.Add(task, document.Resources.AddWork("Engineer")).ActualWork = ProjectWork.Hours(4);
+                break;
+            case "stop": task.Stop = new DateTime(2026, 10, 5, 12, 0, 0); break;
+            case "assignment actual work interval":
+                var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer"));
+                var interval = assignment.TimephasedData.Add();
+                interval.Uid = assignment.Uid; interval.Type = ProjectTimephasedType.AssignmentActualWork;
+                interval.Start = new DateTime(2026, 10, 5, 8, 0, 0); interval.Finish = new DateTime(2026, 10, 5, 12, 0, 0);
+                interval.Value = "PT4H0M0S";
                 break;
         }
 
