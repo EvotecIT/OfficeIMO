@@ -267,12 +267,21 @@ $metadataArguments = [string[]]@('-RepositoryRoot', $RepositoryRoot, '-ManifestP
     '-OutputPath', $metadataPath)
 # PowerForge is loaded in PSPublishModule's assembly context on Core; resolve its public
 # runner types from the returned build result rather than loading another assembly copy.
+# PSPublishModule 3.0.208 moved the runner into PowerForge.Abstractions, loaded in the same context.
 $powerForgeAssembly = $buildResult.GetType().Assembly
-$requestType = $powerForgeAssembly.GetType('PowerForge.PowerShellRunRequest', $true)
+$abstractionsName = $powerForgeAssembly.GetReferencedAssemblies() | Where-Object Name -EQ 'PowerForge.Abstractions' | Select-Object -First 1
+$runnerAssemblies = @($powerForgeAssembly)
+if ($abstractionsName) {
+    $runnerAssemblies += if ($PSVersionTable.PSEdition -eq 'Core') {
+        [System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($powerForgeAssembly).LoadFromAssemblyName($abstractionsName)
+    } else { [System.Reflection.Assembly]::Load($abstractionsName) }
+}
+$runnerType = $runnerAssemblies | ForEach-Object { $_.GetType('PowerForge.PowerShellRunner', $false) } | Where-Object { $_ } | Select-Object -First 1
+if (-not $runnerType) { throw 'PSPublishModule does not expose PowerForge.PowerShellRunner.' }
+$requestType = $runnerType.Assembly.GetType('PowerForge.PowerShellRunRequest', $true)
 $request = $requestType::new((Join-Path $RepositoryRoot 'Build/Export-WebsiteCommandMetadata.ps1'), $metadataArguments,
         [TimeSpan]::FromMinutes(5), ($PSVersionTable.PSEdition -eq 'Core'), $RepositoryRoot,
         $null, $hostExecutable, $true, $true)
-$runnerType = $powerForgeAssembly.GetType('PowerForge.PowerShellRunner', $true)
 $runner = $runnerType::new($null)
 $metadataResult = $runner.Run($request)
 if ($metadataResult.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $metadataPath -PathType Leaf)) {
