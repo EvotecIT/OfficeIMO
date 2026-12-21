@@ -5,5 +5,5 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Word"
   ],
-  "description": "Word to PDF sets equations as mathematics, inline or as display equations, instead of writing them as linear text. Their text stays searchable and tagged output gives each one alternative text."
+  "description": "Word to PDF sets equations as mathematics, inline or as display equations, instead of writing them as linear text. Their text can be extracted, with variables as mathematical italic characters, and tagged output gives each one alternative text."
 }

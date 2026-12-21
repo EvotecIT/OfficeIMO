@@ -86,8 +86,8 @@ balloons on a page are taller than the pane, their text is drawn smaller so
 they all fit.
 
 Equations are set as mathematics, inline on the baseline of their line or as
-display equations. Their text stays searchable, and tagged output gives each
-one alternative text. Equations in headers, footers, hyperlinks and shown
+display equations. Their text can be extracted, with variables as mathematical
+italic characters, and tagged output gives each one alternative text. Equations in headers, footers, hyperlinks and shown
 revisions, and equations with characters the math font lacks, are written as
 linear text such as `x=(-b±sqrt(b^(2)-4ac))/(2a)` and reported as
 `native-equation-linear-text` with their number.
