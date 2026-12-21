@@ -40,11 +40,10 @@ internal static partial class ArchiveExtractor {
                 .ToDictionary(entry => entry.RelativePath, StringComparer.Ordinal);
             select = entry => entry.Kind != ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath);
             if (links.Count != 0) {
-                archive.Read((path, bytes, offset, length) => {
-                    ArchiveLimits.Check(length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
-                    limits.LinkPlan.Add(limits.Links, path, ArchiveEntryKind.SymbolicLink,
-                        System.Text.Encoding.UTF8.GetString(bytes, offset, length), "7z");
-                }, token, entry => links.ContainsKey(entry.RelativePath), allowSymbolicLinks: true);
+                foreach (SevenZipArchiveEntry link in links.Values)
+                    ArchiveLimits.Check(link.Length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+                archive.Read((entry, target) => limits.LinkPlan.Add(limits.Links, entry.RelativePath, ArchiveEntryKind.SymbolicLink,
+                    System.Text.Encoding.UTF8.GetString(target), "7z"), token, entry => links.ContainsKey(entry.RelativePath), allowSymbolicLinks: true);
             }
         }
         archive.ExtractTo(entry => {
