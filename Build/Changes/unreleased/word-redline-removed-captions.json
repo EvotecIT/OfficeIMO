@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word"],
-  "description": "Rejecting a Word comparison no longer repeats a deleted text box caption in the body when the original drawing paragraph already restores it.",
-  "pr": 4495
-}

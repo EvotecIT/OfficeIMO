@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4548,
-  "description": "Word to HTML converts EMF and WMF pictures to SVG, so browsers show them. Embedded pictures become SVG data URIs and saved pictures become .svg files; a metafile drawn only in part is still written as SVG and reported as `word-image-metafile-approximated`, and one that cannot be converted keeps its bytes and is reported as `word-image-metafile-not-converted`."
-}

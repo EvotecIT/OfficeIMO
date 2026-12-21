@@ -1,7 +1,0 @@
-{
-  "pr": 4512,
-  "kind": "changed",
-  "packages": ["OfficeIMO.Word", "OfficeIMO.Excel", "OfficeIMO.Core"],
-  "description": "Saving to .doc or .xls now refuses content the binary format can't hold with OfficeConversionException carrying a report, instead of NotSupportedException, and nothing is written. With LossPolicy Report the save leaves that content out and lists it; content with no part to leave out, such as a .doc compatibility setting the format can't express or a few kinds of .xls content, still refuses under Report. NotSupportedException remains for saves the format can't produce at all.",
-  "breaking": ["general/binary-save-refusals-are-conversion-exceptions"]
-}

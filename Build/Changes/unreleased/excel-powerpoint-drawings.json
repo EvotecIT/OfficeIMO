@@ -1,6 +1,0 @@
-{
-  "kind": "added",
-  "pr": 4592,
-  "packages": ["OfficeIMO.Excel", "OfficeIMO.Excel.Pdf", "OfficeIMO.PowerPoint", "OfficeIMO.Core", "PSWriteOffice"],
-  "description": "PowerPoint adds editable charts, three SmartArt layouts with cached shapes and readable shape effects. Excel exports patterned and picture fills and transformed groups to images and worksheet canvas PDFs, and keeps new chart axis IDs in range after imports."
-}

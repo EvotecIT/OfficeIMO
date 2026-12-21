@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Excel"],
-  "description": "Dashboard charts use the supplied range when the table name is empty or contains only spaces.",
-  "pr": 4565
-}

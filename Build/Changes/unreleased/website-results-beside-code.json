@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "packages": [
-    "Website"
-  ],
-  "description": "62 showcase walkthroughs switch between C# and PowerShell and show the document each version writes, with new examples for Project, Access and RDL reports. Selected guides show a picture of the result next to the sample.",
-  "pr": 4505
-}

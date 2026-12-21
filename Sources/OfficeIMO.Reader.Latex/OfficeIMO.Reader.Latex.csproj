@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Modular OfficeIMO.Reader adapter for bounded-profile LaTeX ingestion.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

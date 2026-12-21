@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Optional PDF presentation and hybrid CII invoice generation for OfficeIMO.Invoicing.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

@@ -1,9 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "added",
-  "pr": 4512,
-  "packages": [
-    "*"
-  ],
-  "description": "`OfficeConversionReport.OutputFiles` lists every image `SaveAsImages` wrote under its real name, including names `Rename` numbered. When such a save fails or is canceled partway, the exception names the images already written."
-}

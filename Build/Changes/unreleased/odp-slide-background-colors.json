@@ -1,8 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.OpenDocument"
-  ],
-  "description": "Slide and master page backgrounds set to a theme role or a translucent color are written as valid ODF colors, and chart points accept theme roles."
-}

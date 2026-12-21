@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <Description>AngleSharp-backed HTML parsing and syntax services for the owned OfficeIMO HTML document model.</Description>
     <PackageTags>html;parser;anglesharp;dom;css;officeimo</PackageTags>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>

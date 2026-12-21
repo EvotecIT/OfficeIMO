@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>WebView-friendly Markdown rendering helpers (shell + incremental updates) built on OfficeIMO.Markdown.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

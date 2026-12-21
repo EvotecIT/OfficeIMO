@@ -1,9 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "fixed",
-  "pr": 4512,
-  "packages": [
-    "PSWriteOffice"
-  ],
-  "description": "Every `-Encoding` parameter, including those of `Import-OfficeCsv` and `Export-OfficeCsv`, accepts names such as `utf8`, `utf8BOM` and `unicode`, a code page number or an `Encoding` object."
-}

@@ -1,7 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "fixed",
-  "pr": 4494,
-  "packages": ["OfficeIMO.PowerPoint"],
-  "description": "`MaxCharactersInPart` now also applies to notes and other parts a presentation stores as interleaved pieces."
-}

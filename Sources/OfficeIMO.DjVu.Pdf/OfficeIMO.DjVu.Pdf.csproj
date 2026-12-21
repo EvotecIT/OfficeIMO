@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Managed DjVu scanned-page PDFs with stored text and optional engine-neutral OCR.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

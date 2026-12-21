@@ -1,5 +1,0 @@
-{
-  "kind": "performance",
-  "packages": ["OfficeIMO.Markdown", "OfficeIMO.Yaml"],
-  "description": "Markdown parsing and HTML output, and loaded YAML trees, use less memory. Paragraphs with code spans, bold text and literal brackets also parse with fewer passes over the text."
-}

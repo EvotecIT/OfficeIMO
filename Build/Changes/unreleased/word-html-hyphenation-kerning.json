@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4559,
-  "description": "Word to HTML hyphenates documents that turn on automatic hyphenation, except paragraphs that suppress it, and kerns the runs Word kerns."
-}

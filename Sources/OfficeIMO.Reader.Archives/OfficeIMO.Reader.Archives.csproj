@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Archive adapter for OfficeIMO.Reader modular ingestion: ZIP, 7z, RAR5, CAB, ar, cpio, plain or compressed TAR, single compressed files and optional MSI packages, with nested archives.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

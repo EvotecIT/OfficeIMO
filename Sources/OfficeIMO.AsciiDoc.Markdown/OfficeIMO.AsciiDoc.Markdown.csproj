@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Loss-aware AsciiDoc and Markdown conversion bridge for OfficeIMO.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

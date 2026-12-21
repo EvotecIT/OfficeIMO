@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word"],
-  "description": "Rejecting a Word comparison no longer repeats form fields already restored with a deleted table or row.",
-  "pr": 4491
-}

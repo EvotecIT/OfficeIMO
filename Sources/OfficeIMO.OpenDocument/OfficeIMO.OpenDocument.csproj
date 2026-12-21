@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Native OpenDocument ODT, ODS, ODP, and ODG reader, writer, and preservation-aware document model for .NET.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

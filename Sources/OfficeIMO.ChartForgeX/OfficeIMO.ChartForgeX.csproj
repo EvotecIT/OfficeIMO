@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Converts ChartForgeX visual artifacts to OfficeIMO drawings and SVG or PNG payloads. The Word, Excel, PowerPoint, PDF and Visio packages place them in documents.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

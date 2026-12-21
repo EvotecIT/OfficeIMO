@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4527,
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "description": "A Word cell margin or border with both a start and a left side (or an end and a right side) now uses start or end in HTML, for cell, row exception, table style region and table margins and for cell, table style region and table borders. In a right-to-left table, a left margin or border is on the right side of the HTML cell and a right one on the left, since ECMA-376 defines left and right as the leading and trailing edges."
-}

@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Core"],
-  "description": "Saving an image after applying its EXIF orientation keeps the pixels upright when the image is reopened.",
-  "pr": 4565
-}

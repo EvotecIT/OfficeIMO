@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word"],
-  "description": "When a table is replaced with text between blank lines, Word comparisons keep the removed table beside the final blank paragraph.",
-  "pr": 4492
-}

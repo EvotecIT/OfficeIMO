@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4528,
-  "description": "Word to HTML puts a paragraph border's w:space between the border and the text and keeps the text at its indent, draws consecutive paragraphs with the same border as one box with the between border inside it, and gives a horizontal rule the style, width and colour of the paragraph's bottom border. HTML to Word reads these back: padding beside a border becomes its w:space, a border group gives every paragraph the whole border, and a styled hr keeps its line."
-}

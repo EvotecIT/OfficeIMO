@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
       <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
       <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Gantt, usage, network and timeline report export to PDF for Microsoft Project documents.</Description>

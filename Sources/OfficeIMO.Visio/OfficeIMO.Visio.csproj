@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+      <PackageVersion>4.0.0</PackageVersion>
         <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
         <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>An Open Source cross-platform .NET library providing an easy way to create

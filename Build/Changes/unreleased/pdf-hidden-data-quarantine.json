@@ -1,7 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "changed",
-  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"],
-  "description": "PDF sanitization moves into `RemoveHiddenData`. Set `OfficeHiddenDataOptions.QuarantineAttachments` to get the removed attachments back in `OfficeHiddenDataResult.Quarantined`, each with its name, media type and bytes. Removing active content keeps ordinary http, https, mailto and tel links.",
-  "breaking": ["pdf/pdf-sanitize-hidden-data"]
-}

@@ -1,8 +1,0 @@
-{
-  "kind": "performance",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4536,
-  "description": "Word to HTML finds each run's place in its paragraph by searching on from the previous run instead of from the start of the paragraph, so paragraphs with thousands of runs export faster."
-}

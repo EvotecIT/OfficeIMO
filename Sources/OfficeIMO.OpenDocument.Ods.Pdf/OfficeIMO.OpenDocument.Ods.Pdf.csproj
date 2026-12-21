@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Bidirectional, loss-aware ODS and PDF conversion through the Excel semantic engine.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

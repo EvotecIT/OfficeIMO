@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>A dependency-free TOML 1.1 engine for OfficeIMO: a low-allocation pull reader, a lossless document model that saves unchanged input byte for byte and edits with minimal diffs, a writer, and an object serializer with a NativeAOT source generator.</Description>

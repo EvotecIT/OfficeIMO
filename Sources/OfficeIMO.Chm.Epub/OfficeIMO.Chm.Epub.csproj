@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>CHM help-book conversion to EPUB through the OfficeIMO HTML and EPUB engines.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

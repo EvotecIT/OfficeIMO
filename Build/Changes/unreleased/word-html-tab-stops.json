@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4531,
-  "description": "Word tabs no longer collapse to a space in HTML: text is laid out at the paragraph's tab stops (left, right, centre, decimal and positional, from the paragraph and its style) with dot, dash and line leaders, other tabs keep the document's default tab width, and HTML to Word turns them back into tabs and tab stops."
-}

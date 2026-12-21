@@ -1,8 +1,0 @@
-{
-  "kind": "performance",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4540,
-  "description": "Word to HTML without a tracked-change projection resolves list markers once per export instead of once for the export diagnostics and again for the output, so list-heavy documents export about a sixth faster with a fifth less allocation."
-}

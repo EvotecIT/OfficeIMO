@@ -1,7 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "pr": 4591,
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Pdf"],
-  "description": "Keep page and form transforms when a content stream restores graphics state too often, honor compatible device color defaults and recover explicitly mapped short codes in composite text."
-}

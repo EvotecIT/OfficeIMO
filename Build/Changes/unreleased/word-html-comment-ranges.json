@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4533,
-  "description": "Word to HTML highlights the text each comment covers in a `mark.word-comment` element, and ends each footnote and endnote with a ↩ link back to its reference. HTML import keeps the marked text as the comment's range instead of highlighting it, and leaves the back-links out of the note text."
-}

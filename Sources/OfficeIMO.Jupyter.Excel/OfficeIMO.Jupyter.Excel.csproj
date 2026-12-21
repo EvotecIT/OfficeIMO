@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <Description>CSV and Excel export of structured Jupyter notebook output.</Description>
     <PackageTags>jupyter;ipynb;notebook;excel;xlsx;csv;officeimo</PackageTags>
     <RepositoryType>git</RepositoryType>

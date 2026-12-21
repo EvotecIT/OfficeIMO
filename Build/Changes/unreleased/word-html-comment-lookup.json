@@ -1,8 +1,0 @@
-{
-  "kind": "performance",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4541,
-  "description": "Word to HTML with comments reads the comments once per export instead of reloading every comment to find each one's replies and thread root, so a document with 1,000 commented paragraphs exports in 50 ms instead of 5 seconds."
-}

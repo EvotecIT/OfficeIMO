@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Read, create and edit native Access MDB and ACCDB files. Define tables, saved queries, forms and reports. Inspect and edit supported macros and VBA source without executing them.</Description>
     <PackageTags>access;mdb;accdb;database;vba;jet;officeimo</PackageTags>

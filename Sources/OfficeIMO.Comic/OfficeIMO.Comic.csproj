@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Read CBZ, CBT, CB7 and RAR5 CBR comics as fixed-layout publications or export them to CBZ.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

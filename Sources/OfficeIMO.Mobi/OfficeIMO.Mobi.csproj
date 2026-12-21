@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Read unencrypted PalmDOC, Mobipocket and Kindle Format 8 ebooks and write standalone AZW3 from EPUB.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

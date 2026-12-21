@@ -1,6 +1,0 @@
-{
-  "pr": 4473,
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Markup.PowerPoint"],
-  "description": "Markup exported to PowerPoint no longer fails on a pie with several value columns or a scatter chart with text categories; the scatter chart is drawn as columns."
-}

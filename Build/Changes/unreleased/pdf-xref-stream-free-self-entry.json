@@ -1,8 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Pdf"
-  ],
-  "description": "PDFs whose cross-reference stream marks its own entry as free now open with all their pages. The reader keeps that stream and reads the compressed objects it lists, instead of reporting no pages."
-}

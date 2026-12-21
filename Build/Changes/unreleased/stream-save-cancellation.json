@@ -1,9 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "fixed",
-  "pr": 4512,
-  "packages": [
-    "*"
-  ],
-  "description": "Canceling a save to a stream no longer leaves a cut-off document: a stream that can seek keeps its old content or receives the complete document. TOML, YAML and Jupyter saves, and `OfficeConverter` conversions to a stream, replace the old content of such a stream instead of writing at its current position."
-}

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Bounded EPUB 2/3 reading, authoring, editing and package preservation for OfficeIMO.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

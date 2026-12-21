@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>DBF/xBase table ingestion backed by the canonical DbaClientX codec.</Description>
     <PackageTags>reader;dbf;xbase;dbase;ingestion;officeimo</PackageTags>

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <!-- Generate the fluent methods of the [Fluent] options (Directory.Build.targets). -->
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>HTML parsing, resource policy, CSS layout, diagnostics, and provider-neutral render scenes for OfficeIMO converters.</Description>

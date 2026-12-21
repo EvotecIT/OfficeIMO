@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <PackageVersion>4.0.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Source-preserving AsciiDoc parser, semantic model, and writer for .NET.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>

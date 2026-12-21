@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["PSWriteOffice"],
-  "description": "Windows PowerShell 5.1 reports the output types of all six printer commands. Running these commands still requires PowerShell 7.6 or newer.",
-  "pr": 4565
-}

@@ -1,8 +1,0 @@
-{
-  "kind": "added",
-  "packages": [
-    "OfficeIMO.Word.Html"
-  ],
-  "pr": 4545,
-  "description": "Word to HTML draws warped WordArt as inline SVG text along the shape of its warp, with its font, fill, outline and shadow, instead of straight text."
-}
