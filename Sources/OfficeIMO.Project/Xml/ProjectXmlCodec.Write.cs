@@ -35,13 +35,14 @@ internal static partial class ProjectXmlCodec {
                 or ProjectTimephasedType.AssignmentActualCost) || string.IsNullOrWhiteSpace(interval.Value)) continue;
             string value = interval.Value!.Trim();
             if (interval.Type == ProjectTimephasedType.AssignmentActualCost) {
-                if (!decimal.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out decimal cost)
+                // Double keeps tiny nonzero amounts that decimal would round to zero.
+                if (!double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double cost)
                     || cost != 0) return true;
                 continue;
             }
             try {
                 if (System.Xml.XmlConvert.ToTimeSpan(value) != TimeSpan.Zero) return true;
-            } catch (FormatException) {
+            } catch (Exception exception) when (exception is FormatException or OverflowException) {
                 return true;
             }
         }

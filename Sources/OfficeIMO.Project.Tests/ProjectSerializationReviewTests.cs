@@ -172,6 +172,8 @@ public sealed class ProjectSerializationReviewTests {
     [InlineData("assignment actual work")]
     [InlineData("stop")]
     [InlineData("assignment actual work interval")]
+    [InlineData("assignment overflowing actual work interval")]
+    [InlineData("assignment tiny actual cost interval")]
     public void StartedXmlTaskRequiresExplicitRemainingDurationForStrictSave(string progress) {
         using var document = ProjectDocument.Create();
         var task = document.Tasks.Add("Started");
@@ -185,11 +187,14 @@ public sealed class ProjectSerializationReviewTests {
                 break;
             case "stop": task.Stop = new DateTime(2026, 10, 5, 12, 0, 0); break;
             case "assignment actual work interval":
+            case "assignment overflowing actual work interval":
+            case "assignment tiny actual cost interval":
                 var assignment = document.Assignments.Add(task, document.Resources.AddWork("Engineer"));
                 var interval = assignment.TimephasedData.Add();
-                interval.Uid = assignment.Uid; interval.Type = ProjectTimephasedType.AssignmentActualWork;
+                interval.Uid = assignment.Uid;
+                interval.Type = progress.Contains("cost") ? ProjectTimephasedType.AssignmentActualCost : ProjectTimephasedType.AssignmentActualWork;
                 interval.Start = new DateTime(2026, 10, 5, 8, 0, 0); interval.Finish = new DateTime(2026, 10, 5, 12, 0, 0);
-                interval.Value = "PT4H0M0S";
+                interval.Value = progress.Contains("overflowing") ? "P10675200D" : progress.Contains("cost") ? "1E-40" : "PT4H0M0S";
                 break;
         }
 
