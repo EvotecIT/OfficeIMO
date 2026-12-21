@@ -81,15 +81,15 @@ struct StartWindow: View {
         panel.message = String(localized: "Choose a PDF for “\(String(localized: tool.title))”.")
         Task {
             guard await panel.begin() == .OK, let url = panel.url else { return }
-            ToolRequest.shared.set(tool, for: url)
-            open(url)
+            open(url, request: ToolRequest.shared.set(tool, for: url))
         }
     }
 
-    private func open(_ url: URL) {
+    private func open(_ url: URL, request: UUID? = nil) {
+        if request == nil { ToolRequest.shared.cancel(for: url) }
         NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
             guard let error else { return }
-            ToolRequest.shared.cancel(for: url)
+            if let request { ToolRequest.shared.cancel(request) }
             NSAlert(error: error).runModal()
         }
     }
