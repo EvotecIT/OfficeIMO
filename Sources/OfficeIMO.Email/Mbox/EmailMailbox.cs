@@ -234,8 +234,10 @@ public sealed class EmailMailbox : IDisposable {
 
     private static EmailMailbox RequireMailbox(EmailMailboxReadResult result, EmailMailboxLoadOptions? options, string? path = null) {
         options?.OnReport?.Invoke(new EmailLoadReport(EmailFileFormat.Mbox, result.Diagnostics, result.BytesRead, result.Mailbox.Messages.Count));
-        EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(static diagnostic =>
-            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+        // One damaged message is reported and does not reject the others.
+        EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic =>
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
+            (result.Mailbox.Messages.Count == 0 || diagnostic.LimitName != null));
         if (error != null) {
             throw new InvalidDataException("The mailbox could not be loaded: " + error.Code + ": " + error.Message);
         }

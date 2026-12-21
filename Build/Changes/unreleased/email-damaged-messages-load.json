@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Email", "PSWriteOffice"],
+  "description": "`EmailDocument.Load` and `EmailMailbox.Load` keep a message with a damaged part and report the damage through `OnReport`, so one bad attachment no longer rejects the message and one bad message no longer rejects the mailbox. They still throw when no message can be read or a limit is exceeded. `Open-OfficeEmail` and `Open-OfficeEmailMailbox` write a warning for each damaged part."
+}

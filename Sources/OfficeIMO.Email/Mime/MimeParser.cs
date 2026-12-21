@@ -79,6 +79,7 @@ internal static partial class MimeParser {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BOUNDARY_MISSING",
                     string.Concat("Multipart entity '", contentType.Value, "' has no boundary."),
                     OfficeDiagnosticSeverity.Warning, location));
+                ParseUnsplitContent(data, offset, count, document, state, mimeDepth, nestedMessageDepth, location, bodyProtection);
                 return;
             }
             if (boundary.Length == 0) {
@@ -94,6 +95,9 @@ internal static partial class MimeParser {
             }
 
             List<ArraySegment<byte>> parts = SplitMultipart(data, offset, count, boundary!, state, location);
+            if (parts.Count == 0) {
+                ParseUnsplitContent(data, offset, count, document, state, mimeDepth, nestedMessageDepth, location, bodyProtection);
+            }
             bool isAlternative = string.Equals(contentType.Value, "multipart/alternative", StringComparison.OrdinalIgnoreCase);
             if (entityProtection == EmailProtectionKind.None && !isAlternative &&
                 !contentType.Value.Equals("multipart/mixed", StringComparison.OrdinalIgnoreCase) &&
@@ -267,8 +271,9 @@ internal static partial class MimeParser {
             (!embeddedMessage || !state.Options.IncludeEmbeddedMessages) &&
             !semanticBodyPart;
         int payloadDiagnosticStart = state.Diagnostics.Count;
-        long decodedLength = MimeTextCodec.GetDecodedLength(data, offset, count, transferEncoding,
-            out var base64Analysis, skipAttachmentDecoding ? state.Diagnostics : null, skipAttachmentDecoding ? location : null);
+        int payloadCount = count;
+        long decodedLength = MimeTextCodec.GetPayloadDecodedLength(data, offset, ref payloadCount, transferEncoding,
+            out var base64Analysis, state.Diagnostics, location, reportInvalid: skipAttachmentDecoding);
         if (!isBody) {
             state.CountAttachmentBytes(decodedLength);
             if (skipAttachmentDecoding) {
@@ -285,8 +290,12 @@ internal static partial class MimeParser {
         }
 
         if (isBody || semanticBodyPart) state.Budget.CountDecodedPropertyBytes(decodedLength);
-        byte[] decoded = MimeTextCodec.DecodeTransfer(data, offset, count, decodedLength,
+        byte[] decoded = MimeTextCodec.DecodeTransfer(data, offset, payloadCount, decodedLength,
             transferEncoding, state.Diagnostics, location, base64Analysis);
+        if (isBody && payloadCount < count) {
+            state.Budget.CountDecodedPropertyBytes(count - payloadCount);
+            decoded = AppendTrailingText(decoded, data, offset + payloadCount, count - payloadCount);
+        }
 
         if (isBody) {
             if (bodyProtection != EmailProtectionKind.None && !document.Protection.IsProtected) {
@@ -393,6 +402,7 @@ internal static partial class MimeParser {
         diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN"
         || diagnostic.Code == "EMAIL_MIME_BASE64_INVALID"
         || diagnostic.Code == "EMAIL_MIME_BASE64_PADDING_RECOVERED"
+        || diagnostic.Code == MimeTextCodec.Base64TrailingTextDiagnosticCode
         || diagnostic.Code == "EMAIL_MIME_QUOTED_PRINTABLE_INVALID"
         || diagnostic.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED"
         || diagnostic.Code == "EMAIL_MIME_CHARSET_GUESSED";
@@ -401,7 +411,33 @@ internal static partial class MimeParser {
         diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN"
         || diagnostic.Code == "EMAIL_MIME_BASE64_INVALID"
         || diagnostic.Code == "EMAIL_MIME_BASE64_PADDING_RECOVERED"
+        || diagnostic.Code == MimeTextCodec.Base64TrailingTextDiagnosticCode
         || diagnostic.Code == "EMAIL_MIME_QUOTED_PRINTABLE_INVALID";
+
+    // Without a usable boundary the content cannot be split, so it is kept as one text part instead of being dropped.
+    private static void ParseUnsplitContent(byte[] data, int offset, int count, EmailDocument document, MimeParserState state,
+        int mimeDepth, int nestedMessageDepth, string location, EmailProtectionKind inheritedBodyProtection) {
+        int end = offset + count;
+        for (int index = offset; index < end; index++) {
+            if (data[index] <= ' ') continue;
+            ParseEntity(new List<EmailHeader>(), data, offset, count, document, state, mimeDepth + 1, nestedMessageDepth,
+                location, "text/plain", null, false, false, inheritedBodyProtection);
+            return;
+        }
+    }
+
+    private static byte[] AppendTrailingText(byte[] decoded, byte[] data, int offset, int count) {
+        bool separate = decoded.Length > 0 && decoded[decoded.Length - 1] != '\n';
+        int start = decoded.Length + (separate ? 2 : 0);
+        var result = new byte[checked(start + count)];
+        Buffer.BlockCopy(decoded, 0, result, 0, decoded.Length);
+        if (separate) {
+            result[start - 2] = (byte)'\r';
+            result[start - 1] = (byte)'\n';
+        }
+        Buffer.BlockCopy(data, offset, result, start, count);
+        return result;
+    }
 
     private static bool HasUnpreservedSemanticPartHeaders(IEnumerable<EmailHeader> headers) =>
         headers.Any(header =>
@@ -452,9 +488,9 @@ internal static partial class MimeParser {
     internal static void PopulateEnvelope(EmailDocument document, IReadOnlyList<EmailHeader> headers,
         IList<EmailDiagnostic> diagnostics, string location, bool includeRecipients = true) {
         document.Subject = MimeHeaderParser.GetValue(headers, "Subject");
-        document.From = MimeAddressParser.ParseOne(MimeHeaderParser.GetRawValue(headers, "From"), diagnostics,
+        document.From = MimeAddressParser.ParseFirst(MimeHeaderParser.GetRawValue(headers, "From"), diagnostics,
             string.Concat(location, "/From"));
-        document.Sender = MimeAddressParser.ParseOne(MimeHeaderParser.GetRawValue(headers, "Sender"), diagnostics,
+        document.Sender = MimeAddressParser.ParseFirst(MimeHeaderParser.GetRawValue(headers, "Sender"), diagnostics,
             string.Concat(location, "/Sender"));
         document.MessageId = TrimAngleBrackets(MimeHeaderParser.GetValue(headers, "Message-ID"));
         document.Date = ParseDate(MimeHeaderParser.GetValue(headers, "Date"), diagnostics, string.Concat(location, "/Date"));
@@ -495,7 +531,12 @@ internal static partial class MimeParser {
     private static DateTimeOffset? ParseDate(string? value, IList<EmailDiagnostic> diagnostics, string location,
         bool reportInvalid = true) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        if (DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset result)) {
+        if (MimeDateParser.TryParse(value!, out DateTimeOffset result, out bool unknownZone)) {
+            if (unknownZone && reportInvalid) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_DATE_ZONE_UNKNOWN",
+                    string.Concat("Date value '", value, "' names an unknown time zone; it was read as UTC."),
+                    OfficeDiagnosticSeverity.Warning, location));
+            }
             return result;
         }
         if (reportInvalid) {

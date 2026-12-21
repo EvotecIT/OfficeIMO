@@ -223,7 +223,7 @@ public sealed class EmailMailboxReader {
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, Stream messageStream,
         EmailLoadOptions options, CancellationToken cancellationToken) {
         EmailReadResult result = reader.ReadDocument(messageStream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "indexed.eml", cancellationToken);
-        if (!RequiresHeaderlessFallback(result)) {
+        if (!RequiresHeaderlessFallback(result) && result.Document.Format != EmailFileFormat.Mbox) {
             MboxReceivedTime.ApplyFromHeaders(result.Document);
             return result;
         }
@@ -240,6 +240,22 @@ public sealed class EmailMailboxReader {
 
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, byte[] messageBytes,
         EmailLoadOptions options, CancellationToken cancellationToken) {
+        int headerStart = 0;
+        while (StartsWith(messageBytes, headerStart, "From ")) {
+            while (headerStart < messageBytes.Length && messageBytes[headerStart] != '\r' && messageBytes[headerStart] != '\n') headerStart++;
+            headerStart = SkipLineEnding(messageBytes, headerStart);
+        }
+        if (headerStart > 0) {
+            // Forwarding tools leave an earlier separator above the headers. It would make the message look like a mailbox.
+            EmailReadResult message = ReadEntryMessage(reader,
+                MsgBinary.Slice(messageBytes, headerStart, messageBytes.Length - headerStart), options, cancellationToken);
+            var reported = new List<EmailDiagnostic>(message.Diagnostics) {
+                new EmailDiagnostic("EMAIL_MBOX_SEPARATOR_REPEATED",
+                    "An mbox separator above the message headers was skipped.", OfficeDiagnosticSeverity.Warning)
+            };
+            return new EmailReadResult(message.Document, reported.AsReadOnly(), messageBytes.LongLength,
+                processingBudget: message.ProcessingBudget);
+        }
         EmailReadResult result = reader.ReadDocument(messageBytes, cancellationToken);
         if (!RequiresHeaderlessFallback(result)) {
             MboxReceivedTime.ApplyFromHeaders(result.Document);

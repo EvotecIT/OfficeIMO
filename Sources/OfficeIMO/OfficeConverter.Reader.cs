@@ -32,8 +32,18 @@ public static partial class OfficeConverter {
     // Renders the styled message (header block, body, attachment list, inline images) through the HTML-to-PDF engine.
     private static async Task<OfficeConversionReport> ConvertEmailPdfAsync(Stream source, Stream destination,
         OfficeConversionOptions options, CancellationToken token) {
+        OfficeIMO.Email.EmailDiagnostic? damage = null;
         OfficeIMO.Email.EmailDocument message = OfficeIMO.Email.EmailDocument.Load(source,
-            new OfficeIMO.Email.EmailLoadOptions { MaxInputBytes = options.MaxInputBytes }, token);
+            new OfficeIMO.Email.EmailLoadOptions {
+                MaxInputBytes = options.MaxInputBytes,
+                OnReport = report => damage = ((OfficeIMO.Email.EmailLoadReport)report).NativeDiagnostics
+                    .FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
+            }, token);
+        if (damage != null) {
+            // Like the other email routes, a conversion refuses a message that could only be read in part.
+            message.Dispose();
+            throw new InvalidDataException($"The email artifact could not be read completely: {damage.Code}: {damage.Message}");
+        }
         OfficeIMO.Email.EmailPdfExportOptions rendering = options.EmailPdf?.Clone() ?? new();
         if (options.LossPolicy == OfficeLossPolicy.Fail) rendering.LossPolicy = OfficeLossPolicy.Fail;
         return await OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdfAsync(message, destination, rendering, token).ConfigureAwait(false);

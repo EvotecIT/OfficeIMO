@@ -540,6 +540,11 @@ internal static partial class MimeWriter {
                 }
                 return;
             default:
+                if (MimeUuencodeCodec.IsEncoding(normalized)) {
+                    byte[] encoded = MimeUuencodeCodec.Encode(data);
+                    output.Write(encoded, 0, encoded.Length);
+                    return;
+                }
                 throw new InvalidDataException("The MIME part uses an unsupported content-transfer-encoding: " + normalized);
         }
     }

@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Email"],
+  "description": "A calendar invitation keeps the subject of its message. The event summary is used only when the message has no subject."
+}

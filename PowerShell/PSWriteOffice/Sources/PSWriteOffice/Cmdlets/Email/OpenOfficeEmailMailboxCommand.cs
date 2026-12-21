@@ -65,6 +65,7 @@ public sealed class OpenOfficeEmailMailboxCommand : OfficeLifecycleCmdlet<EmailM
         OfficeConversionReport? report = null;
         options.OnReport = delivered => report = delivered;
         EmailMailbox document = EmailMailbox.Load(path, options);
+        this.WriteLoadWarnings(path, report);
         if (ReportVariable != null) {
             _reports.Add(report);
             SessionState.PSVariable.Set(ReportVariable, _reports.Count == 1 ? report : _reports.ToArray());

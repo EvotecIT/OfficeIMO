@@ -5,8 +5,6 @@ namespace OfficeIMO.Email;
 internal static partial class MsgWriter {
     private static readonly Guid MessageStorageClassId = new Guid("00020D0B-0000-0000-C000-000000000046");
     private static readonly Guid StorageInterfaceId = new Guid("0000000B-0000-0000-C000-000000000046");
-    private static readonly DateTimeOffset FallbackCreationTime =
-        new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     internal static byte[] Write(EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, bool asTemplate = false) {
@@ -209,7 +207,7 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.OriginatorDeliveryReportRequested, metadata.DeliveryReceiptRequested);
         properties.Set(MapiKnownProperties.PidTag.Sensitivity, metadata.Sensitivity);
         properties.Set(MapiKnownProperties.PidTag.OriginalSensitivity, metadata.OriginalSensitivity);
-        DateTimeOffset created = metadata.CreatedDate ?? document.Date ?? document.ReceivedDate ?? FallbackCreationTime;
+        DateTimeOffset? created = metadata.CreatedDate ?? document.Date ?? document.ReceivedDate;
         properties.Set(MapiKnownProperties.PidTag.CreationTime, created);
         properties.Set(MapiKnownProperties.PidTag.LastModificationTime, metadata.ModifiedDate ?? created);
         properties.Set(MapiKnownProperties.PidTag.InternetCodepage, codePage);
