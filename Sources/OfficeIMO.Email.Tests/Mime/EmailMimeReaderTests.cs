@@ -243,6 +243,24 @@ public sealed class EmailMimeReaderTests {
             diagnostic => diagnostic.Code == MimeValueParser.DuplicateSecurityParameterDiagnosticCode);
     }
 
+    [Theory]
+    [InlineData("filename*=''plain%20name.bin", "plain name.bin")]
+    [InlineData("filename*='en'plain%20name.bin", "plain name.bin")]
+    [InlineData("filename*=utf-8'en'caf%C3%A9.bin", "café.bin")]
+    [InlineData("filename*0*=''caf%C3%A9; filename*1*=.bin", "café.bin")]
+    public void DecodesRfc2231ValuesWithABlankCharsetOrLanguage(string parameter, string expected) {
+        string eml = "Subject: blank charset\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: application/octet-stream\r\n" +
+            "Content-Disposition: attachment; " + parameter + "\r\n\r\n" +
+            "content";
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(eml));
+
+        Assert.Equal(expected, Assert.Single(result.Document.Attachments).FileName);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic =>
+            diagnostic.Code == MimeValueParser.InvalidExtendedParameterDiagnosticCode);
+    }
+
     [Fact]
     public void MixedRfc2231ContinuationKeepsUnencodedSegmentsLiteralAndReportsAmbiguity() {
         const string eml = "Subject: mixed continuation\r\nMIME-Version: 1.0\r\n" +
