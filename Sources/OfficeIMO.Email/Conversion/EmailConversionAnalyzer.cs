@@ -89,7 +89,7 @@ internal static class EmailConversionAnalyzer {
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
             for (int index = 0; index < attachments.Count; index++) {
                 EmailAttachment attachment = attachments[index];
-                if (targetFormat == EmailFileFormat.Eml && MimeWriter.CanPreservePartHeaders(attachment)) continue;
+                if (targetFormat == EmailFileFormat.Eml && MimeWriter.WritesRetainedPart(attachment)) continue;
                 if (attachment.EmbeddedDocument == null) continue;
                 bool taskPayload = targetFormat != EmailFileFormat.Eml && index == 0 &&
                     item.Document.TaskCommunication?.Kind != OutlookTaskCommunicationKind.None &&
@@ -115,7 +115,7 @@ internal static class EmailConversionAnalyzer {
         for (int index = 0; index < document.Attachments.Count; index++) {
             EmailAttachment attachment = document.Attachments[index];
             if (!attachment.HasUndecodedContent ||
-                writesMime && (MimeWriter.WritesUndecodedContent(attachment) || MimeWriter.CanPreservePartHeaders(attachment)) ||
+                writesMime && MimeWriter.WritesRetainedPart(attachment) ||
                 // Some mailers declare an encoding on an attached message that was never encoded.
                 attachment.EmbeddedDocument is { Headers.Count: > 0 }) continue;
             yield return CreateLossDiagnostic(lossPolicy, "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED",

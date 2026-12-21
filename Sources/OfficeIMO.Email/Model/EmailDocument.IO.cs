@@ -216,7 +216,8 @@ public sealed partial class EmailDocument : IOfficeDocument {
         EmailDocument document = documents.Length == 1
             ? documents[0]
             : new EmailDocument { OutlookItemKind = OutlookItemKind.Unknown };
-        document.Format = EmailFileFormat.Emlx;
+        // An entry without a readable message keeps its unknown format, so the load is refused.
+        if (HoldsMessage(document)) document.Format = EmailFileFormat.Emlx;
         if (document.RawSource != null) {
             document.RawSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
             diagnostics.RemoveAll(static diagnostic => diagnostic.Code == "EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED");

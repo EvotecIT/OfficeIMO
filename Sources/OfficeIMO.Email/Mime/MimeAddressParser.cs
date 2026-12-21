@@ -32,7 +32,8 @@ internal static class MimeAddressParser {
         if (result == null || result.DisplayName?.IndexOf('@') >= 0) {
             var listProblems = new List<EmailDiagnostic>();
             EmailAddress? first = ParseMany(input, listProblems, location).ToList().FirstOrDefault();
-            if (first != null) {
+            // A name fragment such as "Doe/Sales" can also read as a native address. It does not replace a real mailbox.
+            if (first != null && (result == null || first.Address?.IndexOf('@') >= 0)) {
                 result = first;
                 problems = listProblems;
             }

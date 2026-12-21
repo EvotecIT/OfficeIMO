@@ -109,10 +109,15 @@ public sealed class EmailLenientReadingTests {
     }
 
     [Theory]
-    [InlineData("***", EmailReadContentStorage.Memory)]
-    [InlineData("***", EmailReadContentStorage.TemporaryFiles)]
-    [InlineData("Subject: Inner\r\n\r\n--=_OfficeIMO_mixed_\r\n", EmailReadContentStorage.Memory)]
-    public void SavingAnUndecodedAttachedMessageKeepsItsSourceUntilItIsEdited(string payload, EmailReadContentStorage storage) {
+    [InlineData("***", false, EmailReadContentStorage.Memory)]
+    [InlineData("***", false, EmailReadContentStorage.TemporaryFiles)]
+    [InlineData("Subject: Inner\r\n\r\n--=_OfficeIMO_mixed_\r\n", true, EmailReadContentStorage.Memory)]
+    // Regenerating these messages would lose something. Writing them back as they were sent does not.
+    [InlineData("DKIM-Signature: v=1; d=example.test\r\nSubject: Inner\r\n\r\nbody", false, EmailReadContentStorage.Memory)]
+    [InlineData("Content-Type: multipart/alternative; boundary=y\r\n\r\n--y\r\nContent-Type: text/plain\r\n\r\none\r\n" +
+        "--y\r\nContent-Type: text/plain\r\n\r\ntwo\r\n--y--", false, EmailReadContentStorage.Memory)]
+    public void SavingAnUndecodedAttachedMessageKeepsItsSourceUntilItIsEdited(string payload, bool canRegenerate,
+        EmailReadContentStorage storage) {
         string encoded = "Content-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n--";
         using EmailDocument document = Load("Subject: Outer\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\nbody\r\n" +
@@ -122,9 +127,12 @@ public sealed class EmailLenientReadingTests {
         Assert.Contains(encoded, Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
 
         document.Attachments[0].EmbeddedDocument!.Subject = "Edited";
-        string edited = Encoding.ASCII.GetString(document.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        string edited = Encoding.ASCII.GetString(document.ToBytes(new EmailSaveOptions {
+            LossPolicy = OfficeLossPolicy.Report,
+            SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
+        }));
         Assert.Contains("Subject: Edited", edited, StringComparison.Ordinal);
-        Assert.Equal(payload != "***", document.AnalyzeConversion(new EmailSaveOptions()).CanWrite);
+        Assert.Equal(canRegenerate, document.AnalyzeConversion(new EmailSaveOptions()).CanWrite);
 
         document.Attachments[0].EmbeddedDocument = new EmailDocument { Subject = "Replaced" };
         Assert.Contains("Subject: Replaced", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
@@ -172,6 +180,8 @@ public sealed class EmailLenientReadingTests {
     [Fact]
     public void ArtifactsWithoutAReadableMessageStillThrow() {
         Assert.Throws<OfficeInvalidFileException>(() => EmailDocument.Load(Encoding.ASCII.GetBytes("no header here")));
+        Assert.Throws<OfficeInvalidFileException>(() => EmailDocument.Load(
+            new MemoryStream(Encoding.ASCII.GetBytes("14\nno header here")), new EmailLoadOptions { SourceName = "message.emlx" }));
         Assert.Throws<OfficeInvalidFileException>(() => EmailMailbox.Load(Encoding.ASCII.GetBytes("Subject: not a mailbox\n\nbody\n")));
         Assert.Throws<OfficeInvalidFileException>(() => EmailMailbox.Load(
             Encoding.ASCII.GetBytes("From a@example.test Mon Mar 02 10:00:00 2026\n").Concat(new byte[] { 0x78, 0x9F, 0x3E, 0x22 }).ToArray()));
@@ -258,6 +268,7 @@ public sealed class EmailLenientReadingTests {
     [Theory]
     [InlineData("Doe, Jane <jane@example.test>", "Doe, Jane", 0)]
     [InlineData("Doe/Sales, Jane <jane@example.test>", "Doe/Sales, Jane", 0)]
+    [InlineData("Doe/Sales, Jane@HQ <jane@example.test>", "Doe/Sales, Jane@HQ", 0)]
     [InlineData("jane@example.test <jane@example.test>", "jane@example.test", 0)]
     [InlineData("bad>, jane@example.test", null, 1)]
     public void AnAuthorIsReadFromAMalformedField(string from, string? displayName, int warnings) {
@@ -277,6 +288,7 @@ public sealed class EmailLenientReadingTests {
 
         // The work must grow with the length, not with its square, which would take minutes.
         Assert.Same(parsing, await Task.WhenAny(parsing, Task.Delay(TimeSpan.FromSeconds(30))));
+        Assert.Equal("jane@example.test", (await parsing)[0].Address?.TrimEnd(':'));
     }
 
     [Theory]
