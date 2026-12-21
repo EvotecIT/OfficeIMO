@@ -178,6 +178,11 @@ namespace OfficeIMO.Excel {
                 && cell?.ValueType != ExcelCellValueType.Error) {
                 return SpreadsheetNumberFormatDisplay.FormatTextValue(text, formatCode);
             }
+            if (value.Value is bool flag) {
+                // Excel shows a logical value as TRUE or FALSE whatever its format, as the renderer does
+                if (flag) return "TRUE";
+                return "FALSE";
+            }
             if (value.Value is IFormattable formattable) {
                 return formattable.ToString(null, provider) ?? string.Empty;
             }
