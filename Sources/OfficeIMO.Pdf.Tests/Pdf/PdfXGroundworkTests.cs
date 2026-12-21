@@ -1233,9 +1233,9 @@ public class PdfXGroundworkTests {
     [InlineData("D:20260824130000-0800", -480)]
     [InlineData("D:20260824130000+0000", 0)]
     public void PdfDateCodecReadsOffsetsWithoutApostrophes(string value, int offsetMinutes) {
-        Assert.Equal(
-            new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.FromMinutes(offsetMinutes)),
-            PdfDateCodec.TryParse(value));
+        DateTimeOffset? parsed = PdfDateCodec.TryParse(value);
+        Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.FromMinutes(offsetMinutes)), parsed);
+        Assert.Equal(TimeSpan.FromMinutes(offsetMinutes), parsed!.Value.Offset);
         Assert.False(PdfDateCodec.TryParseProductionDate(value, out _));
     }
 
