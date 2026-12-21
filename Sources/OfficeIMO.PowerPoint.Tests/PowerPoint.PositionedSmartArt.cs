@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -43,6 +44,31 @@ public class PowerPointPositionedSmartArt {
             var text = node.Descendants().Single(element => element.Name.LocalName == "rPr").Elements().Single(element => element.Name.LocalName == "solidFill");
             Assert.Equal("lt1", (string)text.Elements().Single(color => color.Name.LocalName == "schemeClr").Attribute("val")!);
         });
+    }
+
+    [Theory]
+    [InlineData(false, "3F64D7")]
+    [InlineData(true, "DC7536")]
+    public void CachedDrawingFollowsTheSlidesEffectiveColorMap(bool slideUsesLayoutMapping, string expectedFill) {
+        using var deck = PowerPointDocument.Create();
+        var slide = deck.AddSlide();
+        slide.AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build" });
+        // The layout maps accent1 to the theme's second accent; a slide that asks for the master's mapping ignores that.
+        var layout = PowerPointPackageFixture.LayoutPart(slide);
+        var masterMap = PowerPointPackageFixture.MasterPart(layout).Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap");
+        var layoutMap = new DocumentFormat.OpenXml.Drawing.OverrideColorMapping();
+        layoutMap.SetAttributes(new DocumentFormat.OpenXml.Presentation.ColorMap(System.Text.Encoding.UTF8.GetString(masterMap.OuterXml())).GetAttributes());
+        layoutMap.Accent1 = DocumentFormat.OpenXml.Drawing.ColorSchemeIndexValues.Accent2;
+        layout.Root.RemoveChildren(OfficeXmlNamespaces.PresentationML, "clrMapOvr");
+        layout.Root.InsertBefore(PowerPointPackageFixture.ReadNode(new DocumentFormat.OpenXml.Presentation.ColorMapOverride(layoutMap)),
+            layout.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").NextSibling);
+        layout.MarkEdited();
+        PowerPointPackageFixture.SetSlideChild(slide, "clrMapOvr", slideUsesLayoutMapping ? null
+            : new DocumentFormat.OpenXml.Presentation.ColorMapOverride(new DocumentFormat.OpenXml.Drawing.MasterColorMapping()));
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+        Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
+        Assert.All(group.Shapes, node => Assert.Equal(expectedFill, node.FillColor!.Value.ToRgbHex()));
     }
 
     [Fact]
