@@ -58,6 +58,32 @@ public sealed class EmailAttachment {
     internal string? MimeTransferEncoding { get; set; }
     internal bool MimeDecodingWasAmbiguous { get; set; }
     internal bool PreserveMimeHeadersOnWrite { get; set; }
+    private byte[]? _undecodedContent;
+    private byte[]? _undecodedHash;
+    private IEmailContentSource? _undecodedSource;
+
+    /// <summary>Records that the current content is the encoded source, because it could not be decoded.</summary>
+    internal void MarkContentUndecoded() {
+        _undecodedContent = Content;
+        _undecodedHash = Content == null ? null : ComputeHash(Content);
+        _undecodedSource = ContentSource;
+    }
+
+    /// <summary>True while the content still is the encoded source that could not be decoded.</summary>
+    internal bool HasUndecodedContent {
+        get {
+            if (_undecodedContent == null && _undecodedSource == null) return false;
+            // The caller can also edit the retained array in place.
+            return ReferenceEquals(Content, _undecodedContent) && ReferenceEquals(ContentSource, _undecodedSource) &&
+                (_undecodedHash == null || ComputeHash(_undecodedContent!).AsSpan().SequenceEqual(_undecodedHash));
+        }
+    }
+
+    private static byte[] ComputeHash(byte[] content) {
+        using var algorithm = System.Security.Cryptography.SHA256.Create();
+        return algorithm.ComputeHash(content);
+    }
+
     /// <summary>Attachment filename.</summary>
     public string? FileName { get; set; }
 

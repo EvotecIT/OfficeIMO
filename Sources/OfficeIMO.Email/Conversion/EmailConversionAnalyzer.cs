@@ -83,6 +83,8 @@ internal static class EmailConversionAnalyzer {
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document,
                          preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy)) Add(diagnostic);
+            foreach (EmailDiagnostic diagnostic in AnalyzeUndecodedAttachments(item.Document,
+                         targetFormat == EmailFileFormat.Eml, options.LossPolicy)) Add(diagnostic);
             IList<EmailAttachment> attachments = targetFormat == EmailFileFormat.Eml ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
             for (int index = 0; index < attachments.Count; index++) {
@@ -104,6 +106,21 @@ internal static class EmailConversionAnalyzer {
                     diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
                     diagnostic.IsRetryable, diagnostic.LossKind));
             }
+        }
+    }
+
+    /// <summary>Reports attachments whose encoded source would be written as if it were their content.</summary>
+    internal static IEnumerable<EmailDiagnostic> AnalyzeUndecodedAttachments(EmailDocument document, bool writesMime,
+        OfficeLossPolicy lossPolicy) {
+        for (int index = 0; index < document.Attachments.Count; index++) {
+            EmailAttachment attachment = document.Attachments[index];
+            if (!attachment.HasUndecodedContent ||
+                writesMime && (MimeWriter.WritesUndecodedContent(attachment) || MimeWriter.CanPreservePartHeaders(attachment)) ||
+                // Some mailers declare an encoding on an attached message that was never encoded.
+                attachment.EmbeddedDocument is { Headers.Count: > 0 }) continue;
+            yield return CreateLossDiagnostic(lossPolicy, "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED",
+                "The attachment could not be decoded when the message was read, so its encoded source is written as its content.",
+                string.Concat("attachment/", index.ToString(CultureInfo.InvariantCulture), "/content"));
         }
     }
 

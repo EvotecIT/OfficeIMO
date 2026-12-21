@@ -90,6 +90,34 @@ public sealed class EmailLenientReadingTests {
     }
 
     [Theory]
+    [InlineData(EmailReadContentStorage.Memory)]
+    [InlineData(EmailReadContentStorage.TemporaryFiles)]
+    public void SavingAnUndecodedAttachmentKeepsItsSourceOrReportsTheLoss(EmailReadContentStorage storage) {
+        const string payload = "not*base64*at*all\r\n--=_OfficeIMO_mixed_\r\n";
+        const string encoded = "Content-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n--";
+        using EmailDocument document = Load("Subject: Damaged\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nbody\r\n" + Attachment("broken.bin", "base64", payload) + "--x--\r\n", out _, storage);
+
+        Assert.Contains(encoded, Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+        var mailbox = new EmailMailbox();
+        mailbox.AddMessage(new EmailMailboxEntry(document));
+        Assert.Contains(encoded.Replace("\r\n", "\n"),
+            Encoding.ASCII.GetString(mailbox.ToBytes()).Replace("\r\n", "\n"), StringComparison.Ordinal);
+
+        var msg = new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg };
+        Assert.False(document.AnalyzeConversion(msg).CanWrite);
+        msg.LossPolicy = OfficeLossPolicy.Report;
+        EmailSaveReport report = document.Save(new MemoryStream(), msg);
+        Assert.Equal("attachment/0/content", Assert.Single(report.NativeDiagnostics,
+            item => item.Code == "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED").Location);
+
+        document.Attachments[0].Content = new byte[] { 1, 2, 3 };
+        Assert.True(document.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }).CanWrite);
+        using EmailDocument replaced = EmailDocument.Load(document.ToBytes());
+        Assert.Equal(new byte[] { 1, 2, 3 }, Read(replaced.Attachments[0]));
+    }
+
+    [Theory]
     [InlineData("multipart/mixed; boundary=declared", "EMAIL_MIME_BOUNDARY_NOT_FOUND")]
     [InlineData("multipart/mixed", "EMAIL_MIME_BOUNDARY_MISSING")]
     public void MultipartWithoutUsableBoundaryKeepsItsTextAsTheBody(string contentType, string code) {

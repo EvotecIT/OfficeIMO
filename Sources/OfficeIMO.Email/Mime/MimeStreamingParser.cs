@@ -282,6 +282,7 @@ internal sealed class MimeStreamingParser {
                     _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
                         "The invalid Base64 payload was preserved without decoding.",
                         OfficeDiagnosticSeverity.Error, part.Location));
+                    part.IsUndecoded = true;
                     return CopyRaw(part.Start, part.End, output);
                 }
                 if (analysis.RecoveredPadding) {
@@ -305,6 +306,7 @@ internal sealed class MimeStreamingParser {
                 _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", encoding, "' was preserved without decoding."),
                     OfficeDiagnosticSeverity.Warning, part.Location));
+                part.IsUndecoded = true;
                 return CopyRaw(part.Start, part.End, output);
         }
     }
@@ -543,6 +545,7 @@ internal sealed class MimeStreamingParser {
             attachment.Content = null;
             attachment.ContentSource = part.Source;
             attachment.Length = part.Length;
+            if (part.IsUndecoded) attachment.MarkContentUndecoded();
             searchStart = match + 1;
         }
     }
@@ -675,6 +678,7 @@ internal sealed class MimeStreamingParser {
         internal string? ContentLocation { get; }
         internal string Location { get; }
         internal long Length { get; set; }
+        internal bool IsUndecoded { get; set; }
         internal IEmailContentSource? Source { get; set; }
     }
 

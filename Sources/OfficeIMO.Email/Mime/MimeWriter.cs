@@ -422,6 +422,15 @@ internal static partial class MimeWriter {
             }
         }
 
+        if (WritesUndecodedContent(attachment)) {
+            WriteLine(output, string.Concat("Content-Transfer-Encoding: ",
+                MimeHeaderSafety.SanitizeValue(attachment.MimeTransferEncoding!)));
+            WriteLine(output, string.Empty);
+            using Stream undecoded = state.OpenAttachmentStream(attachment);
+            WriteRawEntity(output, undecoded, state.Options.MaxOutputBytes);
+            return;
+        }
+
         if (attachment.EmbeddedDocument != null) {
             if (preservePartHeaders) {
                 WriteLine(output, string.Empty);
@@ -651,7 +660,8 @@ internal static partial class MimeWriter {
             CollectBoundaryCollisions(attachment.EmbeddedDocument, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
             return;
         }
-        if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !preservePartHeaders) return;
+        if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !preservePartHeaders &&
+            !WritesUndecodedContent(attachment)) return;
         if (attachment.Content != null) {
             using var input = new MemoryStream(attachment.Content, writable: false);
             CollectBoundaryCollisions(input, markerPrefix, collisions, state.Options.MaxOutputBytes);

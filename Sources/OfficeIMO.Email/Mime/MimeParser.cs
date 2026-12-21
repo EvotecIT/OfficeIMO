@@ -345,6 +345,7 @@ internal static partial class MimeParser {
             embedded.MimeDecodingWasAmbiguous = state.Diagnostics
                 .Skip(payloadDiagnosticStart)
                 .Any(IsAmbiguousMimeDecodingDiagnostic);
+            if (state.Diagnostics.Skip(payloadDiagnosticStart).Any(IsUndecodedPayloadDiagnostic)) embedded.MarkContentUndecoded();
             if (!state.Options.IncludeEmbeddedMessages) {
                 // The caller requested only the parent representation.
             } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth) {
@@ -366,6 +367,7 @@ internal static partial class MimeParser {
         attachment.MimeDecodingWasAmbiguous = state.Diagnostics
             .Skip(payloadDiagnosticStart)
             .Any(IsAmbiguousMimeDecodingDiagnostic);
+        if (state.Diagnostics.Skip(payloadDiagnosticStart).Any(IsUndecodedPayloadDiagnostic)) attachment.MarkContentUndecoded();
         if (semanticBodyPart) attachment.IsMimeBodyPart = true;
         string? semanticCharset = contentType.GetParameter("charset");
         int semanticDiagnosticStart = state.Diagnostics.Count;
@@ -397,6 +399,9 @@ internal static partial class MimeParser {
             existing.IsProjectedSemanticContent)) document.MimeSemanticProjectionIsIncomplete = true;
         document.AttachmentList.Add(attachment);
     }
+
+    private static bool IsUndecodedPayloadDiagnostic(EmailDiagnostic diagnostic) =>
+        diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN" || diagnostic.Code == "EMAIL_MIME_BASE64_INVALID";
 
     private static bool IsAmbiguousMimeDecodingDiagnostic(EmailDiagnostic diagnostic) =>
         diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN"
