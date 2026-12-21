@@ -166,7 +166,7 @@ internal static partial class ArchiveExtractor {
             ArchivePaths.RejectLinks(destination);
             bool merge = limits.Overwrite != ArchiveExtractionConflict.Fail && Directory.Exists(destination)
                 && Directory.EnumerateFileSystemEntries(destination).Any();
-            limits.LinkPlan.Validate(files, distinctNames: !merge && limits.LinkPlan.Names != null && !ArchivePaths.FoldsNames);
+            limits.LinkPlan.Validate(files, distinctNames: !merge && limits.LinkPlan.Names is { FoldsNames: false });
             if (merge) {
                 limits.LinkPlan.CheckMerge(staging, destination, limits.Overwrite);
                 IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);

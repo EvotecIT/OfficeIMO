@@ -137,7 +137,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         };
         ArchiveBranchFilter branch = options.BranchFilter;
         if (branch != ArchiveBranchFilter.None) _ = BranchFilter.Alignment(branch);
-        using var payloads = new ArchiveSpillStream();
+        using var payloads = new ArchiveSpillStream(outputLimit: options.MaxOutputBytes);
         using var encoder = method != SevenZipCompressionMethod.Copy
             ? new LzmaArchiveEncoder(level, lzma1: method == SevenZipCompressionMethod.Lzma) : null;
         using SevenZipAesWriterKey? key = encryption.Password == null ? null

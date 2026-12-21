@@ -128,6 +128,67 @@ public sealed class ArchiveUnsupportedMemberTests {
     }
 
     [Fact]
+    public void ALinkGoesOnlyWhenThePathItNamesWasLeftOut() {
+        // "a" is left out and "A" is not: they are different members where names are exact, even when a merge compares
+        // the links it creates without case.
+        var result = Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Exact, ("A", ArchiveEntryKind.File, null),
+            ("dev", ArchiveEntryKind.Special, null), ("a", ArchiveEntryKind.SymbolicLink, "dev"),
+            ("hard", ArchiveEntryKind.HardLink, "A"), ("soft", ArchiveEntryKind.SymbolicLink, "A"));
+        Assert.Equal(new[] { "dev", "a" }, result.LeftOut);
+        Assert.Equal(2, result.Links);
+    }
+
+    [Theory]
+    // Different folders stay apart when their replacement names are the same, in either order.
+    [InlineData("a_b/one a:b/one a:b/two", "a_b/one a_b (2)/one a_b (2)/two", "a_b/one")]
+    [InlineData("a:b/one a_b/one A:B/two", "a_b/one a_b (2)/one a_b/two", "a_b/one")]
+    // Folders that differ only by case are one, whatever happened to their name.
+    [InlineData("x x/one X/two X/ONE", "x x (2)/one x (2)/two x (2)/ONE (2)", "x")]
+    [InlineData("aux/in/one AUX/IN/two", "aux_/in/one aux_/in/two", "")]
+    public void FoldersKeepTheirIdentityUnderWindowsRules(string names, string renamed, string kept) {
+        (string, ArchiveEntryKind, string?)[] members = names.Split(' ').Select(name => (name, ArchiveEntryKind.File, (string?)null)).ToArray();
+        Assert.Equal(renamed.Replace(" (", "~("), string.Join(" ", Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Windows, members)
+            .Paths.Select(path => path!.Replace(" (", "~("))));
+        Assert.Equal(kept, string.Join(" ", Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Windows, members).Paths.Where(path => path != null)));
+    }
+
+    [Fact]
+    public void LinksReachTheRightOneOfTwoFoldersWithTheSameReplacementName() {
+        (string, ArchiveEntryKind, string?)[] members = {
+            ("a_b/one", ArchiveEntryKind.File, null), ("a?b/one", ArchiveEntryKind.File, null), ("a?b/deep/two", ArchiveEntryKind.File, null),
+            ("hard", ArchiveEntryKind.HardLink, "a?b/one"), ("a?b/up", ArchiveEntryKind.SymbolicLink, "../a_b/one"),
+            ("folder", ArchiveEntryKind.SymbolicLink, "a?b/deep"), ("missing", ArchiveEntryKind.SymbolicLink, "a?b/n:one"),
+            ("around", ArchiveEntryKind.SymbolicLink, "a?b/../a_b/one")
+        };
+        var result = Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Windows, members);
+        Assert.Equal(new[] { "a_b (2)/one", "../a_b/one", "a_b (2)/deep", "a_b/one" }, result.Targets);
+        // No member has the last name, so there is nothing a usable name could stand for.
+        Assert.Equal(new[] { "missing" }, result.LeftOut);
+
+        result = Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Windows, members);
+        Assert.Equal(new[] { "a_b/one" }, result.Targets);
+        Assert.Equal(new[] { "a?b/one", "a?b/deep/two", "a?b/up", "hard", "folder", "missing" }, result.LeftOut);
+    }
+
+    /// <summary>Chooses paths and links under another platform's rules, as a merge into an existing folder does.</summary>
+    private static (string?[] Paths, string[] LeftOut, int Links, string[] Targets) Choose(ArchiveUnsupportedMember policy, ArchivePaths.NameRules rules,
+        params (string Name, ArchiveEntryKind Kind, string? Target)[] members) {
+        var limits = new ArchiveLimits(new ArchiveExtractionOptions { UnsupportedMembers = policy, Links = ArchiveExtractionLink.Create });
+        var paths = new ArchivePaths(limits, rules: rules);
+        var chosen = new string?[members.Length];
+        var files = new List<ExtractedArchiveFile>();
+        for (int index = 0; index < members.Length; index++) {
+            var (name, kind, target) = members[index];
+            if ((chosen[index] = paths.Select(name, kind)) is not { } path) continue;
+            if (kind == ArchiveEntryKind.File) files.Add(new ExtractedArchiveFile(path, 1));
+            else limits.LinkPlan.Add(limits.Links, path, kind, target, "TAR");
+        }
+        limits.LinkPlan.Validate(files, distinctNames: false);
+        return (chosen, limits.Adjusted.Where(member => member.RelativePath == null).Select(member => member.Name).ToArray(),
+            limits.LinkPlan.Count, limits.LinkPlan.Targets.ToArray());
+    }
+
+    [Fact]
     public void NamesThatDifferByCaseStayApartOnlyWhereTheDestinationKeepsThemApart() {
         ArchiveLinkPlan Plan(params (string Path, string Target)[] links) {
             var plan = new ArchiveLinkPlan(260, 32);

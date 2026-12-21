@@ -16,10 +16,17 @@ internal sealed partial class ArchivePaths {
     /// <param name="maximumIndexBytes">The bound on retained path index memory, or null.</param>
     /// <param name="writing">True when the paths come from a writer's caller, whose invalid input raises
     /// <see cref="InvalidDataException"/> instead of reporting corrupt archive data.</param>
-    internal ArchivePaths(ArchiveLimits limits, long? maximumIndexBytes = null, bool writing = false) {
+    /// <param name="rules">The naming rules extraction follows, or null for those of this platform.</param>
+    internal ArchivePaths(ArchiveLimits limits, long? maximumIndexBytes = null, bool writing = false, NameRules? rules = null) {
         _limits = limits;
         _maximumIndexBytes = maximumIndexBytes;
         _writing = writing;
+        _windows = (rules ?? Platform) == NameRules.Windows;
+        FoldsNames = (rules ?? Platform) != NameRules.Exact;
+        Names = FoldsNames ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        _claimed = new HashSet<string>(Names);
+        _folders = new Dictionary<string, (string Path, string? Reason)>(Names);
+        _numbers = new Dictionary<string, int>(Names);
     }
     internal string Add(string authored) {
         string path = Validate(authored);

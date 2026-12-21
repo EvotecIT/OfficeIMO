@@ -8,16 +8,23 @@ namespace OfficeIMO.Archives;
 internal sealed partial class ArchivePaths {
     private const int MaxSegmentBytes = 255;
     private const string Taken = "Another member already uses this path.";
-    private static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-    /// <summary>Whether this platform's volumes normally treat names that differ only by case or normalization as one.</summary>
-    internal static readonly bool FoldsNames = Windows || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
-    private static readonly StringComparer Names = FoldsNames ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private static readonly NameRules Platform = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? NameRules.Windows
+        : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? NameRules.Folding : NameRules.Exact;
 
-    // Every claimed path, the folder behind each authored folder and why its name changed, the last number given to a
+    /// <summary>How a platform's volumes normally treat names. Windows also restricts them.</summary>
+    internal enum NameRules { Exact, Folding, Windows }
+
+    private readonly bool _windows;
+    /// <summary>Whether names that differ only by case or normalization are the same name.</summary>
+    internal bool FoldsNames { get; }
+    /// <summary>Compares the keys that <see cref="Key"/> returns.</summary>
+    internal StringComparer Names { get; }
+
+    // Every claimed path, the folder behind each authored folder name and why that changed, the last number given to a
     // repeated name, and, when links are created, where each authored member path is (null when left out).
-    private readonly HashSet<string> _claimed = new(Names);
-    private readonly Dictionary<string, (string Path, string? Reason)> _folders = new(Names);
-    private readonly Dictionary<string, int> _numbers = new(Names);
+    private readonly HashSet<string> _claimed;
+    private readonly Dictionary<string, (string Path, string? Reason)> _folders;
+    private readonly Dictionary<string, int> _numbers;
     private readonly Dictionary<string, string?> _members = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _authored = new(StringComparer.Ordinal);
 
@@ -70,17 +77,18 @@ internal sealed partial class ArchivePaths {
     internal string AuthoredPath(string path) => _authored.TryGetValue(path, out string? authored) ? authored : path;
 
     /// <summary>Where an authored path is after extraction, or null when its member was left out. Paths that name no member
-    /// follow their folder.</summary>
+    /// follow their folder, but one with a name this platform does not allow leads nowhere.</summary>
     internal string? Locate(string authored, bool hardLink) {
         string current = string.Empty;
         if (authored.Length == 0) return current;
-        bool folder = false;
+        bool folder = false, usable = true;
         foreach (string part in authored.Split('/')) {
             string path = Join(current, part);
-            folder = _folders.TryGetValue(Key(Join(current, Portable(part, Windows))), out var known);
+            folder = _folders.TryGetValue(Key(path), out var known);
+            usable &= folder || Portable(part, _windows) == part;
             current = folder ? known.Path : path;
         }
-        if (!_members.TryGetValue(authored, out string? member)) return current;
+        if (!_members.TryGetValue(authored, out string? member)) return usable ? current : null;
         // One path can name both a file and a folder. A symbolic link keeps meaning the one that has the path.
         return !hardLink && folder && current == authored && member != authored ? authored : member;
     }
@@ -116,13 +124,13 @@ internal sealed partial class ArchivePaths {
     }
 
     private string? Folder(string parent, string name, ref string? reason) {
-        string portable = Portable(name, Windows);
-        // A folder that already has the replacement name must not make an unsupported name acceptable.
+        string portable = Portable(name, _windows);
         if (portable != name) {
             reason = Unsupported(name);
             if (_limits.UnsupportedMembers == ArchiveUnsupportedMember.Skip) return null;
         }
-        string key = Key(Join(parent, portable));
+        // Folders are the same when their authored names are, so two that only share a replacement name stay apart.
+        string key = Key(Join(parent, name));
         if (!_folders.TryGetValue(key, out var folder)) {
             string? changed = null;
             string? path = Claim(parent, name, folder: true, ref changed);
@@ -141,7 +149,7 @@ internal sealed partial class ArchivePaths {
     /// <summary>Reserves a path for a file or folder, changing the name when the policy allows it.</summary>
     private string? Claim(string parent, string name, bool folder, ref string? reason) {
         bool rename = _limits.UnsupportedMembers == ArchiveUnsupportedMember.Rename;
-        string portable = Portable(name, Windows);
+        string portable = Portable(name, _windows);
         if (portable != name) {
             reason = Unsupported(name);
             if (!rename) return null;
@@ -211,5 +219,5 @@ internal sealed partial class ArchivePaths {
 
     private static string Join(string parent, string name) => parent.Length == 0 ? name : parent + "/" + name;
 
-    private static string Key(string path) => FoldsNames ? path.Normalize(NormalizationForm.FormC) : path;
+    internal string Key(string path) => FoldsNames ? path.Normalize(NormalizationForm.FormC) : path;
 }

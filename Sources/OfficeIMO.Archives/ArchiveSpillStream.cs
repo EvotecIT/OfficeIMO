@@ -7,8 +7,13 @@ internal sealed class ArchiveSpillStream : Stream {
     private Stream _inner = new MemoryStream();
 
     private readonly long _temporaryLimit;
+    private readonly long _outputLimit;
 
-    internal ArchiveSpillStream(int memoryLimit = DefaultMemoryLimit, long temporaryLimit = long.MaxValue) {
+    /// <param name="memoryLimit">The length above which content moves to a temporary file.</param>
+    /// <param name="temporaryLimit">The largest temporary file.</param>
+    /// <param name="outputLimit">The caller's MaxOutputBytes, for content that goes to the output unchanged.</param>
+    internal ArchiveSpillStream(int memoryLimit = DefaultMemoryLimit, long temporaryLimit = long.MaxValue, long outputLimit = long.MaxValue) {
+        _outputLimit = outputLimit;
         _memoryLimit = memoryLimit;
         _temporaryLimit = temporaryLimit;
     }
@@ -25,6 +30,7 @@ internal sealed class ArchiveSpillStream : Stream {
 
     public override void Write(byte[] buffer, int offset, int count) {
         long extent = Math.Max(_inner.Length, _inner.Position + count);
+        if (extent > _outputLimit) throw ArchiveOutputStream.TooLarge(_outputLimit);
         if (extent > _memoryLimit && extent > _temporaryLimit)
             throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxTemporaryBytes), _temporaryLimit);
         if (_inner is MemoryStream memory && extent > _memoryLimit) {

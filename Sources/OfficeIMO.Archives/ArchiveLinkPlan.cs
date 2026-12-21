@@ -26,6 +26,9 @@ internal sealed class ArchiveLinkPlan {
 
     internal int Count => _links.Count;
 
+    /// <summary>The target text of each recorded link.</summary>
+    internal IEnumerable<string> Targets => _links.Select(link => link.Target);
+
     /// <summary>The names chosen for this extraction, when members can be renamed or left out.</summary>
     internal ArchivePaths? Names { get; set; }
 
@@ -66,7 +69,7 @@ internal sealed class ArchiveLinkPlan {
                     throw new IOException("Hard link '" + link.Path + "' must name a file extracted by the same call: " + link.Target);
                 continue;
             }
-            foreach (string step in Steps(link))
+            foreach (string step in Steps(link.Walk))
                 if (links.Contains(Key(step)))
                     throw new IOException("Symbolic link '" + link.Path + "' points through another link: " + link.Target);
         }
@@ -84,10 +87,12 @@ internal sealed class ArchiveLinkPlan {
         var omitted = new Queue<string>();
         foreach (Link link in _links) {
             string authored = names.AuthoredPath(link.Path);
-            string resolved = link.Hard ? link.Resolved : Normalize(Join(authored, link.Target, link.Path), link.Path);
+            string walk = link.Hard ? link.Walk : Join(authored, link.Target, link.Path);
+            string resolved = link.Hard ? link.Resolved : Normalize(walk, link.Path);
             string? target = names.Locate(resolved, link.Hard);
             if (target == null) LeaveOut(link);
-            else if (target == link.Resolved) links.Add(link);
+            // The text also changes when it only passes a folder that moved, as in "moved/../file".
+            else if (target == link.Resolved && (link.Hard || Steps(walk).All(step => names.Locate(step, hardLink: false) == step))) links.Add(link);
             else if (link.Hard) links.Add(new Link(link.Path, true, target, target, target));
             else {
                 string relative = Relative(link.Path, target);
@@ -98,12 +103,13 @@ internal sealed class ArchiveLinkPlan {
         _links.AddRange(links);
         if (omitted.Count == 0) return;
 
-        // A link that needs one that was left out goes too, whatever their order in the archive.
-        var dependents = new Dictionary<string, List<Link>>(PathComparer);
-        var paths = new HashSet<string>(links.Select(link => Key(link.Path)).Concat(omitted), PathComparer);
+        // A link that needs one that was left out goes too, whatever their order in the archive. This asks which member a
+        // target names, so it follows the platform's names. The checks in Validate stay as careful as the destination needs.
+        var dependents = new Dictionary<string, List<Link>>(names.Names);
+        var paths = new HashSet<string>(links.Select(link => names.Key(link.Path)).Concat(omitted), names.Names);
         foreach (Link link in links) {
-            foreach (string step in link.Hard ? new[] { link.Resolved } : Steps(link)) {
-                string key = Key(step);
+            foreach (string step in link.Hard ? new[] { link.Resolved } : Steps(link.Walk)) {
+                string key = names.Key(step);
                 if (!paths.Contains(key)) continue;
                 if (!dependents.TryGetValue(key, out List<Link>? waiting)) dependents.Add(key, waiting = new List<Link>());
                 waiting.Add(link);
@@ -120,7 +126,7 @@ internal sealed class ArchiveLinkPlan {
         void LeaveOut(Link link) {
             names.ReportLeftOut(names.AuthoredPath(link.Path), link.Hard ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink,
                 "The member it links to was left out: " + link.Target);
-            omitted.Enqueue(Key(link.Path));
+            omitted.Enqueue(names.Key(link.Path));
         }
     }
 
@@ -130,15 +136,16 @@ internal sealed class ArchiveLinkPlan {
         int common = 0;
         while (common < from.Length - 1 && common < to.Length - 1 && from[common] == to[common]) common++;
         string text = string.Join("/", Enumerable.Repeat("..", from.Length - 1 - common).Concat(to.Skip(common)));
+        if (text.Length == 0) return ".";
         // "a:b" alone would read as a drive.
         return text.Length > 1 && text[1] == ':' ? "./" + text : text;
     }
 
     /// <summary>The paths a symbolic link's target passes through, one name at a time as the filesystem follows it, so a
     /// target that runs through a link is caught even when a later ".." would bring it back.</summary>
-    private static IEnumerable<string> Steps(Link link) {
+    private static IEnumerable<string> Steps(string walk) {
         var walked = new List<string>();
-        foreach (string part in link.Walk.Split('/')) {
+        foreach (string part in walk.Split('/')) {
             if (part.Length == 0 || part == ".") continue;
             if (part == "..") { walked.RemoveAt(walked.Count - 1); continue; }
             walked.Add(part);
@@ -163,7 +170,7 @@ internal sealed class ArchiveLinkPlan {
     private static void CheckFilesystem(string root, Link link) {
         ArchivePaths.RejectLinks(Path.GetDirectoryName(Full(root, link.Path))!, root);
         if (link.Hard) ArchivePaths.RejectLinks(Full(root, link.Resolved), root);
-        else foreach (string step in Steps(link)) ArchivePaths.RejectLinks(Full(root, step), root);
+        else foreach (string step in Steps(link.Walk)) ArchivePaths.RejectLinks(Full(root, step), root);
     }
 
     /// <summary>Creates the links under <paramref name="root"/>, the staging folder of a new destination or the destination a
