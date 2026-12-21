@@ -22,12 +22,12 @@ internal static class MimeDateParser {
 
     private static bool TryParseDateTime(string text, out DateTimeOffset result) {
         result = default;
-        // The day of the week only restates the date, so it is not checked against it.
-        int comma = text.IndexOf(',');
-        if (comma >= 0) text = text.Substring(comma + 1);
         // An unclosed comment is dropped only after a zone, because it may hide one.
         int unclosed = text.IndexOf('(');
         if (unclosed >= 0) text = text.Substring(0, unclosed);
+        // The day of the week only restates the date, so it is not checked against it.
+        int comma = text.IndexOf(',');
+        if (comma >= 0) text = text.Substring(comma + 1);
         // The obsolete syntax allows white space and comments around the colons of the time.
         text = string.Join(":", text.Split(':').Select(static field => field.Trim()));
         string[] parts = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);

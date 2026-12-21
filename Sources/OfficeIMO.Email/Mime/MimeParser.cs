@@ -475,7 +475,10 @@ internal static partial class MimeParser {
         if (!string.IsNullOrWhiteSpace(received)) {
             // A comment can hold a semicolon too.
             received = MimeDateParser.RemoveComments(received!);
-            int separator = received.LastIndexOf(';');
+            // One that is never closed is still there, and the date usually comes before it.
+            int unclosed = received.IndexOf('(');
+            int separator = unclosed < 0 ? -1 : received.LastIndexOf(';', unclosed);
+            if (separator < 0) separator = received.LastIndexOf(';');
             if (separator >= 0) {
                 return ParseDate(received.Substring(separator + 1), diagnostics,
                     string.Concat(location, "/Received"), false);

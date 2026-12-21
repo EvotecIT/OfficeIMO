@@ -250,6 +250,7 @@ public sealed class EmailMimeReaderTests {
     [InlineData("10 Jul 2026 12(hour) : 30 EST", "2026-07-10T12:30:00.0000000-05:00")]
     [InlineData("Fri, 10 Jul 2026 12:30:00 +0100 (queue; retry)", "2026-07-10T12:30:00.0000000+01:00")]
     [InlineData("Fri, 10 Jul 2026 12:30:00 +0100 (CET", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("10 Jul 2026 12:30:00 +0100 (queue; retry, 11 Jul 2026 12:30:00 -0800", "2026-07-10T12:30:00.0000000+01:00")]
     public void ReadsRfc5322Dates(string date, string expected) {
         string eml = "From: sender@example.com\r\n" +
             "Received: from final.example; " + date + "\r\n" +
