@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4608,
   "packages": ["OfficeIMO.Excel"],
   "description": "Reading cells, formatting ranges, inserting rows and writing a column in a second pass are several times faster on large new workbooks, because the written cells no longer have to be rebuilt first. Saving a recalculated workbook and reading rich shared strings are faster too."
 }
