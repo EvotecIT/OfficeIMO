@@ -91,6 +91,19 @@ namespace OfficeIMO.Visio {
 
         internal bool HasExplicitLocPinY { get; set; }
 
+        // Whether the line and fill cells are local to the shape. Setting a value marks it;
+        // loading clears the marks for cells the shape inherits from its master or style,
+        // so saving does not turn those resolved values into local overrides.
+        internal bool HasExplicitLineWeight { get; set; }
+
+        internal bool HasExplicitLinePattern { get; set; }
+
+        internal bool HasExplicitLineColor { get; set; }
+
+        internal bool HasExplicitFillPattern { get; set; }
+
+        internal bool HasExplicitFillColor { get; set; }
+
         /// <summary>
         /// Gets or sets the shape name.
         /// </summary>
@@ -147,7 +160,8 @@ namespace OfficeIMO.Visio {
         internal double HeightInches { get; set; }
 
         // Native line weight in inches; the public form is StrokeWidth.
-        internal double LineWeight { get; set; }
+        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; } }
+        private double _lineWeight;
 
         /// <summary>
         /// Gets or sets the X coordinate of the local pin.
@@ -181,22 +195,24 @@ namespace OfficeIMO.Visio {
         public VisioTextStyle? TextStyle { get; set; }
         
         // Native LineColor cell; the public form is StrokeColor.
-        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        internal Color LineColor { get => _lineColor; set { _lineColor = value.Resolve(OfficeTheme.Default); HasExplicitLineColor = true; } }
         private Color _lineColor;
         
         /// <summary>
         /// Fill color of the shape.
         /// </summary>
-        public Color FillColor { get => _fillColor; set => _fillColor = value.Resolve(OfficeTheme.Default); }
+        public Color FillColor { get => _fillColor; set { _fillColor = value.Resolve(OfficeTheme.Default); HasExplicitFillColor = true; } }
         private Color _fillColor;
         
         // Native LinePattern cell (0 = no line); the public forms are StrokeDashStyle and NativeLinePattern.
-        internal int LinePattern { get; set; }
+        internal int LinePattern { get => _linePattern; set { _linePattern = value; HasExplicitLinePattern = true; } }
+        private int _linePattern;
         
         /// <summary>
         /// Fill pattern (0=None, 1=Solid, etc.).
         /// </summary>
-        public int FillPattern { get; set; }
+        public int FillPattern { get => _fillPattern; set { _fillPattern = value; HasExplicitFillPattern = true; } }
+        private int _fillPattern;
 
         /// <summary>
         /// Parent shape when part of a group hierarchy.

@@ -1,0 +1,105 @@
+using System.Xml.Linq;
+using OfficeIMO.TestSupport;
+using OfficeIMO.Visio;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public class VisioInheritedLineAndFillCells {
+    private static readonly XNamespace Ns = "http://schemas.microsoft.com/office/visio/2012/main";
+
+    private static readonly string[] PaintCells = {
+        "LineWeight", "LinePattern", "LineColor", "LineColorTrans", "FillPattern", "FillForegnd"
+    };
+
+    private static string Template(string fileName) =>
+        Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", fileName);
+
+    [Theory]
+    [InlineData("DrawingWithShapes.vsdx")]
+    [InlineData("DrawingWithJenkinsDiagram.vsdx")]
+    [InlineData("VisioAdvancedRoadmap.vsdx")]
+    public void SavingLoadedDrawingKeepsInheritedLineAndFillCellsInherited(string fileName) {
+        byte[] original = File.ReadAllBytes(Template(fileName));
+
+        byte[] saved = VisioDocument.Load(new MemoryStream(original)).ToBytes();
+
+        List<string> gained = new();
+        int masterBacked = 0;
+        foreach (string part in PackageEntries.Names(original).Where(_ => _.StartsWith("visio/pages/page", StringComparison.Ordinal) && _.EndsWith(".xml", StringComparison.Ordinal))) {
+            Dictionary<string, XElement> savedShapes = PackageEntries.ReadXml(saved, part).Descendants(Ns + "Shape")
+                .ToDictionary(_ => (string)_.Attribute("ID")!);
+            foreach (XElement shape in PackageEntries.ReadXml(original, part).Descendants(Ns + "Shape")) {
+                if (shape.AncestorsAndSelf(Ns + "Shape").Any(_ => _.Attribute("Master") != null)) {
+                    masterBacked++;
+                }
+
+                XElement savedShape = savedShapes[(string)shape.Attribute("ID")!];
+                foreach (string cell in PaintCells) {
+                    if (Cell(shape, cell) == null && Cell(savedShape, cell) != null) {
+                        gained.Add($"{part} shape {shape.Attribute("ID")!.Value}: {cell}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(masterBacked > 0);
+        Assert.Empty(gained);
+    }
+
+    [Fact]
+    public void LineAndFillSetOnLoadedInstancesAreSaved() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        VisioPage page = document.Pages[0];
+        VisioShape rectangle = page.Shapes.Single(_ => _.Id == "1");
+        Assert.NotNull(rectangle.Master);
+        VisioConnector connector = page.Connectors[0];
+
+        rectangle.FillColor = OfficeColor.FromRgb(0xC0, 0x00, 0x00);
+        rectangle.StrokeColor = OfficeColor.FromRgb(0x00, 0x70, 0xC0);
+        connector.StrokeColor = OfficeColor.FromRgb(0x00, 0xB0, 0x50);
+        byte[] saved = document.ToBytes();
+
+        XDocument xml = PackageEntries.ReadXml(saved, "visio/pages/page1.xml");
+        XElement savedRectangle = xml.Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == "1");
+        Assert.Equal("#C00000", (string?)Cell(savedRectangle, "FillForegnd")?.Attribute("V"));
+        Assert.Equal("#0070C0", (string?)Cell(savedRectangle, "LineColor")?.Attribute("V"));
+        // The cells left alone stay inherited.
+        Assert.Null(Cell(savedRectangle, "FillPattern"));
+        Assert.Null(Cell(savedRectangle, "LinePattern"));
+        XElement savedConnector = xml.Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == connector.Id);
+        Assert.Equal("#00B050", (string?)Cell(savedConnector, "LineColor")?.Attribute("V"));
+        Assert.NotNull(Cell(savedConnector, "LineColorTrans"));
+
+        VisioPage reloaded = VisioDocument.Load(new MemoryStream(saved)).Pages[0];
+        Assert.Equal(OfficeColor.FromRgb(0xC0, 0x00, 0x00), reloaded.Shapes.Single(_ => _.Id == "1").FillColor);
+        Assert.Equal(OfficeColor.FromRgb(0x00, 0xB0, 0x50), reloaded.Connectors.Single(_ => _.Id == connector.Id).StrokeColor);
+    }
+
+    [Fact]
+    public void ShapesAddedToLoadedDrawingWriteTheirLineAndFillCells() {
+        string template = Template("DrawingWithShapes.vsdx");
+        HashSet<string> originalIds = new(PackageEntries.ReadXml(template, "visio/pages/page1.xml").Descendants(Ns + "Shape")
+            .Select(_ => (string)_.Attribute("ID")!));
+        VisioDocument document = VisioDocument.Load(template);
+        VisioPage page = document.Pages[0];
+
+        VisioShape plain = page.AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));
+        VisioShape dropped = page.AddShape(document.GetMaster("Rectangle"), OfficeLength.Inches(5), OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1));
+        page.AddConnector(plain, dropped);
+        byte[] saved = document.ToBytes();
+
+        List<XElement> added = PackageEntries.ReadXml(saved, "visio/pages/page1.xml").Root!.Element(Ns + "Shapes")!.Elements(Ns + "Shape")
+            .Where(_ => !originalIds.Contains((string)_.Attribute("ID")!)).ToList();
+        Assert.Equal(3, added.Count);
+        Assert.Contains(added, _ => _.Attribute("Master") != null && Cell(_, "BeginX") == null);
+        foreach (XElement shape in added) {
+            foreach (string cell in new[] { "LineWeight", "LinePattern", "LineColor", "FillPattern", "FillForegnd" }) {
+                Assert.NotNull(Cell(shape, cell));
+            }
+        }
+    }
+
+    private static XElement? Cell(XElement shape, string name) =>
+        shape.Elements(Ns + "Cell").FirstOrDefault(_ => (string?)_.Attribute("N") == name);
+}

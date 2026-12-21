@@ -131,11 +131,7 @@ namespace OfficeIMO.Visio {
             WriteShapeLayoutCells(writer, ns, shape);
             WriteProtectionCells(writer, ns, shape.Protection);
             WriteTextBlockCells(writer, ns, shape.TextStyle);
-            WriteCell(writer, ns, "LineWeight", shape.LineWeight);
-                WriteCell(writer, ns, "LinePattern", shape.LinePattern);
-                WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
-                WriteCell(writer, ns, "FillPattern", shape.FillPattern);
-                WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
+                WriteLineAndFillCells(writer, ns, shape);
                 WritePreservedElements(writer, shape.PreservedCellElements);
                 WritePreservedElements(writer, shape.PreservedNonGeometrySections);
                 WriteUserSection(writer, ns, shape.UserCellList);
@@ -170,11 +166,7 @@ namespace OfficeIMO.Visio {
             double locPinYValue = ResolveLocalPin(shape.LocPinYInches, heightValue, shape.HasExplicitLocPinY);
 
             WriteXForm(writer, ns, shape.PinXInches, shape.PinYInches, widthValue, heightValue, locPinXValue, locPinYValue, shape.Angle);
-            WriteCell(writer, ns, "LineWeight", shape.LineWeight);
-            WriteCell(writer, ns, "LinePattern", shape.LinePattern);
-            WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
-            WriteCell(writer, ns, "FillPattern", shape.FillPattern);
-            WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
+            WriteLineAndFillCells(writer, ns, shape);
             WriteLayerMemberCell(writer, ns, shape.LayerNames, layerIndexes, shape.NativeLayerMembership);
             WriteRelationshipCell(writer, ns, shape, persistedIds);
             WriteShapeLayoutCells(writer, ns, shape);
@@ -198,11 +190,7 @@ namespace OfficeIMO.Visio {
             double locPinY = ResolveLocalPin(shape.LocPinYInches, height, shape.HasExplicitLocPinY);
 
             WriteXForm(writer, ns, shape.PinXInches, shape.PinYInches, width, height, locPinX, locPinY, shape.Angle);
-            WriteCell(writer, ns, "LineWeight", shape.LineWeight);
-            WriteCell(writer, ns, "LinePattern", shape.LinePattern);
-            WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
-            WriteCell(writer, ns, "FillPattern", shape.FillPattern);
-            WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
+            WriteLineAndFillCells(writer, ns, shape);
             if (!isGroup) {
                 WriteCell(writer, ns, "ObjType", 1);
             }

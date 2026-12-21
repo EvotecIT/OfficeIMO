@@ -195,11 +195,34 @@ namespace OfficeIMO.Visio {
         }
 
         private void WriteRemainingModeledConnectorCells(XmlWriter writer, string ns, VisioConnector connector, ISet<string> emittedTokens, double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes) {
+            // While the connector keeps the master its missing line and fill cells come from,
+            // a local copy would override that master and its styles with the resolved values.
+            bool keepsInheritance = connector.InheritsLoadedPaint &&
+                                    ReferenceEquals(ResolveEffectiveMaster(connector), connector.LoadedPaintMaster);
             foreach (string cellName in ConnectorModeledCellOrder) {
                 string token = GetModeledCellToken(cellName);
-                if (emittedTokens.Add(token)) {
+                if (emittedTokens.Add(token) && !(keepsInheritance && InheritsConnectorPaintCell(connector, cellName))) {
                     TryWriteModeledConnectorCell(writer, ns, connector, cellName, startX, startY, endX, endY, layerIndexes);
                 }
+            }
+        }
+
+        // Write an inherited line cell only when it was set through the API; the fill cells have no API.
+        private static bool InheritsConnectorPaintCell(VisioConnector connector, string cellName) {
+            switch (cellName) {
+                case "LineWeight":
+                    return !connector.HasExplicitLineWeight;
+                case "LinePattern":
+                    return !connector.HasExplicitLinePattern;
+                case "LineColor":
+                    return !connector.HasExplicitLineColor;
+                case "LineColorTrans":
+                    return !connector.HasExplicitLineColorTrans;
+                case "FillPattern":
+                case "FillForegnd":
+                    return true;
+                default:
+                    return false;
             }
         }
 
