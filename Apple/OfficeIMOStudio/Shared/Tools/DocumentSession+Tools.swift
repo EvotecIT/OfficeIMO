@@ -52,6 +52,15 @@ extension DocumentSession {
         }
     }
 
+    enum ToolReadiness { case waiting, ready, failed }
+
+    /// Whether a requested tool can start. A tool waits for a running operation, such as restoring recovered changes, as
+    /// the commands are disabled meanwhile.
+    var toolReadiness: ToolReadiness {
+        if case .failed = state { return .failed }
+        return isReady && !isWorking ? .ready : .waiting
+    }
+
     /// Runs the tool this document was opened for, or says why it can't.
     func startRequested(_ tool: StudioTool) async {
         // Which tools a document allows is read from its structure.
@@ -73,6 +82,10 @@ extension DocumentSession {
         for page in 1...max(pageCount, 1) {
             guard let form = try? await engine.formFields(page: page), revision == opened, isReady else { return }
             if form.fields.contains(where: \.isFillable) {
+                // Each of these takes the taps and drags that filling a field needs.
+                endEditingForm()
+                redactionAreas = nil
+                pendingSignature = nil
                 task = .read
                 if page != currentPage { show(page: page) }
                 transientNotice = String(localized: "Choose a field to fill it in.")

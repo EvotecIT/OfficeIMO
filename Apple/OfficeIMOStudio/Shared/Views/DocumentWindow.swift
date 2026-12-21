@@ -35,6 +35,13 @@ struct DocumentWindow: View {
         #endif
     }
 
+    private func cancelOpening() {
+        // The window can be gone before it sees the state change.
+        ToolRequest.shared.cancel(for: fileURL)
+        session.cancelOpening()
+        dismiss()
+    }
+
     var body: some View {
         layout
             #if os(macOS)
@@ -53,8 +60,9 @@ struct DocumentWindow: View {
                 #endif
             }
             // A tool chosen before this document was open, or for a window that is already open.
-            .onChange(of: "\(session.isReady && !session.needsRecoveryDecision)-\(ToolRequest.shared.id)", initial: true) {
-                guard session.isReady, !session.needsRecoveryDecision, let tool = ToolRequest.shared.take(for: fileURL) else { return }
+            .onChange(of: "\(session.toolReadiness)-\(ToolRequest.shared.id)", initial: true) {
+                if session.toolReadiness == .failed { ToolRequest.shared.cancel(for: fileURL) }
+                guard session.toolReadiness == .ready, let tool = ToolRequest.shared.take(for: fileURL) else { return }
                 Task { await session.startRequested(tool) }
             }
             .onChange(of: undoManager) { session.undoManager = undoManager }
@@ -62,7 +70,7 @@ struct DocumentWindow: View {
             .confirmationDialog("Recover Unsaved Changes", isPresented: recoveryPrompt, titleVisibility: .visible) {
                 Button("Restore Changes") { session.resolveRecovery(restore: true) }
                 Button("Discard Recovery Copy", role: .destructive) { session.resolveRecovery(restore: false) }
-                Button("Cancel", role: .cancel) { session.cancelOpening(); dismiss() }
+                Button("Cancel", role: .cancel) { cancelOpening() }
             } message: {
                 Text("A recovery copy contains changes from the last session. Restore them or discard the copy to keep the saved document.")
             }
@@ -75,8 +83,7 @@ struct DocumentWindow: View {
                 }
                 Button("Cancel", role: .cancel) {
                     password = ""
-                    session.cancelOpening()
-                    dismiss()
+                    cancelOpening()
                 }
             } message: {
                 if case .needsPassword(retry: true) = session.state {

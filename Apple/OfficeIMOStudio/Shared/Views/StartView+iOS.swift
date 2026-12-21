@@ -134,10 +134,10 @@ struct ToolGallerySheet: View {
     }
 
     @MainActor static func present() {
-        var host: UIHostingController<ToolGallerySheet>?
+        // Weak, as the view's own closure refers to it and swiping the sheet away never calls that closure.
+        weak var host: UIHostingController<ToolGallerySheet>?
         let controller = UIHostingController(rootView: ToolGallerySheet { action in
             host?.dismiss(animated: true) { action() }
-            host = nil
         })
         controller.modalPresentationStyle = .pageSheet
         host = controller

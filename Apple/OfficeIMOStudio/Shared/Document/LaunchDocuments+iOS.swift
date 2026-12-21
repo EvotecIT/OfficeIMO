@@ -29,7 +29,8 @@ enum LaunchDocuments {
             let types = tool == nil ? [.pdf] + ViewerFormats.identifiers.map { UTType(importedAs: $0) } : [UTType.pdf]
             guard let url = await DocumentPickerSession(types: types, allowsMultiple: false, asCopy: false).run().first,
                   let browser = documentBrowser() else { return }
-            if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel() }
+            if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel(for: url) }
+            await waitUntilUncovered(browser)
             browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [url])
         }
     }
@@ -40,11 +41,7 @@ enum LaunchDocuments {
                 guard let output = try await prepare() else { return }
                 defer { StudioTemporaryFiles.removeGeneratedPDF(output) }
                 guard let browser = documentBrowser() else { throw CocoaError(.featureUnsupported) }
-                // A document window that is closing, such as a viewed document's after Edit as PDF, must be gone
-                // before the browser opens the next one.
-                for _ in 0..<30 where browser.presentedViewController != nil {
-                    try await Task.sleep(for: .milliseconds(100))
-                }
+                await waitUntilUncovered(browser)
                 let kept = try keep(output)
                 let saved = String(localized: "Saved to OfficeIMO Studio in Files.")
                 // Still covered after the wait: the PDF stays in Files rather than opening under another window.
@@ -61,6 +58,14 @@ enum LaunchDocuments {
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 _ = await ScanSources.present(alert)
             }
+        }
+    }
+
+    /// A picker, or a document window that is closing, such as a viewed document's after Edit as PDF, must be gone before
+    /// the browser opens the next document.
+    private static func waitUntilUncovered(_ browser: UIDocumentBrowserViewController) async {
+        for _ in 0..<30 where browser.presentedViewController != nil {
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
 

@@ -89,7 +89,7 @@ struct StartWindow: View {
     private func open(_ url: URL) {
         NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
             guard let error else { return }
-            ToolRequest.shared.cancel()
+            ToolRequest.shared.cancel(for: url)
             NSAlert(error: error).runModal()
         }
     }

@@ -1,25 +1,27 @@
 import Foundation
 import Observation
 
-/// The tool chosen on a start screen for the PDF being opened, which that PDF's window takes once it is ready.
+/// The tools chosen on a start screen for PDFs being opened, which each PDF's window takes once it is ready.
 @MainActor @Observable
 final class ToolRequest {
     static let shared = ToolRequest()
 
     private(set) var id = UUID()
-    @ObservationIgnored private var pending: (tool: StudioTool, url: URL)?
+    /// By file, so opening one PDF never drops the tool chosen for another.
+    @ObservationIgnored private var pending: [String: StudioTool] = [:]
 
     func set(_ tool: StudioTool, for url: URL) {
-        pending = (tool, url.resolvingSymlinksInPath())
+        pending[key(url)] = tool
         id = UUID()
     }
 
     /// The tool requested for this file, once.
     func take(for url: URL?) -> StudioTool? {
-        guard let pending, let url, url.resolvingSymlinksInPath().path == pending.url.path else { return nil }
-        self.pending = nil
-        return pending.tool
+        url.flatMap { pending.removeValue(forKey: key($0)) }
     }
 
-    func cancel() { pending = nil }
+    /// Forgets the tool for a file that opens without one, or doesn't open.
+    func cancel(for url: URL?) { _ = take(for: url) }
+
+    private func key(_ url: URL) -> String { url.resolvingSymlinksInPath().path }
 }
