@@ -31,15 +31,9 @@ internal sealed partial class OfficeRasterCanvas {
         double availableWidth = Math.Max(retainOverflow ? .01D : 1D, retainOverflow ? width : width - 6D);
         double measured = MeasurePositionedText(value, size, fontFamily, style, featureSettings, textDirection);
         if (!retainOverflow) {
-            while (measured > availableWidth && value.Length > 0) {
-                _textInkLayoutWork?.Invoke(value.Length);
-                value = OfficeTextElements.RemoveLast(value);
-                if (value.Length == 0) break;
-                measured = MeasurePositionedText(value + "...", size, fontFamily, style, featureSettings, textDirection);
-            }
-            if (value.Length == 0 && MeasurePositionedText("...", size, fontFamily, style, featureSettings, textDirection) > availableWidth) return true;
-            if (!string.Equals(value, text, StringComparison.Ordinal)) {
-                value += "...";
+            if (measured > availableWidth) {
+                value = FitRasterText(text, size, availableWidth, fontFamily, style, featureSettings, textDirection);
+                if (value.Length == 0) return true;
                 measured = MeasurePositionedText(value, size, fontFamily, style, featureSettings, textDirection);
                 runs = _fonts.PlanFallbackRuns(value, fontFamily, RequestedTextFace(style));
                 if (!ShouldUseFallbackRuns(runs, fontFamily)) {
