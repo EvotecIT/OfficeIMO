@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4609,
   "packages": ["OfficeIMO.Email"],
   "description": "Reading an email decodes an RFC 2231 parameter whose charset is left blank, such as `filename*=''plain%20name.bin`, instead of keeping the `''` prefix and the percent-encoding in the attachment name."
 }
