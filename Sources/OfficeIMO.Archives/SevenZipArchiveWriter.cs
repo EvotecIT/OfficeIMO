@@ -80,7 +80,11 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
             throw new ArgumentException("EncryptHeader requires a Password.", nameof(options));
         if (encryption.Password != null) SevenZipAes.ValidateWriterPassword(encryption.Password, nameof(options));
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
-            Write(output, entries, settings, settings.CompressionLevel, encryption, CancellationToken.None));
+            Write(output, entries, settings, settings.CompressionLevel, encryption, CancellationToken.None),
+            settings.Compression != ArchiveCompression.Stored ? null : (_, total) => {
+                // Stored content is never smaller in the archive, so it can stop before it fills temporary storage.
+                if (total > settings.MaxOutputBytes) throw ArchiveOutputStream.TooLarge(settings.MaxOutputBytes);
+            });
     }
 
     /// <inheritdoc />

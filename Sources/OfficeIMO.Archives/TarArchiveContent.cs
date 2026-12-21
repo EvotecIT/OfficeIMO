@@ -22,7 +22,7 @@ public enum ArchiveEntryKind {
 internal sealed class TarArchiveEntry {
     internal TarArchiveEntry(int ordinal, string name, ArchiveEntryKind kind, long length, string? linkTarget,
         DateTimeOffset? lastWriteTime, int mode, long dataOffset, long bodySize, TarSparseMap? sparse,
-        IReadOnlyList<TarPaxRecord>? extensions) {
+        byte[]? extensions) {
         Ordinal = ordinal; Name = name; Kind = kind; Length = length; LinkTarget = linkTarget;
         LastWriteTime = lastWriteTime; Mode = mode; _dataOffset = dataOffset; BodySize = bodySize; _sparse = sparse;
         Extensions = extensions;
@@ -43,7 +43,7 @@ internal sealed class TarArchiveEntry {
     public int Mode { get; }
     /// <summary>The member's own pax records that no reader field interprets, such as extended attributes, as stored
     /// bytes; null when it has none.</summary>
-    internal IReadOnlyList<TarPaxRecord>? Extensions { get; }
+    internal byte[]? Extensions { get; }
     private readonly long _dataOffset;
     internal long DataOffset => _dataOffset;
     internal bool IsSparse => _sparse != null;
@@ -122,7 +122,7 @@ internal static class TarArchiveContent {
         private readonly Dictionary<string, string> _global = new(StringComparer.Ordinal);
         private Dictionary<string, string>? _local;
         private List<KeyValuePair<string, string>>? _sparseRecords;
-        private List<TarPaxRecord>? _extensions;
+        private MemoryStream? _extensions;
         private string? _longName, _longLink;
         private long _metadata, _position, _bodyEnd;
         private readonly long _length;
@@ -272,7 +272,7 @@ internal static class TarArchiveContent {
                 _limits.Operation.AdmitEntries(1);
                 if (_checkEntrySize && kind == ArchiveEntryKind.File) _limits.CheckEntry(logicalSize);
                 var entry = new TarArchiveEntry(_count++, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
-                    link, time, mode, dataOffset, kind == ArchiveEntryKind.File ? size : 0, sparse, _extensions);
+                    link, time, mode, dataOffset, kind == ArchiveEntryKind.File ? size : 0, sparse, _extensions?.ToArray());
                 _local = null; _sparseRecords = null; _extensions = null; _longName = null; _longLink = null;
                 Advance(dataOffset, size, length);
                 return entry;
@@ -318,7 +318,7 @@ internal static class TarArchiveContent {
     /// <summary>Reads pax records. Only the keys this reader interprets are decoded as text; every other value can hold any
     /// bytes (extended attributes do), so a member's own ones are kept as stored.</summary>
     private static void ParsePax(byte[] data, Dictionary<string, string> target, bool perMember, int? codePage,
-        ref List<KeyValuePair<string, string>>? sparseRecords, ref List<TarPaxRecord>? extensions, CancellationToken token) {
+        ref List<KeyValuePair<string, string>>? sparseRecords, ref MemoryStream? extensions, CancellationToken token) {
         int offset = 0;
         var records = new Dictionary<string, string>(StringComparer.Ordinal);
         while (offset < data.Length) {
@@ -341,7 +341,7 @@ internal static class TarArchiveContent {
             int equals = Array.IndexOf(data, (byte)'=', space + 1, end - space - 1);
             if (equals <= space + 1) throw ArchiveCorruption.Create("A pax record has no key.");
             string key = StoredKey(data, space + 1, equals - space - 1);
-            int start = equals + 1, count = end - start;
+            int start = equals + 1, count = end - start, record = offset;
             offset = end + 1;
             string value;
             switch (key) {
@@ -358,11 +358,9 @@ internal static class TarArchiveContent {
                 default:
                     if (key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) goto case "size";
                     // The writer sets owners itself, so an edited archive has the same ones on every member.
-                    if (perMember && key is not ("uid" or "gid" or "uname" or "gname")) {
-                        var stored = new byte[count];
-                        Buffer.BlockCopy(data, start, stored, 0, count);
-                        (extensions ??= new List<TarPaxRecord>()).Add(new TarPaxRecord(key, stored));
-                    }
+                    // Kept as stored bytes: a header can hold millions of tiny records, so they never become objects of their own.
+                    if (perMember && key is not ("uid" or "gid" or "uname" or "gname"))
+                        (extensions ??= new MemoryStream()).Write(data, record, offset - record);
                     continue;
             }
             if (perMember && key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) {

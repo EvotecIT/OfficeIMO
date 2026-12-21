@@ -9,9 +9,10 @@ namespace OfficeIMO.Archives;
 /// is published, or after a merge into an existing one.</summary>
 internal sealed class ArchiveLinkPlan {
     // Link paths are compared without case and in one Unicode form, so that a case- or normalization-insensitive
-    // destination cannot hide one link behind another name.
-    private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
-    private static string Key(string path) => path.Normalize(NormalizationForm.FormC);
+    // destination cannot hide one link behind another name, unless Validate is told to keep such names apart.
+    private bool _distinctNames;
+    private StringComparer PathComparer => _distinctNames ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+    private string Key(string path) => _distinctNames ? path : path.Normalize(NormalizationForm.FormC);
     private readonly List<Link> _links = new();
     private readonly int _maxPathLength, _maxDepth;
 
@@ -47,7 +48,11 @@ internal sealed class ArchiveLinkPlan {
     }
 
     /// <summary>Checks the recorded links against each other and against the staged files, before publication.</summary>
-    internal void Validate(IReadOnlyCollection<ExtractedArchiveFile> files) {
+    /// <remarks>With <paramref name="distinctNames"/>, names that differ only by case or normalization are different paths. A
+    /// volume can still fold them, so that is only safe when the links are then created in a fresh folder, where
+    /// <see cref="Create"/> checks them again on disk.</remarks>
+    internal void Validate(IReadOnlyCollection<ExtractedArchiveFile> files, bool distinctNames) {
+        _distinctNames = distinctNames;
         if (Names != null) FollowNames(Names);
         var links = new HashSet<string>(_links.Select(link => Key(link.Path)), PathComparer);
         var extracted = new HashSet<string>(files.Select(file => Key(file.RelativePath)), PathComparer);
@@ -76,13 +81,12 @@ internal sealed class ArchiveLinkPlan {
     /// checks that follow see the final paths and targets only.</summary>
     private void FollowNames(ArchivePaths names) {
         var links = new List<Link>(_links.Count);
+        var omitted = new Queue<string>();
         foreach (Link link in _links) {
             string authored = names.AuthoredPath(link.Path);
             string resolved = link.Hard ? link.Resolved : Normalize(Join(authored, link.Target, link.Path), link.Path);
-            string? target = names.Locate(resolved);
-            if (target == null)
-                names.ReportLeftOut(authored, link.Hard ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink,
-                    "The member it links to was left out: " + link.Target);
+            string? target = names.Locate(resolved, link.Hard);
+            if (target == null) LeaveOut(link);
             else if (target == link.Resolved) links.Add(link);
             else if (link.Hard) links.Add(new Link(link.Path, true, target, target, target));
             else {
@@ -92,6 +96,32 @@ internal sealed class ArchiveLinkPlan {
         }
         _links.Clear();
         _links.AddRange(links);
+        if (omitted.Count == 0) return;
+
+        // A link that needs one that was left out goes too, whatever their order in the archive.
+        var dependents = new Dictionary<string, List<Link>>(PathComparer);
+        var paths = new HashSet<string>(links.Select(link => Key(link.Path)).Concat(omitted), PathComparer);
+        foreach (Link link in links) {
+            foreach (string step in link.Hard ? new[] { link.Resolved } : Steps(link)) {
+                string key = Key(step);
+                if (!paths.Contains(key)) continue;
+                if (!dependents.TryGetValue(key, out List<Link>? waiting)) dependents.Add(key, waiting = new List<Link>());
+                waiting.Add(link);
+            }
+        }
+        var removed = new HashSet<string>(StringComparer.Ordinal);
+        while (omitted.Count != 0) {
+            if (!dependents.TryGetValue(omitted.Dequeue(), out List<Link>? waiting)) continue;
+            foreach (Link link in waiting)
+                if (removed.Add(link.Path)) LeaveOut(link);
+        }
+        _links.RemoveAll(link => removed.Contains(link.Path));
+
+        void LeaveOut(Link link) {
+            names.ReportLeftOut(names.AuthoredPath(link.Path), link.Hard ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink,
+                "The member it links to was left out: " + link.Target);
+            omitted.Enqueue(Key(link.Path));
+        }
     }
 
     /// <summary>The target text that leads from a link's folder to a path in the destination.</summary>
@@ -99,7 +129,9 @@ internal sealed class ArchiveLinkPlan {
         string[] from = linkPath.Split('/'), to = target.Split('/');
         int common = 0;
         while (common < from.Length - 1 && common < to.Length - 1 && from[common] == to[common]) common++;
-        return string.Join("/", Enumerable.Repeat("..", from.Length - 1 - common).Concat(to.Skip(common)));
+        string text = string.Join("/", Enumerable.Repeat("..", from.Length - 1 - common).Concat(to.Skip(common)));
+        // "a:b" alone would read as a drive.
+        return text.Length > 1 && text[1] == ':' ? "./" + text : text;
     }
 
     /// <summary>The paths a symbolic link's target passes through, one name at a time as the filesystem follows it, so a
@@ -136,10 +168,12 @@ internal sealed class ArchiveLinkPlan {
 
     /// <summary>Creates the links under <paramref name="root"/>, the staging folder of a new destination or the destination a
     /// merge filled, and returns their relative paths. An existing entry at a link's path is replaced only under
-    /// <see cref="ArchiveExtractionConflict.Overwrite"/>: links carry no time to compare, so the other policies keep it.</summary>
+    /// <see cref="ArchiveExtractionConflict.Overwrite"/>: links carry no time to compare, so the other policies keep it.
+    /// In a <paramref name="fresh"/> folder every entry comes from this extraction and is never replaced.</summary>
     internal IReadOnlyList<string> Create(string root, IReadOnlyCollection<ExtractedArchiveFile> published,
-        ArchiveExtractionConflict policy, CancellationToken token) {
+        ArchiveExtractionConflict policy, bool fresh, CancellationToken token) {
         if (_links.Count == 0) return Array.Empty<string>();
+        if (_distinctNames && !fresh) throw new InvalidOperationException("Links merged into an existing folder are compared without case.");
         var available = new HashSet<string>(published.Select(file => file.RelativePath), StringComparer.Ordinal);
         List<Link> ordered = _links.OrderBy(link => link.Path, StringComparer.Ordinal).ToList();
         // Every link's folder exists before the first link is made, so a symbolic link to a folder that only another
@@ -159,6 +193,7 @@ internal sealed class ArchiveLinkPlan {
             string target = Full(root, link.Resolved);
             CheckFilesystem(root, link);
             if (File.Exists(path) || IsLink(path)) {
+                if (fresh) throw new IOException("An archived link has the same path as another member on this volume: " + link.Path);
                 if (policy != ArchiveExtractionConflict.Overwrite) continue;
                 File.Delete(path);
             }
@@ -173,6 +208,13 @@ internal sealed class ArchiveLinkPlan {
             }
             created.Add(link.Path);
         }
+        // Validation kept names apart that this volume may not. With every link in place, the disk decides whether a target
+        // runs through one of them.
+        if (_distinctNames)
+            foreach (Link link in ordered) {
+                token.ThrowIfCancellationRequested();
+                CheckFilesystem(root, link);
+            }
         return created.AsReadOnly();
     }
 

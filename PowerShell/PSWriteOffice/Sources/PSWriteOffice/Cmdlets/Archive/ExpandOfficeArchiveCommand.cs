@@ -41,8 +41,9 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     public string OutputDirectory { get; set; } = string.Empty;
 
     /// <summary>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
-    /// Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
-    /// path before applying this filter, including unselected members, unless UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
+    /// Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
+    /// path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
+    /// fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
     /// Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
     /// list the regular files explicitly.</summary>
     [Parameter, ValidateNotNullOrEmpty]

@@ -115,6 +115,23 @@ public sealed class SevenZipArchiveWriterTests {
         Assert.Equal(Encoding.ASCII.GetBytes("r57"), members.Single(member => member.RelativePath == "reports/2026/quarterly/region-057.txt").Data);
     }
 
+    [Fact]
+    public void StoredContentStopsAtTheOutputLimitWhenItIsAdded() {
+        var content = new byte[4096];
+        using ArchiveWriter stored = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.SevenZip,
+            new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored, MaxOutputBytes = 1024 });
+        Assert.Equal(nameof(OfficeOutputOptions.MaxOutputBytes), Assert.Throws<OfficeLimitExceededException>(() =>
+            stored.Add(ArchiveWriteEntry.File("large.bin", content))).LimitName);
+
+        // Only the coded size counts when the content is compressed.
+        using var output = new MemoryStream();
+        using (ArchiveWriter coded = ArchiveWriter.Create(output, ArchiveFormat.SevenZip,
+                   new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2, MaxOutputBytes = 1024, LeaveOpen = true }))
+            coded.Add(ArchiveWriteEntry.File("large.bin", content));
+        using ArchiveReader reader = ArchiveReader.Open(output);
+        Assert.Equal(content.Length, Assert.Single(reader.Entries).Length);
+    }
+
     private static byte[] Write(ArchiveWriteEntry[] entries, SevenZipArchiveWriterOptions options) {
         using var output = new MemoryStream();
         TestArchives.Write(ArchiveFormat.SevenZip, output, entries, options);

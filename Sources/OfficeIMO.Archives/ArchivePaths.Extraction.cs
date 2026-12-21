@@ -9,15 +9,16 @@ internal sealed partial class ArchivePaths {
     private const int MaxSegmentBytes = 255;
     private const string Taken = "Another member already uses this path.";
     private static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-    private static readonly bool FoldsNames = Windows || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+    /// <summary>Whether this platform's volumes normally treat names that differ only by case or normalization as one.</summary>
+    internal static readonly bool FoldsNames = Windows || RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
     private static readonly StringComparer Names = FoldsNames ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
-    // Every claimed path with its spelling, the folder behind each authored folder and why its name changed, the last
-    // number given to a repeated name, and the members that moved (null when left out).
-    private readonly Dictionary<string, string> _claimed = new(Names);
+    // Every claimed path, the folder behind each authored folder and why its name changed, the last number given to a
+    // repeated name, and, when links are created, where each authored member path is (null when left out).
+    private readonly HashSet<string> _claimed = new(Names);
     private readonly Dictionary<string, (string Path, string? Reason)> _folders = new(Names);
     private readonly Dictionary<string, int> _numbers = new(Names);
-    private readonly Dictionary<string, string?> _moved = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> _members = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _authored = new(StringComparer.Ordinal);
 
     /// <summary>The path one member is extracted to, or null when it is not selected or is left out. Unless the policy is
@@ -37,7 +38,10 @@ internal sealed partial class ArchivePaths {
         if (!_limits.Select(path, kind)) return null;
         if (_limits.Links == ArchiveExtractionLink.Skip && kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) return null;
         if (kind == ArchiveEntryKind.Special)
+{
+            Place(path, kind, null);
             return Adjust(path, kind, null, "Device, FIFO and socket records are not extracted.");
+        }
 
         string? reason = null;
         int slash = path.LastIndexOf('/');
@@ -45,6 +49,7 @@ internal sealed partial class ArchivePaths {
         if (target != null) target = kind == ArchiveEntryKind.Directory
             ? Folder(target, path.Substring(slash + 1), ref reason) : Claim(target, path.Substring(slash + 1), folder: false, ref reason);
         if (target != null) CheckLimits(target);
+        Place(path, kind, target);
         return string.Equals(target, path, StringComparison.Ordinal) ? path : Adjust(path, kind, target, reason ?? "The name differs from an earlier folder only by case or Unicode normalization.");
     }
 
@@ -67,15 +72,28 @@ internal sealed partial class ArchivePaths {
 
     /// <summary>Where an authored path is after extraction, or null when its member was left out. Paths that name no member
     /// follow their folder.</summary>
-    internal string? Locate(string authored) {
-        if (_moved.TryGetValue(authored, out string? moved)) return moved;
+    internal string? Locate(string authored, bool hardLink) {
         string current = string.Empty;
         if (authored.Length == 0) return current;
+        bool folder = false;
         foreach (string part in authored.Split('/')) {
             string path = Join(current, part);
-            current = _folders.TryGetValue(Key(Join(current, Portable(part, Windows))), out var folder) ? folder.Path : path;
+            folder = _folders.TryGetValue(Key(Join(current, Portable(part, Windows))), out var known);
+            current = folder ? known.Path : path;
         }
-        return current;
+        if (!_members.TryGetValue(authored, out string? member)) return current;
+        // One path can name both a file and a folder. A symbolic link keeps meaning the one that has the path.
+        return !hardLink && folder && current == authored && member != authored ? authored : member;
+    }
+
+    /// <summary>Remembers where a member went for the links that name it. The first member with a path keeps it, except
+    /// that a member that was left out gives way to one that was not.</summary>
+    private void Place(string authored, ArchiveEntryKind kind, string? target) {
+        if (_limits.Links != ArchiveExtractionLink.Create || kind == ArchiveEntryKind.Directory && target != null) return;
+        if (_members.TryGetValue(authored, out string? earlier)) {
+            if (earlier != null || target == null) return;
+        } else ChargeIndex(authored, 0);
+        _members[authored] = target;
     }
 
     internal void ReportLeftOut(string path, ArchiveEntryKind kind, string reason) =>
@@ -83,9 +101,6 @@ internal sealed partial class ArchivePaths {
 
     private string? Adjust(string authored, ArchiveEntryKind kind, string? target, string reason) {
         ChargeIndex(authored, target?.Length ?? 0);
-        // A repeated name keeps meaning the member that has it.
-        if (!_moved.ContainsKey(authored) && !(_claimed.TryGetValue(Key(authored), out string? holder) && holder == authored && !_authored.ContainsKey(authored)))
-            _moved.Add(authored, target);
         if (target != null) _authored[target] = authored;
         _limits.Adjusted.Add(new ArchiveExtractionAdjustment(authored, kind, target, reason));
         return target;
@@ -102,7 +117,13 @@ internal sealed partial class ArchivePaths {
     }
 
     private string? Folder(string parent, string name, ref string? reason) {
-        string key = Key(Join(parent, Portable(name, Windows)));
+        string portable = Portable(name, Windows);
+        // A folder that already has the replacement name must not make an unsupported name acceptable.
+        if (portable != name) {
+            reason = Unsupported(name);
+            if (_limits.UnsupportedMembers == ArchiveUnsupportedMember.Skip) return null;
+        }
+        string key = Key(Join(parent, portable));
         if (!_folders.TryGetValue(key, out var folder)) {
             string? changed = null;
             string? path = Claim(parent, name, folder: true, ref changed);
@@ -127,27 +148,34 @@ internal sealed partial class ArchivePaths {
             if (!rename) return null;
         }
         string path = Join(parent, portable), key = Key(path);
-        if (_claimed.ContainsKey(key)) {
+        if (_claimed.Contains(key)) {
             reason = Taken;
             if (!rename) return null;
-            string first = key;
-            if (!_numbers.TryGetValue(first, out int number)) {
+            // Long names lose their ends to the number, so names that become the same share one count.
+            string numbered = Key(Join(parent, Fit(portable, " (" + int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")", folder)));
+            if (!_numbers.TryGetValue(numbered, out int number)) {
                 number = 1;
-                ChargeIndex(first, 0);
+                ChargeIndex(numbered, 0);
             }
             do {
                 path = Join(parent, Fit(portable, " (" + (++number).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")", folder));
                 key = Key(path);
-            } while (_claimed.ContainsKey(key));
-            _numbers[first] = number;
+            } while (_claimed.Contains(key));
+            _numbers[numbered] = number;
         }
-        ChargeIndex(key, path.Length);
-        _claimed.Add(key, path);
+        ChargeIndex(key, 0);
+        _claimed.Add(key);
         return path;
     }
 
     /// <summary>A valid name for the target platform, or <paramref name="name"/> itself when it already is one.</summary>
     internal static string Portable(string name, bool windows) {
+        string shortened = Fit(Allowed(name, windows), string.Empty, folder: false);
+        // Shortening can uncover a device name.
+        return Allowed(shortened, windows);
+    }
+
+    private static string Allowed(string name, bool windows) {
         if (name.Length == 0) return "_";
         if (windows) {
             char[] text = name.Select(character => character < 32 || ":<>\"|?*".IndexOf(character) >= 0 ? '_' : character).ToArray();
@@ -157,7 +185,7 @@ internal sealed partial class ArchivePaths {
             string device = (dot < 0 ? name : name.Substring(0, dot)).TrimEnd(' ');
             if (IsDevice(device)) name = device + "_" + name.Substring(device.Length);
         }
-        return Fit(name, string.Empty, folder: false);
+        return name;
     }
 
     /// <summary>Adds a suffix before the extension and shortens the stem to the segment limit.</summary>

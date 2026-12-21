@@ -62,6 +62,23 @@ public sealed class ArchiveUnsupportedMemberTests {
     }
 
     [Fact]
+    public void ShortenedNamesStayUsable() {
+        Assert.Equal("_", ArchivePaths.Portable(new string(' ', 256), windows: false));
+        Assert.Equal("CON_", ArchivePaths.Portable("CON" + new string(' ', 253), windows: true));
+        ArchivePaths.ValidateSegment(ArchivePaths.Portable(new string(' ', 256), windows: true));
+    }
+
+    [Fact]
+    public void SkippingDoesNotDependOnAnEarlierFolderWithTheReplacementName() {
+        string usable = Windows ? "a_b" : new string('a', 255), refused = Windows ? "a:b" : new string('a', 256);
+        using var fixture = new ArchiveFixtures();
+        ArchiveExtractionResult result = Extract(fixture.Package(Zip(usable + "/one", refused + "/two")), fixture.Destination,
+            ArchiveUnsupportedMember.Skip);
+        Assert.Equal(usable + "/one", Assert.Single(result.Files).RelativePath);
+        Assert.Equal(refused + "/two", Assert.Single(result.AdjustedMembers).Name);
+    }
+
+    [Fact]
     public void ExcludedMembersDoNotReserveTheirNames() {
         using var fixture = new ArchiveFixtures();
         int calls = 0;
@@ -96,7 +113,69 @@ public sealed class ArchiveUnsupportedMemberTests {
         Assert.Equal(("dev/null", ArchiveEntryKind.Special, null), (device.Name, device.Kind, device.RelativePath));
     }
 
+    [Fact]
+    public void LinksToLinksThatAreLeftOutAreLeftOutToo() {
+        // "second" comes before the link it needs, and "third" is a hard link to it.
+        byte[] archive = TarArchiveTests.Build(
+            (TarArchiveTests.TarHeader("third", '1', 0, "second"), null),
+            (TarArchiveTests.TarHeader("second", '2', 0, "first"), null),
+            (TarArchiveTests.TarHeader("first", '2', 0, "dev"), null),
+            (TarArchiveTests.TarHeader("dev", '3', 0), null));
+        using var fixture = new ArchiveFixtures();
+        ArchiveExtractionResult result = Extract(fixture.Package(archive), fixture.Destination, ArchiveUnsupportedMember.Skip);
+        Assert.Empty(result.Links);
+        Assert.Equal(new[] { "dev", "first", "second", "third" }, result.AdjustedMembers.Select(member => member.Name));
+    }
+
+    [Fact]
+    public void NamesThatDifferByCaseStayApartOnlyWhereTheDestinationKeepsThemApart() {
+        ArchiveLinkPlan Plan(params (string Path, string Target)[] links) {
+            var plan = new ArchiveLinkPlan(260, 32);
+            foreach (var (path, target) in links)
+                plan.Add(ArchiveExtractionLink.Create, path, ArchiveEntryKind.SymbolicLink, target, "TAR");
+            return plan;
+        }
+        ExtractedArchiveFile[] files = { new("data", 1) };
+        Plan(("DATA", "data")).Validate(files, distinctNames: true);
+        Assert.Throws<IOException>(() => Plan(("DATA", "data")).Validate(files, distinctNames: false));
+
+        if (!FoldsCase || Windows) return;
+        // A folding volume, as a case-sensitive system can also mount: "A" would leave through "d", which is "D".
+        using var fixture = new ArchiveFixtures();
+        Directory.CreateDirectory(fixture.Destination);
+        ArchiveLinkPlan escaping = Plan(("A", "d/../out"), ("D", "."));
+        escaping.Validate(Array.Empty<ExtractedArchiveFile>(), distinctNames: true);
+        Assert.Throws<IOException>(() => escaping.Create(fixture.Destination, Array.Empty<ExtractedArchiveFile>(),
+            ArchiveExtractionConflict.Fail, fresh: true, default));
+        File.WriteAllText(Path.Combine(fixture.Destination, "data"), "1");
+        ArchiveLinkPlan covering = Plan(("DATA", "data"));
+        covering.Validate(files, distinctNames: true);
+        Assert.Throws<IOException>(() => covering.Create(fixture.Destination, files, ArchiveExtractionConflict.Overwrite, fresh: true, default));
+        Assert.Equal("1", File.ReadAllText(Path.Combine(fixture.Destination, "data")));
+    }
+
 #if NET6_0_OR_GREATER
+    [Fact]
+    public void LinksKeepTheMemberTheirTargetNames() {
+        if (Windows) return;
+        byte[] archive = TarArchiveTests.Build(
+            // A device leaves its name to the next member, and a file keeps its name when a folder needs it too.
+            (TarArchiveTests.TarHeader("x:y", '3', 0), null),
+            (TarArchiveTests.TarHeader("x:y", '0', 1), new[] { (byte)'1' }),
+            (TarArchiveTests.TarHeader("x:y/data", '0', 1), new[] { (byte)'2' }),
+            (TarArchiveTests.TarHeader("data", '0', 1), new[] { (byte)'3' }),
+            (TarArchiveTests.TarHeader("DATA", '2', 0, "data"), null),
+            (TarArchiveTests.TarHeader("hard", '1', 0, "x:y"), null),
+            (TarArchiveTests.TarHeader("inner", '2', 0, "./x:y/data"), null),
+            (TarArchiveTests.TarHeader("soft", '2', 0, "./x:y"), null));
+        using var fixture = new ArchiveFixtures();
+        ArchiveExtractionResult result = Extract(fixture.Package(archive), fixture.Destination, ArchiveUnsupportedMember.Rename);
+        string other = FoldsCase ? "DATA (2)" : "DATA";
+        Assert.Equal(new[] { other, "hard", "inner", "soft" }, result.Links);
+        Assert.Equal(new[] { "3", "1", "2", "1" }, result.Links.Select(link => File.ReadAllText(Path.Combine(fixture.Destination, link))));
+        Assert.Equal("./x:y (2)/data", new FileInfo(Path.Combine(fixture.Destination, "inner")).LinkTarget);
+    }
+
     [Fact]
     public void LinksFollowRenamedMembersAndGoWithSkippedOnes() {
         if (Windows) return;

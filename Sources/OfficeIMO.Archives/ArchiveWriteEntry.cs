@@ -139,9 +139,9 @@ public sealed class ArchiveWriteEntry {
         new(Path, Kind, null, openContent, LastWriteTime, UnixMode, Compression, LinkTarget) { TarExtensions = TarExtensions };
 
     /// <summary>Pax records a TAR member carried that only its producer interprets, written back as stored.</summary>
-    internal IReadOnlyList<TarPaxRecord>? TarExtensions { get; private set; }
+    internal byte[]? TarExtensions { get; private set; }
 
-    internal ArchiveWriteEntry WithTarExtensions(IReadOnlyList<TarPaxRecord>? extensions) {
+    internal ArchiveWriteEntry WithTarExtensions(byte[]? extensions) {
         TarExtensions = extensions;
         return this;
     }

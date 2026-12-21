@@ -67,7 +67,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
 
     /// <summary>Adds an explicit directory member.</summary>
     internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null, int mode = ArchiveWriteEntry.DefaultDirectoryMode,
-        IReadOnlyList<TarPaxRecord>? extensions = null) {
+        byte[]? extensions = null) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
@@ -92,7 +92,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     private void WriteFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken token, int mode,
-        IReadOnlyList<TarPaxRecord>? extensions = null) {
+        byte[]? extensions = null) {
         token.ThrowIfCancellationRequested();
         _files.Add(path);
         if (content.CanSeek) {
@@ -182,7 +182,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     private void WriteHeader(string name, char type, long size, DateTimeOffset? lastWriteTime, int mode, string? linkName = null,
-        IReadOnlyList<TarPaxRecord>? extensions = null) {
+        byte[]? extensions = null) {
         long seconds = (_options.Resolve(lastWriteTime) ?? DateTimeOffset.FromUnixTimeSeconds(0)).ToUnixTimeSeconds();
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
         bool ascii = nameBytes.All(value => value < 128);
@@ -194,9 +194,8 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         byte[]? linkBytes = linkName == null ? null : Encoding.UTF8.GetBytes(linkName);
         bool linkFits = linkBytes == null || linkBytes.Length <= 100 && linkBytes.All(value => value < 128);
         if (!linkFits) pax.Add(new TarPaxRecord("linkpath", linkBytes!));
-        if (extensions != null) pax.AddRange(extensions);
-        if (pax.Count > 0) {
-            byte[] records = PaxRecords(pax);
+        if (pax.Count > 0 || extensions != null) {
+            byte[] records = PaxRecords(pax, extensions);
             string baseName = name.TrimEnd('/');
             baseName = baseName.Substring(baseName.LastIndexOf('/') + 1);
             WriteBlock(Header(Placeholder("PaxHeaders/" + baseName), 'x', records.Length, seconds, 0x1a4, 0));
@@ -233,7 +232,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     private static TarPaxRecord DecimalRecord(string key, long value) =>
         new(key, Encoding.ASCII.GetBytes(value.ToString(CultureInfo.InvariantCulture)));
 
-    private static byte[] PaxRecords(List<TarPaxRecord> records) {
+    private static byte[] PaxRecords(List<TarPaxRecord> records, byte[]? extensions) {
         var output = new MemoryStream();
         foreach (TarPaxRecord record in records) {
             // The record is "length key=value\n", and the length counts its own digits.
@@ -243,6 +242,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
             output.Write(record.Value, 0, record.Value.Length);
             output.WriteByte((byte)'\n');
         }
+        if (extensions != null) output.Write(extensions, 0, extensions.Length);
         return output.ToArray();
     }
 

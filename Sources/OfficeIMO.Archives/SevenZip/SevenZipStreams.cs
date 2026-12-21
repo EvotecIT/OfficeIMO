@@ -122,10 +122,12 @@ internal sealed class SevenZipFolder {
         string subject) {
         token.ThrowIfCancellationRequested();
         ArchiveLimits.Check(Size, maximum, limitName);
-        var output = new byte[(int)Size];
+        byte[] output = Array.Empty<byte>();
+        MemoryStream? destination = null;
         try {
-            using var destination = new MemoryStream(output, writable: true);
-            DecodeTo(source, Size, budget, _ => destination, leaveOutputOpen: true, token, subject);
+            // The first output is opened after the work budget has admitted the declared size.
+            DecodeTo(source, Size, budget, _ => destination ??= new MemoryStream(output = new byte[(int)Size], writable: true),
+                leaveOutputOpen: true, token, subject);
             return output;
         } catch {
             if (IsEncrypted) Array.Clear(output, 0, output.Length);
