@@ -429,24 +429,29 @@ internal static partial class OfficeShapePresets {
 
     /// <summary>
     /// Creates a preset shape using the adjustments a document stores for it, in 100,000ths, where this projection
-    /// supports them: the tip of a chevron, and the shaft width and head length of a down arrow.
+    /// supports them: the tip of a chevron, and the shaft width and head length of a down arrow. The adjustments are
+    /// resolved in the shape's own size, before <paramref name="scaleX"/> and <paramref name="scaleY"/> stretch it into
+    /// <paramref name="width"/> by <paramref name="height"/>, as a group does.
     /// </summary>
-    internal static bool TryCreate(string? presetName, double width, double height, IReadOnlyDictionary<string, long>? adjustments, out OfficeShape? shape) {
+    internal static bool TryCreate(string? presetName, double width, double height, IReadOnlyDictionary<string, long>? adjustments, out OfficeShape? shape,
+        double scaleX = 1D, double scaleY = 1D) {
         string normalized = NormalizePresetName(presetName);
-        double shortSide = Math.Min(width, height);
-        if (adjustments != null && HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)) {
+        if (adjustments != null && HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)
+            && scaleX > 0D && scaleY > 0D && !double.IsInfinity(scaleX) && !double.IsInfinity(scaleY)) {
+            double w = width / scaleX, h = height / scaleY, shortSide = Math.Min(w, h);
+            OfficePoint P(double x, double y) => new OfficePoint(x * scaleX, y * scaleY);
             if (normalized == "chevron" && adjustments.TryGetValue("adj", out long tipValue)) {
-                double tip = Math.Min(width, shortSide * Fraction(tipValue, 1D));
-                shape = OfficeShape.Polygon(new OfficePoint(0, 0), new OfficePoint(width - tip, 0), new OfficePoint(width, height / 2),
-                    new OfficePoint(width - tip, height), new OfficePoint(0, height), new OfficePoint(tip, height / 2));
+                // The tip may exceed the shorter side when the shape is wider than it is tall; it stops at the width.
+                double tip = Math.Min(w, shortSide * Fraction(tipValue, double.MaxValue));
+                shape = OfficeShape.Polygon(P(0, 0), P(w - tip, 0), P(w, h / 2), P(w - tip, h), P(0, h), P(tip, h / 2));
                 return true;
             }
             if (normalized == "downarrow" && (adjustments.ContainsKey("adj1") || adjustments.ContainsKey("adj2"))) {
-                double shaft = width * Fraction(adjustments.TryGetValue("adj1", out long shaftValue) ? shaftValue : 50000L, 1D);
-                double head = Math.Min(height, shortSide * Fraction(adjustments.TryGetValue("adj2", out long headValue) ? headValue : 50000L, 1D));
-                double inset = (width - shaft) / 2D, shoulder = height - head;
-                shape = OfficeShape.Polygon(new OfficePoint(inset, 0), new OfficePoint(width - inset, 0), new OfficePoint(width - inset, shoulder),
-                    new OfficePoint(width, shoulder), new OfficePoint(width / 2, height), new OfficePoint(0, shoulder), new OfficePoint(inset, shoulder));
+                double shaft = w * Fraction(adjustments.TryGetValue("adj1", out long shaftValue) ? shaftValue : 50000L, 1D);
+                double head = Math.Min(h, shortSide * Fraction(adjustments.TryGetValue("adj2", out long headValue) ? headValue : 50000L, double.MaxValue));
+                double inset = (w - shaft) / 2D, shoulder = h - head;
+                shape = OfficeShape.Polygon(P(inset, 0), P(w - inset, 0), P(w - inset, shoulder),
+                    P(w, shoulder), P(w / 2, h), P(0, shoulder), P(inset, shoulder));
                 return true;
             }
         }

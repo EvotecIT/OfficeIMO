@@ -487,6 +487,10 @@ namespace OfficeIMO.Excel {
         }
 
         private static void CopyTemplateChildPartRelationships(ExcelPartRef source, ExcelPartRef destination) {
+            // Chart text and shapes can link out; their r:id values stay, so the links keep their IDs.
+            foreach (var relationship in source.Hyperlinks()) {
+                destination.AddHyperlink(relationship.Target, relationship.IsExternal, relationship.Id);
+            }
             foreach ((string id, ExcelPartRef part) in source.Parts) CopyTemplateKnownPartRelationship(part, destination, id);
         }
 

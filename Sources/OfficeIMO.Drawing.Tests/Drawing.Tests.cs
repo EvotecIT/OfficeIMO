@@ -2530,6 +2530,12 @@ public partial class DrawingTests {
         Assert.Equal(new OfficePoint(85, 25), arrow.Points[2]);
         Assert.True(OfficeShapePresets.TryCreate("chevron", 100, 40, new Dictionary<string, long> { ["adj"] = 25000 }, out OfficeShape? chevron));
         Assert.Equal(new OfficePoint(90, 0), chevron!.Points[1]);
+        // A tall arrow's head can be longer than its width.
+        Assert.True(OfficeShapePresets.TryCreate("downArrow", 38, 150, new Dictionary<string, long> { ["adj2"] = 150000 }, out OfficeShape? tall));
+        Assert.Equal(150 - 57, tall!.Points[2].Y, 6);
+        // A group stretching a square chevron twice as wide stretches its tip too.
+        Assert.True(OfficeShapePresets.TryCreate("chevron", 200, 100, new Dictionary<string, long> { ["adj"] = 28000 }, out OfficeShape? stretched, scaleX: 2, scaleY: 1));
+        Assert.Equal(200 - 56, stretched!.Points[1].X, 6);
     }
 
     [Fact]

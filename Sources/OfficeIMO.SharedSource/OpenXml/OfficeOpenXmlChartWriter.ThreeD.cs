@@ -91,11 +91,12 @@ namespace OfficeIMO.OpenXml.Internal {
 
         // Office needs a 3-D view to draw the 3-D groups, and a contour is a surface seen from straight above. An existing
         // view keeps its rotation.
-        private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind) {
+        private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind, bool previousContour = false) {
             bool contour = IsContourKind(kind);
             OfficeXmlNode existing = chart.Child(NsC, "view3D");
-            // A chart changed from a contour to another 3-D kind drops the top-down view; any other view is kept.
-            if (!contour && existing.Exists && IsContourView(existing)) {
+            // A chart changed from a contour to another kind drops the top-down view; any other view, and a top-down view
+            // another kind was given, is kept.
+            if (previousContour && !contour && existing.Exists && IsContourView(existing)) {
                 existing.Remove();
                 existing = default;
             }

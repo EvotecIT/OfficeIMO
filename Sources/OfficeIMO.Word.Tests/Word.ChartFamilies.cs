@@ -51,6 +51,27 @@ public sealed class WordChartFamilyTests {
         Assert.NotEqual((sbyte)90, view.RotateX!.Val!.Value);
     }
 
+    [Fact]
+    public void ColumnChartWithATopDownViewKeepsItWhenItsDataChanges() {
+        string[] names = { "Low", "Mid", "High" };
+        OfficeChartData columns = Data(names, 0);
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Column3DClustered, columns);
+        var bytes = new MemoryStream();
+        bytes.Write(document.ToBytes());
+        using (WordprocessingDocument package = WordprocessingDocument.Open(bytes, true)) {
+            C.View3D authored = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
+            authored.RotateX = new C.RotateX { Val = 90 };
+            authored.RotateY = new C.RotateY { Val = 0 };
+            authored.Perspective = new C.Perspective { Val = 0 };
+        }
+        bytes.Position = 0;
+        using WordDocument reopened = WordDocument.Load(bytes);
+        reopened.Charts.Single().UpdateData(Data(names, 10));
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        Assert.Equal((sbyte)90, saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single().RotateX!.Val!.Value);
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Surface, false, false)]
     [InlineData(OfficeChartType.SurfaceWireframe, false, true)]
