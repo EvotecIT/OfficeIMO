@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4620,
   "packages": ["OfficeIMO.PowerPoint"],
   "description": "`SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` sets the slide to exactly 13 1/3 by 7.5 inches (960 by 540 points), the size of a new presentation and of PowerPoint's widescreen slide, instead of 305 EMU narrower."
 }
