@@ -421,6 +421,7 @@ public class PowerPointUnchangedSaveTests {
     [InlineData("<p:sldSz cx=\"7559675\" cy=\"10691813\" type=\"A4\"/>", "Custom")]
     [InlineData("<p:sldSz cx=\"9144000\" cy=\"6858000\" type=\"custom\"/>", "Custom")]
     [InlineData("<p:sldSz cx=\"12192000\" cy=\"6858000\"/>", "Widescreen")]
+    [InlineData("<p:sldSz cx=\"+12192000\" cy=\"06858000\"/>", "Widescreen")]
     [InlineData("<p:sldSz cx=\"9144000\" cy=\"5143500\" type=\"screen16x9\"/>", "Widescreen")]
     [InlineData("<p:sldSz cx=\"9144000\" cy=\"5715000\" type=\"screen16x10\"/>", "Widescreen")]
     [InlineData("<p:sldSz cx=\"9144000\" cy=\"6858000\" type=\"screen4x3\"/>", "Standard")]

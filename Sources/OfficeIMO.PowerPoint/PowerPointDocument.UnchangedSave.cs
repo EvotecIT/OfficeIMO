@@ -340,8 +340,12 @@ namespace OfficeIMO.PowerPoint {
         private static string DescribeSlideSize(string? sizeType, string? cx, string? cy) {
             if (sizeType == "screen4x3") return "Standard";
             if (sizeType == "screen16x9" || sizeType == "screen16x10") return "Widescreen";
-            if (sizeType == null && cx == "12192000" && cy == "6858000") return "Widescreen";
+            if (sizeType == null && IsLength(cx, 12192000) && IsLength(cy, 6858000)) return "Widescreen";
             return "Custom";
+
+            // XML Schema integers allow a sign, leading zeros and surrounding spaces.
+            static bool IsLength(string? value, long expected) =>
+                long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long length) && length == expected;
         }
 
         // The pending package's presentation, read as the pull reader reads the loaded one.
