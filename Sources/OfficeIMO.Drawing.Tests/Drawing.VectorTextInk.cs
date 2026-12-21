@@ -226,11 +226,12 @@ public sealed class DrawingVectorTextInkTests {
     }
 
     [Fact]
-    public void BaselineEllipsisWorkIsBounded() {
-        var drawing = new OfficeDrawing(100, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A', '.'));
-        drawing.AddText(new string('A', 5000), 0, 0, 20, 80, new OfficeFontInfo("Ink", 30));
-        var error = Assert.Throws<NotSupportedException>(() => Inspect(drawing, OfficeTransform.Identity));
-        Assert.Contains("ellipsis", error.Message);
+    public void BaselineEllipsisOfLongTextStaysWithinWorkLimit() {
+        var drawing = new OfficeDrawing(200, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A', '.'));
+        drawing.AddText(new string('A', 5000), 0, 0, 100, 80, new OfficeFontInfo("Ink", 30));
+        var ink = Assert.Single(Inspect(drawing, OfficeTransform.Identity));
+        Assert.True(ink.Measured && ink.HasInk);
+        Assert.InRange(ink.Right, ink.Left + .01, 100D);
     }
 
     private static OfficeDrawing Create(double x) {
