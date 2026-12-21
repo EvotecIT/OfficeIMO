@@ -371,6 +371,30 @@ public partial class HtmlOfficeAdapters {
     }
 
     [Fact]
+    public void ExcelHtml_QuarterTurnedImagesKeepTheirSizeAndAnchor() {
+        using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
+        ExcelSheet sheet = workbook.AddSheet("Turned");
+        sheet.Cell(1, 1).Value("Seed");
+        sheet.AddImage("B2", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
+            Name = "Cell", Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90
+        });
+        sheet.AddImage("F2:G9", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions { Name = "Range", Rotation = 270 });
+        sheet.AddImage(OfficeLength.Pixels(600), OfficeLength.Pixels(60), OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
+            Name = "Free", Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 60
+        });
+
+        string html = workbook.ToHtml(new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.SemanticTables });
+        using ExcelDocument imported = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence().Value;
+
+        static string Describe(ExcelImage image) {
+            image.TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out _, out _);
+            return $"{image.Name} {image.Width.ToPixels():0}x{image.Height.ToPixels():0} at {x.ToPixels():0},{y.ToPixels():0} " +
+                $"R{image.RowIndex}C{image.ColumnIndex} to R{image.ToRowIndex}C{image.ToColumnIndex} turned {image.Rotation:0}";
+        }
+        Assert.Equal(sheet.Images.Select(Describe), imported["Turned"].Images.Select(Describe));
+    }
+
+    [Fact]
     public void ExcelHtml_RoundTripsTwoCellImageAnchors() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Anchors");

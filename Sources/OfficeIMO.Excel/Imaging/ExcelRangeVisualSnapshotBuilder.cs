@@ -475,7 +475,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!drawing.Absolute.HasValue && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                if (!drawing.Absolute.HasValue && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.CellOutline?.Row ?? drawing.Row, drawing.CellOutline?.Column ?? drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
@@ -493,21 +493,22 @@ namespace OfficeIMO.Excel {
                     columnDefinitions,
                     columnsByIndex,
                     rowsByIndex,
-                    drawing.Absolute.HasValue ? 1 : drawing.Column,
-                    drawing.Absolute.HasValue ? 1 : drawing.Row,
-                    drawing.Absolute?.X ?? drawing.OffsetXPixels,
-                    drawing.Absolute?.Y ?? drawing.OffsetYPixels,
-                    drawing.WidthPixels,
-                    drawing.HeightPixels,
-                    drawing.ToColumn,
-                    drawing.ToRow,
-                    drawing.ToOffsetXPixels,
-                    drawing.ToOffsetYPixels,
+                    drawing.Absolute.HasValue ? 1 : drawing.CellOutline?.Column ?? drawing.Column,
+                    drawing.Absolute.HasValue ? 1 : drawing.CellOutline?.Row ?? drawing.Row,
+                    drawing.Absolute?.X ?? drawing.CellOutline?.OffsetX ?? drawing.OffsetXPixels,
+                    drawing.Absolute?.Y ?? drawing.CellOutline?.OffsetY ?? drawing.OffsetYPixels,
+                    drawing.CellOutline?.Width ?? drawing.WidthPixels,
+                    drawing.CellOutline?.Height ?? drawing.HeightPixels,
+                    drawing.CellOutline is { } outline ? outline.ToColumn : drawing.ToColumn,
+                    drawing.CellOutline is { } outlineRow ? outlineRow.ToRow : drawing.ToRow,
+                    drawing.CellOutline?.ToOffsetX ?? drawing.ToOffsetXPixels,
+                    drawing.CellOutline?.ToOffsetY ?? drawing.ToOffsetYPixels,
                     out double x,
                     out double y,
                     out double width,
                     out double height,
-                    drawing.RotationDegrees)) {
+                    drawing.RotationDegrees,
+                    anchorsTurnedOutline: drawing.CellOutline.HasValue)) {
                     continue;
                 }
 
@@ -639,7 +640,8 @@ namespace OfficeIMO.Excel {
                     out double y,
                     out double width,
                     out double height,
-                    image.Rotation)) {
+                    image.Rotation,
+                    anchorsTurnedOutline: !absoluteAnchor && image.IsQuarterTurned)) {
                     continue;
                 }
 

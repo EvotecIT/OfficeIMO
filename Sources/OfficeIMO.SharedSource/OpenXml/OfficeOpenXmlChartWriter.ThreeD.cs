@@ -89,15 +89,23 @@ namespace OfficeIMO.OpenXml.Internal {
         private static OfficeXmlNode ReferencedAxis(OfficeXmlNode layer, OfficeOpenXmlChartAxisGroups.Groups groups, string name) =>
             layer.Children(NsC, "axId").ToList().Select(id => groups.Resolve(id.UIntVal())).FirstOrDefault(axis => axis.Is(NsC, name));
 
-        // Office needs a 3-D view to draw the 3-D groups; an existing one keeps its rotation.
+        // Office needs a 3-D view to draw the 3-D groups, and a contour is a surface seen from straight above. An existing
+        // view keeps its rotation.
         private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind) {
-            if (!Is3DKind(kind) || !chart.Child(NsC, "view3D").IsNone) return;
+            bool contour = IsContourKind(kind);
+            if (!Is3DKind(kind) && !contour || !chart.Child(NsC, "view3D").IsNone) return;
             bool pie = kind == OfficeChartType.Pie3D;
             OfficeXmlNode view = chart.CreateElement(NsC, "view3D");
-            view.AppendVal(NsC, "rotX", pie ? "30" : "15");
-            view.AppendVal(NsC, "rotY", pie ? "0" : "20");
-            view.AppendVal(NsC, "rAngAx", Text(!pie && kind != OfficeChartType.Line3D));
-            chart.InsertBefore(view, chart.Child(NsC, "plotArea"));
+            view.AppendVal(NsC, "rotX", contour ? "90" : pie ? "30" : "15");
+            view.AppendVal(NsC, "rotY", pie || contour ? "0" : "20");
+            view.AppendVal(NsC, "rAngAx", Text(!pie && !contour && kind != OfficeChartType.Line3D));
+            if (contour) view.AppendVal(NsC, "perspective", "0");
+            // The schema puts the view before any floor or walls another producer wrote.
+            OfficeXmlNode before = chart.Child(NsC, "floor");
+            if (before.IsNone) before = chart.Child(NsC, "sideWall");
+            if (before.IsNone) before = chart.Child(NsC, "backWall");
+            if (before.IsNone) before = chart.Child(NsC, "plotArea");
+            chart.InsertBefore(view, before);
         }
 
         private static OfficeChartType SharedPlotKind(OfficeChartData data, OfficeChartType defaultKind) =>

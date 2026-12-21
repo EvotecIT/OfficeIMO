@@ -376,7 +376,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         sheet.AddShape(columns ? "C2" : "B7", new ExcelShapeOptions {
             Width = OfficeLength.Pixels(columns ? 20 : 100),
             Height = OfficeLength.Pixels(columns ? 100 : 20),
-            Fill = OfficeShapeFill.Picture(Png), Rotation = 90
+            Fill = OfficeShapeFill.Picture(Png), Rotation = 30
         });
         var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
@@ -384,6 +384,71 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.All(pdf.GetPages(), page => Assert.Single(page.GetImages()));
+    }
+
+    [Theory]
+    [InlineData(44, false)]
+    [InlineData(45, true)]
+    [InlineData(90, true)]
+    [InlineData(135, false)]
+    [InlineData(270, true)]
+    [InlineData(-90, true)]
+    public void RotatedDrawingsKeepTheirSizeInsideAnAnchorAroundTheirOutline(double rotation, bool turned) {
+        OfficeLength width = OfficeLength.Pixels(120), height = OfficeLength.Pixels(80);
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Turned");
+        sheet.AddImage("B2", Png, new ExcelImageOptions { Name = "Image", Width = width, Height = height, Rotation = rotation });
+        sheet.AddShape("E2", new ExcelShapeOptions { Name = "Shape", Width = width, Height = height, Rotation = rotation });
+        sheet.AddImage("B12", Png, new ExcelImageOptions { Name = "Later image", Width = width, Height = height }).Rotation = rotation;
+        var later = sheet.AddShape("E12", new ExcelShapeOptions { Name = "Later shape", Width = OfficeLength.Pixels(10), Height = OfficeLength.Pixels(10) });
+        later.Rotation = rotation;
+        later.Size(width, height);
+        sheet.AddImage(OfficeLength.Pixels(500), OfficeLength.Pixels(300), Png,
+            new ExcelImageOptions { Name = "Free image", Width = width, Height = height, Rotation = rotation });
+        sheet.AddShape(OfficeLength.Pixels(700), OfficeLength.Pixels(300),
+            new ExcelShapeOptions { Name = "Free shape", Width = width, Height = height, Rotation = rotation });
+
+        byte[] bytes = document.ToBytes();
+        (long, long) frame = (width.ToEmus(), height.ToEmus()), outline = turned ? (height.ToEmus(), width.ToEmus()) : frame;
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement root = PackageEntries.ReadXml(bytes, "xl/drawings/drawing1.xml").Root!;
+        XNamespace xdr = root.Name.Namespace;
+        static (long, long) Size(XElement extent) => ((long)extent.Attribute("cx")!, (long)extent.Attribute("cy")!);
+        Assert.Equal(6, root.Elements().Count());
+        Assert.All(root.Elements(), anchor => {
+            Assert.Equal(outline, Size(anchor.Element(xdr + "ext")!));
+            Assert.Equal(frame, Size(anchor.Descendants(a + "xfrm").Single().Element(a + "ext")!));
+        });
+
+        using var reopened = ExcelDocument.Load(new MemoryStream(bytes));
+        var loaded = reopened.Sheets[0];
+        Assert.All(loaded.Images, image => Assert.Equal((width, height), (image.Width, image.Height)));
+        Assert.All(loaded.Shapes, shape => Assert.Equal((width, height), (shape.Width, shape.Height)));
+        Assert.True(loaded.Images.Single(image => image.Name == "Free image").TryGetAbsoluteAnchorBounds(out var x, out var y, out var w, out var h));
+        Assert.Equal((OfficeLength.Pixels(500), OfficeLength.Pixels(300), width, height), (x, y, w, h));
+
+        // The picture turns about the centre of its anchor, which is where Excel draws it.
+        var snapshot = loaded.Range("A1:Z40").CreateVisualSnapshot();
+        var drawn = snapshot.Images.Single(image => image.Name == "Image");
+        Assert.Equal((120D, 80D), (drawn.Width, drawn.Height));
+        Assert.Equal(turned ? -20D : 0D, drawn.X - snapshot.Columns.Single(column => column.Index == 2).X, 3);
+        Assert.Equal(turned ? 20D : 0D, drawn.Y - snapshot.Rows.Single(row => row.Index == 2).Y, 3);
+
+        foreach (var image in loaded.Images) image.Rotation = 0;
+        foreach (var shape in loaded.Shapes) shape.Rotation = 0;
+        root = PackageEntries.ReadXml(reopened.ToBytes(), "xl/drawings/drawing1.xml").Root!;
+        Assert.All(root.Elements(), anchor => Assert.Equal(frame, Size(anchor.Element(xdr + "ext")!)));
+    }
+
+    [Fact]
+    public void RangeHoldsAQuarterTurnedDrawingAsItIsSeen() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Turned");
+        var straight = sheet.AddShape("B2:C9", new ExcelShapeOptions { Name = "Straight" });
+        var shape = sheet.AddShape("E2:F9", new ExcelShapeOptions { Name = "Shape", Rotation = 90 });
+        var image = sheet.AddImage("H2:I9", Png, new ExcelImageOptions { Name = "Image", Rotation = 270 });
+        Assert.Equal((straight.Height, straight.Width), (shape.Width, shape.Height));
+        Assert.Equal((straight.Height, straight.Width), (image.Width, image.Height));
     }
 
     [Fact]
@@ -486,5 +551,65 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         if (restriction == "hiddenGroup") Assert.Empty(snapshot.DrawingObjects);
         else if (restriction != "hiddenPicture") Assert.Contains(snapshot.Diagnostics,
             item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+    }
+
+    [Fact]
+    public void QuarterTurnedShapeCoversItsCellOutlineWhenExportRowsDifferFromTheSheet() {
+        (int Left, int Top, int Right, int Bottom) Painted(double width, double height, double rotation) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Turned");
+            sheet.Cell(1, 1).Value("Start");
+            sheet.AddShape("B2", new ExcelShapeOptions {
+                Width = OfficeLength.Pixels(width), Height = OfficeLength.Pixels(height), Rotation = rotation,
+                Fill = OfficeShapeFill.Solid(OfficeColor.Blue)
+            });
+            var image = sheet.Range("A1:F12").ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png, Gridlines = null, DefaultRowHeight = OfficeLength.Pixels(40)
+            });
+            Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out var raster));
+            int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
+            for (int y = 0; y < raster!.Height; y++)
+                for (int x = 0; x < raster.Width; x++) {
+                    var pixel = raster.GetPixel(x, y);
+                    if (pixel.B < 200 || pixel.R > 100) continue;
+                    left = Math.Min(left, x); top = Math.Min(top, y); right = Math.Max(right, x); bottom = Math.Max(bottom, y);
+                }
+            Assert.True(right >= left && bottom >= top, "The shape was not drawn.");
+            return (left, top, right, bottom);
+        }
+        // A 120 by 80 shape turned upright covers the same area as an upright 80 by 120 shape in the same cell.
+        var upright = Painted(80, 120, 0);
+        var turned = Painted(120, 80, 90);
+        Assert.InRange(Math.Abs(turned.Top - upright.Top), 0, 2);
+        Assert.InRange(Math.Abs(turned.Left - upright.Left), 0, 2);
+        Assert.InRange(Math.Abs(turned.Bottom - upright.Bottom), 0, 2);
+        Assert.InRange(Math.Abs(turned.Right - upright.Right), 0, 2);
+    }
+
+    [Fact]
+    public void QuarterTurnedShapeOnAHiddenRowIsLeftOutOfImageAndPdfExport() {
+        (byte[] Png, OfficeImageExportResult Image, int PdfImages) Export(bool withShape) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Hidden");
+            sheet.Cell(1, 1).Value("Start");
+            sheet.Cell(14, 6).Value("End");
+            // The turned frame of a 120 by 80 shape at B5 starts on row 6, but Excel anchors it to hidden row 5.
+            if (withShape) {
+                sheet.AddShape("B5", new ExcelShapeOptions {
+                    Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90, Fill = OfficeShapeFill.Picture(Png)
+                });
+            }
+            sheet.SetRowHidden(5, true);
+            var image = sheet.Range("A1:F14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
+                WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
+            });
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
+            return (image.Bytes, image, pdf.GetPage(1).GetImages().Count());
+        }
+        var hidden = Export(withShape: true);
+        Assert.Contains(hidden.Image.Diagnostics, item => item.Message.Contains("hidden row or column"));
+        Assert.Equal(Export(withShape: false).Png, hidden.Png);
+        Assert.Equal(0, hidden.PdfImages);
     }
 }

@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel {
             set => Write(() => ExcelDrawingShapeWriter.SetVerticalAlignment(ShapeNode, value));
         }
 
-        /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
+        /// <summary>Gets or sets the clockwise rotation in degrees. The shape keeps its size and starting cell.</summary>
         public double Rotation {
             get => Read(() => (Transform.Int32Attribute("rot") ?? 0) / 60000D);
             set {
@@ -166,7 +166,8 @@ namespace OfficeIMO.Excel {
                 Write(() => {
                     OfficeXmlNode transform = Transform;
                     if (transform.IsNone) transform = RequireProperties().InsertBefore(Properties.New(A, "xfrm"), Properties.FirstChild);
-                    transform.SetInt32Attribute("rot", Math.Abs(value) > double.Epsilon ? (int)Math.Round(value * 60000.0) : null);
+                    ExcelDrawingAnchorGeometry.SetRotation(AnchorNode, transform, DrawingsPart,
+                        Math.Abs(value) > double.Epsilon ? ExcelDrawingAnchorGeometry.RotationUnits(value) : null);
                 });
             }
         }
@@ -213,11 +214,11 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets the one-based ending column of a two-cell anchor.</summary>
         public int? ToColumnIndex => Read(() => ExcelDrawingAnchorGeometry.TryGetToColumn(AnchorNode, out int column) ? column + 1 : (int?)null);
 
-        /// <summary>Gets the width; a two-cell anchor's is measured across its cells.</summary>
-        public OfficeLength Width => Read(() => OfficeLength.Emus(ExcelDrawingAnchorGeometry.GetExtentCx(AnchorNode, Transform, DrawingsPart)));
+        /// <summary>Gets the width before any rotation; a two-cell anchor's is measured across its cells.</summary>
+        public OfficeLength Width => Read(() => OfficeLength.Emus(ExcelDrawingAnchorGeometry.GetFrameSizeEmu(AnchorNode, Transform, DrawingsPart).Width));
 
-        /// <summary>Gets the height; a two-cell anchor's is measured across its cells.</summary>
-        public OfficeLength Height => Read(() => OfficeLength.Emus(ExcelDrawingAnchorGeometry.GetExtentCy(AnchorNode, Transform, DrawingsPart)));
+        /// <summary>Gets the height before any rotation; a two-cell anchor's is measured across its cells.</summary>
+        public OfficeLength Height => Read(() => OfficeLength.Emus(ExcelDrawingAnchorGeometry.GetFrameSizeEmu(AnchorNode, Transform, DrawingsPart).Height));
 
         /// <summary>Gets whether the shape uses a two-cell anchor.</summary>
         public bool HasTwoCellAnchor => Read(() => AnchorNode.Is(Xdr, "twoCellAnchor"));
@@ -228,7 +229,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets how a two-cell anchor responds to cell moves and resizes; other anchors read <see cref="ExcelDrawingPlacement.FreeFloating"/>.</summary>
         public ExcelDrawingPlacement Placement => Read(() => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode));
 
-        /// <summary>Tries to read the position and size of an absolutely anchored shape.</summary>
+        /// <summary>Tries to read the position and size of an absolutely anchored shape, before any rotation.</summary>
         public bool TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height) {
             OfficeLength left = default, top = default, right = default, bottom = default;
             bool result = Read(() => ExcelDrawingAnchorGeometry.TryGetAbsoluteBounds(AnchorNode, Transform, DrawingsPart, out left, out top, out right, out bottom,

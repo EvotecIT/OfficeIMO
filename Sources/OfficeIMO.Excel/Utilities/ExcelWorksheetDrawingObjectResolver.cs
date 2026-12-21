@@ -29,15 +29,24 @@ namespace OfficeIMO.Excel.Utilities {
                 AnchorPosition position = GetAnchorPosition(anchor, geometry);
                 foreach (OfficeXmlNode element in anchor.Children()) {
                     if (IsHiddenDrawing(element)) continue;
-                    if (element.Is(Xdr, "sp")) {
-                        objects.Add(CreateShapeInfo(element, position, order, workbookPart, drawingPart));
-                    } else if (element.Is(Xdr, "cxnSp")) {
-                        // Office anchors a connector turned a quarter around its turned outline; draw its own frame.
+                    if (element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp")) {
+                        // Office anchors a drawing turned a quarter around its turned outline; draw its own frame.
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
-                        var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
-                        var frame = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform);
-                        AnchorPosition framePosition = frame.Equals(box) ? position : AbsolutePosition(frame, geometry, position.Absolute.HasValue);
-                        objects.Add(CreateShapeInfo(element, framePosition, order, workbookPart, drawingPart));
+                        AnchorPosition framePosition = position;
+                        if (ExcelDrawingAnchorGeometry.IsQuarterTurned(transform)) {
+                            var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+                            framePosition = AbsolutePosition(ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform),
+                                geometry, position.Absolute.HasValue);
+                        }
+                        ExcelWorksheetDrawingObjectInfo info = CreateShapeInfo(element, framePosition, order, workbookPart, drawingPart);
+                        if (ExcelDrawingAnchorGeometry.IsQuarterTurned(transform)
+                            && !position.Absolute.HasValue) {
+                            // Image export measures rows with its own defaults, so it places the frame from the cell outline.
+                            info.CellOutline = (position.Row, position.Column, position.OffsetXPixels, position.OffsetYPixels,
+                                position.WidthPixels, position.HeightPixels, position.ToColumn, position.ToRow,
+                                position.ToOffsetXPixels, position.ToOffsetYPixels);
+                        }
+                        objects.Add(info);
                     } else if (element.Is(Xdr, "grpSp")) {
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
                         var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
@@ -982,6 +991,9 @@ namespace OfficeIMO.Excel.Utilities {
             options.Includes(Kind == "pic" ? ExcelImageExportContent.Images : ExcelImageExportContent.DrawingObjects);
 
         internal (int X, int Y)? Absolute { get; set; }
+
+        /// <summary>The cell anchor of a drawing turned a quarter, which surrounds its turned outline rather than its frame.</summary>
+        internal (int Row, int Column, int OffsetX, int OffsetY, int Width, int Height, int? ToColumn, int? ToRow, int ToOffsetX, int ToOffsetY)? CellOutline { get; set; }
 
         internal int Order { get; }
 

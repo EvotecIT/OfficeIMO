@@ -114,10 +114,31 @@ namespace OfficeIMO.Tests {
                     new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }));
 
             Assert.Equal(chartType, chart.ChartType);
-            Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
+            AssertExcelAccepts(Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts), chartType);
             Assert.Empty(sheet.SdkWorksheetPart().DrawingsPart.ChartParts);
+            // A histogram has no category range, so its data can't be replaced.
+            if (chartType != OfficeChartType.Histogram) {
+                chart.UpdateData(new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Value", new[] { 3d, 2d, 1d }) }));
+                Assert.Equal(chartType, chart.ChartType);
+                AssertExcelAccepts(Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts), chartType);
+            }
             var errors = document.StructuralFindings().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => $"{error.Description} at {error.Path ?? error.PartUri}")));
+        }
+
+        // Excel refuses the whole workbook when any of these is wrong, though the parts satisfy the schema.
+        private static void AssertExcelAccepts(ExtendedChartPart part, OfficeChartType chartType) {
+            Assert.Single(part.ChartStyleParts);
+            Assert.Single(part.ChartColorStyleParts);
+            foreach (OpenXmlElement series in part.ChartSpace!.Descendants().Where(element => element.LocalName == "series")) {
+                bool derived = series.GetAttribute("layoutId", "").Value == "paretoLine";
+                Assert.Equal(derived, series.GetAttributes().Any(attribute => attribute.LocalName == "ownerIdx"));
+            }
+            Assert.All(part.ChartSpace.Descendants().Where(element => element.LocalName == "axisId"),
+                axis => Assert.NotEmpty(axis.GetAttribute("val", "").Value!));
+            string dimension = chartType is OfficeChartType.Treemap or OfficeChartType.Sunburst ? "size" : "val";
+            Assert.All(part.ChartSpace.Descendants().Where(element => element.LocalName == "numDim"),
+                values => Assert.Equal(dimension, values.GetAttribute("type", "").Value));
         }
 
         [Fact]
@@ -183,6 +204,39 @@ namespace OfficeIMO.Tests {
                 Assert.False(document["OfficeIMO_ChartData"].Hidden);
                 Assert.Empty(document.StructuralFindings());
             }
+        }
+
+        [Fact]
+        public void Test_ModernCharts_RepeatedTemplateSheetsKeepTheirOwnChart() {
+            using var stream = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create(stream)) {
+                ExcelSheet sheet = document.AddSheet("Template");
+                sheet.Cell(1, 1).Value("{{Name}}");
+                sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Value", new[] { 2d, 1d }) }));
+                document.ApplyTemplateSheets("Template", new[] {
+                    new Dictionary<string, object?> { ["Name"] = "North" },
+                    new Dictionary<string, object?> { ["Name"] = "South" }
+                }, (values, _) => (string)values["Name"]!);
+                document.Save();
+            }
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(new MemoryStream(stream.ToArray()), false);
+            var charts = package.WorkbookPart!.WorksheetParts.Where(part => part.DrawingsPart != null)
+                .Select(part => Assert.Single(part.DrawingsPart!.ExtendedChartParts)).ToList();
+            Assert.Equal(2, charts.Count);
+            Assert.NotSame(charts[0], charts[1]);
+            Assert.All(charts, chart => AssertExcelAccepts(chart, OfficeChartType.Funnel));
+        }
+
+        [Fact]
+        public void Test_ModernCharts_SurfaceSeriesInAContourRequestKeepTheirOwnView() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Surface");
+            sheet.AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("One", new[] { 1d, 2d }) { ChartType = OfficeChartType.Surface },
+                new OfficeSeries("Two", new[] { 2d, 3d }) { ChartType = OfficeChartType.Surface }
+            }));
+            var chart = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ChartParts).ChartSpace!;
+            Assert.DoesNotContain(chart.Descendants(), element => element.LocalName == "rotX" && element.GetAttribute("val", "").Value == "90");
         }
     }
 }

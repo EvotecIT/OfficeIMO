@@ -11,7 +11,10 @@ namespace OfficeIMO.Excel.Pdf {
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                if (filterToExportedCells && (drawing.CellReference == null || exportedCells?.Contains(drawing.CellReference) != true)) continue;
+                // A turned shape belongs to the cell its outline is anchored to, even when its frame starts elsewhere.
+                string? anchorCell = drawing.CellOutline is { Row: > 0, Column: > 0 } outline
+                    ? ExcelA1.CellReference(outline.Row, outline.Column) : drawing.CellReference;
+                if (filterToExportedCells && (anchorCell == null || exportedCells?.Contains(anchorCell) != true)) continue;
                 if ((drawing.ToColumn is int toColumn && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Column - 1, toColumn - 1, 16384))
                     || (drawing.ToRow is int toRow && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Row - 1, toRow - 1, 1048576))) {
                     AddWarning(options, sheetName, "WorksheetDrawingObject",

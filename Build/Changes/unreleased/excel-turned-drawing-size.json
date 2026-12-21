@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4595,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Html",
+    "PSWriteOffice"
+  ],
+  "description": "Excel pictures, shapes and groups turned by about a quarter turn keep their proportions in Excel. Their `Width`, `Height` and absolute bounds describe the drawing before it is turned, and turning a drawing keeps its size.",
+  "breaking": [
+    "excel/excel-turned-drawing-size"
+  ]
+}

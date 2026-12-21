@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
                     series[i].Child(Cx, "tx").Child(Cx, "txData").Child(Cx, "f").InnerText != binding.NameFormula!(i) ||
                     sources[i].Children().ToList().Count != (histogram ? 1 : 2) ||
                     !histogram && (category.Attribute("type") != "cat" || category.Child(Cx, "f").InnerText != binding.CategoriesFormula) ||
-                    values.Attribute("type") != "val" || values.Child(Cx, "f").InnerText != binding.ValuesFormula(i)) return false;
+                    values.Attribute("type") is not ("val" or "size") || values.Child(Cx, "f").InnerText != binding.ValuesFormula(i)) return false;
             }
             using Stream stream = workbook.OpenRead();
             original = OfficeOpenXmlChartWorkbookSecurity.ReadAndValidate(stream);

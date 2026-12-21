@@ -123,18 +123,18 @@ namespace OfficeIMO.Excel {
         public int ColumnIndex => ExcelDrawingAnchorGeometry.FromColumn(AnchorNode) + 1;
 
         /// <summary>
-        /// Gets the image width as a document length from the drawing extent.
+        /// Gets or sets the image width as a document length, before any rotation.
         /// </summary>
         public OfficeLength Width {
-            get => OfficeLength.Emus(GetExtentCx());
+            get => OfficeLength.Emus(FrameSize.Width);
             set => SetSize(value, Height);
         }
 
         /// <summary>
-        /// Gets the image height as a document length from the drawing extent.
+        /// Gets or sets the image height as a document length, before any rotation.
         /// </summary>
         public OfficeLength Height {
-            get => OfficeLength.Emus(GetExtentCy());
+            get => OfficeLength.Emus(FrameSize.Height);
             set => SetSize(Width, value);
         }
 
@@ -181,7 +181,8 @@ namespace OfficeIMO.Excel {
         public OfficeLength ToOffsetY => OfficeLength.Emus(ExcelDrawingAnchorGeometry.ToRowOffset(AnchorNode));
 
         /// <summary>
-        /// Tries to read the image bounds when it is positioned by an absolute worksheet drawing anchor.
+        /// Tries to read the image bounds when it is positioned by an absolute worksheet drawing anchor. The bounds
+        /// describe the image before any rotation.
         /// </summary>
         public bool TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out OfficeLength width, out OfficeLength height)
             => ExcelDrawingAnchorGeometry.TryGetAbsoluteBounds(AnchorNode, Transform, DrawingsPartRef, out x, out y, out width, out height);
@@ -224,7 +225,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets or sets clockwise image rotation in degrees.
+        /// Gets or sets clockwise image rotation in degrees. The image keeps its size and starting cell.
         /// </summary>
         public double Rotation {
             get => GetRotationDegrees(Transform.Int32Attribute("rot"));
@@ -368,7 +369,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode transform = EnsureTransform();
             if (transform.IsNone) return this;
-            transform.SetInt32Attribute("rot", (int)Math.Round(degrees * 60000.0));
+            ExcelDrawingAnchorGeometry.SetRotation(AnchorNode, transform, DrawingsPartRef, ExcelDrawingAnchorGeometry.RotationUnits(degrees));
             Save();
             return this;
         }
@@ -492,7 +493,7 @@ namespace OfficeIMO.Excel {
                 transform = shapeProperties.New(A, "xfrm");
                 transform.With(
                     transform.New(A, "off").Attr("x", 0L).Attr("y", 0L),
-                    transform.New(A, "ext").Attr("cx", GetExtentCx()).Attr("cy", GetExtentCy()));
+                    transform.New(A, "ext").Attr("cx", FrameSize.Width).Attr("cy", FrameSize.Height));
                 transform = shapeProperties.InsertBefore(transform, shapeProperties.FirstChild);
             }
 
@@ -593,8 +594,9 @@ namespace OfficeIMO.Excel {
             return degrees;
         }
 
-        private long GetExtentCx() => ExcelDrawingAnchorGeometry.GetExtentCx(AnchorNode, Transform, DrawingsPartRef);
+        private (long Width, long Height) FrameSize => ExcelDrawingAnchorGeometry.GetFrameSizeEmu(AnchorNode, Transform, DrawingsPartRef);
 
-        private long GetExtentCy() => ExcelDrawingAnchorGeometry.GetExtentCy(AnchorNode, Transform, DrawingsPartRef);
+        /// <summary>Whether the cell anchor surrounds the image's turned outline, with width and height exchanged.</summary>
+        internal bool IsQuarterTurned => ExcelDrawingAnchorGeometry.IsQuarterTurned(Transform);
     }
 }

@@ -328,12 +328,14 @@ public static partial class HtmlExcelConverterExtensions {
             description = NormalizeText(image.GetAttribute("alt"));
         }
 
+        // The anchor depends on the rotation, so the picture is added already turned.
+        double rotation = ReadImageRotation(item, budget, result);
         ExcelImage importedImage;
         if (IsAbsoluteImageAnchor(item) && TryReadImagePosition(item, "x", out double xPixels) && TryReadImagePosition(item, "y", out double yPixels)) {
             int maxGeometry = (int)Math.Min(int.MaxValue, budget.Limits.MaxAbsoluteGeometry);
             xPixels = NormalizeEditableLayoutGeometry(xPixels, 0D, -maxGeometry, maxGeometry, budget, result, "image x position");
             yPixels = NormalizeEditableLayoutGeometry(yPixels, 0D, -maxGeometry, maxGeometry, budget, result, "image y position");
-            importedImage = sheet.AddNativeAbsoluteImage(ReadImageLength(item, "x", xPixels, false, budget, result), ReadImageLength(item, "y", yPixels, false, budget, result), bytes, contentType, width, height, name: name.Length == 0 ? null : name, altText: description.Length == 0 ? null : description);
+            importedImage = sheet.AddNativeAbsoluteImage(ReadImageLength(item, "x", xPixels, false, budget, result), ReadImageLength(item, "y", yPixels, false, budget, result), bytes, contentType, width, height, name: name.Length == 0 ? null : name, altText: description.Length == 0 ? null : description, rotationDegrees: rotation);
         } else if (IsAbsoluteImageAnchor(item)) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                 "Image inventory item '" + (name.Length == 0 ? "Image" : name) + "' used an absolute anchor without semantic x/y coordinates and was restored to its fallback cell anchor.", lossKind: OfficeConversionLossKind.Approximation);
@@ -344,10 +346,11 @@ public static partial class HtmlExcelConverterExtensions {
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 Name = name.Length == 0 ? null : name,
-                AltText = description.Length == 0 ? null : description
+                AltText = description.Length == 0 ? null : description,
+                Rotation = rotation
             });
         } else if (IsTwoCellImageAnchor(item)) {
-            importedImage = AddTwoCellImage(item, sheet, result, budget, bytes, contentType, row, column, width, height, offsetX, offsetY, name, description);
+            importedImage = AddTwoCellImage(item, sheet, result, budget, bytes, contentType, row, column, width, height, offsetX, offsetY, name, description, rotation);
         } else {
             importedImage = sheet.AddImage(row, column, bytes, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = contentType,
@@ -356,7 +359,8 @@ public static partial class HtmlExcelConverterExtensions {
                 OffsetX = offsetX,
                 OffsetY = offsetY,
                 Name = name.Length == 0 ? null : name,
-                AltText = description.Length == 0 ? null : description
+                AltText = description.Length == 0 ? null : description,
+                Rotation = rotation
             });
         }
 
@@ -406,7 +410,8 @@ public static partial class HtmlExcelConverterExtensions {
         OfficeLength offsetX,
         OfficeLength offsetY,
         string name,
-        string description) {
+        string description,
+        double rotation) {
         if (TryReadIntAttribute(item, "data-officeimo-to-row", out int toRow)
             && TryReadIntAttribute(item, "data-officeimo-to-column", out int toColumn)) {
             toRow = NormalizeImportInt(toRow, Math.Min(ExcelA1.MaxRows, row + 1), 1, ExcelA1.MaxRows, budget, result, "image ending row");
@@ -425,7 +430,8 @@ public static partial class HtmlExcelConverterExtensions {
                     OffsetX = offsetX,
                     OffsetY = offsetY,
                     Name = name.Length == 0 ? null : name,
-                    AltText = description.Length == 0 ? null : description
+                    AltText = description.Length == 0 ? null : description,
+                    Rotation = rotation
                 });
             }
             OfficeLength endOffsetX = ReadImageLength(item, "to-offset-x", TryReadDoubleAttribute(item, "data-officeimo-to-offset-x", out double endOffsetXPixels) ? endOffsetXPixels : 0D, false, budget, result);
@@ -437,7 +443,8 @@ public static partial class HtmlExcelConverterExtensions {
                 EndOffsetX = endOffsetX,
                 EndOffsetY = endOffsetY,
                 Name = name.Length == 0 ? null : name,
-                AltText = description.Length == 0 ? null : description
+                AltText = description.Length == 0 ? null : description,
+                Rotation = rotation
             });
             if (toRow <= row || toColumn <= column) {
                 importedImage.SetNativeTwoCellEndingMarker(toRow, toColumn, endOffsetX, endOffsetY);
@@ -455,7 +462,8 @@ public static partial class HtmlExcelConverterExtensions {
             OffsetX = offsetX,
             OffsetY = offsetY,
             Name = name.Length == 0 ? null : name,
-            AltText = description.Length == 0 ? null : description
+            AltText = description.Length == 0 ? null : description,
+            Rotation = rotation
         });
     }
 
@@ -724,16 +732,17 @@ public static partial class HtmlExcelConverterExtensions {
         offsetY = ReadImageLength(item, "offset-y", yPixels, false, budget, result);
     }
 
-    private static void ApplyImageTransforms(IElement item, ExcelImage image, HtmlImportBudget budget, HtmlToExcelResult result) {
-        if (TryReadDoubleAttribute(item, "data-officeimo-rotation", out double rotation)) {
-            if (budget.TryNormalizeRange(rotation, 0D, -budget.Limits.MaxAbsoluteGeometry, budget.Limits.MaxAbsoluteGeometry, out double normalizedRotation)) {
-                image.Rotation(normalizedRotation);
-            } else {
-                AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticValueInvalid,
-                    "Invalid image rotation used the neutral fallback.", lossKind: OfficeConversionLossKind.Approximation);
-            }
+    private static double ReadImageRotation(IElement item, HtmlImportBudget budget, HtmlToExcelResult result) {
+        if (!TryReadDoubleAttribute(item, "data-officeimo-rotation", out double rotation)) return 0D;
+        if (budget.TryNormalizeRange(rotation, 0D, -budget.Limits.MaxAbsoluteGeometry, budget.Limits.MaxAbsoluteGeometry, out double normalizedRotation)) {
+            return normalizedRotation;
         }
+        AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticValueInvalid,
+            "Invalid image rotation used the neutral fallback.", lossKind: OfficeConversionLossKind.Approximation);
+        return 0D;
+    }
 
+    private static void ApplyImageTransforms(IElement item, ExcelImage image, HtmlImportBudget budget, HtmlToExcelResult result) {
         bool hasHorizontalFlip = TryReadBoolAttribute(item, "data-officeimo-flip-horizontal", out bool horizontalFlip);
         bool hasVerticalFlip = TryReadBoolAttribute(item, "data-officeimo-flip-vertical", out bool verticalFlip);
         if (hasHorizontalFlip || hasVerticalFlip) {

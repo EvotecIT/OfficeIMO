@@ -21,6 +21,11 @@ public class PowerPointPositionedSmartArt {
             (string?)node.Attribute("type") == "ctrX" && (string?)node.Attribute("refType") == "w").ToList();
         Assert.Equal(3, centers.Count);
         Assert.Equal(1d / 6, (double)centers[0].Attribute("fact")!, 5);
+        // PowerPoint redraws from the layout, so it needs the same shallow tip as the cached shapes to leave room for text.
+        Assert.Equal(new[] { 0.25, 0.25, 0.25 }, PackageEntries.ReadXml(bytes, layout).Descendants()
+            .Where(node => node.Name.LocalName == "adj").Select(node => (double)node.Attribute("val")!));
+        Assert.Equal(new[] { "val 25000", "val 25000", "val 25000" }, PackageEntries.ReadXml(bytes, drawing).Descendants()
+            .Where(node => node.Name.LocalName == "gd").Select(node => (string)node.Attribute("fmla")!));
         var reordered = PackageEntries.RewriteXml(bytes, drawing, root => {
             var ns = root.Name.Namespace;
             var first = root.Descendants(ns + "sp").First();

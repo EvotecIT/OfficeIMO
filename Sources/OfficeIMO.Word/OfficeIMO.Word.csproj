@@ -57,6 +57,8 @@
 
     <ItemGroup>
         <EmbeddedResource Include="TableStyles\WordTableStyles.xml" LogicalName="OfficeIMO.Word.TableStyles.WordTableStyles.xml" />
+        <EmbeddedResource Include="..\OfficeIMO.PowerPoint\Resources\chart-style-251.xml" LogicalName="OfficeIMO.Word.Charts.chart-style-251.xml" />
+        <EmbeddedResource Include="..\OfficeIMO.PowerPoint\Resources\chart-colors-10.xml" LogicalName="OfficeIMO.Word.Charts.chart-colors-10.xml" />
         <EmbeddedResource Include="BuildingBlocks\*.xml" LogicalName="OfficeIMO.Word.BuildingBlocks.%(Filename).xml" />
         <EmbeddedResource Include="Parts\Defaults\*.xml" LogicalName="OfficeIMO.Word.Parts.Defaults.%(Filename).xml" />
         <EmbeddedResource Include="ListStyles\WordListStyles.xml" LogicalName="OfficeIMO.Word.ListStyles.WordListStyles.xml" />

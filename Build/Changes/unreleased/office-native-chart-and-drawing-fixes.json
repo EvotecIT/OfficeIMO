@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4595,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Core",
+    "PSWriteOffice"
+  ],
+  "description": "Microsoft Office opens files with funnel, waterfall, histogram, Pareto, box-and-whisker, treemap and sunburst charts instead of reporting them as damaged, treemap and sunburst charts draw with readable labels, and contour charts are seen from above. Pareto charts in Excel accept new data, and chevron SmartArt leaves room for its text."
+}

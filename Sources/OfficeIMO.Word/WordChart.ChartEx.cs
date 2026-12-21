@@ -38,6 +38,11 @@ namespace OfficeIMO.Word {
             string workbookId = package.AddRelationship(partName, OfficeOpcRelationshipTypes.Package, workbookName);
             byte[] markup = ChartExMarkup(document, kind, data, title, workbookId);
             package.ReplacePart(partName, markup, markup.Length);
+            // Word refuses to open a document whose ChartEx part has no style and color parts.
+            AddChartExStylePart(package, partName, "/word/charts/style", "application/vnd.ms-office.chartstyle+xml",
+                OfficeOpcRelationshipTypes.ChartStyle, "chart-style-251.xml");
+            AddChartExStylePart(package, partName, "/word/charts/colors", "application/vnd.ms-office.chartcolorstyle+xml",
+                "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle", "chart-colors-10.xml");
             string chartId = package.AddRelationship(owner.PartName, OfficeOpenXmlChartExWriter.RelationshipType, partName);
             document._ownedModel?.MarkChanged();
 
@@ -57,6 +62,17 @@ namespace OfficeIMO.Word {
             chart.DrawingNode = run.Child(NsMc, "AlternateContent").Child(NsMc, "Choice")
                 .Child(OfficeXmlNamespaces.WordprocessingML, "drawing");
             return chart;
+        }
+
+        private static void AddChartExStylePart(OfficeOpcEditablePackage package, string chartPart, string name, string contentType,
+            string relationshipType, string resource) {
+            string partName = package.NumberedPartName(name, ".xml");
+            using Stream stream = typeof(WordChart).Assembly.GetManifestResourceStream("OfficeIMO.Word.Charts." + resource)
+                ?? throw new InvalidOperationException("The chart style resource " + resource + " is missing from the assembly.");
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            package.CreateBinaryPart(partName, contentType, buffer.ToArray());
+            package.AddRelationship(chartPart, relationshipType, partName);
         }
 
         /// <summary>Whether a <c>w:drawing</c> shows a ChartEx chart: its frame's graphic data is a <c>cx:chart</c> reference.</summary>
