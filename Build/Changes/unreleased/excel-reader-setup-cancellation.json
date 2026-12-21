@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4599,
+  "packages": ["OfficeIMO.Excel", "OfficeIMO.Reader.Excel"],
+  "description": "Cancelling `ReadDocument` on an Excel workbook now also stops the read while the reader opens the workbook and finds each worksheet's used range, instead of only once rows are being read."
+}

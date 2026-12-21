@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
                 try {
                     using var stream = _partBufferReader != null
                         ? _partBufferReader.OpenPart(_worksheetPartName, int.MaxValue, ct)
-                        : OpenReaderWorksheetStream(default);
+                        : OpenReaderWorksheetStream(ct);
                     if (TryPrepareWorksheetStream(stream)) {
                         using var reader = OpenWorksheetXmlReader(stream);
                         var worksheetRows = new WorksheetXmlRowSelector();
@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel {
             ct.ThrowIfCancellationRequested();
             reference = string.Empty;
             try {
-                using var stream = OpenReaderWorksheetStream(default);
+                using var stream = OpenReaderWorksheetStream(ct);
                 if (!TryPrepareWorksheetStream(stream)) {
                     return false;
                 }
@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
             ct.ThrowIfCancellationRequested();
             reference = string.Empty;
             try {
-                using var stream = OpenReaderWorksheetStream(default);
+                using var stream = OpenReaderWorksheetStream(ct);
                 if (!TryPrepareWorksheetStream(stream)) {
                     return false;
                 }
@@ -213,7 +213,7 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                using var stream = OpenReaderWorksheetStream(default);
+                using var stream = OpenReaderWorksheetStream(ct);
                 if (!TryPrepareWorksheetStream(stream)) {
                     return false;
                 }
