@@ -109,7 +109,19 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets or sets the master associated with the shape.
         /// </summary>
-        public VisioMaster? Master { get; set; }
+        public VisioMaster? Master {
+            get => _master;
+            set {
+                if (_master != null && !ReferenceEquals(_master, value)) {
+                    // Loaded cells may inherit from the old master ("Inh"), so they are written from the model instead.
+                    NativeFrameCells = null;
+                    foreach (VisioConnectionPoint point in _connectionPoints) point.SourceRow = null;
+                }
+                _master = value;
+            }
+        }
+
+        private VisioMaster? _master;
 
         /// <summary>
         /// Gets the identifier of the referenced master shape when <see cref="Master"/> is defined.

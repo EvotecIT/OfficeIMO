@@ -126,6 +126,20 @@ public sealed class VisioLoadedCellFormulaTests {
         Assert.Equal("Inh", (string?)Cell(untouched, "TxtPinY").Attribute("F"));
     }
 
+    [Fact]
+    public void ReplacingTheMasterDoesNotKeepCellsInheritedFromTheOldOne() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        VisioPage page = document.Pages[0];
+        VisioShape circle = page.Shapes.Single(_ => _.Id == "3");
+        VisioMaster other = page.Shapes.First(_ => _.Master != null && _.Master != circle.Master && _.Children.Count == 0).Master!;
+        page.ReplaceMaster(circle, other, resizeToMaster: false);
+
+        XElement written = FindShape(ReadPage(document.ToBytes()), "3");
+
+        AssertCell(written, "LocPinX", 0.3149606501157195, null);
+        Assert.DoesNotContain(ConnectionRows(written).Elements(V + "Cell"), _ => (string?)_.Attribute("F") == "Inh");
+    }
+
     private static string Template(string name) =>
         Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", name);
 
