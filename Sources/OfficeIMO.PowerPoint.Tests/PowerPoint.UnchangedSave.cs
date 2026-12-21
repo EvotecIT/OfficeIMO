@@ -517,6 +517,45 @@ public class PowerPointUnchangedSaveTests {
     }
 
     [Fact]
+    public void SavingKeepsAPresentationFormatSetThroughTheApplicationProperties() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
+        presentation.ApplicationProperties.PresentationFormat = "Kiosk (4:3)";
+
+        byte[] bytes = presentation.ToBytes();
+
+        Assert.Equal("Kiosk (4:3)", presentation.ApplicationProperties.PresentationFormat);
+        XDocument application = PackageEntries.ReadXml(bytes, ApplicationPart);
+        XNamespace ap = application.Root!.Name.Namespace;
+        Assert.Equal("Kiosk (4:3)", application.Root.Element(ap + "PresentationFormat")!.Value);
+        Assert.Equal("2", application.Root.Element(ap + "Slides")!.Value);
+    }
+
+    [Fact]
+    public void SavingKeepsAPresentationFormatSetOnACreatedPresentation() {
+        byte[] bytes;
+        using (var presentation = PowerPointDocument.Create(new MemoryStream())) {
+            presentation.AddSlide();
+            presentation.ApplicationProperties.PresentationFormat = "Kiosk";
+            bytes = presentation.ToBytes();
+        }
+
+        XDocument application = PackageEntries.ReadXml(bytes, ApplicationPart);
+        XNamespace ap = application.Root!.Name.Namespace;
+        Assert.Equal("Kiosk", application.Root.Element(ap + "PresentationFormat")!.Value);
+    }
+
+    [Fact]
+    public void SavingDescribesTheSlideSizeAgainOnceThePresentationFormatIsCleared() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
+        presentation.ApplicationProperties.PresentationFormat = "Kiosk (4:3)";
+        presentation.ApplicationProperties.PresentationFormat = "";
+
+        presentation.ToBytes();
+
+        Assert.Equal("Standard", presentation.ApplicationProperties.PresentationFormat);
+    }
+
+    [Fact]
     public void SavingRefreshesPropertiesForBothTheOpenDocumentAndTheSavedPackage() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
         byte[] bytes = presentation.ToBytes();
