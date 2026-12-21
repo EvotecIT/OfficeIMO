@@ -57,8 +57,9 @@ public sealed class WordChartFamilyTests {
         OfficeChartData columns = Data(names, 0);
         using WordDocument document = WordDocument.Create();
         document.AddChart(OfficeChartType.Column3DClustered, columns);
+        byte[] saved = document.ToBytes();
         var bytes = new MemoryStream();
-        bytes.Write(document.ToBytes());
+        bytes.Write(saved, 0, saved.Length);
         using (WordprocessingDocument package = WordprocessingDocument.Open(bytes, true)) {
             C.View3D authored = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
             authored.RotateX = new C.RotateX { Val = 90 };
@@ -68,8 +69,8 @@ public sealed class WordChartFamilyTests {
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
         reopened.Charts.Single().UpdateData(Data(names, 10));
-        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
-        Assert.Equal((sbyte)90, saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single().RotateX!.Val!.Value);
+        using WordprocessingDocument updated = WordPackageXml.OpenSaved(reopened);
+        Assert.Equal((sbyte)90, updated.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single().RotateX!.Val!.Value);
     }
 
     [Theory]
