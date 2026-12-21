@@ -109,6 +109,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WidescreenPresetIsTheSizeOfANewPresentation() {
+            using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
+            long width = presentation.SlideSize.Width.ToEmus();
+            long height = presentation.SlideSize.Height.ToEmus();
+
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen4x3);
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
+
+            Assert.Equal(12192000, width);
+            Assert.Equal(width, presentation.SlideSize.Width.ToEmus());
+            Assert.Equal(height, presentation.SlideSize.Height.ToEmus());
+            Assert.Equal(960, presentation.SlideSize.Width.ToPoints(), 6);
+
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9, portrait: true);
+            Assert.Equal(12192000, presentation.SlideSize.Height.ToEmus());
+        }
+
+        [Fact]
         public void Save_RefreshesPresentationMetadata() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 
