@@ -1,13 +1,38 @@
 #if os(iOS)
 import UIKit
+import UniformTypeIdentifiers
 
-/// The launch screen's actions that start from something other than a blank page. A NewDocumentButton makes a default
-/// document without running its prepare action on iOS 27, so these buttons make the PDF themselves, keep it with the
-/// app's documents and open it through the document browser, as if the user had picked it there.
+/// Starting the start screen's tools. A NewDocumentButton makes a default document without running its prepare action on
+/// iOS 27, so a tool that makes a PDF keeps it with the app's documents and opens it through the document browser, as if
+/// the user had picked it there.
 @MainActor
 enum LaunchDocuments {
     /// What the next document window tells the user about the file it opens.
     static var pendingNotice: String?
+
+    static func start(_ tool: StudioTool) {
+        switch tool {
+        case .convertToPDF: open { try await ConversionSources.newDocumentFromFile() }
+        case .combine: open { try await ConversionSources.newDocumentFromFiles() }
+        case .scan: open { try await ScanSources.newDocumentFromCamera() }
+        case .images: open { try await ScanSources.newDocumentFromPhotos() }
+        case .blank: open { try ScanSources.newBlankDocument() }
+        case .sample: open { SampleDocument.url }
+        case .projectSchedules: ProjectWorkbench.present()
+        default: openFromFiles(for: tool)
+        }
+    }
+
+    /// Opens a file the user picks where it is, with a tool for a PDF when one is given.
+    static func openFromFiles(for tool: StudioTool? = nil) {
+        Task {
+            let types = tool == nil ? [.pdf] + ViewerFormats.identifiers.map { UTType(importedAs: $0) } : [UTType.pdf]
+            guard let url = await DocumentPickerSession(types: types, allowsMultiple: false, asCopy: false).run().first,
+                  let browser = documentBrowser() else { return }
+            if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel() }
+            browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [url])
+        }
+    }
 
     static func open(_ prepare: @escaping @MainActor () async throws -> URL?) {
         Task {

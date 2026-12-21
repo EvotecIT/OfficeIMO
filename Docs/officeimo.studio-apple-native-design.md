@@ -69,8 +69,8 @@ The apps follow Apple's Human Interface Guidelines and are built from the system
 
 | Surface | macOS | iPadOS and iOS |
 | --- | --- | --- |
-| Documents and their lifecycle | `DocumentGroup` over `NSDocument`: open and save panels, Open Recent, autosave, versions, Duplicate, Rename, Move To, Revert To | `DocumentGroup` over `UIDocument` with the system document browser; `DocumentGroupLaunchScene` adds the quick tasks |
-| Starting point | A Welcome window (`Window` scene) with recent documents and quick tasks | The document browser's launch screen with quick-task actions |
+| Documents and their lifecycle | `DocumentGroup` over `NSDocument`: open and save panels, Open Recent, autosave, versions, Duplicate, Rename, Move To, Revert To | `DocumentGroup` over `UIDocument` with the system document browser; `DocumentGroupLaunchScene` leaves room for the start view |
+| Starting point | A start window (`Window` scene) with Open, the recent documents and the tools gallery | Open, Scan, Convert, Combine, Sign and All Tools above the document browser, whose Recents, Shared and Browse stay in reach; All Tools shows the same gallery as the Mac. iPhone in landscape shows only the browser |
 | Document layout | `NavigationSplitView` with a sidebar and `.inspector` | The same; compact width collapses to the page with sheets |
 | Task picker | Segmented control in the window toolbar | Menu button in the navigation bar |
 | Commands | Menu bar (`.commands`) with keyboard shortcuts | The iPad menu bar and keyboard shortcuts from the same `.commands` |
@@ -97,7 +97,9 @@ The apps open PDFs as documents and offer the Read, Markup and Pages tasks, on t
 | iPad, Pages: a page's context menu; Rotate, Duplicate, Delete and More sit in the bottom bar, Undo and Redo in the navigation bar, and the page list steps aside | ![iPad Pages task with a page context menu](Images/StudioApple/ipad-pages.jpg) |
 | iPad, a page made from a photo of a printed report: Vision's words are an invisible text layer, so search marks them on the scanned glyphs | ![iPad scanned page with search hits for Frankfurt](Images/StudioApple/ipad-scan-search.jpg) |
 | iPad, Make Searchable on a photographed page: the engine renders each page for Vision, and a glass bar shows the page being read with Cancel | ![iPad Make Searchable progress over a scanned page](Images/StudioApple/ipad-make-searchable.jpg) |
-| iPad, the launch screen: Convert to PDF and New PDF…, which offers Combine Files, Scan Document, New PDF from Photos, a sample and New Blank PDF | ![iPad launch screen with the quick tasks](Images/StudioApple/ipad-launch-quick-tasks.jpg) |
+| iPhone, the start screen: the main jobs above the system document browser | ![iPhone start screen with six jobs above the recent files](Images/StudioApple/iphone-start.jpg) |
+| iPad, All Tools: every tool by what it does, with search; a tool that works on a PDF asks for one first and then opens in that document | ![iPad tools gallery](Images/StudioApple/ipad-tools.jpg) |
+| Mac, the start window: Open and the recent documents beside the same tools gallery | ![Mac start window with the tools gallery](Images/StudioApple/mac-start.jpg) |
 | iPad, filling a form in the Read task: a text field takes the keyboard and keeps the field's six-character limit, and the country was chosen from the field's options | ![iPad form with a text field being filled](Images/StudioApple/ipad-fill-form.jpg) |
 | iPad, Print from the share sheet: the system print sheet previews the engine's own rendering of the page and chooses the printer, range, paper and copies | ![iPad print sheet with the page preview](Images/StudioApple/ipad-print.jpg) |
 | iPad, Read with a text selection: the line selected along its words, with the system edit menu's Copy and text markup | ![iPad text selection with the edit menu](Images/StudioApple/ipad-text-selection.jpg) |
@@ -118,11 +120,11 @@ The apps open PDFs as documents and offer the Read, Markup and Pages tasks, on t
 | Sign | Visual signature drawn with the trackpad, certificate signing from the keychain | Visual signature with Apple Pencil, certificate signing from the keychain | Visual signature with a finger, certificate signing from the keychain |
 | Comments | Writing Tools where available | Writing Tools where available, Scribble | Writing Tools where available |
 | Organize pages | Drag pages within and between windows | Drag pages within and between windows, multiple selection | Selection mode with a bottom toolbar |
-| Convert and combine | Convert window; Shortcuts actions | Quick tasks; Shortcuts actions; share extension | Quick tasks; Shortcuts actions; share extension |
+| Convert and combine | Convert window; Shortcuts actions | Start screen; Shortcuts actions; share extension | Start screen; Shortcuts actions; share extension |
 | Automation | App Intents for Shortcuts, Siri and Spotlight | The same | The same |
 | Continue elsewhere | Handoff of the open document and page | Handoff | Handoff |
 
-**Settled by convention.** The annotation task is **Markup**, the name Preview, Files and Photos use. Every task is available in compact width, presented one at a time with sheets, because the platform expects the same capabilities on iPhone; a task that needs a large canvas, such as editing page text, opens full screen. The split view decides whether the sidebar sits beside or over the page on an unfolded iPhone Duo, and the app does not override it. Convert, Make searchable and Combine start from the launch screen's quick tasks, Shortcuts actions and the share extension; Jobs is a screen the launch screen and each document's Tasks menu open.
+**Settled by convention.** The annotation task is **Markup**, the name Preview, Files and Photos use. Every task is available in compact width, presented one at a time with sheets, because the platform expects the same capabilities on iPhone; a task that needs a large canvas, such as editing page text, opens full screen. The split view decides whether the sidebar sits beside or over the page on an unfolded iPhone Duo, and the app does not override it. Tools start from the start screen's gallery and from each document's Tools menu, which share one list; Convert, Make searchable and Combine also start from Shortcuts actions and the share extension; Jobs is a screen the launch screen and each document's Tasks menu open.
 
 ## Rendering
 

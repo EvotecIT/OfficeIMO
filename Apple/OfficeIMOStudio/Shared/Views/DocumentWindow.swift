@@ -52,6 +52,11 @@ struct DocumentWindow: View {
                 LaunchDocuments.pendingNotice = nil
                 #endif
             }
+            // A tool chosen before this document was open, or for a window that is already open.
+            .onChange(of: "\(session.isReady && !session.needsRecoveryDecision)-\(ToolRequest.shared.id)", initial: true) {
+                guard session.isReady, !session.needsRecoveryDecision, let tool = ToolRequest.shared.take(for: fileURL) else { return }
+                Task { await session.startRequested(tool) }
+            }
             .onChange(of: undoManager) { session.undoManager = undoManager }
             .onChange(of: fileURL) { _, url in Task { await session.updateOriginalURL(url) } }
             .confirmationDialog("Recover Unsaved Changes", isPresented: recoveryPrompt, titleVisibility: .visible) {
