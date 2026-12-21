@@ -11,7 +11,7 @@ internal static partial class ProjectXmlCodec {
         task.PercentComplete > 0 || task.PercentWorkComplete > 0 || task.PhysicalPercentComplete > 0 ||
         (task.ActualWork?.Minutes ?? 0) != 0 || (task.ActualCost ?? 0) != 0 ||
         // Stop and Resume bound the completed portion of a task, so either one means work was recorded.
-        task.Stop.HasValue || task.Resume.HasValue ||
+        task.Stop.HasValue || task.Resume.HasValue || HasActualIntervals(task.TimephasedData) ||
         tasksWithAssignmentProgress.Contains(task.Uid);
 
     internal static HashSet<int> TasksWithAssignmentProgress(ProjectDocument document, CancellationToken token) {
@@ -27,17 +27,16 @@ internal static partial class ProjectXmlCodec {
         return result;
     }
 
-    // Actual work, overtime or cost recorded only per interval is progress too. A value that can't be read counts,
-    // so strict saves ask for the remaining duration instead of guessing.
+    // Actual work, overtime, cost or task completion recorded only per interval is progress too. A value that can't
+    // be read counts, so strict saves ask for the remaining duration instead of guessing.
     private static bool HasActualIntervals(IEnumerable<ProjectTimephasedValue> intervals) {
         foreach (var interval in intervals) {
             if (interval.Type is not (ProjectTimephasedType.AssignmentActualWork or ProjectTimephasedType.AssignmentActualOvertimeWork
-                or ProjectTimephasedType.AssignmentActualCost) || string.IsNullOrWhiteSpace(interval.Value)) continue;
+                or ProjectTimephasedType.AssignmentActualCost or ProjectTimephasedType.TaskPercentComplete) ||
+                string.IsNullOrWhiteSpace(interval.Value)) continue;
             string value = interval.Value!.Trim();
-            if (interval.Type == ProjectTimephasedType.AssignmentActualCost) {
-                // Double keeps tiny nonzero amounts that decimal would round to zero.
-                if (!double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double cost)
-                    || cost != 0) return true;
+            if (interval.Type is ProjectTimephasedType.AssignmentActualCost or ProjectTimephasedType.TaskPercentComplete) {
+                if (IsNonzeroOrUnreadableNumber(value)) return true;
                 continue;
             }
             try {
@@ -48,6 +47,16 @@ internal static partial class ProjectXmlCodec {
         }
         return false;
     }
+    // Reads the digits rather than a parsed value, which would round an amount such as 1E-400 to zero.
+    private static bool IsNonzeroOrUnreadableNumber(string value) {
+        if (!double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _)) return true;
+        foreach (char c in value) {
+            if (c is 'e' or 'E') break;
+            if (c is >= '1' and <= '9') return true;
+        }
+        return false;
+    }
+
     internal static int? WrittenTaskDisplayId(ProjectDocument document, ProjectTask task, ref int row) {
         if (!document.StructureChanged && document.Source != null) return task.DisplayId;
         int generated = task.Uid == 0 ? 0 : ++row;
