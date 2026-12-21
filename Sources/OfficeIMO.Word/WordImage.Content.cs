@@ -270,7 +270,7 @@ namespace OfficeIMO.Word {
                 long length = preparedImageStream.Length;
                 // The reader identifies no image over this size, so a larger input is refused before it is read.
                 byte[] source = length > OfficeRasterGuards.MaxEncodedBytes
-                    ? Array.Empty<byte>() : OfficeStreamReader.ReadRemainingBytes(preparedImageStream);
+                    ? Array.Empty<byte>() : OfficeStreamReader.ReadRemainingBytes(preparedImageStream, OfficeRasterGuards.MaxEncodedBytes);
                 if (source.LongLength != length) throw new InvalidDataException("The stream does not contain a supported image payload.");
                 byte[]? convertedRaster = ConvertRasterForWord(source);
                 byte[] image = convertedRaster ?? source;
