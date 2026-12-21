@@ -90,6 +90,21 @@ internal static class CorpusWorker {
         };
     }
 
+    public static CorpusWorkerResult ProbeExcelFormulas(CorpusWorkerOptions options) {
+        byte[] snapshot = ReadBoundedSnapshot(options.InputPath, options.MaxFileBytes);
+        string actualSha256 = Convert.ToHexString(SHA256.HashData(snapshot)).ToLowerInvariant();
+        if (!string.Equals(actualSha256, options.ExpectedSha256, StringComparison.Ordinal)) {
+            throw new CorpusInputChangedException();
+        }
+        ValidatePackage(snapshot, Path.GetFileName(options.InputPath), options.MaxFileBytes);
+        return new CorpusWorkerResult {
+            Stage = CorpusOutcomes.Probe,
+            Succeeded = true,
+            DetectedKind = ReaderInputKind.Excel,
+            ExcelFormulaEvidence = ExcelFormulaLane.Probe(snapshot, options.FormulaEngine, options.FormulaInventoryOnly, options.IncludeDifferenceText)
+        };
+    }
+
     private static void ValidatePackage(byte[] snapshot, string sourceName, long maxFileBytes) {
         ReaderDetectionResult detection = Reader.Detect(snapshot, sourceName,
             CorpusReaderPolicy.CreateDetectionOptions());

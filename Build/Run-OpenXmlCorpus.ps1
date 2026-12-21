@@ -32,25 +32,8 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repositoryRoot 'Build/RealWorldCorpus/OfficeIMO.RealWorldCorpus.Tool.csproj'
 $manifest = Join-Path $repositoryRoot 'Build/RealWorldCorpus/openxml-corpus-sources.json'
-# Resolves symbolic links in every existing segment, so a link cannot place the output inside the repository.
-function Resolve-PhysicalPath([string] $Path) {
-    $full = [System.IO.Path]::GetFullPath($Path)
-    $root = [System.IO.Path]::GetPathRoot($full)
-    $current = $root
-    foreach ($segment in $full.Substring($root.Length).Split([System.IO.Path]::DirectorySeparatorChar, [StringSplitOptions]::RemoveEmptyEntries)) {
-        $current = Join-Path $current $segment
-        if (Test-Path -LiteralPath $current) {
-            $target = [System.IO.Directory]::ResolveLinkTarget($current, $true)
-            if ($null -ne $target) { $current = $target.FullName }
-        }
-    }
-    return $current.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
-}
-
-$output = [System.IO.Path]::GetFullPath($OutputDirectory)
-if ((Resolve-PhysicalPath $output).StartsWith((Resolve-PhysicalPath $repositoryRoot), [StringComparison]::OrdinalIgnoreCase)) {
-    throw "The output directory must be outside the repository: $output"
-}
+. (Join-Path $PSScriptRoot 'RealWorldCorpus/Resolve-CorpusOutput.ps1')
+$output = Resolve-CorpusOutput $OutputDirectory $repositoryRoot
 
 $corpus = Join-Path $output 'corpus'
 $reports = Join-Path $output 'reports'

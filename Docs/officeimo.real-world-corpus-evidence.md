@@ -120,6 +120,54 @@ pwsh -NoProfile -File Build/Run-OpenXmlCorpus.ps1 -OutputDirectory <scratch>/ope
 
 Add `-SaveRoundTrip` (`--save-round-trip` on the runner) to also save every package unchanged. The `save-round-trip` lane loads each file into its Word, Excel or PowerPoint document, saves it to a new file with the same extension, and compares the result with the input: parts, content types and relationships through System.IO.Packaging, by hash every part that isn't `.xml` or `.vml` and every XML part a strict reader rejects (a DTD, for example), so any change in those is reported, and in each other XML part the number of elements per namespace, `mc:AlternateContent` blocks, `extLst` extensions by URI and the number of `customXml` and `customXmlPr` elements. Text and attribute values inside XML parts are not compared, apart from extension URIs, so a match doesn't prove that custom XML data or text survived unchanged. An internal relationship whose target is only a fragment (`#name`) names no part, so a change from one fragment to another isn't reported either. When the runner is built with the owned package layer, as it is by default, namespaces and relationship types compare in their Transitional spelling, so saving a Strict package in its Transitional form, as Word does, isn't reported as a difference. Differences a save makes on purpose show up too, as far as these counts can see them: Word adds section properties to a body without them and normalizes nested-table cells, PowerPoint adds missing properties to `docProps/app.xml` and `docProps/core.xml` (refreshing an existing value, such as a stale slide count, changes only text and isn't reported), and a package whose main part does not match its extension is converted where the engine allows it (a workbook with macros is not saved as `.xlsx`, so that shows up as an error). Signed documents are reported as errors because saving them is blocked by default. The lane is not part of the workflow job; run it before a release and after changes to a package writer.
 
+## Excel formula results
+
+With `--operation excel-formulas`, the runner measures how often recalculating a workbook gives the results Excel saved in it. For each workbook it reads every formula cell's saved result straight from the worksheet XML or BIFF records, loads the workbook, discards the saved results, calculates, and compares each formula cell with its saved result.
+
+| Outcome | Meaning |
+| --- | --- |
+| exact match | The same kind and the same value: equal numbers, identical text (case included), the same error, the same Boolean. |
+| match with tolerance | Numbers that differ by at most 1E-9 of the larger one, or by at most 1E-9. Reported next to the exact matches, never merged with them. |
+| mismatch | A different value or a different kind. A number never matches text, and an empty text is not a missing value. |
+| no value | The engine left the cell without a result. |
+| unsupported function | The same, for a formula that calls a documented Excel function the engine doesn't have. |
+| formula not loaded | The engine has no formula in that cell, for example because it imported only the saved result. It counts as a failure even though the cell shows the right number. |
+
+A saved result is **not testable**, and left out of the denominator, when the file alone can't reproduce it:
+
+- the file doesn't record Excel as the application that last saved it (another producer, or none recorded), a recalculation is pending, or calculation is manual and not run on save;
+- the formula has no saved result;
+- it uses `NOW`, `TODAY`, `RAND`, `RANDBETWEEN`, `RANDARRAY`, `CELL` or `INFO`, reads another workbook, needs external data (`RTD`, cube functions, `WEBSERVICE` and similar), or calls a macro or add-in function;
+- it is part of a circular reference in a workbook that iterates;
+- Excel saved `#NAME?` for a function newer than the version that saved the file, or a newer error type the file can only store as an older one;
+- it reads, directly or through other formulas, a cell left out for one of these reasons other than a missing saved result.
+
+`OFFSET` and `INDIRECT` are recalculated often, but their results depend only on the workbook, so they are tested. So are formulas with `#REF!` in them: Excel defines their result. Cells an array formula or data table fills are discarded with the others but only the first one is compared. `.xlsb` files are not covered, and appear under workbooks whose saved results were not read.
+
+The report has three rates. Exact, and exact or with tolerance, count the testable formulas of the workbooks that finished. The overall rate adds every saved result of workbooks that failed, timed out or hit a limit, counted as wrong.
+
+Failures are grouped by cause. A failure starts at a formula whose own inputs were right, and the failed formulas that read it are counted with it, so one broken cell at the top of a model doesn't look like a thousand bugs. Causes are described by functions, kinds of value and formula features. File names, formulas and values stay out of the report unless `--include-source-names` and `--include-difference-text` ask for them.
+
+To fetch the corpora and measure them, outside the repository:
+
+```powershell
+pwsh -NoProfile -File Build/Run-ExcelFormulaCorpus.ps1 -OutputDirectory <scratch>/excel-formulas
+```
+
+`-Corpus` selects some of them and `-SkipFetch` reuses what is already there. `-Engine officeimo,onedocument` also measures the published `RecursiveAI.OneDocument.Spreadsheets` package on the same formulas under the same rules; only this opt-in build of the runner references it.
+
+| Corpus | Contents |
+| --- | --- |
+| `govdocs1-xls` | 201 `.xls` files from Govdocs1 chunks 000 to 004, pinned by archive SHA-256: government documents, mostly from 1997 to 2009. |
+| `govdocs1-xlsx` | The 37 `.xlsx` files Govdocs1 publishes as one archive. |
+| `apache-poi`, `libreoffice`, `closedxml`, `exceldatareader`, `calamine`, `openxml-sdk` | Those projects' test files, pinned by commit, file count and content hash in `Build/RealWorldCorpus/excel-formula-corpus-sources.json`. |
+
+Each corpus has its own report and the rates must not be averaged. Test files collect edge cases and past bugs on purpose, so their rates say which cases fail, not how an ordinary workbook fares. The Govdocs1 rates are closer to that, but they are weighted by formula: one large workbook can hold a third of a corpus. Read them with the number of workbooks where every formula matched.
+
+The saved results are only as good as the file. A few workbooks hold results Excel itself never refreshed, and results of `TEXT` and similar functions follow the regional settings of the computer that saved them, which the file doesn't record. Both count as mismatches here. A match on these files says nothing about functions they don't use; the oracle workbooks made with `Build/Verification/New-Excel*Oracle.ps1` check functions one at a time.
+
+The lane is not part of a workflow and has no threshold. Timeouts are wall-clock time, so run it on a machine that isn't busy.
+
 ## Word fidelity against Microsoft Word
 
 [neurotic_docx_bench](https://github.com/jandira-tech/neurotic_docx_bench) scores Word tools against what Microsoft Word itself produces from the same documents. Its documents come from a public Hugging Face dataset (ODC-By 1.0); the harness is AGPL-3.0. Neither is copied into this repository: `Build/Run-WordFidelityBenchmark.ps1` checks out the harness at a pinned commit into the output directory, and the harness's fixture set `v1` pins the dataset revision and checks every file against its SHA-256 manifest.
