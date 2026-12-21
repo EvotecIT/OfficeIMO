@@ -473,7 +473,7 @@ internal static partial class TextContentParser {
         bool requireMappedText = false,
         Func<string, byte[], PdfTextDecodingEvidence>? decodingEvidenceForResource = null,
         bool mergeKernedTextArrays = true,
-        Action<DrawingActualTextScope>? onCompletedDrawingActualText = null,
+        Action<DrawingScope>? onCompletedDrawingScope = null,
         Func<string, PdfFontResource?>? twoByteFontForResource = null,
         int initialStrokeLineCap = 0,
         Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null,
@@ -604,6 +604,9 @@ internal static partial class TextContentParser {
         PdfPaintColorSelection? effectiveInitialStrokeColorSelection = strokeColorSelection;
         var clipPathBuilder = new PdfPageClipPathBuilder(pageHeight);
         var pendingTextClipPaths = new List<PdfPageClipPath>();
+        PdfContentOrderKey? pendingTextClipObject = null;
+        // Text clips still in force for the scene, innermost last, with the graphics-state depth that set each one.
+        List<(int Depth, PdfContentOrderKey TextObject, PdfPageClipPath Frames, PdfContentOrderKey Start)>? openTextClips = null;
         Matrix2D textMatrix = Matrix2D.Identity;
         Matrix2D lineMatrix = Matrix2D.Identity;
         (PdfUnsupportedTextMappingException Failure, int? Stream)? unknownTextPosition = null;
@@ -652,7 +655,7 @@ internal static partial class TextContentParser {
             currentContentOrderKeyResolved = false;
             currentContentStreamObjectNumberResolved = false;
             string op = operation.Name;
-            if (onCompletedDrawingActualText != null && !HasActiveHiddenContent() && IsDrawingPaintOperator(op))
+            if (onCompletedDrawingScope != null && !HasActiveHiddenContent() && IsDrawingPaintOperator(op))
                 GetActiveDrawingActualTextState()?.ObserveDrawingPaint();
             if (string.Equals(op, "BT", StringComparison.Ordinal)) {
                 currentTextObjectOrderKey = CurrentContentOrderKey();
@@ -790,6 +793,7 @@ internal static partial class TextContentParser {
             }
         }, inlineImageComponentCount: inlineImageComponentCount, maxNestingDepth: maxNestingDepth, maxOperands: maxOperands, inlineImageArrayComponentCount: inlineImageArrayComponentCount, operandBuffer: args, maxGraphicsStateDepth: maxGraphicsStateDepth);
         ApplyPendingTextClippingPath();
+        CloseTextClips(-1, contentOrderPrefix?.Append(int.MaxValue));
         ReturnGlyphMemos(glyphMemos);
         return spans;
 
@@ -836,6 +840,7 @@ internal static partial class TextContentParser {
                 miterLimit = state.MiterLimit;
                 strokeDashIdentity = state.StrokeDashIdentity;
                 gstack.DiscardTop();
+                CloseTextClips(gstack.Count, CurrentContentOrderKey());
             } else {
                 ctm = Matrix2D.Identity;
                 fillColor = effectiveInitialFillColor;
@@ -859,6 +864,7 @@ internal static partial class TextContentParser {
                 strokeLineJoin = initialStrokeLineJoin;
                 miterLimit = initialMiterLimit;
                 strokeDashIdentity = initialStrokeDashIdentity;
+                CloseTextClips(-1, CurrentContentOrderKey());
             }
             args.Clear();
         }
@@ -956,7 +962,7 @@ internal static partial class TextContentParser {
                         allowExactGlyphMapping: inText && args.Count == 2 && args[0] is string tag && tag == "Span" &&
                             args[1] is PdfContentDictionary { Items.Count: 1 } && GetActiveActualTextState() == null);
                     if (markedState.HasActualText) GetActiveActualTextState()?.RejectLogicalLayoutEvidence();
-                    if (onCompletedDrawingActualText != null && markedState.HasActualText) {
+                    if (onCompletedDrawingScope != null && markedState.HasActualText) {
                         var origin = ctm.Transform(0D, 0D);
                         markedState.BeginDrawingScope(CurrentContentOrderKey(), GetActiveDrawingActualTextState(),
                             markedState.IsHidden || HasActiveHiddenContent() || markedState.IsArtifact ||
@@ -978,7 +984,7 @@ internal static partial class TextContentParser {
                         MarkedContentState completed = markedContentStack.Pop();
                         completed.CompleteLogicalPaintExtent(spans);
                         completed.CompleteLogicalBaseline(spans);
-                        completed.CompleteDrawingScope(CurrentContentOrderKey(), textOutputBudget, onCompletedDrawingActualText);
+                        completed.CompleteDrawingScope(CurrentContentOrderKey(), textOutputBudget, onCompletedDrawingScope);
                     }
 
                     args.Clear();
@@ -1065,7 +1071,7 @@ internal static partial class TextContentParser {
                     if (useLogicalTextFilters && args.Count >= 1 && GetActiveActualTextState() is { } formActualText) {
                         formActualText.RejectLogicalLayoutEvidence();
                         onActualTextForm?.Invoke(operation.OperatorOffset, formActualText);
-                    } else if (onCompletedDrawingActualText != null && args.Count >= 1 &&
+                    } else if (onCompletedDrawingScope != null && args.Count >= 1 &&
                         !HasActiveHiddenContent() && GetActiveDrawingActualTextState() is { } drawingActualText) {
                         onActualTextForm?.Invoke(operation.OperatorOffset, drawingActualText);
                     }
@@ -1532,7 +1538,7 @@ internal static partial class TextContentParser {
             OfficeColor paintColor = useStrokePaint ? strokeColor : fillColor;
             OfficeColor visibleColor = ApplyTextOpacity(paintColor, useStrokePaint);
             PdfPageClipPath? spanClipPath = clipPath;
-            if (onCompletedDrawingActualText != null && !isHidden)
+            if (onCompletedDrawingScope != null && !isHidden)
                 GetActiveDrawingActualTextState()?.ObserveDrawingText(isVisibleText,
                     textRenderingMode == 3 && string.IsNullOrWhiteSpace(paintedRun), dx, pageHeight - dy);
             if (isHidden) {
@@ -1567,12 +1573,22 @@ internal static partial class TextContentParser {
                 !isVisibleText || textRenderingMode != 0 || visibleColor.A <= 3,
                 logicalAnchor, pendingLineBreaks);
 
-            if (!isHidden) {
+            if (!isHidden && !PaintsOnlyBlankGlyphs()) {
                 ApplyTextClippingPath(advTotal);
             }
 
             textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(advTotal, 0));
             return true;
+
+            // Blank glyphs have no outline, so they add nothing to the clipping path.
+            bool PaintsOnlyBlankGlyphs() {
+                if (!AddsTextToClippingPath(textRenderingMode) || hasUndecodableGlyph || !string.IsNullOrWhiteSpace(paintedRun)) return false;
+                if (isEmptyPaintedGlyphForResource == null) return true;
+                for (int index = 0; index < decodedGlyphBytes.Count; index++) {
+                    if (!isEmptyPaintedGlyphForResource(font, decodedGlyphBytes[index])) return false;
+                }
+                return true;
+            }
 
             void AddTextSpan(string rawText) {
                 bool logicalLeadingSpace = char.IsWhiteSpace(rawText[0]);
@@ -1771,7 +1787,9 @@ internal static partial class TextContentParser {
         }
 
         void ApplyTextClippingPath(double advance) {
-            if (!AddsTextToClippingPath(textRenderingMode) || size <= 0D || Math.Abs(advance) <= 0.000001D) {
+            // Type 3 glyphs ignore the text rendering mode and never clip.
+            if (!AddsTextToClippingPath(textRenderingMode) || size <= 0D || Math.Abs(advance) <= 0.000001D ||
+                isType3FontResource?.Invoke(font) == true) {
                 return;
             }
 
@@ -1791,14 +1809,29 @@ internal static partial class TextContentParser {
                     out PdfPageClipPath textClipPath)) {
                 textClippingBudget.ChargePath();
                 pendingTextClipPaths.Add(textClipPath);
+                pendingTextClipObject = currentTextObjectOrderKey;
             }
         }
 
         void ApplyPendingTextClippingPath() {
             if (PdfPageClipPath.TryCombineTextClippingPaths(pendingTextClipPaths, out PdfPageClipPath textClipPath)) {
-                clipPath = textClippingBudget.ResolveActiveClip(clipPath, textClipPath);
+                if (onCompletedDrawingScope != null && pendingTextClipObject != null && CurrentContentOrderKey() is { } start) {
+                    (openTextClips ??= new()).Add((gstack.Count, pendingTextClipObject, textClipPath, start));
+                } else {
+                    clipPath = textClippingBudget.ResolveActiveClip(clipPath, textClipPath);
+                }
             }
             pendingTextClipPaths.Clear();
+        }
+
+        // A restore drops the clips set since the matching save.
+        void CloseTextClips(int depth, PdfContentOrderKey? end) {
+            if (openTextClips == null || end == null) return;
+            for (int index = openTextClips.Count - 1; index >= 0 && openTextClips[index].Depth > depth; index--) {
+                var clip = openTextClips[index];
+                openTextClips.RemoveAt(index);
+                onCompletedDrawingScope!(new DrawingTextClipScope(clip.TextObject, clip.Frames, clip.Start, end));
+            }
         }
 
         MarkedContentState? GetActiveActualTextState() {

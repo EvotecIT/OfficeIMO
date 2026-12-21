@@ -1134,7 +1134,7 @@ public sealed partial class PdfReadPage {
         for (int i = 0; i < primitives.Count; i++) elements.Add(PdfPageDrawingElement.FromPrimitive(primitives[i], elements.Count));
 
         var spans = new List<PdfTextSpan>();
-        var actualTextScopes = new List<TextContentParser.DrawingActualTextScope>();
+        var drawingScopes = new List<TextContentParser.DrawingScope>();
         Dictionary<string, Func<byte[], int, string>> decoders = MergeDecoders(
             ResourceResolver.GetBudgetedFontDecoders(PageDictionary, _objects),
             ResourceResolver.GetBudgetedFontDecodersForForm(form.Dictionary, _objects));
@@ -1159,7 +1159,7 @@ public sealed partial class PdfReadPage {
             contentOrderOffset: -transformedOffset,
             initialRenderingIntent: renderingIntent,
             cancellationCheck: cancellationToken.ThrowIfCancellationRequested,
-            onCompletedDrawingActualText: actualTextScopes.Add);
+            onCompletedDrawingScope: drawingScopes.Add);
         PdfPaintedGlyphRuns.SplitComplexRuns(spans, pageContentBudget.ChargePositionedTextWorkCharacters,
             cancellationToken);
         PdfArabicPaintedForms.Apply(spans, cancellationToken);
@@ -1213,7 +1213,7 @@ public sealed partial class PdfReadPage {
         AddPaintedGlyphMappings(drawing, registeredFonts, elements,
             pageContentBudget.PaintedGlyphMaps,
             pageContentBudget, cancellationToken);
-        ReplayDrawingElements(drawing, elements, actualTextScopes, (destination, element) =>
+        ReplayDrawingElements(drawing, height, elements, drawingScopes, pageContentBudget, (destination, element) =>
             AddDrawingElement(destination, height, transform, element, softMasks, activeSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, allowRedundantPageClipRemoval: false, cancellationToken), cancellationToken);
         ApplyPaintedGlyphMappings(drawing, registeredFonts, pageContentBudget.PaintedGlyphMaps);
         return drawing;

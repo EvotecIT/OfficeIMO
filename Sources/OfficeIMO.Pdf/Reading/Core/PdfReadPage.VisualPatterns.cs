@@ -545,7 +545,7 @@ public sealed partial class PdfReadPage {
         for (int i = 0; i < primitives.Count; i++) elements.Add(PdfPageDrawingElement.FromPrimitive(primitives[i], elements.Count));
 
         var spans = new List<PdfTextSpan>();
-        var actualTextScopes = new List<TextContentParser.DrawingActualTextScope>();
+        var drawingScopes = new List<TextContentParser.DrawingScope>();
         Dictionary<string, Func<byte[], int, string>> decoders = ResourceResolver.GetBudgetedFontDecodersForForm(stream.Dictionary, _objects);
         Dictionary<string, Func<byte[], double>> widthProviders = ResourceResolver.GetFontWidthProviders(stream.Dictionary, _objects);
         Dictionary<string, PdfFontResource> fonts = _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, pageContentBudget.CancellationToken);
@@ -569,7 +569,7 @@ public sealed partial class PdfReadPage {
             contentOrderOffset: -transformedOffset,
             initialRenderingIntent: renderingIntent,
             cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
-            onCompletedDrawingActualText: actualTextScopes.Add);
+            onCompletedDrawingScope: drawingScopes.Add);
         PdfPaintedGlyphRuns.SplitComplexRuns(spans, pageContentBudget.ChargePositionedTextWorkCharacters,
             pageContentBudget.CancellationToken);
         PdfArabicPaintedForms.Apply(spans, pageContentBudget.CancellationToken);
@@ -627,7 +627,7 @@ public sealed partial class PdfReadPage {
             pageContentBudget, pageContentBudget.CancellationToken);
         var softMasks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
         var activeSoftMasks = pageContentBudget.ActiveSoftMasks;
-        ReplayDrawingElements(drawing, elements, actualTextScopes, (destination, element) =>
+        ReplayDrawingElements(drawing, height, elements, drawingScopes, pageContentBudget, (destination, element) =>
             AddDrawingElement(destination, height, transform, element, softMasks, activeSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget,
                 cancellationToken: pageContentBudget.CancellationToken), pageContentBudget.CancellationToken);
         ApplyPaintedGlyphMappings(drawing, registeredFonts, pageContentBudget.PaintedGlyphMaps);

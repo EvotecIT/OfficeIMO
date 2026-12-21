@@ -543,7 +543,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 (ordinaryTextPaintChannels != PdfType3PaintChannels.None || ordinaryTextAddsClip)) {
                 _ordinaryTextPaintVisitor?.Invoke(ordinaryTextPaintChannels, _patternState.Fill, _patternState.Stroke, ordinaryTextAddsClip);
             }
-            if (isVisible && !usesType3GlyphProgram) ApplyTextClippingPath(advance.X);
+            if (isVisible && !usesType3GlyphProgram && !IsBlankRun(bytes)) ApplyTextClippingPath(advance.X);
             _textMatrix = Matrix2D.Multiply(_textMatrix, Matrix2D.Translation(advance.X, advance.Y));
         }
 
@@ -664,7 +664,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     if (measureOrdinaryText && !ordinaryTextAffectsOutput) {
                         ordinaryTextAffectsOutput = IsOrdinaryTextFrameVisible(advance.X);
                     }
-                    if (isVisible && !usesType3GlyphProgram) ApplyTextClippingPath(advance.X);
+                    if (isVisible && !usesType3GlyphProgram && !IsBlankRun(bytes)) ApplyTextClippingPath(advance.X);
                     _textMatrix = Matrix2D.Multiply(_textMatrix, Matrix2D.Translation(advance.X, advance.Y));
                 } else if (TryGetArrayNumber(items, typed, i, out double kerning)) {
                     double delta = -kerning / 1000D * _textSize * _textHScale;
@@ -776,8 +776,19 @@ internal static partial class PdfPageXObjectInvocationParser {
             return advance * _textHScale;
         }
 
+        // A run of spaces in a simple font has no outline to add to the clipping path.
+        private bool IsBlankRun(byte[] bytes) {
+            if (_fonts != null && _fonts.TryGetValue(_textFont, out PdfFontResource? font) &&
+                string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) return false;
+            for (int i = 0; i < bytes.Length; i++) {
+                if (bytes[i] != 32) return false;
+            }
+            return true;
+        }
+
         private void ApplyTextClippingPath(double advance) {
-            if (!AddsTextToClippingPath(_textRenderingMode) || _textSize <= 0D || Math.Abs(advance) <= 0.000001D) {
+            if (_textClippingBudget.ClipsToGlyphOutlines ||
+                !AddsTextToClippingPath(_textRenderingMode) || _textSize <= 0D || Math.Abs(advance) <= 0.000001D) {
                 return;
             }
 

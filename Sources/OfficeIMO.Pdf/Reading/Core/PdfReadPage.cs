@@ -1148,7 +1148,7 @@ public sealed partial class PdfReadPage {
         bool preserveGlyphText = false,
         bool ignoreActualText = false,
         bool requireMappedText = false,
-        Action<TextContentParser.DrawingActualTextScope>? onCompletedDrawingActualText = null,
+        Action<TextContentParser.DrawingScope>? onCompletedDrawingScope = null,
         int initialStrokeLineCap = 0,
         Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null,
         bool retainEditingEvidence = true,
@@ -1316,7 +1316,7 @@ public sealed partial class PdfReadPage {
         var actualTextForms = new Dictionary<int, TextContentParser.MarkedContentState>();
         // The parser adds straight to the caller's list unless ActualText state is shared with other content. That
         // state recognises its own stream's spans by list identity, so shared state keeps a separate list.
-        bool parsesIntoSpans = inheritedActualTextState == null && onCompletedDrawingActualText == null;
+        bool parsesIntoSpans = inheritedActualTextState == null && onCompletedDrawingScope == null;
         int firstParsedSpan = spans.Count;
         List<PdfTextSpan> parsedSpans;
         try {
@@ -1387,7 +1387,7 @@ public sealed partial class PdfReadPage {
                 initialFillColorResolved: initialFillColorResolved, initialStrokeColorResolved: initialStrokeColorResolved, initialStrokeDashIdentity: initialStrokeDashIdentity,
                 inheritedActualTextState: inheritedActualTextState,
                 onActualTextForm: (offset, state) => actualTextForms[offset] = state,
-                onCompletedDrawingActualText: onCompletedDrawingActualText,
+                onCompletedDrawingScope: onCompletedDrawingScope,
                 twoByteFontForResource: ResolveTwoByteFont,
                 retainEditingEvidence: retainEditingEvidence,
                 formInvocations: formInvocations,
@@ -1441,7 +1441,7 @@ public sealed partial class PdfReadPage {
                 bool effectiveArtifactContent = inheritedArtifactContent || invocation.IsArtifactContent;
                 TextContentParser.MarkedContentState? formActualTextState = inheritedActualTextState;
                 if (actualTextForms.TryGetValue(invocation.SourceOperatorIndex, out var invocationActualText) &&
-                    (formActualTextState == null || onCompletedDrawingActualText != null))
+                    (formActualTextState == null || onCompletedDrawingScope != null))
                     formActualTextState = invocationActualText;
 
                 CollectTextAndForms(
@@ -1490,7 +1490,7 @@ public sealed partial class PdfReadPage {
                 ignoreActualText: ignoreActualText,
                     requireMappedText: requireMappedText,
                     onUnmappableText: onUnmappableText,
-                    onCompletedDrawingActualText: onCompletedDrawingActualText,
+                    onCompletedDrawingScope: onCompletedDrawingScope,
                     retainEditingEvidence: retainEditingEvidence);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the content is kept.
