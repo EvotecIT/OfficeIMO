@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4621,
   "packages": ["OfficeIMO.Excel"],
   "description": "Reading a cell's rich text from the shared string table, which image export does for every rendered cell, looks the item up by index instead of walking the table from the start. Rendering a sheet of 100,000 distinct shared strings takes seconds instead of over a minute."
 }
