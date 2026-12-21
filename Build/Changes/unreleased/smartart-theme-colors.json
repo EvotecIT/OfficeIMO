@@ -1,0 +1,6 @@
+{
+  "pr": 4597,
+  "kind": "fixed",
+  "packages": ["OfficeIMO.PowerPoint"],
+  "description": "SmartArt nodes are painted in the theme's accent colour that their colour scheme names, so PowerPoint, other apps and slide image and PDF export show the same colours instead of PowerPoint alone using the theme."
+}
