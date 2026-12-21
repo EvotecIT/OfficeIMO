@@ -15,8 +15,8 @@ parity.
 `AdfSchemaDocumentBenchmarks` compares the typed model with
 Meziantou.Framework.AtlassianDataFormat 1.0.5 on documents without properties
 outside the ADF schema, because that library drops unknown properties. Both
-must return the input's JSON tree. OfficeIMO.Adf has no Markdown conversion, so
-that library's `AdfToMarkdown` has no lane.
+must return the input's JSON tree. Converting to Markdown is not measured here,
+although both libraries can do it.
 
 Run BenchmarkDotNet on the selected runtime:
 

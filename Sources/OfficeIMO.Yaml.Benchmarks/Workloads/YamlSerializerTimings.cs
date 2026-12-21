@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using DotNet = YamlDotNet.Serialization;
+using Mz = Meziantou.Framework.Yaml;
 using One = OneYaml;
 using Sharp = SharpYaml;
 
@@ -25,6 +26,8 @@ internal static class YamlSerializerTimings {
         var reflection = new YamlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.CamelCase };
         BenchSharpYamlContext sharp = BenchSharpYamlContext.Default;
         BenchOneYamlContext one = BenchOneYamlContext.Default;
+        BenchMeziantouYamlContext meziantou = BenchMeziantouYamlContext.Default;
+        var meziantouReflection = new Mz.YamlSerializerOptions { PropertyNamingPolicy = Mz.YamlNamingPolicy.CamelCase };
         DotNet.ISerializer dotNetWriter = new DotNet.SerializerBuilder().WithNamingConvention(DotNet.NamingConventions.CamelCaseNamingConvention.Instance).Build();
         DotNet.IDeserializer dotNetReader = new DotNet.DeserializerBuilder().WithNamingConvention(DotNet.NamingConventions.CamelCaseNamingConvention.Instance).Build();
 
@@ -60,6 +63,9 @@ internal static class YamlSerializerTimings {
                     List<BenchRecord> records => One.YamlSerializer.SerializeToUtf8Bytes(records, one.ListBenchRecord),
                     _ => One.YamlSerializer.SerializeToUtf8Bytes((List<BenchDeployment>)value, one.ListBenchDeployment)
                 }),
+                ("Serialize", "Meziantou generated", () => Mz.YamlSerializer.Serialize(value, type, meziantou)),
+                ("Serialize", "Meziantou reflection", () => Mz.YamlSerializer.Serialize(value, type, meziantouReflection)),
+                ("Serialize", "Meziantou generated UTF-8", () => Mz.YamlSerializer.SerializeToUtf8Bytes(value, type, meziantou)),
                 ("Deserialize", "YamlDotNet", () => dotNetReader.Deserialize(text, type)!),
                 ("Deserialize", "SharpYaml", () => Sharp.YamlSerializer.Deserialize(text, type, sharp)!),
                 ("Deserialize", "VYaml", () => value switch {
@@ -75,7 +81,10 @@ internal static class YamlSerializerTimings {
                     BenchConfig => One.YamlSerializer.Deserialize(utf8, one.BenchConfig)!,
                     List<BenchRecord> => One.YamlSerializer.Deserialize(utf8, one.ListBenchRecord)!,
                     _ => One.YamlSerializer.Deserialize(utf8, one.ListBenchDeployment)!
-                })
+                }),
+                ("Deserialize", "Meziantou generated", () => Mz.YamlSerializer.Deserialize(text, type, meziantou)!),
+                ("Deserialize", "Meziantou reflection", () => Mz.YamlSerializer.Deserialize(text, type, meziantouReflection)!),
+                ("Deserialize", "Meziantou generated UTF-8", () => Mz.YamlSerializer.Deserialize(utf8, type, meziantou)!)
             };
             lanes.RemoveAll(entry => (only is not null && !entry.Lane.Contains(only, StringComparison.OrdinalIgnoreCase))
                 || (onlyOperation is not null && entry.Operation != onlyOperation));
