@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4603,
   "packages": ["OfficeIMO.Email"],
   "description": "Email reading handles dates with comments, obsolete zones and two-digit years, plain footers after base64 content, `x-uuencode` parts, and malformed address lists such as `Doe, Jane <jane@example.com>`. A date that cannot be read keeps its original header and is no longer saved to MSG as 1970."
 }
