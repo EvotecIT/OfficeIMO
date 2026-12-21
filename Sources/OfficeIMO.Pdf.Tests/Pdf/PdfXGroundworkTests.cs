@@ -1221,6 +1221,7 @@ public class PdfXGroundworkTests {
     [InlineData("D:20260824130000Z00'")]
     [InlineData("D:20260824130000Z00")]
     [InlineData("D:20260824130000Z0000")]
+    [InlineData("D:20260824130000Z05'30'")]
     public void PdfDateCodecReadsZuluFollowedByAnOffsetAsUniversalTime(string value) {
         Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), PdfDateCodec.TryParse(value));
     }
