@@ -325,7 +325,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Word.WordParagraph`
-- `OfficeIMO.Word.WordHyperLink`
+- `OfficeIMO.Word.WordHyperlink`
 
 ## RELATED LINKS
 
