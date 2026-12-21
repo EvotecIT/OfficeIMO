@@ -3,7 +3,9 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
+using MeziantouReference;
 using TomlynReference;
+using Mz = Meziantou.Framework.Toml;
 
 namespace OfficeIMO.Toml.Benchmarks;
 
@@ -19,9 +21,12 @@ public enum TomlSerializerWorkload {
 
 /// <summary>The same model mapping in each library, through reflection and through generated metadata.</summary>
 public static class TomlSerializerLibraries {
+    private static readonly string[] Libraries = { "OfficeIMO", "Tomlyn", "Meziantou.Framework.Toml" };
     private static readonly TomlSerializerOptions OfficeIMOReflection = new TomlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.KebabCaseLower };
     private static readonly OfficeIMOBenchmarkContext OfficeIMOGenerated = new OfficeIMOBenchmarkContext(new TomlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.KebabCaseLower });
     private static readonly Tomlyn.TomlSerializerOptions TomlynReflection = new Tomlyn.TomlSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.KebabCaseLower };
+
+    private static readonly Mz.TomlSerializerOptions MeziantouReflection = new Mz.TomlSerializerOptions { PropertyNamingPolicy = Mz.TomlNamingPolicy.KebabCaseLower };
 
     public static Type ModelType(TomlSerializerWorkload workload) => workload switch {
         TomlSerializerWorkload.SmallConfig => typeof(PyProject),
@@ -43,6 +48,10 @@ public static class TomlSerializerLibraries {
 
     public static object ReadTomlynGenerated(string toml, Type type) => Tomlyn.TomlSerializer.Deserialize(toml, type, TomlynBenchmarkContext.Default)!;
 
+    public static object ReadMeziantou(string toml, Type type) => Mz.TomlSerializer.Deserialize(toml, type, MeziantouReflection)!;
+
+    public static object ReadMeziantouGenerated(string toml, Type type) => Mz.TomlSerializer.Deserialize(toml, type, MeziantouBenchmarkContext.Default)!;
+
     public static string WriteOfficeIMO(object value, Type type) => TomlSerializer.Serialize(value, type, OfficeIMOReflection);
 
     public static string WriteOfficeIMOGenerated(object value, Type type) => TomlSerializer.Serialize(value, type, OfficeIMOGenerated);
@@ -50,6 +59,10 @@ public static class TomlSerializerLibraries {
     public static string WriteTomlyn(object value, Type type) => Tomlyn.TomlSerializer.Serialize(value, type, TomlynReflection);
 
     public static string WriteTomlynGenerated(object value, Type type) => Tomlyn.TomlSerializer.Serialize(value, type, TomlynBenchmarkContext.Default);
+
+    public static string WriteMeziantou(object value, Type type) => Mz.TomlSerializer.Serialize(value, type, MeziantouReflection);
+
+    public static string WriteMeziantouGenerated(object value, Type type) => Mz.TomlSerializer.Serialize(value, type, MeziantouBenchmarkContext.Default);
 
     /// <summary>
     /// Checks that every lane reads the same members and values, and that every lane's output reads back to them, so no
@@ -69,21 +82,24 @@ public static class TomlSerializerLibraries {
         object tomlynModel = ReadTomlynGenerated(input, type);
         Expect(expected, Describe(ReadOfficeIMO(WriteTomlyn(tomlynModel, type), type)), workload, "Tomlyn output read by OfficeIMO");
         Expect(expected, Describe(ReadOfficeIMO(WriteTomlynGenerated(tomlynModel, type), type)), workload, "Tomlyn generated output read by OfficeIMO");
+        Expect(expected, Describe(ReadMeziantou(input, type)), workload, "Meziantou.Framework.Toml read");
+        Expect(expected, Describe(ReadMeziantouGenerated(input, type)), workload, "Meziantou.Framework.Toml generated read");
+        object meziantouModel = ReadMeziantouGenerated(input, type);
+        Expect(expected, Describe(ReadOfficeIMO(WriteMeziantou(meziantouModel, type), type)), workload, "Meziantou.Framework.Toml output read by OfficeIMO");
+        Expect(expected, Describe(ReadOfficeIMO(WriteMeziantouGenerated(meziantouModel, type), type)), workload, "Meziantou.Framework.Toml generated output read by OfficeIMO");
     }
 
-    /// <summary>Runs <see cref="Validate"/> and records its result for both libraries.</summary>
+    /// <summary>Runs <see cref="Validate"/> and records its result for every library.</summary>
     public static void Record(TomlSerializerWorkload workload, string check) {
         string detail = "Workload=" + workload + "; " + check + " (" + Describe(ReadOfficeIMOGenerated(Input(workload), ModelType(workload))).Length +
             " canonical characters of typed members; untyped members compared by presence)";
         try {
             Validate(workload);
         } catch (InvalidOperationException exception) {
-            OfficeIMO.Benchmarks.BenchmarkOutputValidationLog.Failed("OfficeIMO", detail + "; " + exception.Message);
-            OfficeIMO.Benchmarks.BenchmarkOutputValidationLog.Failed("Tomlyn", detail + "; " + exception.Message);
+            foreach (string library in Libraries) OfficeIMO.Benchmarks.BenchmarkOutputValidationLog.Failed(library, detail + "; " + exception.Message);
             throw;
         }
-        OfficeIMO.Benchmarks.BenchmarkOutputValidationLog.Passed("OfficeIMO", detail);
-        OfficeIMO.Benchmarks.BenchmarkOutputValidationLog.Passed("Tomlyn", detail);
+        foreach (string library in Libraries) OfficeIMO.Benchmarks.BenchmarkOutputValidationLog.Passed(library, detail);
     }
 
     private static void Expect(string expected, string actual, TomlSerializerWorkload workload, string what) {
@@ -153,7 +169,7 @@ public class TomlDeserializeBenchmarks {
     public void Setup() {
         _input = TomlSerializerLibraries.Input(Workload);
         _type = TomlSerializerLibraries.ModelType(Workload);
-        TomlSerializerLibraries.Record(Workload, "reflection and generated reads of both libraries hold the same members and values");
+        TomlSerializerLibraries.Record(Workload, "reflection and generated reads of every library hold the same members and values");
     }
 
     [Benchmark(Baseline = true)]
@@ -163,6 +179,14 @@ public class TomlDeserializeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:Tomlyn", "case:Generated")]
     public object TomlynGenerated() => TomlSerializerLibraries.ReadTomlynGenerated(_input, _type);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Toml", "case:Default")]
+    public object Meziantou() => TomlSerializerLibraries.ReadMeziantou(_input, _type);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Toml", "case:Generated")]
+    public object MeziantouGenerated() => TomlSerializerLibraries.ReadMeziantouGenerated(_input, _type);
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
@@ -178,6 +202,7 @@ public class TomlDeserializeBenchmarks {
 public class TomlSerializeBenchmarks {
     private object _model = new object();
     private object _tomlynModel = new object();
+    private object _meziantouModel = new object();
     private Type _type = typeof(object);
 
     [ParamsAllValues]
@@ -188,7 +213,8 @@ public class TomlSerializeBenchmarks {
         _type = TomlSerializerLibraries.ModelType(Workload);
         _model = TomlSerializerLibraries.ReadOfficeIMOGenerated(TomlSerializerLibraries.Input(Workload), _type);
         _tomlynModel = TomlSerializerLibraries.ReadTomlynGenerated(TomlSerializerLibraries.Input(Workload), _type);
-        TomlSerializerLibraries.Record(Workload, "every lane's output, read back by the other library, holds the source model's members and values");
+        _meziantouModel = TomlSerializerLibraries.ReadMeziantouGenerated(TomlSerializerLibraries.Input(Workload), _type);
+        TomlSerializerLibraries.Record(Workload, "every lane's output, read back by another library, holds the source model's members and values");
     }
 
     [Benchmark(Baseline = true)]
@@ -198,6 +224,14 @@ public class TomlSerializeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:Tomlyn", "case:Generated")]
     public int TomlynGenerated() => TomlSerializerLibraries.WriteTomlynGenerated(_tomlynModel, _type).Length;
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Toml", "case:Default")]
+    public int Meziantou() => TomlSerializerLibraries.WriteMeziantou(_meziantouModel, _type).Length;
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Toml", "case:Generated")]
+    public int MeziantouGenerated() => TomlSerializerLibraries.WriteMeziantouGenerated(_meziantouModel, _type).Length;
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]

@@ -14,7 +14,11 @@ internal static class AdfBenchmarkCorpus {
         Scales.FirstOrDefault(scale => string.Equals(scale.Name, name, StringComparison.OrdinalIgnoreCase))
         ?? throw new ArgumentException($"Unknown scale '{name}'.", nameof(name));
 
-    internal static string Create(AdfBenchmarkScale scale) {
+    /// <summary>
+    /// Writes the document. <paramref name="extensions"/> adds properties outside the published ADF schema to the root,
+    /// nodes and marks, plus a node of an unknown type; without them every property belongs to the schema.
+    /// </summary>
+    internal static string Create(AdfBenchmarkScale scale, bool extensions = true) {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream)) {
             writer.WriteStartObject();
@@ -23,30 +27,38 @@ internal static class AdfBenchmarkCorpus {
             writer.WritePropertyName("content");
             writer.WriteStartArray();
             for (int index = 0; index < scale.Paragraphs; index++) {
-                WriteParagraph(writer, index);
-                if (index % 10 == 0) WriteList(writer, index);
-                if (index % 25 == 0) WriteTable(writer, index);
+                WriteParagraph(writer, index, extensions);
+                if (index % 10 == 0) WriteList(writer, index, extensions);
+                if (index % 25 == 0) WriteTable(writer, index, extensions);
             }
-            writer.WriteStartObject();
-            writer.WriteString("type", "futureNode");
-            writer.WritePropertyName("attrs");
-            writer.WriteStartObject();
-            writer.WriteNumber("revision", scale.Paragraphs);
-            writer.WriteEndObject();
-            writer.WriteString("futurePayload", "preserved");
-            writer.WriteEndObject();
+            if (extensions) WriteUnknownNode(writer, scale);
             writer.WriteEndArray();
-            writer.WritePropertyName("sourceExtension");
-            writer.WriteStartObject();
-            writer.WriteString("owner", "OfficeIMO benchmark");
-            writer.WriteNumber("paragraphs", scale.Paragraphs);
-            writer.WriteEndObject();
+            if (extensions) WriteRootExtension(writer, scale);
             writer.WriteEndObject();
         }
         return System.Text.Encoding.UTF8.GetString(stream.GetBuffer(), 0, checked((int)stream.Length));
     }
 
-    private static void WriteParagraph(Utf8JsonWriter writer, int index) {
+    private static void WriteUnknownNode(Utf8JsonWriter writer, AdfBenchmarkScale scale) {
+        writer.WriteStartObject();
+        writer.WriteString("type", "futureNode");
+        writer.WritePropertyName("attrs");
+        writer.WriteStartObject();
+        writer.WriteNumber("revision", scale.Paragraphs);
+        writer.WriteEndObject();
+        writer.WriteString("futurePayload", "preserved");
+        writer.WriteEndObject();
+    }
+
+    private static void WriteRootExtension(Utf8JsonWriter writer, AdfBenchmarkScale scale) {
+        writer.WritePropertyName("sourceExtension");
+        writer.WriteStartObject();
+        writer.WriteString("owner", "OfficeIMO benchmark");
+        writer.WriteNumber("paragraphs", scale.Paragraphs);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteParagraph(Utf8JsonWriter writer, int index, bool extensions) {
         writer.WriteStartObject();
         writer.WriteString("type", index % 10 == 0 ? "heading" : "paragraph");
         if (index % 10 == 0) {
@@ -57,19 +69,21 @@ internal static class AdfBenchmarkCorpus {
         }
         writer.WritePropertyName("content");
         writer.WriteStartArray();
-        WriteText(writer, $"Paragraph {index:D6} alpha beta gamma ", "strong", null);
-        WriteText(writer, "linked text", "link", $"https://example.test/{index}");
-        WriteText(writer, " complete", null, null);
+        WriteText(writer, $"Paragraph {index:D6} alpha beta gamma ", "strong", null, extensions);
+        WriteText(writer, "linked text", "link", $"https://example.test/{index}", extensions);
+        WriteText(writer, " complete", null, null, extensions);
         writer.WriteEndArray();
-        writer.WritePropertyName("vendorNode");
-        writer.WriteStartObject();
-        writer.WriteNumber("rank", index);
-        writer.WriteBoolean("retained", true);
-        writer.WriteEndObject();
+        if (extensions) {
+            writer.WritePropertyName("vendorNode");
+            writer.WriteStartObject();
+            writer.WriteNumber("rank", index);
+            writer.WriteBoolean("retained", true);
+            writer.WriteEndObject();
+        }
         writer.WriteEndObject();
     }
 
-    private static void WriteText(Utf8JsonWriter writer, string text, string? mark, string? href) {
+    private static void WriteText(Utf8JsonWriter writer, string text, string? mark, string? href, bool extensions) {
         writer.WriteStartObject();
         writer.WriteString("type", "text");
         writer.WriteString("text", text);
@@ -85,14 +99,14 @@ internal static class AdfBenchmarkCorpus {
                 writer.WriteString("title", "benchmark");
                 writer.WriteEndObject();
             }
-            writer.WriteString("vendorMarkFlag", "preserved");
+            if (extensions) writer.WriteString("vendorMarkFlag", "preserved");
             writer.WriteEndObject();
             writer.WriteEndArray();
         }
         writer.WriteEndObject();
     }
 
-    private static void WriteList(Utf8JsonWriter writer, int index) {
+    private static void WriteList(Utf8JsonWriter writer, int index, bool extensions) {
         writer.WriteStartObject();
         writer.WriteString("type", "bulletList");
         writer.WritePropertyName("content");
@@ -106,7 +120,7 @@ internal static class AdfBenchmarkCorpus {
             writer.WriteString("type", "paragraph");
             writer.WritePropertyName("content");
             writer.WriteStartArray();
-            WriteText(writer, $"List {index:D6}/{item}", null, null);
+            WriteText(writer, $"List {index:D6}/{item}", null, null, extensions);
             writer.WriteEndArray();
             writer.WriteEndObject();
             writer.WriteEndArray();
@@ -116,7 +130,7 @@ internal static class AdfBenchmarkCorpus {
         writer.WriteEndObject();
     }
 
-    private static void WriteTable(Utf8JsonWriter writer, int index) {
+    private static void WriteTable(Utf8JsonWriter writer, int index, bool extensions) {
         writer.WriteStartObject();
         writer.WriteString("type", "table");
         writer.WritePropertyName("content");
@@ -135,7 +149,7 @@ internal static class AdfBenchmarkCorpus {
                 writer.WriteString("type", "paragraph");
                 writer.WritePropertyName("content");
                 writer.WriteStartArray();
-                WriteText(writer, $"Cell {index:D6}/{row}/{column}", null, null);
+                WriteText(writer, $"Cell {index:D6}/{row}/{column}", null, null, extensions);
                 writer.WriteEndArray();
                 writer.WriteEndObject();
                 writer.WriteEndArray();

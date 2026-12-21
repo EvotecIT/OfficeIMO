@@ -12,6 +12,12 @@ structural validation and is not a full feature-equivalent competitor. Ratios
 therefore quantify implementation overhead and must not be described as product
 parity.
 
+`AdfSchemaDocumentBenchmarks` compares the typed model with
+Meziantou.Framework.AtlassianDataFormat 1.0.5 on documents without properties
+outside the ADF schema, because that library drops unknown properties. Both
+must return the input's JSON tree. OfficeIMO.Adf has no Markdown conversion, so
+that library's `AdfToMarkdown` has no lane.
+
 Run BenchmarkDotNet on the selected runtime:
 
 ```powershell

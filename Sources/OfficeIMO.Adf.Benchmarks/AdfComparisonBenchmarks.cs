@@ -54,3 +54,37 @@ public class AdfRoundTripBenchmarks {
     [Benchmark(Description = "OfficeIMO typed ADF")]
     public string OfficeIMO() => AdfComparisonWorkflows.RoundTripOfficeIMO(_json);
 }
+
+/// <summary>
+/// Compares typed ADF models on documents whose properties all belong to the published schema.
+/// Meziantou.Framework.AtlassianDataFormat keeps nodes of unknown types but not unknown properties, so it cannot do the
+/// work of <see cref="AdfParseBenchmarks"/>, whose documents carry them.
+/// </summary>
+[MemoryDiagnoser]
+public class AdfSchemaDocumentBenchmarks {
+    private string _json = string.Empty;
+
+    [Params("Small", "Normal")]
+    public string Scale { get; set; } = string.Empty;
+
+    [GlobalSetup]
+    public void Setup() {
+        _json = AdfBenchmarkCorpus.Create(AdfBenchmarkCorpus.Get(Scale), extensions: false);
+        AdfComparisonValidation.RequireSameTree(_json, OfficeIMOParse().ToJson(), "OfficeIMO parse");
+        AdfComparisonValidation.RequireSameTree(_json, MeziantouParse().ToJsonString(), "Meziantou.Framework parse");
+        AdfComparisonValidation.RequireSameTree(_json, OfficeIMORoundTrip(), "OfficeIMO round trip");
+        AdfComparisonValidation.RequireSameTree(_json, MeziantouRoundTrip(), "Meziantou.Framework round trip");
+    }
+
+    [Benchmark(Baseline = true)]
+    public AdfDocument OfficeIMOParse() => AdfComparisonWorkflows.ParseOfficeIMO(_json);
+
+    [Benchmark]
+    public Meziantou.Framework.AtlassianDataFormat.AdfDocument MeziantouParse() => AdfComparisonWorkflows.ParseMeziantou(_json);
+
+    [Benchmark]
+    public string OfficeIMORoundTrip() => AdfComparisonWorkflows.RoundTripOfficeIMO(_json);
+
+    [Benchmark]
+    public string MeziantouRoundTrip() => AdfComparisonWorkflows.RoundTripMeziantou(_json);
+}

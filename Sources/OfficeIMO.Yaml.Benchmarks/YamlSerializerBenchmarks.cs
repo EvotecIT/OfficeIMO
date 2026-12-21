@@ -3,6 +3,7 @@ using BenchmarkDotNet.Attributes;
 using OfficeIMO.Benchmarks;
 using VYaml.Annotations;
 using DotNet = YamlDotNet.Serialization;
+using Mz = Meziantou.Framework.Yaml;
 using One = OneYaml;
 using Sharp = SharpYaml;
 
@@ -130,12 +131,21 @@ public partial class BenchSharpYamlContext : Sharp.Serialization.YamlSerializerC
 public partial class BenchOneYamlContext : One.YamlSerializerContext {
 }
 
+[Mz.Serialization.YamlSourceGenerationOptions(PropertyNamingPolicy = Mz.YamlKnownNamingPolicy.CamelCase)]
+[Mz.Serialization.YamlSerializable(typeof(BenchConfig))]
+[Mz.Serialization.YamlSerializable(typeof(List<BenchRecord>))]
+[Mz.Serialization.YamlSerializable(typeof(List<BenchDeployment>))]
+public partial class BenchMeziantouYamlContext : Mz.Serialization.YamlSerializerContext {
+}
+
 /// <summary>The three serializer workloads, each with an operation per library.</summary>
 public abstract class YamlSerializerBenchmarkBase {
     protected static readonly BenchYamlContext Context = new BenchYamlContext(new YamlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.CamelCase });
     protected static readonly YamlSerializerOptions Reflection = new YamlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.CamelCase };
     protected static readonly BenchSharpYamlContext SharpContext = BenchSharpYamlContext.Default;
     protected static readonly BenchOneYamlContext OneContext = BenchOneYamlContext.Default;
+    protected static readonly BenchMeziantouYamlContext MeziantouContext = BenchMeziantouYamlContext.Default;
+    protected static readonly Mz.YamlSerializerOptions MeziantouReflectionOptions = new() { PropertyNamingPolicy = Mz.YamlNamingPolicy.CamelCase };
     protected static readonly DotNet.ISerializer DotNetSerializer = new DotNet.SerializerBuilder().WithNamingConvention(DotNet.NamingConventions.CamelCaseNamingConvention.Instance).Build();
     protected static readonly DotNet.IDeserializer DotNetDeserializer = new DotNet.DeserializerBuilder().WithNamingConvention(DotNet.NamingConventions.CamelCaseNamingConvention.Instance).Build();
 
@@ -206,6 +216,9 @@ public class YamlSerializeBenchmarks : YamlSerializerBenchmarkBase {
             "LargeRecords" => One.YamlSerializer.SerializeToUtf8Bytes((List<BenchRecord>)Value, OneContext.ListBenchRecord),
             _ => One.YamlSerializer.SerializeToUtf8Bytes((List<BenchDeployment>)Value, OneContext.ListBenchDeployment)
         })));
+        RecordLane("Meziantou.Framework.Yaml", "Generated", viaOfficeIMO, ReadOfficeIMO(Mz.YamlSerializer.Serialize(Value, type, MeziantouContext)));
+        RecordLane("Meziantou.Framework.Yaml", "Reflection", viaOfficeIMO, ReadOfficeIMO(Mz.YamlSerializer.Serialize(Value, type, MeziantouReflectionOptions)));
+        RecordLane("Meziantou.Framework.Yaml", "GeneratedUtf8", viaOfficeIMO, ReadOfficeIMO(Encoding.UTF8.GetString(Mz.YamlSerializer.SerializeToUtf8Bytes(Value, type, MeziantouContext))));
         RecordLane("OfficeIMO", "Generated", viaYamlDotNet, ReadYamlDotNet(YamlSerializerWorkloads.SerializeOfficeIMO(Value)));
         RecordLane("OfficeIMO", "Reflection", viaYamlDotNet, ReadYamlDotNet(YamlSerializer.Serialize(Value, type, Reflection)));
         var stream = new MemoryStream();
@@ -256,6 +269,19 @@ public class YamlSerializeBenchmarks : YamlSerializerBenchmarkBase {
     };
 
     [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Generated")]
+    public int MeziantouGenerated() => Mz.YamlSerializer.Serialize(Value, Value.GetType(), MeziantouContext).Length;
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Reflection")]
+    public int MeziantouReflection() => Mz.YamlSerializer.Serialize(Value, Value.GetType(), MeziantouReflectionOptions).Length;
+
+    /// <summary>UTF-8 output as a new array, the form of <see cref="OneYamlGeneratedUtf8"/>.</summary>
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:GeneratedUtf8")]
+    public int MeziantouGeneratedUtf8() => Mz.YamlSerializer.SerializeToUtf8Bytes(Value, Value.GetType(), MeziantouContext).Length;
+
+    [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:Generated")]
     public int OfficeIMOGenerated() => YamlSerializerWorkloads.SerializeOfficeIMO(Value).Length;
 
@@ -289,6 +315,9 @@ public class YamlDeserializeBenchmarks : YamlSerializerBenchmarkBase {
         RecordLane("OneYaml", "Generated", check, OneYamlGenerated());
         RecordLane("OneYaml", "Reflection", check, OneYamlReflection());
         RecordLane("OneYaml", "GeneratedUtf8", check, OneYamlGeneratedUtf8());
+        RecordLane("Meziantou.Framework.Yaml", "Generated", check, MeziantouGenerated());
+        RecordLane("Meziantou.Framework.Yaml", "Reflection", check, MeziantouReflection());
+        RecordLane("Meziantou.Framework.Yaml", "GeneratedUtf8", check, MeziantouGeneratedUtf8());
         RecordLane("OfficeIMO", "Generated", check, OfficeIMOGenerated());
         RecordLane("OfficeIMO", "Reflection", check, OfficeIMOReflection());
     }
@@ -333,6 +362,19 @@ public class YamlDeserializeBenchmarks : YamlSerializerBenchmarkBase {
         "LargeRecords" => One.YamlSerializer.Deserialize(Utf8, OneContext.ListBenchRecord)!,
         _ => One.YamlSerializer.Deserialize(Utf8, OneContext.ListBenchDeployment)!
     };
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Generated")]
+    public object MeziantouGenerated() => Mz.YamlSerializer.Deserialize(Text, Value.GetType(), MeziantouContext)!;
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Reflection")]
+    public object MeziantouReflection() => Mz.YamlSerializer.Deserialize(Text, Value.GetType(), MeziantouReflectionOptions)!;
+
+    /// <summary>UTF-8 input encoded once during setup, as for OneYaml and VYaml.</summary>
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:GeneratedUtf8")]
+    public object MeziantouGeneratedUtf8() => Mz.YamlSerializer.Deserialize(Utf8, Value.GetType(), MeziantouContext)!;
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:Generated")]
