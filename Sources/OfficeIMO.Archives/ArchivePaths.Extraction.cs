@@ -37,8 +37,7 @@ internal sealed partial class ArchivePaths {
         CheckLimits(path);
         if (!_limits.Select(path, kind)) return null;
         if (_limits.Links == ArchiveExtractionLink.Skip && kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) return null;
-        if (kind == ArchiveEntryKind.Special)
-{
+        if (kind == ArchiveEntryKind.Special) {
             Place(path, kind, null);
             return Adjust(path, kind, null, "Device, FIFO and socket records are not extracted.");
         }
