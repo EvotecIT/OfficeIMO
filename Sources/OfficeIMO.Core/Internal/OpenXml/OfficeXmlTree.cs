@@ -48,6 +48,15 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>Counts edits; a cache built from the tree is current while this has not changed.</summary>
     internal int Version { get; private set; }
 
+    /// <summary>Counts insertions and removals of children; see <see cref="ChildListChangedAt"/>.</summary>
+    internal int ChildListVersion { get; private set; }
+
+    // The parents of the most recent insertions and removals, so a cache that depends on the children of a few elements
+    // can tell whether later edits touched them without rebuilding. Allocated by the first insertion or removal; the
+    // size is a power of two so the position wraps with a mask.
+    private int[]? _childListChanges;
+    private const int RememberedChildListChanges = 64;
+
     // Set when the node, span and attribute arrays come from the shared array pool; ReleasePooledStorage returns them.
     private readonly bool _pooled;
 
@@ -720,6 +729,7 @@ internal sealed partial class OfficeXmlTree {
             if (ancestor == child) throw new InvalidOperationException("A node cannot be inserted into itself or its own subtree.");
         }
         Link(parent, child, reference);
+        NoteChildListChange(parent);
         MarkChanged(parent, ContentChanged);
         MarkSubtree(child);
         // A parsed node that moves may rely on namespace declarations of its old ancestors, so every start tag in it is
@@ -906,6 +916,7 @@ internal sealed partial class OfficeXmlTree {
         // Comments and instructions written before the node leave with it rather than reappear where it is inserted.
         if (node < _sourceNodeCount) _spans[node].GapStart = -1;
         _fragmentLeadingMarkup?.Remove(node);
+        NoteChildListChange(parent);
         MarkChanged(parent, ContentChanged);
     }
 
@@ -976,6 +987,21 @@ internal sealed partial class OfficeXmlTree {
             if (previous != NoNode) _nodes[previous].Next = child;
             else _nodes[parent].FirstChild = child;
         }
+    }
+
+    /// <summary>
+    /// The element whose children the insertion or removal numbered <paramref name="version"/> changed, counting from 1
+    /// to <see cref="ChildListVersion"/>, or <see cref="NoNode"/> when the tree no longer remembers that change.
+    /// </summary>
+    internal int ChildListChangedAt(int version) {
+        if (version <= 0 || version > ChildListVersion || ChildListVersion - version >= RememberedChildListChanges) return NoNode;
+        return _childListChanges![(version - 1) & (RememberedChildListChanges - 1)];
+    }
+
+    private void NoteChildListChange(int parent) {
+        _childListChanges ??= new int[RememberedChildListChanges];
+        _childListChanges[ChildListVersion & (RememberedChildListChanges - 1)] = parent;
+        ChildListVersion++;
     }
 
     private void MarkChanged(int node, byte flag) {

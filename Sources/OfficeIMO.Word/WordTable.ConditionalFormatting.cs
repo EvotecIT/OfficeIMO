@@ -26,10 +26,12 @@ namespace OfficeIMO.Word {
             ArgumentException.ThrowIfNullOrEmpty(columnName);
             if (matchText == null) matchText = string.Empty;
 
+            // Formatting cells never adds or removes rows, so one row list serves the whole pass.
+            var rows = Rows;
             int headerIndex = -1;
             System.Collections.Generic.Dictionary<string, int> headerMap = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
-            if (Rows.Count > 0) {
-                var headerRow = Rows[0];
+            if (rows.Count > 0) {
+                var headerRow = rows[0];
                 for (int i = 0; i < headerRow.CellCount; i++) {
                     var text = headerRow.Cells[i].Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
                     headerMap[text] = i;
@@ -52,8 +54,9 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            for (int r = 1; r < Rows.Count; r++) {
-                var cell = Rows[r].Cells[headerIndex];
+            for (int r = 1; r < rows.Count; r++) {
+                var row = rows[r];
+                var cell = row.Cells[headerIndex];
                 var text = cell.Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
                 bool isMatch = matchType switch {
                     WordTextMatchType.Equals => string.Equals(text, matchText, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal),
@@ -64,7 +67,7 @@ namespace OfficeIMO.Word {
                 };
 
                 foreach (int colIndex in highlightIndices) {
-                    var targetCell = Rows[r].Cells[colIndex];
+                    var targetCell = row.Cells[colIndex];
                     if (isMatch) {
                         if (matchFillColor.HasValue) {
                             targetCell.FillColor = matchFillColor;
@@ -118,9 +121,11 @@ namespace OfficeIMO.Word {
             var conditionList = conditions.ToList();
             if (conditionList.Count == 0) throw new ArgumentException("At least one condition is required", nameof(conditions));
 
+            // Formatting cells never adds or removes rows, so one row list serves the whole pass.
+            var rows = Rows;
             var headerMap = new System.Collections.Generic.Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
-            if (Rows.Count > 0) {
-                var headerRow = Rows[0];
+            if (rows.Count > 0) {
+                var headerRow = rows[0];
                 for (int i = 0; i < headerRow.CellCount; i++) {
                     var text = headerRow.Cells[i].Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
                     headerMap[text] = i;
@@ -158,10 +163,11 @@ namespace OfficeIMO.Word {
                 _ => false
             };
 
-            for (int r = 1; r < Rows.Count; r++) {
+            for (int r = 1; r < rows.Count; r++) {
+                var row = rows[r];
                 bool match = matchAll ? true : false;
                 foreach (var cond in condIndices) {
-                    var text = Rows[r].Cells[cond.Index].Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
+                    var text = row.Cells[cond.Index].Paragraphs.FirstOrDefault()?.Text ?? string.Empty;
                     bool condRes = Check(text, cond.MatchText, cond.Type, ignoreCase);
                     if (matchAll) {
                         match &= condRes;
@@ -173,7 +179,7 @@ namespace OfficeIMO.Word {
                 }
 
                 foreach (int colIndex in highlightIndices) {
-                    var targetCell = Rows[r].Cells[colIndex];
+                    var targetCell = row.Cells[colIndex];
                     if (match) {
                         if (matchFillColor.HasValue) {
                             targetCell.FillColor = matchFillColor;
@@ -211,6 +217,7 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(predicate);
             ArgumentNullException.ThrowIfNull(matchAction);
 
+            // The actions may add or remove rows, so the list is read for each row; it is rebuilt only when they do.
             for (int r = 1; r < Rows.Count; r++) {
                 var row = Rows[r];
                 if (predicate(row)) {
