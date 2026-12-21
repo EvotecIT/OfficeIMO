@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Access"],
-  "description": "Reading an Access database with forms or reports no longer ends the process in NativeAOT applications on Arm64."
+  "description": "Reading an Access database with forms or reports no longer ends the process in NativeAOT applications on Arm64.",
+  "pr": 4611
 }
