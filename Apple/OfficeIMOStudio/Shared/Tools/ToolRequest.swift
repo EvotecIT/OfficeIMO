@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The tools chosen on a start screen for PDFs being opened, which each PDF's window takes once it is ready.
+/// The tools chosen on a start screen for PDFs being opened, which each PDF's window takes when it appears.
 @MainActor @Observable
 final class ToolRequest {
     static let shared = ToolRequest()

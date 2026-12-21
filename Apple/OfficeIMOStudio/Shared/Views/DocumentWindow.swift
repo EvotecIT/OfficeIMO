@@ -6,6 +6,8 @@ struct DocumentWindow: View {
     @State private var session: DocumentSession
     @State private var password = ""
     @State private var isAddingNote = false
+    /// The tool this window was opened for, until the PDF is ready. Closing the window drops it.
+    @State private var requestedTool: StudioTool?
     #if os(macOS)
     @Environment(\.newDocument) private var newDocument
     @Environment(\.dismissWindow) private var dismissWindow
@@ -35,11 +37,26 @@ struct DocumentWindow: View {
         #endif
     }
 
+    /// The Mac brings a file's one window forward, even when that window couldn't open the file. An iPad can show the file
+    /// in another window, which should have the tool instead.
+    private var takesToolRequests: Bool {
+        #if os(macOS)
+        true
+        #else
+        session.toolReadiness != .failed
+        #endif
+    }
+
     private func cancelOpening() {
-        // The window can be gone before it sees the state change.
-        ToolRequest.shared.cancel(for: fileURL)
+        requestedTool = nil
         session.cancelOpening()
+        #if os(macOS)
+        // A window ignores dismiss while its prompt is still closing, which would leave it in the way of opening the file again.
+        guard let fileURL, let document = NSDocumentController.shared.document(for: fileURL) else { return dismiss() }
+        Task { document.close() }
+        #else
         dismiss()
+        #endif
     }
 
     var body: some View {
@@ -61,8 +78,9 @@ struct DocumentWindow: View {
             }
             // A tool chosen before this document was open, or for a window that is already open.
             .onChange(of: "\(session.toolReadiness)-\(ToolRequest.shared.id)", initial: true) {
-                if session.toolReadiness == .failed { ToolRequest.shared.cancel(for: fileURL) }
-                guard session.toolReadiness == .ready, let tool = ToolRequest.shared.take(for: fileURL) else { return }
+                if takesToolRequests, let tool = ToolRequest.shared.take(for: fileURL) { requestedTool = tool }
+                guard session.toolReadiness == .ready, let tool = requestedTool else { return }
+                requestedTool = nil
                 Task { await session.startRequested(tool) }
             }
             .onChange(of: undoManager) { session.undoManager = undoManager }

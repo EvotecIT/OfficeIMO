@@ -29,8 +29,8 @@ enum LaunchDocuments {
             let types = tool == nil ? [.pdf] + ViewerFormats.identifiers.map { UTType(importedAs: $0) } : [UTType.pdf]
             guard let url = await DocumentPickerSession(types: types, allowsMultiple: false, asCopy: false).run().first,
                   let browser = documentBrowser() else { return }
-            if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel(for: url) }
             await waitUntilUncovered(browser)
+            if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel(for: url) }
             browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [url])
         }
     }
