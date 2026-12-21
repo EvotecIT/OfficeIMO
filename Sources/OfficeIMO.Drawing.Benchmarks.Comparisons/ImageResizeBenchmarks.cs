@@ -13,7 +13,7 @@ public class ImageResizeBenchmarks {
     private SKBitmap _skiaImage = null!;
     private MagickImage _magickImage = null!;
 #if NET10_0_OR_GREATER
-    private byte[] _oneImageSource = null!;
+    private byte[] _rgbaSource = null!;
     private global::OneImage.PixelResizer _oneImageResizer = null!;
 #endif
 
@@ -26,7 +26,7 @@ public class ImageResizeBenchmarks {
 
         ImageComparisonValidation.ValidateResize(_officeImage, _skiaImage, _magickImage, TargetWidth, TargetHeight);
 #if NET10_0_OR_GREATER
-        _oneImageSource = rgba;
+        _rgbaSource = rgba;
         _oneImageResizer = new global::OneImage.PixelResizer();
 #endif
     }
@@ -56,6 +56,11 @@ public class ImageResizeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:Default")]
     public int OneImage() => OneImageComparisonAdapters.ResizeRgba(
-        _oneImageResizer, _oneImageSource, _officeImage.Width, _officeImage.Height, TargetWidth, TargetHeight).Length / 4;
+        _oneImageResizer, _rgbaSource, _officeImage.Width, _officeImage.Height, TargetWidth, TargetHeight).Length / 4;
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:Default")]
+    public int Meziantou() => MeziantouImageComparisonAdapters.ResizeRgba(
+        _rgbaSource, _officeImage.Width, _officeImage.Height, TargetWidth, TargetHeight).Length / 4;
 #endif
 }
