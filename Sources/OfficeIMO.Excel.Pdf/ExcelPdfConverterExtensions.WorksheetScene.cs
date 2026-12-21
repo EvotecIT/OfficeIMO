@@ -454,8 +454,8 @@ namespace OfficeIMO.Excel.Pdf {
             double bottom = 0D;
             foreach (WorksheetImageExportData image in plan.Images) {
                 var bounds = WorksheetImageBounds(image);
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        bounds.Right, bounds.Bottom, bounds.Left, bounds.Top)) {
+                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex,
+                        image.Absolute, image.OffsetXPoints, image.OffsetYPoints, bounds, out double x, out double y)) {
                     continue;
                 }
 
@@ -516,8 +516,8 @@ namespace OfficeIMO.Excel.Pdf {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
             foreach (WorksheetImageExportData image in plan.Images) {
                 var bounds = WorksheetImageBounds(image);
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex, out double x, out double y,
-                        bounds.Right, bounds.Bottom, bounds.Left, bounds.Top)) {
+                if (!TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, image.RowIndex, image.ColumnIndex,
+                        image.Absolute, image.OffsetXPoints, image.OffsetYPoints, bounds, out double x, out double y)) {
                     continue;
                 }
 
@@ -589,6 +589,27 @@ namespace OfficeIMO.Excel.Pdf {
                         AltText = string.IsNullOrWhiteSpace(chartName) ? "Worksheet chart" : chartName
                     });
             }
+        }
+
+        // The filtering cell is only a provisional anchor. Translate the frame
+        // and its rotated bounds by the same amount after final font measurement.
+        private static bool TryGetWorksheetMediaOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
+            IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, int row, int column,
+            (double X, double Y)? absolute, double offsetX, double offsetY,
+            (double Left, double Top, double Right, double Bottom) bounds, out double x, out double y) {
+            double dx = 0D, dy = 0D;
+            if (absolute is { } origin) {
+                var anchor = plan.Geometry.AbsoluteOrigin(origin.X, origin.Y);
+                row = anchor.Row;
+                column = anchor.Column;
+                dx = anchor.X - offsetX;
+                dy = anchor.Y - offsetY;
+            }
+            if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, row, column, out x, out y,
+                bounds.Right + dx, bounds.Bottom + dy, bounds.Left + dx, bounds.Top + dy)) return false;
+            x += dx;
+            y += dy;
+            return true;
         }
 
         private static bool TryGetWorksheetObjectOffset(

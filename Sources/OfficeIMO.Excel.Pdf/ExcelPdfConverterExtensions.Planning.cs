@@ -419,13 +419,14 @@ namespace OfficeIMO.Excel.Pdf {
                                                       (options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken));
                     if (filterMediaToExportedCells && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
                     else wholeSheetExported = true;
+                    var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
-                        : ReadWorksheetImages(workbookSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget);
+                        : ReadWorksheetImages(workbookSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget, geometry);
                     IReadOnlyList<WorksheetChartExportData> charts = boundedRead
                         ? Array.Empty<WorksheetChartExportData>()
                         : FilterChartsByExportedCells(worksheetCharts, exportedCellReferences, filterMediaToExportedCells);
-                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget);
+                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportedCellReferences, filterMediaToExportedCells, imageBudget, geometry);
                     if (!hasTable && images.Count == 0 && charts.Count == 0 && drawings.Count == 0) {
                         continue;
                     }
@@ -443,7 +444,7 @@ namespace OfficeIMO.Excel.Pdf {
                         manualRowBreaks,
                         manualColumnBreaks,
                         CreateSheetBookmarkName(sheetName, plans.Count + 1),
-                        CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options),
+                        geometry,
                         hasPrintArea || options.MaxRowsPerSheet.HasValue) {
                             PrintOptions = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.ReadPrintOptions() : null,
                             RightToLeft = rightToLeft,

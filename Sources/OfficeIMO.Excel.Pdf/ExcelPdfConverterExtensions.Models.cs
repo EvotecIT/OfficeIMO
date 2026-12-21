@@ -135,6 +135,7 @@ namespace OfficeIMO.Excel.Pdf {
             public string CellReference { get; }
             public int RowIndex { get; }
             public int ColumnIndex { get; }
+            public (double X, double Y)? Absolute { get; set; }
             public double OffsetXPoints { get; }
             public double OffsetYPoints { get; }
             public double RotationDegrees { get; }
@@ -183,9 +184,44 @@ namespace OfficeIMO.Excel.Pdf {
             public double DefaultColumnWidth { get; }
             public bool HasExplicitDefaultColumnWidth { get; }
             public double BaseColumnWidth { get; }
-            public double? MaximumDigitWidthPoints { get; set; }
+            private double? _digitWidth;
+            private Dictionary<int, double>? _autoHeights;
+            private List<double>? _columnEnds, _rowEnds;
+
+            public double? MaximumDigitWidthPoints {
+                get => _digitWidth;
+                set { _digitWidth = value; _columnEnds = null; }
+            }
             /// <summary>Excel's automatic heights for rows without a stored height, keyed by source row.</summary>
-            public Dictionary<int, double>? AutoRowHeights { get; set; }
+            public Dictionary<int, double>? AutoRowHeights {
+                get => _autoHeights;
+                set { _autoHeights = value; _rowEnds = null; }
+            }
+
+            // Resolve in PDF points, with the same hidden cells, widths and heights
+            // used for layout. Font registration can refine these after filtering.
+            public (int Row, int Column, double X, double Y) AbsoluteOrigin(double x, double y) {
+                var column = Locate(_columnEnds ??= new List<double>(), x, horizontal: true);
+                var row = Locate(_rowEnds ??= new List<double>(), y, horizontal: false);
+                return (row.Index, column.Index, column.Offset, row.Offset);
+            }
+
+            private (int Index, double Offset) Locate(List<double> ends, double position, bool horizontal) {
+                const int limit = ExcelImageExportLimits.MaximumAnchorSpanCells;
+                while (ends.Count < limit && (ends.Count == 0 || ends[ends.Count - 1] <= position)) {
+                    int next = ends.Count + 1;
+                    double extent = horizontal ? GetWorksheetColumnWidthPoints(this, next) : GetWorksheetRowHeightPoints(this, next);
+                    ends.Add((ends.Count == 0 ? 0D : ends[ends.Count - 1]) + extent);
+                }
+                // Upper bound also skips runs of zero-sized cells at a boundary.
+                int low = 0, high = ends.Count - 1;
+                while (low < high) {
+                    int middle = (low + high) / 2;
+                    if (ends[middle] <= position) low = middle + 1;
+                    else high = middle;
+                }
+                return (low + 1, position - (low == 0 ? 0D : ends[low - 1]));
+            }
             public double DefaultRowHeight { get; }
             public IReadOnlyList<ExcelColumnInfo> Columns { get; }
             public IReadOnlyList<ExcelRowInfo> Rows { get; }
