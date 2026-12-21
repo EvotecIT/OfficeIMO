@@ -87,7 +87,7 @@ namespace OfficeIMO.PowerPoint {
 
                 EnsureApplicationProperty(application, "TotalTime", "0");
                 EnsureApplicationProperty(application, "Application", "Microsoft Office PowerPoint");
-                SetApplicationProperty(application, "PresentationFormat", values.PresentationFormat);
+                if (!_presentationFormatSet) SetApplicationProperty(application, "PresentationFormat", values.PresentationFormat);
                 SetApplicationProperty(application, "Slides", values.Slides.ToString(CultureInfo.InvariantCulture));
                 SetApplicationProperty(application, "Notes", values.Notes.ToString(CultureInfo.InvariantCulture));
                 SetApplicationProperty(application, "HiddenSlides", values.HiddenSlides.ToString(CultureInfo.InvariantCulture));
