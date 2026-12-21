@@ -100,6 +100,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Data");
                 WriteMixedBufferedCells(sheet);
                 sheet.Cell(40, 8).Value("late");
+                sheet.Cell(41, 8).Value(-0.0);
                 sheet.Cell(83, 1).Value("_x0041_ \u0001");
                 sheet.Cell(83, 2).Value(string.Empty);
                 sheet.Cell(83, 3).Value(double.NaN);

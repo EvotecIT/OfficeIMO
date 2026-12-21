@@ -75,6 +75,8 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool ReadPendingNumber(double number, out ExcelCellData data) {
+            // Worksheets store negative zero as 0; adding zero drops the sign.
+            number += 0d;
             data = new ExcelCellData(ExcelCellDataKind.Number, number, cachedText: InvariantNumberText.Get(number));
             return true;
         }
