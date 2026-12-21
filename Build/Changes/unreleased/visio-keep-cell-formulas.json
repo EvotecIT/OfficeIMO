@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4616,
   "packages": ["OfficeIMO.Visio"],
   "description": "Saving a loaded Visio drawing keeps the formulas and extra cells (such as `Type`, `AutoGen` and `Prompt`) of shape connection points, and the formulas and units of position and text-block cells such as `LocPinX` and `TxtPinX`. Connection points, pins and text blocks now still follow the shape when it is resized in Visio; a value changed through the API replaces that cell's formula."
 }
