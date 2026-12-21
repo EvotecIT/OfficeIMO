@@ -8,7 +8,8 @@ internal static partial class PdfWriter {
         LayoutResult.Page? page,
         PdfCreateOptions options,
         string? alternativeText,
-        int? parentElementIndex) {
+        int? parentElementIndex,
+        string structureType = "Figure") {
         if (page == null ||
             options.TaggedStructureMode != PdfTaggedStructureMode.CatalogMarkers ||
             string.IsNullOrWhiteSpace(alternativeText)) {
@@ -18,11 +19,28 @@ internal static partial class PdfWriter {
         int markedContentId = page.NextMarkedContentId++;
         page.StructElements.Add(new PageStructElement {
             MarkedContentId = markedContentId,
-            StructureType = "Figure",
+            StructureType = structureType,
             AlternativeText = alternativeText!,
             ParentElementIndex = parentElementIndex
         });
         return markedContentId;
+    }
+
+    // A wrapped equation is one formula to a reader: later parts on the page join the element its first part opened.
+    private static void RegisterInlineEquationPart(LayoutResult.Page? page, PdfCreateOptions options, PdfInlineImage image, PageImage pageImage, int? parentElementIndex) {
+        if (page != null && image.EquationSource != null) {
+            int index = page.StructElements.FindLastIndex(element => ReferenceEquals(element.EquationSource, image.EquationSource) &&
+                element.ParentElementIndex == parentElementIndex);
+            if (index >= 0) {
+                pageImage.MarkedContentId = page.NextMarkedContentId++;
+                pageImage.StructElementIndex = index;
+                (page.StructElements[index].AdditionalMarkedContentIds ??= new List<int>()).Add(pageImage.MarkedContentId.Value);
+                return;
+            }
+        }
+        pageImage.MarkedContentId = RegisterInlineFigureStructureElement(page, options, image.EquationSource?.Text ?? image.AltText, parentElementIndex, "Formula");
+        pageImage.StructElementIndex = FindStructElementIndex(page, pageImage.MarkedContentId, "Formula");
+        if (pageImage.StructElementIndex is { } created) page!.StructElements[created].EquationSource = image.EquationSource;
     }
 
     private static void AppendInlineElement(
@@ -61,8 +79,12 @@ internal static partial class PdfWriter {
             page.Images.Add(pageImage);
             pageImage.InlineDrawToken = AllocateInlineImageDrawToken(page);
             if (!string.IsNullOrWhiteSpace(inlineElement.AltText)) {
-                pageImage.MarkedContentId = RegisterInlineFigureStructureElement(taggingPage, options, inlineElement.AltText, parentElementIndex);
-                pageImage.StructElementIndex = FindStructElementIndex(taggingPage, pageImage.MarkedContentId, "Figure");
+                pageImage.EquationText = inlineImage.EquationText;
+                if (inlineImage.EquationText != null) RegisterInlineEquationPart(taggingPage, options, inlineImage, pageImage, parentElementIndex);
+                else {
+                    pageImage.MarkedContentId = RegisterInlineFigureStructureElement(taggingPage, options, inlineElement.AltText, parentElementIndex);
+                    pageImage.StructElementIndex = FindStructElementIndex(taggingPage, pageImage.MarkedContentId, "Figure");
+                }
             }
 
             AddImageLinkAnnotation(annotations, pageImage, block.LinkUri, block.LinkContents);

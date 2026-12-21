@@ -251,9 +251,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeMathExpression NaryExpression(OfficeXmlNode element) {
-            string character = ReadCharacter(element, "chr").Present
-                ? ReadCharacter(element, "chr").Value
-                : element.LocalName == "int" ? "∫" : "∑";
+            string character = ReadCharacterOrDefault(element, "chr", "∫");
             OfficeMathExpression content = ExpressionFromChild(element, "e");
             OfficeMathExpression lower = ExpressionFromChild(element, "sub");
             OfficeMathExpression upper = ExpressionFromChild(element, "sup");

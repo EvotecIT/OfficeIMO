@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeMathRenderer {
     private sealed partial class LayoutEngine {
         private LayoutBox Token(OfficeMathExpression expression, double scale) =>
-            Text(_options.TokenPaintText?.Invoke(expression) ?? expression.Text ?? string.Empty,
+            Text(_options.TokenPaintText?.Invoke(expression) ?? expression.PaintText ?? expression.Text ?? string.Empty,
                 scale, expression.Text);
 
         private LayoutBox Text(string text, double scale, string? logicalText = null, bool tightInk = false) {

@@ -13,6 +13,12 @@ namespace OfficeIMO.Word.Pdf {
             private readonly PdfCore.PdfConversionReport? _report;
             private PdfCore.PdfCreateOptions? _resolvedOptions;
 
+            /// <summary>The faces that set the document's equations, or <see langword="null"/> when none is available.</summary>
+            public OfficeFontFaceCollection? MathFonts { get; set; }
+            public string MathFontFamily { get; set; } = "math";
+            /// <summary>The equations drawn as typeset math; the rest are written as text and reported.</summary>
+            public HashSet<OfficeXmlNode> DrawnEquations { get; } = new();
+
             public NativeFontMap() : this(null) { }
 
             public NativeFontMap(PdfCore.PdfConversionReport? report, WordDocument? document = null) {

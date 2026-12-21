@@ -103,6 +103,7 @@ namespace OfficeIMO.Word.Pdf {
             // Standard slots still without a font file take the theme fallback font, embedded, before any text is measured.
             if (allowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
             else pdfOptions.EmbedDefaultFonts = false;
+            PrepareNativeMathFont(document, pdfOptions, nativeFontMap, options?.CancellationToken ?? default);
             nativeFontMap.AttachResolvedOptions(pdfOptions);
             return pdfOptions;
         }

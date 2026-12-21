@@ -444,6 +444,7 @@ internal static partial class PdfWriter {
         public long? LogicalOrder { get; set; }
         public int? MarkedContentId { get; set; }
         public System.Collections.Generic.List<int>? AdditionalMarkedContentIds { get; set; }
+        public PdfInlineEquation? EquationSource { get; set; }
         public string StructureType { get; set; } = "P";
         public string AlternativeText { get; set; } = string.Empty;
         public string TableHeaderScope { get; set; } = string.Empty;
@@ -603,6 +604,8 @@ internal static partial class PdfWriter {
         public bool VerticalFlip { get; set; }
         public string? GraphicsStateName { get; set; }
         public string? AlternativeText { get; set; }
+        /// <summary>Set for an equation drawing: the text extraction returns in place of its glyphs.</summary>
+        public string? EquationText { get; set; }
         public long? LogicalOrder { get; set; }
         public bool SuppressAccessibilityWrapper { get; set; }
         public int? StructureParentElementIndex { get; set; }

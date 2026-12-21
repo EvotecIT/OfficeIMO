@@ -14,8 +14,9 @@ internal static partial class PdfWriter {
 
         bool hasAlternativeText = !img.SuppressAccessibilityWrapper && !string.IsNullOrWhiteSpace(img.AlternativeText);
         if (hasAlternativeText) {
-            sb.Append("/Figure << /Alt ")
+            sb.Append(img.EquationText == null ? "/Figure << /Alt " : "/Formula << /Alt ")
                 .Append(PdfSyntaxEscaper.TextString(img.AlternativeText!));
+            if (img.EquationText != null) sb.Append(" /ActualText ").Append(PdfSyntaxEscaper.TextString(img.EquationText));
             if (img.MarkedContentId.HasValue) {
                 sb.Append(" /MCID ")
                     .Append(img.MarkedContentId.Value.ToString(CultureInfo.InvariantCulture));

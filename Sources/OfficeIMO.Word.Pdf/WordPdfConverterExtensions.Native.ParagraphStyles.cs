@@ -378,7 +378,7 @@ namespace OfficeIMO.Word.Pdf {
             (ReadNativeDirectParagraphOnOff(paragraph, "bidi") ?? GetNativeParagraphStyleDefaults(paragraph).BiDi) == true;
 
         private static global::OfficeIMO.OfficeAlignment ResolveNativeColumnAlign(WordParagraph paragraph) =>
-            MapNativeColumnAlign(ResolveNativeUnjustifiedJustification(paragraph));
+            ResolveNativeDisplayMathAlign(paragraph) ?? MapNativeColumnAlign(ResolveNativeUnjustifiedJustification(paragraph));
 
         private static global::OfficeIMO.OfficeAlignment MapNativeColumnAlign(string? alignment) {
             if (alignment == "center") {

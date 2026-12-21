@@ -100,6 +100,8 @@ public partial class Word {
         }
 
         string text = OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(pdfPath);
+        // The heading sets the equation, where the minus sign has space around it; the contents entry repeats its text.
+        text = text.Replace("math -token", "math-token");
         Assert.True(text.Split(new[] { "Equation math-token 2020" }, StringSplitOptions.None).Length >= 3, text);
     }
 

@@ -13,7 +13,6 @@ namespace OfficeIMO.Word.Pdf {
         private static void ReportNativeContentFidelity(WordDocument document, WordPdfExportOptions options) {
             if (document.DocumentNode().IsNone) return;
             ReportNativeOmittedComments(document, options);
-            ReportNativeLinearEquations(document, options);
             ReportNativeSectionDecorations(document, options);
             ReportNativeUnrenderedInlineContent(document, options);
         }
@@ -157,13 +156,14 @@ namespace OfficeIMO.Word.Pdf {
             AddNativeExportWarning(options, "comments-omitted", "comments", message);
         }
 
-        private static void ReportNativeLinearEquations(WordDocument document, WordPdfExportOptions options) {
+        private static void ReportNativeLinearEquations(WordDocument document, WordPdfExportOptions options, NativeFontMap nativeFontMap) {
             int count = 0;
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
                 // Only the compatibility branch the renderer selects; an equation in an unused Choice is not written.
                 foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
                     if (!element.Is(WordXml.M, "oMath") || IsNestedNativeEquation(element)) continue;
                     if (!IsNativeContentVisibleInView(document, element)) continue;
+                    if (nativeFontMap.DrawnEquations.Contains(element) || nativeFontMap.DrawnEquations.Contains(element.Parent)) continue;
                     // An equation without linear text is reported by the unsupported-equation diagnostics.
                     if (string.IsNullOrWhiteSpace(WordConverterNodes.MathText(element))) continue;
                     count++;
@@ -172,7 +172,9 @@ namespace OfficeIMO.Word.Pdf {
             if (count == 0) return;
 
             string message = count.ToString(CultureInfo.InvariantCulture) +
-                " equation(s) are written as linear text (for example x^(2) and (a)/(b)) because the PDF export does not typeset OMML.";
+                " equation(s) are written as linear text (for example x^(2) and (a)/(b))" + (nativeFontMap.MathFonts == null
+                    ? " because no math font, such as Cambria Math or STIX Two Math, is available to the export."
+                    : ": equations in headers, footers, notes and links, those with shown revisions and those whose characters the math font lacks are not typeset.");
             AddNativeExportWarning(options, "native-equation-linear-text", "equations", message);
         }
 

@@ -335,7 +335,8 @@ namespace OfficeIMO.Word {
         private static string ReadNaryOperatorText(OfficeXmlNode element) {
             if (element.LocalName == "int") return "int";
             MathCharacter character = ReadCharacter(element, "chr");
-            if (!character.Present) return "sum";
+            // Office leaves the character out for an integral.
+            if (!character.Present) return "int";
             return character.Value switch {
                 "\u2211" => "sum",
                 "\u220F" => "prod",

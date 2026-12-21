@@ -1388,6 +1388,14 @@ namespace OfficeIMO.Word.Pdf {
                     if (token.HasValue) emittedNoteTokens.Add(token.Value);
                     continue;
                 }
+                if (TryCreateNativeEquationRuns(segment, sourceRun, paragraph, NativeTableRunStyleDefaults.Empty, nativeDefaults, nativeFontMap,
+                    options?.CancellationToken ?? default, out List<PdfCore.PdfTextRun?> equationRuns)) {
+                    foreach (PdfCore.PdfTextRun? equationRun in equationRuns) {
+                        if (equationRun != null) builder.AddRuns(new[] { equationRun });
+                        else AddNativeRun(builder, "\n", sourceRun, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
+                    }
+                    continue;
+                }
                 string visibleText = GetNativeEquationSegmentText(segment);
                 if (string.IsNullOrEmpty(visibleText)) continue;
                 AddNativeRun(builder, visibleText, sourceRun, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);

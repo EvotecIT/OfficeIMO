@@ -401,6 +401,9 @@ namespace OfficeIMO.Word.Pdf {
             // post-conversion behavior and prevents disposed document state from being reused.
             ResetNativeStyleLookupCache(document);
             cancellationToken.ThrowIfCancellationRequested();
+            if (options != null) {
+                ReportNativeLinearEquations(document, options, nativeFontMap);
+            }
             return pdf;
         }
 
