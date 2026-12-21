@@ -68,6 +68,7 @@ public class PowerPointPositionedSmartArt {
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
         Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
+        Assert.Equal(2, group.Shapes.Count);
         Assert.All(group.Shapes, node => Assert.Equal(expectedFill, node.FillColor!.Value.ToRgbHex()));
     }
 
@@ -82,15 +83,19 @@ public class PowerPointPositionedSmartArt {
         map.SetAttribute(OfficeXmlNamespaces.None, "bg1", "dk1"); map.SetAttribute(OfficeXmlNamespaces.None, "tx1", "lt1");
         map.SetAttribute(OfficeXmlNamespaces.None, "bg2", "dk2"); map.SetAttribute(OfficeXmlNamespaces.None, "tx2", "lt2");
         master.MarkEdited();
-        byte[] bytes = deck.ToBytes();
-        string light;
-        using (var package = PresentationDocument.Open(new MemoryStream(bytes), false)) {
+        // A light slot other than white, so the text can't pass by being painted a fixed colour.
+        const string light = "F2E6C9";
+        var stream = new MemoryStream();
+        byte[] saved = deck.ToBytes();
+        stream.Write(saved, 0, saved.Length);
+        using (var package = PresentationDocument.Open(stream, true)) {
             var slot = package.PresentationPart!.SlideMasterParts.Single().ThemePart!.Theme.ThemeElements!.ColorScheme!.Light1Color!;
-            light = slot.GetFirstChild<DocumentFormat.OpenXml.Drawing.RgbColorModelHex>()?.Val?.Value
-                ?? slot.GetFirstChild<DocumentFormat.OpenXml.Drawing.SystemColor>()!.LastColor!.Value!;
+            slot.RemoveAllChildren();
+            slot.Append(new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = light });
         }
 
-        using var reopened = PowerPointDocument.Load(new MemoryStream(bytes));
+        stream.Position = 0;
+        using var reopened = PowerPointDocument.Load(stream);
         Assert.True(reopened.Slides[0].SmartArts.Single().TryCreateCachedDrawing(out var group, out var reason), reason);
         var runs = group.TextBoxes.SelectMany(box => box.Paragraphs).SelectMany(paragraph => paragraph.Runs).ToList();
         Assert.Equal(2, runs.Count);
