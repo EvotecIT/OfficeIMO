@@ -653,6 +653,15 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     stream,
                     cancellationToken: cancellationToken).ConfigureAwait(false)) { }
                 break;
+            case ".csv":
+                using (FileStream stream = OpenStagedArtifact(stagingPath)) {
+                    // Reading every record is the check; the output may have no records, as an empty worksheet has none.
+                    OfficeIMO.Csv.CsvLoadOptions csvLoad = OfficeIMO.Csv.CsvProfiles.CreateLoadOptions(OfficeIMO.Csv.CsvProfile.Spreadsheet);
+                    csvLoad.MaxInputBytes = request.Limits.MaxOutputBytes;
+                    using OfficeIMO.Csv.CsvDocument document = await OfficeIMO.Csv.CsvDocument.LoadAsync(
+                        stream, csvLoad, cancellationToken).ConfigureAwait(false);
+                }
+                break;
             case ".pptx":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
                 using (PowerPointDocument document = await PowerPointDocument.LoadAsync(
