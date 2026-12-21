@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4606,
   "packages": ["OfficeIMO.Core"],
   "description": "Image export shortens drawing text that overflows its box by searching for the longest part that fits with an ellipsis, instead of removing one character at a time. An 8,000-character label in a narrow box renders in milliseconds instead of seconds, and inspecting its ink no longer hits the ellipsis work limit."
 }
