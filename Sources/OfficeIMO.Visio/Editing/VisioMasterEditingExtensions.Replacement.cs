@@ -96,10 +96,9 @@ public static partial class VisioMasterEditingExtensions {
         foreach (var item in addedChildren) foreach (VisioShape child in item.Value) item.Key.ChildList.Add(child);
         foreach (var pair in definitions) {
             VisioShape shape = pair.Key, definition = pair.Value;
-            if (!added.Contains(shape) && !ReferenceEquals(shape.Master, master)) {
+            if (!added.Contains(shape) && (!ReferenceEquals(shape.Master, master) || !ReferenceEquals(shape.MasterShape ?? master.Shape, definition))) {
                 // The shape keeps its look, so the line and fill it inherited become its own.
-                shape.HasExplicitLineWeight = shape.HasExplicitLinePattern = shape.HasExplicitLineColor = true;
-                shape.HasExplicitFillPattern = shape.HasExplicitFillColor = true;
+                shape.KeepResolvedLineAndFill();
             }
             shape.Master = master;
             shape.MasterShape = definition;

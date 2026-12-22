@@ -61,7 +61,7 @@ namespace OfficeIMO.Visio {
 
             WriteConnectorTransform(writer, ns, connector);
             WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
-            WriteModeledConnectorCells(writer, ns, connector, startX, startY, endX, endY, layerIndexes);
+            WriteRemainingModeledConnectorCells(writer, ns, connector, new HashSet<string>(StringComparer.OrdinalIgnoreCase), startX, startY, endX, endY, layerIndexes);
             WritePreservedConnectorCells(writer, connector.PreservedCellElements.Where(cell =>
                 !VisioConnectorGeometry.IsTransformCell((string?)cell.Attribute("N")) &&
                 !string.Equals((string?)cell.Attribute("N"), "LineColorTrans", StringComparison.OrdinalIgnoreCase)));
@@ -185,12 +185,6 @@ namespace OfficeIMO.Visio {
 
             if (emittedTokens.Add("Text")) {
                 WriteTextElement(writer, ns, connector.Label, connector.PreservedTextElement, connector.PreservedTextValue);
-            }
-        }
-
-        private void WriteModeledConnectorCells(XmlWriter writer, string ns, VisioConnector connector, double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes) {
-            foreach (string cellName in ConnectorModeledCellOrder) {
-                TryWriteModeledConnectorCell(writer, ns, connector, cellName, startX, startY, endX, endY, layerIndexes);
             }
         }
 

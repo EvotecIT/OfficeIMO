@@ -104,6 +104,12 @@ namespace OfficeIMO.Visio {
 
         internal bool HasExplicitFillColor { get; set; }
 
+        /// <summary>Makes the line and fill the shape shows its own, for when it no longer inherits them.</summary>
+        internal void KeepResolvedLineAndFill() {
+            HasExplicitLineWeight = HasExplicitLinePattern = HasExplicitLineColor = true;
+            HasExplicitFillPattern = HasExplicitFillColor = true;
+        }
+
         /// <summary>
         /// Gets or sets the shape name.
         /// </summary>

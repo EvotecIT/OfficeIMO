@@ -119,6 +119,38 @@ public class VisioInheritedLineAndFillCells {
         Assert.Equal(stroke, reloaded.StrokeColor);
     }
 
+    [Fact]
+    public void ADuplicatedConnectorKeepsItsInheritedLineAndFill() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        XDocument before = PackageEntries.ReadXml(document.ToBytes(), "visio/pages/page1.xml");
+        VisioPage copy = document.DuplicatePage(document.Pages[0]);
+        string id = copy.Connectors[0].Id;
+
+        byte[] saved = document.ToBytes();
+
+        XElement source = before.Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == document.Pages[0].Connectors[0].Id);
+        string part = PackageEntries.Names(saved).Single(_ => _.StartsWith("visio/pages/page", StringComparison.Ordinal) && _.EndsWith("2.xml", StringComparison.Ordinal));
+        XElement written = PackageEntries.ReadXml(saved, part).Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == id);
+        Assert.Contains(PaintCells, cell => Cell(source, cell) == null);
+        foreach (string cell in PaintCells) Assert.Equal((string?)Cell(source, cell)?.Attribute("V"), (string?)Cell(written, cell)?.Attribute("V"));
+    }
+
+    [Fact]
+    public void ALoadedShapeRegisteredAsAMasterKeepsTheFillItInherited() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        VisioShape circle = document.Pages[0].Shapes.Single(_ => _.Id == "3");
+        OfficeColor fill = circle.FillColor;
+        document.RegisterMaster("Registered circle", circle);
+        document.Pages[0].AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(3), circle.Width, circle.Height).Master = document.GetMaster("Registered circle");
+
+        byte[] saved = document.ToBytes();
+
+        XElement[] definitions = PackageEntries.Names(saved)
+            .Where(_ => _.StartsWith("visio/masters/master", StringComparison.Ordinal) && _.EndsWith(".xml", StringComparison.Ordinal) && !_.EndsWith("masters.xml", StringComparison.Ordinal))
+            .Select(_ => PackageEntries.ReadXml(saved, _).Descendants(Ns + "Shape").First()).ToArray();
+        Assert.Contains(definitions, _ => string.Equals((string?)Cell(_, "FillForegnd")?.Attribute("V"), fill.ToVisioHex(), StringComparison.OrdinalIgnoreCase) && Cell(_, "LineWeight") != null);
+    }
+
     private static XElement? Cell(XElement shape, string name) =>
         shape.Elements(Ns + "Cell").FirstOrDefault(_ => (string?)_.Attribute("N") == name);
 }
