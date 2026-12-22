@@ -326,6 +326,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 HtmlRenderSemanticGroupRole cellRole = formatting.SemanticTable && (cell.Anonymous || HasCellSemantics(cell.Element))
                     ? headerCell ? HtmlRenderSemanticGroupRole.TableHeaderCell : HtmlRenderSemanticGroupRole.TableCell
                     : !cell.Anonymous && TryResolveSemanticGroupRole(cell.Element.TagName, out HtmlRenderSemanticGroupRole authoredRole) ? authoredRole : HtmlRenderSemanticGroupRole.Division;
+                // Spans belong to cells. A cell of a table without table semantics, such as one displayed as a block, is a plain group.
+                bool spansCells = cellRole is HtmlRenderSemanticGroupRole.TableCell or HtmlRenderSemanticGroupRole.TableHeaderCell;
                 rowVisuals.Add(new HtmlRenderSemanticGroup(
                     cellRole,
                     cellX,
@@ -335,8 +337,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     cellVisuals,
                     rowVisuals.Count,
                     HtmlRenderStyleResolver.DescribeSource(cell.Element),
-                    cell.Span,
-                    cell.RowSpan,
+                    spansCells ? cell.Span : 1,
+                    spansCells ? cell.RowSpan : 1,
                     headerCell ? ResolveTableHeaderScope(cell.Element) : null,
                     structureElementKey: cell.StructureKey ?? GetTableStructureElementKey(cell.Element)));
             }
