@@ -427,6 +427,8 @@ internal static class YamlSerializerWorkloads {
         DotNet.IDeserializer dotNetReader = new DotNet.DeserializerBuilder().WithNamingConvention(DotNet.NamingConventions.CamelCaseNamingConvention.Instance).Build();
         var reflection = new YamlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.CamelCase };
         BenchOneYamlContext one = BenchOneYamlContext.Default;
+        BenchMeziantouYamlContext meziantou = BenchMeziantouYamlContext.Default;
+        var meziantouReflection = new Mz.YamlSerializerOptions { PropertyNamingPolicy = Mz.YamlNamingPolicy.CamelCase };
         var outputs = new Dictionary<string, string> {
             ["OfficeIMO reflection"] = YamlSerializer.Serialize(value, type, reflection),
             ["OneYaml generated"] = One.YamlSerializer.Serialize(value, one.GetTypeInfo(type)!),
@@ -436,6 +438,9 @@ internal static class YamlSerializerWorkloads {
                 List<BenchRecord> records => One.YamlSerializer.SerializeToUtf8Bytes(records, one.ListBenchRecord),
                 _ => One.YamlSerializer.SerializeToUtf8Bytes((List<BenchDeployment>)value, one.ListBenchDeployment)
             }),
+            ["Meziantou generated"] = Mz.YamlSerializer.Serialize(value, type, meziantou),
+            ["Meziantou reflection"] = Mz.YamlSerializer.Serialize(value, type, meziantouReflection),
+            ["Meziantou generated UTF-8"] = Encoding.UTF8.GetString(Mz.YamlSerializer.SerializeToUtf8Bytes(value, type, meziantou)),
             ["YamlDotNet"] = dotNetWriter.Serialize(value),
             ["SharpYaml"] = Sharp.YamlSerializer.Serialize(value, type, sharp),
             ["VYaml"] = value switch {
@@ -464,6 +469,9 @@ internal static class YamlSerializerWorkloads {
             _ => One.YamlSerializer.Deserialize(utf8, one.ListBenchDeployment)!
         };
         Check("OneYaml generated UTF-8 read", expected, SerializeOfficeIMO(oneUtf8));
+        Check("Meziantou generated read", expected, SerializeOfficeIMO(Mz.YamlSerializer.Deserialize(expected, type, meziantou)!));
+        Check("Meziantou reflection read", expected, SerializeOfficeIMO(Mz.YamlSerializer.Deserialize(expected, type, meziantouReflection)!));
+        Check("Meziantou generated UTF-8 read", expected, SerializeOfficeIMO(Mz.YamlSerializer.Deserialize(utf8, type, meziantou)!));
     }
 
     private static void Check(string lane, string expected, string actual) {
