@@ -77,7 +77,7 @@ internal static class PdfFileAssembler {
         string? trailerIdEntry = null,
         CancellationToken cancellationToken = default) {
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry, permanentFileId: null, cancellationToken);
-        Assemble(stream, objects, catalogId, infoId, fileVersion, encryption, objectMemoryLimitBytes, trailerIdEntry, cancellationToken);
+        Assemble(stream, objects, catalogId, infoId, fileVersion, encryption, objectMemoryLimitBytes, trailerIdEntry, cancellationToken: cancellationToken);
         return GetOutputBytes(stream, cancellationToken);
     }
 
@@ -90,6 +90,7 @@ internal static class PdfFileAssembler {
         PdfStandardEncryptionOptions? encryption = null,
         long objectMemoryLimitBytes = PdfObjectStore.DefaultMemoryLimitBytes,
         string? trailerIdEntry = null,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) =>
         AssembleWithEvidenceCore(
             destination,
@@ -98,6 +99,7 @@ internal static class PdfFileAssembler {
             infoId,
             fileVersion,
             encryption,
+            form,
             objectMemoryLimitBytes,
             trailerIdEntry,
             permanentFileId: null,
@@ -137,6 +139,7 @@ internal static class PdfFileAssembler {
             infoId,
             fileVersion,
             encryption,
+            PdfFileForm.ClassicTable,
             objectMemoryLimitBytes,
             trailerIdEntry: null,
             permanentFileId,
@@ -150,22 +153,19 @@ internal static class PdfFileAssembler {
         int infoId,
         PdfFileVersion fileVersion,
         PdfStandardEncryptionOptions? encryption,
+        PdfFileForm form,
         long objectMemoryLimitBytes,
         CancellationToken cancellationToken,
         out PdfFileAssemblyBufferEvidence bufferEvidence) {
+        if (form != PdfFileForm.ClassicTable) {
+            // Object streams have no length until they are compressed, so the output cannot be sized up front.
+            using var chunks = new PdfChunkedOutputStream();
+            AssembleWithEvidence(chunks, objects, catalogId, infoId, fileVersion, encryption, form, objectMemoryLimitBytes, trailerIdEntry: null, cancellationToken, out bufferEvidence);
+            return chunks.ToArray();
+        }
+
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry: null, permanentFileId: null, cancellationToken);
-        AssembleWithEvidenceCore(
-            stream,
-            objects,
-            catalogId,
-            infoId,
-            fileVersion,
-            encryption,
-            objectMemoryLimitBytes,
-            trailerIdEntry: null,
-            permanentFileId: null,
-            cancellationToken,
-            out bufferEvidence);
+        AssembleWithEvidence(stream, objects, catalogId, infoId, fileVersion, encryption, form, objectMemoryLimitBytes, trailerIdEntry: null, cancellationToken, out bufferEvidence);
         return GetOutputBytes(stream, cancellationToken);
     }
 
@@ -176,6 +176,7 @@ internal static class PdfFileAssembler {
         int infoId,
         PdfFileVersion fileVersion,
         PdfStandardEncryptionOptions? encryption,
+        PdfFileForm form,
         long objectMemoryLimitBytes,
         string? trailerIdEntry,
         CancellationToken cancellationToken,
@@ -187,6 +188,7 @@ internal static class PdfFileAssembler {
             infoId,
             fileVersion,
             encryption,
+            form,
             objectMemoryLimitBytes,
             trailerIdEntry,
             permanentFileId: null,
@@ -200,6 +202,7 @@ internal static class PdfFileAssembler {
         int infoId,
         PdfFileVersion fileVersion,
         PdfStandardEncryptionOptions? encryption,
+        PdfFileForm form,
         long objectMemoryLimitBytes,
         string? trailerIdEntry,
         byte[]? permanentFileId,
@@ -214,13 +217,19 @@ internal static class PdfFileAssembler {
 
         long sourceRetainedBytes = GetRetainedMemoryBytes(objects, cancellationToken);
         long sourcePeakRetainedBytes = GetPeakRetainedMemoryBytes(objects, cancellationToken);
+        long largestObjectBytes = GetLargestObjectBytes(objects, cancellationToken);
         bool sourceSpilled = objects is PdfObjectStore sourceStore && sourceStore.IsSpilled;
+        PdfPackedObjectList? packed = null;
+        if (form != PdfFileForm.ClassicTable) fileVersion = RequireAtLeast(fileVersion, PdfFileVersion.Pdf15);
+        // Members are packed before encryption: an encrypted object stream protects the strings inside it.
+        if (form == PdfFileForm.ObjectStreams) objects = packed = new PdfPackedObjectList(objects, catalogId, cancellationToken);
         using PdfEncryptionAssembly? encryptionAssembly = encryption == null
             ? null
             : PdfStandardSecurityWriter.Encrypt(objects, encryption, objectMemoryLimitBytes, cancellationToken);
         if (encryptionAssembly != null) {
             fileVersion = RequireAtLeast(fileVersion, GetMinimumEncryptionVersion(encryption!.Algorithm));
             objects = encryptionAssembly.Objects;
+            largestObjectBytes = GetLargestObjectBytes(objects, cancellationToken);
         }
 
         long assemblyPeakRetainedBytes = encryptionAssembly == null
@@ -231,7 +240,7 @@ internal static class PdfFileAssembler {
             assemblyPeakRetainedBytes,
             assemblySpilled,
             isForwardOnlyObjectSerialization: false,
-            largestSerializedObjectBytes: GetLargestObjectBytes(objects, cancellationToken));
+            largestSerializedObjectBytes: largestObjectBytes);
 
         byte[] header = PdfEncoding.Latin1GetBytes("%PDF-" + GetHeaderVersion(fileVersion) + "\n%\u00e2\u00e3\u00cf\u00d3\n");
         using HashAlgorithm? fileIdHash = encryptionAssembly == null ? SHA256.Create() : null;
@@ -243,22 +252,48 @@ internal static class PdfFileAssembler {
         for (int i = 0; i < objects.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             offsets.Add(written);
-            if (objects is PdfObjectStore objectStore) {
-                objectStore.CopyTo(i, destination, fileIdHash, cancellationToken);
-                written += objectStore.GetLength(i);
-            } else {
-                byte[] obj = objects[i];
-                WriteBytesCancellable(destination, obj, cancellationToken, fileIdHash);
-                written += obj.LongLength;
-            }
+            written += objects == packed
+                ? packed.CopyTo(i, destination, fileIdHash, cancellationToken)
+                : CopyObject(objects, i, destination, fileIdHash, cancellationToken);
         }
 
         byte[] fileId = encryptionAssembly?.FileId ?? FinalizeFileId(fileIdHash!);
 
-        long xrefPos = written;
-        byte[] trailerBytes = BuildTrailerBytes(offsets, catalogId, infoId, xrefPos, encryptionAssembly, fileId, trailerIdEntry, permanentFileId, cancellationToken);
-        WriteBytesCancellable(destination, trailerBytes, cancellationToken);
-        return written + trailerBytes.LongLength;
+        byte[] fileEnd = form == PdfFileForm.ClassicTable
+            ? BuildTrailerBytes(offsets, catalogId, infoId, written, encryptionAssembly, fileId, trailerIdEntry, permanentFileId, cancellationToken)
+            : BuildXrefStreamBytes(offsets, packed, catalogId, infoId, written, BuildTrailerEntries(encryptionAssembly, fileId, trailerIdEntry, permanentFileId), cancellationToken);
+        WriteBytesCancellable(destination, fileEnd, cancellationToken);
+        return written + fileEnd.LongLength;
+    }
+
+    internal static long CopyObject(
+        IReadOnlyList<byte[]> objects,
+        int index,
+        Stream destination,
+        HashAlgorithm? hash,
+        CancellationToken cancellationToken) {
+        if (objects is PdfObjectStore store) {
+            store.CopyTo(index, destination, hash, cancellationToken);
+            return store.GetLength(index);
+        }
+
+        byte[] serialized = objects[index];
+        WriteBytesCancellable(destination, serialized, cancellationToken, hash);
+        return serialized.LongLength;
+    }
+
+    private static byte[] BuildXrefStreamBytes(
+        List<long> offsets,
+        PdfPackedObjectList? packed,
+        int catalogId,
+        int infoId,
+        long position,
+        string trailerEntries,
+        CancellationToken cancellationToken) {
+        var table = new PdfXrefStreamTable();
+        for (int objectNumber = 1; objectNumber < offsets.Count; objectNumber++) table.SetOffset(objectNumber, offsets[objectNumber]);
+        packed?.AddMembersTo(table);
+        return table.BuildFileEnd(position, catalogId, infoId, trailerEntries, cancellationToken);
     }
 
     internal static void WriteBytesCancellable(Stream destination, byte[] bytes, CancellationToken cancellationToken, HashAlgorithm? fileIdHash = null) {
@@ -540,7 +575,7 @@ internal static class PdfFileAssembler {
         return length + dictionary.Length;
     }
 
-    private static string BuildTrailerEntries(
+    internal static string BuildTrailerEntries(
         PdfEncryptionAssembly? encryptionAssembly,
         byte[] fileId,
         string? trailerIdEntry,

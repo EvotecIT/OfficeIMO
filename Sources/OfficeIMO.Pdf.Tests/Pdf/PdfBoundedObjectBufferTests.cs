@@ -147,6 +147,7 @@ public class PdfBoundedObjectBufferTests {
             infoId: 0,
             PdfFileVersion.Pdf14,
             encryption,
+            PdfFileForm.ClassicTable,
             PdfObjectStore.DefaultMemoryLimitBytes,
             cancellation.Token,
             out _));

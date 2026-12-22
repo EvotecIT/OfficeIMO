@@ -462,21 +462,19 @@ internal static partial class PdfOptimizer {
 
         var context = new PdfPageExtractor.SerializationContext(numberMap, pagesObjectId: 0, new Dictionary<int, Dictionary<string, PdfObject>>(), objects);
         var bodies = new List<byte[]>(sourceIds.Length + 1);
-        var objectStreamEligibility = new List<bool>(sourceIds.Length + 1);
         long serializedBodyBytes = 0L;
         foreach (int sourceId in sourceIds) {
             options.CancellationToken.ThrowIfCancellationRequested();
             byte[] body = PdfPageExtractor.SerializeObject(objects[sourceId].Value, context);
             serializedBodyBytes = AddWithinOptimizationOutputLimit(serializedBodyBytes, body.LongLength, options.MaxOutputBytes);
             bodies.Add(body);
-            objectStreamEligibility.Add(sourceId != catalogObjectNumber && objects[sourceId].Value is not PdfStream);
         }
 
         int infoId = infoObjectNumber.HasValue && numberMap.TryGetValue(infoObjectNumber.Value, out int mappedInfo)
             ? mappedInfo : 0;
 
         PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
-        return PdfOptimizationFileAssembler.Assemble(bodies, objectStreamEligibility, numberMap[catalogObjectNumber], infoId, fileVersion, options, trailerIdEntry);
+        return PdfOptimizationFileAssembler.Assemble(bodies, numberMap[catalogObjectNumber], infoId, fileVersion, options, trailerIdEntry);
     }
 
     private static long AddWithinOptimizationOutputLimit(long current, long added, long? maximumOutputBytes) {
