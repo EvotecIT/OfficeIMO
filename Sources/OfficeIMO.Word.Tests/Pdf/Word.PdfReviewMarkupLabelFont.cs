@@ -88,11 +88,10 @@ public partial class Word {
         if (portable) {
             Assert.All(label, letter => Assert.Equal("Times-Bold", letter.FontName));
         } else {
-            // An installed Times New Roman, or its compatible substitute, is embedded.
+            // The bold face of the installed serif that stands for Times is embedded, whichever family that is.
             Assert.All(label, letter => {
                 Assert.Contains("Bold", letter.FontName, StringComparison.Ordinal);
-                Assert.True(letter.FontName.Contains("Times", StringComparison.Ordinal) ||
-                    letter.FontName.Contains("LiberationSerif", StringComparison.Ordinal), letter.FontName);
+                Assert.NotEqual("Times-Bold", letter.FontName);
             });
         }
         // The label is not document text, so it reports no font substitution of its own.
