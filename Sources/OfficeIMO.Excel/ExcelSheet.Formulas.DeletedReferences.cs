@@ -14,11 +14,14 @@ namespace OfficeIMO.Excel {
 
             var reduced = new StringBuilder(formula.Length);
             int index = 0;
+            // Where the operand being copied starts, counting quoted names and table columns as part of it.
+            int operandStart = 0;
             while (index < formula.Length) {
                 char value = formula[index];
                 if (value is '"' or '\'') {
                     int end = FindClosingQuote(formula, index);
                     reduced.Append(formula, index, end - index);
+                    if (value == '"') operandStart = reduced.Length;
                     index = end;
                     continue;
                 }
@@ -30,11 +33,16 @@ namespace OfficeIMO.Excel {
                 }
                 if (value != '#' || !IsDeletedReferenceAt(formula, index)) {
                     reduced.Append(value);
+                    if (!char.IsLetterOrDigit(value) && value is not ('!' or ':' or '$' or '_' or '.' or '\\')) operandStart = reduced.Length;
                     index++;
                     continue;
                 }
 
-                reduced.Length = FindOperandStart(reduced);
+                // The error replaces its sheet name and the first half of its range. A function that returns that half,
+                // as in INDEX(...):Data!#REF!, is still an operand of the range.
+                if (reduced.Length == 0 || reduced[reduced.Length - 1] is not ('!' or ':')) operandStart = reduced.Length;
+                else if (reduced[operandStart] == ':') operandStart++;
+                reduced.Length = operandStart;
                 reduced.Append(DeletedReference);
                 index += DeletedReference.Length;
                 do {
@@ -67,26 +75,5 @@ namespace OfficeIMO.Excel {
             index < formula.Length
             && ExcelFormulaReferenceRewriter.TryReadReferenceAt(formula, index, out ExcelFormulaReferenceCandidate? reference)
             && reference != null ? reference.Length : 0;
-
-        /// <summary>Finds where the sheet name, or the first half of a range, that ends <paramref name="text"/> starts.</summary>
-        private static int FindOperandStart(StringBuilder text) {
-            int start = text.Length;
-            if (start == 0 || text[start - 1] is not ('!' or ':')) return start;
-            while (start > 0) {
-                char value = text[start - 1];
-                if (value == '\'') {
-                    int open = start - 2;
-                    while (open >= 0 && (text[open] != '\'' || open > 0 && text[open - 1] == '\'')) open -= text[open] == '\'' ? 2 : 1;
-                    if (open < 0) break;
-                    start = open;
-                } else if (char.IsLetterOrDigit(value) || value is '!' or ':' or '$' or '_' or '.' or '\\' or '[' or ']') {
-                    start--;
-                } else {
-                    break;
-                }
-            }
-            // A function that returns the first half, as in INDEX(...):Data!#REF!, is still an operand of the range.
-            return start < text.Length && text[start] == ':' ? start + 1 : start;
-        }
     }
 }

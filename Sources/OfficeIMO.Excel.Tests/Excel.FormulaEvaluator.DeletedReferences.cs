@@ -10,6 +10,9 @@ namespace OfficeIMO.Tests {
         [InlineData("SUM(#REF!$A$1:$B$5,A1)", "#REF!")]
         [InlineData("SUM(A1:Data!#REF!)", "#REF!")]
         [InlineData("SUM(Data!$A$1:Data!#REF!,A1)", "#REF!")]
+        [InlineData("SUM(Data!#REF!:Data!#REF!)", "#REF!")]
+        [InlineData("SUM('It''s here'!A1:Data!#REF!,A1)", "#REF!")]
+        [InlineData("SUM(T[Cost+Tax]:Data!#REF!)", "#REF!")]
         [InlineData("VLOOKUP(A1,Data!#REF!,2,FALSE)", "#REF!")]
         [InlineData("Broken*2", "#REF!")]
         [InlineData("COUNT(Data!#REF!,A1)", "1")]
@@ -20,7 +23,11 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_DeletedReferencesKeepingASheetOrAddressAreErrors(string formula, string expected) {
             using var document = ExcelDocument.Create();
             document.AddSheet("Main");
-            document.AddSheet("Data").Cell(1, 1).Value(3);
+            ExcelSheet data = document.AddSheet("Data");
+            data.Cell(1, 1).Value(3);
+            data.Cell(4, 1).Value("Cost+Tax");
+            data.Cell(5, 1).Value(1);
+            data.AddTable("A4:A5", name: "T");
             document.AddSheet("It's here");
             document.SetNamedRange("Broken", "Data!A1:A2");
             using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>

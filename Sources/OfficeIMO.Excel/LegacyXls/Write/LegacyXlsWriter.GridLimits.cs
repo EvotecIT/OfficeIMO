@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelColumnInfo? lastColumn = columns.LastOrDefault(static column =>
                 column.StartIndex <= Biff8MaxColumns && column.EndIndex >= Biff8MaxColumns);
             int continuedTo = lastColumn?.EndIndex ?? 0;
-            foreach (ExcelColumnInfo column in columns) {
+            foreach (ExcelColumnInfo column in columns.OrderBy(static column => column.StartIndex)) {
                 if (column.StartIndex == continuedTo + 1 && column.StyleIndex == lastColumn?.StyleIndex) continuedTo = column.EndIndex;
             }
             bool continuesToTheEnd = continuedTo >= ExcelA1.MaxColumns;

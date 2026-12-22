@@ -108,14 +108,14 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             ushort afterColumn = cells.Count == 0 ? (ushort)0 : checked((ushort)(cells.Keys.Max(key => key.Column) + 1));
             dimensions[8] = (byte)firstColumn; dimensions[9] = (byte)(firstColumn >> 8);
             dimensions[10] = (byte)afterColumn; dimensions[11] = (byte)(afterColumn >> 8);
-            if (dimension >= 0) layout.Replace[dimension] = new[] { new OutputRecord(dimension, 0x0200, dimensions) };
-            else layout.InsertBefore(tableStart, layout.New(0x0200, dimensions));
             byte[] indexPayload = new byte[16 + 4 * blockCount]; WriteUInt32(indexPayload, 4, first); WriteUInt32(indexPayload, 8, after);
             var indexRecord = index >= 0 ? new OutputRecord(index, 0x020b, indexPayload) : layout.New(0x020b, indexPayload);
             if (defaultWidth >= 0) layout.PointerTargets[(indexRecord.Key, 12)] = defaultWidth;
             if (index >= 0) layout.Replace[index] = new[] { indexRecord };
-            // Index follows the sheet's BOF and its optional Uncalced record.
+            // Index follows the sheet's BOF and its optional Uncalced record, and comes before Dimensions.
             else layout.InsertBefore(begin + (_records[begin + 1].Type == 0x005e ? 2 : 1), indexRecord);
+            if (dimension >= 0) layout.Replace[dimension] = new[] { new OutputRecord(dimension, 0x0200, dimensions) };
+            else layout.InsertBefore(tableStart, layout.New(0x0200, dimensions));
             var dbKeys = new List<int>(); var table = new List<OutputRecord>(); long position = 0;
             void Emit(OutputRecord record) { table.Add(record); position += 4 + record.Payload.Length; }
             var cellsByRow = cells.GroupBy(cell => cell.Key.Row).ToDictionary(group => group.Key, group => group.ToArray());
