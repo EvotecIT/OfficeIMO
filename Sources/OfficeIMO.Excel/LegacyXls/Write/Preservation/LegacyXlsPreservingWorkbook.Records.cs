@@ -32,14 +32,15 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
         bool needsCalculation = replacements.Count != 0 || editing != null;
         for (int i = 0; i < _records.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
+            // Appended strings continue the SST, so nothing may come between them.
+            if (_sstIndex >= 0 && i == _sstEnd) {
+                for (int append = 0; append < appended.Count; append++) output.Add(new OutputRecord(-1 - append, 0x003c, appended[append]));
+                if (_extSstIndex < 0) output.Add(new OutputRecord(extKey, 0x00ff, newExtSst!));
+            }
             if (editing != null && editing.Before.TryGetValue(i, out var before)) output.AddRange(before);
             if (_sstIndex < 0 && strings.Count != 0 && _records[i].Type == 0x000a && !_records.Take(i).Any(record => record.Type == 0x000a)) {
                 for (int append = 0; append < appended.Count; append++) output.Add(new OutputRecord(-1 - append, append == 0 ? (ushort)0x00fc : (ushort)0x003c, appended[append]));
                 output.Add(new OutputRecord(extKey, 0x00ff, newExtSst!));
-            }
-            if (_sstIndex >= 0 && i == _sstEnd) {
-                for (int append = 0; append < appended.Count; append++) output.Add(new OutputRecord(-1 - append, 0x003c, appended[append]));
-                if (_extSstIndex < 0) output.Add(new OutputRecord(extKey, 0x00ff, newExtSst!));
             }
             var record = _records[i];
             if (record.Type == (ushort)BiffRecordType.FilePass) continue;
@@ -58,6 +59,18 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             output[output.IndexOf(sst)] = sst with { Payload = data };
             break;
         }
+        // Some writers leave stale row-block pointers in Index. The record is only a lookup aid, so an unusable one is left out.
+        var sourceOffsets = new HashSet<int>(_records.Select(record => record.Offset));
+        bool HasUnresolvedPointer(OutputRecord record) {
+            for (int offset = 12; offset + 4 <= record.Payload.Length; offset += 4) {
+                if (offset >= 16 && editing?.IndexDbCells.ContainsKey(record.Key) == true) break;
+                if (editing?.PointerTargets.ContainsKey((record.Key, offset)) == true) continue;
+                uint pointer = BiffRecordReader.ReadUInt32(record.Payload, offset);
+                if (pointer != 0 && (pointer > int.MaxValue || !sourceOffsets.Contains((int)pointer))) return true;
+            }
+            return false;
+        }
+        output.RemoveAll(record => record.Type == 0x020b && HasUnresolvedPointer(record));
         var newOffsets = new Dictionary<int, int>(); var oldToNew = new Dictionary<int, int>();
         long length = 0;
         foreach (var record in output) {

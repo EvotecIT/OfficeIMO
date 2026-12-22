@@ -497,7 +497,7 @@ internal sealed partial class ExcelStylesheet {
 
         // The root of a detached fragment can carry raw gaps; use its element-only form, as for attached entries.
         OfficeXmlTree copy = OfficeXmlTree.CopyElement(tree, entry.Node);
-        return Encoding.UTF8.GetString(copy.WriteElement(copy.Root));
+        return copy.WriteElementText(copy.Root);
     }
 
     private sealed class StyleEntries {

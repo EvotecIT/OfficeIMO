@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -51,6 +52,8 @@ namespace OfficeIMO.Excel {
         private readonly OfficeOpcEditablePackage _package;
         private readonly string _partName;
         private readonly ExcelStylesheet _stylesheet;
+        private const int AppliedLimit = 65536;
+        private readonly Dictionary<AppliedOperation, uint> _applied = new();
 
         private ExcelOwnedStyles(OfficeOpcEditablePackage package, string partName, ExcelStylesheet stylesheet) {
             _package = package;
@@ -70,6 +73,29 @@ namespace OfficeIMO.Excel {
         }
 
         internal uint? Apply(uint baseStyle, ExcelStyleOperation operation) {
+            if (_applied.TryGetValue(new AppliedOperation(baseStyle, operation), out uint known)) return known;
+            uint? style = Derive(baseStyle, operation);
+            // Changes past the shared bound are separate instances, which are not worth remembering without limit.
+            if (style.HasValue && _applied.Count < AppliedLimit) _applied.Add(new AppliedOperation(baseStyle, operation), style.Value);
+            return style;
+        }
+
+        // Equal changes are usually one shared instance, so what each derived is found without comparing its arguments.
+        private readonly struct AppliedOperation : IEquatable<AppliedOperation> {
+            private readonly uint _baseStyle;
+            private readonly ExcelStyleOperation _operation;
+
+            internal AppliedOperation(uint baseStyle, ExcelStyleOperation operation) {
+                _baseStyle = baseStyle;
+                _operation = operation;
+            }
+
+            public bool Equals(AppliedOperation other) => _baseStyle == other._baseStyle && ReferenceEquals(_operation, other._operation);
+            public override bool Equals(object? obj) => obj is AppliedOperation other && Equals(other);
+            public override int GetHashCode() => unchecked((int)(_baseStyle * 0x9E3779B1U)) ^ RuntimeHelpers.GetHashCode(_operation);
+        }
+
+        private uint? Derive(uint baseStyle, ExcelStyleOperation operation) {
             if (operation.Text != null) {
                 try {
                     XmlConvert.VerifyXmlChars(operation.Text);

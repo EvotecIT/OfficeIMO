@@ -15,12 +15,13 @@ internal static class MimeValueParser {
         if (string.IsNullOrWhiteSpace(input)) return new MimeValue(defaultValue);
         List<string> segments = Split(input!);
         MimeValue result = new MimeValue(segments[0].Trim().ToLowerInvariant());
-        HashSet<string> extendedParameters = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, SortedDictionary<int, ContinuationPart>> continuations =
-            new Dictionary<string, SortedDictionary<int, ContinuationPart>>(StringComparer.OrdinalIgnoreCase);
+        if (segments.Count == 1) return result;
+        // Few headers use extended or continued parameters, so their collections are created when one does.
+        HashSet<string>? extendedParameters = null;
+        Dictionary<string, SortedDictionary<int, ContinuationPart>>? continuations = null;
         var scalarParameters = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var continuationSegments = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
-        var reportedDuplicates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, HashSet<int>>? continuationSegments = null;
+        HashSet<string>? reportedDuplicates = null;
 
         for (int i = 1; i < segments.Count; i++) {
             int equals = segments[i].IndexOf('=');
@@ -34,14 +35,16 @@ internal static class MimeValueParser {
             if (star > 0 && int.TryParse(baseName.Substring(star + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int part)) {
                 string continuationName = baseName.Substring(0, star);
                 if (SecurityRelevantParameters.Contains(continuationName)) {
+                    continuationSegments ??= new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
                     if (!continuationSegments.TryGetValue(continuationName, out HashSet<int>? seenParts)) {
                         seenParts = new HashSet<int>();
                         continuationSegments[continuationName] = seenParts;
                     }
                     if (scalarParameters.Contains(continuationName) || !seenParts.Add(part)) {
-                        ReportDuplicateSecurityParameter(continuationName, diagnostics, location, reportedDuplicates);
+                        ReportDuplicateSecurityParameter(continuationName, diagnostics, location, ref reportedDuplicates);
                     }
                 }
+                continuations ??= new Dictionary<string, SortedDictionary<int, ContinuationPart>>(StringComparer.OrdinalIgnoreCase);
                 SortedDictionary<int, ContinuationPart> values;
                 if (!continuations.TryGetValue(continuationName, out values!)) {
                     values = new SortedDictionary<int, ContinuationPart>();
@@ -50,18 +53,19 @@ internal static class MimeValueParser {
                 values[part] = new ContinuationPart(value, encoded);
             } else {
                 if (SecurityRelevantParameters.Contains(baseName)
-                    && (!scalarParameters.Add(baseName) || continuationSegments.ContainsKey(baseName))) {
-                    ReportDuplicateSecurityParameter(baseName, diagnostics, location, reportedDuplicates);
+                    && (!scalarParameters.Add(baseName) || continuationSegments?.ContainsKey(baseName) == true)) {
+                    ReportDuplicateSecurityParameter(baseName, diagnostics, location, ref reportedDuplicates);
                 }
                 if (encoded) {
                     result.Parameters[baseName] = DecodeExtended(value, baseName, diagnostics, location);
-                    extendedParameters.Add(baseName);
-                } else if (!extendedParameters.Contains(baseName)) {
+                    (extendedParameters ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(baseName);
+                } else if (extendedParameters?.Contains(baseName) != true) {
                     result.Parameters[baseName] = value;
                 }
             }
         }
 
+        if (continuations == null) return result;
         foreach (KeyValuePair<string, SortedDictionary<int, ContinuationPart>> continuation in continuations) {
             StringBuilder builder = new StringBuilder();
             StringBuilder encodedRun = new StringBuilder();
@@ -104,8 +108,8 @@ internal static class MimeValueParser {
                     ReportInvalidExtendedParameter(continuation.Key, diagnostics, location);
                 }
                 result.Parameters[continuation.Key] = builder.ToString();
-                extendedParameters.Add(continuation.Key);
-            } else if (!extendedParameters.Contains(continuation.Key)) {
+                (extendedParameters ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(continuation.Key);
+            } else if (extendedParameters?.Contains(continuation.Key) != true) {
                 result.Parameters[continuation.Key] = builder.ToString();
             }
         }
@@ -134,7 +138,8 @@ internal static class MimeValueParser {
         string name,
         IList<EmailDiagnostic> diagnostics,
         string location,
-        ISet<string> reported) {
+        ref HashSet<string>? reported) {
+        reported ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!reported.Add(name)) return;
         diagnostics.Add(new EmailDiagnostic(
             DuplicateSecurityParameterDiagnosticCode,
@@ -213,27 +218,20 @@ internal static class MimeValueParser {
 
     private static List<string> Split(string input) {
         List<string> segments = new List<string>();
-        StringBuilder current = new StringBuilder();
+        int start = 0;
         bool quoted = false;
-        bool escaped = false;
-        foreach (char character in input) {
-            if (escaped) {
-                current.Append(character);
-                escaped = false;
-            } else if (character == '\\' && quoted) {
-                current.Append(character);
-                escaped = true;
+        for (int index = 0; index < input.Length; index++) {
+            char character = input[index];
+            if (character == '\\' && quoted) {
+                index++;
             } else if (character == '"') {
-                current.Append(character);
                 quoted = !quoted;
             } else if (character == ';' && !quoted) {
-                segments.Add(current.ToString());
-                current.Clear();
-            } else {
-                current.Append(character);
+                segments.Add(input.Substring(start, index - start));
+                start = index + 1;
             }
         }
-        segments.Add(current.ToString());
+        segments.Add(input.Substring(start));
         return segments;
     }
 

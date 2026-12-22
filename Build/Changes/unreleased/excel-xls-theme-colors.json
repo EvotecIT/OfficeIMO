@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4645,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Legacy `.xls` workbooks written by Excel 2007 and later load with their dark and light theme colors the right way round and with the Office 2007 theme they name."
+}

@@ -10,8 +10,9 @@ internal sealed class PstNamedPropertyMap {
 
     internal static PstNamedPropertyMap Empty { get; } = new PstNamedPropertyMap();
 
-    internal void Apply(IEnumerable<MapiProperty> properties) {
-        foreach (MapiProperty property in properties) {
+    internal void Apply(IReadOnlyList<MapiProperty> properties) {
+        for (int index = 0; index < properties.Count; index++) {
+            MapiProperty property = properties[index];
             if (property.PropertyId >= 0x8000 &&
                 _properties.TryGetValue(property.PropertyId, out MapiNamedProperty? name)) {
                 property.Name = name;

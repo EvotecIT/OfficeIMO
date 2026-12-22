@@ -21,9 +21,9 @@ public sealed partial class YamlReader {
 
     /// <summary>
     /// Reads the next event straight from the text when it has the plain shape most of a file has: one-line plain or
-    /// quoted keys, values and items, and the starts and ends of the collections around them. It leaves the scanner
-    /// where fetching and consuming the same tokens through the queue would. Anything else, including everything that is
-    /// an error, returns false with nothing changed, and the scanner reads the event.
+    /// quoted keys, values and items, the starts and ends of the collections around them, and the <c>---</c> between
+    /// documents. It leaves the scanner where fetching and consuming the same tokens through the queue would. Anything
+    /// else, including everything that is an error, returns false with nothing changed, and the scanner reads the event.
     /// </summary>
     private bool TryReadDirect() {
         YamlScanContext c = _c;
@@ -45,12 +45,72 @@ public sealed partial class YamlReader {
             case YamlParserState.FlowMappingValueContent:
                 read = TryReadFlowValue(c, text);
                 break;
+            case YamlParserState.DocumentEnd:
+                read = TryEndDocument(c, text);
+                break;
+            case YamlParserState.DocumentStart:
+                read = TryStartDocument(c, text);
+                break;
+            case YamlParserState.DocumentContent:
+                read = TryOpenRoot(c, text);
+                break;
             default:
                 read = TryReadFlowEntry(c, text);
                 break;
         }
         if (read) c.CancelCountdown--;
         return read;
+    }
+
+    // ---------------------------------------------------------------- documents
+
+    /// <summary>Ends a document that has no <c>...</c> marker before the <c>---</c> of the next one.</summary>
+    private bool TryEndDocument(YamlScanContext c, ReadOnlySpan<char> text) {
+        if (!TryFindNext(c, text) || !IsDocumentStart(c, text)) return false;
+        SetCollection(YamlTokenType.DocumentEnd, YamlStyle.None, _lastEnd, 0, _lastEndLine, _lastEndColumn);
+        _event.Implicit = true;
+        _implicitDocumentAllowed = false;
+        _state = YamlParserState.DocumentStart;
+        return true;
+    }
+
+    /// <summary>Takes the <c>---</c> of a document without directives. Unity documents keep earlier directives, which the parser tracks.</summary>
+    private bool TryStartDocument(YamlScanContext c, ReadOnlySpan<char> text) {
+        if (_options.Dialect == YamlDialect.Unity || !TryFindNext(c, text) || !IsDocumentStart(c, text)) return false;
+        _tagDirectiveCount = 0;
+        _versionMajor = _versionMinor = -1;
+        _documentSchema = _options.Schema ?? YamlSchema.Core;
+        int start = _next, line = _nextLine;
+        SetCollection(YamlTokenType.DocumentStart, YamlStyle.None, start, 3, line, 0);
+        MoveTo(c, start + 3, line, 3);
+        c.SimpleKeys[0].Possible = false;
+        c.SimpleKeyAllowed = c.AdjacentValue = false;
+        c.InDocument = true;
+        c.DocumentStartLine = line;
+        Push(YamlParserState.DocumentEnd);
+        _state = YamlParserState.DocumentContent;
+        return true;
+    }
+
+    /// <summary>Opens a document's root mapping or sequence on a line below its <c>---</c>.</summary>
+    private bool TryOpenRoot(YamlScanContext c, ReadOnlySpan<char> text) {
+        if (!TryFindNext(c, text) || _nextLine == c.Line) return false;
+        bool sequence = IsItem(text, _next - c.Base);
+        if (!sequence && !TryFindKey(c, text)) return false;
+        // The scanner reads into a flow collection in the first item before it reports the root, and may find an error there.
+        if (sequence && FirstItemIsFlow(text, _next - c.Base)) return false;
+        // Opening pushes the state after the root, which the document's start has pushed already.
+        YamlParserState after = Pop();
+        if (TryOpenBlock(c, sequence ? YamlTokenType.SequenceStart : YamlTokenType.MappingStart,
+            sequence ? YamlParserState.BlockSequenceEntry : YamlParserState.BlockMappingKey, after, _next, _nextLine, _nextColumn)) return true;
+        Push(after);
+        return false;
+    }
+
+    /// <summary>Whether the item at a position, or the first item of the sequences it holds, is a flow collection.</summary>
+    private static bool FirstItemIsFlow(ReadOnlySpan<char> text, int p) {
+        while ((uint)p < (uint)text.Length && text[p] is '-' or ' ') p++;
+        return (uint)p < (uint)text.Length && text[p] is '[' or '{';
     }
 
     // ---------------------------------------------------------------- block collections

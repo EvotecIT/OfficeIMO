@@ -60,6 +60,14 @@ internal sealed class MimeParserState {
         Budget.EnsureAttachmentBytes(length);
     }
 
+    /// <summary>Whether a diagnostic added after the first <paramref name="start"/> matches.</summary>
+    internal bool HasDiagnosticSince(int start, Func<EmailDiagnostic, bool> predicate) {
+        for (int index = start; index < Diagnostics.Count; index++) {
+            if (predicate(Diagnostics[index])) return true;
+        }
+        return false;
+    }
+
     internal void ThrowIfCancellationRequested() {
         CancellationToken.ThrowIfCancellationRequested();
     }

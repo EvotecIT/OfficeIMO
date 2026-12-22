@@ -33,9 +33,10 @@ internal sealed class PstDataTree {
     private readonly IReadOnlyList<byte[]>? _materializedBlocks;
     private readonly Func<IEnumerable<byte[]>>? _blockFactory;
     private readonly int _cacheCapacity;
-    private readonly Dictionary<int, LinkedListNode<CachedBlock>> _cache =
-        new Dictionary<int, LinkedListNode<CachedBlock>>();
-    private readonly LinkedList<CachedBlock> _lru = new LinkedList<CachedBlock>();
+    // Most nodes have one block, so the cache is built only when a second one is read.
+    private byte[]? _firstBlock;
+    private Dictionary<int, LinkedListNode<CachedBlock>>? _cache;
+    private LinkedList<CachedBlock>? _lru;
     private IEnumerator<byte[]>? _cursor;
     private int _cursorIndex = -1;
     private long? _totalLength;
@@ -71,11 +72,7 @@ internal sealed class PstDataTree {
             }
             return _materializedBlocks[index];
         }
-        if (_cache.TryGetValue(index, out LinkedListNode<CachedBlock>? cached)) {
-            _lru.Remove(cached);
-            _lru.AddFirst(cached);
-            return cached.Value.Bytes;
-        }
+        if (TryGetCached(index, out byte[]? cached)) return cached!;
         if (index <= _cursorIndex) ResetCursor();
         EnsureCursor();
         while (_cursorIndex < index && _cursor!.MoveNext()) {
@@ -83,19 +80,22 @@ internal sealed class PstDataTree {
             AddCached(_cursorIndex, _cursor.Current ??
                 throw new InvalidDataException("A PST data-tree block was null."));
         }
-        if (_cache.TryGetValue(index, out cached)) return cached.Value.Bytes;
+        if (TryGetCached(index, out cached)) return cached!;
         throw new InvalidDataException("A PST data-tree block index is out of range.");
     }
 
     internal IEnumerable<byte[]> EnumerateBlocks() =>
         _materializedBlocks ?? _blockFactory!();
 
+    /// <summary>Returns the complete payload, which may be a block of this tree rather than a copy.</summary>
     internal byte[] ToArray(long maximum,
         string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
         if (TotalLength > maximum || TotalLength > int.MaxValue) {
             throw EmailStoreLimit.Exceeded(limitName,
                 TotalLength, Math.Min(maximum, int.MaxValue));
         }
+        // A tree of one materialized block already is the payload.
+        if (_materializedBlocks is { Count: 1 }) return _materializedBlocks[0];
         var result = new byte[checked((int)TotalLength)];
         int offset = 0;
         foreach (byte[] block in EnumerateBlocks()) {
@@ -103,6 +103,21 @@ internal sealed class PstDataTree {
             offset += block.Length;
         }
         return result;
+    }
+
+    private bool TryGetCached(int index, out byte[]? bytes) {
+        if (_cache == null) {
+            bytes = index == 0 ? _firstBlock : null;
+            return bytes != null;
+        }
+        if (!_cache.TryGetValue(index, out LinkedListNode<CachedBlock>? cached)) {
+            bytes = null;
+            return false;
+        }
+        _lru!.Remove(cached);
+        _lru.AddFirst(cached);
+        bytes = cached.Value.Bytes;
+        return true;
     }
 
     private void EnsureCursor() {
@@ -116,11 +131,22 @@ internal sealed class PstDataTree {
     }
 
     private void AddCached(int index, byte[] bytes) {
+        if (_cache == null) {
+            if (index == 0) {
+                _firstBlock = bytes;
+                return;
+            }
+            _cache = new Dictionary<int, LinkedListNode<CachedBlock>>();
+            _lru = new LinkedList<CachedBlock>();
+            byte[]? first = _firstBlock;
+            _firstBlock = null;
+            if (first != null) AddCached(0, first);
+        }
         if (_cache.TryGetValue(index, out LinkedListNode<CachedBlock>? existing)) {
-            _lru.Remove(existing);
+            _lru!.Remove(existing);
         }
         var entry = new CachedBlock(index, bytes);
-        LinkedListNode<CachedBlock> node = _lru.AddFirst(entry);
+        LinkedListNode<CachedBlock> node = _lru!.AddFirst(entry);
         _cache[index] = node;
         if (_cache.Count <= _cacheCapacity) return;
         LinkedListNode<CachedBlock>? last = _lru.Last;

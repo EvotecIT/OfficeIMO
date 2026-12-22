@@ -239,6 +239,7 @@ namespace OfficeIMO.Excel {
                 FormulaEnd = Bytes("</" + prefix + "f>");
                 Value = Bytes("<" + prefix + "v>");
                 ValueEnd = Bytes("</" + prefix + "v>");
+                ValueAndCellEnd = Bytes("</" + prefix + "v></" + prefix + "c>");
             }
 
             private static byte[] Bytes(string ascii) => Encoding.ASCII.GetBytes(ascii);
@@ -255,6 +256,7 @@ namespace OfficeIMO.Excel {
             internal byte[] FormulaEnd { get; }
             internal byte[] Value { get; }
             internal byte[] ValueEnd { get; }
+            internal byte[] ValueAndCellEnd { get; }
         }
 
         private ref struct GridReader {
@@ -298,7 +300,7 @@ namespace OfficeIMO.Excel {
                     if (!TryReadRowAttributes(row, out bool hasCells)) return false;
                     if (hasCells) {
                         while (!Skip(_tags.RowEnd)) {
-                            if (!Skip(_tags.Cell) || !TryReadCell(row)) return false;
+                            if (!Skip(_tags.Cell) || !TryReadValueCell() && !TryReadCell(row)) return false;
                         }
                     }
                     if (_rowCellCount > 0) {
@@ -330,6 +332,99 @@ namespace OfficeIMO.Excel {
                 hasContent = false;
                 return false;
             }
+
+            /// <summary>
+            /// Reads a value cell written the way spreadsheet writers write it: a canonical reference first, then the style and
+            /// type, then one value. Returns false without moving for every other cell, which <see cref="TryReadCell"/> reads.
+            /// </summary>
+            private bool TryReadValueCell() {
+                ReadOnlySpan<byte> xml = _xml;
+                int position = _position;
+                if (_rowNumber <= 0 || At(xml, position) != ' ' || At(xml, position + 1) != 'r'
+                    || At(xml, position + 2) != '=' || At(xml, position + 3) != '"') return false;
+                int start = position += 4;
+                int column = 0, character;
+                while ((uint)(character = At(xml, position) - 'A') <= 25U) {
+                    column = column * 26 + character + 1;
+                    if (++position - start > 3) return false;
+                }
+                if (position == start || column > ExcelA1.MaxColumns || column <= _lastStoredColumn || At(xml, position) == '0') return false;
+                int row = 0;
+                start = position;
+                while ((uint)(character = At(xml, position) - '0') <= 9U) {
+                    row = row * 10 + character;
+                    if (++position - start > 7) return false;
+                }
+                if (row != _rowNumber || At(xml, position++) != '"') return false;
+
+                bool hasStyle = false;
+                uint style = 0U;
+                ExcelStoredCellType type = ExcelStoredCellType.Absent;
+                while (At(xml, position) == ' ') {
+                    int name = At(xml, position + 1);
+                    if (At(xml, position + 2) != '=' || At(xml, position + 3) != '"') return false;
+                    position += 4;
+                    if (name == 's' && !hasStyle) {
+                        hasStyle = true;
+                        start = position;
+                        while ((uint)(character = At(xml, position) - '0') <= 9U) {
+                            style = style * 10U + (uint)character;
+                            if (++position - start > 9) return false;
+                        }
+                        if (position == start || (position - start > 1 && xml[start] == (byte)'0')) return false;
+                    } else if (name == 't' && type == ExcelStoredCellType.Absent) {
+                        switch (At(xml, position++)) {
+                            case 'n': type = ExcelStoredCellType.Number; break;
+                            case 'b': type = ExcelStoredCellType.Boolean; break;
+                            case 'e': type = ExcelStoredCellType.Error; break;
+                            case 's':
+                                type = ExcelStoredCellType.SharedString;
+                                if (At(xml, position) == 't' && At(xml, position + 1) == 'r') {
+                                    type = ExcelStoredCellType.String;
+                                    position += 2;
+                                }
+                                break;
+                            default: return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                    if (At(xml, position++) != '"') return false;
+                }
+
+                ExcelStoredCell cell;
+                if (At(xml, position) == '/' && At(xml, position + 1) == '>') {
+                    position += 2;
+                    cell = new ExcelStoredCell(column, style, hasStyle, type, null);
+                } else {
+                    if (At(xml, position++) != '>' || !xml.Slice(position).StartsWith(_tags.Value)) return false;
+                    position += _tags.Value.Length;
+                    if (type is ExcelStoredCellType.Absent or ExcelStoredCellType.Number or ExcelStoredCellType.SharedString
+                        && ExcelCanonicalNumber.TryReadPrefix(xml, position, out double number, out int end)
+                        && xml.Slice(end).StartsWith(_tags.ValueAndCellEnd)) {
+                        position = end + _tags.ValueAndCellEnd.Length;
+                        cell = new ExcelStoredCell(column, style, hasStyle, type, number);
+                    } else {
+                        int cellStart = _position;
+                        _position = position;
+                        if (!TryReadText(_tags.ValueEnd, out string? text) || !Skip(_tags.CellEnd)) {
+                            _position = cellStart;
+                            return false;
+                        }
+                        position = _position;
+                        cell = new ExcelStoredCell(column, style, hasStyle, type, text);
+                    }
+                }
+                if (_rowCellCount == _rowCells!.Length) Array.Resize(ref _rowCells, _rowCells.Length * 2);
+                _rowCells[_rowCellCount++] = cell;
+                _lastStoredColumn = column;
+                _position = position;
+                return true;
+            }
+
+            // Past the end reads as zero, which no markup character is.
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+            private static int At(ReadOnlySpan<byte> xml, int position) => (uint)position < (uint)xml.Length ? xml[position] : 0;
 
             private bool TryReadCell(ExcelGridRow row) {
                 bool hasContent;
