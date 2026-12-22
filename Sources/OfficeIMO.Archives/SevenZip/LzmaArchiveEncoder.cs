@@ -20,15 +20,21 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     private readonly LengthModel _repeatLength = new();
     private readonly MemoryStream _encoded = new(RawChunkBytes);
     private readonly MatchFinder _finder;
-    private readonly ParseNode[]? _paths;
+    // The last step of the cheapest known way to each position, its lead when it has one, and the cost of that way.
+    private readonly Token[]? _paths;
+    private readonly Token[]? _leads;
+    private readonly int[]? _costs;
     private readonly ModelState[]? _states;
     private readonly Token[]? _steps;
     private readonly int _horizon;
     // The optimal parse takes a match at least this long without weighing the positions it covers.
     private readonly int _nice;
     private readonly int _shortestMatch;
+    private readonly SearchKind _search;
     private readonly bool _lzma1;
+    // The coder of the open LZMA1 stream, and the one every segment reuses.
     private LzmaRangeEncoder? _streamCoder;
+    private LzmaRangeEncoder? _coder;
     private ModelState _model;
     private bool _initial = true;
     private bool _needsProperties = true;
@@ -36,7 +42,10 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     // Finder position of the next byte of an LZMA1 stream, which selects the position context of an end marker.
     private int _nextPosition = 1;
 
-    internal LzmaArchiveEncoder(ArchiveCompressionLevel level, bool lzma1 = false) {
+    /// <param name="level">The compression level.</param>
+    /// <param name="lzma1">Writes one LZMA stream instead of LZMA2 chunks.</param>
+    /// <param name="expectedBytes">The most bytes the caller expects to encode, which sizes the search tables. More can follow.</param>
+    internal LzmaArchiveEncoder(ArchiveCompressionLevel level, bool lzma1 = false, long expectedBytes = long.MaxValue) {
         // Nice is the match length taken whole without pricing alternatives; the shortest new match leaves out
         // two-byte matches except at the smallest level, where the longer window can still use them.
         (int dictionary, int chunk, int depth, int horizon, _nice, _shortestMatch) = ArchiveCompressionLevels.Validate(level) switch {
@@ -44,17 +53,21 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
             ArchiveCompressionLevel.Fast => (1 << 20, 1 << 16, 12, 0, MaximumMatch, 3),
             ArchiveCompressionLevel.Best => (1 << 25, 1 << 16, 48, 1024, 128, 3),
             ArchiveCompressionLevel.Smallest => (1 << 26, 1 << 16, 96, 2048, MaximumMatch, 2),
-            _ => (1 << 23, 1 << 16, 32, 768, 64, 3)
+            _ => (1 << 23, 1 << 16, 8, 768, 64, 3)
         };
+        _search = horizon == 0 ? SearchKind.Chain : level == ArchiveCompressionLevel.Default ? SearchKind.Prefixes : SearchKind.Tree;
         DictionaryBytes = dictionary;
         ChunkBytes = chunk;
         _horizon = horizon;
         _lzma1 = lzma1;
-        _finder = new MatchFinder(dictionary, depth, horizon != 0, chunk);
+        _finder = new MatchFinder(dictionary, depth, _search, _nice, chunk, expectedBytes);
         if (horizon != 0) {
-            _paths = new ParseNode[horizon + 1];
-            _states = new ModelState[horizon + 1];
-            _steps = new Token[horizon];
+            int longest = 4 * horizon;
+            _paths = new Token[longest + 1];
+            _leads = new Token[longest + 1];
+            _costs = new int[longest + 1];
+            _states = new ModelState[longest + 1];
+            _steps = new Token[longest];
         }
     }
 
@@ -74,7 +87,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         if (_lzma1) {
             if (_streamCoder == null) {
                 ResetModels();
-                _streamCoder = new LzmaRangeEncoder(destination);
+                _streamCoder = Coder(destination);
             }
             Encode(_streamCoder, start, count, token);
             _nextPosition = start + count;
@@ -83,7 +96,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
 
         _encoded.SetLength(0);
         if (_needsModelReset) ResetModels();
-        var coder = new LzmaRangeEncoder(_encoded);
+        LzmaRangeEncoder coder = Coder(_encoded);
         bool encoded = Encode(coder, start, count, token, storable: true);
         coder.Finish();
         int headerBytes = _needsProperties ? 6 : 5;
@@ -119,7 +132,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
             if (endMarker) {
                 if (_streamCoder == null) {
                     ResetModels();
-                    _streamCoder = new LzmaRangeEncoder(destination);
+                    _streamCoder = Coder(destination);
                     _nextPosition = 1;
                 }
                 WriteEndMarker(_streamCoder);
@@ -167,7 +180,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
                 }
             }
             if (optimal) {
-                position += WriteOptimal(coder, position, Math.Min(_horizon, end - position));
+                position += WriteOptimal(coder, position, Math.Min(_steps!.Length, end - position));
             } else {
                 Token choice = ChooseGreedy(position, end);
                 WriteToken(coder, position, choice);
@@ -177,6 +190,12 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         }
         token.ThrowIfCancellationRequested();
         return true;
+    }
+
+    private LzmaRangeEncoder Coder(Stream output) {
+        if (_coder == null) _coder = new LzmaRangeEncoder(output);
+        else _coder.Restart(output);
+        return _coder;
     }
 
     private int FindPeriod(int start, int count) {
@@ -214,7 +233,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
                 if (kind == 0 || length >= 2) step = new Token(length, kind, 0);
                 break;
             }
-            if (length == 1 && step.Kind == 4) step = new Token(1, -1, 0);
+            if (length == 1 && step.Kind == 4) step = LiteralToken;
             WriteToken(coder, position, step);
             position += step.Length;
         }
@@ -321,6 +340,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         Center(_literals);
         _newLength.Reset();
         _repeatLength.Reset();
+        _unpriced = 0;
         _model = default;
     }
 

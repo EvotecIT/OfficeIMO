@@ -67,6 +67,11 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     private readonly string? _aesPassword;
     private readonly List<CentralRecord> _records = new();
     private EntryStream? _open;
+    // One of each serves every member in turn, because only one member is ever open.
+    private readonly LittleEndianWriter _header = new();
+    private ArchiveSpillStream? _staging;
+    private ArchiveDeflateEncoder? _deflater;
+    private byte[] _copyBuffer = Array.Empty<byte>();
     private bool _finished;
     private bool _faulted;
     private bool _disposed;
@@ -147,13 +152,20 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         long? length = content.CanSeek ? content.Length - content.Position : null;
         EntryStream entry = Begin(path, lastWriteTime, compression, length, attributes, cancellationToken);
         try {
-            var buffer = new byte[81920];
-            int read;
-            while ((read = content.Read(buffer, 0, buffer.Length)) > 0) {
+            // One byte more than the content shows its end without another pass.
+            int size = (int)Math.Min(CopyBytes, (length ?? CopyBytes) + 1);
+            if (_copyBuffer.Length < size) _copyBuffer = new byte[size];
+            byte[] buffer = _copyBuffer;
+            int count = 0, read;
+            while ((read = content.Read(buffer, count, buffer.Length - count)) > 0) {
                 cancellationToken.ThrowIfCancellationRequested();
-                entry.Write(buffer, 0, read);
+                count += read;
+                if (count < buffer.Length) continue;
+                entry.Write(buffer, 0, count);
+                count = 0;
             }
             cancellationToken.ThrowIfCancellationRequested();
+            entry.WriteLast(buffer, count);
         } catch { Abort(entry); throw; }
         entry.Dispose();
     }
@@ -166,12 +178,24 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     public void AddFile(string path, byte[] content, ArchiveCompression compression, DateTimeOffset? lastWriteTime = null) =>
         AddFile(path, content, lastWriteTime, Method(compression, nameof(compression)));
 
-    private void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression) {
+    private void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression,
+        CancellationToken cancellationToken = default, uint? attributes = null) {
         ArgumentNullException.ThrowIfNull(content);
-        EntryStream entry = Begin(path, lastWriteTime, compression, content.LongLength);
-        try { entry.Write(content, 0, content.Length); } catch { Abort(entry); throw; }
+        EntryStream entry = Begin(path, lastWriteTime, compression, content.LongLength, attributes, cancellationToken);
+        try {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!entry.TryHold(content, content.Length)) {
+                for (int offset = 0, count; offset < content.Length; offset += count) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    count = Math.Min(CopyBytes, content.Length - offset);
+                    entry.Write(content, offset, count);
+                }
+            }
+        } catch { Abort(entry); throw; }
         entry.Dispose();
     }
+
+    private const int CopyBytes = 81920;
 
     /// <summary>Adds an explicit directory member, written with a trailing '/'.</summary>
     internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null, int mode = ArchiveWriteEntry.DefaultDirectoryMode) {
@@ -197,11 +221,15 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         if (entry.Kind == ArchiveEntryKind.HardLink) entry.ThrowIfLink("ZIP");
         if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
             // Info-ZIP convention: a stored member whose content is the target text and whose Unix type is a link.
-            using var target = new MemoryStream(Encoding.UTF8.GetBytes(entry.LinkTarget!), writable: false);
-            AddFile(entry.Path, target, entry.LastWriteTime, ZipCompressionMethod.Stored, cancellationToken, LinkAttributes);
+            AddFile(entry.Path, Encoding.UTF8.GetBytes(entry.LinkTarget!), entry.LastWriteTime, ZipCompressionMethod.Stored,
+                cancellationToken, LinkAttributes);
             return;
         }
         ZipCompressionMethod? method = entry.Compression is { } compression ? Method(compression, nameof(entry)) : null;
+        if (entry.Content is { } bytes) {
+            AddFile(entry.Path, bytes, entry.LastWriteTime, method, cancellationToken, FileAttributes(entry.Mode));
+            return;
+        }
         using Stream content = entry.OpenContent();
         AddFile(entry.Path, content, entry.LastWriteTime, method, cancellationToken, FileAttributes(entry.Mode));
     }
@@ -235,7 +263,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         foreach (int disk in headerDisks) if (disk == lastDisk) lastDiskEntries++;
         (int startDisk, long relativeStart) = Locate(start);
         zip64 |= relativeStart >= Max32;
-        var writer = new LittleEndianWriter();
+        LittleEndianWriter writer = _header.Clear();
         if (zip64) {
             long zip64Offset = Locate(_sink.Position).Offset;
             writer.UInt32(0x06064b50).UInt64(44).UInt16(MadeBy).UInt16(45).UInt32((uint)lastDisk).UInt32((uint)startDisk)
@@ -266,6 +294,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             FinishOnDispose();
         } finally {
             _disposed = true;
+            _staging?.Dispose();
             if (!_leaveOpen) _destination.Dispose();
         }
     }
@@ -289,18 +318,17 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             record.Aes = true;
             record.Flags |= 1;
         }
-        Stream target = _options.DataDescriptors ? _sink : new ArchiveSpillStream();
+        Stream target = _options.DataDescriptors ? _sink : _staging ??= new ArchiveSpillStream();
         try {
             if (_options.DataDescriptors) {
                 record.Zip64 = NeedsZip64Descriptor(method, knownLength);
                 // XZ uses Store for an empty member, so wait for the first write or completion.
                 if (method != ZipCompressionMethod.Xz) WriteLocalHeader(record);
             }
-            _open = new EntryStream(this, record, target, cancellationToken);
+            _open = new EntryStream(this, record, target, knownLength, cancellationToken);
             return _open;
         } catch {
             _faulted = true;
-            if (target is ArchiveSpillStream spill) spill.Dispose();
             throw;
         }
     }
@@ -319,7 +347,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         if (_faulted) return;
         _faulted = true; _open = null;
         entry.Abandon();
-        if (entry.Target is ArchiveSpillStream spill) spill.Dispose();
+        _staging?.Dispose();
     }
 
     private void Complete(EntryStream entry) {
@@ -329,7 +357,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         } catch {
             // A member that could not be written leaves the archive without a central directory, like a failed source.
             _faulted = true;
-            if (entry.Target is ArchiveSpillStream spill) spill.Dispose();
+            _staging?.Dispose();
             throw;
         }
     }
@@ -347,26 +375,28 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             record.Complete(entry.WrittenCrc, compressed, entry.Uncompressed);
             if (!record.Zip64 && (compressed >= Max32 || entry.Uncompressed >= Max32))
                 throw new IOException("A streamed ZIP member of unknown length exceeded 4 GiB; write it without data descriptors.");
-            var writer = new LittleEndianWriter().UInt32(0x08074b50).UInt32(entry.WrittenCrc);
+            LittleEndianWriter writer = _header.Clear().UInt32(0x08074b50).UInt32(entry.WrittenCrc);
             if (record.Zip64) writer.UInt64((ulong)compressed).UInt64((ulong)entry.Uncompressed);
             else writer.UInt32((uint)compressed).UInt32((uint)entry.Uncompressed);
             Fit(writer.Length);
             writer.WriteTo(_sink);
         } else {
-            using var spill = (ArchiveSpillStream)entry.Target;
+            var staged = (ArchiveSpillStream)entry.Target;
             if (entry.Uncompressed == 0 && !record.Aes && record.Method == (ushort)ZipCompressionMethod.Deflate) record.Method = 0;
-            long compressed = record.Method == 0 && entry.Uncompressed == 0 && !record.Aes ? 0 : spill.Length;
+            long compressed = record.Method == 0 && entry.Uncompressed == 0 && !record.Aes ? 0 : entry.Held?.Count ?? staged.Length;
             record.Complete(entry.WrittenCrc, compressed, entry.Uncompressed);
             record.Zip64 = compressed >= Max32 || entry.Uncompressed >= Max32;
             WriteLocalHeader(record);
-            if (compressed > 0) spill.CopyTo(_sink, CancellationToken.None);
+            if (entry.Held is { } held) _sink.Write(held.Array!, held.Offset, held.Count);
+            else if (compressed > 0) staged.CopyTo(_sink, CancellationToken.None);
+            staged.Reset();
         }
         _records.Add(record);
     }
 
     private void WriteLocalHeader(CentralRecord record) {
         bool descriptor = (record.Flags & 0x0008) != 0;
-        var writer = new LittleEndianWriter().UInt32(0x04034b50).UInt16(VersionNeeded(record)).UInt16(record.Flags)
+        LittleEndianWriter writer = _header.Clear().UInt32(0x04034b50).UInt16(VersionNeeded(record)).UInt16(record.Flags)
             .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date);
         if (descriptor) writer.UInt32(0).UInt32(record.Zip64 ? Max32 : 0).UInt32(record.Zip64 ? Max32 : 0);
         else writer.UInt32(record.Crc32).UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed);
@@ -389,7 +419,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         (int disk, long offset) = Locate(record.Offset);
         bool offset64 = offset >= Max32;
         int extra = (record.Zip64 ? 16 : 0) + (offset64 ? 8 : 0);
-        var writer = new LittleEndianWriter().UInt32(0x02014b50).UInt16(MadeBy).UInt16(VersionNeeded(record)).UInt16(record.Flags)
+        LittleEndianWriter writer = _header.Clear().UInt32(0x02014b50).UInt16(MadeBy).UInt16(VersionNeeded(record)).UInt16(record.Flags)
             .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date).UInt32(record.Crc32)
             .UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed)
             .UInt16((ushort)record.Name.Length).UInt16((ushort)((extra == 0 ? 0 : extra + 4) + record.AesExtraSize)).UInt16(0).UInt16((ushort)disk).UInt16(0)
@@ -474,18 +504,18 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
 
     private sealed class EntryStream : Stream {
         private readonly ZipArchiveWriter _owner;
-        private readonly ArchiveDeflateEncoder? _encoder;
+        private ArchiveDeflateEncoder? _encoder;
         private Stream? _framed;
         private readonly CancellationToken _cancellationToken;
         private readonly ZipEncryption.WinZipAesOutput? _encrypted;
         private uint _crc = OfficeCrc32.Begin();
         private bool _closed;
-        internal EntryStream(ZipArchiveWriter owner, CentralRecord record, Stream target, CancellationToken cancellationToken) {
+        private readonly long? _knownLength;
+        internal EntryStream(ZipArchiveWriter owner, CentralRecord record, Stream target, long? knownLength, CancellationToken cancellationToken) {
+            _knownLength = knownLength;
             _owner = owner; Record = record; Target = target;
             _cancellationToken = cancellationToken;
             if (record.Aes) _encrypted = new ZipEncryption.WinZipAesOutput(target, owner._aesPassword!);
-            if (record.Method == (ushort)ZipCompressionMethod.Deflate)
-                _encoder = new ArchiveDeflateEncoder(_encrypted ?? target, owner._compressionLevel);
             _framed = record.Method switch {
                 ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, owner._compressionLevel, cancellationToken),
                 ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true, owner._compressionLevel, owner._options.Parts, cancellationToken),
@@ -495,6 +525,8 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         internal CentralRecord Record { get; }
         internal Stream Target { get; }
         internal long Uncompressed { get; private set; }
+        /// <summary>The whole content of a stored member, kept where the caller has it instead of being staged.</summary>
+        internal ArraySegment<byte>? Held { get; private set; }
         internal uint WrittenCrc => Record.Aes ? 0 : OfficeCrc32.Complete(_crc);
         public override bool CanRead => false;
         public override bool CanSeek => false;
@@ -516,15 +548,40 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
                 if (Record.Method == ZipEncryption.Xz && _framed == null) {
                     _cancellationToken.ThrowIfCancellationRequested();
                     if ((Record.Flags & 8) != 0) _owner.WriteLocalHeader(Record);
-                    _framed = new XzWriteStream(Target, leaveOpen: true, _owner._compressionLevel, _cancellationToken, _owner._options.Parts);
+                    _framed = new XzWriteStream(Target, leaveOpen: true, _owner._compressionLevel, _cancellationToken, _owner._options.Parts,
+                        _knownLength ?? long.MaxValue);
                 }
-                if (_encoder != null) _encoder.Write(buffer, offset, count);
+                if (Record.Method == (ushort)ZipCompressionMethod.Deflate) Deflater().Write(buffer, offset, count);
                 else (_framed ?? _encrypted ?? Target).Write(buffer, offset, count);
             } catch {
                 _owner.Abort(this);
                 throw;
             }
         }
+        /// <summary>Writes the end of content that the caller read into its own buffer.</summary>
+        internal void WriteLast(byte[] buffer, int count) {
+            if (Uncompressed != 0 || !TryHold(buffer, count)) Write(buffer, 0, count);
+        }
+
+        /// <summary>Takes a stored member's whole content without copying it. The buffer has to stay unchanged until the
+        /// member is completed.</summary>
+        internal bool TryHold(byte[] content, int count) {
+            if (count == 0 || Record.Method != (ushort)ZipCompressionMethod.Stored || _encrypted != null || Target is not ArchiveSpillStream)
+                return false;
+            _crc = OfficeCrc32.Append(_crc, content, 0, count);
+            Uncompressed = count;
+            Held = new ArraySegment<byte>(content, 0, count);
+            return true;
+        }
+
+        private ArchiveDeflateEncoder Deflater() {
+            if (_encoder != null) return _encoder;
+            Stream target = _encrypted ?? Target;
+            if (_owner._deflater == null) _owner._deflater = new ArchiveDeflateEncoder(target, _owner._compressionLevel);
+            else _owner._deflater.Restart(target);
+            return _encoder = _owner._deflater;
+        }
+
         internal void Abandon() {
             _closed = true;
             if (_framed is BZip2WriteStream bzip2) bzip2.Abort();
@@ -538,7 +595,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
                 _closed = true;
                 try {
                     bool emptyStaged = Uncompressed == 0 && Target is ArchiveSpillStream && !Record.Aes;
-                    if (_encoder != null && !emptyStaged) _encoder.Finish();
+                    if (Record.Method == (ushort)ZipCompressionMethod.Deflate && !emptyStaged) Deflater().Finish();
                     _framed?.Dispose();
                     _encrypted?.Finish();
                 } catch {
@@ -566,15 +623,4 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) { _inner.Write(buffer, offset, count); Position += count; }
     }
-}
-
-/// <summary>Little-endian record builder for archive headers.</summary>
-internal sealed class LittleEndianWriter {
-    private readonly MemoryStream _buffer = new();
-    internal LittleEndianWriter UInt16(ushort value) { _buffer.WriteByte((byte)value); _buffer.WriteByte((byte)(value >> 8)); return this; }
-    internal LittleEndianWriter UInt32(uint value) { UInt16((ushort)value); return UInt16((ushort)(value >> 16)); }
-    internal LittleEndianWriter UInt64(ulong value) { UInt32((uint)value); return UInt32((uint)(value >> 32)); }
-    internal LittleEndianWriter Bytes(byte[] value) { _buffer.Write(value, 0, value.Length); return this; }
-    internal long Length => _buffer.Length;
-    internal void WriteTo(Stream destination) => _buffer.WriteTo(destination);
 }

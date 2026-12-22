@@ -47,10 +47,10 @@ internal sealed partial class ArchiveDeflateEncoder {
     private static readonly byte[] FixedLiteralLengths = CreateFixedLiteralLengths();
     private static readonly byte[] FixedDistanceLengths = Enumerable.Repeat((byte)5, 30).ToArray();
 
-    private static readonly ushort[] FixedLiteralCodes = Codes(FixedLiteralLengths);
-    private static readonly ushort[] FixedDistanceCodes = Codes(FixedDistanceLengths);
+    private static readonly ushort[] FixedLiteralCodes = Codes(FixedLiteralLengths, new ushort[FixedLiteralLengths.Length]);
+    private static readonly ushort[] FixedDistanceCodes = Codes(FixedDistanceLengths, new ushort[FixedDistanceLengths.Length]);
 
-    private readonly Stream _destination;
+    private Stream _destination;
     private readonly (int Chain, int Good, int Nice, int Lazy, int SplitIntervals) _effort;
     // The window keeps WindowSize bytes of history ahead of a Span-byte input area, so the tables are rebased once per Span.
     private byte[] _window = Array.Empty<byte>();
@@ -80,6 +80,12 @@ internal sealed partial class ArchiveDeflateEncoder {
     // Positions in a row that found no match; long runs are emitted with fewer searches.
     private int _literalRun;
     private bool _finished;
+    // The plan and codes of the current block, refilled for each block.
+    private readonly BlockPlan _plan = new();
+    private BlockPlan[,]? _partitionPlans;
+    private readonly ushort[] _literalCodes = new ushort[LiteralAlphabet];
+    private readonly ushort[] _distanceCodes = new ushort[DistanceAlphabet];
+    private readonly ushort[] _codeLengthCodes = new ushort[CodeLengthAlphabet];
 
     internal ArchiveDeflateEncoder(Stream destination, ArchiveCompressionLevel level = ArchiveCompressionLevel.Default) {
         _destination = destination;
@@ -126,18 +132,27 @@ internal sealed partial class ArchiveDeflateEncoder {
     }
 
     /// <summary>Starts another independent Deflate stream on the same destination, reusing the encoder buffers.</summary>
-    internal void Restart() {
+    internal void Restart() => Restart(_destination);
+
+    /// <summary>Starts another independent Deflate stream, reusing the encoder buffers. Its bytes are the ones a new
+    /// encoder would write.</summary>
+    internal void Restart(Stream destination) {
         if (!_finished) throw new InvalidOperationException("Finish the Deflate stream before restarting the encoder.");
-        Array.Clear(_head, 0, _head.Length);
-        Array.Clear(_previous, 0, _previous.Length);
-        _start = 1;
+        _destination = destination;
+        // Starting a full match distance past the last stream puts every position it indexed out of reach, so the tables
+        // are cleared only when the window has no room left for that. A chain is entered through the heads alone.
+        _start += MaxDistance;
+        if (_start >= Span) {
+            Array.Clear(_head, 0, _head.Length);
+            _start = 1;
+        }
         _lookahead = 0;
         _matchLength = MinMatch - 1;
         _matchStart = 0;
         _previousMatch = 0;
         _matchAvailable = false;
         _literalRun = 0;
-        _blockStart = 1;
+        _blockStart = _start;
         _finished = false;
     }
 
@@ -162,7 +177,8 @@ internal sealed partial class ArchiveDeflateEncoder {
             int previousLength = matchLength;
             previousMatch = matchStart;
             matchLength = MinMatch - 1;
-            if (hashHead != 0 && previousLength < lazy && start - hashHead <= MaxDistance) {
+            // Shorter than MaxDistance, like the rest of the chain: a slide forgets positions exactly that far back.
+            if (hashHead != 0 && previousLength < lazy && start - hashHead < MaxDistance) {
                 matchLength = LongestMatch(hashHead, start, lookahead, previousLength, ref matchStart);
                 if (matchLength == MinMatch && start - matchStart > TooFar) matchLength = MinMatch - 1;
             }
@@ -213,7 +229,7 @@ internal sealed partial class ArchiveDeflateEncoder {
             int length = 0, matchStart = 0;
             if (lookahead >= HashBytes) {
                 int head = Insert(window, start);
-                if (head != 0 && start - head <= MaxDistance) {
+                if (head != 0 && start - head < MaxDistance) {
                     // The newest candidate is checked here; only a short match walks the rest of the chain.
                     int maximum = Math.Min(MaxMatch, lookahead);
                     if (Load32(window, head) == Load32(window, start)) {
@@ -467,7 +483,8 @@ internal sealed partial class ArchiveDeflateEncoder {
         WriteBits(literalCodes[256], literalLengths[256]);
     }
 
-    private static void AppendCodeLengthRuns(byte[] lengths, int count, List<int> runs) {
+    /// <summary>Appends the run-length coded lengths to <paramref name="runs"/> and returns how many entries it then holds.</summary>
+    private static int AppendCodeLengthRuns(byte[] lengths, int count, int[] runs, int runCount) {
         int index = 0;
         while (index < count) {
             int value = lengths[index];
@@ -476,33 +493,36 @@ internal sealed partial class ArchiveDeflateEncoder {
             if (value == 0 && run >= 3) {
                 int remaining = run;
                 while (remaining >= 3) {
-                    if (remaining >= 11) { int take = Math.Min(remaining, 138); runs.Add(18 | (take - 11) << 8); remaining -= take; }
-                    else { runs.Add(17 | (remaining - 3) << 8); remaining = 0; }
+                    if (remaining >= 11) { int take = Math.Min(remaining, 138); runs[runCount++] = 18 | (take - 11) << 8; remaining -= take; }
+                    else { runs[runCount++] = 17 | (remaining - 3) << 8; remaining = 0; }
                 }
-                for (int left = 0; left < remaining; left++) runs.Add(0);
+                for (int left = 0; left < remaining; left++) runs[runCount++] = 0;
             } else if (value != 0 && run >= 4) {
-                runs.Add(value);
+                runs[runCount++] = value;
                 int remaining = run - 1;
-                while (remaining >= 3) { int take = Math.Min(remaining, 6); runs.Add(16 | (take - 3) << 8); remaining -= take; }
-                for (int left = 0; left < remaining; left++) runs.Add(value);
+                while (remaining >= 3) { int take = Math.Min(remaining, 6); runs[runCount++] = 16 | (take - 3) << 8; remaining -= take; }
+                for (int left = 0; left < remaining; left++) runs[runCount++] = value;
             } else {
-                for (int left = 0; left < run; left++) runs.Add(value);
+                for (int left = 0; left < run; left++) runs[runCount++] = value;
             }
             index += run;
         }
+        return runCount;
     }
 
-    private static ushort[] Codes(byte[] lengths) {
-        var counts = new int[16];
+    /// <summary>Fills <paramref name="codes"/> with the bit-reversed canonical codes of these lengths and returns it.</summary>
+    private static ushort[] Codes(byte[] lengths, ushort[] codes) {
+        Span<int> counts = stackalloc int[16];
+        counts.Clear();
         foreach (byte length in lengths) counts[length]++;
         counts[0] = 0;
-        var next = new int[16];
+        Span<int> next = stackalloc int[16];
+        next.Clear();
         int code = 0;
         for (int bits = 1; bits < 16; bits++) { code = (code + counts[bits - 1]) << 1; next[bits] = code; }
-        var codes = new ushort[lengths.Length];
         for (int symbol = 0; symbol < lengths.Length; symbol++) {
             int length = lengths[symbol];
-            if (length == 0) continue;
+            if (length == 0) { codes[symbol] = 0; continue; }
             int value = next[length]++;
             int reversed = 0;
             for (int bit = 0; bit < length; bit++) { reversed = (reversed << 1) | (value & 1); value >>= 1; }

@@ -83,7 +83,7 @@ public sealed class SevenZipAesWriterTests {
         Assert.Equal(pinned, Write(Options(Counter())));
         Assert.NotEqual(Write(Options(null)), Write(Options(null)));
         using var sha = SHA256.Create();
-        Assert.Equal("c1fbaba235fa83fd0ca0b4d19b61483f7b4ad845dff9b4cb9078ac380d1959c4",
+        Assert.Equal("893bfcebd333e43adb807bada325d609a326e4b615bf9a305d151660c2f2abd2",
             BitConverter.ToString(sha.ComputeHash(pinned)).Replace("-", "").ToLowerInvariant());
     }
 

@@ -554,7 +554,7 @@ and cumulative expansion. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
 for members that share decoder state. Use `PlanRead` to include required
 predecessors and the actual source cost of a file-copy reference.
 
-`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy and any BCJ2 intermediate files (default 256 MiB). The combined declared size is checked before staging or read charges. Input snapshots, returned in-memory content and filesystem extraction destinations have separate limits. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
+`inventory.CopyTo(ordinal, destinationStream, cancellationToken)` writes a verified member at the destination's current position and leaves that stream open. The member is verified before the destination receives bytes. The copy streams bounded chunks into private staging, in memory for members up to 8 MiB and in a temporary file above that. For CAB, MSI and 7z, it verifies the complete containing folder, including unselected siblings. From the second read of the same 7z solid folder, a folder of up to 32 MiB stays decoded until another one is read, so reading its files one at a time doesn't repeat the work. RAR5 also verifies required solid predecessors and declared split-part checksums. Corrupt content leaves the destination untouched. Cancellation or a destination I/O failure during the final copy can leave a verified prefix; the caller owns output rollback. `MaxTemporaryBytes` limits the decoded staging file for one copy and any BCJ2 intermediate files (default 256 MiB). The combined declared size is checked before staging or read charges. Input snapshots, returned in-memory content and filesystem extraction destinations have separate limits. Temporary files are removed when the operation exits, including cancellation and I/O failure. ZIP input spills above 64 MiB and remains bounded by `MaxInputBytes`; CAB/MSI input and complete in-memory member reads retain managed array limits.
 
 Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()` to child containers. It tracks cumulative compressed input, admitted entries, attempted expanded bytes, selected payload admission, processing work and maximum depth across inspection, reading, verification, copying and extraction. MSI File rows and embedded CAB records both count toward the entry limit. A split RAR5 or legacy RAR member counts once across all its volume parts. Repeated and failed attempts keep charges already reserved; disposing results does not refund them. These are logical admission limits, not measurements of live retained memory or process RSS. Existing per-container limits still apply. Without an explicit shared budget, standalone Archives calls retain their existing per-container allowances.
 
@@ -578,21 +578,26 @@ await using (ArchiveWriter sevenZip = ArchiveWriter.Create("docs.7z", ArchiveFor
 ```
 
 The 7z writer records directories, empty files, UTF-16 names, UTC times
-and CRC-32 for nonempty members. `Stored` and one independent stream per
-nonempty file are the defaults. For machine code, set
+and CRC-32 for nonempty members. `Stored` with one independent stream per
+nonempty file is the default. With `Lzma` or `Lzma2`, files share solid folders
+of up to 16 MiB, which makes archives of many small files much smaller. Change
+the bound with `SevenZipArchiveWriterOptions.SolidBlockSize`; a file is never
+split, and one larger than the bound gets its own folder. `Solid = false` gives
+every file its own stream. For machine code, set
 `SevenZipArchiveWriterOptions.BranchFilter` to the matching instruction set,
 for example `ArchiveBranchFilter.RiscV`. The filter runs before Copy, LZMA or
 LZMA2 and starts at zero in each folder. A solid folder shares one filter
-across all its members. Set `SevenZipArchiveWriterOptions.Solid`
-to group nonempty files in one folder with `Stored`, `Lzma` or `Lzma2`. LZMA2 stores chunks when compression would make them larger.
+across all its members. `Solid = true` also groups `Stored` files.
+LZMA2 stores chunks when compression would make them larger.
 Use `ArchiveFormat.TarLz4` for .tar.lz4, `ArchiveFormat.TarXz` for .tar.xz,
 `ArchiveFormat.TarLzip` for .tar.lz and `ArchiveFormat.TarBrotli` for .tar.br. An empty .tar.xz still contains the
 TAR end records and record padding inside one xz Block.
 The Zstandard and LZ4 writers emit bounded, checksummed frames.
 
-Set `SevenZipArchiveWriterOptions.CompressHeader` to store the 7z header as an
-LZMA-encoded header, as 7-Zip does by default. Archives with many members or long
-shared path prefixes get noticeably smaller; the output stays deterministic.
+With `Lzma` and `Lzma2` the 7z header is LZMA-encoded too, as 7-Zip does by
+default, unless it is very short. Archives with many members or long shared path
+prefixes get noticeably smaller; the output stays deterministic. Set
+`SevenZipArchiveWriterOptions.CompressHeader` to choose it yourself.
 
 Set `Password` to encrypt every data folder with 7z AES-256. Names stay
 listable without the password unless `EncryptHeader` is also set. Each folder
@@ -603,8 +608,7 @@ using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat
     new SevenZipArchiveWriterOptions {
         Compression = ArchiveCompression.Lzma2,
         Password = "correct horse battery staple",
-        EncryptHeader = true,
-        CompressHeader = true
+        EncryptHeader = true
     })) {
     sevenZip.Add(readme);
     sevenZip.Complete();
