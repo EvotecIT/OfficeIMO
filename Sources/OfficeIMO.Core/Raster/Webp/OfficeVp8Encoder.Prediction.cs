@@ -5,31 +5,9 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeVp8Encoder {
-    private byte[] PadPlane(byte[] input, int width, int height, int paddedWidth, int paddedHeight) {
-        var output = new byte[checked(paddedWidth * paddedHeight)];
-        for (int y = 0; y < paddedHeight; y++) {
-            Checkpoint();
-            for (int x = 0; x < paddedWidth; x++) {
-                output[y * paddedWidth + x] = input[Math.Min(y, height - 1) * width + Math.Min(x, width - 1)];
-            }
-        }
-        return output;
-    }
-    private void PrefillPrediction(byte[] plane, int width, int height, int x, int y, int size, int mode) {
-        byte[] predicted = _predictionPredicted;
+    /// <summary>Predicts a whole block into the plane, and leaves the prediction in <paramref name="predicted"/>.</summary>
+    private void PredictIntoPlane(byte[] plane, int width, int height, int x, int y, int size, int mode, byte[] predicted) {
         OfficeVp8Prediction.PredictBlock(plane, width, height, x, y, size, mode, predicted, _scratch);
-        for (int row = 0; row < size; row++) for (int col = 0; col < size; col++)
-            plane[(y + row) * width + x + col] = predicted[row * size + col];
-    }
-    private void CopyPredictionSubblock(byte[] prediction, int stride, int x, int y, byte[] block) {
-        for (int row = 0; row < 4; row++) for (int col = 0; col < 4; col++)
-            block[row * 4 + col] = prediction[(y + row) * stride + x + col];
-    }
-    private bool PlaneBlockMatches(byte[] source, byte[] prediction, int width, int x, int y, int size) {
-        for (int row = 0; row < size; row++) for (int col = 0; col < size; col++) {
-            int index = (y + row) * width + x + col;
-            if (source[index] != prediction[index]) return false;
-        }
-        return true;
+        for (int row = 0; row < size; row++) Buffer.BlockCopy(predicted, row * size, plane, (y + row) * width + x, size);
     }
 }
