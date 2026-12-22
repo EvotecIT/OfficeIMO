@@ -58,7 +58,9 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
-The format is detected from bytes, not the file name. By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `Overwrite` to `ArchiveExtractionConflict.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
+The format is detected from bytes, not the file name. By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `FileConflict` to `ArchiveExtractionConflict.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
+
+Archives from other systems can hold names your platform cannot, such as `Readme` beside `readme`, repeated names, or `aux.c` on Windows. Set `UnsupportedMembers` to `Skip` to leave them out or to `Rename` to extract them under a changed name, then read `result.AdjustedMembers` to see what happened to each one.
 
 On Linux and macOS, `UnixPermissions` restores execute bits (`Execute`) or all read, write and execute bits (`All`); setuid, setgid and sticky bits are never applied. Archives with links are refused unless `Links` is `Skip` or `Create`. `Create` adds symbolic and hard links once the files are in place, and only when each target is relative and stays inside the destination without passing through another link.
 
@@ -206,7 +208,7 @@ A budget you pass keeps counting across every read that uses it, so create a new
 | 7z | Copy, LZMA and LZMA2, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers, read and written; solid folders and split volumes. `ArchiveReader.Open` lists the file table and `ReadFiles` returns complete verified files. |
 | RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB. `ArchiveReader.Open` lists entries and the archive comment, and `ReadFiles` returns verified data. Pass the paths in volume order to `ArchiveReader.Extract` for extraction. |
 | CAB | Single cabinets with Store, MSZIP and LZX compression |
-| TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links are created on request, devices are listed only |
+| TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links are created on request, devices are listed only. Names that are not UTF-8 need an explicit `TarLegacyCodePage` |
 | gzip | Single and concatenated RFC 1952 members |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
 
@@ -216,7 +218,7 @@ Every operation is bounded: input size, entry count, per-member and aggregate ex
 
 - PKWARE strong encryption and other compression methods are rejected. Prepended self-extracting stubs are rejected unless you allow a passive prefix with `MaxZipPrefixBytes` or `MaxSevenZipPrefixBytes`. Ambiguous ZIP layouts fail rather than being guessed.
 - CAB Quantum compression, embedded MSI cabinet sets and writing spanning cabinets are not supported. Cabinet sets are read when you supply every volume in order.
-- Old GNU sparse and multi-volume TAR members are rejected; GNU sparse PAX members are read. Sparse members cannot be read forward with `ArchiveReader.Enumerate`.
+- Multi-volume TAR members are rejected; GNU sparse members are read. Sparse members cannot be read forward with `ArchiveReader.Enumerate`.
 - Encrypted BCJ2 folders, other 7z filter graphs and 7z anti-items are unsupported. RAR5 compression outside version-0 methods 1–5 is not supported, and large-window Brotli is rejected. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md) lists the legacy RAR, encrypted RAR5, XZ and Zstandard profiles.
 - External MSI cabinets and loose source files are listed with diagnostics but never opened. Transforms, patches, features, conditions and properties are not evaluated, so extraction shows the authored layout rather than a simulated installation.
 - CAB checksums and ZIP CRC-32 detect corruption; they do not prove authenticity.

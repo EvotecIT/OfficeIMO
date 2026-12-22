@@ -13,7 +13,8 @@ internal sealed class SevenZipFolder {
     internal const int Deflate = 0x040108;
     internal const int Deflate64 = 0x040109;
     private const int Bcj2 = 0x0303011b;
-    internal const long MaximumFolderBytes = 256L * 1024 * 1024;
+    // LZMA history that is decoded whatever MaxWindowBytes says: 7-Zip's ultra levels use dictionaries of up to 256 MiB.
+    private const long AlwaysAllowedHistoryBytes = 256L * 1024 * 1024;
     private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
     private readonly SevenZipBcj2Folder? _bcj2;
 
@@ -116,93 +117,29 @@ internal sealed class SevenZipFolder {
         }
     }
 
+    /// <summary>Decodes a whole folder into one array, for encoded headers, whose size the metadata limit bounds.</summary>
     internal byte[] Decode(Stream source, long maximum, string limitName, ArchiveBlockBudget budget, CancellationToken token,
-        string subject = "7z folder") {
+        string subject) {
         token.ThrowIfCancellationRequested();
-        ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), limitName);
-        if (Compression == ArchiveCompression.Unknown)
-            throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
-        if (_bcj2 is { } bcj2) {
-            ChargeDecode(budget, token);
-            var bcj2Output = new byte[(int)Size];
-            using var destination = new MemoryStream(bcj2Output, writable: true);
-            using var sink = new SevenZipFolderSink(this, _ => destination, leaveOutputOpen: true, token);
-            bcj2.Decode(source, sink, budget, token);
-            sink.Complete();
-            return bcj2Output;
+        ArchiveLimits.Check(Size, maximum, limitName);
+        byte[] output = Array.Empty<byte>();
+        MemoryStream? destination = null;
+        try {
+            // The first output is opened after the work budget has admitted the declared size.
+            DecodeTo(source, Size, budget, _ => destination ??= new MemoryStream(output = new byte[(int)Size], writable: true),
+                leaveOutputOpen: true, token, subject);
+            return output;
+        } catch {
+            if (IsEncrypted) Array.Clear(output, 0, output.Length);
+            throw;
         }
-
-        using Stream packed = OpenPacked(source, budget, token, subject);
-        var output = new byte[(int)Size];
-        if (IsEncrypted) {
-            try {
-                using var destination = new MemoryStream(output, writable: true);
-                DecodePrepared(packed, budget, _ => destination, leaveOutputOpen: true, token, subject);
-                return output;
-            } catch {
-                Array.Clear(output, 0, output.Length);
-                throw;
-            }
-        }
-
-        switch (Method) {
-            case Copy:
-                SevenZipInput.Fill(packed, output, 0, output.Length, token);
-                break;
-            case Lzma:
-                LzmaFolderDecoder.DecodeLzma(packed, Properties, output, budget, token);
-                break;
-            case Lzma2:
-                LzmaFolderDecoder.DecodeLzma2(packed, Properties, output, budget, token);
-                break;
-            case BZip2:
-                using (var destination = new MemoryStream(output, writable: true))
-                    DecodeBZip2(packed, destination.Write, budget, token);
-                break;
-            case Deflate:
-            case Deflate64:
-                using (var destination = new MemoryStream(output, writable: true))
-                    DecodeDeflate(packed, destination.Write, token);
-                break;
-        }
-        if (DeltaDistance is int distance) {
-            var filter = new DeltaFilter(distance);
-            for (int offset = 0; offset < output.Length;) {
-                token.ThrowIfCancellationRequested();
-                int count = Math.Min(65536, output.Length - offset);
-                filter.Decode(output, offset, output, offset, count);
-                offset += count;
-            }
-        }
-        if (BranchFilter is { } branch) {
-            if (packed.Position != packed.Length)
-                throw SevenZipInput.Invalid("The 7z packed stream does not end at its declared boundary.");
-            int written = 0;
-            var filter = new BranchFilter(branch.Kind, branch.StartOffset, (bytes, offset, count) => {
-                Buffer.BlockCopy(bytes, offset, output, written, count);
-                written += count;
-            });
-            for (int offset = 0; offset < output.Length;) {
-                token.ThrowIfCancellationRequested();
-                int count = Math.Min(65536, output.Length - offset);
-                filter.Write(output, offset, count);
-                offset += count;
-            }
-            filter.Finish();
-        }
-        SevenZipInput.VerifyChecksum(output, 0, output.Length, Crc, "folder", token);
-        foreach (SevenZipExtent entry in Extents) {
-            token.ThrowIfCancellationRequested();
-            SevenZipInput.VerifyChecksum(output, (int)entry.Offset, (int)entry.Length, entry.Crc, "member", token);
-        }
-        return output;
     }
 
     /// <summary>Decodes a folder into private destinations. Every substream is checked, including those without an output.</summary>
     internal void DecodeTo(Stream source, long maximum, ArchiveBlockBudget budget, Func<int, Stream?> openOutput,
         bool leaveOutputOpen, CancellationToken token, string subject = "7z folder") {
         token.ThrowIfCancellationRequested();
-        ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveReaderOptions.MaxExpandedBytes));
+        ArchiveLimits.Check(Size, maximum, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         if (Compression == ArchiveCompression.Unknown)
             throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
         if (_bcj2 is { } bcj2) {
@@ -250,12 +187,7 @@ internal sealed class SevenZipFolder {
         } else if (Method is Deflate or Deflate64) {
             DecodeDeflate(packed, sink.Write, token);
         } else {
-            uint declaredDictionary = Method == Lzma
-                ? SevenZipInput.UInt32At(Properties, 1)
-                : LzmaFolderDecoder.Lzma2DictionarySize(Properties[0]);
-            // No match can reach before the start of the folder. Large declared windows need only this much history.
-            uint dictionary = (uint)Math.Min(declaredDictionary, Size);
-            var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, budget, chargeChunkExpansion: false);
+            var decoder = LzmaFolderDecoder.CreateStreaming(HistorySize, sink, budget, chargeChunkExpansion: false);
             if (Method == Lzma) decoder.DecodeLzmaStreaming(packed, Properties[0], budget, token);
             else decoder.DecodeLzma2Streaming(packed, budget, token);
         }
@@ -264,8 +196,15 @@ internal sealed class SevenZipFolder {
         sink.Complete();
     }
 
+    /// <summary>The LZMA history a decode keeps. No match can reach before the start of the folder, so a larger declared
+    /// dictionary needs only the folder's size.</summary>
+    private uint HistorySize => (uint)Math.Min(Method == Lzma
+        ? SevenZipInput.UInt32At(Properties, 1) : LzmaFolderDecoder.Lzma2DictionarySize(Properties[0]), Size);
+
     private void ChargeDecode(ArchiveBlockBudget budget, CancellationToken token) {
         _bcj2?.CheckResources(budget, token);
+        if (Method is Lzma or Lzma2)
+            ArchiveLimits.Check(HistorySize, Math.Max(budget.MaximumWindow, AlwaysAllowedHistoryBytes), nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         if (Method is Deflate or Deflate64) {
             int historySize = OfficeDeflateStreamValidator.InflateHistorySize(Size, Method == Deflate64);
             ArchiveLimits.Check(historySize, budget.MaximumWindow, nameof(ArchiveDecompressionOptions.MaxWindowBytes));

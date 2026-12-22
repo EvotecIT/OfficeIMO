@@ -33,7 +33,7 @@ internal static partial class ArchiveExtractor {
 
     private static long StageRarLegacy(RarLegacyArchive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
-        var selected = ArchiveFormatReader.SelectRarLegacy(archive, limits, token);
+        var selected = ArchiveFormatReader.SelectRarLegacy(archive, limits, out string?[] targets, token);
         if (archive.HasSolidGroups) {
             var selection = archive.PlanSelection(selected, token);
             archive.CopySelectedPayloads(selection, WriteMember, token);
@@ -45,29 +45,26 @@ internal static partial class ArchiveExtractor {
         long total = 0;
         foreach (int ordinal in selected) {
             var member = archive.Members[ordinal];
-            Record(files, new ExtractedArchiveFile(member.RelativePath, member.Length), limits);
+            Record(files, new ExtractedArchiveFile(targets[ordinal]!, member.Length), limits);
             total = checked(total + member.Length);
         }
         archive.EnsureFooterChecks(token);
-        if (limits.Include == null) {
-            foreach (var member in archive.Members) {
-                token.ThrowIfCancellationRequested();
-                if (!member.IsDirectory) continue;
-                string target = StagingPath(staging, member.RelativePath);
-                ArchivePaths.RejectLinks(target, staging);
-                Directory.CreateDirectory(target);
-                ArchivePaths.RejectLinks(target, staging);
-            }
+        for (int ordinal = 0; ordinal < targets.Length; ordinal++) {
+            token.ThrowIfCancellationRequested();
+            if (!archive.Members[ordinal].IsDirectory || targets[ordinal] is not { } path) continue;
+            string target = StagingPath(staging, path);
+            Directory.CreateDirectory(target);
+            ArchivePaths.RejectLinks(target, staging);
         }
         return total;
 
         void WriteMember(int ordinal, Action<Stream> copy) {
             var member = archive.Members[ordinal];
-            using (FileStream output = OpenStagedArchiveFile(staging, member.RelativePath))
+            using (FileStream output = OpenStagedArchiveFile(staging, targets[ordinal]!))
                 copy(output);
             // The DOS modification time keeps the time in the low word and the date in the high word.
             uint dos = member.Identity.Time;
-            ApplyFileMetadata(staging, member.RelativePath, ArchiveTimestamp.ReadZipDos((ushort)(dos >> 16), (ushort)dos),
+            ApplyFileMetadata(staging, targets[ordinal]!, ArchiveTimestamp.ReadZipDos((ushort)(dos >> 16), (ushort)dos),
                 member.UnixMode, limits);
         }
     }
