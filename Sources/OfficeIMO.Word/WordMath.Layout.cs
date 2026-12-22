@@ -143,11 +143,14 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode row in FindChildren(node, array ? "e" : "mr")) {
                 rows++;
                 columns = Math.Max(columns, array
-                    ? 1L + LinearText(row).Count(character => character == '&') + row.DescendantElements().Count(IsAlignmentRun)
+                    ? 1L + LinearText(row).Count(character => character == '&') + row.DescendantElements().Count(IsAlignmentBoundary)
                     : FindChildren(row, "e").Count());
             }
             return rows * columns > MaximumLayoutGridCells;
         });
+
+        // The mark in a run's properties is the boundary of that run, not another one.
+        private static bool IsAlignmentBoundary(OfficeXmlNode node) => IsAlignmentRun(node) && !node.Parent.Is(MathNamespaceId, "rPr");
 
         private static bool IsMathProperties(OfficeXmlNode node) =>
             node.NamespaceId == MathNamespaceId && node.LocalName.EndsWith("Pr", StringComparison.Ordinal);

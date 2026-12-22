@@ -119,9 +119,14 @@ public partial class Word {
     [InlineData("<w:pPr><w:suppressAutoHyphens/></w:pPr>", false)]
     [InlineData("", true)]
     public void SaveAsPdf_ReportsAHeaderTableLanguageOnlyWhenItsTextWouldBeHyphenated(string tableStyle, bool reported) {
-        using WordDocument document = LoadHyphenationTableDocument(HyphenationTable(string.Empty, "pl-PL", "Odpowiedzialność"), header: true, string.Empty, tableStyle, string.Empty);
-        using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
-        Assert.Equal(reported, report.Diagnostics.Any(item => item.Code == "automatic-hyphenation-unavailable"));
+        string table = HyphenationTable(string.Empty, "pl-PL", "Odpowiedzialność");
+        string inControl = table.Replace("<w:tbl>", "<w:sdt><w:sdtContent><w:tbl>").Replace("</w:tbl>", "</w:tbl></w:sdtContent></w:sdt>");
+        string cellInControl = table.Replace("<w:tc><w:p>", "<w:tc><w:sdt><w:sdtContent><w:p>").Replace("</w:p></w:tc>", "</w:p></w:sdtContent></w:sdt><w:p/></w:tc>");
+        foreach (string body in new[] { table, inControl, cellInControl }) {
+            using WordDocument document = LoadHyphenationTableDocument(body, header: true, string.Empty, tableStyle, string.Empty);
+            using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
+            Assert.Equal(reported, report.Diagnostics.Any(item => item.Code == "automatic-hyphenation-unavailable"));
+        }
     }
 
     private static string HyphenationTable(string paragraphProperties, string language, string text) =>

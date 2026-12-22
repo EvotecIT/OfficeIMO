@@ -447,6 +447,10 @@ namespace OfficeIMO.Word.Pdf {
                             NativeTableStyleDefaults cellStyle = GetNativeTableCellStyleDefaults(currentTable,
                                 tableStyleDefaults, rowIndex, columnIndex, span, columnCount, headerCount, footerStart);
                             foreach (WordParagraph paragraph in cell.Paragraphs) yield return (paragraph, cellStyle.RunStyle);
+                            // The paragraphs above leave out those inside block content controls.
+                            foreach (WordParagraph paragraph in EnumerateNativeStructuredContentElements(
+                                cell.Elements.OfType<WordStructuredDocumentTag>(), 0).OfType<WordParagraph>())
+                                yield return (paragraph, cellStyle.RunStyle);
                         }
                         columnIndex += span;
                     }

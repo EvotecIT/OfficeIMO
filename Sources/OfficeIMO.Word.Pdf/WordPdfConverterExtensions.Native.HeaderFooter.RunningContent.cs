@@ -357,7 +357,7 @@ public static partial class WordPdfConverterExtensions {
         if (story != null) {
             var tableRunStyles = new Dictionary<OfficeXmlNode, NativeTableRunStyleDefaults>();
             if (defaults.Hyphenation != null)
-                foreach (WordTable table in elements.OfType<WordTable>())
+                foreach (WordTable table in EnumerateNativeStructuredContentElements(elements, 0).OfType<WordTable>())
                     foreach ((WordParagraph paragraph, NativeTableRunStyleDefaults runStyle) in
                         EnumerateNativeTableParagraphs(table, defaults, options?.PdfOptions?.HasExplicitDefaultTableStyle == true))
                         tableRunStyles[paragraph.ParagraphNode] = runStyle;
