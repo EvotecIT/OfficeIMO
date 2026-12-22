@@ -79,6 +79,32 @@ public class TomlLoadingTests {
         }
     }
 
+    // The second 32K block is all ASCII between two that are not, and a value crosses each block boundary.
+    [Theory]
+    [InlineData("é", "ż")]
+    [InlineData("", "ż")]
+    [InlineData("", "")]
+    public void Utf8InputMixingAsciiAndOtherTextKeepsValuesPositionsAndBytes(string first, string last) {
+        string Lines(char letter) => string.Concat(Enumerable.Range(0, 900).Select(i => $"{letter}{i} = \"value {i} of a line\" # note\r\n"));
+        string text = $"# {first}\r\n{Lines('a')}hex = 0xFf\r\n{Lines('b')}{Lines('c')}date = 2026-01-02 03:04:05Z\r\nend = 'tail'\r\n# {last}\r\n";
+        byte[] bytes = Encoding.UTF8.GetBytes(text);
+        using var document = TomlDocument.Load(bytes);
+        byte[] original = (byte[])bytes.Clone();
+        Array.Clear(bytes, 0, bytes.Length);
+
+        Assert.Equal(original, document.ToBytes());
+        foreach (char letter in "abc") {
+            for (int i = 0; i < 900; i++) Assert.Equal($"value {i} of a line", document.Root[letter.ToString() + i].AsString());
+        }
+        Assert.Equal(255L, document.Root["hex"].GetValue<long>());
+        Assert.Equal(2704, document.Root["end"].Start.Line);
+        Assert.Equal(text.IndexOf("'tail'", StringComparison.Ordinal), document.Root["end"].Start.Offset);
+
+        document.Root.Set("end", "done");
+        Assert.Equal(text.Replace("'tail'", "'done'"), Encoding.UTF8.GetString(document.ToBytes()));
+        Assert.Equal("value 899 of a line", document.Root["c899"].AsString());
+    }
+
     [Fact]
     public void LargeUtf8ReportsMalformedInputBeforeSyntaxAndKeepsDuplicateKeyPositions() {
         string prefix = "#" + new string('a', 50000) + "\r\n";
