@@ -177,12 +177,12 @@ internal static class ExcelFormulaContract {
             + """<definedName name="Pick">INDIRECT(Sheet1!$B$1)</definedName><definedName name="Below">OFFSET(Clock,1,0)+OFFSET(Sheet1!$B$1,2,0)</definedName>""";
         string[] reach = {
             "INDIRECT(\"B1\")", "INDIRECT(\"Sheet1!B\"&C2)", "INDIRECT(C1)", "INDIRECT(\"R1C2\",FALSE)", "INDIRECT(\"R[-4]C[1]\",0)", "INDIRECT(\"Clock\")", "OFFSET(B2,-1,0)", "SUM(OFFSET(B2,0,0,-2,1))", "SUM(Moving)",
-            "OFFSET(B1,1,0)+B1", "OFFSET(B1,1,0)+OFFSET(B2,-1,0)", "OFFSET(INDIRECT(\"B2\"),-1,0)", "OFFSET(OFFSET(B2,1,0),-2,0)", "OFFSET(B2,B1,0)", "OFFSET(Clock,1,0)+Clock", "SUM(Pick)"
+            "OFFSET(B1,1,0)+B1", "OFFSET(B1,1,0)+OFFSET(B2,-1,0)", "OFFSET(INDIRECT(\"B2\"),-1,0)", "OFFSET(OFFSET(B2,1,0),-2,0)", "OFFSET(B2,B1,0)", "OFFSET(Clock,1,0)+Clock", "SUM(Pick)", "ROWS(B1#)"
         };
         // Where an OFFSET starts, and what ROW is asked about, is not read.
         string[] miss = {
             "INDIRECT(\"B2\")", "INDIRECT(\"B\"&C2+1)", "OFFSET(B2,1,0)", "INDIRECT(\"R2C2\",FALSE)", "OFFSET(B1,0,2)", "OFFSET(B1,1,0)+OFFSET((B1),2,0)", "OFFSET(INDIRECT(C1),1,0)",
-            "OFFSET(OFFSET(B2,-1,0),1,0)", "OFFSET(Clock,1,0)+ROW(B1)", "SUM(Below)", "ROW(INDIRECT(\"1:\"&C2))"
+            "OFFSET(OFFSET(B2,-1,0),1,0)", "OFFSET(Clock,1,0)+ROW(B1)", "SUM(Below)", "ROW(INDIRECT(\"1:\"&C2))", "ROW(B1:OFFSET(B1,1,0))", "LET(Clock,B5,Clock*2)+OFFSET(Clock,1,0)"
         };
         string[] unknown = { "INDIRECT(LOWER(C1))", "OFFSET(B2,ABS(C2),0)", "SUM(B2:OFFSET(B2,3,0))", "SUM(B2:(OFFSET(B2,3,0)))" };
         string?[] reasons = Reasons(names, null, reach.Concat(miss).Concat(unknown).ToArray(), clock, constant);

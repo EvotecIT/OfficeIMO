@@ -126,7 +126,8 @@ internal sealed partial class ExcelFormulaReader {
                     break;
                 case ExcelFormulaReferenceSyntax reference:
                     bool located = TryLocate(reference.Reference, place, out string sheet, out ExcelCellArea area);
-                    if (positions.Contains((start, position))) {
+                    // The size of a spill range such as B1# comes from the calculated formula in B1, so that cell is read.
+                    if (positions.Contains((start, position)) && !reference.Text.EndsWith('#')) {
                         if (located) found.Reads.NotRead.Add((sheet, area));
                     } else if (place.IsCell) {
                         // The inspection gives a cell's direct references, but not those inside a definition.
@@ -149,9 +150,15 @@ internal sealed partial class ExcelFormulaReader {
                 (int, int) first = Unwrap(text, open + 1, open + 1 + arguments[0].Length);
                 if (function is not ("INDIRECT" or "OFFSET")) {
                     positions.Add(first);
+                    // Both ends of a range such as B1:OFFSET(B1,1,0) are only positions here.
+                    int end = open + 1;
+                    foreach (string part in Split(arguments[0] + ")", 0, ':', out _) ?? new List<string>()) {
+                        positions.Add(Unwrap(text, end, end + part.Length));
+                        end += part.Length + 1;
+                    }
                     return;
                 }
-                Target target = Locate(function, arguments, place, bindings, out ExcelNamedRangeInfo? named, out bool external);
+                Target target = Locate(function, arguments, open + 1, place, bindings, out ExcelNamedRangeInfo? named, out bool external);
                 if (external) {
                     found.Reads.Reason = ExcelFormulaAnalysis.ExternalWorkbook;
                     return;
@@ -185,23 +192,25 @@ internal sealed partial class ExcelFormulaReader {
         return false;
     }
 
-    private Target Locate(string function, List<string> arguments, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings, out ExcelNamedRangeInfo? named, out bool external) {
+    private Target Locate(string function, List<string> arguments, int position, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings, out ExcelNamedRangeInfo? named, out bool external) {
         named = null;
         external = false;
-        return function == "OFFSET" ? LocateOffset(arguments, place, bindings) : LocateIndirect(arguments, place, out named, out external);
+        return function == "OFFSET" ? LocateOffset(arguments, position, place, bindings) : LocateIndirect(arguments, place, out named, out external);
     }
 
-    // The starting point of an OFFSET: a reference, a name for one, or another dynamic call.
-    private Target LocateOrigin(string text, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings) {
+    // The starting point of an OFFSET: a reference, a name for one, or another dynamic call. Its position in the formula
+    // tells whether a LET or LAMBDA variable of the same spelling hides the name there.
+    private Target LocateOrigin(string text, int position, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings) {
         (int start, int end) = Unwrap(text, 0, text.Length);
         text = text[start..end];
+        position += start;
         IReadOnlyList<ExcelFormulaSyntaxNode> nodes = ExcelFormulaSyntaxTree.Parse(text).Nodes;
-        if (nodes.Count == 0 || nodes[0] is ExcelFormulaNameSyntax variable && bindings.Any(binding => binding.Name.Equals(variable.Name, StringComparison.OrdinalIgnoreCase))) return Target.Unknown;
+        if (nodes.Count == 0 || nodes[0] is ExcelFormulaNameSyntax variable && bindings.Any(binding => binding.Shadows(variable.Name, position, variable.Text.Length))) return Target.Unknown;
         if (nodes is [ExcelFormulaReferenceSyntax reference]) return Locate(reference, place);
         if (nodes is [ExcelFormulaNameSyntax name]) return Find(name.Name, place.Sheet) is { } named ? Locate(named) : Target.Unknown;
         string? function = nodes[0] is ExcelFormulaFunctionSyntax call ? ExcelFormulaFunctions.Normalize(call.Name) : null;
         return function is "INDIRECT" or "OFFSET" && Split(text, text.IndexOf('(') + 1, ',', out int close) is { Count: > 0 } arguments && close == text.Length - 1
-            ? Locate(function, arguments, place, bindings, out _, out _) : Target.Unknown;
+            ? Locate(function, arguments, position + text.IndexOf('(') + 1, place, bindings, out _, out _) : Target.Unknown;
     }
 
     private Target Locate(ExcelNamedRangeInfo name) =>
@@ -211,8 +220,8 @@ internal sealed partial class ExcelFormulaReader {
         TryLocate(reference.Reference, place, out string sheet, out ExcelCellArea area) && _sheets.ContainsKey(sheet) && (place.IsCell || IsAbsolute(reference.Reference)) && !reference.Text.EndsWith('#')
             ? new Target(sheet, area, true) : new Target(sheet, null, false);
 
-    private Target LocateOffset(List<string> arguments, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings) {
-        Target origin = LocateOrigin(arguments[0], place, bindings);
+    private Target LocateOffset(List<string> arguments, int position, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings) {
+        Target origin = LocateOrigin(arguments[0], position, place, bindings);
         if (origin.Area is not { } area) return origin;
         double? rows = Argument(1, 0), columns = Argument(2, 0), height = Argument(3, area.Bottom - area.Top + 1), width = Argument(4, area.Right - area.Left + 1);
         if (arguments.Count is < 3 or > 5 || rows == null || columns == null || height == null || width == null) return new Target(origin.Sheet, null, false);
