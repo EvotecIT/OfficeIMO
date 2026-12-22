@@ -218,7 +218,7 @@ var options = new HtmlPdfExportOptions {
 };
 ```
 
-Sixteen-bit PNG images keep their full sample depth from PDF 1.5 on; PDF 1.4 rounds them to eight bits. Editing the file with a full rewrite writes the classic form again; `Optimization.Apply(PdfOptimizationProfile.MaximumCompression)` packs the result.
+Sixteen-bit PNG images keep their full sample depth from PDF 1.5 on; PDF 1.4 rounds them to eight bits. Edits that rewrite the whole file keep this form, so the file stays small.
 
 ## Paged-media and PDF semantics
 

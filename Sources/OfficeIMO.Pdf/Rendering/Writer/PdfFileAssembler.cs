@@ -10,9 +10,16 @@ internal static class PdfFileAssembler {
         int infoId,
         PdfFileVersion fileVersion = PdfFileVersion.Pdf14,
         string? trailerIdEntry = null,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) {
+        if (form != PdfFileForm.ClassicTable) {
+            using var chunks = new PdfChunkedOutputStream();
+            AssembleCore(chunks, objects, catalogId, infoId, fileVersion, trailerIdEntry, form, hashAssembledBuffer: false, cancellationToken);
+            return chunks.ToArray();
+        }
+
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, trailerIdEntry, cancellationToken);
-        AssembleCore(stream, objects, catalogId, infoId, fileVersion, trailerIdEntry, hashAssembledBuffer: true, cancellationToken);
+        AssembleCore(stream, objects, catalogId, infoId, fileVersion, trailerIdEntry, form, hashAssembledBuffer: true, cancellationToken);
         return GetOutputBytes(stream, cancellationToken);
     }
 
@@ -23,8 +30,33 @@ internal static class PdfFileAssembler {
         int infoId,
         PdfFileVersion fileVersion = PdfFileVersion.Pdf14,
         string? trailerIdEntry = null,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) =>
-        AssembleCore(destination, objects, catalogId, infoId, fileVersion, trailerIdEntry, hashAssembledBuffer: false, cancellationToken);
+        AssembleCore(destination, objects, catalogId, infoId, fileVersion, trailerIdEntry, form, hashAssembledBuffer: false, cancellationToken);
+
+    /// <summary>
+    /// Moves the packable objects into object streams that are numbered after them. The caller writes each object
+    /// stream, so it can encrypt it.
+    /// </summary>
+    internal static List<PdfSerializedObject> PackObjects(
+        IReadOnlyList<PdfSerializedObject> objects,
+        int catalogId,
+        Func<int, PdfObjectStreamPack, PdfSerializedObject> writeObjectStream,
+        CancellationToken cancellationToken) {
+        var result = new List<PdfSerializedObject>(objects);
+        var pack = new PdfObjectStreamPack();
+        for (int index = 0; index < objects.Count; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (index + 1 == catalogId || objects[index].IsStream) continue;
+            using var bytes = new MemoryStream(checked((int)objects[index].Length));
+            objects[index].CopyTo(bytes, hash: null, cancellationToken);
+            pack.Add(index + 1, GetOutputBytes(bytes, cancellationToken));
+            result[index] = PdfSerializedObject.InObjectStream(result.Count + 1, pack.Count - 1);
+            if (pack.IsFull) result.Add(writeObjectStream(result.Count + 1, pack));
+        }
+        if (pack.Count > 0) result.Add(writeObjectStream(result.Count + 1, pack));
+        return result;
+    }
 
     private static long AssembleCore(
         Stream destination,
@@ -33,6 +65,7 @@ internal static class PdfFileAssembler {
         int infoId,
         PdfFileVersion fileVersion,
         string? trailerIdEntry,
+        PdfFileForm form,
         bool hashAssembledBuffer,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -40,6 +73,11 @@ internal static class PdfFileAssembler {
         Guard.NotNull(destination, nameof(destination));
         Guard.NotNull(objects, nameof(objects));
         if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
+        if (form != PdfFileForm.ClassicTable) fileVersion = RequireAtLeast(fileVersion, PdfFileVersion.Pdf15);
+        if (form == PdfFileForm.ObjectStreams) {
+            objects = PackObjects(objects, catalogId, (number, pack) =>
+                PdfSerializedObject.FromBytes(PdfObjectBytes.Concat(pack.TakeStreamObject(number, cancellationToken))), cancellationToken);
+        }
 
         byte[] header = PdfEncoding.Latin1GetBytes("%PDF-" + GetHeaderVersion(fileVersion) + "\n%\u00e2\u00e3\u00cf\u00d3\n");
         // An owned, empty memory stream holds exactly the hashed bytes once the objects are written, so it is
@@ -62,9 +100,19 @@ internal static class PdfFileAssembler {
             ? HashAssembledBuffer((MemoryStream)destination, written, cancellationToken)
             : FinalizeFileId(fileIdHash);
         long xrefPos = written;
-        byte[] trailerBytes = BuildTrailerBytes(offsets, catalogId, infoId, xrefPos, encryptionAssembly: null, fileId, trailerIdEntry, permanentFileId: null, cancellationToken);
+        byte[] trailerBytes = form == PdfFileForm.ClassicTable
+            ? BuildTrailerBytes(offsets, catalogId, infoId, xrefPos, encryptionAssembly: null, fileId, trailerIdEntry, permanentFileId: null, cancellationToken)
+            : BuildXrefStreamBytes(offsets, table => AddMembers(table, objects), catalogId, infoId, xrefPos,
+                BuildTrailerEntries(encryptionAssembly: null, fileId, trailerIdEntry, permanentFileId: null), cancellationToken);
         WriteBytesCancellable(destination, trailerBytes, cancellationToken);
         return checked(written + trailerBytes.LongLength);
+    }
+
+    private static void AddMembers(PdfXrefStreamTable table, IReadOnlyList<PdfSerializedObject> objects) {
+        for (int index = 0; index < objects.Count; index++) {
+            PdfSerializedObject item = objects[index];
+            if (item.ObjectStreamNumber > 0) table.SetMember(index + 1, item.ObjectStreamNumber, item.ObjectStreamIndex);
+        }
     }
 
     internal static byte[] Assemble(
@@ -75,7 +123,14 @@ internal static class PdfFileAssembler {
         PdfStandardEncryptionOptions? encryption = null,
         long objectMemoryLimitBytes = PdfObjectStore.DefaultMemoryLimitBytes,
         string? trailerIdEntry = null,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) {
+        if (form != PdfFileForm.ClassicTable) {
+            using var chunks = new PdfChunkedOutputStream();
+            Assemble(chunks, objects, catalogId, infoId, fileVersion, encryption, objectMemoryLimitBytes, trailerIdEntry, form, cancellationToken);
+            return chunks.ToArray();
+        }
+
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry, permanentFileId: null, cancellationToken);
         Assemble(stream, objects, catalogId, infoId, fileVersion, encryption, objectMemoryLimitBytes, trailerIdEntry, cancellationToken: cancellationToken);
         return GetOutputBytes(stream, cancellationToken);
@@ -114,10 +169,18 @@ internal static class PdfFileAssembler {
         PdfStandardEncryptionOptions? encryption,
         byte[] permanentFileId,
         long objectMemoryLimitBytes = PdfObjectStore.DefaultMemoryLimitBytes,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) {
+        if (form != PdfFileForm.ClassicTable) {
+            using var chunks = new PdfChunkedOutputStream();
+            AssemblePreservingPermanentId(
+                chunks, objects, catalogId, infoId, fileVersion, encryption, permanentFileId, objectMemoryLimitBytes, form, cancellationToken);
+            return chunks.ToArray();
+        }
+
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry: null, permanentFileId, cancellationToken);
         AssemblePreservingPermanentId(
-            stream, objects, catalogId, infoId, fileVersion, encryption, permanentFileId, objectMemoryLimitBytes, cancellationToken);
+            stream, objects, catalogId, infoId, fileVersion, encryption, permanentFileId, objectMemoryLimitBytes, form, cancellationToken);
         return GetOutputBytes(stream, cancellationToken);
     }
 
@@ -130,6 +193,7 @@ internal static class PdfFileAssembler {
         PdfStandardEncryptionOptions? encryption,
         byte[] permanentFileId,
         long objectMemoryLimitBytes = PdfObjectStore.DefaultMemoryLimitBytes,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(permanentFileId, nameof(permanentFileId));
         return AssembleWithEvidenceCore(
@@ -139,7 +203,7 @@ internal static class PdfFileAssembler {
             infoId,
             fileVersion,
             encryption,
-            PdfFileForm.ClassicTable,
+            form,
             objectMemoryLimitBytes,
             trailerIdEntry: null,
             permanentFileId,
@@ -261,7 +325,7 @@ internal static class PdfFileAssembler {
 
         byte[] fileEnd = form == PdfFileForm.ClassicTable
             ? BuildTrailerBytes(offsets, catalogId, infoId, written, encryptionAssembly, fileId, trailerIdEntry, permanentFileId, cancellationToken)
-            : BuildXrefStreamBytes(offsets, packed, catalogId, infoId, written, BuildTrailerEntries(encryptionAssembly, fileId, trailerIdEntry, permanentFileId), cancellationToken);
+            : BuildXrefStreamBytes(offsets, table => packed?.AddMembersTo(table), catalogId, infoId, written, BuildTrailerEntries(encryptionAssembly, fileId, trailerIdEntry, permanentFileId), cancellationToken);
         WriteBytesCancellable(destination, fileEnd, cancellationToken);
         return written + fileEnd.LongLength;
     }
@@ -284,7 +348,7 @@ internal static class PdfFileAssembler {
 
     private static byte[] BuildXrefStreamBytes(
         List<long> offsets,
-        PdfPackedObjectList? packed,
+        Action<PdfXrefStreamTable> addMembers,
         int catalogId,
         int infoId,
         long position,
@@ -292,7 +356,7 @@ internal static class PdfFileAssembler {
         CancellationToken cancellationToken) {
         var table = new PdfXrefStreamTable();
         for (int objectNumber = 1; objectNumber < offsets.Count; objectNumber++) table.SetOffset(objectNumber, offsets[objectNumber]);
-        packed?.AddMembersTo(table);
+        addMembers(table);
         return table.BuildFileEnd(position, catalogId, infoId, trailerEntries, cancellationToken);
     }
 

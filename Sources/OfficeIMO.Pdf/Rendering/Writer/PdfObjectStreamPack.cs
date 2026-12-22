@@ -30,6 +30,25 @@ internal sealed class PdfObjectStreamPack {
 
     /// <summary>Serializes the members as the stream object <paramref name="objectNumber"/> and empties the pack.</summary>
     internal byte[][] TakeStreamObject(int objectNumber, CancellationToken cancellationToken) {
+        byte[] content = TakeContent(out int count, out int first, cancellationToken);
+        string dictionary = "<< /Type /ObjStm /N " + count.ToString(CultureInfo.InvariantCulture) +
+            " /First " + first.ToString(CultureInfo.InvariantCulture) +
+            " /Filter /FlateDecode /Length " + content.Length.ToString(CultureInfo.InvariantCulture) + " >>";
+        return PdfObjectBytes.CreateStreamObjectSegments(objectNumber, dictionary, content);
+    }
+
+    /// <summary>Returns the members as an object stream that is still to be encrypted, and empties the pack.</summary>
+    internal PdfStream TakeStream(CancellationToken cancellationToken) {
+        byte[] content = TakeContent(out int count, out int first, cancellationToken);
+        var dictionary = new PdfDictionary();
+        dictionary.Items["Type"] = new PdfName("ObjStm");
+        dictionary.Items["N"] = new PdfNumber(count);
+        dictionary.Items["First"] = new PdfNumber(first);
+        dictionary.Items["Filter"] = new PdfName("FlateDecode");
+        return new PdfStream(dictionary, content);
+    }
+
+    private byte[] TakeContent(out int count, out int first, CancellationToken cancellationToken) {
         var bodies = new List<ArraySegment<byte>>(_members.Count);
         var header = new StringBuilder(_members.Count * 10);
         long offset = 0L;
@@ -44,12 +63,11 @@ internal sealed class PdfObjectStreamPack {
         header.Append('\n');
         byte[] headerBytes = PdfEncoding.Latin1GetBytes(header.ToString());
         byte[] content = Compress(headerBytes, bodies, cancellationToken);
-        string dictionary = "<< /Type /ObjStm /N " + _members.Count.ToString(CultureInfo.InvariantCulture) +
-            " /First " + headerBytes.Length.ToString(CultureInfo.InvariantCulture) +
-            " /Filter /FlateDecode /Length " + content.Length.ToString(CultureInfo.InvariantCulture) + " >>";
+        count = _members.Count;
+        first = headerBytes.Length;
         _members.Clear();
         _memberBytes = 0L;
-        return PdfObjectBytes.CreateStreamObjectSegments(objectNumber, dictionary, content);
+        return content;
     }
 
     private static byte[] Compress(byte[] header, List<ArraySegment<byte>> bodies, CancellationToken cancellationToken) {

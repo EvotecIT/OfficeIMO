@@ -3,6 +3,12 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class PdfStandardSecurityHandler {
+    /// <summary>
+    /// False when strings are encrypted but ordinary streams are not. Object streams would then expose the strings
+    /// packed into them.
+    /// </summary>
+    internal bool ProtectsObjectStreams => _streamMethod != PdfCryptMethod.Identity || _stringMethod == PdfCryptMethod.Identity;
+
     internal PdfObject EncryptObject(int objectNumber, int generation, PdfObject value, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (value is PdfStringObj text) {

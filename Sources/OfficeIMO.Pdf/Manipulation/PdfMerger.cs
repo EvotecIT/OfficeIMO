@@ -701,8 +701,10 @@ internal static partial class PdfMerger {
 
         outputObjectCount = objects.Count;
         PdfFileVersion fileVersion = sources.Max(source => source.FileVersion);
-        byte[] merged = PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, cancellationToken);
-        return CompleteTaggedMerge(merged, sources, primarySourceIndex, pagesId, catalogId, infoId, fileVersion, ref outputObjectCount, cancellationToken);
+        // The primary source supplies the catalog, so it also decides the file form.
+        PdfFileForm form = PdfRewriteFileForm.Resolve(sources[primarySourceIndex].Document, fileVersion);
+        byte[] merged = PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, form, cancellationToken);
+        return CompleteTaggedMerge(merged, sources, primarySourceIndex, pagesId, catalogId, infoId, fileVersion, form, ref outputObjectCount, cancellationToken);
     }
 
     private static void GetMergeCollectionCounts(

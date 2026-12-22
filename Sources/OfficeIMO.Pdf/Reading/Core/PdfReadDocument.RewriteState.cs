@@ -20,6 +20,7 @@ internal sealed partial class PdfReadDocument {
 
         // The retained state outlives this caller, so its deferred indexes must not observe the caller's token.
         state = PdfPageExtractor.ExtractCatalogRewriteState(_objects, _trailerRaw, cancellationToken, CancellationToken.None);
+        state.SourceFileForm = PdfRewriteFileForm.Read(this);
         return Interlocked.CompareExchange(ref _catalogRewriteState, state, null) ?? state;
     }
 

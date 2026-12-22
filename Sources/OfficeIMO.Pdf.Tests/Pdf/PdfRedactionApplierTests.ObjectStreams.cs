@@ -86,7 +86,7 @@ public partial class PdfRedactionApplierTests {
         Assert.True(applied.Evidence.IsVerified);
         byte[] output = applied.Pdf;
         string decoded = DecodeSavedResidueBytes(output);
-        Assert.DoesNotMatch(@"/Type\s*/(?:ObjStm|XRef)\b", decoded);
+        Assert.Equal(PdfRewriteFileForm.Read(PdfReadDocument.Open(input)), PdfRewriteFileForm.Read(PdfReadDocument.Open(output)));
         Assert.DoesNotContain("/Prev", decoded, StringComparison.Ordinal);
         Assert.DoesNotContain("/Extends", decoded, StringComparison.Ordinal);
         if (variant.StartsWith("Reference", StringComparison.Ordinal) || variant == "WordReferenceCollision") AssertSavedReferenceTarget(output, variant == "ReferenceLive");
@@ -96,7 +96,7 @@ public partial class PdfRedactionApplierTests {
         else Assert.DoesNotContain("secret", variant == "NamesOnly" ? Regex.Replace(decoded, @"/[^\s()<>\[\]{}/%]+", "") : decoded, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new[] { "Choice", "Text" }, applied.ToDocument().Reader.FormFields().Select(static field => field.Name).OrderBy(static name => name));
         PdfExternalValidator validator = PdfExternalValidator.QpdfCheck();
-        if (validator.IsAvailable) Assert.Equal(0, validator.Run(output, "classic-redaction.pdf").ExitCode);
+        if (validator.IsAvailable) Assert.Equal(0, validator.Run(output, "normalized-redaction.pdf").ExitCode);
         PdfExternalValidator qdf = PdfExternalValidator.QpdfDecoded();
         if (qdf.IsAvailable && variant is not "ExcludedPage" and not "NamesOnly") Assert.DoesNotContain("secret", qdf.Run(output, "decoded-redaction.pdf").Output, StringComparison.OrdinalIgnoreCase);
         if (plan.Areas.Count > 0) {
@@ -104,6 +104,14 @@ public partial class PdfRedactionApplierTests {
             areaSource.Redactions.Apply(plan.Areas);
             byte[] areas = areaSource.ToBytes();
             Assert.DoesNotContain("secret", DecodeSavedResidueBytes(areas), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void NormalizedOutputProofRefusesHiddenMembersAndEarlierRevisions() {
+        foreach (string variant in new[] { "UnindexedSecret", "WinningRevision" }) {
+            byte[] pdf = BuildCompressedRedactionFixture(variant);
+            Assert.False(PdfSyntax.IsNormalizedRedactionOutput(pdf, PdfReadDocument.Open(pdf), default), variant);
         }
     }
 

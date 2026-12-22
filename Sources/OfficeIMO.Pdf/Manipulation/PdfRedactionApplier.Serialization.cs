@@ -7,6 +7,7 @@ internal static partial class PdfRedactionApplier {
         int catalogObjectNumber,
         PdfDocumentProperties metadata,
         byte[] sourcePdf,
+        PdfFileForm sourceForm,
         PdfMutationPlan? mutationPlan = null,
         PdfRedactionSearchCriteria[]? searchCriteria = null,
         System.Threading.CancellationToken cancellationToken = default) {
@@ -47,6 +48,6 @@ internal static partial class PdfRedactionApplier {
         rewritten.Add(PdfPageExtractor.SerializeIndirectObject(infoId, info, context));
 
         PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
-        return PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, cancellationToken);
+        return PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, PdfRewriteFileForm.Limit(sourceForm, fileVersion), cancellationToken);
     }
 }

@@ -14,7 +14,7 @@ internal static partial class PdfMerger {
     /// form and resource policies still need the source-to-output maps from the initial assembly.
     /// </summary>
     private static byte[] CompleteTaggedMerge(byte[] merged, IReadOnlyList<ImportedSource> sources,
-        int primarySourceIndex, int pagesId, int catalogId, int infoId, PdfFileVersion fileVersion,
+        int primarySourceIndex, int pagesId, int catalogId, int infoId, PdfFileVersion fileVersion, PdfFileForm form,
         ref int outputObjectCount, CancellationToken cancellationToken) {
         if (!sources.Any(source => PdfTaggedPageOrganizer.IsTagged(source.Document))) return merged;
         cancellationToken.ThrowIfCancellationRequested();
@@ -29,6 +29,7 @@ internal static partial class PdfMerger {
             sources.Select(source => source.Document.ReadOptions), merged.LongLength, objectCount);
         var read = PdfReadDocument.OpenBorrowed(merged, readOptions, cancellationToken);
         Dictionary<int, PdfIndirectObject> objects = read.Objects;
+        PdfRewriteFileForm.RemoveFileStructure(objects);
         var catalog = (PdfDictionary)objects[catalogId].Value;
         var precedingPages = new List<int>();
         foreach (ImportedSource source in sources) {
@@ -59,7 +60,7 @@ internal static partial class PdfMerger {
         // Class-list preservation can add shared indirect clones after the initial assembly.
         // Composed readback must admit those engine-created objects without relaxing input budgets.
         outputObjectCount = objects.Count;
-        return PdfPageExtractor.Assemble(serialized, catalogId, infoId, fileVersion, cancellationToken);
+        return PdfPageExtractor.Assemble(serialized, catalogId, infoId, fileVersion, form, cancellationToken);
     }
 
     /// <summary>

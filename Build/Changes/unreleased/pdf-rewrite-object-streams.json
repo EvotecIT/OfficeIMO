@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
-  "description": "Edits that rewrite a PDF, such as stamping, metadata changes and annotation flattening, now also work on files with cross-reference or object streams. The rewritten file uses a classic cross-reference table."
+  "description": "Edits that rewrite a PDF, such as stamping, metadata changes and annotation flattening, now also work on files with cross-reference or object streams. The rewritten file keeps the form of its source, so a compact PDF stays compact after an edit. A merge takes the form of the document that supplies the catalog. Files marked as PDF/A-1 or PDF/X are written with a classic cross-reference table."
 }
