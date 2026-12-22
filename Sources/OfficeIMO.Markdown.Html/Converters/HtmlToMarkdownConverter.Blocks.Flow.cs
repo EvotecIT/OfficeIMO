@@ -71,12 +71,10 @@ internal sealed partial class HtmlToMarkdownConverter {
         if (ordered) {
             var list = new OrderedListBlock();
             list.MarkerStyle = ParseOrderedListMarkerStyle(element.GetAttribute("type"));
-            IElement[] itemElements = element.Children
-                .Where(child => HasEffectiveTagName(child, context, "LI"))
-                .ToArray();
+            List<IElement> itemElements = FindListItems(element, context);
             bool reversed = element.HasAttribute("reversed");
             list.Reversed = reversed;
-            int currentValue = reversed ? itemElements.Length : 1;
+            int currentValue = reversed ? itemElements.Count : 1;
             if (HtmlIntegerSemantics.TryParseInteger(element.GetAttribute("start"), out int start)) {
                 currentValue = start;
             }
@@ -97,10 +95,22 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         var unordered = new UnorderedListBlock();
-        foreach (var item in element.Children.Where(child => HasEffectiveTagName(child, context, "LI"))) {
+        foreach (var item in FindListItems(element, context)) {
             unordered.AddItem(ConvertListItem(item, context));
         }
         return unordered;
+    }
+
+    private static List<IElement> FindListItems(IElement list, ConversionContext context) {
+        var items = new List<IElement>();
+        var childNodes = list.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            if (childNodes[i] is IElement child && HasEffectiveTagName(child, context, "LI")) {
+                items.Add(child);
+            }
+        }
+
+        return items;
     }
 
     private static ListItem ConvertListItem(IElement element, ConversionContext context) {

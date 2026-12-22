@@ -32,29 +32,16 @@ internal sealed partial class HtmlToMarkdownConverter {
             // semantic definition, or an element whose id has a footnote prefix.
             var referencedIds = new HashSet<string>(StringComparer.Ordinal);
             List<IElement>? candidates = null;
-            var pending = new Stack<INode>();
-            INodeList rootChildren = root.ChildNodes;
-            for (int i = rootChildren.Length - 1; i >= 0; i--) {
-                pending.Push(rootChildren[i]);
-            }
-
-            while (pending.Count > 0) {
+            var elements = new HtmlElementWalk(root);
+            while (elements.Next() is { } element) {
                 cancellationToken.ThrowIfCancellationRequested();
-                INode node = pending.Pop();
-                if (node is IElement element) {
-                    if (LooksLikeFootnoteReference(element)) {
-                        string? targetId = GetLocalFragmentId(element.GetAttribute("href"));
-                        if (!string.IsNullOrWhiteSpace(targetId)) referencedIds.Add(targetId!);
-                    }
-
-                    if (HasFootnoteDefinitionIdPrefix(element) || IsSemanticFootnoteDefinition(element)) {
-                        (candidates ??= new List<IElement>()).Add(element);
-                    }
+                if (LooksLikeFootnoteReference(element)) {
+                    string? targetId = GetLocalFragmentId(element.GetAttribute("href"));
+                    if (!string.IsNullOrWhiteSpace(targetId)) referencedIds.Add(targetId!);
                 }
 
-                INodeList children = node.ChildNodes;
-                for (int i = children.Length - 1; i >= 0; i--) {
-                    pending.Push(children[i]);
+                if (IsDefinitionCandidate(element)) {
+                    (candidates ??= new List<IElement>()).Add(element);
                 }
             }
 
@@ -116,8 +103,8 @@ internal sealed partial class HtmlToMarkdownConverter {
             if (element == null || !element.TagName.Equals("A", StringComparison.OrdinalIgnoreCase)) return false;
             if (HtmlAccessibilitySemantics.HasEpubType(element, "backlink")
                 || HtmlAccessibilitySemantics.HasRole(element, "doc-backlink")
-                || element.HasAttribute("data-footnote-backref")
-                || element.ClassList.Contains("footnote-backref")) {
+                || element.GetLowerCaseNamedAttribute("data-footnote-backref") != null
+                || element.HasClass("footnote-backref")) {
                 return true;
             }
 
@@ -135,7 +122,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         internal bool ShouldConvertContainer(IElement element) {
             if (element == null || _orderedDefinitions.Count == 0) return false;
-            if (IsFootnoteContainer(element)) return _orderedDefinitions.Any(definition => IsDescendantOf(definition, element));
+            if (IsFootnoteContainer(element)) return GetContainedDefinitions(element).Any();
 
             string tagName = element.TagName;
             if (!tagName.Equals("OL", StringComparison.OrdinalIgnoreCase)
@@ -174,6 +161,10 @@ internal sealed partial class HtmlToMarkdownConverter {
             HasAnyEpubType(element, DefinitionEpubTypes)
             || HasAnyRole(element, DefinitionRoles);
 
+        internal static bool IsDefinitionCandidate(IElement element) =>
+            element.Attributes.Length > 0
+            && (HasFootnoteDefinitionIdPrefix(element) || IsSemanticFootnoteDefinition(element));
+
         private static bool HasFootnoteDefinitionIdPrefix(IElement element) {
             string? id = element.Id;
             return !string.IsNullOrWhiteSpace(id)
@@ -196,9 +187,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         private static bool IsFootnoteContainer(IElement element) =>
-            element.HasAttribute("data-footnotes")
-            || element.ClassList.Contains("footnotes")
-            || element.ClassList.Contains("endnotes")
+            element.GetLowerCaseNamedAttribute("data-footnotes") != null
+            || element.HasClass("footnotes")
+            || element.HasClass("endnotes")
             || HasAnyEpubType(element, ContainerEpubTypes)
             || HasAnyRole(element, ContainerRoles);
 
@@ -206,9 +197,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             if (element == null || !element.TagName.Equals("A", StringComparison.OrdinalIgnoreCase)) return false;
             if (HasAnyEpubType(element, ReferenceEpubTypes)
                 || HasAnyRole(element, ReferenceRoles)
-                || element.HasAttribute("data-footnote-ref")
-                || element.ClassList.Contains("noteref")
-                || element.ClassList.Contains("footnote-ref")) {
+                || element.GetLowerCaseNamedAttribute("data-footnote-ref") != null
+                || element.HasClass("noteref")
+                || element.HasClass("footnote-ref")) {
                 return true;
             }
 

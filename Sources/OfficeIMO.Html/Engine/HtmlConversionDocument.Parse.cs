@@ -42,7 +42,10 @@ public sealed partial class HtmlConversionDocument {
         }
         cancellationToken.ThrowIfCancellationRequested();
         HtmlConversionInputGuard.ValidateDocument(document, resolved.Limits, cancellationToken);
-        Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, resolved.BaseUri);
+        // The parser creates a base element only from a tag in the text; another provider may add one of its own.
+        Uri? baseUri = sourceSnapshot == null && text.IndexOf("<base", StringComparison.OrdinalIgnoreCase) < 0
+            ? resolved.BaseUri
+            : HtmlDocumentParser.ResolveEffectiveBaseUri(document, resolved.BaseUri);
         cancellationToken.ThrowIfCancellationRequested();
         return new HtmlConversionDocument(text, document, resolved, baseUri, sourceSnapshot);
     }, LoadDiagnostics);

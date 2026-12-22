@@ -674,7 +674,8 @@ internal static class MarkdownObjectTreeBinder {
                 return true;
 
             case TableBlock table:
-                CollectChildren(parent, table.HeaderRow, table.BodyRows, output);
+                var (tableHeader, tableBody) = table.GetHeaderAndBodyRows();
+                CollectChildren(parent, tableHeader, tableBody, output);
                 return true;
 
             case TableRow row:
