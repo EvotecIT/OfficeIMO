@@ -63,7 +63,7 @@ internal static partial class PdfWriter {
         }
 
         private static double ScaledCoordinate(double value, double scale, double offset) =>
-            Math.Round(Math.Round(value, 3) * scale + Math.Round(offset, 6), 6);
+            Math.Round(Math.Round(value, 3, MidpointRounding.AwayFromZero) * scale + Math.Round(offset, 6), 6);
 
         private static bool ScalesAsPlainGeometry(OfficeShape shape) {
             if (shape.Transform.HasValue || shape.ClipPath != null || shape.Shadow != null || shape.Glow != null ||
