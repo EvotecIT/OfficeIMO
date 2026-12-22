@@ -115,7 +115,7 @@ namespace OfficeIMO.Visio {
                 if (_master != null && !ReferenceEquals(_master, value)) {
                     // Loaded cells may inherit from the old master ("Inh"), so they are written from the model instead.
                     NativeFrameCells = null;
-                    foreach (VisioConnectionPoint point in _connectionPoints) point.SourceRow = null;
+                    foreach (VisioConnectionPoint point in _connectionPoints) if (point.SourceShape == this) point.SourceRow = null;
                 }
                 _master = value;
             }
