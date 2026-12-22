@@ -129,13 +129,12 @@ public static partial class HtmlComputedStyleEngine {
             }
         }
         if (payloads == null) return css;
-        payloads.Sort((left, right) => left.Start.CompareTo(right.Start));
+        // Malformed nested @font-face blocks report the same payload once per block.
+        payloads = payloads.Distinct().OrderBy(static payload => payload.Start).ToList();
         // Sized for the text that remains; the payloads can be nearly all of the stylesheet.
         var builder = new System.Text.StringBuilder(Math.Max(16, css.Length - payloads.Sum(static payload => payload.End - payload.Start)));
         int cursor = 0;
         foreach ((int start, int end) in payloads) {
-            // Malformed nested @font-face blocks can report the same payload twice.
-            if (start < cursor) continue;
             builder.Append(css, cursor, start - cursor).Append("AAAA");
             cursor = end;
         }
