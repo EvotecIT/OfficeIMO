@@ -234,9 +234,9 @@ namespace OfficeIMO.Excel {
             // Imported formulas must not recalculate schema-owned literal column names.
             if (FormulaTargetsTableHeader(cell)) return false;
 
-            string formula = ResolveCellFormulaText(
+            string formula = ReduceDeletedReferences(ResolveCellFormulaText(
                 cell,
-                sharedFormulaDefinitions ?? _formulaEvaluationSharedDefinitions);
+                sharedFormulaDefinitions ?? _formulaEvaluationSharedDefinitions));
 
             string? reference = NormalizeFormulaCellReference(cell.Reference);
             string? previousCellReference = _formulaEvaluationCellReference;

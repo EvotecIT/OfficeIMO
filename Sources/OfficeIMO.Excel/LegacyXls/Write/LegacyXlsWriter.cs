@@ -154,14 +154,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return OfficeCompoundFileWriter.Rewrite(sourceCompoundFile, replacements, maxOutputBytes: maximumBytes);
         }
 
-        private static string GetWorkbookStreamName(OfficeCompoundFile? sourceCompoundFile) {
-            OfficeCompoundFileEntry? sourceWorkbookEntry = sourceCompoundFile?.Entries.FirstOrDefault(entry =>
-                entry.IsStream
-                && entry.Path.IndexOf('/') < 0
-                && (string.Equals(entry.Name, "Workbook", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(entry.Name, "Book", StringComparison.OrdinalIgnoreCase)));
-            return sourceWorkbookEntry?.Path ?? "Workbook";
-        }
+        private static string GetWorkbookStreamName(OfficeCompoundFile? sourceCompoundFile) =>
+            (sourceCompoundFile == null ? null : LegacyWorkbookStreamLocator.FindWorkbookStreamName(sourceCompoundFile.Streams)) ?? "Workbook";
 
         private static byte[] BuildWorkbookStream(ExcelDocument document, byte[]? filePass = null, long maximumBytes = int.MaxValue) {
             var sheets = document.Sheets.ToArray();
@@ -673,8 +667,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         continue;
                     }
 
-                    if (effectiveRow > 65536U || effectiveColumn > 256) {
-                        throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                    if (effectiveRow > Biff8MaxRows || effectiveColumn > Biff8MaxColumns) {
+                        LeaveOutBlankCellOutsideGrid(sheet, cell, effectiveRow, effectiveColumn, styleTable);
+                        sequentialColumn = effectiveColumn + 1;
+                        continue;
                     }
 
                     ushort legacyRow = checked((ushort)(effectiveRow - 1U));
@@ -703,19 +699,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static LegacyXlsWorksheetLayout ExtractWorksheetLayout(ExcelSheet sheet, LegacyXlsStyleTable styleTable) {
             var columns = new List<LegacyXlsColumnLayout>();
-            foreach (ExcelColumnInfo column in sheet.GetColumnDefinitions()) {
-                if (column.StartIndex <= 0 || column.EndIndex < column.StartIndex) {
+            IReadOnlyList<ExcelColumnInfo> columnDefinitions = sheet.GetColumnDefinitions();
+            LeaveOutColumnFormattingOutsideGrid(sheet, columnDefinitions, styleTable);
+            foreach (ExcelColumnInfo column in columnDefinitions) {
+                if (column.StartIndex <= 0 || column.EndIndex < column.StartIndex || column.StartIndex > Biff8MaxColumns) {
                     continue;
-                }
-
-                if (column.EndIndex > 256) {
-                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 256 columns.");
                 }
 
                 ushort styleIndex = styleTable.GetBiffStyleIndex(column.StyleIndex);
                 columns.Add(new LegacyXlsColumnLayout(
                     checked((ushort)(column.StartIndex - 1)),
-                    checked((ushort)(column.EndIndex - 1)),
+                    checked((ushort)(Math.Min(column.EndIndex, Biff8MaxColumns) - 1)),
                     column.StoredWidth,
                     column.Hidden,
                     styleIndex,
@@ -729,8 +723,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
 
-                if (row.Index > 65536) {
-                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows.");
+                if (row.Index > Biff8MaxRows) {
+                    // Cells in the row were checked with the cells. An empty row only shows through its own format.
+                    if (row.CustomFormat && styleTable.ShowsOnBlankCells(row.StyleIndex)) {
+                        OmitFormattingOutsideGrid(sheet, $"{row.Index}:{row.Index}");
+                    }
+                    continue;
                 }
 
                 ushort styleIndex = styleTable.GetBiffStyleIndex(row.StyleIndex);
@@ -751,8 +749,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
 
-                if (mergedRange.EndRow > 65536 || mergedRange.EndColumn > 256) {
-                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                if (mergedRange.EndRow > Biff8MaxRows || mergedRange.EndColumn > Biff8MaxColumns) {
+                    throw CreateOutsideGridException();
                 }
 
                 mergedRanges.Add(new LegacyXlsMergedRange(
