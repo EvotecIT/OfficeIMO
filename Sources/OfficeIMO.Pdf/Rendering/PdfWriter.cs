@@ -931,8 +931,9 @@ internal static partial class PdfWriter {
             // If both are pure ASCII (matching the ASCII.GetBytes used below), concatenating the stored bytes
             // gives the assembled bytes, so skip the bytes -> string decode, the string assembly and the
             // string -> bytes re-encode. A background ending in white space cannot join a resource name with
-            // the layout content, so the page's names are the union of both parts' names.
-            if (page.Images.Count == 0 &&
+            // the layout content, so the page's names are the union of both parts' names. Images that draw in
+            // place only replace their tokens, which works on the stored bytes as well.
+            if (page.Images.TrueForAll(static image => image.IsBackgroundDecoration || !string.IsNullOrEmpty(image.InlineDrawToken)) &&
                 page.ContentTransform == null && page.OverlayContent == null && page.ForegroundContent == null &&
                 page.EffectGroups.Count == 0 &&
                 !flattenVisualAnnotations &&
@@ -944,7 +945,11 @@ internal static partial class PdfWriter {
                 IsAsciiContent(pageContentBytes)) {
                 HashSet<string> contentResourceNames = pageResourceNames;
                 // The page was compressed when it finished, after the same prefix this stream places before it.
-                if (opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, pageBackgroundContent, out byte[] compressed))
+                byte[] drawnContentBytes = ReplaceInlineImageDrawTokens(pageContentBytes, page.Images);
+                if (!ReferenceEquals(drawnContentBytes, pageContentBytes)) {
+                    pageContentBytes = drawnContentBytes;
+                    contentResourceNames = pageResourceNames = CollectPdfResourceNames(pageContentBytes);
+                } else if (opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, pageBackgroundContent, out byte[] compressed))
                     precompressedContent = compressed;
                 if (pageBackgroundContent.Length == 0) {
                     contentBytes = pageContentBytes;
@@ -1648,14 +1653,7 @@ internal static partial class PdfWriter {
 
         // One pass over the page for all of its images: a Replace per image copies the whole page once
         // per image. Tokens are unique per page and no image draw contains one, so this is the same text.
-        Dictionary<string, PageImage>? byToken = null;
-        foreach (PageImage image in images) {
-            if (!string.IsNullOrEmpty(image.InlineDrawToken)) {
-                byToken ??= new Dictionary<string, PageImage>(StringComparer.Ordinal);
-                if (!byToken.ContainsKey(image.InlineDrawToken!)) byToken[image.InlineDrawToken!] = image;
-            }
-        }
-
+        Dictionary<string, PageImage>? byToken = IndexInlineImageDrawTokens(images);
         if (byToken == null) {
             return content;
         }
@@ -1677,6 +1675,48 @@ internal static partial class PdfWriter {
         }
 
         return result == null ? content : result.Append(content, copied, content.Length - copied).ToString();
+    }
+
+    /// <summary>The same replacement on ASCII page content that stays in bytes; returns the array it got when nothing changes.</summary>
+    private static byte[] ReplaceInlineImageDrawTokens(byte[] content, IReadOnlyList<PageImage> images) {
+        Dictionary<string, PageImage>? byToken = IndexInlineImageDrawTokens(images);
+        if (byToken == null) return content;
+
+        MemoryStream? result = null;
+        var draw = new StringBuilder();
+        int copied = 0;
+        // Tokens are comment lines, so only a '%' at the start of a line can belong to one.
+        for (int at = Array.IndexOf(content, (byte)'%'); at >= 0; at = Array.IndexOf(content, (byte)'%', at + 1)) {
+            int start = at - 1;
+            if (start < copied || content[start] != (byte)'\n') continue;
+            int end = Array.IndexOf(content, (byte)'\n', at);
+            if (end < 0) break;
+            if (!byToken.TryGetValue(Encoding.ASCII.GetString(content, start, end + 1 - start), out PageImage? image)) continue;
+
+            result ??= new MemoryStream(content.Length + byToken.Count * 64);
+            result.Write(content, copied, start - copied);
+            draw.Clear();
+            AppendPageImageDraw(draw, image);
+            byte[] drawBytes = Encoding.ASCII.GetBytes(draw.ToString());
+            result.Write(drawBytes, 0, drawBytes.Length);
+            copied = end + 1;
+            at = end;
+            if (copied >= content.Length) break;
+        }
+
+        if (result == null) return content;
+        result.Write(content, copied, content.Length - copied);
+        return result.ToArray();
+    }
+
+    private static Dictionary<string, PageImage>? IndexInlineImageDrawTokens(IReadOnlyList<PageImage> images) {
+        Dictionary<string, PageImage>? byToken = null;
+        foreach (PageImage image in images) {
+            if (string.IsNullOrEmpty(image.InlineDrawToken)) continue;
+            byToken ??= new Dictionary<string, PageImage>(StringComparer.Ordinal);
+            if (!byToken.ContainsKey(image.InlineDrawToken!)) byToken[image.InlineDrawToken!] = image;
+        }
+        return byToken;
     }
 
     private static string ReplaceInlineEffectGroupTokens(string content, IReadOnlyList<PageEffectGroup> effects, int availableCount) {

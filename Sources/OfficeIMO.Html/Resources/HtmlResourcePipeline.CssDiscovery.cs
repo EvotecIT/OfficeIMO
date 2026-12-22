@@ -95,7 +95,7 @@ public static partial class HtmlResourcePipeline {
 
         foreach (Match match in CssUrlExpression.Matches(css)) {
             if (!IsValidCssUrlMatch(css, match)) continue;
-            string source = DecodeCssEscapes(match.Groups["url"].Value.Trim().Trim('\'', '"'));
+            string source = DecodeCssEscapes(ReadCssUrl(css, match));
             if (!string.IsNullOrWhiteSpace(source)
                 && !IsFragmentOnlyReference(source)
                 && IsCssFunctionNameAt(css, match.Index, "url")
