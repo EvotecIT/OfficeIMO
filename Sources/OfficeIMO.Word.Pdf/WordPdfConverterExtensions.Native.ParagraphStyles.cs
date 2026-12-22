@@ -575,7 +575,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int GetNativeHeaderFooterTableLineCount(WordTable table, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
             int lineCount = 0;
-            foreach (WordTableRow row in table.Rows) {
+            foreach (WordTableRow row in GetNativeVisibleTableRows(table)) {
                 int rowLineCount = 0;
                 foreach (WordTableCell cell in row.Cells) {
                     int cellLineCount = 0;
