@@ -13,10 +13,10 @@ public sealed class PngRgbaScanlineTests {
     [Theory]
     [MemberData(nameof(FiltersAndWidths))]
     public void EveryRgbaFilterPreservesFirstRowChannelsAndBlockTails(int filter, int width) {
-        const int height = 3;
+        const int height = 5;
         int stride = width * 4;
         var expected = new byte[stride * height];
-        new Random(1951 + width).NextBytes(expected);
+        FillRows(new Random(1951 + width), expected, stride, 4);
         var scanlines = new byte[(stride + 1) * height];
         for (int row = 0; row < height; row++) {
             int offset = row * stride;
@@ -46,10 +46,10 @@ public sealed class PngRgbaScanlineTests {
     [Theory]
     [MemberData(nameof(FiltersAndWidths))]
     public void EveryRgbFilterPreservesFirstRowPreviousRowAndPixelBlockTail(int filter, int width) {
-        const int height = 3;
+        const int height = 5;
         int stride = width * 3;
         var rgb = new byte[stride * height];
-        new Random(195147).NextBytes(rgb);
+        FillRows(new Random(195147), rgb, stride, 3);
         var expected = new byte[width * height * 4];
         var scanlines = new byte[(stride + 1) * height];
         for (int row = 0; row < height; row++) {
@@ -78,6 +78,15 @@ public sealed class PngRgbaScanlineTests {
         Assert.True(OfficePngReader.TryDecode(encoded, out OfficeRasterImage? decoded));
         Assert.NotNull(decoded);
         Assert.Equal(expected, decoded!.GetPixels());
+    }
+
+    // Noise reaches every branch of a filter; later rows are mostly level, as drawings are, with a noisy one between them.
+    private static void FillRows(Random random, byte[] rows, int stride, int pixelBytes) {
+        random.NextBytes(rows);
+        for (int index = 2 * stride; index < rows.Length; index++) {
+            int x = index % stride / pixelBytes;
+            if (x % 100 > 20 && index / stride != 3) rows[index] = rows[index - pixelBytes];
+        }
     }
 
     private static int Paeth(int left, int above, int diagonal) {
