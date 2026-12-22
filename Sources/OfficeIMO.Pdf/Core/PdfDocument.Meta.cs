@@ -574,7 +574,10 @@ public sealed partial class PdfDocument : IOfficeDocument {
             ? PdfArtifactInfo.CaptureOwned(pdf, effectiveReadOptions, out readDocument, cancellationToken)
             : PdfArtifactInfo.CaptureOwnedKnownPageCount(pdf, readDocument.Pages.Count);
         cancellationToken.ThrowIfCancellationRequested();
-        return WithBytes(inputBytes, input, pdf, output, effectiveReadOptions, operationName, readDocument);
+        PdfDocumentSource source = readDocument is null
+            ? PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions)
+            : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions, readDocument);
+        return WithBytes(inputBytes, input, pdf, output, source, operationName);
     }
 
     /// <summary>
@@ -596,7 +599,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegative(outputPageCount);
 
-        PdfLoadOptions effectiveReadOptions = ForGeneratedOutput(readOptions ?? ReadOptions, inputBytes, pdf);
+        PdfDocumentSource adopted = AdoptRewrittenOutput(readOptions ?? ReadOptions, inputBytes, pdf);
         PdfArtifactInfo output = PdfArtifactInfo.CaptureOwnedKnownPageCount(pdf, outputPageCount);
         cancellationToken.ThrowIfCancellationRequested();
         return WithBytes(
@@ -604,10 +607,25 @@ public sealed partial class PdfDocument : IOfficeDocument {
             input,
             pdf,
             output,
-            effectiveReadOptions,
+            adopted,
             operationName,
-            canonicalRewrittenOutput: true,
-            diagnostics: diagnostics);
+            diagnostics);
+    }
+
+    /// <summary>
+    /// Leaves sizing the read limits of a rewritten output until something reads it: many outputs are only saved.
+    /// The source is measured now, so its outputs do not keep it alive.
+    /// </summary>
+    private PdfDocumentSource AdoptRewrittenOutput(PdfLoadOptions sourceOptions, byte[] inputBytes, byte[] pdf) {
+        PdfDocumentSource? source = _source;
+        if (source is null || !source.Memory.Equals((ReadOnlyMemory<byte>)inputBytes)) {
+            return PdfDocumentSource.FromOwnedRewrittenBytes(pdf, PdfLoadOptions.ForGeneratedOutput(sourceOptions, inputBytes, pdf));
+        }
+
+        // A caller can change its own options later; the ones captured by the source stay as they are.
+        PdfLoadOptions captured = ReferenceEquals(sourceOptions, source.Options) ? sourceOptions : PdfLoadOptions.Resolve(sourceOptions).Clone();
+        PdfStructuralMarkerCounts markers = source.GetStructuralMarkers(captured.Limits);
+        return PdfDocumentSource.FromOwnedRewrittenBytes(pdf, () => PdfLoadOptions.ForGeneratedOutput(captured, markers, pdf));
     }
 
     /// <summary>Sizes output read limits, reusing this source's marker scan when the input is its own bytes.</summary>
@@ -626,10 +644,8 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfArtifactInfo input,
         byte[] pdf,
         PdfArtifactInfo output,
-        PdfLoadOptions effectiveReadOptions,
+        PdfDocumentSource source,
         string operationName,
-        PdfReadDocument? readDocument = null,
-        bool canonicalRewrittenOutput = false,
         IReadOnlyList<string>? diagnostics = null) {
         PdfMutationOperation? mutationOperation = ResolveMutationOperation(operationName);
         PdfMutationExecutionMode executionMode = IsAppendOnly(inputBytes, pdf)
@@ -645,11 +661,6 @@ public sealed partial class PdfDocument : IOfficeDocument {
             mutationOperation,
             executionMode,
             diagnostics);
-        var source = readDocument is null
-            ? canonicalRewrittenOutput
-                ? PdfDocumentSource.FromOwnedRewrittenBytes(pdf, effectiveReadOptions)
-                : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions)
-            : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions, readDocument);
         return new PdfDocument(source, Pipeline.Append(step));
     }
 

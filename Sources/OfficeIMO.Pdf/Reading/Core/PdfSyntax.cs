@@ -383,7 +383,7 @@ internal static partial class PdfSyntax {
 
         ThrowIfParsingTimeExceeded(parseTimer, limits);
 
-        repairReport = new PdfRepairReport(repairDiagnostics.AsReadOnly());
+        repairReport = new PdfRepairReport(repairDiagnostics.AsReadOnly(), matches.Length);
         decodedStreamBytes = decodedStreamBudget.UsedBytes;
         int[] revisionOffsets = GetActiveRevisionOffsets(text, map, limits, parseTimer, cancellationToken);
         int revisionEntry = 0;

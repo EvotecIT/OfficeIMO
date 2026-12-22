@@ -64,7 +64,9 @@ internal static partial class PdfSyntax {
         IReadOnlyList<int> startXrefOffsets = ReadStartXrefOffsets(input, limits.MaxRevisions, cancellationToken);
         int startXrefCount = startXrefOffsets.Count;
         int? lastStartXrefOffset = startXrefOffsets.Count == 0 ? null : startXrefOffsets[startXrefOffsets.Count - 1];
-        IReadOnlyList<int> previousXrefOffsets = ReadIntegerNameValues(input, "Prev", limits.MaxRevisions, cancellationToken);
+        IReadOnlyList<int> previousXrefOffsets = markers.FirstPrevious < 0
+            ? Array.Empty<int>()
+            : ReadIntegerNameValues(input, "Prev", markers.FirstPrevious, limits.MaxRevisions, cancellationToken);
         bool hasPreviousRevision = previousXrefOffsets.Count > 0;
         IReadOnlyList<PdfDocumentRevisionInfo> revisions = BuildRevisionInfo(startXrefOffsets, previousXrefOffsets);
         bool hasXrefStreams = markers.HasXrefStreams;
@@ -667,10 +669,9 @@ internal static partial class PdfSyntax {
         return false;
     }
 
-    private static IReadOnlyList<int> ReadIntegerNameValues(PdfByteContentText pdf, string key, int maxValues, CancellationToken cancellationToken = default) {
+    private static IReadOnlyList<int> ReadIntegerNameValues(PdfByteContentText pdf, string key, int searchIndex, int maxValues, CancellationToken cancellationToken = default) {
         var values = new List<int>();
         byte[] token = AsciiMarker("/" + key);
-        int searchIndex = 0;
         while (TryFindIntegerNameValue(pdf, token, searchIndex, out int value, out int nextIndex, cancellationToken)) {
             searchIndex = nextIndex;
             // A trailer's value is a direct integer. The same key as an indirect reference, such as an outline item's

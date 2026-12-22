@@ -297,6 +297,11 @@ internal readonly struct PdfByteContentText : IPdfContentText {
         _input is PdfSeekableCursor cursor ? cursor.IndexOf(value, start, count)
                                            : PdfByteSearch.IndexOf(Memory.Span, value, start, count);
 
+    /// <summary>Finds a '/' that can start a name with an upper-case letter. A seekable input may return any '/'.</summary>
+    internal int IndexOfUpperCaseName(int start, int count) =>
+        _input is PdfSeekableCursor cursor ? cursor.IndexOf((byte)'/', start, count)
+                                           : PdfByteSearch.IndexOfUpperCaseName(Memory.Span, start, count);
+
     internal int IndexOfBytes(byte[] value, int start, int count) =>
         _input is PdfSeekableCursor cursor ? cursor.IndexOf(value, start, count)
                                            : PdfSyntax.IndexOfAscii(Memory.Span, value, start, start + count);
