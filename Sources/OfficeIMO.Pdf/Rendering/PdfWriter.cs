@@ -944,12 +944,16 @@ internal static partial class PdfWriter {
                 IsAsciiPrefix(pageBackgroundContent) &&
                 IsAsciiContent(pageContentBytes)) {
                 HashSet<string> contentResourceNames = pageResourceNames;
-                // The page was compressed when it finished, after the same prefix this stream places before it.
-                byte[] drawnContentBytes = ReplaceInlineImageDrawTokens(pageContentBytes, page.Images);
-                if (!ReferenceEquals(drawnContentBytes, pageContentBytes)) {
+                bool contentChanged = false;
+                if (page.Images.Count > 0) {
+                    byte[] drawnContentBytes = ReplaceInlineImageDrawTokens(pageContentBytes, page.Images);
+                    contentChanged = !ReferenceEquals(drawnContentBytes, pageContentBytes);
                     pageContentBytes = drawnContentBytes;
+                    // The draws name their images, and an image's own SVG content uses names the page may not.
                     contentResourceNames = pageResourceNames = CollectPdfResourceNames(pageContentBytes);
-                } else if (opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, pageBackgroundContent, out byte[] compressed))
+                }
+                // The page was compressed when it finished, after the same prefix this stream places before it.
+                if (!contentChanged && opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, pageBackgroundContent, out byte[] compressed))
                     precompressedContent = compressed;
                 if (pageBackgroundContent.Length == 0) {
                     contentBytes = pageContentBytes;
