@@ -31,6 +31,11 @@ namespace OfficeIMO.Excel {
             if (index < 0) return false;
             ExcelStoredCell cell = storedRow!.CompactCellAt(index);
             if (!cell.HasValue) return false;
+            if (typeof(T) == typeof(double) && cell.TryGetNumber(out double stored)
+                && cell.Type is ExcelStoredCellType.Absent or ExcelStoredCellType.Number) {
+                value = (T)(object)stored;
+                return true;
+            }
             string cached = cell.Value!;
             if (typeof(T) == typeof(double)) {
                 if ((cell.Type != ExcelStoredCellType.Absent && cell.Type != ExcelStoredCellType.Number)
@@ -42,7 +47,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (cell.Type == ExcelStoredCellType.SharedString) {
-                value = (T)(object)(TryParseCellTextSharedStringIndex(cached, out int shared)
+                value = (T)(object)(TryGetStoredSharedStringIndex(cell, out int shared)
                     ? BuildCellTextSharedStringSnapshot().Get(shared) ?? string.Empty
                     : string.Empty);
                 return true;
@@ -66,7 +71,7 @@ namespace OfficeIMO.Excel {
                 case ExcelStoredCellType.Error:
                     return new ExcelCellData(ExcelCellDataKind.Error, cached, cachedText: cached);
                 case ExcelStoredCellType.SharedString:
-                    string shared = TryParseCellTextSharedStringIndex(cached, out int index)
+                    string shared = TryGetStoredSharedStringIndex(cell, out int index)
                         ? BuildCellTextSharedStringSnapshot().Get(index) ?? string.Empty
                         : string.Empty;
                     return new ExcelCellData(ExcelCellDataKind.Text, shared, cachedText: shared);
@@ -87,17 +92,29 @@ namespace OfficeIMO.Excel {
         /// <summary>Reads a stored number or shared-text cell as <see cref="TryResolvePlainNumberCell"/> reads its DOM form.</summary>
         private bool TryResolveStoredPlainNumberCell(in ExcelStoredCell cell, out FormulaArgumentValue value) {
             value = default;
-            string? text = cell.Value;
             if (cell.Type == ExcelStoredCellType.Absent || cell.Type == ExcelStoredCellType.Number) {
+                if (cell.TryGetNumber(out double stored)) {
+                    value = FormulaArgumentValue.FromNumber(stored, sourceCellKind: ExcelCellDataKind.Number);
+                    return true;
+                }
+                string? text = cell.Value;
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) return false;
                 value = new FormulaArgumentValue(number, text, sourceCellKind: ExcelCellDataKind.Number);
                 return true;
             }
-            if (cell.Type != ExcelStoredCellType.SharedString
-                || string.IsNullOrEmpty(text) || !TryParseCellTextSharedStringIndex(text!, out int index)) return false;
+            if (cell.Type != ExcelStoredCellType.SharedString || !TryGetStoredSharedStringIndex(cell, out int index)) return false;
             value = new FormulaArgumentValue(null, BuildCellTextSharedStringSnapshot().Get(index) ?? string.Empty,
                 sourceCellKind: ExcelCellDataKind.Text);
             return true;
+        }
+
+        /// <summary>The shared-string index a stored cell's value names, read from the number when the cell keeps one.</summary>
+        private static bool TryGetStoredSharedStringIndex(in ExcelStoredCell cell, out int index) {
+            if (cell.TryGetNumber(out double number) && number >= 0D && number <= int.MaxValue) {
+                index = (int)number;
+                if (index == number) return true;
+            }
+            return TryParseCellTextSharedStringIndex(cell.Value, out index);
         }
 
         /// <summary>
@@ -140,8 +157,7 @@ namespace OfficeIMO.Excel {
         // Rows written one after another usually have the same width; a new row starts with room for it.
         private int _storedRowWidthHint = 4;
 
-        private void SetStoredValue(ExcelGridRow storedRow, int index, int column, uint style, bool hasStyle, ExcelStoredCellType type, string value) {
-            var cell = new ExcelStoredCell(column, style, hasStyle, type, value);
+        private void SetStoredValue(ExcelGridRow storedRow, int index, in ExcelStoredCell cell) {
             if (index >= 0) {
                 storedRow.SetCompactCell(index, cell);
                 return;
@@ -177,7 +193,16 @@ namespace OfficeIMO.Excel {
         private bool TryStoreNumberText(int row, int column, string text) {
             if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
-            SetStoredValue(storedRow, index, column, style, hasStyle, ExcelStoredCellType.Number, text);
+            SetStoredValue(storedRow, index, new ExcelStoredCell(column, style, hasStyle, ExcelStoredCellType.Number, text));
+            CompleteCellValueMutation(row, column);
+            return true;
+        }
+
+        /// <summary>Writes a finite number, whose text is <see cref="InvariantNumberText.Get(double)"/> of it.</summary>
+        private bool TryStoreNumber(int row, int column, double number) {
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
+            uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
+            SetStoredValue(storedRow, index, new ExcelStoredCell(column, style, hasStyle, ExcelStoredCellType.Number, number));
             CompleteCellValueMutation(row, column);
             return true;
         }
@@ -187,7 +212,7 @@ namespace OfficeIMO.Excel {
             if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint baseStyle = GetStoredWriteBaseStyle(storedRow, index, column, out _);
             uint style = GetAutomaticNumberFormatStyleIndex(baseStyle, duration);
-            SetStoredValue(storedRow, index, column, style, hasStyle: true, ExcelStoredCellType.Number, text);
+            SetStoredValue(storedRow, index, new ExcelStoredCell(column, style, hasStyle: true, ExcelStoredCellType.Number, text));
             CompleteCellValueMutation(row, column);
             return true;
         }
@@ -195,7 +220,7 @@ namespace OfficeIMO.Excel {
         private bool TryStoreBoolean(int row, int column, bool value) {
             if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
-            SetStoredValue(storedRow, index, column, style, hasStyle, ExcelStoredCellType.Boolean, value ? "1" : "0");
+            SetStoredValue(storedRow, index, new ExcelStoredCell(column, style, hasStyle, ExcelStoredCellType.Boolean, value ? "1" : "0"));
             CompleteCellValueMutation(row, column);
             return true;
         }
@@ -238,7 +263,7 @@ namespace OfficeIMO.Excel {
                 style = scratch.StyleIndex ?? 0U;
             }
 
-            SetStoredValue(storedRow, index, column, style, hasStyle, type, value);
+            SetStoredValue(storedRow, index, new ExcelStoredCell(column, style, hasStyle, type, value));
             CompleteCellValueMutation(row, column);
             return true;
         }

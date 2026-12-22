@@ -209,11 +209,10 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            string text = InvariantNumberText.Get(value);
-            if (TryStoreNumberText(row, column, text)) return;
+            if (TryStoreNumber(row, column, value)) return;
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            ExcelWorksheetScan.SetValueText(cell, text);
+            ExcelWorksheetScan.SetValueText(cell, InvariantNumberText.Get(value));
             cell.ValueType = ExcelCellValueType.Number;
             CompleteCellValueMutation(row, column);
         }

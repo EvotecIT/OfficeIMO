@@ -41,6 +41,11 @@ public partial class Excel {
             else {
                 Assert.IsType<InvalidDataException>(referenceError);
                 Assert.IsType<InvalidDataException>(actual);
+                // An editable workbook reads the whole worksheet at once and refuses it the same way.
+                Assert.IsType<InvalidDataException>(Record.Exception(() => {
+                    using var document = ExcelDocument.Load(new MemoryStream(package));
+                    document.Sheets[0].InsertColumns(1, 1);
+                }));
             }
         } finally {
             File.Delete(path);

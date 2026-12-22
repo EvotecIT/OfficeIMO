@@ -1,4 +1,5 @@
 using System.Buffers;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>A reusable write target for one package part at a time, so comparing parts on save leaves no garbage.</summary>
@@ -26,7 +27,7 @@ namespace OfficeIMO.Excel {
         internal void ReadFrom(Stream source) {
             // A part stream that knows its length gets one array of that size instead of a doubling series,
             // which for a large worksheet would be a run of large-object allocations.
-            if (source.CanSeek) {
+            if (source.CanSeek || source is OfficeZipMemberReadStream) {
                 long remaining = source.Length - source.Position;
                 if (remaining > 0 && remaining < int.MaxValue - 1 - _length) EnsureCapacity((int)remaining + _length + 1);
             }

@@ -186,27 +186,21 @@ namespace OfficeIMO.Excel {
 
             internal override ExcelCellData ReadValue(int row, int column) => _sheet.GetCellValueSnapshot(row, column);
 
-            internal override bool TryReadPlainValue(int row, int column, out double? number, out string? text) {
-                number = null;
-                text = null;
+            internal override bool TryReadPlainValue(int row, int column, out FormulaArgumentValue value) {
+                value = default;
                 ExcelGridCell? cell = _sheet.ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
-                if (storedRow != null) {
-                    if (!_sheet.TryResolveStoredPlainNumberCell(storedRow.CompactCellAt(storedIndex), out FormulaArgumentValue stored)) return false;
-                    number = stored.Number;
-                    text = stored.Text;
-                    return true;
-                }
+                if (storedRow != null) return _sheet.TryResolveStoredPlainNumberCell(storedRow.CompactCellAt(storedIndex), out value);
                 if (cell == null) return false;
-                string? value = cell.ValueText;
+                string? text = cell.ValueText;
                 if (cell.ValueType == null || cell.ValueType.Value == ExcelCellValueType.Number) {
-                    if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)) return false;
-                    number = parsed;
-                    text = value;
+                    if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)) return false;
+                    value = new FormulaArgumentValue(parsed, text, sourceCellKind: ExcelCellDataKind.Number);
                     return true;
                 }
                 if (cell.ValueType.Value != ExcelCellValueType.SharedString
-                    || string.IsNullOrEmpty(value) || !TryParseCellTextSharedStringIndex(value!, out int index)) return false;
-                text = _sheet.BuildCellTextSharedStringSnapshot().Get(index) ?? string.Empty;
+                    || string.IsNullOrEmpty(text) || !TryParseCellTextSharedStringIndex(text!, out int index)) return false;
+                value = new FormulaArgumentValue(null, _sheet.BuildCellTextSharedStringSnapshot().Get(index) ?? string.Empty,
+                    sourceCellKind: ExcelCellDataKind.Text);
                 return true;
             }
         }

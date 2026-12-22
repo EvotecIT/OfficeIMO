@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Editing, inserting columns, recalculating and styling Excel workbooks take less time and memory: numbers are kept as numbers instead of text, whole worksheet parts are decoded in one pass, and repeated formulas, fills, fonts and borders reuse what was already worked out."
+}
