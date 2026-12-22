@@ -28,8 +28,17 @@ internal sealed class PstHeap {
     internal uint UserRoot => _userRoot;
 
     internal byte[] GetAllocation(uint hid) {
+        ArraySegment<byte> allocation = LocateAllocation(hid);
+        if (allocation.Count == 0) return Array.Empty<byte>();
+        var result = new byte[allocation.Count];
+        Buffer.BlockCopy(allocation.Array!, allocation.Offset, result, 0, result.Length);
+        return result;
+    }
+
+    /// <summary>Finds an allocation inside its heap block without copying it.</summary>
+    private ArraySegment<byte> LocateAllocation(uint hid) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (hid == 0) return Array.Empty<byte>();
+        if (hid == 0) return new ArraySegment<byte>(Array.Empty<byte>());
         if ((hid & 0x1F) != 0) {
             throw new InvalidDataException(string.Concat(
                 "Heap allocation identifier 0x", hid.ToString("X8", CultureInfo.InvariantCulture),
@@ -71,9 +80,7 @@ internal sealed class PstHeap {
         if (start < 0 || end < start || end > mapOffset) {
             throw new InvalidDataException("A heap allocation range is invalid.");
         }
-        var result = new byte[end - start];
-        Buffer.BlockCopy(block, start, result, 0, result.Length);
-        return result;
+        return new ArraySegment<byte>(block, start, end - start);
     }
 
     // limitName is the option that set maximumBytes, named when the value exceeds it.
@@ -106,7 +113,7 @@ internal sealed class PstHeap {
         if (hnid == 0) return 0;
         long length;
         if ((hnid & 0x1F) == 0) {
-            length = GetAllocation(hnid).LongLength;
+            length = LocateAllocation(hnid).Count;
         } else {
             if (!_subnodes.TryGetValue(hnid, out PstSubnodeReference? subnode)) {
                 throw new InvalidDataException(string.Concat("The PST node does not contain subnode 0x",
@@ -138,25 +145,24 @@ internal sealed class PstHeap {
         }
     }
 
-    internal IEnumerable<byte[]> EnumerateBthLeafRecords(uint rootHid, int keySize, int valueSize,
-        int indexLevels) {
-        var visited = new HashSet<uint>();
-        foreach (byte[] record in EnumerateBthLeafRecordsCore(rootHid, keySize, valueSize,
-            indexLevels, 0, visited, parentHid: 0, parentRecordIndex: -1)) yield return record;
-    }
+    /// <summary>Streams leaf records as segments of their heap block. The caller must not change them.</summary>
+    internal IEnumerable<ArraySegment<byte>> EnumerateBthLeafRecords(uint rootHid, int keySize, int valueSize,
+        int indexLevels) => EnumerateBthLeafRecordsCore(rootHid, keySize, valueSize, indexLevels, 0,
+            // A single leaf allocation cannot form a cycle.
+            indexLevels > 0 ? new HashSet<uint>() : null, parentHid: 0, parentRecordIndex: -1);
 
-    private IEnumerable<byte[]> EnumerateBthLeafRecordsCore(uint hid, int keySize, int valueSize,
-        int remainingIndexLevels, int depth, HashSet<uint> visited,
+    private IEnumerable<ArraySegment<byte>> EnumerateBthLeafRecordsCore(uint hid, int keySize, int valueSize,
+        int remainingIndexLevels, int depth, HashSet<uint>? visited,
         uint parentHid, int parentRecordIndex) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > _options.MaxBTreeDepth) {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth),
                 depth, _options.MaxBTreeDepth);
         }
-        if (!visited.Add(hid)) throw new InvalidDataException("The PST BTree-on-Heap contains a cycle.");
-        byte[] allocation;
+        if (visited != null && !visited.Add(hid)) throw new InvalidDataException("The PST BTree-on-Heap contains a cycle.");
+        ArraySegment<byte> allocation;
         try {
-            allocation = GetAllocation(hid);
+            allocation = LocateAllocation(hid);
         } catch (InvalidDataException exception) when (parentRecordIndex >= 0) {
             throw new InvalidDataException(string.Concat(
                 "BTree-on-Heap allocation 0x", parentHid.ToString("X8", CultureInfo.InvariantCulture),
@@ -165,27 +171,25 @@ internal sealed class PstHeap {
                 ": ", exception.Message), exception);
         }
         int recordSize = keySize + (remainingIndexLevels > 0 ? 4 : valueSize);
-        if (recordSize <= 0 || allocation.Length % recordSize != 0) {
+        if (recordSize <= 0 || allocation.Count % recordSize != 0) {
             throw new InvalidDataException(string.Concat(
                 "BTree-on-Heap allocation 0x", hid.ToString("X8", CultureInfo.InvariantCulture),
-                " has ", allocation.Length.ToString(CultureInfo.InvariantCulture),
+                " has ", allocation.Count.ToString(CultureInfo.InvariantCulture),
                 " bytes, which is not divisible by its ",
                 recordSize.ToString(CultureInfo.InvariantCulture), "-byte record size at index level ",
                 remainingIndexLevels.ToString(CultureInfo.InvariantCulture), "."));
         }
-        int count = allocation.Length / recordSize;
+        int count = allocation.Count / recordSize;
         for (int index = 0; index < count; index++) {
-            int offset = index * recordSize;
+            int offset = allocation.Offset + index * recordSize;
             if (remainingIndexLevels > 0) {
-                uint child = PstBinary.UInt32(allocation, offset + keySize);
-                foreach (byte[] record in EnumerateBthLeafRecordsCore(child, keySize, valueSize,
+                uint child = PstBinary.UInt32(allocation.Array!, offset + keySize);
+                foreach (ArraySegment<byte> record in EnumerateBthLeafRecordsCore(child, keySize, valueSize,
                     remainingIndexLevels - 1, depth + 1, visited, hid, index)) yield return record;
             } else {
-                var record = new byte[recordSize];
-                Buffer.BlockCopy(allocation, offset, record, 0, recordSize);
-                yield return record;
+                yield return new ArraySegment<byte>(allocation.Array!, offset, recordSize);
             }
         }
-        visited.Remove(hid);
+        visited?.Remove(hid);
     }
 }

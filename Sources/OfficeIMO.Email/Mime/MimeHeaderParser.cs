@@ -8,6 +8,7 @@ internal static class MimeHeaderParser {
     internal const string EncodedWordInStructuredHeaderDiagnosticCode = "EMAIL_MIME_STRUCTURED_HEADER_ENCODED_WORD";
     internal const string InvalidFieldNameDiagnosticCode = "EMAIL_MIME_HEADER_FIELD_NAME_INVALID";
     private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
+    private static readonly char[] LineBreaks = { '\r', '\n' };
     private static readonly string[] SingletonContentHeaders = {
         "Content-Type",
         "Content-Transfer-Encoding",
@@ -219,10 +220,10 @@ internal static class MimeHeaderParser {
                 block = Encoding.UTF8.GetString(data, offset, headerBytes);
             }
         }
-        string normalized = block.Replace("\r\n", "\n").Replace('\r', '\n');
-        string[] lines = normalized.Split('\n');
         string? currentName = null;
-        StringBuilder currentValue = new StringBuilder();
+        string currentValue = string.Empty;
+        // Only a folded value is put together from several lines.
+        StringBuilder? foldedValue = null;
         int malformedIndex = 0;
 
         void Flush() {
@@ -230,7 +231,7 @@ internal static class MimeHeaderParser {
             if (headers.Count >= options.MaxHeaderCount) {
                 throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
             }
-            string rawValue = currentValue.ToString().Trim();
+            string rawValue = foldedValue is { Length: > 0 } ? foldedValue.ToString().Trim() : currentValue;
             if (MimeTextCodec.ContainsEncodedWord(rawValue) && IsSingletonContentHeader(currentName)) {
                 diagnostics.Add(new EmailDiagnostic(
                     EncodedWordInStructuredHeaderDiagnosticCode,
@@ -241,13 +242,19 @@ internal static class MimeHeaderParser {
             }
             headers.Add(new EmailHeader(currentName, MimeTextCodec.DecodeHeader(rawValue, diagnostics, location), rawValue));
             currentName = null;
-            currentValue.Clear();
+            foldedValue?.Clear();
         }
 
-        foreach (string line in lines) {
+        for (int position = 0; position <= block.Length;) {
+            int lineEnd = block.IndexOfAny(LineBreaks, position);
+            if (lineEnd < 0) lineEnd = block.Length;
+            string line = block.Substring(position, lineEnd - position);
+            position = lineEnd + (lineEnd + 1 < block.Length && block[lineEnd] == '\r' && block[lineEnd + 1] == '\n' ? 2 : 1);
             if (line.Length > 0 && (line[0] == ' ' || line[0] == '\t') && currentName != null) {
-                if (currentValue.Length > 0) currentValue.Append(' ');
-                currentValue.Append(line.Trim());
+                foldedValue ??= new StringBuilder();
+                if (foldedValue.Length == 0) foldedValue.Append(currentValue);
+                if (foldedValue.Length > 0) foldedValue.Append(' ');
+                foldedValue.Append(line.Trim());
                 continue;
             }
 
@@ -272,7 +279,7 @@ internal static class MimeHeaderParser {
                 malformedIndex++;
             }
             currentName = rawName.Trim();
-            currentValue.Append(line.Substring(colon + 1).Trim());
+            currentValue = line.Substring(colon + 1).Trim();
         }
         Flush();
 
@@ -312,6 +319,14 @@ internal static class MimeHeaderParser {
     }
 
     /// <summary>Returns the unfolded source value before encoded-word decoding.</summary>
+    internal static string? GetRawValue(IReadOnlyList<EmailHeader> headers, string name) {
+        for (int index = 0; index < headers.Count; index++) {
+            EmailHeader header = headers[index];
+            if (string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase)) return header.RawValue ?? header.Value;
+        }
+        return null;
+    }
+
     internal static string? GetRawValue(IEnumerable<EmailHeader> headers, string name) {
         EmailHeader? header = headers.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
         return header?.RawValue ?? header?.Value;

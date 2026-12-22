@@ -109,20 +109,19 @@ namespace OfficeIMO.Core.Internal {
                 CheckConfiguredSize(root.Size, options.MaxTotalStreamBytes, "MaxTotalStreamBytes", options.PreserveResourceLimits,
                     "Compound file mini stream exceeds configured or physical bounds.");
 
-                IReadOnlyDictionary<int, string> paths = BuildCompoundEntryPaths(entries, cancellationToken);
+                string[] paths = BuildCompoundEntryPaths(entries, cancellationToken);
                 DirectoryEntry? selected = null;
                 foreach (DirectoryEntry entry in entries) {
                     if (entry.ObjectType != 2) continue;
                     cancellationToken.ThrowIfCancellationRequested();
-                    string path = paths.TryGetValue(entry.Index, out string? value) ? value : entry.Name;
+                    string path = paths[entry.Index];
                     if (!selector(path, entry.Size)) continue;
                     if (selected != null) {
                         throw new InvalidDataException("More than one compound stream matched the requested selector.");
                     }
                     if (entry.Size < 0) throw new InvalidDataException($"Compound stream '{path}' has unsupported size {entry.Size}.");
                     ValidateRegularStreamPhysicalBounds(path, entry.Size, miniCutoff, maximumPhysicalStreamBytes);
-                    CheckConfiguredSize(entry.Size, options.MaxStreamBytes, "MaxStreamBytes", options.PreserveResourceLimits,
-                        $"Compound stream '{path}' has unsupported size {entry.Size}.");
+                    CheckStreamSize(path, entry.Size, options);
                     options.StreamSizeValidator?.Invoke(path, entry.Size);
                     selected = entry;
                 }
