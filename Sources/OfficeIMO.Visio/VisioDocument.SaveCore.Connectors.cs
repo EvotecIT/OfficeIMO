@@ -376,36 +376,36 @@ namespace OfficeIMO.Visio {
                     return true;
                 case "TxtAngle":
                     if (!string.IsNullOrEmpty(connector.Label) || connector.TextStyle?.TextAngle.HasValue == true || connector.LabelPlacement != null)
-                        WriteCell(writer, ns, "TxtAngle", VisioConnectorLabelFrame.ResolveAngle(connector) - VisioConnectorGeometry.CreateShape(connector).Angle);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtAngle", VisioConnectorLabelFrame.ResolveAngle(connector) - VisioConnectorGeometry.CreateShape(connector).Angle);
                     return true;
                 case "TxtPinX":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out double txtPinX, out _, out _, out _, out _, out _)) {
-                        WriteCell(writer, ns, "TxtPinX", txtPinX);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtPinX", txtPinX);
                     }
                     return true;
                 case "TxtPinY":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out double txtPinY, out _, out _, out _, out _)) {
-                        WriteCell(writer, ns, "TxtPinY", txtPinY);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtPinY", txtPinY);
                     }
                     return true;
                 case "TxtWidth":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out double txtWidth, out _, out _, out _)) {
-                        WriteCell(writer, ns, "TxtWidth", txtWidth);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtWidth", txtWidth);
                     }
                     return true;
                 case "TxtHeight":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out _, out double txtHeight, out _, out _)) {
-                        WriteCell(writer, ns, "TxtHeight", txtHeight);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtHeight", txtHeight);
                     }
                     return true;
                 case "TxtLocPinX":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out _, out _, out double txtLocPinX, out _)) {
-                        WriteCell(writer, ns, "TxtLocPinX", txtLocPinX);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtLocPinX", txtLocPinX);
                     }
                     return true;
                 case "TxtLocPinY":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out _, out _, out _, out double txtLocPinY)) {
-                        WriteCell(writer, ns, "TxtLocPinY", txtLocPinY);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtLocPinY", txtLocPinY);
                     }
                     return true;
                 default:
