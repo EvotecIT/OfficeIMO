@@ -17,6 +17,8 @@ internal sealed partial class PstStoreWriterCore {
         var emailDiagnostics = new List<EmailDiagnostic>();
         bool trailerRepresented = PstMailboxMetadata.IsAppleMailTrailerRepresented(document);
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
+        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeUndecodedAttachments(document, writesMime: false,
+            OfficeLossPolicy.Report));
         PstMailboxMetadata.ReportLostFlags(document, emailDiagnostics);
         PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(
@@ -30,6 +32,9 @@ internal sealed partial class PstStoreWriterCore {
         // PidTagMessageSize is calculated from the serialized PC and all of its
         // recursively referenced subnode data after those objects are written.
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageSize, 0);
+        // Outlook expects both times on every stored message. The reader takes 1970 as "no date".
+        messageBuilder.SetDefault(MapiKnownProperties.PidTag.CreationTime, DateTimeOffset.FromUnixTimeSeconds(0));
+        messageBuilder.SetDefault(MapiKnownProperties.PidTag.LastModificationTime, DateTimeOffset.FromUnixTimeSeconds(0));
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageStatus,
             document.MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageStatus) ?? 0);
         messageBuilder.Set(MapiKnownProperties.PidTag.SearchKey,

@@ -11,6 +11,9 @@ internal static class MimeTextCodec {
         @"(?<=\?=)[ \t\r\n]+(?==\?)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    /// <summary>Readable text followed a complete base64 payload.</summary>
+    internal const string Base64TrailingTextDiagnosticCode = "EMAIL_MIME_BASE64_TRAILING_TEXT";
+
     internal static bool ContainsEncodedWord(string value) =>
         !string.IsNullOrEmpty(value) && value.IndexOf("=?", StringComparison.Ordinal) >= 0 && EncodedWordPattern.IsMatch(value);
 
@@ -257,6 +260,10 @@ internal static class MimeTextCodec {
             case "":
                 return Copy(bytes, offset, count);
             default:
+                if (MimeUuencodeCodec.IsEncoding(normalized) &&
+                    MimeUuencodeCodec.TryMeasure(bytes, offset, count, out long uuencodedLength)) {
+                    return MimeUuencodeCodec.Decode(bytes, offset, count, uuencodedLength);
+                }
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", normalized, "' was preserved without decoding."),
                     OfficeDiagnosticSeverity.Warning, location));
@@ -303,12 +310,40 @@ internal static class MimeTextCodec {
             case "":
                 return count;
             default:
+                if (MimeUuencodeCodec.IsEncoding(normalized) &&
+                    MimeUuencodeCodec.TryMeasure(bytes, offset, count, out long uuencodedLength)) return uuencodedLength;
                 diagnostics?.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", normalized, "' was preserved without decoding."),
                     OfficeDiagnosticSeverity.Warning, location));
                 return count;
         }
     }
+
+    /// <summary>
+    /// Returns the decoded length of a MIME part and shortens <paramref name="count"/> to the encoded payload when
+    /// readable text follows a complete base64 payload.
+    /// </summary>
+    internal static long GetPayloadDecodedLength(byte[] bytes, int offset, ref int count, string? transferEncoding,
+        out OfficeBase64.MimeAnalysis? base64Analysis, IList<EmailDiagnostic> diagnostics, string location, bool reportInvalid) {
+        var problems = new List<EmailDiagnostic>();
+        long length = GetDecodedLength(bytes, offset, count, transferEncoding, out base64Analysis,
+            reportInvalid ? problems : null, location);
+        if (base64Analysis is { IsValid: false } &&
+            MimeBase64Payload.TryFindTrailingText(bytes, offset, count, out int payloadCount)) {
+            problems.Clear();
+            problems.Add(CreateBase64TrailingTextDiagnostic(count - payloadCount, location));
+            count = payloadCount;
+            length = GetDecodedLength(bytes, offset, count, transferEncoding, out base64Analysis);
+        }
+        foreach (EmailDiagnostic problem in problems) diagnostics.Add(problem);
+        return length;
+    }
+
+    internal static EmailDiagnostic CreateBase64TrailingTextDiagnostic(long byteCount, string location) =>
+        new EmailDiagnostic(Base64TrailingTextDiagnosticCode,
+            string.Concat("The Base64 payload is followed by ", byteCount.ToString(CultureInfo.InvariantCulture),
+                " bytes of plain text. They were kept in a message body and left out of an attachment."),
+            OfficeDiagnosticSeverity.Warning, location);
 
     private static long GetQuotedPrintableDecodedLength(byte[] bytes, int offset, int count, out bool invalid) {
         long length = count;
