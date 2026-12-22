@@ -94,6 +94,24 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     }
 
     [Fact]
+    public void VisualReviewSnapshotEmbedsOnlyTheFacesItsTextUses() {
+        using var presentation = CreateWithCalibriText();
+        var fonts = new OfficeFontFaceCollection()
+            .Add("Calibri", ReadBaselineSans())
+            .Add("Calibri", ReadBaselineSans("Bold"), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
+            .Add("Calibri", ReadBaselineSans("Italic"), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic))
+            .Add("Calibri", ReadBaselineSans("BoldItalic"), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
+        var options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Fonts = fonts };
+
+        string regular = presentation.ToHtml(options);
+        presentation.Slides[0].TextBoxes.Single().Bold = true;
+        string bold = presentation.ToHtml(options);
+
+        Assert.Equal(new[] { "font-weight:400;font-stretch:100%;font-style:normal" }, EmbeddedFaces(regular));
+        Assert.Equal(new[] { "font-weight:700;font-stretch:100%;font-style:normal" }, EmbeddedFaces(bold));
+    }
+
+    [Fact]
     public void VisualReviewSnapshotKeepsPlatformFontsWithoutFonts() {
         using var presentation = CreateWithCalibriText();
         PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report };
@@ -108,8 +126,14 @@ public sealed class PowerPointHtmlOutputOptionsTests {
     static string SlideSvg(PowerPointDocument presentation, PowerPointImageExportOptions options) =>
         OfficeDrawingSvgExporter.ToSvg(presentation.Slides[0].CreateVisualSnapshot(options).Drawing);
 
-    static byte[] ReadBaselineSans() =>
-        File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+    static byte[] ReadBaselineSans(string face = "Regular") =>
+        File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-" + face + ".ttf"));
+
+    // The weight, stretch and style of each embedded face.
+    static IEnumerable<string> EmbeddedFaces(string html) =>
+        System.Text.RegularExpressions.Regex.Matches(html, "@font-face\\{[^}]*\\) format\\(\"truetype\"\\);([^}]*);\\}")
+            .Cast<System.Text.RegularExpressions.Match>()
+            .Select(_ => _.Groups[1].Value);
 
     static PowerPointDocument CreateWithCalibriText() {
         var presentation = PowerPointDocument.Create();
