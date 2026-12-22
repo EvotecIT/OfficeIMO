@@ -1,5 +1,6 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO Studio"],
-  "description": "Studio for Mac, iPad and iPhone compares a PDF with another one. It lists changed, added, removed and moved text, images and pages, and marks each change on both pages. Text that an earlier edit only pushed to another line or page is not listed as changed."
+  "description": "Studio for Mac, iPad and iPhone compares a PDF with another one. It lists changed, added, removed and moved text, images and pages, and marks each change on both pages. Text that an earlier edit only pushed to another line or page is not listed as changed.",
+  "pr": 4659
 }

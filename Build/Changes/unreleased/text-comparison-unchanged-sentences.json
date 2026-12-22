@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf"],
-  "description": "Text comparisons keep a sentence that is in both versions as unchanged when text next to it was removed on one side and added on the other. Before, a PDF text redline and OfficeDiff with SemanticCleanup could report the whole passage as one replacement."
+  "description": "Text comparisons keep a sentence that is in both versions as unchanged when text next to it was removed on one side and added on the other. Before, a PDF text redline and OfficeDiff with SemanticCleanup could report the whole passage as one replacement.",
+  "pr": 4659
 }
