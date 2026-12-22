@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, RPM, Debian packages, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -643,6 +643,35 @@ members before a password is supplied. With encrypted headers, the opening
 operation requires a password.
 
 See [RAR5 reading](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#rar5-reading) for supported profiles, integrity checks and limits.
+
+## Read RPM and Debian packages
+
+An RPM opens as the files it installs. A `.deb` keeps opening as the ar archive it is unless `OpenDebAsPackage` is set:
+
+```csharp
+using var package = ArchiveReader.Open("sample_1.2-3_amd64.deb", new ArchiveReaderOptions { OpenDebAsPackage = true });
+foreach (ArchiveEntry file in package.Entries)
+    Console.WriteLine($"{file.Path} {file.Length}");
+
+ArchiveReader.Extract("sample-1.2-3.x86_64.rpm", "sample-files", new ArchiveExtractionOptions {
+    Links = ArchiveExtractionLink.Skip
+});
+```
+
+Reading, verifying and extracting check each file against the digest the package declares for it. `ReadPackageMetadata` reads
+either format without decompressing its files and needs no option:
+
+```csharp
+LinuxPackageMetadata metadata = ArchiveReader.ReadPackageMetadata("sample-1.2-3.x86_64.rpm");
+Console.WriteLine($"{metadata.Name} {metadata.FullVersion} ({metadata.Architecture})");
+foreach (LinuxPackageDependency dependency in metadata.Dependencies)
+    Console.WriteLine($"{dependency.Kind}: {dependency}");
+foreach (LinuxPackageScript script in metadata.Scripts)
+    Console.WriteLine($"{script.Name}: {script.Text}");
+```
+
+Scripts are never run and OpenPGP signatures are never verified: `UnverifiedSignatures` holds their raw bytes. See the
+[supported package profile](SUPPORT.md#rpm-and-debian-packages).
 
 ## Read installer metadata
 

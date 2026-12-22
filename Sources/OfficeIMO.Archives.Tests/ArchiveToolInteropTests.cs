@@ -6,7 +6,8 @@ namespace OfficeIMO.Archives.Tests;
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
 /// it needs unzip, tar (GNU tar or bsdtar), gzip, python3, xz, lzip, bzip2 and lz4 on PATH. For Zstandard, set
 /// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
-/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks. Set OFFICEIMO_BROTLI_TOOL for Brotli checks.</summary>
+/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks. Set OFFICEIMO_BROTLI_TOOL for Brotli checks.
+/// Set OFFICEIMO_RUN_RPM_TOOL_INTEROP=1 to read the RPM test files with bsdtar.</summary>
 public sealed class ArchiveToolInteropTests {
     [CabExtractFact]
     public void CabExtractReadsLzxFilesAcrossFrameBoundaries() {
@@ -404,6 +405,27 @@ public sealed class ArchiveToolInteropTests {
             Assert.True(Directory.Exists(Path.Combine(mount, "empty")));
         } finally {
             Run("/usr/bin/hdiutil", "detach", mount);
+        }
+    }
+
+    [RpmToolInteropFact]
+    public void BsdtarReadsTheTestRpmFilesTheSameWay() {
+        using var fixture = new ArchiveFixtures();
+        foreach (ArchiveCompression compression in new[] { ArchiveCompression.Stored, ArchiveCompression.GZip, ArchiveCompression.BZip2,
+                     ArchiveCompression.Xz, ArchiveCompression.Zstandard }) {
+            string package = Path.Combine(fixture.Root, compression + ".rpm");
+            File.WriteAllBytes(package, new RpmFixture { Compress = data => RpmFixture.Pack(data, compression) }.Build());
+            using var archive = ArchiveReader.Open(package);
+            Assert.Equal(archive.Entries.Select(entry => entry.RawName),
+                Run("bsdtar", "-tf", package).Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(name => name.TrimEnd('/')));
+            Assert.Equal(RpmFixture.Text, Run("bsdtar", "-xOf", package, "./usr/share/sample/readme.txt"));
+        }
+    }
+
+    private sealed class RpmToolInteropFactAttribute : FactAttribute {
+        public RpmToolInteropFactAttribute() {
+            if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_RPM_TOOL_INTEROP") != "1")
+                Skip = "Set OFFICEIMO_RUN_RPM_TOOL_INTEROP=1 to read the RPM test files with bsdtar.";
         }
     }
 

@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Archives", "OfficeIMO.Reader.Archives"],
+  "description": "RPM packages open as the files they install, and Debian packages do with OpenDebAsPackage. Files are checked against the package's digests when read, verified or extracted. ArchiveReader.ReadPackageMetadata reads names, versions, dependencies, scripts and raw signatures without running or trusting any of them."
+}

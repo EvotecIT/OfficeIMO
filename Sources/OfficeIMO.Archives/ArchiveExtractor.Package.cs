@@ -1,16 +1,35 @@
+using OfficeIMO.Archives.LinuxPackages;
+
 namespace OfficeIMO.Archives;
 
 internal static partial class ArchiveExtractor {
     private static void ExtractPackage(Stream source, ArchiveFormatKind format, string staging, ArchiveLimits limits,
+        List<ExtractedArchiveFile> extracted, ref long total, CancellationToken token) {
+        if (format == ArchiveFormatKind.Rpm) {
+            PackageArchiveIndex files = new RpmPackage(source, limits, token).OpenPayload(boundDeclaredMembers: false, token, out Stream payload);
+            using (payload) ExtractPackage(files, format, staging, limits, extracted, ref total, token);
+            return;
+        }
+        ExtractPackage(PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, token), format, staging, limits, extracted,
+            ref total, token);
+    }
+
+    /// <summary>Extracts the files a Debian package installs. Its control files and scripts are not written.</summary>
+    private static void ExtractDeb(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,
+        ref long total, CancellationToken token) {
+        using TarSource data = new DebPackage(source, limits, token).OpenData(token);
+        ExtractTar(data, staging, limits, files, ref total, token);
+    }
+
+    private static void ExtractPackage(PackageArchiveIndex index, ArchiveFormatKind format, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
-        var index = PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, token);
         var paths = new ArchivePaths(limits, limits.Metadata);
         var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
         var buffer = new byte[StagingCopyBufferSize];
         foreach (ArchiveEntry entry in index.Entries) {
             token.ThrowIfCancellationRequested();
             if (entry.IsAssociatedFile) continue;
-            string? authored = format == ArchiveFormatKind.Cpio ? CpioArchiveDirectory.RelativeName(entry.RawName) : entry.RawName;
+            string? authored = PackageArchiveIndex.RelativeName(format, entry.RawName);
             if (entry.IsDirectory) {
                 if (authored == null) continue;
                 if (paths.Select(authored.TrimEnd('/'), ArchiveEntryKind.Directory) is { } directory)
@@ -20,8 +39,7 @@ internal static partial class ArchiveExtractor {
             if (paths.Select(authored ?? entry.RawName, entry.Kind) is not { } path) continue;
             if (entry.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
                 string? target = entry.LinkTarget;
-                if (format == ArchiveFormatKind.Cpio && entry.Kind == ArchiveEntryKind.HardLink && target != null)
-                    target = CpioArchiveDirectory.RelativeName(target);
+                if (entry.Kind == ArchiveEntryKind.HardLink && target != null) target = PackageArchiveIndex.RelativeName(format, target);
                 limits.LinkPlan.Add(limits.Links, path, entry.Kind, target, ArchiveFormat.From(format).ToString());
                 continue;
             }

@@ -24,7 +24,9 @@ namespace OfficeIMO.Archives {
         /// <summary>The applicable payload or containing stream checksum was verified.</summary>
         Checksum = 2,
         /// <summary>The encrypted member's authentication code was verified with the supplied password.</summary>
-        Authentication = 4
+        Authentication = 4,
+        /// <summary>The digest that an RPM or Debian package declares for the file was verified. It detects damage, not tampering.</summary>
+        Digest = 8
     }
 
     /// <summary>A structured outcome retaining the authored source identity.</summary>
@@ -49,11 +51,16 @@ namespace OfficeIMO.Archives {
 
     /// <summary>Detached outcomes and cumulative resource usage. Cancellation and resource failures throw instead of returning a partial report.</summary>
     public sealed class ArchiveVerificationResult {
-        internal ArchiveVerificationResult(IReadOnlyList<ArchiveMemberVerification> members, ArchiveResourceUsage usage) {
-            Members = members; ResourceUsage = usage;
+        internal ArchiveVerificationResult(IReadOnlyList<ArchiveMemberVerification> members, ArchiveResourceUsage usage,
+            IReadOnlyList<LinuxPackageDigest>? packageDigests = null) {
+            Members = members; ResourceUsage = usage; PackageDigests = packageDigests ?? Array.Empty<LinuxPackageDigest>();
         }
         /// <summary>One result per requested source ordinal, in request order.</summary>
         public IReadOnlyList<ArchiveMemberVerification> Members { get; }
+        /// <summary>Digests an RPM declares over its header and payload, which were checked when it was opened. Empty for other
+        /// formats. OpenPGP signatures are never verified; <see cref="ArchiveReader.ReadPackageMetadata(string, ArchiveReaderOptions?, CancellationToken)"/>
+        /// returns them.</summary>
+        public IReadOnlyList<LinuxPackageDigest> PackageDigests { get; }
         /// <summary>Cumulative charges at completion.</summary>
         public ArchiveResourceUsage ResourceUsage { get; }
     }

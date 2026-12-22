@@ -24,7 +24,7 @@ public sealed partial class ArchiveReader {
                 null, null, lzmaAlone ? InputLength : null, lzmaAlone ? ArchiveCompression.Lzma : ArchiveCompression.Stored) });
         }
 
-        List<TarArchiveEntry> listing = TarArchiveContent.ReadDirectory(source.Stream, _limits, token,
+        List<TarArchiveEntry> listing = source.ReadDirectory(_limits, token,
             checkEntrySize: !_limits.DeferTarEntrySizeLimitUntilRead);
         var entries = new ArchiveEntry[listing.Count];
         _tarMembers = listing;

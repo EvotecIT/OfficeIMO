@@ -47,13 +47,18 @@ internal sealed class TarArchiveEntry {
     private readonly long _dataOffset;
     internal long DataOffset => _dataOffset;
     internal bool IsSparse => _sparse != null;
+    /// <summary>The digest that a Debian package declares for the content, checked by <see cref="OpenPayload"/>.</summary>
+    internal LinuxPackages.PackageHash? Digest { get; set; }
     private readonly TarSparseMap? _sparse;
     internal long BodySize { get; }
     internal long ReadExpansion(bool staged) => staged ? Length - (_sparse?.StoredBytes ?? Length) : Length;
 
-    internal Stream OpenPayload(Stream source, CancellationToken token) => _sparse != null
-        ? _sparse.Open(source, _dataOffset, token)
-        : new SeekableReadWindowStream(source, _dataOffset, Length, cancellationToken: token);
+    internal Stream OpenPayload(Stream source, CancellationToken token) {
+        Stream payload = _sparse != null
+            ? _sparse.Open(source, _dataOffset, token)
+            : new SeekableReadWindowStream(source, _dataOffset, Length, cancellationToken: token);
+        return Digest == null ? payload : LinuxPackages.PackageHashReadStream.Create(payload, Digest, Length, Name);
+    }
 }
 
 /// <summary>One pax record kept as stored. The key maps each byte to one character, so any key survives a round trip.</summary>
