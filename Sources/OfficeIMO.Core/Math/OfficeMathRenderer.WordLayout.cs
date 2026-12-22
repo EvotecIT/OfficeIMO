@@ -40,6 +40,15 @@ public static partial class OfficeMathRenderer {
         private LayoutBox WordGrid(IReadOnlyList<OfficeMathExpression> content, LayoutBox[,] cells, double[] widths, double[] baselines, double[] descents, bool aligned, double scale) {
             int rows = baselines.Length, columns = widths.Length;
             double em = FontSize(scale), line = em * 1.18D, clearance = em * 0.34D;
+            bool IsEmpty(int row, int column) =>
+                content[row * columns + column] is { Kind: OfficeMathKind.Text, Text: null or "" };
+            for (int row = 0; aligned && row < rows; row++) {
+                // An empty side of an alignment point has no height of its own.
+                int[] filled = Enumerable.Range(0, columns).Where(column => !IsEmpty(row, column)).ToArray();
+                if (filled.Length == 0) continue;
+                baselines[row] = filled.Max(column => cells[row, column].Baseline);
+                descents[row] = filled.Max(column => cells[row, column].Height - cells[row, column].Baseline);
+            }
             var positions = new double[rows];
             for (int row = 0; row < rows; row++) {
                 positions[row] = row == 0 ? baselines[0]
@@ -49,8 +58,6 @@ public static partial class OfficeMathRenderer {
             // A row that marks no alignment point is centred over the others and takes no part in their columns.
             var centred = new bool[rows];
             if (aligned && columns > 1) {
-                bool IsEmpty(int row, int column) =>
-                    content[row * columns + column] is { Kind: OfficeMathKind.Text, Text: null or "" };
                 Array.Clear(widths, 0, columns);
                 for (int row = 0; row < rows; row++) {
                     centred[row] = content[row * columns + 1].LayoutHint == OfficeMathLayoutHint.MissingCell;
