@@ -12,9 +12,12 @@ internal static partial class OfficeWebpCodec {
     /// parse (the first one greedy). The colour cache receives every pixel however it was coded, so
     /// whether a pixel hits the cache does not depend on the parse.
     /// </summary>
-    private static Vp8lTokens CreateVp8lCostedTokens(uint[] pixels, int width, int attempts, int maximumCacheBits,
-        int passes, bool bothStarts, Vp8lWorkspace workspace, CancellationToken cancellationToken, out int cacheBits) {
+    private static Vp8lTokens CreateVp8lCostedTokens(uint[] pixels, int width, Vp8lEncoderSettings settings, bool literalsPay,
+        Vp8lWorkspace workspace, CancellationToken cancellationToken, out int cacheBits) {
         int count = pixels.Length;
+        int attempts = literalsPay ? 2 : settings.MatchAttempts;
+        int maximumCacheBits = settings.MaximumCacheBits, passes = settings.ParsePasses;
+        bool bothStarts = settings.TryBothParseStarts;
         var matcher = new Vp8lMatcher(pixels, width, attempts, workspace);
         ushort[] lengths = workspace.Lengths(count);
         int[] distances = workspace.Distances(count);
@@ -26,7 +29,7 @@ internal static partial class OfficeWebpCodec {
                 length = previousLength - 1;
                 distance = previousDistance;
             } else {
-                length = matcher.Find(position, out distance);
+                length = matcher.Find(position, 0, out distance);
             }
             lengths[position] = (ushort)length;
             distances[position] = distance;
@@ -38,21 +41,24 @@ internal static partial class OfficeWebpCodec {
         // Two finished parses can be alive at once, so the chains make room for the second.
         if (bothStarts) workspace.ReleasePrevious();
 
-        Vp8lTokens? greedy = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(count)), width);
-        for (int position = 0; position < count;) {
-            int length = lengths[position];
-            if (length >= 3) {
-                greedy.AddCopy(length, matcher.DistanceCode(distances[position]));
-                position += length;
-            } else {
-                greedy.AddLiteral(pixels[position++]);
-            }
-        }
         // The first code comes from the greedy parse or from coding every pixel as a literal, whichever
         // is cheaper. Starting from greedy copies on an image where they barely pay makes far copies look
         // cheap, and the parse keeps choosing them; starting from literals misses repeats that do pay.
-        bool startGreedy = true;
-        if (!bothStarts) {
+        Vp8lTokens? greedy = null;
+        bool startGreedy = !literalsPay;
+        if (startGreedy) {
+            greedy = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(count)), width);
+            for (int position = 0; position < count;) {
+                int length = lengths[position];
+                if (length >= 3) {
+                    greedy.AddCopy(length, matcher.DistanceCode(distances[position]));
+                    position += length;
+                } else {
+                    greedy.AddLiteral(pixels[position++]);
+                }
+            }
+        }
+        if (startGreedy && !bothStarts) {
             SelectVp8lCacheBits(greedy, pixels, maximumCacheBits, workspace, cancellationToken, out double greedyBits, onlyLargest: true);
             if (!LiteralsTakeAtLeast(greedyBits, pixels)) {
                 SelectVp8lCacheBits(null, pixels, maximumCacheBits, workspace, cancellationToken, out double literalBits, onlyLargest: true);
