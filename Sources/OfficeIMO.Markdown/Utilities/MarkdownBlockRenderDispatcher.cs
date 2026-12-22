@@ -34,7 +34,7 @@ internal static class MarkdownBlockRenderDispatcher {
         }
 
         if (block is IContextualHtmlMarkdownBlock contextualBlock) {
-            return contextualBlock.RenderHtml(context);
+            return RenderContextualHtml(contextualBlock, context);
         }
 
         return block.RenderHtml();
@@ -80,13 +80,18 @@ internal static class MarkdownBlockRenderDispatcher {
             if (block is IHtmlAppendableContextualMarkdownBlock appendable) {
                 appendable.AppendHtml(builder, context);
             } else {
-                builder.Append(contextualBlock.RenderHtml(context));
+                builder.Append(RenderContextualHtml(contextualBlock, context));
             }
 
             return;
         }
 
         AppendDefaultHtml(builder, block);
+    }
+
+    private static string RenderContextualHtml(IContextualHtmlMarkdownBlock block, MarkdownBodyRenderContext context) {
+        bool isBuiltIn = block.GetType().Assembly == typeof(MarkdownBlockRenderDispatcher).Assembly;
+        return block.RenderHtml(isBuiltIn ? context : context.ForCustomRenderer());
     }
 
     private static void AppendDefaultHtml(StringBuilder builder, IMarkdownBlock block) {
@@ -157,7 +162,7 @@ internal static class MarkdownBlockRenderDispatcher {
             if (block is IHtmlAppendableContextualMarkdownBlock appendable) {
                 appendable.AppendHtml(builder, context);
             } else {
-                builder.Append(contextualBlock.RenderHtml(context));
+                builder.Append(RenderContextualHtml(contextualBlock, context));
             }
 
             return;
@@ -307,7 +312,7 @@ internal static class MarkdownBlockRenderDispatcher {
         }
 
         if (context != null && block is IContextualHtmlMarkdownBlock contextualBlock) {
-            return contextualBlock.RenderHtml(context);
+            return RenderContextualHtml(contextualBlock, context);
         }
 
         return block.RenderHtml();

@@ -215,8 +215,10 @@ public sealed partial class TableBlock {
 
     // Escapes the cell text at the end of the builder. Most cells hold nothing to escape and stay where they are.
     private static void EscapeAppendedMarkdownCell(StringBuilder builder, int start, bool preserveMarkdownEscapes) {
+        // Reading a builder by index gets slower with its length, so a long cell is copied without looking first.
+        bool isLong = builder.Length - start > 1024;
         for (int i = start; i < builder.Length; i++) {
-            if (builder[i] is '\r' or '\n' or '\\' or '|') {
+            if (isLong || builder[i] is '\r' or '\n' or '\\' or '|') {
                 string cell = builder.ToString(start, builder.Length - start);
                 builder.Length = start;
                 builder.Append(EscapeMarkdownCell(cell, preserveMarkdownEscapes));

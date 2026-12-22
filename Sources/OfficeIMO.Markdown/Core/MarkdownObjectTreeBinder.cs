@@ -510,7 +510,7 @@ internal static class MarkdownObjectTreeBinder {
         if (details.Summary is { } summary) BindAddedSubtree(summary, details);
     }
 
-    private static void PlaceChildren(MarkdownObject parent) {
+    internal static void PlaceChildren(MarkdownObject parent) {
         IReadOnlyList<MarkdownObject> children = GetChildObjects(parent);
         for (int i = 0; i < children.Count; i++) {
             if (ReferenceEquals(children[i].Parent, parent) || !IsSelfOrAncestor(children[i], parent)) children[i].SetTreePosition(parent, i);

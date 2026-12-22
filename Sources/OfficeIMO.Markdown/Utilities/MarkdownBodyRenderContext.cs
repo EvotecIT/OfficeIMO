@@ -32,6 +32,15 @@ public sealed class MarkdownBodyRenderContext {
 
     internal MarkdownHeadingCatalog HeadingCatalog { get; }
 
+    private MarkdownBodyRenderContext? _customRendererContext;
+
+    /// <summary>This context with options that a block from outside this library may change without reaching the caller.</summary>
+    internal MarkdownBodyRenderContext ForCustomRenderer() {
+        if (_customRendererContext != null) return _customRendererContext;
+        MarkdownHtmlExportOptions options = Options.ForCustomRenderer();
+        return _customRendererContext = ReferenceEquals(options, Options) ? this : new MarkdownBodyRenderContext(Document, Blocks, options, HeadingCatalog);
+    }
+
     /// <summary>
     /// Returns the zero-based index of a top-level block in <see cref="Blocks"/>, or <c>-1</c> when the block is not present.
     /// </summary>

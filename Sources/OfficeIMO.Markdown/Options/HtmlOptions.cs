@@ -476,14 +476,15 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     /// <summary>The validated copy an entry point works on. <paramref name="path"/> is the HTML file of a path save.</summary>
     internal static MarkdownHtmlExportOptions CreateEffective(MarkdownHtmlExportOptions? options, string? path = null) {
         MarkdownHtmlExportOptions effective = options?.Clone() ?? new MarkdownHtmlExportOptions();
+        effective._isOperationCopy = true;
         effective.Validate();
         OfficeHtmlStylesheetFile.Bind(effective._documentOutput, path, effective.FileConflict);
         return effective;
     }
 
     /// <summary>
-    /// The validated options of a conversion to text. The caller's own instance is used when nothing outside the renderer can
-    /// see or change it during the conversion; otherwise this is the copy <see cref="CreateEffective"/> makes.
+    /// The validated options of a conversion to text. The caller's own instance is used when it holds no callbacks;
+    /// otherwise this is the copy <see cref="CreateEffective"/> makes. Custom blocks and inlines get <see cref="ForCustomRenderer"/>.
     /// </summary>
     internal static MarkdownHtmlExportOptions CreateForText(MarkdownHtmlExportOptions? options) {
         if (options == null || options.HasCallbacks) return CreateEffective(options);
@@ -491,6 +492,12 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
         OfficeHtmlStylesheetFile.Bind(options._documentOutput, null, options.FileConflict);
         return options;
     }
+
+    /// <summary>The options a block or inline from outside this library may see: never the caller's own instance.</summary>
+    internal MarkdownHtmlExportOptions ForCustomRenderer() => _isOperationCopy ? this : CreateEffective(this);
+
+    // Set on the copy made for one conversion. A clone of that copy belongs to whoever made it, so it isn't carried over.
+    private bool _isOperationCopy;
 
     // Reports and the loss policy count as callbacks: collecting diagnostics attaches a sink to the options.
     private bool HasCallbacks =>

@@ -199,13 +199,18 @@ internal sealed partial class HtmlToMarkdownConverter {
     // Answers for elements without element children are not cached: they follow from the child list, and most
     // elements of a document are such leaves.
     private static bool HasDirectBlockChildren(IElement element, ConversionContext context) {
-        if (TryFindBlockChildWithoutSearch(element, context, out bool hasBlockChild)) {
-            return hasBlockChild;
+        if (!HasElementChild(element)) {
+            return false;
         }
 
         var cache = context.BlockDescendantCache;
         if (cache.TryGetValue(element, out bool cached)) {
             return cached;
+        }
+
+        if (TryFindBlockChildWithoutSearch(element, context, out bool hasBlockChild)) {
+            cache[element] = hasBlockChild;
+            return hasBlockChild;
         }
 
         var pending = context.PendingBlockDescendants;

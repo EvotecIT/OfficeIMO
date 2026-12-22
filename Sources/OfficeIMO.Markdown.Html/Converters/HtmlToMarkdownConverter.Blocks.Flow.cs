@@ -168,8 +168,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         var quote = new QuoteBlock();
-        // The parents are set when the finished document binds its tree.
         AppendNodesAsBlocks(quote.ChildBlockList, element.ChildNodes, context);
+        // A custom converter can read the quote before the document binds its tree.
+        MarkdownObjectTreeBinder.PlaceChildren(quote);
 
         if (quote.ChildBlocks.Count == 0) {
             string text = NormalizeBlockText(element.TextContent);
