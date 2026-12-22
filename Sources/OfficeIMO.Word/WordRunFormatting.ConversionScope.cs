@@ -24,6 +24,7 @@ internal static partial class WordRunFormatting {
         internal readonly Dictionary<(OfficeXmlNode Styles, string? StyleId, string Type), OfficeXmlNode[]> StyleChains = new();
         internal readonly Dictionary<(RunPaintKey Run, string? TableHighlight), string?> RunHighlights = new();
         internal readonly Dictionary<RunPaintKey, string?> RunShadings = new();
+        internal readonly Dictionary<OfficeXmlNode, string?> ParagraphStyleIds = new();
     }
 
     // The paragraph supplies the table context, paragraph style and document defaults.
@@ -42,6 +43,23 @@ internal static partial class WordRunFormatting {
         }
 
         OfficeXmlNode Read() => WordPackageView.For(document).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.Root ?? default;
+    }
+
+    /// <summary>
+    /// The style of the paragraph that holds <paramref name="paragraph"/>. Each run of a paragraph asks for it, and
+    /// finding that a paragraph has no properties reads every one of its children, so a conversion reads it once.
+    /// </summary>
+    internal static string? GetParagraphStyleId(WordParagraph paragraph) {
+        RunPaintConversion? conversion = RunPaintConversions.Value;
+        OfficeXmlNode node = paragraph.ParagraphNode;
+        if (conversion == null || node.IsNone) return paragraph.StyleId;
+        lock (conversion.ParagraphStyleIds) {
+            if (!conversion.ParagraphStyleIds.TryGetValue(node, out string? styleId)) {
+                styleId = paragraph.StyleId;
+                conversion.ParagraphStyleIds.Add(node, styleId);
+            }
+            return styleId;
+        }
     }
 
     internal static IEnumerable<OfficeXmlNode> GetStyleChain(OfficeXmlNode styles, string? styleId, string expectedType) {

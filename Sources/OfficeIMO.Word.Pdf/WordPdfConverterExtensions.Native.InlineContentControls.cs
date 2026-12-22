@@ -9,10 +9,21 @@ public static partial class WordPdfConverterExtensions {
         (IsNativeCheckBoxControl(control) || IsNativeSupportedFormFieldContentControl(control)) &&
         control.WChild("sdtContent").ModelDescendants("r").Any() &&
         !control.HasDescendant(WordXml.W, "fldChar") &&
-        control.Ancestor(WordXml.W, "p").HasDescendant(WordXml.M, "oMath") != true &&
+        !HasNativeMath(control.Ancestor(WordXml.W, "p")) &&
         (IsNativeCheckBoxControl(control)
             ? !string.IsNullOrEmpty(GetNativeSdtText(control))
             : !string.IsNullOrEmpty(GetNativeContentControlDisplayValue(control)));
+
+    // Every control of a paragraph asks this, so a conversion looks through each paragraph once.
+    private static bool HasNativeMath(OfficeXmlNode paragraph) {
+        NativeContentControlNames? names = NativeContentControlNameState.Value;
+        if (names == null || paragraph.IsNone) return paragraph.HasDescendant(WordXml.M, "oMath");
+        if (!names.MathParagraphs.TryGetValue(paragraph, out bool hasMath)) {
+            hasMath = paragraph.HasDescendant(WordXml.M, "oMath");
+            names.MathParagraphs.Add(paragraph, hasMath);
+        }
+        return hasMath;
+    }
 
     private static string GetNativeContentControlDisplayValue(OfficeXmlNode control) {
         OfficeXmlNode sdtRun = control;
