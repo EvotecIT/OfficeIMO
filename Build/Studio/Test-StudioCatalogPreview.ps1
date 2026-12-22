@@ -34,6 +34,12 @@ foreach ($case in 'draft', 'preview', 'replaced', 'missing', 'duplicate', 'diges
         } elseif ($_.Exception.Message -notlike 'Expected the same published stable*') { throw }
     }
 }
+foreach ($channel in 'store', 'all') {
+    try {
+        & "$PSScriptRoot/Invoke-StudioCatalog.ps1" -Channel $channel -AssetRoot $ScratchRoot -OutputPath $workspace -DeliveryReleaseId '   '
+        throw 'Blank delivery ID accepted.'
+    } catch { if ($_.Exception.Message -ne 'Store preparation requires DeliveryReleaseId.') { throw } }
+}
 function OldPowerForge {
     if ($args[0] -ne '--version') { throw 'Unsupported release command invoked.' }
     Set-Variable -Name LASTEXITCODE -Scope 1 -Value 0

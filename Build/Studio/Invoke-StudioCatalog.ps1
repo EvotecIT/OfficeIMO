@@ -12,6 +12,7 @@ if ($Execute -and $Action -ne 'Submit') { throw 'Execute is only valid for Submi
 $arguments = @('release', 'catalog', $Action.ToLowerInvariant(), '--config', (Join-Path $PSScriptRoot 'powerforge.catalog.json'), '--out', $OutputPath)
 if ($Action -eq 'Prepare') {
     if (!$AssetRoot) { throw 'Prepare requires AssetRoot.' }
+    if ([string]::IsNullOrWhiteSpace($DeliveryReleaseId)) { $DeliveryReleaseId = '' }
     if ($Channel -ne 'winget' -and !$DeliveryReleaseId) { throw 'Store preparation requires DeliveryReleaseId.' }
     $arguments += @('--manifest', (Join-Path $AssetRoot 'windows-release-manifest.json'),
         '--checksums', (Join-Path $AssetRoot 'windows-SHA256SUMS.txt'), '--asset-root', $AssetRoot, '--channel', $Channel)

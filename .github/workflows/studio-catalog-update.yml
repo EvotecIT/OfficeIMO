@@ -38,7 +38,7 @@ permissions:
 
 jobs:
   catalog:
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-catalog-update.yml@a631bacf6731bdd00e6edb7ab3a93997960cc0af
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-catalog-update.yml@2418166d29e27d3aab93ba14ab19416e254c4191
     with:
       environment-name: studio-catalog
       profile-path: Build/Studio/powerforge.catalog.json
