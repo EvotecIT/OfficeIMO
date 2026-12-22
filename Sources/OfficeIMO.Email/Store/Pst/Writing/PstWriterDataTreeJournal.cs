@@ -2,50 +2,28 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Temporary fixed-record data-tree level used to bound large attachment indexing.</summary>
 internal sealed class PstWriterDataTreeJournal : IDisposable {
-    private const int RecordLength = 16;
-    private readonly string _path;
-    private readonly FileStream _stream;
-    private readonly BinaryWriter _writer;
-    private bool _disposed;
+    private const int RecordLength = 12;
+    private readonly PstWriterWorkingFile _records;
+    private readonly byte[] _record = new byte[RecordLength];
 
-    internal PstWriterDataTreeJournal(string path) {
-        _path = path;
-        _stream = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite,
-            FileShare.Read, 32 * 1024, FileOptions.SequentialScan | FileOptions.DeleteOnClose);
-        _writer = new BinaryWriter(_stream, Encoding.UTF8, leaveOpen: true);
+    internal PstWriterDataTreeJournal(PstWriterWorkingFile records) {
+        _records = records;
     }
 
-    internal int Count => checked((int)(_stream.Length / RecordLength));
+    internal int Count => checked((int)(_records.Length / RecordLength));
 
     internal void Add(ulong bid, uint length) {
-        _stream.Position = _stream.Length;
-        _writer.Write(bid);
-        _writer.Write(length);
-        _writer.Write(0U);
+        PstBinary.WriteUInt64(_record, 0, bid);
+        PstBinary.WriteUInt32(_record, 8, length);
+        _records.WriteRecord(_records.Length, _record);
     }
 
-    internal IEnumerable<PstWriterDataTreeReference> ReadAll() {
-        _writer.Flush();
-        using (var input = new FileStream(_path, FileMode.Open, FileAccess.Read,
-            FileShare.ReadWrite | FileShare.Delete, 32 * 1024, FileOptions.SequentialScan))
-        using (var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: false)) {
-            while (input.Position < input.Length) {
-                ulong bid = reader.ReadUInt64();
-                uint length = reader.ReadUInt32();
-                reader.ReadUInt32();
-                yield return new PstWriterDataTreeReference(bid, length);
-            }
-        }
+    internal PstWriterDataTreeReference Read(int index) {
+        _records.ReadRecord(index * (long)RecordLength, _record);
+        return new PstWriterDataTreeReference(PstBinary.UInt64(_record, 0), PstBinary.UInt32(_record, 8));
     }
 
-    internal PstWriterDataTreeReference ReadSingle() => ReadAll().Single();
-
-    public void Dispose() {
-        if (_disposed) return;
-        _disposed = true;
-        _writer.Dispose();
-        _stream.Dispose();
-    }
+    public void Dispose() => _records.Dispose();
 }
 
 internal readonly struct PstWriterDataTreeReference {

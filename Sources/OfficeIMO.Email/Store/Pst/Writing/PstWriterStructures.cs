@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email.Store;
 
-internal sealed class PstWriterNode {
+internal readonly struct PstWriterNode {
     internal PstWriterNode(uint nid, uint parentNid, ulong dataBid, ulong subnodeBid = 0) {
         Nid = nid;
         ParentNid = parentNid;
@@ -14,7 +14,7 @@ internal sealed class PstWriterNode {
     internal ulong SubnodeBid { get; }
 }
 
-internal sealed class PstWriterBlock {
+internal readonly struct PstWriterBlock {
     internal PstWriterBlock(ulong bid, long offset, int length, int referenceCount) {
         Bid = bid;
         Offset = offset;
@@ -38,16 +38,6 @@ internal readonly struct PstWriterPageReference {
     internal ulong Key { get; }
     internal ulong Bid { get; }
     internal long Offset { get; }
-}
-
-internal readonly struct PstWriterAllocation {
-    internal PstWriterAllocation(long offset, int length) {
-        Offset = offset;
-        Length = length;
-    }
-
-    internal long Offset { get; }
-    internal int Length { get; }
 }
 
 internal readonly struct PstWriterTreeRoot {
