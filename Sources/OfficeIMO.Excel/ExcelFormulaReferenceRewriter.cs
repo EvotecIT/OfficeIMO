@@ -226,17 +226,20 @@ namespace OfficeIMO.Excel {
         internal static string ResizeRelativeWrap(string formula, int fromRows, int fromColumns, int toRows, int toColumns) =>
             RewriteReferences(formula, match => {
                 if (match.Reference.Kind is not (ExcelReferenceKind.Cell or ExcelReferenceKind.Range)) return match.Text;
+                // A place the smaller grid lacks stays as it is, so the writer reports it.
+                if (!Fits(match.Reference.Start) || !Fits(match.Reference.End)) return match.Text;
                 string qualifier = match.Reference.IsQualified ? match.Reference.Qualifier + "!" : string.Empty;
                 string start = Resize(match.Reference.Start);
                 return qualifier + start + (match.Reference.Kind == ExcelReferenceKind.Range ? ":" + Resize(match.Reference.End) : string.Empty)
                     + (match.HasSpill ? "#" : string.Empty);
 
-                string Resize(ExcelReferencePoint point) {
-                    int row = !point.RowAbsolute && point.Row > fromRows / 2 ? point.Row - fromRows + toRows : point.Row;
-                    int column = !point.ColumnAbsolute && point.Column > fromColumns / 2 ? point.Column - fromColumns + toColumns : point.Column;
-                    return (point.ColumnAbsolute ? "$" : string.Empty) + ExcelA1.ColumnIndexToLetters(column)
-                        + (point.RowAbsolute ? "$" : string.Empty) + row.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                }
+                int Row(ExcelReferencePoint point) =>
+                    !point.RowAbsolute && point.Row > fromRows / 2 ? point.Row - fromRows + toRows : point.Row;
+                int Column(ExcelReferencePoint point) =>
+                    !point.ColumnAbsolute && point.Column > fromColumns / 2 ? point.Column - fromColumns + toColumns : point.Column;
+                bool Fits(ExcelReferencePoint point) => Row(point) > 0 && Column(point) > 0;
+                string Resize(ExcelReferencePoint point) => (point.ColumnAbsolute ? "$" : string.Empty) + ExcelA1.ColumnIndexToLetters(Column(point))
+                    + (point.RowAbsolute ? "$" : string.Empty) + Row(point).ToString(System.Globalization.CultureInfo.InvariantCulture);
             });
 
         /// <summary>Rewrites complete syntax-validated references while preserving every other token verbatim.</summary>

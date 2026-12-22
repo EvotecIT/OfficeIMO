@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
             if (y.Count != x.Count) { result = FormulaArgumentValue.Error("#N/A"); return true; }
 
             int count = 0;
-            double sumX = 0, sumY = 0, squaresX = 0, squaresY = 0, differences = 0;
+            double sumX = 0, sumY = 0, squaresX = 0, squaresY = 0, differences = 0, squareDifferences = 0;
             for (int index = 0; index < x.Count; index++) {
                 if (!IsStatisticalNumber(x[index]) || !IsStatisticalNumber(y[index])) continue;
                 double pairX = x[index].Number!.Value, pairY = y[index].Number!.Value;
@@ -33,6 +33,7 @@ namespace OfficeIMO.Excel {
                 squaresX += pairX * pairX;
                 squaresY += pairY * pairY;
                 differences += (pairY - pairX) * (pairY - pairX);
+                squareDifferences += pairY * pairY - pairX * pairX;
                 count++;
             }
             bool covariance = function[0] == 'C' && function != "CORREL";
@@ -62,7 +63,7 @@ namespace OfficeIMO.Excel {
                 "COVARIANCE.S" => sumXY / (count - 1),
                 "COVAR" or "COVARIANCE.P" => sumXY / count,
                 "SUMXMY2" => differences,
-                "SUMX2MY2" => squaresY - squaresX,
+                "SUMX2MY2" => squareDifferences,
                 "SUMX2PY2" => squaresY + squaresX,
                 _ => correlation
             };
