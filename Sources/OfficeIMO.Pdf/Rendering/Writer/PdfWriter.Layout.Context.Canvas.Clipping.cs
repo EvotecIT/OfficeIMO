@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
             }
             _canvasClipDepth++;
             try {
-                RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+                RenderCanvasItems(item.Items);
             } finally {
                 _canvasClipDepth--;
                 _diagnosticCanvasClips.RemoveRange(diagnosticClipCount, _diagnosticCanvasClips.Count - diagnosticClipCount);

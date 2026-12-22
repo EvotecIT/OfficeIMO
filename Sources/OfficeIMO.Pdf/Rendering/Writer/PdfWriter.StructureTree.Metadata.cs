@@ -7,43 +7,45 @@ internal static partial class PdfWriter {
         _ => null
     };
 
-    private static int CountStructureElements(IReadOnlyList<LayoutResult.Page> pages) {
-        int count = 0;
-        foreach (var page in pages) count += page.StructElements.Count;
-        return count;
-    }
-
-    private static Dictionary<PageStructElement, PageStructElement?> BuildStructureParents(IReadOnlyList<LayoutResult.Page> pages) {
-        var parents = new Dictionary<PageStructElement, PageStructElement?>(CountStructureElements(pages));
+    /// <summary>Records each element's page, parent and child count on the element, for the passes that write the tree.</summary>
+    private static void LinkStructureTree(IReadOnlyList<LayoutResult.Page> pages) {
         foreach (var page in pages) {
             foreach (var element in page.StructElements) {
-                var parent = element.ParentElement;
-                if (parent == null && element.ParentElementIndex is int index && index >= 0 && index < page.StructElements.Count)
-                    parent = page.StructElements[index];
-                parents[element] = parent;
+                element.IsOnSeveralPages = element.TreePage != null;
+                element.TreePage ??= page;
+                var local = LocalStructureParent(page, element);
+                element.TreeParent = element.ParentElement ?? local;
+                if (local != null) local.TreeChildCount++;
+                if (element.ParentElement != null && !ReferenceEquals(element.ParentElement, local)) element.ParentElement.TreeChildCount++;
             }
         }
-        return parents;
     }
 
-    private static string? InheritedStructureLanguage(PageStructElement element, IReadOnlyDictionary<PageStructElement, PageStructElement?> parents, string? documentLanguage) {
-        while (parents.TryGetValue(element, out var parent) && parent != null) {
+    private static PageStructElement? LocalStructureParent(LayoutResult.Page page, PageStructElement element) =>
+        element.ParentElementIndex is int index && index >= 0 && index < page.StructElements.Count ? page.StructElements[index] : null;
+
+    private static string? InheritedStructureLanguage(PageStructElement element, string? documentLanguage) {
+        while (element.TreeParent is { } parent) {
             if (parent.Language != null) return parent.Language;
             element = parent;
         }
         return documentLanguage;
     }
 
-    private static Dictionary<PageStructElement, IReadOnlyList<string>> BuildTableHeaderAssociations(IReadOnlyList<LayoutResult.Page> pages, IReadOnlyDictionary<PageStructElement, PageStructElement?> parents) {
-        var all = new List<PageStructElement>(parents.Count);
+    private static Dictionary<PageStructElement, IReadOnlyList<string>> BuildTableHeaderAssociations(IReadOnlyList<LayoutResult.Page> pages) {
+        int count = 0;
+        foreach (var page in pages) count += page.StructElements.Count;
+        var all = new List<PageStructElement>(count);
         foreach (var page in pages) all.AddRange(page.StructElements);
         // Only header cells produce associations; documents without them need no child index.
         if (!all.Any(element => element.StructureType == "TH")) return new Dictionary<PageStructElement, IReadOnlyList<string>>();
         var children = new Dictionary<PageStructElement, List<PageStructElement>>();
-        foreach (var pair in parents) {
-            if (pair.Value == null) continue;
-            if (!children.TryGetValue(pair.Value, out var siblings)) children[pair.Value] = siblings = new();
-            siblings.Add(pair.Key);
+        var repeated = new HashSet<PageStructElement>();
+        foreach (var element in all) {
+            if (element.TreeParent == null || element.IsOnSeveralPages && !repeated.Add(element)) continue;
+            if (!children.TryGetValue(element.TreeParent, out var siblings))
+                children[element.TreeParent] = siblings = new(element.TreeParent.TreeChildCount);
+            siblings.Add(element);
         }
         IEnumerable<PageStructElement> OrderedChildren(PageStructElement parent) {
             if (!children.TryGetValue(parent, out var list)) return Enumerable.Empty<PageStructElement>();

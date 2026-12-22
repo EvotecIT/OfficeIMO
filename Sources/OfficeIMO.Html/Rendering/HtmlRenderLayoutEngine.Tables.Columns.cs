@@ -45,6 +45,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var spanningContent = new List<(int Column, int Span, double Minimum, double Preferred)>();
         var spanningPercentages = new List<(int Column, int Span, double Percentage)>();
         var occupancy = new int[columnCount];
+        var usedStyles = new UsedTableCellStyles(legacyBorderWidth);
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             int column = 0;
             foreach (TableFormattingCell cell in rows[rowIndex].Cells) {
@@ -54,14 +55,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int span = Math.Max(1, Math.Min(requestedSpan, columnCount - column));
                 // Intrinsic measurement reads the cell's used border insets, including the vertical ones
                 // behind a border-box height. A cell whose fallback or collapsed insets change its style gets
-                // its own copy with them applied; any other cell is measured with its unchanged shared style.
+                // a copy with them applied; any other cell is measured with its unchanged shared style.
                 HtmlRenderBoxStyle cellStyle = ReadFormattingCellStyle(cell, contentWidth);
                 HtmlRenderBorderInsets collapsedInsets = default;
                 bool hasCollapsedInsets = collapsedBorders != null && collapsedBorders.CellInsets.TryGetValue(cell, out collapsedInsets);
                 if (hasCollapsedInsets || !cellStyle.HasBorderLayout && !cellStyle.BorderDeclared) {
-                    cellStyle = cellStyle.Clone();
-                    ApplyTableCellFallbackInsets(cellStyle, legacyBorderWidth);
-                    if (hasCollapsedInsets) cellStyle.TableCollapsedBorderInsets = collapsedInsets;
+                    cellStyle = usedStyles.Get(cellStyle, hasCollapsedInsets ? collapsedInsets : null);
                 }
                 if (span == 1 && cellStyle.ExplicitWidth.HasValue) {
                     if (cellStyle.ExplicitWidthUsesPercentage) {
