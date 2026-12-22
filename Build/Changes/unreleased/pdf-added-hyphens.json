@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4632,
-  "packages": [
-    "OfficeIMO.Pdf"
-  ],
-  "description": "A hyphen that hyphenation adds at the end of a line is a soft hyphen in the text of a created PDF, so searching finds the whole word. Hyphens in the source text stay as they are."
-}

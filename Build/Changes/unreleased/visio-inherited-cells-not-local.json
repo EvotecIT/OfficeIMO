@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4622,
-  "packages": ["OfficeIMO.Visio"],
-  "description": "Saving a loaded Visio drawing no longer writes the line and fill values that shapes and connectors inherit from their master or style as local cells, which replaced theme formatting with plain white fill and black lines. Line and fill values set through the API are still saved."
-}
