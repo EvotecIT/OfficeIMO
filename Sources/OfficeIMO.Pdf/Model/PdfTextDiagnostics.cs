@@ -235,7 +235,15 @@ internal static partial class PdfTextDiagnostics {
             }
 
             if (PdfCharacterFallback.TrySplit(sourceRun, options, font) is { } parts) {
-                foreach (PdfTextRun part in parts) AnalyzeResolvedRuns(part);
+                int offset = 0;
+                foreach (PdfTextRun part in parts) {
+                    int first = diagnostics?.Count ?? 0;
+                    AnalyzeResolvedRuns(part);
+                    // Findings give the position in the run as written, not in its part.
+                    for (int index = first; index < (diagnostics?.Count ?? 0); index++)
+                        diagnostics![index] = diagnostics[index].WithIndex(offset + diagnostics[index].Index);
+                    offset += PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
+                }
             } else {
                 AnalyzeResolvedRuns(sourceRun);
             }

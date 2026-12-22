@@ -27,6 +27,17 @@ public sealed class PdfVariationSequenceFallbackTests {
     }
 
     [Theory]
+    [InlineData("\u00A9\uFE0E\u6F22", 2)]
+    [InlineData("\U0001D44E\U0001D44F\u00A9\uFE0E x\u6F22", 8)]
+    public void UncoveredCharacterIsReportedAtItsPositionInTheRun(string text, int index) {
+        PdfTextEncodingDiagnostic diagnostic = Assert.Single(PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
+            new[] { new PdfTextRun(text) }, new PdfCreateOptions { EmbedDefaultFonts = false }, PdfStandardFont.Helvetica));
+
+        Assert.Equal("U+6F22", diagnostic.CodePoint);
+        Assert.Equal(index, diagnostic.Index);
+    }
+
+    [Theory]
     [InlineData("\u26D4\uFE0E", 0)]
     [InlineData("\u2764\uFE0F", 1)]
     public void InstalledFontsAreChosenForTheCharacterAndForItsEmojiSequence(string text, int emojiFonts) {

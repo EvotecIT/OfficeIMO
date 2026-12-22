@@ -20,6 +20,13 @@ internal static class PdfCharacterFallback {
         return parts.SelectMany(part => TrySplitVariationSequences(part, options, font) ?? new List<PdfTextRun> { part }).ToArray();
     }
 
+    /// <summary>Returns how much of the source run's text, from <paramref name="offset"/>, a part of it stands for.</summary>
+    internal static int GetSourceLength(string source, int offset, PdfTextRun part) {
+        if (part.SourceText != null) return part.SourceText.Length;
+        // A mathematical letter is a surrogate pair, written as one base character.
+        return string.CompareOrdinal(source, offset, part.Text, 0, part.Text.Length) == 0 ? part.Text.Length : part.Text.Length * 2;
+    }
+
     internal static bool IsCovered(PdfTextRun run, string text, PdfCreateOptions options, PdfStandardFont font) {
         bool previous = t_probing;
         t_probing = true;
