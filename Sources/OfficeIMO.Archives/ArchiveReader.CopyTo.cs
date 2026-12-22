@@ -67,9 +67,13 @@ namespace OfficeIMO.Archives {
             long temporaryBytes = entry.Length;
             ArchiveLimits.Add(ref temporaryBytes, SpoolFolderTemporaryBytes(entry), _limits.TemporaryBytes,
                 nameof(ArchiveReaderOptions.MaxTemporaryBytes));
-            if (_sevenZip != null && KeptSevenZipContent(entry, token) is { } kept) {
-                _limits.Operation.Select(entry.Length);
-                return new MemoryStream(kept, writable: false);
+            if (_sevenZip != null) {
+                // A refused selection must not use up expansion that another member could still have.
+                _limits.Operation.CheckRead(entry.Length, 0, 0);
+                if (KeptSevenZipContent(entry, token) is { } kept) {
+                    _limits.Operation.Select(entry.Length);
+                    return new MemoryStream(kept, writable: false);
+                }
             }
             Stream spool = entry.Length <= ArchiveSpillStream.DefaultMemoryLimit ? new ArchivePagedMemory() : ArchiveTemporaryFile.Create();
             try {

@@ -185,9 +185,10 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             if (!entry.TryHold(content, content.Length)) {
-                for (int offset = 0; offset < content.Length; offset += CopyBytes) {
+                for (int offset = 0, count; offset < content.Length; offset += count) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    entry.Write(content, offset, Math.Min(CopyBytes, content.Length - offset));
+                    count = Math.Min(CopyBytes, content.Length - offset);
+                    entry.Write(content, offset, count);
                 }
             }
         } catch { Abort(entry); throw; }

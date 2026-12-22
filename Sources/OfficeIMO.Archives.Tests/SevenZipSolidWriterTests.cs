@@ -65,6 +65,24 @@ public sealed class SevenZipSolidWriterTests {
     }
 
     [Fact]
+    public void RefusedSelectionLeavesTheExpansionBudgetForOtherMembers() {
+        using var stream = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.SevenZip, stream, new[] {
+            ArchiveWriteEntry.File("a", new byte[1]), ArchiveWriteEntry.File("b", new byte[2]), ArchiveWriteEntry.File("c", new byte[1])
+        }, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored, Solid = true, SolidBlockSize = 3 });
+        stream.Position = 0;
+        using var reader = ArchiveReader.Open(stream, new ArchiveReaderOptions {
+            MaxExpandedBytes = 6, OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 2 })
+        });
+        Assert.Equal(new int?[] { 0, 0, 1 }, reader.Entries.Select(entry => entry.FolderOrdinal));
+        reader.CopyTo(0, new MemoryStream());
+        Assert.Equal("Operation.MaxSelectedBytes", Assert.Throws<OfficeLimitExceededException>(() => reader.CopyTo(1, new MemoryStream())).LimitName);
+        using var last = new MemoryStream();
+        reader.CopyTo(2, last);
+        Assert.Equal(1, last.Length);
+    }
+
+    [Fact]
     public void SolidLzma2PreservesTwoChunksAcrossASplitMemberAndFinishesASingleStream() {
         byte[] first = Enumerable.Repeat((byte)7, 65519).ToArray();
         byte[] second = Enumerable.Repeat((byte)13, 51).ToArray();

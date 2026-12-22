@@ -7,6 +7,7 @@ public sealed partial class ArchiveReader {
     private const long MaximumKeptFolderBytes = 2 * SevenZipArchiveWriterOptions.DefaultSolidBlockSize;
 
     private HashSet<int>? _readFolders;
+    private ILookup<int, int>? _folderMembers;
     private int _keptFolder = -1;
     private Dictionary<int, byte[]>? _keptContents;
 
@@ -19,10 +20,8 @@ public sealed partial class ArchiveReader {
         if (folder != _keptFolder) {
             if (block.Extents.Length < 2 || block.Size > MaximumKeptFolderBytes || (_readFolders ??= new()).Add(folder)) return null;
             ForgetKeptFolder();
-            var ordinals = new List<int>(block.Extents.Length) { entry.Ordinal };
-            foreach (ArchiveEntry other in Entries)
-                if (other.FolderOrdinal == folder && other.Ordinal != entry.Ordinal) ordinals.Add(other.Ordinal);
-            _keptContents = ReadSevenZipFolder(folder, ordinals, token);
+            _folderMembers ??= Entries.Where(other => other.FolderOrdinal != null).ToLookup(other => other.FolderOrdinal!.Value, other => other.Ordinal);
+            _keptContents = ReadSevenZipFolder(folder, _folderMembers[folder], token);
             _keptFolder = folder;
         }
         byte[] content = _keptContents![entry.Ordinal];

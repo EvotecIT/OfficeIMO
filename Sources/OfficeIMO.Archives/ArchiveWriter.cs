@@ -480,9 +480,10 @@ internal sealed class ArchiveWriteBuffer {
     private Func<Stream> Copy(byte[] content, CancellationToken token) {
         _checkSizes?.Invoke(content.LongLength, checked(_copiedBytes + content.LongLength));
         long start = _store.Seek(0, SeekOrigin.End);
-        for (int offset = 0; offset < content.Length; offset += CopyBytes) {
+        for (int offset = 0, count; offset < content.Length; offset += count) {
             token.ThrowIfCancellationRequested();
-            _store.Write(content, offset, Math.Min(CopyBytes, content.Length - offset));
+            count = Math.Min(CopyBytes, content.Length - offset);
+            _store.Write(content, offset, count);
         }
         _copiedBytes += content.LongLength;
         return Staged(start, content.LongLength);

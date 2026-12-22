@@ -145,9 +145,10 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
             if (entry.Content is { } bytes) {
                 _files.Add(path);
                 WriteHeader(path, '0', bytes.Length, entry.LastWriteTime, entry.Mode, extensions: entry.TarExtensions);
-                for (int offset = 0; offset < bytes.Length; offset += CopyBytes) {
+                for (int offset = 0, count; offset < bytes.Length; offset += count) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    Write(bytes, offset, Math.Min(CopyBytes, bytes.Length - offset));
+                    count = Math.Min(CopyBytes, bytes.Length - offset);
+                    Write(bytes, offset, count);
                 }
                 Pad(bytes.Length);
                 return;
