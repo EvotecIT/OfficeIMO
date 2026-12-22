@@ -89,7 +89,7 @@ test("Canopy bars and scales keep the grid's bounds, conditions and column targe
     { id: "quiet", target: "row", when: all(where("load", "lt", 20)), style: { tone: "muted" }, stopIfTrue: true },
     { id: "bar", column: "load", style: { bar: { tone: "success" } } },
     { id: "scale", column: "cost", style: { scale: { stops: [{ type: "max", tone: "danger" }, { type: "percent", value: 50, tone: "warning" }, { type: "min", tone: "success" }] } } },
-    rule("hot", "load", all(where("load", "gt", 90)), { tone: "danger" }), { id: "tint", target: "row", when: all(where("load", "gt", 90)), style: { tone: "info", icon: "none" } }
+    rule("hot", "load", all(where("load", "gt", 90)), { tone: "danger" }), { id: "tint", target: "row", when: all(where("load", "gt", 90)), style: { tone: "info" } }
   ];
   const { view: cells, xml, codes } = await view(capture(columns, rows, formatRules, { formatContext: { bounds: { load: { minimum: -20, maximum: 200 }, cost: { minimum: 0, maximum: 8 } } } }));
   assert.deepEqual(codes, []);
@@ -98,9 +98,10 @@ test("Canopy bars and scales keep the grid's bounds, conditions and column targe
   assert.match(xml, /<x14:dataBar minLength="0" maxLength="100" showValue="1" gradient="0"/);
   assert.deepEqual(["A2", "A3", "A4"].map(reference => cells.get(reference).bar), [undefined, "A9D18E", "A9D18E"]);
   assert.deepEqual(["C2", "C3", "C4"].map(reference => cells.get(reference).fill), [undefined, "scale", "scale"], "The row tint must not cover a later scale");
+  assert.equal(cells.get("C4").format, undefined, "A row's icon belongs in the first column only");
   assert.equal(cells.get("C4").color, undefined, "Row text colours are not readable on every shade of a scale");
   // Over a bar the tone colours the text, and the row tint shows behind it.
-  assert.deepEqual([cells.get("A4").color, cells.get("A4").fill, cells.get("A4").format], ["9C0006", "DDEBF7", undefined]);
+  assert.deepEqual([cells.get("A4").color, cells.get("A4").fill, cells.get("A4").format.split(";")[0]], ["9C0006", "DDEBF7", '"ⓘ "General']);
   assert.equal(cells.get("A2").color, "595959");
 
   const empty = await view(capture(columns, rows, formatRules.slice(1, 3), { formatContext: { bounds: { load: null, cost: null } } }));

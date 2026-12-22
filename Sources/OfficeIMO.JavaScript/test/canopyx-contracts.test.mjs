@@ -341,11 +341,10 @@ test("native tone targets preserve cell precedence, first tone and declaration-o
   const bar = { id: "bar-b", column: "b", style: { bar: { minimum: 0, maximum: 10, tone: "info" } } };
   const scale = { id: "scale-a", column: "a", style: { scale: { stops: [{ type: "number", value: 0, tone: "success" }, { type: "number", value: 10, tone: "danger" }] } } };
   const visual = nativeRules((await worksheet(capture(columns, rows, { formatRules: [rowWarning, bar, scale] }))).xml);
-    // The scaled column has its own row tint, for cells without a number to shade.
-  assert.deepEqual(visual.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["dataBar", "colorScale", "expression", "expression"]);
+  assert.deepEqual(visual.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["dataBar", "colorScale", "expression"]);
   const scaleTone = nativeRules((await worksheet(capture(columns, rows, { formatRules: [cellInfo, scale, rowWarning] }))).xml);
-  assert.deepEqual(scaleTone.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["colorScale", "expression", "expression", "expression", "expression"]);
-  assert.deepEqual(scaleTone.map(rule => rule.range), ["A2:A2", "A2:A2", "A2:A2", "A2:A2", "B2:C2"]);
+  assert.deepEqual(scaleTone.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["colorScale", "expression", "expression", "expression"]);
+  assert.deepEqual(scaleTone.map(rule => rule.range), ["A2:A2", "A2:A2", "A2:A2", "B2:C2"]);
   const mixed = capture(columns, rows, { formatRules: [highlight("cell-b", "b", active), bar, rowWarning] });
   const { parts, xml } = await worksheet(mixed), barTone = nativeRules(xml);
   assert.deepEqual(barTone.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["dataBar", "expression", "expression", "expression"]);

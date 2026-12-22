@@ -13171,7 +13171,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         const own = [];
         const failure = emit(nodes, reads, (order, formula, paint) => {
             const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
-            const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(paint);
+            const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(cues ? paint : { ...paint, rowTone: undefined });
             const look = { ...row, ...cell };
             const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
             if (numberFormat === undefined && (text.before || text.after))

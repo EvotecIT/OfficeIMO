@@ -7,7 +7,7 @@ export interface RulePaint {
   readonly tone?: string; readonly emphasis?: string; readonly icon?: string; readonly badge?: string; readonly cue?: string;
   readonly bar?: true; readonly scale?: true;
   /** A row rule's fields: its tone paints the row and its text cues go into the first cell. */
-  readonly rowTone?: string; readonly rowIcon?: string; readonly rowBadge?: string; readonly rowCue?: string;
+  readonly rowTone?: string | undefined; readonly rowIcon?: string; readonly rowBadge?: string; readonly rowCue?: string;
 }
 const icons: ReadonlyMap<string, string> = new Map(Object.entries({ up: "↑", down: "↓", check: "✓", cross: "✕", warning: "⚠", info: "ⓘ",
   dot: "●", circle: "○", triangle: "▲", square: "■", diamond: "◆", flag: "⚑", star: "★", minus: "−", plus: "+", clock: "◷" }));
