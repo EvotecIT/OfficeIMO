@@ -51,7 +51,7 @@ static void *load_symbol(library_handle library, const char *name) { return dlsy
     X(officeimo_document_form_fields_json) X(officeimo_document_fill_form_json) X(officeimo_document_search_stream_json) \
     X(officeimo_document_save_copy) X(officeimo_document_save_protected_copy_json) X(officeimo_document_save_signed_copy_json) \
     X(officeimo_document_structure_json) X(officeimo_document_edit_json) X(officeimo_document_write_json) \
-    X(officeimo_document_check_json) X(officeimo_document_redact_json) \
+    X(officeimo_document_check_json) X(officeimo_document_compare_json) X(officeimo_document_redact_json) \
     X(officeimo_document_prepare_save) X(officeimo_document_acknowledge_save) X(officeimo_document_acknowledge_ordered_save)
 
 #define DECLARE_FUNCTION(name) static TYPE_OF(&name) engine_##name;
@@ -590,6 +590,9 @@ int main(int argc, char **argv) {
     if (converted_document) {
         CHECK("search converted", engine_officeimo_document_search_json(converted_document, "journey", 0, &json, &error), OFFICEIMO_OK);
         expect(json && strstr(json, "\"page\":1") != NULL, "the converted text is not searchable", json);
+        engine_officeimo_free(json);
+        CHECK("compare with itself", engine_officeimo_document_compare_json(converted_document, converted_document, 0, &json, &error), OFFICEIMO_OK);
+        expect(json && strstr(json, "\"differences\":[]") != NULL, "a document differs from itself", json);
         engine_officeimo_free(json);
         engine_officeimo_document_close(converted_document);
     }
