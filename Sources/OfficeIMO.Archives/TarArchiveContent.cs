@@ -37,6 +37,8 @@ internal sealed class TarArchiveEntry {
     public long Length { get; }
     /// <summary>The authored link target for symbolic and hard links; null otherwise. It is never resolved.</summary>
     public string? LinkTarget { get; }
+    /// <summary>The recorded owner and group, or null when the header names none.</summary>
+    internal ArchiveOwner? Owner { get; set; }
     /// <summary>The member modification time, or null when it falls outside the representable range.</summary>
     public DateTimeOffset? LastWriteTime { get; }
     /// <summary>The Unix permission bits (for example 0644), without the file type.</summary>
@@ -129,6 +131,7 @@ internal static class TarArchiveContent {
         private List<KeyValuePair<string, string>>? _sparseRecords;
         private MemoryStream? _extensions;
         private string? _longName, _longLink;
+        private ArchiveOwner? _owner;
         private long _metadata, _position, _bodyEnd;
         private readonly long _length;
         private int _count;
@@ -277,10 +280,43 @@ internal static class TarArchiveContent {
                 _limits.Operation.AdmitEntries(1);
                 if (_checkEntrySize && kind == ArchiveEntryKind.File) _limits.CheckEntry(logicalSize);
                 var entry = new TarArchiveEntry(_count++, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
-                    link, time, mode, dataOffset, kind == ArchiveEntryKind.File ? size : 0, sparse, _extensions?.ToArray());
+                    link, time, mode, dataOffset, kind == ArchiveEntryKind.File ? size : 0, sparse, _extensions?.ToArray()) {
+                    Owner = ReadOwner(block, effective)
+                };
                 _local = null; _sparseRecords = null; _extensions = null; _longName = null; _longLink = null;
                 Advance(dataOffset, size, length);
                 return entry;
+            }
+        }
+
+        /// <summary>Owner and group are descriptive, so a field that cannot be read is left out instead of failing the member.
+        /// Neighbouring members usually share one owner, and then one object.</summary>
+        private ArchiveOwner? ReadOwner(byte[] block, Dictionary<string, string>? pax) {
+            // Only ustar and GNU headers have name fields; older ones may hold anything there.
+            bool named = block[257] == 'u' && block[258] == 's' && block[259] == 't' && block[260] == 'a' && block[261] == 'r';
+            string? user = Name("uname", 265), group = Name("gname", 297);
+            ulong? userId = Id("uid", 108), groupId = Id("gid", 116);
+            if (user == null && group == null && userId == null && groupId == null) return null;
+            if (_owner == null || _owner.UserName != user || _owner.GroupName != group || _owner.UserId != userId || _owner.GroupId != groupId)
+                _owner = new ArchiveOwner(user, group, userId, groupId);
+            return _owner;
+
+            string? Name(string key, int offset) {
+                if (pax != null && pax.TryGetValue(key, out string? value)) return value.Length == 0 ? null : value;
+                int length = named ? FieldLength(block, offset, 32) : 0;
+                return length == 0 ? null : DecodeOwner(block, offset, length);
+            }
+
+            ulong? Id(string key, int offset) {
+                if (pax != null && pax.TryGetValue(key, out string? value))
+                    return ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ? id : null;
+                if ((block[offset] & 0x80) != 0) {
+                    try { return ParseNumber(block, offset, 8, key) is >= 0 and var number ? (ulong)number : null; }
+                    catch (OfficeInvalidFileException) { return null; }
+                }
+                for (int index = offset; index < offset + 8; index++)
+                    if (block[index] is not (0 or (byte)' ')) return TryParseOctal(block, offset, 8, out long octal) ? (ulong)octal : null;
+                return null;
             }
         }
 
@@ -360,11 +396,18 @@ internal static class TarArchiveContent {
                 case "hdrcharset":
                     value = Decode(data, start, count, "pax " + key);
                     break;
+                // The writer sets owners itself, so an edited archive has the same ones on every member.
+                case "uid":
+                case "gid":
+                case "uname":
+                case "gname":
+                    // Text that is not UTF-8 counts as absent, and so hides the shortened header field.
+                    value = DecodeOwner(data, start, count) ?? string.Empty;
+                    break;
                 default:
                     if (key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) goto case "size";
-                    // The writer sets owners itself, so an edited archive has the same ones on every member.
                     // Kept as stored bytes: a header can hold millions of tiny records, so they never become objects of their own.
-                    if (perMember && key is not ("uid" or "gid" or "uname" or "gname"))
+                    if (perMember)
                         (extensions ??= new MemoryStream()).Write(data, record, offset - record);
                     continue;
             }
@@ -418,6 +461,11 @@ internal static class TarArchiveContent {
         } catch (ArgumentException error) {
             throw new NotSupportedException("Unsupported TAR name encoding.", error);
         }
+    }
+
+    private static string? DecodeOwner(byte[] bytes, int offset, int count) {
+        try { return StrictUtf8.GetString(bytes, offset, count); }
+        catch (DecoderFallbackException) { return null; }
     }
 
     private static string Decode(byte[] bytes, int offset, int count, string field) {

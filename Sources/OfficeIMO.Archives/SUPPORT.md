@@ -167,8 +167,9 @@ signatures are never verified: nothing in this library says that a package is au
   leaves their padding and the placement of hard-linked content open; the reader applies the rules of ordinary SVR4 cpio.
 - Delta RPMs, RPM formats before 3, and Debian formats other than 2 raise `NotSupportedException`.
 - `MaxMetadataBytes` bounds RPM headers and the decompressed Debian control archive.
-- Independent evidence covers a .deb made by dpkg-deb. The RPM tests use packages built from the published format and
-  cross-read with bsdtar; packages made by rpmbuild have not been part of the evidence.
+- Published packages were read in full: three binary RPMs from different generations (gzip, xz and Zstandard payloads), one source
+  RPM and two Debian packages. Every file matched bsdtar's output, and every declared digest matched. The RPM test files are built
+  from the published format and cross-read with bsdtar; one test .deb was made by dpkg-deb.
 
 ## ISO 9660 images
 

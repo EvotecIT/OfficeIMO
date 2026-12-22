@@ -34,7 +34,7 @@ public sealed partial class ArchiveReader {
             if (boundDeclaredMembers)
                 ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             entries[member.Ordinal] = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind,
-                member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.BodySize);
+                member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.BodySize, owner: member.Owner);
         }
         return Array.AsReadOnly(entries);
     }
@@ -43,12 +43,13 @@ public sealed partial class ArchiveReader {
     internal byte[]? TarExtensions(int ordinal) => _tarMembers?[ordinal].Extensions;
 
     private static ArchiveEntry TarEntry(int ordinal, string name, long size, ArchiveEntryKind kind,
-        DateTimeOffset? time, string? linkTarget, int? mode, long? compressedLength, ArchiveCompression compression = ArchiveCompression.Stored) {
+        DateTimeOffset? time, string? linkTarget, int? mode, long? compressedLength, ArchiveCompression compression = ArchiveCompression.Stored,
+        ArchiveOwner? owner = null) {
         ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
             : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         return new ArchiveEntry(ordinal, name, null, name, size, null, null, null,
             compression, null, null, null, null, null, null, diagnostic, compressedLength: compressedLength,
-            lastWriteTime: time, kind: kind, linkTarget: linkTarget, unixMode: mode);
+            lastWriteTime: time, kind: kind, linkTarget: linkTarget, unixMode: mode) { Owner = owner };
     }
 
     // Wrapped input is decoded at inventory time. Sparse holes are expanded only when the member is read.
