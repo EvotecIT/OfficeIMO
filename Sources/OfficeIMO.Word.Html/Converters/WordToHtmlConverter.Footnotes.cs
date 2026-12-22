@@ -219,7 +219,7 @@ namespace OfficeIMO.Word.Html {
                             string.Equals(run.CharacterStyleId, "HtmlAbbr", StringComparison.Ordinal))
                             continue;
                         var selected = run.VisibleRunSourceChildNodes();
-                        IEnumerable<OfficeXmlNode> children = selected ?? run.RunNode().Elements();
+                        IEnumerable<OfficeXmlNode> children = selected ?? (IEnumerable<OfficeXmlNode>)run.RunNode().Elements();
                         Func<OfficeXmlNode, bool>? visible = selected == null ? null : new HashSet<OfficeXmlNode>(selected).Contains;
                         foreach (OfficeXmlNode child in children) {
                             foreach (OfficeXmlNode reference in child.IsW("footnoteReference") && child.IsModelElement()

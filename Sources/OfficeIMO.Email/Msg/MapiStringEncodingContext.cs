@@ -42,6 +42,10 @@ internal sealed class MapiStringEncodingContext {
             }
         }
 
+        // Recipients and attachments usually declare no code page of their own.
+        if (candidates.Count == 0 && inherited != null && Array.IndexOf(inherited._candidateCodePages, 1252) >= 0) {
+            return inherited;
+        }
         if (inherited != null) candidates.AddRange(inherited._candidateCodePages);
         candidates.Add(1252);
         return new MapiStringEncodingContext(candidates);

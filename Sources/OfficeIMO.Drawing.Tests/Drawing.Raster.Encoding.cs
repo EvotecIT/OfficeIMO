@@ -285,6 +285,43 @@ public sealed partial class DrawingRasterEncodingTests {
     }
 
     [Fact]
+    public void OfficeTiffLzwDecodingAcceptsExactlyThePayloadsValidationAccepts() {
+        // Flat runs define strings by themselves, noise fills and resets the dictionary, and a repeated
+        // row copies long strings, so damage reaches every kind of code.
+        const int width = 61, height = 40;
+        var random = new Random(61);
+        var pixels = new byte[width * height * 4];
+        random.NextBytes(pixels);
+        Array.Clear(pixels, 0, width * 4 * 9);
+        for (int row = 30; row < height; row++) Buffer.BlockCopy(pixels, 29 * width * 4, pixels, row * width * 4, width * 4);
+        byte[] encoded = OfficeTiffCodec.Encode(OfficeRasterImage.FromRgba32(width, height, pixels),
+            new OfficeTiffEncodeOptions { Compression = OfficeTiffCompression.Lzw, Predictor = OfficeTiffPredictor.None });
+        int stripOffset = ReadLittleEndian(encoded, FindClassicTiffEntry(encoded, 273) + 8);
+        int countOffset = FindClassicTiffEntry(encoded, 279) + 8;
+        int stripLength = ReadLittleEndian(encoded, countOffset);
+        Assert.True(OfficeTiffCodec.TryDecode(encoded, out OfficeRasterImage? decoded));
+        Assert.Equal(pixels, decoded!.GetPixels());
+
+        for (int length = 1; length < stripLength; length += length < 64 || length > stripLength - 64 ? 1 : 97) {
+            byte[] truncated = encoded.AsSpan(0, stripOffset + length).ToArray();
+            WriteLittleEndian(truncated, countOffset, length);
+            Assert.False(OfficeTiffCodec.TryDecode(truncated, out _));
+        }
+        int accepted = 0, rejected = 0;
+        for (int attempt = 0; attempt < 600; attempt++) {
+            byte[] damaged = (byte[])encoded.Clone();
+            // Late damage can still leave a complete stream; early damage usually breaks it.
+            int position = attempt % 2 == 0 ? random.Next(stripLength) : stripLength - 1 - random.Next(200);
+            damaged[stripOffset + position] ^= (byte)(1 << random.Next(8));
+            bool valid = OfficeTiffCodec.TryValidateStripPayload(
+                damaged, stripOffset, stripLength, (int)OfficeTiffCompression.Lzw, pixels.Length);
+            Assert.Equal(valid, OfficeTiffCodec.TryDecode(damaged, out _));
+            if (valid) accepted++; else rejected++;
+        }
+        Assert.True(accepted > 0 && rejected > 0);
+    }
+
+    [Fact]
     public void OfficeTiffDecoderRejectsUnexpectedArrayCardinalityBeforeReadingValues() {
         byte[] tiff = OfficeTiffCodec.Encode(CreateSampleImage());
         const int bitsPerSampleCountOffset = 38;

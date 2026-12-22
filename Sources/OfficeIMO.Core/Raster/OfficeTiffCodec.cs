@@ -72,17 +72,20 @@ internal static partial class OfficeTiffCodec {
 
         byte[] pixels = image.PixelBuffer;
         EnsureSinglePageCompressionWorkingSet(pixels.LongLength, effective);
+        using TiffLzwBitWriter? lzw = effective.Compression == OfficeTiffCompression.Lzw
+            ? EncodeTiffLzw(pixels, image.Width, image.Height, effective)
+            : null;
         byte[]? strip = effective.Compression switch {
             OfficeTiffCompression.Deflate => OfficeZlibCodec.Compress(
                 PrepareTiffCompressionInput(pixels, image.Width, image.Height, effective)),
-            OfficeTiffCompression.Lzw => EncodeTiffLzw(pixels, image.Width, image.Height, effective),
+            OfficeTiffCompression.Lzw => lzw!.Buffer,
             OfficeTiffCompression.CcittGroup4 => OfficeFaxEncoder.EncodeGroup4(image),
             OfficeTiffCompression.None => pixels,
             _ => null
         };
         int stripLength = effective.Compression == OfficeTiffCompression.PackBits
             ? EncodePackBitsRows(pixels, image.Width * 4, image.Height, output: null, outputOffset: 0)
-            : strip!.Length;
+            : lzw?.Length ?? strip!.Length;
 
         byte[] header = CreateEncodingHeader(image, effective, stripLength);
         int stripOffset = header.Length;
@@ -247,12 +250,13 @@ internal static partial class OfficeTiffCodec {
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
         if (!UsesHorizontalPredictor(options)) return pixels;
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] predicted = (byte[])pixels.Clone();
-        ApplyHorizontalPredictor(predicted, width, height, cancellationToken, checkpointObserver);
+        var predicted = new byte[pixels.Length];
+        WriteHorizontalPrediction(pixels, predicted, width, height, cancellationToken, checkpointObserver);
         return predicted;
     }
 
-    private static byte[] EncodeTiffLzw(
+    // The caller disposes the returned writer once it has copied the strip.
+    private static TiffLzwBitWriter EncodeTiffLzw(
         byte[] pixels,
         int width,
         int height,
@@ -266,9 +270,7 @@ internal static partial class OfficeTiffCodec {
         byte[] scratch = new byte[pixels.Length];
 #endif
         try {
-            cancellationToken.ThrowIfCancellationRequested();
-            Buffer.BlockCopy(pixels, 0, scratch, 0, pixels.Length);
-            ApplyHorizontalPredictor(scratch, width, height, cancellationToken, checkpointObserver);
+            WriteHorizontalPrediction(pixels, scratch, width, height, cancellationToken, checkpointObserver);
             return EncodeLzw(scratch, pixels.Length, cancellationToken);
         } finally {
 #if NET8_0_OR_GREATER
@@ -277,21 +279,21 @@ internal static partial class OfficeTiffCodec {
         }
     }
 
-    private static void ApplyHorizontalPredictor(
+    private static void WriteHorizontalPrediction(
         byte[] pixels,
+        byte[] predicted,
         int width,
         int height,
-        CancellationToken cancellationToken = default,
-        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
+        CancellationToken cancellationToken,
+        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
         const int samples = 4;
         int rowBytes = checked(width * samples);
         for (int y = 0; y < height; y++) {
             checkpointObserver?.Invoke(OfficeRasterEncodingCheckpoint.TiffCompressionRow);
             cancellationToken.ThrowIfCancellationRequested();
             int row = y * rowBytes;
-            for (int offset = row + rowBytes - 1; offset >= row + samples; offset--) {
-                pixels[offset] = unchecked((byte)(pixels[offset] - pixels[offset - samples]));
-            }
+            Buffer.BlockCopy(pixels, row, predicted, row, samples);
+            OfficeRowPrediction.SubtractLeft(pixels, predicted, row + samples, row + rowBytes, samples);
         }
     }
 
@@ -544,9 +546,7 @@ internal static partial class OfficeTiffCodec {
                 for (int chunk = rowOffset + pixelBytes; chunk < rowEnd; chunk += 4096) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int chunkEnd = Math.Min(rowEnd, chunk + 4096);
-                    for (int index = chunk; index < chunkEnd; index++) {
-                        pixels[index] = unchecked((byte)(pixels[index] + pixels[index - pixelBytes]));
-                    }
+                    OfficeRowPrediction.AddLeft(pixels, chunk, chunkEnd, pixelBytes);
                 }
             }
             return;
@@ -557,15 +557,11 @@ internal static partial class OfficeTiffCodec {
             int rowEnd = checked(rowOffset + rowBytes);
             for (int index = rowOffset + pixelBytes; index < rowEnd; index += sampleBytes) {
                 if (((index - rowOffset) & 0xFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-                if (sampleBytes == 1) {
-                    pixels[index] = unchecked((byte)(pixels[index] + pixels[index - pixelBytes]));
-                } else {
-                    // Horizontal prediction adds complete sample words modulo 65536.
-                    ushort value = unchecked((ushort)(ReadUInt16(pixels, index, littleEndian) +
-                        ReadUInt16(pixels, index - pixelBytes, littleEndian)));
-                    pixels[index] = littleEndian ? (byte)value : (byte)(value >> 8);
-                    pixels[index + 1] = littleEndian ? (byte)(value >> 8) : (byte)value;
-                }
+                // Horizontal prediction adds complete sample words modulo 65536.
+                ushort value = unchecked((ushort)(ReadUInt16(pixels, index, littleEndian) +
+                    ReadUInt16(pixels, index - pixelBytes, littleEndian)));
+                pixels[index] = littleEndian ? (byte)value : (byte)(value >> 8);
+                pixels[index + 1] = littleEndian ? (byte)(value >> 8) : (byte)value;
             }
         }
     }

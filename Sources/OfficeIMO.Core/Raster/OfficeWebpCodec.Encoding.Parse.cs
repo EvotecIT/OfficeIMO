@@ -13,11 +13,11 @@ internal static partial class OfficeWebpCodec {
     /// whether a pixel hits the cache does not depend on the parse.
     /// </summary>
     private static Vp8lTokens CreateVp8lCostedTokens(uint[] pixels, int width, int attempts, int maximumCacheBits,
-        int passes, bool bothStarts, CancellationToken cancellationToken, out int cacheBits) {
+        int passes, bool bothStarts, Vp8lWorkspace workspace, CancellationToken cancellationToken, out int cacheBits) {
         int count = pixels.Length;
-        var matcher = new Vp8lMatcher(pixels, width, attempts);
-        var lengths = new ushort[count];
-        var distances = new int[count];
+        var matcher = new Vp8lMatcher(pixels, width, attempts, workspace);
+        ushort[] lengths = workspace.Lengths(count);
+        int[] distances = workspace.Distances(count);
         int previousLength = 0, previousDistance = 0;
         for (int position = 0; position < count; position++) {
             if ((position & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -35,8 +35,10 @@ internal static partial class OfficeWebpCodec {
             matcher.Insert(position);
         }
         matcher.ReleaseChains();
+        // Two finished parses can be alive at once, so the chains make room for the second.
+        if (bothStarts) workspace.ReleasePrevious();
 
-        Vp8lTokens? greedy = new Vp8lTokens(Math.Min(count, 1 << 16));
+        Vp8lTokens? greedy = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(count)));
         for (int position = 0; position < count;) {
             int length = lengths[position];
             if (length >= 3) {
@@ -55,6 +57,7 @@ internal static partial class OfficeWebpCodec {
         double bestBits = double.MaxValue;
         cacheBits = 0;
         Vp8lTokens?[] starts = bothStarts ? new[] { greedy, null } : new[] { greedyBits <= literalBits ? greedy : null };
+        if (starts[0] == null) workspace.Return(greedy);
         greedy = null;
         for (int startIndex = 0; startIndex < starts.Length; startIndex++) {
             Vp8lTokens? start = starts[startIndex];
@@ -68,9 +71,11 @@ internal static partial class OfficeWebpCodec {
                 Vp8lEntropyPlan plan = CreateVp8lSingleGroupPlan(tokens, pixels, passCacheBits, cancellationToken);
                 var model = new Vp8lCostModel(plan.Groups[0]);
                 // The previous parse is no longer needed once its code is fitted.
+                workspace.Return(tokens);
                 tokens = null;
                 start = null;
-                tokens = TraceVp8lCheapestParse(pixels, lengths, distances, matcher, passCacheBits, model, cancellationToken);
+                tokens = TraceVp8lCheapestParse(pixels, lengths, distances, matcher, passCacheBits, model, workspace,
+                    cancellationToken);
             }
             // The last parse was costed for this cache size, so the stream keeps it.
             if (!bothStarts) {
@@ -80,19 +85,23 @@ internal static partial class OfficeWebpCodec {
             int finalBits = SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, cancellationToken, out double bits);
             if (bits < bestBits) {
                 bestBits = bits;
+                workspace.Return(best);
                 best = tokens;
                 cacheBits = finalBits;
+            } else {
+                workspace.Return(tokens);
             }
         }
         return best!;
     }
 
     private static Vp8lTokens TraceVp8lCheapestParse(uint[] pixels, ushort[] lengths, int[] distances, Vp8lMatcher matcher,
-        int cacheBits, Vp8lCostModel model, CancellationToken cancellationToken) {
+        int cacheBits, Vp8lCostModel model, Vp8lWorkspace workspace, CancellationToken cancellationToken) {
         int count = pixels.Length;
-        var costs = new double[count + 1];
+        double[] costs = workspace.Costs(count + 1);
+        costs[0] = 0;
         // steps[i] is the token that ends at pixel i: zero for a literal, otherwise the copy length.
-        var steps = new ushort[count + 1];
+        ushort[] steps = workspace.Steps(count + 1);
         for (int index = 1; index <= count; index++) costs[index] = double.MaxValue;
         uint[] cache = cacheBits == 0 ? Array.Empty<uint>() : new uint[1 << cacheBits];
         int shift = 32 - cacheBits;
@@ -134,7 +143,7 @@ internal static partial class OfficeWebpCodec {
         int tokenCount = 0;
         for (int end = count; end > 0; tokenCount++) end -= steps[end] == 0 ? 1 : steps[end];
         // The path is walked from the end, so tokens are written back to front.
-        var items = new ulong[tokenCount];
+        ulong[] items = workspace.TakeTokens(tokenCount);
         int written = tokenCount;
         for (int end = count; end > 0;) {
             int step = steps[end];

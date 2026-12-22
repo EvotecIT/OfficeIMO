@@ -1,6 +1,5 @@
 #if NET8_0_OR_GREATER
 using System.Runtime.Intrinsics;
-using System.Runtime.Intrinsics.X86;
 #endif
 
 namespace OfficeIMO.Drawing;
@@ -26,7 +25,7 @@ internal static partial class OfficePngReader {
 
         if (colorType == 2 && bitDepth == 8 && transparency == null
             && destinationStartX == 0 && destinationStepX == 1) {
-            ExpandRgb8Row(current, image.PixelBuffer, checked(y * image.Width * 4), width, cancellationToken);
+            ExpandRgb8Row(current, 0, image.PixelBuffer, checked(y * image.Width * 4), width, cancellationToken);
             return;
         }
 
@@ -136,26 +135,27 @@ internal static partial class OfficePngReader {
         green == ((transparency[2] << 8) | transparency[3]) &&
         blue == ((transparency[4] << 8) | transparency[5]);
 
-    private static void ExpandRgb8Row(byte[] rgb, byte[] rgba, int destinationOffset, int width,
+    internal static void ExpandRgb8Row(byte[] rgb, int sourceOffset, byte[] rgba, int destinationOffset, int width,
         CancellationToken cancellationToken) {
         for (int blockStart = 0; blockStart < width;) {
             cancellationToken.ThrowIfCancellationRequested();
             int blockEnd = blockStart + Math.Min(4096, width - blockStart);
             int pixel = blockStart;
 #if NET8_0_OR_GREATER
-            if (Ssse3.IsSupported) {
-                var shuffle = Vector128.Create((byte)0, 1, 2, 128, 3, 4, 5, 128, 6, 7, 8, 128, 9, 10, 11, 128);
+            if (Vector128.IsHardwareAccelerated) {
+                // An index outside the vector writes zero, which leaves room for the opaque alpha.
+                var shuffle = Vector128.Create((byte)0, 1, 2, 16, 3, 4, 5, 16, 6, 7, 8, 16, 9, 10, 11, 16);
                 var alpha = Vector128.Create(0xFF000000U).AsByte();
                 // Four pixels consume twelve bytes. A sixteen-byte load must
-                // also stay inside the row, including its unused high bytes.
-                for (; pixel <= blockEnd - 4 && pixel * 3 <= rgb.Length - 16; pixel += 4) {
-                    var source = Vector128.LoadUnsafe(ref rgb[pixel * 3]);
-                    Sse2.Or(Ssse3.Shuffle(source, shuffle), alpha).StoreUnsafe(ref rgba[destinationOffset + pixel * 4]);
+                // also stay inside the buffer, including its unused high bytes.
+                for (; pixel <= blockEnd - 4 && sourceOffset + pixel * 3 <= rgb.Length - 16; pixel += 4) {
+                    var source = Vector128.LoadUnsafe(ref rgb[sourceOffset + pixel * 3]);
+                    (Vector128.Shuffle(source, shuffle) | alpha).StoreUnsafe(ref rgba[destinationOffset + pixel * 4]);
                 }
             }
 #endif
             for (; pixel < blockEnd; pixel++) {
-                int source = pixel * 3;
+                int source = sourceOffset + pixel * 3;
                 int destination = destinationOffset + pixel * 4;
                 rgba[destination] = rgb[source];
                 rgba[destination + 1] = rgb[source + 1];

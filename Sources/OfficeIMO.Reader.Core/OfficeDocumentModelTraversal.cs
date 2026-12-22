@@ -22,13 +22,13 @@ internal static partial class OfficeDocumentModelTraversal {
             foreach (OfficeDocumentBlock block in page.Blocks ?? Array.Empty<OfficeDocumentBlock>())
                 if (block != null) projections.Add(block, page);
         }
-        IEnumerable<OfficeDocumentBlock> candidates =
-            (document.Blocks ?? System.Array.Empty<OfficeDocumentBlock>())
-            .Concat((document.Pages ?? System.Array.Empty<OfficeDocumentPage>())
-                .Where(page => page?.Blocks != null)
-                .SelectMany(page => page.Blocks));
-        OfficeDocumentBlock[] materialized = candidates.Where(block => block != null).ToArray();
-        foreach (OfficeDocumentBlock block in OrderBlocks(materialized.Where(block => !projections.HasPageFragments(block)), projections.ResolveLocation, document.Pages)) {
+        var candidates = new List<OfficeDocumentBlock>(document.Blocks?.Count ?? 0);
+        foreach (OfficeDocumentBlock block in document.Blocks ?? Array.Empty<OfficeDocumentBlock>())
+            if (block != null && !projections.HasPageFragments(block)) candidates.Add(block);
+        foreach (OfficeDocumentPage page in document.Pages ?? Array.Empty<OfficeDocumentPage>())
+            foreach (OfficeDocumentBlock block in page?.Blocks ?? Array.Empty<OfficeDocumentBlock>())
+                if (block != null && !projections.HasPageFragments(block)) candidates.Add(block);
+        foreach (OfficeDocumentBlock block in OrderBlocks(candidates, projections.ResolveLocation, document.Pages)) {
             ReaderLocation? location = projections.ResolveLocation(block);
             OfficeDocumentRegion? region = projections.ResolveRegion(block);
             // Project fallback locations without mutating the aggregate or page model. Aggregate content wins.
@@ -49,18 +49,61 @@ internal static partial class OfficeDocumentModelTraversal {
         Func<OfficeDocumentBlock, ReaderLocation?> locationSelector,
         IEnumerable<OfficeDocumentPage>? pages = null) {
         ArgumentNullException.ThrowIfNull(locationSelector);
-        var seen = new HashSet<OfficeDocumentBlock>(ReferenceIdentityComparer<OfficeDocumentBlock>.Instance);
-        var identities = new HashSet<string>(StringComparer.Ordinal);
-        var ordered = new List<OfficeDocumentBlock>();
+        int capacity = candidates is IReadOnlyCollection<OfficeDocumentBlock> known ? known.Count : 0;
+        HashSet<OfficeDocumentBlock>? anonymous = null;
+#if NET
+        var identities = new HashSet<OfficeDocumentBlock>(capacity, new BlockIdentityComparer(locationSelector));
+#else
+        var identities = new HashSet<OfficeDocumentBlock>(new BlockIdentityComparer(locationSelector));
+#endif
+        var ordered = new List<OfficeDocumentBlock>(capacity);
         foreach (OfficeDocumentBlock block in candidates) {
-            if (block != null && seen.Add(block)) {
-                // IDs and anchors survive transport round-trips; unlabelled repeated text is not a duplicate.
-                if ((!string.IsNullOrWhiteSpace(block.Id) || !string.IsNullOrWhiteSpace(block.Location?.BlockAnchor))
-                    && !identities.Add(BuildBlockIdentity(block, locationSelector(block)))) continue;
-                ordered.Add(block);
-            }
+            if (block == null) continue;
+            // IDs and anchors survive transport round-trips; unlabelled repeated text is not a duplicate.
+            bool added = !string.IsNullOrWhiteSpace(block.Id) || !string.IsNullOrWhiteSpace(block.Location?.BlockAnchor)
+                ? identities.Add(block)
+                : (anonymous ??= new(ReferenceIdentityComparer<OfficeDocumentBlock>.Instance)).Add(block);
+            if (added) ordered.Add(block);
         }
         return OrderSourceItems(ordered, locationSelector, pages);
+    }
+
+    /// <summary>
+    /// Compares blocks by what <see cref="BuildBlockIdentity(OfficeDocumentBlock, ReaderLocation?)"/> writes for an ID
+    /// or anchor, without building that text for every block.
+    /// </summary>
+    private sealed class BlockIdentityComparer : IEqualityComparer<OfficeDocumentBlock> {
+        private readonly Func<OfficeDocumentBlock, ReaderLocation?> _locationSelector;
+
+        internal BlockIdentityComparer(Func<OfficeDocumentBlock, ReaderLocation?> locationSelector) => _locationSelector = locationSelector;
+
+        public bool Equals(OfficeDocumentBlock? x, OfficeDocumentBlock? y) {
+            if (ReferenceEquals(x, y)) return true;
+            if (x == null || y == null) return false;
+            bool hasId = !string.IsNullOrWhiteSpace(x.Id);
+            if (hasId != !string.IsNullOrWhiteSpace(y.Id)) return false;
+            if (hasId && !string.Equals(x.Id, y.Id, StringComparison.Ordinal)) return false;
+            ReaderLocation? left = _locationSelector(x);
+            ReaderLocation? right = _locationSelector(y);
+            return (hasId || string.Equals(left?.BlockAnchor, right?.BlockAnchor, StringComparison.Ordinal))
+                && string.Equals(left?.Path, right?.Path, StringComparison.Ordinal)
+                && left?.PageNumber == right?.PageNumber
+                && left?.Slide == right?.Slide
+                && string.Equals(left?.Sheet, right?.Sheet, StringComparison.Ordinal);
+        }
+
+        public int GetHashCode(OfficeDocumentBlock block) {
+            ReaderLocation? location = _locationSelector(block);
+            string? name = !string.IsNullOrWhiteSpace(block.Id) ? block.Id : location?.BlockAnchor;
+            // Sources that number their blocks per page, slide, sheet or file repeat the same names in each.
+            int hash = Hash(name);
+            hash = unchecked((hash * 397) ^ (location?.PageNumber ?? 0));
+            hash = unchecked((hash * 397) ^ (location?.Slide ?? 0));
+            hash = unchecked((hash * 397) ^ Hash(location?.Sheet));
+            return unchecked((hash * 397) ^ Hash(location?.Path));
+
+            static int Hash(string? text) => text == null ? 0 : StringComparer.Ordinal.GetHashCode(text);
+        }
     }
 
     internal static IEnumerable<ReaderTable> TableInstances(OfficeDocumentReadResult document) {
@@ -245,12 +288,16 @@ internal static partial class OfficeDocumentModelTraversal {
         };
     }
 
-    private static string BuildContainerOrderKey(ReaderLocation? location, IReadOnlyDictionary<string, int> sheetOrder) {
-        if (location == null) return "9|";
-        if (location.PageNumber.HasValue) return "0|" + location.PageNumber.Value.ToString("D10", CultureInfo.InvariantCulture);
-        if (location.Slide.HasValue) return "1|" + location.Slide.Value.ToString("D10", CultureInfo.InvariantCulture);
-        if (!string.IsNullOrWhiteSpace(location.Sheet)) return "2|" + sheetOrder[location.Sheet!].ToString("D10", CultureInfo.InvariantCulture);
-        return "9|";
+    /// <summary>Orders pages, then slides, then sheets in their first-seen order, then content without a container.</summary>
+    private static (int Kind, long Number) BuildContainerOrderKey(ReaderLocation? location, IReadOnlyDictionary<string, int> sheetOrder) {
+        if (location == null) return (9, 0);
+        if (location.PageNumber.HasValue) return (0, ContainerNumber(location.PageNumber.Value));
+        if (location.Slide.HasValue) return (1, ContainerNumber(location.Slide.Value));
+        if (!string.IsNullOrWhiteSpace(location.Sheet)) return (2, sheetOrder[location.Sheet!]);
+        return (9, 0);
+
+        // Negative numbers are malformed; they go first, by magnitude.
+        static long ContainerNumber(int number) => number >= 0 ? number : long.MinValue - (long)number;
     }
 
     private static int BuildBlockPosition(ReaderLocation? location) =>

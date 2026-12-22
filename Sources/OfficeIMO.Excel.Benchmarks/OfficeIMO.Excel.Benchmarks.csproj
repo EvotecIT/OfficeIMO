@@ -11,7 +11,7 @@
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <ExcelReaderBenchmarkVersion>7.5.0</ExcelReaderBenchmarkVersion>
+    <ExcelReaderBenchmarkVersion>7.6.0</ExcelReaderBenchmarkVersion>
     <!-- Opt-in competitor watch: -p:OfficeImoLatestCompetitors=true floats the compared libraries to their newest
          stable NuGet versions. Restore it into its own packages and artifacts folders. -->
     <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">*</ExcelReaderBenchmarkVersion>
@@ -46,12 +46,12 @@
     <PackageReference Include="Sylvan.Data" Version="0.2.17" />
     <PackageReference Include="Sylvan.Data.Excel" Version="$(SylvanExcelBenchmarkVersion)" />
     <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
-    <PackageReference Include="XLibur.Bundle" Version="0.800.0" />
+    <PackageReference Include="XLibur.Bundle" Version="0.960.0" />
   </ItemGroup>
 
   <!-- OneDocument ships net10.0 only, so its comparison lanes compile only for that target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.0.0" />
+    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.0.1" />
   </ItemGroup>
 
   <ItemGroup>

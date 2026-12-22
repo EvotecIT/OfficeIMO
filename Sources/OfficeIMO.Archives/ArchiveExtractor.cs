@@ -163,10 +163,11 @@ internal static partial class ArchiveExtractor {
             var files = new List<ExtractedArchiveFile>();
             long total = extract(staging, files);
             cancellationToken.ThrowIfCancellationRequested();
-            limits.LinkPlan.Validate(files);
             ArchivePaths.RejectLinks(destination);
-            if (limits.Overwrite != ArchiveExtractionConflict.Fail && Directory.Exists(destination)
-                && Directory.EnumerateFileSystemEntries(destination).Any()) {
+            bool merge = limits.Overwrite != ArchiveExtractionConflict.Fail && Directory.Exists(destination)
+                && Directory.EnumerateFileSystemEntries(destination).Any();
+            limits.LinkPlan.Validate(files, distinctNames: !merge && limits.LinkPlan.Names is { FoldsNames: false });
+            if (merge) {
                 limits.LinkPlan.CheckMerge(staging, destination, limits.Overwrite);
                 IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);
                 if (skipped.Count != 0) {
@@ -174,18 +175,18 @@ internal static partial class ArchiveExtractor {
                     total -= files.Where(file => kept.Contains(file.RelativePath)).Sum(file => file.Length);
                     files.RemoveAll(file => kept.Contains(file.RelativePath));
                 }
-                IReadOnlyList<string> merged = limits.LinkPlan.Create(destination, files, limits.Overwrite, cancellationToken);
+                IReadOnlyList<string> merged = limits.LinkPlan.Create(destination, files, limits.Overwrite, fresh: false, cancellationToken);
                 return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
-                    total, limits.Operation.Usage, skipped, merged);
+                    total, limits.Operation.Usage, skipped, merged, limits.Adjusted.AsReadOnly());
             }
             CheckDestination(destination);
             // Links are made in staging, so a failure leaves nothing published; relative links survive the move.
-            IReadOnlyList<string> links = limits.LinkPlan.Create(staging, files, limits.Overwrite, cancellationToken);
+            IReadOnlyList<string> links = limits.LinkPlan.Create(staging, files, limits.Overwrite, fresh: true, cancellationToken);
             if (Directory.Exists(destination)) Directory.Delete(destination, recursive: false);
             OfficeFileCommit.MoveDirectory(staging, destination);
             staging = string.Empty;
             return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
-                total, limits.Operation.Usage, links: links);
+                total, limits.Operation.Usage, links: links, adjustedMembers: limits.Adjusted.AsReadOnly());
         } catch (OfficeCabinetException exception) {
             throw limits.Translate(exception);
         } finally {
@@ -335,17 +336,17 @@ internal static partial class ArchiveExtractor {
     private static void ExtractCab(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,
         ref long total, CancellationToken token) {
         var paths = new ArchivePaths(limits);
-        var selected = new Dictionary<string, string>(StringComparer.Ordinal);
+        // The reader returns the selected entries in the order it asked about them.
+        var selected = new List<string>();
         IReadOnlyList<OfficeCabinetEntry> entries = OfficeCabinetArchiveReader.Read(source, limits.Input, limits.Expanded,
             limits.Entry, limits.Entries, token, name => {
                 limits.Operation.AdmitEntries(1);
-                string path = paths.Add(name);
-                if (!limits.Select(path)) return false;
-                selected.Add(name, path); return true;
+                if (paths.Select(name) is not { } path) return false;
+                selected.Add(path); return true;
             }, limits.DecompressionWork);
-        foreach (OfficeCabinetEntry entry in entries) {
+        for (int index = 0; index < entries.Count; index++) {
             token.ThrowIfCancellationRequested();
-            WriteBytes(staging, selected[entry.Name], entry.Data, limits, files, ref total, token);
+            WriteBytes(staging, selected[index], entries[index].Data, limits, files, ref total, token);
         }
     }
     private static void WriteBytes(string staging, string path, byte[] bytes, ArchiveLimits limits,

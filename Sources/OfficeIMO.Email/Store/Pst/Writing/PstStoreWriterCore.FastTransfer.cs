@@ -20,7 +20,7 @@ internal sealed partial class PstStoreWriterCore {
         ValidateFastTransferProperties(message.Properties);
         ValidateRequiredFastTransferTypes(message.Properties, RequiredFastTransferMessageProperties);
         var recipientTags = new HashSet<(ushort, MapiPropertyType, MapiNamedProperty?)>(
-            RecipientColumns.Select(property => RecipientColumnIdentity(property, property.PropertyType)));
+            RecipientColumns.RequiredColumns.Select(property => RecipientColumnIdentity(property, property.PropertyType)));
         foreach (IReadOnlyList<MapiProperty> row in message.Recipients) {
             ValidateFastTransferProperties(row);
             foreach (MapiProperty property in row) {
@@ -119,7 +119,7 @@ internal sealed partial class PstStoreWriterCore {
         for (int i = 0; i < message.Recipients.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             recipientRows.Add(new PstWriterTableRow(checked((uint)i + 1),
-                _namedProperties.Map(message.Recipients[i].Select(ToFastTransferPstProperty), Report, string.Concat(location, "/recipients"))));
+                _namedProperties.Map(message.Recipients[i].Select(ToFastTransferPstProperty).ToList(), Report, string.Concat(location, "/recipients"))));
         }
 
         var attachmentRows = new List<PstWriterTableRow>(message.Attachments.Count);
@@ -129,7 +129,7 @@ internal sealed partial class PstStoreWriterCore {
             uint nid = checked(((uint)(i + 0x10) << 5) | 0x05U);
             WrittenAttachment written = WriteFastTransferAttachment(message.Attachments[i], nid, message.CodePage,
                 depth, cancellationToken);
-            subnodes.Add(new PstWriterSubnode(nid, written.Context.DataBid, written.Context.SubnodeBid));
+            subnodes.Add(new PstWriterSubnode(nid, written.Context));
             attachmentRows.Add(new PstWriterTableRow(nid, SelectTableProperties(written.TableProperties, AttachmentColumns)));
         }
 
@@ -153,13 +153,13 @@ internal sealed partial class PstStoreWriterCore {
             WrittenMessage embedded = WriteFastTransferMessage(attachment.EmbeddedMessage, embeddedNid,
                 depth + 1, cancellationToken);
             length = embedded.Context.SerializedDataLength;
-            subnodes.Add(new PstWriterSubnode(embeddedNid, embedded.Context.DataBid, embedded.Context.SubnodeBid));
+            subnodes.Add(new PstWriterSubnode(embeddedNid, embedded.Context));
             objects.Add(attachData, new PstWriterObjectReference(embeddedNid, length));
             builder.Set(MapiKnownProperties.PidTag.AttachMethod, 5);
             builder.Set(MapiKnownProperties.PidTag.AttachData, MapiPropertyType.Object, null);
         } else if (attachment.Properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachData) is byte[] content) {
             length = content.LongLength;
-            values.Add(attachData, new PstWriterValueReference(0x3F, _file.WriteDataTree(content)));
+            values.Add(attachData, new PstWriterValueReference(0x3F, _file.WriteDataTree(content), length));
         }
 
         // A placeholder of the final type, so the computed size counts the AttachSize property itself.

@@ -224,8 +224,11 @@ public static class YamlSerializer {
     public static T? Deserialize<T>(string yaml, YamlTypeInfo<T> typeInfo) {
         if (yaml is null) throw new ArgumentNullException(nameof(yaml));
         if (typeInfo is null) throw new ArgumentNullException(nameof(typeInfo));
-        using var reader = new YamlReader(yaml, typeInfo.Options.EffectiveReaderOptions);
-        return ReadDocument(reader, typeInfo);
+        YamlReader reader = YamlReader.Rent(yaml, typeInfo.Options.EffectiveReaderOptions, default);
+        T? value;
+        using (reader) value = ReadDocument(reader, typeInfo);
+        YamlReader.Return(reader);
+        return value;
     }
 
     /// <summary>Reads a YAML document from a stream with generated metadata; the encoding is detected. The stream stays open.</summary>
@@ -461,8 +464,11 @@ public static class YamlSerializer {
 
     private static object? DeserializeBoxed(string yaml, YamlTypeInfo typeInfo) {
         if (yaml is null) throw new ArgumentNullException(nameof(yaml));
-        using var reader = new YamlReader(yaml, typeInfo.Options.EffectiveReaderOptions);
-        return ReadDocumentBoxed(reader, typeInfo);
+        YamlReader reader = YamlReader.Rent(yaml, typeInfo.Options.EffectiveReaderOptions, default);
+        object? value;
+        using (reader) value = ReadDocumentBoxed(reader, typeInfo);
+        YamlReader.Return(reader);
+        return value;
     }
 
     private static object? DeserializeBoxed(Stream utf8Yaml, YamlTypeInfo typeInfo) {

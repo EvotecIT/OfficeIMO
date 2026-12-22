@@ -228,6 +228,7 @@ namespace OfficeIMO.Word {
             var childrenBySection = Enumerable.Range(0, Math.Max(sectionCount, 1))
                 .Select(_ => new List<OfficeXmlNode>())
                 .ToList();
+            if (childrenBySection.Count == 1) childrenBySection[0].Capacity = body.Children().Count;
             int currentSection = 0;
             foreach (OfficeXmlNode element in body.Children()) {
                 childrenBySection[currentSection].Add(element);

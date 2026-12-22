@@ -14,7 +14,8 @@ internal static class CsvBenchmarkOutputValidator
         ("Sep", "Sep"),
         ("Dataplat", "Dataplat.Dbatools.Csv"),
         ("LumenWorks", "LumenWorks"),
-        ("RecordParser", "RecordParser")
+        ("RecordParser", "RecordParser"),
+        ("Meziantou", "Meziantou.Framework.Csv")
     ];
 
     /// <summary>

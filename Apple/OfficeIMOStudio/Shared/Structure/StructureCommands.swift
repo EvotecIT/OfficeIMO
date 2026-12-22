@@ -35,8 +35,8 @@ struct StructureCommands: View {
             Button("Flatten…", systemImage: "square.stack.3d.down.forward") { session.start(.flatten) }
                 .disabled(!session.canStart(.flatten))
         }
-        Button("Convert to Word, Excel…", systemImage: "square.and.arrow.up.on.square") { session.start(.convertPDF) }
-            .disabled(!session.canStart(.convertPDF))
+        Button("Convert to Word, Excel…", systemImage: "square.and.arrow.up.on.square") { session.start(.exportPDF) }
+            .disabled(!session.canStart(.exportPDF))
         Button("Compress PDF…", systemImage: "arrow.down.right.and.arrow.up.left") { session.start(.compress) }
             .disabled(!session.canStart(.compress))
         Menu("Organize Pages", systemImage: "square.grid.2x2") {

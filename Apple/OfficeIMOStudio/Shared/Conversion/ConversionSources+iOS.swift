@@ -3,17 +3,34 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Convert to PDF on iPad and iPhone: the system document picker offers the formats the engine converts, and the
-/// converted PDF opens as a new document.
+/// Convert on iPad and iPhone: the system document picker offers the formats the engine converts, and a sheet asks what
+/// the file should become. A PDF opens as a new document; any other file is saved or shared.
 @MainActor
 enum ConversionSources {
-    /// A new PDF converted from a document the user picks, for Convert to PDF.
-    static func newDocumentFromFile() async throws -> URL? {
-        let types = try await DocumentConversion.contentTypes()
-        guard let input = await DocumentPickerSession(types: types, allowsMultiple: false).run().first else { return nil }
-        let output = try await DocumentConversion.convert(input).url
-        StudioTemporaryFiles.markReturnedOutput(output)
-        return output
+    static func convert() {
+        Task {
+            do {
+                let types = try await DocumentConversion.contentTypes()
+                guard let input = await DocumentPickerSession(types: types, allowsMultiple: false).run().first else { return }
+                present(input)
+            } catch {
+                let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+                _ = await ScanSources.present(alert)
+            }
+        }
+    }
+
+    /// Asks what a file should become. The picker's own copy is removed once the sheet closes.
+    private static func present(_ input: URL) {
+        // Weak, as the view's own closure refers to it.
+        weak var host: UIHostingController<ConvertSheet>?
+        let controller = ConvertController(rootView: ConvertSheet(input: input) { pdf in
+            host?.dismiss(animated: true) { if let pdf { LaunchDocuments.open { pdf } } }
+        })
+        controller.temporaryInput = input
+        host = controller
+        Task { _ = await ScanSources.present(controller) }
     }
 
     /// One new PDF from the files the user picks, for Combine Files.
@@ -43,6 +60,17 @@ enum ConversionSources {
                 }
             }
         }
+    }
+}
+
+/// Holds the Convert sheet, and removes the picker's copy of the file when the sheet is dismissed.
+private final class ConvertController: UIHostingController<ConvertSheet> {
+    var temporaryInput: URL?
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed, let temporaryInput else { return }
+        try? FileManager.default.removeItem(at: temporaryInput)
     }
 }
 

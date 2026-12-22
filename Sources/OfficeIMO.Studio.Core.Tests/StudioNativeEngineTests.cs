@@ -589,9 +589,9 @@ public sealed class StudioNativeEngineTests : IDisposable {
         string text = Path.Combine(_root, "simple.txt");
         File.WriteAllText(text, "Quarterly notes");
         string pdf = Path.Combine(_root, "simple.pdf");
-        await PdfConversion.ConvertAsync(text, pdf, default);
+        await DocumentConversion.ConvertAsync(text, pdf);
 
-        PdfConversionResult result = await PdfConversion.ConvertPdfAsync(File.ReadAllBytes(pdf), null, "word", Path.Combine(_root, "simple.docx"), default);
+        ConversionResult result = await DocumentConversion.ConvertPdfAsync(File.ReadAllBytes(pdf), null, "word", Path.Combine(_root, "simple.docx"), default);
 
         Assert.Empty(result.Notes);
     }
@@ -903,7 +903,7 @@ public sealed class StudioNativeEngineTests : IDisposable {
 
         foreach ((string input, string route) in new[] { (word, "docx-pdf"), (workbook, "xlsx-pdf"), (deck, "pptx-pdf"), (notebook, "notebook-pdf") }) {
             string output = Path.ChangeExtension(input, ".pdf");
-            PdfConversionResult result = await PdfConversion.ConvertAsync(input, output, default);
+            ConversionResult result = await DocumentConversion.ConvertAsync(input, output);
             Assert.Equal(route, result.Route);
             Assert.Equal(new FileInfo(output).Length, result.OutputBytes);
             using StudioNativeDocument converted = await StudioNativeDocument.OpenAsync(output, null, default);
@@ -913,20 +913,29 @@ public sealed class StudioNativeEngineTests : IDisposable {
 
     [Fact]
     public async Task Conversion_names_its_formats_and_refuses_what_it_cannot_convert() {
-        Assert.Contains(PdfConversion.Sources, source => source.Extensions.Contains(".docx"));
-        Assert.All(PdfConversion.Sources, source => Assert.False(
-            OfficeIMO.Workflows.OfficeWorkflowCatalog.Find(source.Route)!.RequiresImageCodec));
-        Assert.Equal("txt-pdf", PdfConversion.RouteFor("notes.txt")?.Route);
-        Assert.Equal("markdown-pdf", PdfConversion.RouteFor("README.md")?.Route);
-        Assert.Null(PdfConversion.RouteFor("photo.unknown"));
+        string? Route(string file, string target) => DocumentConversion.SourceFor(file)?.Targets.FirstOrDefault(candidate => candidate.Extension == target)?.Route;
+        Assert.Equal("docx-pdf", Route("report.docx", ".pdf"));
+        Assert.Equal(".pdf", DocumentConversion.SourceFor("report.docx")!.Targets[0].Extension);
+        Assert.Equal("txt-pdf", Route("notes.txt", ".pdf"));
+        Assert.Equal("markdown-pdf", Route("README.md", ".pdf"));
+        Assert.Equal("pdf-epub", Route("report.pdf", ".epub"));
+        Assert.Equal("numbers-xlsx", Route("budget.numbers", ".xlsx"));
+        Assert.Null(DocumentConversion.SourceFor("stock.accdb"));
+        Assert.Null(DocumentConversion.SourceFor("photo.unknown"));
+        // One choice per target, so a host never has to pick between routes to the same format.
+        Assert.All(DocumentConversion.Sources, source => {
+            Assert.NotEmpty(source.Targets);
+            Assert.Equal(source.Targets.Count, source.Targets.Select(target => target.Extension).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.All(source.Targets, target => Assert.NotEqual(source.Extension, target.Extension));
+        });
 
         string unknown = Path.Combine(_root, "photo.unknown");
         File.WriteAllBytes(unknown, [1, 2, 3]);
-        await Assert.ThrowsAsync<NotSupportedException>(() => PdfConversion.ConvertAsync(unknown, Path.Combine(_root, "photo.pdf"), default));
-        await Assert.ThrowsAsync<FileNotFoundException>(() => PdfConversion.ConvertAsync(Path.Combine(_root, "missing.docx"), Path.Combine(_root, "missing.pdf"), default));
+        await Assert.ThrowsAsync<NotSupportedException>(() => DocumentConversion.ConvertAsync(unknown, Path.Combine(_root, "photo.pdf")));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => DocumentConversion.ConvertAsync(Path.Combine(_root, "missing.docx"), Path.Combine(_root, "missing.pdf")));
         string broken = Path.Combine(_root, "broken.docx");
         File.WriteAllText(broken, "not a document");
-        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => PdfConversion.ConvertAsync(broken, Path.Combine(_root, "broken.pdf"), default));
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => DocumentConversion.ConvertAsync(broken, Path.Combine(_root, "broken.pdf")));
         Assert.Contains("broken.docx", failure.Message);
         Assert.False(File.Exists(Path.Combine(_root, "broken.pdf")));
     }
@@ -941,7 +950,7 @@ public sealed class StudioNativeEngineTests : IDisposable {
         };
 
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            PdfConversion.ConvertPdfAsync(pdf, options, "word", output, default));
+            DocumentConversion.ConvertPdfAsync(pdf, options, "word", output, default));
 
         Assert.Contains("32", failure.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
@@ -952,19 +961,22 @@ public sealed class StudioNativeEngineTests : IDisposable {
         string text = Path.Combine(_root, "notes.txt");
         File.WriteAllText(text, "Quarterly notes");
         delegate* unmanaged<byte**, byte**, int> sources = &StudioNativeExports.ConversionSourcesJson;
-        delegate* unmanaged<byte*, byte*, nint, byte**, byte**, int> convert = &StudioNativeExports.ConvertToPdfJson;
+        delegate* unmanaged<byte*, byte*, byte*, delegate* unmanaged<nint, byte*, void>, nint, nint, byte**, byte**, int> convert = &StudioNativeExports.ConvertJson;
         delegate* unmanaged<void*, void> free = &StudioNativeExports.Free;
         byte* json = null; byte* error = null;
 
         Assert.Equal(StudioNativeAbi.Ok, sources(&json, &error));
         using (JsonDocument list = JsonDocument.Parse(Marshal.PtrToStringUTF8((nint)json)!))
-            Assert.Contains(list.RootElement.GetProperty("sources").EnumerateArray(), source => source.GetProperty("route").GetString() == "pptx-pdf");
+            Assert.Contains(list.RootElement.GetProperty("sources").EnumerateArray(), source => source.GetProperty("extension").GetString() == ".pptx" &&
+                source.GetProperty("targets")[0].GetProperty("route").GetString() == "pptx-pdf");
         free(json);
 
         string output = Path.Combine(_root, "notes.pdf");
         fixed (byte* input = Encoding.UTF8.GetBytes(text + "\0"))
         fixed (byte* destination = Encoding.UTF8.GetBytes(output + "\0")) {
-            Assert.Equal(StudioNativeAbi.Ok, convert(input, destination, 0, &json, &error));
+            s_stages.Clear();
+            Assert.Equal(StudioNativeAbi.Ok, convert(input, destination, null, &RecordStage, 0, 0, &json, &error));
+            Assert.Equal(["validate", "execute", "validate-output", "publish", "complete"], s_stages);
             using JsonDocument result = JsonDocument.Parse(Marshal.PtrToStringUTF8((nint)json)!);
             Assert.Equal("txt-pdf", result.RootElement.GetProperty("route").GetString());
             free(json);
@@ -973,9 +985,115 @@ public sealed class StudioNativeEngineTests : IDisposable {
         fixed (byte* input = Encoding.UTF8.GetBytes(Path.Combine(_root, "photo.unknown") + "\0"))
         fixed (byte* destination = Encoding.UTF8.GetBytes(output + "\0")) {
             File.WriteAllBytes(Path.Combine(_root, "photo.unknown"), [1]);
-            Assert.Equal(StudioNativeAbi.Unsupported, convert(input, destination, 0, &json, &error));
+            Assert.Equal(StudioNativeAbi.Unsupported, convert(input, destination, null, null, 0, 0, &json, &error));
             free(error);
         }
+    }
+
+    private static readonly List<string> s_stages = [];
+
+    [UnmanagedCallersOnly]
+    private static unsafe void RecordStage(nint context, byte* stage) => s_stages.Add(Marshal.PtrToStringUTF8((nint)stage)!);
+
+    [Fact]
+    public async Task Documents_convert_to_other_formats_than_PDF() {
+        string workbook = Path.Combine(_root, "figures.xlsx");
+        using (var document = OfficeIMO.Excel.ExcelDocument.Create(workbook)) {
+            var data = document.AddSheet("Data");
+            data.Cell(1, 1).Value("Quarterly figures");
+            // More semicolons than commas, which are part of the heading and not separators.
+            data.Cell(1, 2).Value("Notes (a; b; c)");
+            data.Cell(2, 1).Value("North");
+            data.Cell(2, 2).Value("ok");
+            document.AddSheet("More").Cell(1, 1).Value("Left out");
+            document.Save();
+        }
+        string csv = Path.Combine(_root, "figures.csv");
+        ConversionResult table = await DocumentConversion.ConvertAsync(workbook, csv);
+        Assert.Equal("xlsx-csv", table.Route);
+        Assert.Contains(table.Notes, note => note.Code == "EXCEL_CSV_SHEETS_OMITTED");
+        Assert.Contains("Quarterly figures", File.ReadAllText(csv));
+
+        string markdown = Path.Combine(_root, "notes.md");
+        File.WriteAllText(markdown, "# Quarterly notes\n\nBody");
+        string word = Path.Combine(_root, "notes.docx");
+        File.WriteAllText(word, "an earlier file");
+        await DocumentConversion.ConvertAsync(markdown, word);
+        using (var converted = OfficeIMO.Word.WordDocument.Load(word)) Assert.Contains(converted.Paragraphs, paragraph => paragraph.Text == "Quarterly notes");
+    }
+
+    [Fact]
+    public async Task A_protected_document_converts_with_its_password() {
+        byte[] plain = OfficeIMO.Pdf.PdfDocument.Create(compose => compose.Page(page =>
+            page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Quarterly secret")))))).ToBytes();
+        string pdf = Path.Combine(_root, "protected.pdf");
+        File.WriteAllBytes(pdf, PdfDocument.Load(new System.IO.MemoryStream(plain)).Security.Encrypt(new PdfStandardEncryptionOptions("open me")).Pdf);
+        string word = Path.Combine(_root, "protected.docx");
+
+        var required = await Assert.ThrowsAsync<OfficePasswordException>(() => DocumentConversion.ConvertAsync(pdf, word));
+        Assert.Equal(OfficePasswordFailureReason.Required, required.Reason);
+        var incorrect = await Assert.ThrowsAsync<OfficePasswordException>(() => DocumentConversion.ConvertAsync(pdf, word, "wrong"));
+        Assert.Equal(OfficePasswordFailureReason.Incorrect, incorrect.Reason);
+        Assert.False(File.Exists(word));
+        await DocumentConversion.ConvertAsync(pdf, word, "open me");
+        Assert.True(File.Exists(word));
+    }
+
+    [Fact]
+    public async Task A_PDF_that_restricts_copying_converts_with_its_permissions_password() {
+        string pdf = Path.Combine(_root, "restricted.pdf");
+        File.WriteAllBytes(pdf, PdfDocument.Create(document => document.Content(content =>
+                content.Paragraph(paragraph => paragraph.AddText("Quarterly secret"))))
+            .Security.Encrypt(new PdfStandardEncryptionOptions("reader") {
+                OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.Accessibility
+            }).Pdf);
+        string word = Path.Combine(_root, "restricted.docx");
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => DocumentConversion.ConvertAsync(pdf, word, "reader"));
+        Assert.Contains("permissions password", refused.Message);
+        Assert.False(File.Exists(word));
+        await DocumentConversion.ConvertAsync(pdf, word, "owner");
+        Assert.True(File.Exists(word));
+    }
+
+    [Fact]
+    public async Task A_PDF_encrypted_for_a_certificate_does_not_ask_for_a_password() {
+        using RSA key = RSA.Create(2048);
+        using X509Certificate2 recipient = new CertificateRequest("CN=Studio recipient", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+            .CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        string pdf = Path.Combine(_root, "recipient.pdf");
+        File.WriteAllBytes(pdf, PdfDocument.Load(PdfDocument.Create(document => document.Content(content =>
+                content.Paragraph(paragraph => paragraph.AddText("Quarterly secret")))).ToBytes())
+            .Security.EncryptForRecipients(new PdfPublicKeyEncryptionOptions(new OfficeSecurityProvider(), new[] { recipient })).Pdf);
+
+        var refused = await Assert.ThrowsAsync<OfficePasswordException>(() => DocumentConversion.ConvertAsync(pdf, Path.Combine(_root, "recipient.docx")));
+        Assert.Equal(OfficePasswordFailureReason.CertificateRequired, refused.Reason);
+        Assert.Equal(StudioNativeAbi.Unsupported, StudioNativeAbi.StatusOf(refused));
+    }
+
+    [Fact]
+    public async Task A_protected_drawing_converts_with_its_password() {
+        var drawing = OfficeIMO.OpenDocument.OdgDocument.Create();
+        drawing.AddPage("Plan");
+        string input = Path.Combine(_root, "plan.odg");
+        drawing.Save(input, new OfficeIMO.OpenDocument.OdfSaveOptions { Encryption = new OfficeIMO.OpenDocument.OdfEncryptionOptions { Password = "open me" } });
+        string output = Path.Combine(_root, "plan.pdf");
+
+        var required = await Assert.ThrowsAsync<OfficePasswordException>(() => DocumentConversion.ConvertAsync(input, output));
+        Assert.Equal(OfficePasswordFailureReason.Required, required.Reason);
+        await DocumentConversion.ConvertAsync(input, output, "open me");
+        Assert.True(File.Exists(output));
+    }
+
+    [Fact]
+    public async Task A_cancelled_conversion_leaves_no_output() {
+        string text = Path.Combine(_root, "notes.txt");
+        File.WriteAllText(text, "Quarterly notes");
+        string output = Path.Combine(_root, "notes.pdf");
+        using var cancellation = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DocumentConversion.ConvertAsync(text, output,
+            progress: stage => { if (stage == "validate-output") cancellation.Cancel(); }, cancellationToken: cancellation.Token));
+        Assert.False(File.Exists(output));
     }
 
     [Fact]

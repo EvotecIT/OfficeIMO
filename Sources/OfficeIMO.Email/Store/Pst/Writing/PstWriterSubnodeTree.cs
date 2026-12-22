@@ -1,15 +1,21 @@
 namespace OfficeIMO.Email.Store;
 
-internal sealed class PstWriterSubnode {
-    internal PstWriterSubnode(uint nid, ulong dataBid, ulong subnodeBid = 0) {
+internal readonly struct PstWriterSubnode {
+    internal PstWriterSubnode(uint nid, ulong dataBid, ulong subnodeBid = 0, long serializedDataLength = 0) {
         Nid = nid;
         DataBid = dataBid;
         SubnodeBid = subnodeBid;
+        SerializedDataLength = serializedDataLength;
     }
+
+    internal PstWriterSubnode(uint nid, PstWriterContextResult context)
+        : this(nid, context.DataBid, context.SubnodeBid, context.SerializedDataLength) { }
 
     internal uint Nid { get; }
     internal ulong DataBid { get; }
     internal ulong SubnodeBid { get; }
+    /// <summary>Bytes of the data and of everything below its subnodes, which PidTagMessageSize counts.</summary>
+    internal long SerializedDataLength { get; }
 }
 
 internal static class PstWriterSubnodeTree {
@@ -20,8 +26,13 @@ internal static class PstWriterSubnodeTree {
     private const int LeafCapacity = (MaximumBlockPayload - HeaderSize) / LeafEntrySize;
     private const int IndexCapacity = (MaximumBlockPayload - HeaderSize) / IndexEntrySize;
 
-    internal static ulong Write(PstWriterFile file, IEnumerable<PstWriterSubnode> subnodes) {
+    internal static ulong Write(PstWriterFile file, IReadOnlyList<PstWriterSubnode> subnodes) {
         ArgumentNullException.ThrowIfNull(file);
+        bool ascending = true;
+        for (int index = 1; index < subnodes.Count && ascending; index++) {
+            ascending = subnodes[index - 1].Nid < subnodes[index].Nid;
+        }
+        if (ascending) return WriteSorted(file, subnodes, subnodes.Count);
         PstWriterSubnode[] ordered = subnodes
             .GroupBy(item => item.Nid)
             .Select(group => group.Last())

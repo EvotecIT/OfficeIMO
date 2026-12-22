@@ -249,7 +249,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode sheets = ExcelPartRef.Workbook(this).Root.Child(spreadsheet, "sheets");
             foreach (OfficeXmlNode sheet in sheets.Children(spreadsheet, "sheet")) {
                 if (string.IsNullOrEmpty(sheet.Attribute("name")) || !sheet.HasAttribute("sheetId")
-                    || sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") == null) return true;
+                    || ReadSheetRelationshipId(sheet) == null) return true;
             }
             return false;
         }

@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
             for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++) {
                 OfficeXmlNode sheet = sheets[sheetIndex];
-                if (sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) continue;
+                if (ReadSheetRelationshipId(sheet) is not string relationshipId) continue;
                 ExcelPartRef part = workbookPart.GetRequiredPartById(relationshipId);
                 if (part.Kind == ExcelPartKind.Worksheet) {
                     bool ownerIsEdited = sheetIndex == editedSheetIndex;
@@ -281,14 +281,8 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<OfficeXmlNode> sheets,
             string sheetName,
             out int sheetIndex) {
-            for (int index = 0; index < sheets.Count; index++) {
-                if (SheetNameLookup.Matches(sheets[index].Attribute("name"), sheetName)) {
-                    sheetIndex = index;
-                    return true;
-                }
-            }
-            sheetIndex = -1;
-            return false;
+            sheetIndex = SheetNameLookup.IndexOf(sheets, sheetName, static sheet => sheet.Attribute("name"));
+            return sheetIndex >= 0;
         }
     }
 }

@@ -507,7 +507,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private static string? GetFunctionName(ushort functionId) {
-            return BiffFormulaFunctionMetadata.TryGetKnownFunctionName(functionId, out string? functionName)
+            return BiffFormulaFunctionMetadata.TryGetFunctionName(functionId, out string? functionName)
                 ? functionName
                 : null;
         }

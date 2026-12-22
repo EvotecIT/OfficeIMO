@@ -422,6 +422,15 @@ internal static partial class MimeWriter {
             }
         }
 
+        if (WritesUndecodedContent(attachment)) {
+            WriteLine(output, string.Concat("Content-Transfer-Encoding: ",
+                MimeHeaderSafety.SanitizeValue(attachment.MimeTransferEncoding!)));
+            WriteLine(output, string.Empty);
+            using Stream undecoded = state.OpenAttachmentStream(attachment);
+            WriteRawEntity(output, undecoded, state.Options.MaxOutputBytes);
+            return;
+        }
+
         if (attachment.EmbeddedDocument != null) {
             if (preservePartHeaders) {
                 WriteLine(output, string.Empty);
@@ -540,6 +549,11 @@ internal static partial class MimeWriter {
                 }
                 return;
             default:
+                if (MimeUuencodeCodec.IsEncoding(normalized)) {
+                    byte[] encoded = MimeUuencodeCodec.Encode(data);
+                    output.Write(encoded, 0, encoded.Length);
+                    return;
+                }
                 throw new InvalidDataException("The MIME part uses an unsupported content-transfer-encoding: " + normalized);
         }
     }
@@ -641,12 +655,14 @@ internal static partial class MimeWriter {
                 return;
             }
         }
-        if (attachment.EmbeddedDocument != null) {
+        bool writesUndecodedContent = WritesUndecodedContent(attachment);
+        if (attachment.EmbeddedDocument != null && !writesUndecodedContent) {
             MimeContentPlan embeddedPlan = CreateContentPlan(attachment.EmbeddedDocument, state);
             CollectBoundaryCollisions(attachment.EmbeddedDocument, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
             return;
         }
-        if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !preservePartHeaders) return;
+        if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !preservePartHeaders &&
+            !writesUndecodedContent) return;
         if (attachment.Content != null) {
             using var input = new MemoryStream(attachment.Content, writable: false);
             CollectBoundaryCollisions(input, markerPrefix, collisions, state.Options.MaxOutputBytes);

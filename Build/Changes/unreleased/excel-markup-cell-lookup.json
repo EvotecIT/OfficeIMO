@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4626,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Reading a cell in a row of formulas, or anywhere in a sheet with inline strings, row outline levels or other less common row and cell attributes, finds the cell by binary search instead of walking the row from its first cell. Reading the text of every cell of a 50 by 4,000 sheet of formulas takes under half a second instead of over five."
+}

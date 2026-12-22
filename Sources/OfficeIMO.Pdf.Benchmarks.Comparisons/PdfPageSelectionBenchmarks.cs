@@ -36,6 +36,7 @@ public class PdfPageSelectionBenchmarks {
         Validate(nameof(PdfSharp), PdfSharp());
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
+        Validate(nameof(Meziantou), Meziantou());
 #endif
 #if !NETFRAMEWORK
         Validate(nameof(MiPdf), MiPdf());
@@ -58,6 +59,10 @@ public class PdfPageSelectionBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Default")]
     public byte[] OnePdf() => PdfManipulationEngines.SelectWithOnePdf(_source, _pageNumbers);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Pdf", "case:Default")]
+    public byte[] Meziantou() => MeziantouPdfComparisonEngines.Select(_source, _pageNumbers);
 #endif
 
 #if !NETFRAMEWORK

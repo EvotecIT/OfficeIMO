@@ -23,6 +23,7 @@ public class PdfHtmlPayloadBenchmarks {
     private byte[]? _pdfPeckerResult;
 #if NET10_0_OR_GREATER
     private byte[]? _oneRenderResult;
+    private byte[]? _meziantouResult;
 #endif
 
     [Params(PdfHtmlPayloadKind.PlainText, PdfHtmlPayloadKind.Table, PdfHtmlPayloadKind.Multilingual)]
@@ -59,6 +60,14 @@ public class PdfHtmlPayloadBenchmarks {
     [BenchmarkCategory("library:OneRender", "case:Default")]
     public byte[] OneRender() =>
         _oneRenderResult = OneRenderHtmlGenerator.Generate(_scenario.Html, OneRenderHtmlGenerator.CreateFontProvider(_sharedFont));
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.WebPlatform.PdfRendering", "case:Default")]
+    public byte[] Meziantou() =>
+        _meziantouResult = MeziantouPdfComparisonEngines.GenerateHtml(_scenario.Html, _sharedFont);
+
+    [GlobalCleanup(Target = nameof(Meziantou))]
+    public void ValidateMeziantou() => ValidateAndRecord("Meziantou.Framework.WebPlatform.PdfRendering", _meziantouResult);
 
     [GlobalCleanup(Target = nameof(OneRender))]
     public void ValidateOneRender() => ValidateAndRecord(nameof(OneRender), _oneRenderResult);

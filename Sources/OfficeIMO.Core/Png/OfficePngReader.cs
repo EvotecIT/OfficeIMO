@@ -8,6 +8,9 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 internal static partial class OfficePngReader {
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
+#if NET8_0_OR_GREATER
+    private const int MaximumPooledScanlineBytes = 16 * 1024 * 1024;
+#endif
 
     /// <summary>
     /// Inspects a PNG container without decoding pixels and reports its declared APNG frame count.
@@ -54,19 +57,25 @@ internal static partial class OfficePngReader {
         out OfficeRasterImage? image,
         OfficePngContainerValidation containerValidation = default) {
         image = null;
+        PngPayload? payload = null;
         try {
             if (!TryReadPayload(
                     bytes, cancellationToken, includeRgbaOutput: true,
-                    retainedManagedBytes, out PngPayload payload, containerValidation)) {
+                    retainedManagedBytes, out payload, containerValidation)) {
                 return false;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            OfficeRasterImage result = new OfficeRasterImage(payload.Width, payload.Height);
+            OfficeRasterImage result;
             if (payload.InterlaceMethod == 0) {
+                OfficeRasterGuards.EnsureOutputPixels(payload.Width, payload.Height, "Image dimensions exceed the managed image limit.");
+                // Every sequential row writes all of its pixels, so the buffer needs no clearing.
+                result = OfficeRasterImage.FromOwnedRgba32(payload.Width, payload.Height,
+                    OfficeRasterGuards.AllocateRgba32Uninitialized(payload.Width, payload.Height, "PNG dimensions exceed size limits."));
                 DecodeScanlines(payload, result, cancellationToken);
-            } else if (!DecodeAdam7Scanlines(payload, result, cancellationToken)) {
-                return false;
+            } else {
+                result = new OfficeRasterImage(payload.Width, payload.Height);
+                if (!DecodeAdam7Scanlines(payload, result, cancellationToken)) return false;
             }
 
             image = result;
@@ -76,6 +85,8 @@ internal static partial class OfficePngReader {
         } catch {
             image = null;
             return false;
+        } finally {
+            payload?.Dispose();
         }
     }
 
@@ -88,6 +99,11 @@ internal static partial class OfficePngReader {
         if (payload.ColorType == 6 && payload.BitDepth == 8 && payload.Stride >= 64
             && (System.Runtime.Intrinsics.X86.Ssse3.IsSupported || System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated)) {
             DecodeRgbaScanlines(payload, result, cancellationToken);
+            return;
+        }
+        if (payload.ColorType == 2 && payload.BitDepth == 8 && payload.Transparency == null
+            && System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated) {
+            DecodeRgbScanlines(payload, result, cancellationToken);
             return;
         }
 #endif
@@ -134,7 +150,7 @@ internal static partial class OfficePngReader {
             byte[] current = new byte[stride];
             for (int passY = 0; passY < passHeight; passY++) {
                 if ((passY & 31) == 0) cancellationToken.ThrowIfCancellationRequested();
-                if (sourceOffset > payload.Scanlines.Length - stride - 1) return false;
+                if (sourceOffset > payload.ScanlineByteCount - stride - 1) return false;
                 int filter = payload.Scanlines[sourceOffset++];
                 CopyBytes(payload.Scanlines, sourceOffset, current, 0, stride, cancellationToken);
                 sourceOffset += stride;
@@ -149,7 +165,7 @@ internal static partial class OfficePngReader {
                 ClearBytes(current, cancellationToken);
             }
         }
-        return sourceOffset == payload.Scanlines.Length;
+        return sourceOffset == payload.ScanlineByteCount;
     }
 
     /// <summary>Validates that a PNG has a complete, bounded scanline payload without allocating an RGBA raster.</summary>
@@ -166,9 +182,11 @@ internal static partial class OfficePngReader {
             if (!TryReadPayload(
                     bytes, cancellationToken, includeRgbaOutput: false,
                     retainedManagedBytes, out PngPayload payload, containerValidation)) return false;
-            if (!ValidatePayloadScanlines(payload, cancellationToken)) return false;
+            using (payload) {
+                if (!ValidatePayloadScanlines(payload, cancellationToken)) return false;
+            }
             long retainedPayloadBytes = checked(
-                retainedManagedBytes + payload.Scanlines.LongLength +
+                retainedManagedBytes + payload.ScanlineByteCount +
                 (payload.Palette?.LongLength ?? 0L) +
                 (payload.Transparency?.LongLength ?? 0L));
             return OfficePngAnimationValidator.TryValidateAdditionalFrames(
@@ -226,7 +244,9 @@ internal static partial class OfficePngReader {
                 stride,
                 palette,
                 transparency: null,
-                scanlines);
+                scanlines,
+                scanlines.Length,
+                pooled: false);
             return ValidatePayloadScanlines(payload, cancellationToken);
         } catch (OperationCanceledException) {
             throw;
@@ -241,7 +261,7 @@ internal static partial class OfficePngReader {
         if (payload.InterlaceMethod == 1) return ValidateAdam7Scanlines(payload, cancellationToken);
         return ValidateScanlines(
                    payload, payload.Width, payload.Height, payload.Stride, 0, cancellationToken, out int consumed) &&
-               consumed == payload.Scanlines.Length;
+               consumed == payload.ScanlineByteCount;
     }
 
     internal static bool TryGetValidationWorkingSetBytes(
@@ -351,7 +371,7 @@ internal static partial class OfficePngReader {
                     payload, passWidth, passHeight, stride, sourceOffset, cancellationToken, out int consumed)) return false;
             sourceOffset = consumed;
         }
-        return sourceOffset == payload.Scanlines.Length;
+        return sourceOffset == payload.ScanlineByteCount;
     }
 
     private static bool ValidateScanlines(
@@ -363,7 +383,7 @@ internal static partial class OfficePngReader {
         CancellationToken cancellationToken,
         out int consumed) {
         consumed = sourceOffset;
-        if ((long)sourceOffset + ((long)stride + 1L) * height > payload.Scanlines.Length) return false;
+        if ((long)sourceOffset + ((long)stride + 1L) * height > payload.ScanlineByteCount) return false;
         cancellationToken.ThrowIfCancellationRequested();
         byte[] previous = new byte[stride];
         cancellationToken.ThrowIfCancellationRequested();
@@ -432,6 +452,8 @@ internal static partial class OfficePngReader {
         byte[]? palette = null;
         byte[]? transparency = null;
         long compressedLength = 0L;
+        int dataChunkCount = 0;
+        int dataChunkOffset = 0;
         int offset = Signature.Length;
         while (offset + 12 <= bytes.Length) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -454,6 +476,10 @@ internal static partial class OfficePngReader {
                 Buffer.BlockCopy(bytes, dataOffset, transparency, 0, length);
             } else if (type == "IDAT") {
                 compressedLength = checked(compressedLength + length);
+                if (length > 0) {
+                    dataChunkCount++;
+                    dataChunkOffset = dataOffset;
+                }
             } else if (type == "IEND") {
                 break;
             }
@@ -489,24 +515,29 @@ internal static partial class OfficePngReader {
                 transparency?.LongLength ?? 0L,
                 includeRgbaOutput,
                 retainedManagedBytes)) return false;
-        var compressed = new byte[compressedByteCount];
-        int compressedOffset = 0;
-        offset = Signature.Length;
-        while (offset + 12 <= bytes.Length) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int length = ReadBigEndianInt32(bytes, offset);
-            int dataOffset = offset + 8;
-            string type = Encoding.ASCII.GetString(bytes, offset + 4, 4);
-            if (type == "IDAT") {
-                CopyBytes(bytes, dataOffset, compressed, compressedOffset, length, cancellationToken);
-                compressedOffset += length;
-            }
-            offset += 12 + length;
-            if (type == "IEND") break;
+        byte[] scanlines;
+        bool pooled = false;
+#if NET8_0_OR_GREATER
+        // One IDAT chunk is already contiguous. Scanlines are only read while decoding, so their buffer is borrowed, unless
+        // the image is so large that a rented buffer's spare room would matter to the working-set limit.
+        bool rented = expectedScanlineBytes <= MaximumPooledScanlineBytes;
+        scanlines = rented
+            ? System.Buffers.ArrayPool<byte>.Shared.Rent(expectedScanlineBytes)
+            : GC.AllocateUninitializedArray<byte>(expectedScanlineBytes);
+        bool inflated = false;
+        try {
+            byte[] stream = dataChunkCount == 1 ? bytes : JoinImageData(bytes, compressedByteCount, cancellationToken);
+            inflated = OfficeZlibCodec.TryDecompressExact(stream, dataChunkCount == 1 ? dataChunkOffset : 0, compressedByteCount,
+                scanlines, expectedScanlineBytes, cancellationToken);
+        } finally {
+            if (rented && !inflated) System.Buffers.ArrayPool<byte>.Shared.Return(scanlines);
         }
-        if (compressedOffset != compressed.Length) return false;
-        byte[] scanlines = OfficeZlibCodec.Decompress(
-            compressed, expectedScanlineBytes, expectedScanlineBytes, cancellationToken);
+        if (!inflated) return false;
+        pooled = rented;
+#else
+        scanlines = OfficeZlibCodec.Decompress(
+            JoinImageData(bytes, compressedByteCount, cancellationToken), expectedScanlineBytes, expectedScanlineBytes, cancellationToken);
+#endif
         payload = new PngPayload(
             width,
             height,
@@ -517,8 +548,27 @@ internal static partial class OfficePngReader {
             stride,
             palette,
             transparency,
-            scanlines);
+            scanlines,
+            expectedScanlineBytes,
+            pooled);
         return true;
+    }
+
+    private static byte[] JoinImageData(byte[] bytes, int byteCount, CancellationToken cancellationToken) {
+        var joined = new byte[byteCount];
+        int written = 0;
+        int offset = Signature.Length;
+        while (offset + 12 <= bytes.Length && written < byteCount) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int length = ReadBigEndianInt32(bytes, offset);
+            if (bytes[offset + 4] == (byte)'I' && bytes[offset + 5] == (byte)'D' &&
+                bytes[offset + 6] == (byte)'A' && bytes[offset + 7] == (byte)'T') {
+                CopyBytes(bytes, offset + 8, joined, written, length, cancellationToken);
+                written += length;
+            }
+            offset += 12 + length;
+        }
+        return joined;
     }
 
     internal static bool IsDecodeWorkingSetWithinLimit(
@@ -550,7 +600,9 @@ internal static partial class OfficePngReader {
         }
     }
 
-    private sealed class PngPayload {
+    private sealed class PngPayload : IDisposable {
+        private readonly bool _pooled;
+
         internal PngPayload(
             int width,
             int height,
@@ -561,7 +613,9 @@ internal static partial class OfficePngReader {
             int stride,
             byte[]? palette,
             byte[]? transparency,
-            byte[] scanlines) {
+            byte[] scanlines,
+            int scanlineByteCount,
+            bool pooled) {
             Width = width;
             Height = height;
             BitDepth = bitDepth;
@@ -572,6 +626,8 @@ internal static partial class OfficePngReader {
             Palette = palette;
             Transparency = transparency;
             Scanlines = scanlines;
+            ScanlineByteCount = scanlineByteCount;
+            _pooled = pooled;
         }
 
         internal int Width { get; }
@@ -583,7 +639,17 @@ internal static partial class OfficePngReader {
         internal int Stride { get; }
         internal byte[]? Palette { get; }
         internal byte[]? Transparency { get; }
-        internal byte[] Scanlines { get; }
+        /// <summary>The inflated rows. A borrowed buffer may be longer than <see cref="ScanlineByteCount"/>.</summary>
+        internal byte[] Scanlines { get; private set; }
+        internal int ScanlineByteCount { get; }
+
+        public void Dispose() {
+            byte[] scanlines = Scanlines;
+            Scanlines = Array.Empty<byte>();
+#if NET8_0_OR_GREATER
+            if (_pooled && scanlines.Length > 0) System.Buffers.ArrayPool<byte>.Shared.Return(scanlines);
+#endif
+        }
     }
 
     private static bool IsSupportedColorLayout(int colorType, int bitDepth, byte[]? palette) {

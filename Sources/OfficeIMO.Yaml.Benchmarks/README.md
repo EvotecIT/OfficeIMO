@@ -1,6 +1,6 @@
 # OfficeIMO YAML Benchmarks
 
-This opt-in project measures OfficeIMO.Yaml and the reference YAML libraries, YamlDotNet 18.1.0, SharpYaml 3.17.0, VYaml 1.6.1 and OneYaml 1.2.1, against the same conformance data and workloads. The libraries are referenced here only; OfficeIMO runtime projects do not depend on this project.
+This opt-in project measures OfficeIMO.Yaml and the reference YAML libraries, YamlDotNet 18.1.0, SharpYaml 3.17.0, VYaml 1.6.1, OneYaml 1.2.1 and Meziantou.Framework.Yaml 2.0.23, against the same conformance data and workloads. The libraries are referenced here only; OfficeIMO runtime projects do not depend on this project.
 
 ## Conformance comparison
 
@@ -47,6 +47,8 @@ Five benchmark classes cover the document operations, each with YamlDotNet as th
 VYaml runs in the parse and load classes only. It reads UTF-8, so each input is encoded once during setup. Its load lane is dynamic deserialization into dictionaries, lists and resolved scalars, because VYaml has no representation tree; setup checks those values against YamlDotNet. VYaml resolves the plain scalar `infinity` in one corpus file as a float, which the YAML 1.2 core schema reads as a string, so its `ManySmallFiles` load fails validation and is not timed.
 
 OneYaml runs in the load, load-and-save and edit-and-save classes. It has no public event parser or event emitter, so it has no parse or emit lane. Its load lane is untyped deserialization of every document from UTF-8 bytes, checked against YamlDotNet like VYaml's; its save lanes parse and write its lossless `YamlDocument`. Both lossless implementations dispose their documents inside the operation, returning rented buffers. Earlier runs that omitted OfficeIMO disposal overstate allocations for a caller using `using`.
+
+Meziantou.Framework.Yaml runs in every class. Its parse and load lanes read UTF-8, its native input, encoded once during setup. The load lane reads every value of its `YamlDocument`, a read-only view over pooled memory; OfficeIMO.Yaml's tree can also be edited. The save lanes use its editable `YamlStream` with `ToStringPreservingFormatting`.
 
 Every class runs these workloads:
 

@@ -426,6 +426,15 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         return ResolveGlyph(program, (byte)code, symbolic, macintosh, unicode, isSymbolic: true, static _ => string.Empty);
     }
 
+    /// <summary>Returns the glyph a simple TrueType font draws for a code when its glyph name is looked up in the Unicode or Macintosh cmap, or 0.</summary>
+    internal static int ResolveNamedCodeGlyph(byte[] program, int code, Func<byte, string> decodeEncoding) {
+        if (code is < 0 or > 255 || decodeEncoding((byte)code).Length == 0 || !TryReadTables(program, out List<(string Tag, int Offset, int Length)> tables)) return 0;
+        int cmapIndex = tables.FindIndex(static table => string.Equals(table.Tag, "cmap", StringComparison.Ordinal));
+        if (cmapIndex < 0 ||
+            !TryReadCodeSubtables(program, tables[cmapIndex].Offset, tables[cmapIndex].Length, out _, out int? macintosh, out int? unicode)) return 0;
+        return ResolveGlyph(program, (byte)code, symbolic: null, macintosh, unicode, isSymbolic: false, decodeEncoding);
+    }
+
     /// <summary>
     /// Returns the program with a (3,1) cmap record, and a (3,10) record for a format-12 subtable, pointing at its existing Unicode-platform (0,x) subtable, for
     /// programs whose only Unicode cmap uses the Unicode platform. Glyph selection is unchanged; returns null when the

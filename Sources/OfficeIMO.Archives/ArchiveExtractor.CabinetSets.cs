@@ -33,8 +33,7 @@ internal static partial class ArchiveExtractor {
         var targets = new string[cabinet.Members.Count];
         foreach (OfficeCabinetMemberInfo member in cabinet.Members) {
             cancellationToken.ThrowIfCancellationRequested();
-            string path = paths.Add(member.Name);
-            if (!limits.Select(path)) continue;
+            if (paths.Select(member.Name) is not { } path) continue;
             selected.Add(member.Ordinal);
             targets[member.Ordinal] = path;
         }

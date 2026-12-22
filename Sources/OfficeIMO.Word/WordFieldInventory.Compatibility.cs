@@ -8,36 +8,72 @@ internal static partial class WordFieldInventory {
     private static readonly char[] CompatibilityListSeparators = { ' ', '\t', '\r', '\n' };
 
     // Walk the story in document order without entering opaque markup.
-    internal static IEnumerable<OfficeXmlNode> EnumerateFieldContent(OfficeXmlNode root, bool reserveInactiveCompatibilityIds = false) {
-        const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
-        if (!reserveInactiveCompatibilityIds && IsIgnorableMarkup(root, out bool processRoot)) {
-            if (!processRoot) yield break;
-        } else if (root.LocalName == "extLst") {
-            yield break;
-        }
-        if (!reserveInactiveCompatibilityIds && root.Is(Mc, "AlternateContent"))
-            root = WordAlternateContentResolver.SelectBranch(root);
-        OfficeXmlNode node = root.FirstChild;
-        while (node.Exists) {
-            OfficeXmlNode next = default;
-            if (!reserveInactiveCompatibilityIds && node.Is(Mc, "AlternateContent")) {
-                next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
-            } else if (!reserveInactiveCompatibilityIds && IsIgnorableMarkup(node, out bool processContent)) {
-                if (processContent) next = node.FirstChild;
-            } else if (node.LocalName != "extLst") {
-                yield return node;
-                next = node.FirstChild;
+    internal static FieldContentSequence EnumerateFieldContent(OfficeXmlNode root, bool reserveInactiveCompatibilityIds = false) =>
+        new(root, reserveInactiveCompatibilityIds);
+
+    /// <summary>The elements <see cref="EnumerateFieldContent"/> reads. A <c>foreach</c> over the sequence allocates nothing.</summary>
+    internal readonly struct FieldContentSequence(OfficeXmlNode root, bool reserveInactiveCompatibilityIds) : IEnumerable<OfficeXmlNode> {
+        private readonly OfficeXmlNode _root = root;
+        private readonly bool _reserveInactiveCompatibilityIds = reserveInactiveCompatibilityIds;
+
+        public Enumerator GetEnumerator() => new(_root, _reserveInactiveCompatibilityIds);
+        IEnumerator<OfficeXmlNode> IEnumerable<OfficeXmlNode>.GetEnumerator() => GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        internal struct Enumerator(OfficeXmlNode root, bool reserveInactiveCompatibilityIds) : IEnumerator<OfficeXmlNode> {
+            private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
+            private OfficeXmlNode _root = root;
+            private bool _started;
+
+            public OfficeXmlNode Current { get; private set; }
+            readonly object System.Collections.IEnumerator.Current => Current;
+
+            public bool MoveNext() {
+                OfficeXmlNode node;
+                if (_started) {
+                    if (Current.IsNone) return false;
+                    node = After(Current, Current.FirstChild);
+                } else {
+                    _started = true;
+                    node = First();
+                }
+                while (node.Exists) {
+                    OfficeXmlNode next = default;
+                    if (!reserveInactiveCompatibilityIds && node.Is(Mc, "AlternateContent")) {
+                        next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
+                    } else if (!reserveInactiveCompatibilityIds && IsIgnorableMarkup(node, out bool processContent)) {
+                        if (processContent) next = node.FirstChild;
+                    } else if (node.LocalName != "extLst") {
+                        break;
+                    }
+                    node = After(node, next);
+                }
+                Current = node;
+                return node.Exists;
             }
 
-            if (next.IsNone) {
-                for (OfficeXmlNode up = node; up.Exists && up != root; up = up.Parent) {
+            private OfficeXmlNode First() {
+                if (!reserveInactiveCompatibilityIds && IsIgnorableMarkup(_root, out bool processRoot)) {
+                    if (!processRoot) return default;
+                } else if (_root.LocalName == "extLst") {
+                    return default;
+                }
+                if (!reserveInactiveCompatibilityIds && _root.Is(Mc, "AlternateContent"))
+                    _root = WordAlternateContentResolver.SelectBranch(_root);
+                return _root.FirstChild;
+            }
+
+            private readonly OfficeXmlNode After(OfficeXmlNode node, OfficeXmlNode next) {
+                for (OfficeXmlNode up = node; next.IsNone && up.Exists && up != _root; up = up.Parent) {
                     // Returning from a selected branch resumes after AlternateContent.
                     if (!reserveInactiveCompatibilityIds && (up.Is(Mc, "Choice") || up.Is(Mc, "Fallback"))) continue;
                     next = up.NextSibling;
-                    if (next.Exists) break;
                 }
+                return next;
             }
-            node = next;
+
+            public readonly void Reset() => throw new NotSupportedException();
+            public readonly void Dispose() { }
         }
     }
 

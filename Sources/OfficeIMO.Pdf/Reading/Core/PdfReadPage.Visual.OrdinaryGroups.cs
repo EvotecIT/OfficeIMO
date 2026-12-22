@@ -88,7 +88,7 @@ public sealed partial class PdfReadPage {
             initialTextState: textState, inheritedFontResources: fonts);
 
         var spans = new List<PdfTextSpan>();
-        var actualTextScopes = new List<TextContentParser.DrawingActualTextScope>();
+        var drawingScopes = new List<TextContentParser.DrawingScope>();
         PdfContentSource textContent = WrapReusedContentWithTransform(content, transform, out int textOffset);
         CollectTextAndForms(textContent, resources, fonts.Decoders, fonts.WidthProviders, fonts.Fonts, spans, activeForms, height,
             invocation.PaintOrder, paintOrderScale * .000000001D, -textOffset,
@@ -100,7 +100,7 @@ public sealed partial class PdfReadPage {
             contentOrderPrefix: orderPrefix, contentOrderOffset: -textOffset,
             initialRenderingIntent: invocation.RenderingIntent, initialTextState: textState,
             initialTextRenderingMode: textState.TextRenderingMode, cancellationCheck: budget.CancellationToken.ThrowIfCancellationRequested,
-            onCompletedDrawingActualText: actualTextScopes.Add);
+            onCompletedDrawingScope: drawingScopes.Add);
         PdfPaintedGlyphRuns.SplitComplexRuns(spans, budget.ChargePositionedTextWorkCharacters, budget.CancellationToken);
         PdfArabicPaintedForms.Apply(spans, budget.CancellationToken);
         foreach (var span in spans) {
@@ -135,11 +135,11 @@ public sealed partial class PdfReadPage {
         foreach (PdfFontResource font in fonts.Fonts.Values) RegisterEmbeddedFont(drawing, font, registeredFonts);
         RegisterEmbeddedFonts(drawing, resources, new HashSet<PdfStream>(), nestingDepth + 1, registeredFonts, cancellationToken: budget.CancellationToken);
         ConfigureDrawingFonts(drawing, registeredFonts, budget);
-        AddPaintedGlyphMappings(drawing, registeredFonts, elements, budget.PaintedGlyphMaps, budget, budget.CancellationToken);
+        AddPaintedGlyphMappings(drawing, registeredFonts, elements, drawingScopes, budget.PaintedGlyphMaps, budget, budget.CancellationToken);
         var masks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
         var activeMasks = budget.ActiveSoftMasks;
         var outputBudget = textOutputBudget ?? CreateTextOutputBudget();
-        ReplayDrawingElements(drawing, elements, actualTextScopes, (destination, element) =>
+        ReplayDrawingElements(drawing, height, elements, drawingScopes, budget, (destination, element) =>
             AddDrawingElement(destination, height, transform, element, masks, activeMasks,
                 outputBudget, budget, type3GlyphBudget, invocationClipping, patternClipping, cancellationToken: budget.CancellationToken),
             budget.CancellationToken);

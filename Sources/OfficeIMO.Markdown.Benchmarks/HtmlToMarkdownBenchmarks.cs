@@ -23,8 +23,11 @@ public class HtmlToMarkdownBenchmarks {
         HtmlToMarkdownBenchmarkValidation.AssertDefaultEquivalent(
             CorpusName,
             OfficeIMO_Default_Profile(),
-            ReverseMarkdown_Default_Profile(),
-            recordValidation: true);
+            recordValidation: true,
+#if NET10_0_OR_GREATER
+            ("Meziantou.Framework.HtmlToMarkdown", Meziantou_Default_Profile()),
+#endif
+            ("ReverseMarkdown", ReverseMarkdown_Default_Profile()));
     }
 
     [Benchmark(Baseline = true, Description = "OfficeIMO")]
@@ -34,6 +37,12 @@ public class HtmlToMarkdownBenchmarks {
     [Benchmark(Description = "ReverseMarkdown")]
     [BenchmarkCategory("library:ReverseMarkdown", "case:Default_Profile")]
     public string ReverseMarkdown_Default_Profile() => _reverseDefault.Convert(_html);
+
+#if NET10_0_OR_GREATER
+    [Benchmark(Description = "Meziantou")]
+    [BenchmarkCategory("library:Meziantou.Framework.HtmlToMarkdown", "case:Default_Profile")]
+    public string Meziantou_Default_Profile() => Meziantou.Framework.HtmlToMarkdown.Convert(_html);
+#endif
 }
 
 [MemoryDiagnoser]

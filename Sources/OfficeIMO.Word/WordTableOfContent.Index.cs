@@ -162,6 +162,7 @@ namespace OfficeIMO.Word {
         private static Dictionary<OfficeXmlNode, int> BuildParagraphPageMap(OfficeXmlNode body, OfficeXmlNode excludedBlock) {
             const int W = TocNamespace;
             var paragraphPages = new Dictionary<OfficeXmlNode, int>();
+            var sectionStarts = new WordSectionPageStarts(body);
             int pageNumber = 1;
 
             foreach (OfficeXmlNode paragraph in EnumerateTocSourceParagraphs(body, excludedBlock)) {
@@ -169,7 +170,7 @@ namespace OfficeIMO.Word {
                 if (HasTocPageBreakBefore(properties)) pageNumber++;
                 paragraphPages[paragraph] = pageNumber;
                 pageNumber += EnumerateTocElements(paragraph, "br").Count(node => node.Attribute(W, "type") == "page");
-                if (StartsNewPage(properties.Child(W, "sectPr"))) pageNumber++;
+                if (sectionStarts.StartsNewPageAfter(paragraph)) pageNumber++;
             }
 
             return paragraphPages;

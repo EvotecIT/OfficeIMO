@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.Benchmarks;
+using Mz = Meziantou.Framework.Toml;
 
 namespace OfficeIMO.Toml.Benchmarks;
 
@@ -52,12 +53,44 @@ internal static class TomlContentCheck {
         return events;
     }
 
+    /// <summary>
+    /// Keys (<c>k:</c>) and scalar values in the order Meziantou.Framework.Toml's reader reports them.
+    /// </summary>
+    public static List<string> EventsMeziantou(string toml) {
+        var events = new List<string>();
+        var reader = new Mz.Utf8TomlReader(Encoding.UTF8.GetBytes(toml));
+        while (reader.Read()) {
+            switch (reader.TokenType) {
+                case Mz.Utf8TomlTokenType.PropertyName: events.Add("k:" + reader.GetString()); break;
+                case Mz.Utf8TomlTokenType.String: events.Add(Scalar(reader.GetString())); break;
+                case Mz.Utf8TomlTokenType.Integer: events.Add(Scalar(reader.GetInt64())); break;
+                case Mz.Utf8TomlTokenType.Float: events.Add(Scalar(reader.GetDouble())); break;
+                case Mz.Utf8TomlTokenType.Boolean: events.Add(Scalar(reader.GetBoolean())); break;
+                case Mz.Utf8TomlTokenType.OffsetDateTime:
+                case Mz.Utf8TomlTokenType.LocalDateTime:
+                case Mz.Utf8TomlTokenType.LocalDate:
+                case Mz.Utf8TomlTokenType.LocalTime:
+                    events.Add("d:" + reader.GetTomlDateTime().ToString());
+                    break;
+            }
+        }
+        return events;
+    }
+
     // ---- Document leaves ------------------------------------------------------------------------------------------
 
     /// <summary>Every leaf of an OfficeIMO document as <c>path=kind:value</c>, sorted.</summary>
     public static List<string> LeavesOfficeIMO(TomlDocument document) {
         var leaves = new List<string>();
         AddOfficeIMO(document.Root, string.Empty, leaves);
+        return Sorted(leaves);
+    }
+
+    /// <summary>Every leaf of a Meziantou.Framework.Toml read-only document.</summary>
+    public static List<string> LeavesMeziantou(byte[] utf8) {
+        var leaves = new List<string>();
+        using Mz.TomlDocument document = TomlLibraries.LoadMeziantou(utf8);
+        AddMeziantou(document.RootElement, string.Empty, leaves);
         return Sorted(leaves);
     }
 
@@ -158,6 +191,24 @@ internal static class TomlContentCheck {
             default:
                 leaves.Add(Leaf(path, ((TomlValue)node).Value));
                 return;
+        }
+    }
+
+    private static void AddMeziantou(Mz.TomlElement element, string path, List<string> leaves) {
+        switch (element.ValueKind) {
+            case Mz.TomlValueKind.Table:
+                foreach (var property in element.EnumerateTable()) AddMeziantou(property.Value, Child(path, property.Name), leaves);
+                return;
+            case Mz.TomlValueKind.Array: {
+                int index = 0;
+                foreach (Mz.TomlElement item in element.EnumerateArray()) AddMeziantou(item, Item(path, index++), leaves);
+                return;
+            }
+            case Mz.TomlValueKind.String: leaves.Add(Leaf(path, element.GetString())); return;
+            case Mz.TomlValueKind.Integer: leaves.Add(Leaf(path, element.GetInt64())); return;
+            case Mz.TomlValueKind.Float: leaves.Add(Leaf(path, element.GetDouble())); return;
+            case Mz.TomlValueKind.Boolean: leaves.Add(Leaf(path, element.GetBoolean())); return;
+            default: leaves.Add(Leaf(path, element.GetTomlDateTime())); return;
         }
     }
 

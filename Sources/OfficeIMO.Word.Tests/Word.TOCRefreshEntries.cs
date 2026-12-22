@@ -166,11 +166,11 @@ namespace OfficeIMO.Tests {
                 WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
 
                 document.AddParagraph("First Section").Style(WordParagraphStyle.Heading1);
-                AddSectionBreakParagraph(document, SectionMarkValues.NextPage);
+                document.AddSection(WordSectionBreakType.NextPage);
                 document.AddParagraph("Second Section").Style(WordParagraphStyle.Heading1);
-                AddSectionBreakParagraph(document, SectionMarkValues.OddPage);
+                document.AddSection(WordSectionBreakType.OddPage);
                 document.AddParagraph("Third Section").Style(WordParagraphStyle.Heading1);
-                AddSectionBreakParagraph(document, SectionMarkValues.Continuous);
+                document.AddSection(WordSectionBreakType.Continuous);
                 document.AddParagraph("Continuous Section").Style(WordParagraphStyle.Heading1);
 
                 WordTableOfContentsRefreshReport report = toc.Refresh();
@@ -3177,14 +3177,25 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static void AddSectionBreakParagraph(WordDocument document, SectionMarkValues sectionMark) {
-            Paragraph paragraph = new Paragraph(
-                new ParagraphProperties(
-                    new SectionProperties(
-                        new SectionType {
-                            Val = sectionMark
-                        })));
-            WordPartXml.EditBody(document, body => body.Append(paragraph));
+        /// <summary>Ends the current section with a paragraph whose section properties have the given type, or none.</summary>
+        private static void AddSectionBreakParagraph(WordDocument document, string? sectionType) {
+            var properties = new SectionProperties();
+            if (sectionType != null) {
+                properties.Append(new SectionType { Val = new SectionMarkValues(sectionType) });
+            }
+
+            AppendBodyParagraph(document, new Paragraph(new ParagraphProperties(properties)));
+        }
+
+        /// <summary>Sets the type of the body's own section properties, which start the last section, or removes it.</summary>
+        private static void SetFinalSectionType(WordDocument document, string? sectionType) {
+            WordPartXml.EditBody(document, body => {
+                SectionProperties properties = body.Elements<SectionProperties>().LastOrDefault() ?? body.AppendChild(new SectionProperties());
+                properties.RemoveAllChildren<SectionType>();
+                if (sectionType != null) {
+                    properties.InsertAt(new SectionType { Val = new SectionMarkValues(sectionType) }, 0);
+                }
+            });
         }
 
         private static void AddOutlineLevelParagraph(WordDocument document, string text, int outlineLevel) {

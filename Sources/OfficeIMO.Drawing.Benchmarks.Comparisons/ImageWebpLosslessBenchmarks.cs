@@ -10,6 +10,7 @@ public class ImageWebpLosslessEncodeBenchmarks {
     private MagickImage _magick = null!;
 #if NET10_0_OR_GREATER
     private global::OneImage.Image _oneImage = null!;
+    private global::Meziantou.Framework.Imaging.Image<global::Meziantou.Framework.Imaging.Rgba32> _meziantou = null!;
 #endif
 
     /// <summary>The encoded source; encoding runs on the synthetic pattern, the decode lane's first input.</summary>
@@ -25,8 +26,10 @@ public class ImageWebpLosslessEncodeBenchmarks {
         byte[] magickEncoded = ImageComparisonAdapters.EncodeMagickWebpLossless(_magick);
 #if NET10_0_OR_GREATER
         _oneImage = OneImageComparisonAdapters.CreateImage(_image.GetPixels(), _image.Width, _image.Height);
+        _meziantou = MeziantouImageComparisonAdapters.CreateImage(_image.GetPixels(), _image.Width, _image.Height);
         ImageComparisonValidation.ValidateLosslessEncode(
-            "lossless WebP", _image, officeEncoded, magickEncoded, OfficeImageFormat.Webp, OneImageEncode());
+            "lossless WebP", _image, officeEncoded, magickEncoded, OfficeImageFormat.Webp,
+            (ImageComparisonValidation.OneImageLibrary, OneImageEncode()), (ImageComparisonValidation.MeziantouLibrary, MeziantouEncode()));
 #else
         ImageComparisonValidation.ValidateLosslessEncode(
             "lossless WebP", _image, officeEncoded, magickEncoded, OfficeImageFormat.Webp);
@@ -34,7 +37,12 @@ public class ImageWebpLosslessEncodeBenchmarks {
     }
 
     [GlobalCleanup]
-    public void Cleanup() => _magick.Dispose();
+    public void Cleanup() {
+        _magick.Dispose();
+#if NET10_0_OR_GREATER
+        _meziantou.Dispose();
+#endif
+    }
 
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:OfficeIMO", "case:Encode")]
@@ -48,6 +56,10 @@ public class ImageWebpLosslessEncodeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:Encode")]
     public byte[] OneImageEncode() => OneImageComparisonAdapters.EncodeWebpLossless(_oneImage);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:Encode")]
+    public byte[] MeziantouEncode() => MeziantouImageComparisonAdapters.EncodeWebpLossless(_meziantou);
 #endif
 }
 
@@ -95,5 +107,9 @@ public class ImageWebpLosslessDecodeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:DecodeExternal")]
     public byte[] OneImageDecodeExternal() => OneImageComparisonAdapters.DecodeRgba(_magickEncoded);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:DecodeExternal")]
+    public byte[] MeziantouDecodeExternal() => MeziantouImageComparisonAdapters.DecodeRgba(_magickEncoded);
 #endif
 }

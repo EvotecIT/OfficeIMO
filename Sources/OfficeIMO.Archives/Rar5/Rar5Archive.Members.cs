@@ -93,7 +93,7 @@ internal sealed partial class Rar5Archive {
         internal bool IsVerifiable => Crc.HasValue || Hash != null;
     }
 
-    private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, ArchivePaths paths,
+    private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, ArchivePaths? paths,
         ArchiveLimits limits, ArchiveBlockBudget budget) {
         if (fields.Name.IndexOf('\\') >= 0 || fields.Name.IndexOf('\ufffe') >= 0)
             throw ArchiveCorruption.Create("The RAR5 member name is not portable: " + fields.Name);
@@ -106,7 +106,8 @@ internal sealed partial class Rar5Archive {
         };
         if (!limits.DeferRar5EntrySizeLimitUntilRead) limits.CheckEntry(fields.Size);
         ChargePathWork(fields.Name, kind == ArchiveEntryKind.Directory, budget);
-        string path = kind == ArchiveEntryKind.Directory ? paths.AddDirectory(fields.Name) : paths.Add(fields.Name);
+        string path = paths == null ? fields.Name
+            : kind == ArchiveEntryKind.Directory ? paths.AddDirectory(fields.Name) : paths.Add(fields.Name);
         return new Member(fields, extras, path, kind, ordinal, limits.Rar5Dictionary);
     }
 

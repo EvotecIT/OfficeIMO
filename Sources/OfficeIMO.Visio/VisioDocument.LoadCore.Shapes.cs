@@ -62,6 +62,7 @@ namespace OfficeIMO.Visio {
             foreach (XElement cell in cellElements) {
                 string? n = cell.Attribute("N")?.Value;
                 string? v = cell.Attribute("V")?.Value;
+                shape.NativeFrameCells = CaptureNativeFrameCell(shape.NativeFrameCells, cell, n);
                 switch (n) {
                     case "PinX":
                         shape.PinXInches = ParseDouble(v);
@@ -361,7 +362,10 @@ namespace OfficeIMO.Visio {
                         }
                     }
                     shape.ConnectionPointList.Add(new VisioConnectionPoint(x, y, dirX, dirY) {
-                        SectionIndex = sectionIndex
+                        SectionIndex = sectionIndex,
+                        SourceRow = new XElement(row),
+                        SourceShape = shape,
+                        SourceMasterChanges = shape.MasterChanges
                     });
                 }
             }

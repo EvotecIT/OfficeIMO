@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace OfficeIMO.Reader.Word;
 
 /// <summary>
@@ -36,13 +34,13 @@ internal static class WordStreamingTextReader {
     }
 
     private static OfficeDocumentReadResult CreateResult(List<string> lines, string sourceName) {
-        string fileName = Path.GetFileName(sourceName);
-        var chunks = new List<ReaderChunk>();
+        string idPrefix = "word:" + Path.GetFileName(sourceName) + ":b";
+        var chunks = new List<ReaderChunk>(lines.Count);
         foreach (string line in lines) {
             if (line.Length == 0) continue;
             int index = chunks.Count;
             chunks.Add(new ReaderChunk {
-                Id = "word:" + fileName + ":b" + index.ToString("D4", CultureInfo.InvariantCulture),
+                Id = DocumentReaderEngine.BuildNumberedId(idPrefix, index),
                 Kind = ReaderInputKind.Word,
                 Location = new ReaderLocation { Path = sourceName, BlockIndex = index },
                 Text = line

@@ -23,6 +23,8 @@ public class CsvGeneratedModernReadBenchmarks
     private static readonly SepReaderOptions SepPooledOptions =
         SepLib.New(',').Reader(options => options with { Unescape = true, CreateToString = SepToString.PoolPerCol() });
 
+    private static readonly global::Meziantou.Framework.Csv.CsvReaderOptions MeziantouPooledOptions = new() { PoolStrings = true };
+
     [GlobalSetup]
     public void Setup()
     {
@@ -42,6 +44,8 @@ public class CsvGeneratedModernReadBenchmarks
             Sep();
             Sep_PoolPerCol();
             FourLambda();
+            Meziantou();
+            Meziantou_PoolStrings();
         }
         finally
         {
@@ -128,6 +132,34 @@ public class CsvGeneratedModernReadBenchmarks
             for (int column = 0; column < reader.FieldCount; column++)
             {
                 string value = reader.GetString(column);
+                checksum += 1 + value.Length;
+                if (_validate) ValidateField(rows, column, value);
+            }
+            rows++;
+        }
+        return CompleteRead(rows, checksum);
+    }
+
+    [Benchmark]
+    public int Meziantou() => ReadMeziantou(global::Meziantou.Framework.Csv.CsvReaderOptions.Default);
+
+    [Benchmark]
+    public int Meziantou_PoolStrings() => ReadMeziantou(MeziantouPooledOptions);
+
+    // The UTF-8 reader is the one its documentation recommends for UTF-8 streams.
+    private int ReadMeziantou(global::Meziantou.Framework.Csv.CsvReaderOptions options)
+    {
+        using var input = new MemoryStream(_utf8, writable: false);
+        using var reader = global::Meziantou.Framework.Csv.Utf8CsvReader.Create(input, options);
+        int checksum = 0, rows = 0;
+        while (reader.Read())
+        {
+            var record = reader.Current;
+            if (_validate) ValidateWidth(record.ColumnCount);
+            if (_validate && rows == 0) ValidateHeaders(reader.Header!.ColumnNames);
+            for (int column = 0; column < record.ColumnCount; column++)
+            {
+                string value = record[column].ToString();
                 checksum += 1 + value.Length;
                 if (_validate) ValidateField(rows, column, value);
             }

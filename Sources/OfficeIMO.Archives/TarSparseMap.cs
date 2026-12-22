@@ -124,6 +124,40 @@ internal sealed class TarSparseMap {
         return new TarSparseMap(logicalSize, mapBytes, stored, name, regions);
     }
 
+    /// <summary>Reads the map of an old GNU sparse member (type S): four regions in the header, then 21 more in each
+    /// extension block that precedes the stored bytes. Moves <paramref name="dataOffset"/> past those blocks.</summary>
+    internal static TarSparseMap ReadOldGnu(byte[] header, Stream source, ref long dataOffset, long bodySize, long length,
+        ArchiveLimits limits, ref long metadata, CancellationToken token) {
+        if (header[262] != ' ') throw new NotSupportedException("Type S TAR members are supported only in GNU headers.");
+        var regions = new List<Region>();
+        bool ended = false;
+        AddOldGnu(header, 386, 4, regions, ref ended);
+        bool extended = header[482] != 0;
+        var block = new byte[Block];
+        while (extended) {
+            if (Block > length - dataOffset) throw BadMap();
+            ArchiveLimits.Add(ref metadata, Block, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
+            TarArchiveContent.ReadExactly(source, dataOffset, block, token);
+            dataOffset += Block;
+            AddOldGnu(block, 0, 21, regions, ref ended);
+            extended = block[504] != 0;
+        }
+        long logicalSize = TarArchiveContent.ParseNumber(header, 483, 12, "GNU sparse real size");
+        if (logicalSize < 0) throw BadMap();
+        return new TarSparseMap(logicalSize, 0, Validate(regions, logicalSize, bodySize, token), null, regions);
+    }
+
+    private static void AddOldGnu(byte[] block, int start, int count, List<Region> regions, ref bool ended) {
+        for (int offset = start; offset < start + count * 24; offset += 24) {
+            // An empty length field ends the map.
+            if (block[offset + 12] == 0) { ended = true; continue; }
+            if (ended) throw BadMap();
+            CheckCount(regions.Count + 1L);
+            regions.Add(new Region(TarArchiveContent.ParseNumber(block, offset, 12, "GNU sparse offset"),
+                TarArchiveContent.ParseNumber(block, offset + 12, 12, "GNU sparse region length")));
+        }
+    }
+
     private static long MapNumber(string map, ref int position, bool final) {
         int comma = map.IndexOf(',', position);
         if ((comma < 0) != final) throw BadMap();
@@ -144,13 +178,13 @@ internal sealed class TarSparseMap {
         for (int i = 0; i < regions.Count; i++) {
             token.ThrowIfCancellationRequested();
             Region region = regions[i];
-            if (region.Offset < end || region.Offset > logical || region.Length > logical - region.Offset
+            if (region.Length < 0 || region.Offset < end || region.Offset > logical || region.Length > logical - region.Offset
                 || region.Length > packed - stored) throw BadMap();
             if (region.Length == 0 && (i != regions.Count - 1 || region.Offset != logical)) throw BadMap();
             stored += region.Length;
             end = region.Offset + region.Length;
         }
-        if (stored != packed) throw ArchiveCorruption.Create("The GNU sparse PAX map does not match the stored TAR body size.");
+        if (stored != packed) throw ArchiveCorruption.Create("The GNU sparse map does not match the stored TAR body size.");
         return stored;
     }
 
@@ -158,7 +192,7 @@ internal sealed class TarSparseMap {
         new SparsePayload(new SeekableReadWindowStream(source, bodyOffset + MapBytes, StoredBytes, cancellationToken: token),
             _regions, Length, token);
 
-    private static OfficeInvalidFileException BadMap() => ArchiveCorruption.Create("A GNU sparse PAX map is malformed.");
+    private static OfficeInvalidFileException BadMap() => ArchiveCorruption.Create("A GNU sparse map is malformed.");
 
     private readonly struct Region {
         internal Region(long offset, long length) { Offset = offset; Length = length; }
@@ -233,7 +267,7 @@ internal sealed class TarSparseMap {
             }
             Region region = _regions[_region];
             int read = _stored.Read(buffer, offset, (int)Math.Min(count, region.Offset + region.Length - _position));
-            if (read == 0) throw ArchiveCorruption.Create("The GNU sparse PAX extent is truncated.");
+            if (read == 0) throw ArchiveCorruption.Create("The GNU sparse extent is truncated.");
             _position += read;
             if (_position == region.Offset + region.Length) _region++;
             return read;

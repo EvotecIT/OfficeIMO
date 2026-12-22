@@ -12,6 +12,7 @@ namespace OfficeIMO.Core.Internal {
         private const uint EndOfChain = 0xfffffffe;
         private const uint FatSect = 0xfffffffd;
         private const uint DifSect = 0xfffffffc;
+        private static readonly byte[] Zeros = new byte[SectorSize];
         // This writer emits only version 3 files (512-byte sectors), including rewrites of version 4 sources. Version 3
         // caps each stream, including the mini stream, at 0x80000000 bytes; only version 4 (4096-byte sectors) allows
         // larger streams, so every stream written here is held to the version 3 limit.
@@ -308,7 +309,8 @@ namespace OfficeIMO.Core.Internal {
         private static byte[] BuildDirectory(OfficeCompoundWriterLayout layout, IReadOnlyList<PaddedStream> streams,
             int directorySectorCount, uint miniStreamStartSector, int miniStreamLength, Guid? rootClassId) {
             byte[] directory = new byte[checked(directorySectorCount * SectorSize)];
-            var paddedByEntry = streams.ToDictionary(stream => stream.Entry);
+            var paddedByEntry = new PaddedStream[layout.Entries.Count];
+            foreach (PaddedStream stream in streams) paddedByEntry[stream.Entry.DirectoryIndex] = stream;
             foreach (OfficeCompoundWriterEntry entry in layout.Entries) {
                 uint startSector = EndOfChain;
                 ulong size = 0;
@@ -316,7 +318,7 @@ namespace OfficeIMO.Core.Internal {
                     startSector = miniStreamStartSector;
                     size = unchecked((ulong)miniStreamLength);
                 } else if (entry.ObjectType == 2) {
-                    PaddedStream stream = paddedByEntry[entry];
+                    PaddedStream stream = paddedByEntry[entry.DirectoryIndex];
                     startSector = stream.StartSector;
                     size = unchecked((ulong)stream.OriginalLength);
                 }
@@ -415,16 +417,16 @@ namespace OfficeIMO.Core.Internal {
         private static void WriteDirectoryEntry(byte[] buffer, int offset, string name, byte type, uint left, uint right,
             uint child, uint startSector, ulong size, Guid? classId, uint stateBits, ulong creationTime,
             ulong modifiedTime) {
-            byte[] nameBytes = Encoding.Unicode.GetBytes(name + '\0');
-            Buffer.BlockCopy(nameBytes, 0, buffer, offset, nameBytes.Length);
-            WriteUInt16(buffer, offset + 64, checked((ushort)nameBytes.Length));
+            // The terminator is already zero.
+            int nameLength = Encoding.Unicode.GetBytes(name, 0, name.Length, buffer, offset);
+            WriteUInt16(buffer, offset + 64, checked((ushort)(nameLength + 2)));
             buffer[offset + 66] = type;
             buffer[offset + 67] = 1;
             WriteUInt32(buffer, offset + 68, left);
             WriteUInt32(buffer, offset + 72, right);
             WriteUInt32(buffer, offset + 76, child);
-            if (classId.HasValue) {
-                byte[] classIdBytes = classId.Value.ToByteArray();
+            if (classId.GetValueOrDefault() != Guid.Empty) {
+                byte[] classIdBytes = classId.GetValueOrDefault().ToByteArray();
                 Buffer.BlockCopy(classIdBytes, 0, buffer, offset + 80, classIdBytes.Length);
             }
             WriteUInt32(buffer, offset + 96, stateBits);
@@ -491,7 +493,7 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static void CopyExact(Stream input, Stream output, long length, CancellationToken cancellationToken) {
-            var buffer = new byte[81920];
+            var buffer = new byte[(int)Math.Min(81920, Math.Max(1, length))];
             long remaining = length;
             while (remaining > 0) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -504,10 +506,9 @@ namespace OfficeIMO.Core.Internal {
 
         private static void WriteZeros(Stream output, long count) {
             if (count <= 0) return;
-            var zeros = new byte[Math.Min(SectorSize, checked((int)count))];
             while (count > 0) {
-                int write = (int)Math.Min(zeros.Length, count);
-                output.Write(zeros, 0, write);
+                int write = (int)Math.Min(Zeros.Length, count);
+                output.Write(Zeros, 0, write);
                 count -= write;
             }
         }

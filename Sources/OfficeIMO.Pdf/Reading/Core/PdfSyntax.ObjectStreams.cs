@@ -8,7 +8,8 @@ internal static partial class PdfSyntax {
         PdfReadLimits limits,
         PdfDecodedStreamBudget decodedStreamBudget,
         Action<int> reportUnreadable,
-        System.Threading.CancellationToken cancellationToken) {
+        System.Threading.CancellationToken cancellationToken,
+        HashSet<int>? excludedObjectNumbers = null) {
         // Most files without an xref stream have no object stream either; the sorted key and
         // offset snapshots below are only needed when there is one to expand.
         if (!HasObjectStreamCandidate(map, allowedObjectStreamNumbers, cancellationToken)) return;
@@ -58,6 +59,7 @@ internal static partial class PdfSyntax {
                 cancellationToken.ThrowIfCancellationRequested();
                 int objNum = pairs[i].Obj;
                 int off = pairs[i].Off;
+                if (excludedObjectNumbers?.Contains(objNum) == true) continue;
                 if (map.ContainsKey(objNum) &&
                     effectiveOffsets.TryGetValue(objNum, out int currentOffset) &&
                     currentOffset > objectStreamOffset) {

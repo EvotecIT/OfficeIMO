@@ -11,8 +11,30 @@ internal static class SheetNameLookup
 
     internal static T? FindByRequestedName<T>(IEnumerable<T> sheets, string requestedName, Func<T, string?> sheetName) where T : class
     {
-        return sheets.FirstOrDefault(sheet => Matches(sheetName(sheet), requestedName));
+        T? normalizedMatch = null;
+        foreach (T sheet in sheets)
+        {
+            string? name = sheetName(sheet);
+            if (string.Equals(name, requestedName, StringComparison.OrdinalIgnoreCase)) return sheet;
+            if (normalizedMatch == null && Matches(name, requestedName)) normalizedMatch = sheet;
+        }
+        return normalizedMatch;
     }
+
+    /// <summary>The position of the sheet with this name, or else of the first one its normalized name selects; -1 without a match.</summary>
+    internal static int IndexOf<T>(IReadOnlyList<T> sheets, string requestedName, Func<T, string?> sheetName)
+    {
+        int normalizedMatch = -1;
+        for (int index = 0; index < sheets.Count; index++)
+        {
+            string? name = sheetName(sheets[index]);
+            if (string.Equals(name, requestedName, StringComparison.OrdinalIgnoreCase)) return index;
+            if (normalizedMatch < 0 && Matches(name, requestedName)) normalizedMatch = index;
+        }
+        return normalizedMatch;
+    }
+
+    internal static int IndexOf(IReadOnlyList<string> sheetNames, string requestedName) => IndexOf(sheetNames, requestedName, static name => name);
 
     internal static string ResolveExistingOrRequested(IEnumerable<ExcelSheet> sheets, string requestedName)
     {
