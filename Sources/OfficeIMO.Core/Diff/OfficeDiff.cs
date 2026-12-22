@@ -50,10 +50,24 @@ public static class OfficeDiff {
         int[] oldIds = new int[oldItems.Count];
         int[] newIds = new int[newItems.Count];
         Intern(oldItems, newItems, comparer, oldIds, newIds, cancellationToken);
-        OfficeDiffEngine engine = OfficeDiffEngine.Run(oldIds, newIds, options, cancellationToken);
-        IReadOnlyList<OfficeDiffMatch> matches = engine.Matches;
-        if (isSeparator != null && matches.Count > 1) {
-            matches = OfficeDiffBoundaries.Align(matches, oldIds, newIds, Flags(oldItems, isSeparator), Flags(newItems, isSeparator));
+        bool[]? oldSeparators = isSeparator is null ? null : Flags(oldItems, isSeparator);
+        bool[]? newSeparators = isSeparator is null ? null : Flags(newItems, isSeparator);
+        OfficeDiffEngine engine;
+        IReadOnlyList<OfficeDiffMatch> matches;
+        if (options.SemanticCleanup && oldSeparators != null && newSeparators != null) {
+            // Every pair of words has a space between them, so counting spaces can line up unrelated sentences
+            // instead of the one both sides share. The words decide, and the separators around them follow.
+            int[] oldWords = Unflagged(oldSeparators);
+            int[] newWords = Unflagged(newSeparators);
+            engine = OfficeDiffEngine.Run(Pick(oldIds, oldWords), Pick(newIds, newWords), options, cancellationToken);
+            matches = WithSeparators(engine.Matches, oldWords, newWords, oldIds, newIds, oldSeparators, newSeparators);
+        } else {
+            engine = OfficeDiffEngine.Run(oldIds, newIds, options, cancellationToken);
+            matches = engine.Matches;
+        }
+
+        if (oldSeparators != null && newSeparators != null && matches.Count > 1) {
+            matches = OfficeDiffBoundaries.Align(matches, oldIds, newIds, oldSeparators, newSeparators);
         }
 
         if (options.SemanticCleanup && matches.Count > 0) {
@@ -69,6 +83,66 @@ public static class OfficeDiff {
         bool[] flags = new bool[items.Count];
         for (int index = 0; index < items.Count; index++) flags[index] = predicate(items[index]);
         return flags;
+    }
+
+    private static int[] Unflagged(bool[] flags) {
+        var indices = new List<int>(flags.Length);
+        for (int index = 0; index < flags.Length; index++) {
+            if (!flags[index]) indices.Add(index);
+        }
+
+        return indices.ToArray();
+    }
+
+    private static int[] Pick(int[] values, int[] indices) {
+        int[] picked = new int[indices.Length];
+        for (int index = 0; index < indices.Length; index++) picked[index] = values[indices[index]];
+        return picked;
+    }
+
+    // Turns matches between words into matches between all items: equal separators next to a matched word match too.
+    private static IReadOnlyList<OfficeDiffMatch> WithSeparators(IReadOnlyList<OfficeDiffMatch> wordMatches, int[] oldWords, int[] newWords,
+        int[] oldIds, int[] newIds, bool[] oldSeparators, bool[] newSeparators) {
+        var matches = new List<OfficeDiffMatch>(wordMatches.Count);
+        int runOld = 0, runNew = 0, runLength = 0;
+        void Extend(int oldIndex, int newIndex, int length) {
+            if (length == 0) return;
+            if (runLength > 0 && runOld + runLength == oldIndex && runNew + runLength == newIndex) {
+                runLength += length;
+                return;
+            }
+
+            if (runLength > 0) matches.Add(new OfficeDiffMatch(runOld, runNew, runLength));
+            runOld = oldIndex;
+            runNew = newIndex;
+            runLength = length;
+        }
+
+        bool Same(int oldIndex, int newIndex) => oldSeparators[oldIndex] && newSeparators[newIndex] && oldIds[oldIndex] == newIds[newIndex];
+        int oldCursor = 0, newCursor = 0;
+        void Gap(int oldEnd, int newEnd) {
+            int after = 0;
+            while (oldCursor + after < oldEnd && newCursor + after < newEnd && Same(oldCursor + after, newCursor + after)) after++;
+            Extend(oldCursor, newCursor, after);
+            int before = 0;
+            while (oldEnd - before > oldCursor + after && newEnd - before > newCursor + after && Same(oldEnd - before - 1, newEnd - before - 1)) before++;
+            Extend(oldEnd - before, newEnd - before, before);
+        }
+
+        foreach (OfficeDiffMatch match in wordMatches) {
+            for (int offset = 0; offset < match.Length; offset++) {
+                int oldIndex = oldWords[match.OldStart + offset];
+                int newIndex = newWords[match.NewStart + offset];
+                Gap(oldIndex, newIndex);
+                Extend(oldIndex, newIndex, 1);
+                oldCursor = oldIndex + 1;
+                newCursor = newIndex + 1;
+            }
+        }
+
+        Gap(oldIds.Length, newIds.Length);
+        if (runLength > 0) matches.Add(new OfficeDiffMatch(runOld, runNew, runLength));
+        return matches;
     }
 
     private static void Intern<T>(IReadOnlyList<T> oldItems, IReadOnlyList<T> newItems, IEqualityComparer<T> comparer, int[] oldIds, int[] newIds,
@@ -145,7 +219,10 @@ public static class OfficeDiff {
         if (newEnd > newStart) edits.Add(new OfficeDiffEdit(OfficeDiffOperation.Insert, oldEnd, 0, newStart, newEnd - newStart));
     }
 
-    // Removes an unchanged run when it is no heavier than the changes on either side of it, so
+    // About five words. A longer unchanged run is text a reader recognises, however large the changes around it are.
+    private const long LongestMergedRun = 32;
+
+    // Removes a short unchanged run when it is no heavier than the changes on either side of it, so
     // "the quick fox" -> "a slow fox" reads as one replacement rather than word, space, word fragments.
     private static IReadOnlyList<OfficeDiffMatch> CleanupSemantic<T>(IReadOnlyList<OfficeDiffMatch> source, IReadOnlyList<T> oldItems,
         IReadOnlyList<T> newItems, Func<T, int> weight) {
@@ -162,7 +239,7 @@ public static class OfficeDiff {
             long before = Math.Max(oldPrefix[match.OldStart] - oldPrefix[oldBefore], newPrefix[match.NewStart] - newPrefix[newBefore]);
             long after = Math.Max(oldPrefix[oldAfter] - oldPrefix[match.OldStart + match.Length], newPrefix[newAfter] - newPrefix[match.NewStart + match.Length]);
             long own = oldPrefix[match.OldStart + match.Length] - oldPrefix[match.OldStart];
-            return before > 0 && after > 0 && own <= before && own <= after;
+            return before > 0 && after > 0 && own <= LongestMergedRun && own <= before && own <= after;
         }
 
         var kept = new List<OfficeDiffMatch>(source.Count);
