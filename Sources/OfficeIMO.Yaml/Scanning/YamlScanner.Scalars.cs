@@ -451,7 +451,8 @@ internal ref partial struct YamlScanner {
             while (true) {
                 while (YamlChars.IsBlank(At(c.Pos))) Advance(1);
                 char ch = At(c.Pos);
-                if (ch == '#' || YamlChars.IsBreak(ch) || (ch == '\0' && !HasChar(c.Pos))) break;
+                // A U+0000 in the text ends the parameters too; the check for the line's end below reports it.
+                if (ch == '#' || YamlChars.IsBreak(ch) || ch == '\0') break;
                 while (!YamlChars.IsBlankOrBreakOrNul(At(c.Pos))) Advance(1);
                 end = c.Pos;
             }
