@@ -189,9 +189,9 @@ namespace OfficeIMO.Excel {
             internal override bool TryReadPlainValue(int row, int column, out double? number, out string? text) {
                 number = null;
                 text = null;
-                ExcelGridCell? cell = _sheet.ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
+                ExcelGridCell? cell = _sheet.ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell plain);
                 if (storedRow != null) {
-                    if (!_sheet.TryResolveStoredPlainNumberCell(storedRow.CompactCellAt(storedIndex), out FormulaArgumentValue stored)) return false;
+                    if (!_sheet.TryResolveStoredPlainNumberCell(plain, out FormulaArgumentValue stored)) return false;
                     number = stored.Number;
                     text = stored.Text;
                     return true;
