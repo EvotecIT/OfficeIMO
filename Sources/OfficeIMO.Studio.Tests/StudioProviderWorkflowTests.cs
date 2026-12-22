@@ -100,7 +100,6 @@ public sealed class StudioProviderWorkflowTests {
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null),
                 pickWorkflowFiles: _ => Task.FromResult(locations), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(route => route.Route.Id == "html-pdf");
             await queue.AddFilesCommand.ExecuteAsync(null);
             await queue.RunQueueCommand.ExecuteAsync(null);
             Assert.All(queue.Jobs, job => Assert.Equal(ConversionJobState.Queued, job.State));

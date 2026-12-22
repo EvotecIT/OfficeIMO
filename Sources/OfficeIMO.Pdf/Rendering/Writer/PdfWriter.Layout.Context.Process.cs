@@ -160,7 +160,7 @@ internal static partial class PdfWriter {
                 if (block is TextAnnotationBlock textAnnotation) { RenderTextAnnotationFlowBlock(textAnnotation); continue; }
                 if (block is FreeTextAnnotationBlock freeTextAnnotation) { RenderFreeTextAnnotationFlowBlock(freeTextAnnotation); continue; }
                 if (block is HighlightAnnotationBlock highlightAnnotation) { RenderHighlightAnnotationFlowBlock(highlightAnnotation); continue; }
-                if (block is PdfCanvasBlock canvas) { RenderCanvasBlock(canvas); continue; }
+                if (block is PdfCanvasBlock canvas) { RenderCanvasItems(canvas.Items); continue; }
                 if (block is ShapeBlock shape) { RenderShapeFlowBlock(shape, nextBlock, blockList, blockIndex); continue; }
                 if (block is DrawingBlock drawing) { RenderDrawingFlowBlock(drawing, nextBlock, blockList, blockIndex); continue; }
                 if (block is RowBlock row) { RenderRowFlowBlock(row, nextBlock, blockList, blockIndex); continue; }

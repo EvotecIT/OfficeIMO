@@ -203,13 +203,24 @@ public static partial class HtmlResourcePipeline {
                 continue;
             }
 
-            string value = DecodeCssEscapes(match.Groups["url"].Value.Trim().Trim('\'', '"'));
+            string value = DecodeCssEscapes(ReadCssUrl(source, match));
             if (!string.IsNullOrWhiteSpace(value) && !IsFragmentOnlyReference(value)) {
                 urls.Add(value);
             }
         }
 
         return urls.AsReadOnly();
+    }
+
+    /// <summary>Reads a matched URL without its quotes, copying it once: an embedded resource can be megabytes long.</summary>
+    private static string ReadCssUrl(string css, Match match) {
+        Group url = match.Groups["url"];
+        int start = url.Index, end = url.Index + url.Length;
+        while (start < end && char.IsWhiteSpace(css[start])) start++;
+        while (end > start && char.IsWhiteSpace(css[end - 1])) end--;
+        while (start < end && css[start] is ('\'' or '"')) start++;
+        while (end > start && css[end - 1] is ('\'' or '"')) end--;
+        return css.Substring(start, end - start);
     }
 
     internal static string RebaseExternalStylesheetUrls(string css, Uri baseUri, HtmlUrlPolicy policy,
@@ -238,7 +249,7 @@ public static partial class HtmlResourcePipeline {
     private static IEnumerable<(int Start, int Length, string Source)> ReadRebaseUrls(string css) {
         foreach (Match match in CssUrlExpression.Matches(css)) {
             if (!IsValidCssUrlMatch(css, match) || !IsCssFunctionNameAt(css, match.Index, "url") || IsInsideCssString(css, match.Index)) continue;
-            string source = DecodeCssEscapes(match.Groups["url"].Value.Trim().Trim('\'', '"'));
+            string source = DecodeCssEscapes(ReadCssUrl(css, match));
             if (!string.IsNullOrWhiteSpace(source) && !IsFragmentOnlyReference(source)) yield return (match.Index, match.Length, source);
         }
     }

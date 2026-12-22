@@ -23,11 +23,10 @@ if ($Validate) { $parameters.Validate = $true }
 if ($Plan) { $parameters.Plan = $true }
 if ($Publish) { $parameters.PublishToolGitHub = $true }
 
-if (-not $Validate -and -not $Plan) {
-    & (Join-Path $PSScriptRoot 'Tesseract/Build-StudioTesseract.ps1')
-}
-
 try {
+    if (-not $Validate -and -not $Plan) {
+        & (Join-Path $PSScriptRoot 'Tesseract/Build-StudioTesseract.ps1')
+    }
     Import-Module PSPublishModule -MinimumVersion 3.0.146 -Force -ErrorAction Stop
     Push-Location $repositoryRoot -ErrorAction Stop
     try {

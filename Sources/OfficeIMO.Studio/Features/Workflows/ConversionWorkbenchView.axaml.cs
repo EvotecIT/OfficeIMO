@@ -6,11 +6,15 @@ public sealed partial class ConversionWorkbenchView : UserControl {
     private ConversionWorkbenchViewModel? _workbench;
     private bool _phoneLayout;
 
-    private void OnOpenSavedFolderJobs(object? sender, Avalonia.Interactivity.RoutedEventArgs e) {
+    private void OnOpenFolderJobs(object? sender, Avalonia.Interactivity.RoutedEventArgs e) {
+        if (_workbench is null) return;
+        _workbench.IsFolderJobReviewVisible = true;
         if (_phoneLayout) CompactTabs.SelectedItem = SetupTab;
-        BatchExportPanel.IsExpanded = true;
-        BatchExportPanel.BringIntoView();
         BatchExportPanel.Focus();
+    }
+
+    private void OnLeaveFolderJobs(object? sender, Avalonia.Interactivity.RoutedEventArgs e) {
+        if (_workbench is not null) _workbench.IsFolderJobReviewVisible = false;
     }
 
     public ConversionWorkbenchView() {
@@ -30,8 +34,15 @@ public sealed partial class ConversionWorkbenchView : UserControl {
         else UpdateDetailsVisibility();
     }
 
-    // Details only appear once there is a job to describe, so an empty queue gets the full width.
-    private void UpdateDetailsVisibility() => DetailsPanel.IsVisible = _workbench?.IsFolderJobReviewVisible != true && (_phoneLayout || _workbench?.HasJobs == true);
+    // Details appear once there is a file to describe, and the folder settings only while a folder is converted.
+    private void UpdateDetailsVisibility() {
+        bool folder = _workbench?.IsFolderJobReviewVisible == true, files = _workbench?.HasJobs == true && !folder;
+        SetupPanel.IsVisible = folder;
+        DetailsPanel.IsVisible = files;
+        SetupTab.IsVisible = folder;
+        DetailsTab.IsVisible = files;
+        if (CompactTabs.SelectedItem is TabItem { IsVisible: false }) CompactTabs.SelectedItem = QueueTab;
+    }
 
     internal bool IsCompactLayout { get; private set; }
 
@@ -48,7 +59,7 @@ public sealed partial class ConversionWorkbenchView : UserControl {
                 SetupTab.Content = SetupPanel;
                 QueueTab.Content = MainReviewPanel;
                 DetailsTab.Content = DetailsPanel;
-                CompactTabs.SelectedItem = _workbench?.HasJobs == true ? QueueTab : SetupTab;
+                CompactTabs.SelectedItem = QueueTab;
             } else {
                 SetupTab.Content = QueueTab.Content = DetailsTab.Content = null;
                 WorkspaceGrid.Children.Add(SetupPanel);
@@ -59,7 +70,7 @@ public sealed partial class ConversionWorkbenchView : UserControl {
         if (phone && _workbench?.IsFolderJobReviewVisible == true) CompactTabs.SelectedItem = QueueTab;
         CompactTabs.IsVisible = phone;
         IsCompactLayout = width < 1100D;
-        WorkspaceGrid.ColumnDefinitions[0].Width = new GridLength(phone ? 0 : IsCompactLayout ? 238D : Math.Clamp(width * .2D, 270D, 360D));
+        WorkspaceGrid.ColumnDefinitions[0].Width = new GridLength(phone || _workbench?.IsFolderJobReviewVisible != true ? 0 : IsCompactLayout ? 238D : Math.Clamp(width * .2D, 270D, 360D));
         bool showDetailsColumn = !IsCompactLayout && _workbench?.HasJobs == true && !_workbench.IsFolderJobReviewVisible;
         WorkspaceGrid.ColumnDefinitions[2].Width = new GridLength(showDetailsColumn ? Math.Clamp(width * .25D, 320D, 480D) : 0D);
         Grid.SetRow(DetailsPanel, IsCompactLayout ? 1 : 0);

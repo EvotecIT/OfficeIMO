@@ -84,7 +84,6 @@ public sealed class StudioProviderOutputFolderTests {
                 status = model.Status;
             } else {
                 var model = shell.ConversionWorkbench;
-                model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "html-pdf");
                 await model.AddFilesCommand.ExecuteAsync(null);
                 model.OutputFolder = destination;
                 await model.RunQueueCommand.ExecuteAsync(null);

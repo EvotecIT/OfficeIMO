@@ -11,7 +11,10 @@ public sealed partial class ConversionWorkbenchViewModel {
     public ObservableCollection<Bitmap> OutputPreviewPages { get; } = new();
     [ObservableProperty] private string _outputPreviewStatus = string.Empty;
 
-    partial void OnSelectedJobChanged(ConversionJobViewModel? value) => ClearOutputPreview();
+    partial void OnSelectedJobChanged(ConversionJobViewModel? value) {
+        ClearOutputPreview();
+        NotifyProfiles();
+    }
 
     private void ClearOutputPreview() {
         _previewCancellation?.Cancel();

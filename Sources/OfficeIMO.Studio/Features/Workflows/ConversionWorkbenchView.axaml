@@ -13,54 +13,10 @@
             BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="0,0,1,0">
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16" Spacing="{StaticResource StudioSpaceM}">
-          <StackPanel x:Name="OrdinaryQueueSetup" Spacing="{StaticResource StudioSpaceM}"
-                      IsVisible="{Binding !ConversionWorkbench.IsFolderJobReviewVisible}">
-          <StackPanel Spacing="{StaticResource StudioSpaceXXS}">
-            <TextBlock Classes="sectionTitle" Text="{loc:Loc ConversionWorkbench.ChooseTheResult}" />
-            <TextBlock Classes="muted" Text="{loc:Loc Conversion.DefaultsHint}" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
-          </StackPanel>
-
-          <TextBlock Text="{loc:Loc ConversionWorkbench.Route}" FontWeight="SemiBold" Margin="0,6,0,0" />
-          <ComboBox x:Name="OrdinaryQueueRoute" ItemsSource="{Binding ConversionWorkbench.Routes}" HorizontalAlignment="Stretch"
-                    SelectedItem="{Binding ConversionWorkbench.SelectedRoute, Mode=TwoWay}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="workflow:ConversionRouteChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Classes="muted" Text="{Binding ConversionWorkbench.SelectedRoute.Description}"
-                     FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
-
-          <TextBlock Text="{loc:Loc ConversionWorkbench.OutputProfile}" FontWeight="SemiBold" Margin="0,8,0,0" />
-          <ComboBox ItemsSource="{Binding ConversionWorkbench.AvailableProfiles}" HorizontalAlignment="Stretch"
-                    SelectedItem="{Binding ConversionWorkbench.SelectedProfile, Mode=TwoWay}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="workflow:WorkflowProfileChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Classes="muted" Text="{Binding ConversionWorkbench.SelectedProfile.Description}"
-                     FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
-
-          <TextBlock Text="{loc:Loc ConversionWorkbench.IfAFileExists}" FontWeight="SemiBold" Margin="0,8,0,0" />
-          <ComboBox ItemsSource="{Binding ConversionWorkbench.ConflictPolicies}" HorizontalAlignment="Stretch"
-                    SelectedItem="{Binding ConversionWorkbench.SelectedConflict, Mode=TwoWay}" IsEnabled="{Binding ConversionWorkbench.CanChooseConflictPolicy}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="workflow:WorkflowConflictChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Classes="muted" Text="{Binding ConversionWorkbench.SelectedConflict.Description}"
-                     FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
-
-          <TextBlock Text="{loc:Loc ConversionWorkbench.OutputFolder}" FontWeight="SemiBold" Margin="0,8,0,0" />
-          <TextBox Classes="path" Text="{Binding ConversionWorkbench.OutputFolder, Mode=TwoWay}"
-                   PlaceholderText="{loc:Loc ConversionWorkbench.UseEachSourceFolder}" />
-          <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.ChooseFolder}" Content="{loc:Loc ConversionWorkbench.ChooseFolder}"
-                  Command="{Binding ConversionWorkbench.ChooseOutputFolderCommand}"
-                  HorizontalAlignment="Left" />
-          </StackPanel>
-          <Button Classes="link" Content="{loc:Loc Conversion.SavedJob.OpenSection}" Click="OnOpenSavedFolderJobs"
-                  AutomationProperties.Name="{loc:Loc Conversion.SavedJob.OpenSection}" HorizontalAlignment="Left" />
-          <Expander x:Name="BatchExportPanel" Header="{loc:Loc Conversion.BatchExport.Title}" HorizontalAlignment="Stretch"
-                    IsExpanded="{Binding ConversionWorkbench.IsFolderJobReviewVisible, Mode=TwoWay}">
+          <Button Classes="link" Content="{loc:Loc Conversion.Folder.Back}" Click="OnLeaveFolderJobs"
+                  AutomationProperties.Name="{loc:Loc Conversion.Folder.Back}" HorizontalAlignment="Left" />
+          <TextBlock Text="{loc:Loc Conversion.BatchExport.Title}" Classes="sectionTitle" TextWrapping="Wrap" />
+          <StackPanel x:Name="BatchExportPanel" Focusable="True">
             <StackPanel Spacing="{StaticResource StudioSpaceS}">
               <TextBlock Text="{loc:Loc Conversion.BatchExport.Description}" TextWrapping="Wrap" />
               <StackPanel Spacing="{StaticResource StudioSpaceSM}" IsEnabled="{Binding ConversionWorkbench.BatchExport.CanEdit}">
@@ -92,38 +48,58 @@
                 </Expander>
               </StackPanel>
             </StackPanel>
-          </Expander>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
     </Border>
 
     <Grid x:Name="MainReviewPanel" Grid.Column="1">
-    <Grid x:Name="QueuePanel" RowDefinitions="Auto,Auto,*" Margin="16,0" IsVisible="{Binding !ConversionWorkbench.IsFolderJobReviewVisible}">
+    <Grid x:Name="QueuePanel" RowDefinitions="Auto,Auto,*,Auto" Margin="16,0" IsVisible="{Binding !ConversionWorkbench.IsFolderJobReviewVisible}">
       <StackPanel Grid.Row="0" Spacing="{StaticResource StudioSpaceM}" Margin="0,16,0,12">
         <!-- Lossy outputs are named once, with a way to their details, rather than only marked in the Status column. -->
         <infra:StudioNoticeBar Severity="Warning" IsVisible="{Binding ConversionWorkbench.HasLossNotice}" Message="{Binding ConversionWorkbench.LossNotice}"
                                ActionText="{loc:Loc Conversion.Loss.Review}" ActionCommand="{Binding ConversionWorkbench.ReviewLossCommand}"
                                DismissCommand="{Binding ConversionWorkbench.DismissLossNoticeCommand}" CornerRadius="8" />
-        <StackPanel>
-          <TextBlock Classes="sectionTitle" Text="{loc:Loc ConversionWorkbench.ConversionQueue}" />
-          <TextBlock Classes="muted" Text="{Binding ConversionWorkbench.QueueSummary}" FontSize="{StaticResource StudioSecondaryFontSize}" />
+        <StackPanel IsVisible="{Binding ConversionWorkbench.HasJobs}" Spacing="{StaticResource StudioSpaceM}">
+          <StackPanel>
+            <TextBlock Classes="pageTitle" Text="{loc:Loc Conversion.Title}" />
+            <TextBlock Classes="muted" Text="{Binding ConversionWorkbench.QueueSummary}" FontSize="{StaticResource StudioSecondaryFontSize}" />
+          </StackPanel>
+          <WrapPanel ItemSpacing="{StaticResource StudioSpaceS}" LineSpacing="{StaticResource StudioSpaceSM}">
+            <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.AddFiles}" Content="{loc:Loc ConversionWorkbench.AddFiles}" Command="{Binding ConversionWorkbench.AddFilesCommand}" />
+            <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.Remove}" Content="{loc:Loc ConversionWorkbench.Remove}" Command="{Binding ConversionWorkbench.RemoveSelectedCommand}" />
+            <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.Clear}" Content="{loc:Loc ConversionWorkbench.Clear}" Command="{Binding ConversionWorkbench.ClearQueueCommand}" />
+            <Button x:Name="MoreActions" Classes="tool" Content="{loc:Loc Conversion.More}" AutomationProperties.Name="{loc:Loc Conversion.More}">
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                  <MenuItem Header="{loc:Loc Conversion.Folder.Open}" Click="OnOpenFolderJobs" />
+                  <MenuItem Header="{loc:Loc ConversionWorkbench.AddPackage}" Command="{Binding ConversionWorkbench.AddPackageCommand}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource StudioSpaceS}" IsVisible="{Binding ConversionWorkbench.HasSharedTargets}">
+              <TextBlock Text="{loc:Loc Conversion.ConvertAllTo}" VerticalAlignment="Center" />
+              <ComboBox x:Name="SharedTargetChoice" MinWidth="150" AutomationProperties.Name="{loc:Loc Conversion.ConvertAllTo}"
+                        PlaceholderText="{loc:Loc Conversion.DifferentFormats}" IsEnabled="{Binding ConversionWorkbench.CanEditQueue}"
+                        ItemsSource="{Binding ConversionWorkbench.SharedTargets}" SelectedItem="{Binding ConversionWorkbench.SharedTarget, Mode=TwoWay}">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="workflow:ConversionRouteChoice"><TextBlock Text="{Binding TargetLabel}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </WrapPanel>
         </StackPanel>
-        <WrapPanel ItemSpacing="{StaticResource StudioSpaceS}" LineSpacing="{StaticResource StudioSpaceSM}" IsVisible="{Binding ConversionWorkbench.HasJobs}">
-          <Button Classes="primary" AutomationProperties.Name="{loc:Loc ConversionWorkbench.AddFiles}" Content="{loc:Loc ConversionWorkbench.AddFiles}" Command="{Binding ConversionWorkbench.AddFilesCommand}" />
-          <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.AddPackage}" Content="{loc:Loc ConversionWorkbench.AddPackage}" Command="{Binding ConversionWorkbench.AddPackageCommand}" />
-          <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.Remove}" Content="{loc:Loc ConversionWorkbench.Remove}" Command="{Binding ConversionWorkbench.RemoveSelectedCommand}" />
-          <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.Clear}" Content="{loc:Loc ConversionWorkbench.Clear}" Command="{Binding ConversionWorkbench.ClearQueueCommand}" />
-        </WrapPanel>
       </StackPanel>
 
       <Border Grid.Row="1" IsVisible="{Binding ConversionWorkbench.HasUnmatchedInputs}" Classes="card" Margin="0,0,0,12" Padding="16">
         <StackPanel Spacing="{StaticResource StudioSpaceM}" IsEnabled="{Binding ConversionWorkbench.CanEditQueue}">
-          <TextBlock Text="{Binding ConversionWorkbench.UnmatchedInputMessage}" TextWrapping="Wrap" />
+          <StackPanel Spacing="{StaticResource StudioSpaceXXS}">
+            <TextBlock Text="{Binding ConversionWorkbench.UnmatchedInputTitle}" Classes="sectionTitle" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ConversionWorkbench.UnmatchedInputMessage}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
           <ItemsControl ItemsSource="{Binding ConversionWorkbench.MatchingInputRoutes}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="{StaticResource StudioSpaceS}" LineSpacing="{StaticResource StudioSpaceS}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="workflow:ConversionRouteChoice">
-                <Button Classes="tool" Content="{Binding Label}" CommandParameter="{Binding}"
+                <Button Classes="tool" Content="{Binding TargetLabel}" ToolTip.Tip="{Binding Description}" CommandParameter="{Binding}"
                         Command="{ReflectionBinding $parent[UserControl].DataContext.ConversionWorkbench.UseInputRouteCommand}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -133,19 +109,21 @@
       </Border>
       <!-- An empty queue is an invitation, not an empty table: one call to action, no frame inside a frame. -->
       <Panel Grid.Row="2">
-          <Border IsVisible="{Binding !ConversionWorkbench.HasJobs}" Padding="36,24,36,48">
+          <Border IsVisible="{Binding ConversionWorkbench.ShowsInvitation}" Padding="36,24,36,48">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{StaticResource StudioSpaceM}" MaxWidth="400">
               <Border Width="58" Height="58" CornerRadius="16" Background="{DynamicResource StudioAccentSoftBrush}">
                 <PathIcon Data="{StaticResource IconConvert}" Width="26" Height="26" Foreground="{DynamicResource StudioAccentBrush}" />
               </Border>
-              <TextBlock Text="{loc:Loc ConversionWorkbench.BuildYourConversionQueue}" FontSize="{StaticResource StudioTitleFontSize}" FontWeight="SemiBold"
+              <TextBlock Text="{loc:Loc Conversion.Invitation.Title}" FontSize="{StaticResource StudioTitleFontSize}" FontWeight="SemiBold"
                          HorizontalAlignment="Center" />
-              <TextBlock Classes="muted" Text="{loc:Loc ConversionWorkbench.AddOneOrMoreMatchingFilesTheSelectedRouteProfile}"
+              <TextBlock Classes="muted" Text="{loc:Loc Conversion.Invitation.Hint}"
                          TextAlignment="Center" TextWrapping="Wrap" />
               <StackPanel Orientation="Horizontal" Spacing="{StaticResource StudioSpaceS}" HorizontalAlignment="Center" Margin="0,4,0,0">
                 <Button Classes="primary" AutomationProperties.Name="{loc:Loc ConversionWorkbench.AddFiles}" Content="{loc:Loc ConversionWorkbench.AddFiles}" Command="{Binding ConversionWorkbench.AddFilesCommand}" />
-                <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.AddPackage}" Content="{loc:Loc ConversionWorkbench.AddPackage}" Command="{Binding ConversionWorkbench.AddPackageCommand}" />
+                <Button Classes="tool" Content="{loc:Loc Conversion.Folder.Open}" Click="OnOpenFolderJobs" AutomationProperties.Name="{loc:Loc Conversion.Folder.Open}" />
               </StackPanel>
+              <Button Classes="link" Content="{loc:Loc ConversionWorkbench.AddPackage}" AutomationProperties.Name="{loc:Loc ConversionWorkbench.AddPackage}"
+                      Command="{Binding ConversionWorkbench.AddPackageCommand}" HorizontalAlignment="Center" />
             </StackPanel>
           </Border>
 
@@ -153,7 +131,7 @@
           <Grid RowDefinitions="42,*">
             <Grid Background="{DynamicResource StudioPanelMutedBrush}" ColumnDefinitions="2.2*,1.2*,1.25*,1.1*">
               <TextBlock Text="{loc:Loc ConversionWorkbench.FILE}" Classes="groupLabel" Margin="16,0,0,0" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Text="{loc:Loc ConversionWorkbench.Route}" Classes="groupLabel" Margin="12,0,0,0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{loc:Loc Conversion.ConvertTo}" Classes="groupLabel" Margin="12,0,0,0" VerticalAlignment="Center" />
               <TextBlock Grid.Column="2" Text="{loc:Loc ConversionWorkbench.STATUS}" Classes="groupLabel" VerticalAlignment="Center" />
               <TextBlock Grid.Column="3" Text="{loc:Loc ConversionWorkbench.PROGRESS}" Classes="groupLabel" VerticalAlignment="Center" />
             </Grid>
@@ -169,17 +147,28 @@
               </ListBox.ItemContainerTheme>
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="workflow:ConversionJobViewModel">
-                  <Grid ColumnDefinitions="2.2*,1.2*,1.25*,1.1*" Margin="12,12">
+                  <Grid ColumnDefinitions="2.2*,1.2*,1.25*,1.1*" RowDefinitions="Auto,Auto" Margin="12,12">
                     <StackPanel>
                       <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                       <TextBlock Classes="muted" Text="{Binding InputPath}" FontSize="{StaticResource StudioSecondaryFontSize}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding RouteLabel}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="8,0" />
+                    <Panel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Route.TargetLabel}" IsVisible="{Binding !CanChooseTarget}" TextWrapping="Wrap" />
+                      <ComboBox Classes="target" ItemsSource="{Binding Targets}" SelectedItem="{Binding Route, Mode=TwoWay}" IsVisible="{Binding CanChooseTarget}"
+                                IsEnabled="{ReflectionBinding $parent[UserControl].DataContext.ConversionWorkbench.CanEditQueue}"
+                                AutomationProperties.Name="{loc:Loc Conversion.ConvertTo}" HorizontalAlignment="Stretch" MinWidth="0">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="workflow:ConversionRouteChoice"><TextBlock Text="{Binding TargetLabel}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </Panel>
                     <TextBlock Grid.Column="2" Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,8,0" Classes="outcome"
                              Classes.success="{Binding IsSucceeded}" Classes.notes="{Binding HasNotes}" Classes.failed="{Binding IsFailed}" Classes.cancelled="{Binding IsCancelled}" Classes.attention="{Binding NeedsChecking}" />
                     <ProgressBar Grid.Column="3" Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" IsVisible="{Binding HasStarted}"
                                  Height="7" MinWidth="0" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                                Classes.success="{Binding IsSucceeded}" Classes.notes="{Binding HasNotes}" Classes.failed="{Binding IsFailed}" Classes.cancelled="{Binding IsCancelled}" Classes.attention="{Binding NeedsChecking}" />
+                    <!-- Asked for where the file is, so it is in view at every window size. -->
+                    <TextBox Grid.Row="1" Grid.ColumnSpan="4" Classes="password" PasswordChar="●" Text="{Binding Password, Mode=TwoWay}" IsVisible="{Binding NeedsPassword}"
+                             IsEnabled="{ReflectionBinding $parent[UserControl].DataContext.ConversionWorkbench.CanEditQueue}" PlaceholderText="{loc:Loc Conversion.Password}"
+                             AutomationProperties.Name="{loc:Loc Conversion.Password}" MaxWidth="360" MinWidth="220" HorizontalAlignment="Left" Margin="0,8,0,0" />
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -187,6 +176,22 @@
           </Grid>
         </Border>
       </Panel>
+      <WrapPanel Grid.Row="3" Margin="0,12" ItemSpacing="{StaticResource StudioSpaceS}" LineSpacing="{StaticResource StudioSpaceS}"
+                 IsVisible="{Binding ConversionWorkbench.HasJobs}" IsEnabled="{Binding ConversionWorkbench.CanEditQueue}">
+        <TextBlock Text="{loc:Loc Conversion.SaveTo}" VerticalAlignment="Center" />
+        <TextBox Classes="path" Text="{Binding ConversionWorkbench.OutputFolder, Mode=TwoWay}" Width="230" AutomationProperties.Name="{loc:Loc Conversion.SaveTo}"
+                 PlaceholderText="{loc:Loc ConversionWorkbench.UseEachSourceFolder}" />
+        <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.ChooseFolder}" Content="{loc:Loc ConversionWorkbench.ChooseFolder}"
+                Command="{Binding ConversionWorkbench.ChooseOutputFolderCommand}" />
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource StudioSpaceS}">
+          <TextBlock Text="{loc:Loc ConversionWorkbench.IfAFileExists}" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding ConversionWorkbench.ConflictPolicies}" MinWidth="150" AutomationProperties.Name="{loc:Loc ConversionWorkbench.IfAFileExists}"
+                    ToolTip.Tip="{Binding ConversionWorkbench.SelectedConflict.Description}"
+                    SelectedItem="{Binding ConversionWorkbench.SelectedConflict, Mode=TwoWay}" IsEnabled="{Binding ConversionWorkbench.CanChooseConflictPolicy}">
+            <ComboBox.ItemTemplate><DataTemplate x:DataType="workflow:WorkflowConflictChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+      </WrapPanel>
     </Grid>
 
     <Grid x:Name="FolderJobReviewPanel" IsVisible="{Binding ConversionWorkbench.IsFolderJobReviewVisible}"
@@ -243,8 +248,8 @@
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid>
           <StackPanel IsVisible="{Binding ConversionWorkbench.HasJobs}" Margin="16" Spacing="{StaticResource StudioSpaceM}">
-          <TextBlock Classes="eyebrow" Text="{loc:Loc ConversionWorkbench.SELECTEDJOB}" />
-          <TextBlock Classes="sectionTitle" Text="{loc:Loc ConversionWorkbench.DetailsAndFidelity}" />
+          <TextBlock Classes="sectionTitle" Text="{Binding ConversionWorkbench.SelectedJob.FileName}" TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding ConversionWorkbench.SelectedJob.InputPath}" />
           <Border Height="1" Background="{DynamicResource StudioBorderBrush}" />
           <TextBlock Text="{loc:Loc ConversionWorkbench.Result}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" Margin="0,6,0,0"
                      IsVisible="{Binding ConversionWorkbench.SelectedJob.HasSummary, FallbackValue=False}" />
@@ -258,8 +263,19 @@
           <StackPanel x:Name="ConversionEvidencePanel" IsVisible="{Binding ConversionWorkbench.SelectedJob.HasConversionEvidence}" Spacing="{StaticResource StudioSpaceXS}">
             <TextBlock Text="{loc:Loc Conversion.IWork.SourceEvidence}" FontWeight="SemiBold" IsVisible="{Binding ConversionWorkbench.SelectedJob.HasConversionEvidenceSummary}" />
             <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.ConversionEvidenceSummary}" IsVisible="{Binding ConversionWorkbench.SelectedJob.HasConversionEvidenceSummary}" TextWrapping="Wrap" FontSize="{StaticResource StudioSecondaryFontSize}" />
-            <Expander Header="{loc:Loc Conversion.IWork.SourceFingerprint}"><TextBox x:Name="SourceFingerprintText" Text="{Binding ConversionWorkbench.SelectedJob.SourceFingerprint}" IsReadOnly="True" TextWrapping="Wrap" FontSize="{StaticResource StudioLabelFontSize}" /></Expander>
           </StackPanel>
+          <ItemsControl ItemsSource="{Binding ConversionWorkbench.SelectedJob.Notices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="{DynamicResource StudioAccentSoftBrush}" CornerRadius="7" Padding="8" Margin="0,2">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Code, Converter={x:Static infra:StudioConverters.FriendlyCode}}" ToolTip.Tip="{Binding Code}" FontWeight="SemiBold" FontSize="{StaticResource StudioSecondaryFontSize}" />
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource StudioSecondaryFontSize}" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Text="{Binding ConversionWorkbench.OutputPreviewStatus}" TextWrapping="Wrap" FontSize="{StaticResource StudioSecondaryFontSize}"
                      IsVisible="{Binding ConversionWorkbench.OutputPreviewStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <ItemsControl ItemsSource="{Binding ConversionWorkbench.OutputPreviewPages}">
@@ -267,11 +283,16 @@
               <DataTemplate><Border Background="White" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" Margin="0,4" HorizontalAlignment="Center"><Image Source="{Binding}" Stretch="Uniform" MaxHeight="320" /></Border></DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.Route.Description}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.Fidelity}"
-                     Foreground="{DynamicResource StudioAccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
           <StackPanel Spacing="{StaticResource StudioSpaceS}" IsEnabled="{Binding ConversionWorkbench.CanEditQueue}">
-            <StackPanel Spacing="{StaticResource StudioSpaceS}" IsEnabled="{Binding ConversionWorkbench.SelectedJob.CanEditOptions}">
+            <StackPanel Spacing="{StaticResource StudioSpaceS}" IsVisible="{Binding ConversionWorkbench.SelectedJob.CanEditOptions, FallbackValue=False}">
+              <StackPanel IsVisible="{Binding ConversionWorkbench.SelectedJob.HasOutputProfiles}" Spacing="{StaticResource StudioSpaceXS}">
+                <TextBlock Text="{loc:Loc ConversionWorkbench.OutputProfile}" FontWeight="SemiBold" />
+                <ComboBox x:Name="ProfileChoice" ItemsSource="{Binding ConversionWorkbench.AvailableProfiles}" SelectedItem="{Binding ConversionWorkbench.SelectedProfile, Mode=TwoWay}"
+                          AutomationProperties.Name="{loc:Loc ConversionWorkbench.OutputProfile}" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="workflow:WorkflowProfileChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="muted" Text="{Binding ConversionWorkbench.SelectedProfile.Description}" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
+              </StackPanel>
               <StackPanel x:Name="IWorkAcceptancePanel" IsVisible="{Binding ConversionWorkbench.SelectedJob.SupportsIWorkOptions}" Spacing="{StaticResource StudioSpaceSM}">
                 <TextBlock Text="{loc:Loc Conversion.IWork.Representation}" FontWeight="SemiBold" />
                 <ComboBox x:Name="IWorkModeChoice" ItemsSource="{Binding ConversionWorkbench.SelectedJob.IWorkModes}" SelectedItem="{Binding ConversionWorkbench.SelectedJob.IWorkMode, Mode=TwoWay}">
@@ -325,13 +346,19 @@
               <CheckBox IsVisible="{Binding ConversionWorkbench.SelectedJob.SupportsPdfCompression}" Content="{loc:Loc Conversion.Options.CompressPdf}" IsChecked="{Binding ConversionWorkbench.SelectedJob.CompressPdfOutput, Mode=TwoWay}" />
             </StackPanel>
           </StackPanel>
-          <Expander Header="{loc:Loc Conversion.Options.Details}"><StackPanel Spacing="{StaticResource StudioSpaceSM}">
+          <Expander x:Name="ConversionDetails" Header="{loc:Loc Conversion.Options.Details}" HorizontalAlignment="Stretch"><StackPanel Spacing="{StaticResource StudioSpaceSM}">
+          <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.Route.Description}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.Fidelity}"
+                     Foreground="{DynamicResource StudioAccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
           <TextBlock Text="{loc:Loc ConversionWorkbench.Engine}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" Margin="0,6,0,0" />
           <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.Engine}" FontFamily="{StaticResource StudioMonoFont}" />
           <TextBlock Text="{loc:Loc ConversionWorkbench.KnownLimitations}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" Margin="0,6,0,0" />
           <TextBlock Text="{Binding ConversionWorkbench.SelectedJob.KnownLimitations}" TextWrapping="Wrap" />
-          </StackPanel></Expander>
-          <ItemsControl ItemsSource="{Binding ConversionWorkbench.SelectedJob.Diagnostics}">
+          <StackPanel IsVisible="{Binding ConversionWorkbench.SelectedJob.HasConversionEvidence}" Spacing="{StaticResource StudioSpaceXS}">
+            <TextBlock Text="{loc:Loc Conversion.IWork.SourceFingerprint}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" />
+            <TextBox x:Name="SourceFingerprintText" Text="{Binding ConversionWorkbench.SelectedJob.SourceFingerprint}" IsReadOnly="True" TextWrapping="Wrap" FontSize="{StaticResource StudioLabelFontSize}" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding ConversionWorkbench.SelectedJob.RoutineDiagnostics}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Background="{DynamicResource StudioAccentSoftBrush}" CornerRadius="7" Padding="8" Margin="0,2">
@@ -343,16 +370,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          </StackPanel>
-          <StackPanel IsVisible="{Binding !ConversionWorkbench.HasJobs}"
-                      Margin="24" Spacing="{StaticResource StudioSpaceS}" VerticalAlignment="Center">
-            <Border Width="42" Height="42" CornerRadius="12" HorizontalAlignment="Left"
-                    Background="{DynamicResource StudioPanelMutedBrush}">
-              <PathIcon Data="{StaticResource IconInfo}" Width="18" Height="18" Foreground="{DynamicResource StudioMutedTextBrush}" />
-            </Border>
-            <TextBlock Classes="sectionTitle" Text="{loc:Loc ConversionWorkbench.NoJobSelected}" />
-            <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="{loc:Loc ConversionWorkbench.AddFilesToSeeRouteFidelityEngineDetailsDiagnosticsAnd}" />
+          </StackPanel></Expander>
           </StackPanel>
         </Grid>
       </ScrollViewer>
@@ -360,7 +378,7 @@
 
     <TabControl x:Name="CompactTabs" Grid.ColumnSpan="3" IsVisible="False" Classes="pageTabs">
       <TabItem x:Name="SetupTab" Header="{loc:Loc Conversion.CompactSetup}"/>
-      <TabItem x:Name="QueueTab" Header="{loc:Loc Conversion.CompactQueue}"/>
+      <TabItem x:Name="QueueTab" Header="{loc:Loc Conversion.CompactFiles}"/>
       <TabItem x:Name="DetailsTab" Header="{loc:Loc Conversion.CompactDetails}"/>
     </TabControl>
     <Border Grid.Row="2" Grid.ColumnSpan="3" Background="{DynamicResource StudioPanelBrush}" IsVisible="{Binding ConversionWorkbench.HasRunBar}"
@@ -370,12 +388,12 @@
         <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding ConversionWorkbench.HasJobs}">
           <ProgressBar Minimum="0" Maximum="1" Value="{Binding ConversionWorkbench.ProgressFraction}" IsVisible="{Binding ConversionWorkbench.IsBusy}"
                        Width="140" MinWidth="0" Height="7" VerticalAlignment="Center" Margin="0,0,16,0" />
-          <Button Classes="primary" AutomationProperties.Name="{loc:Loc ConversionWorkbench.RunPending}" Content="{loc:Loc ConversionWorkbench.RunPending}"
-                  Command="{Binding ConversionWorkbench.RunQueueCommand}" Margin="0,0,8,0" />
           <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.RetryFailed}" Content="{loc:Loc ConversionWorkbench.RetryFailed}"
-                  Command="{Binding ConversionWorkbench.RetryFailedCommand}" Margin="0,0,8,0" />
+                  Command="{Binding ConversionWorkbench.RetryFailedCommand}" IsVisible="{Binding ConversionWorkbench.CanRetryFailed}" Margin="0,0,8,0" />
           <Button Classes="tool" AutomationProperties.Name="{loc:Loc ConversionWorkbench.Cancel}" Content="{loc:Loc ConversionWorkbench.Cancel}" Command="{Binding ConversionWorkbench.CancelCommand}"
-                  IsEnabled="{Binding ConversionWorkbench.CanCancel}" />
+                  IsVisible="{Binding ConversionWorkbench.CanCancel}" Margin="0,0,8,0" />
+          <Button Classes="primary" AutomationProperties.Name="{Binding ConversionWorkbench.RunLabel}" Content="{Binding ConversionWorkbench.RunLabel}"
+                  Command="{Binding ConversionWorkbench.RunQueueCommand}" />
         </WrapPanel>
       </Grid>
     </Border>

@@ -92,6 +92,7 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
             or InvalidOperationException or TimeoutException or NotSupportedException or System.ComponentModel.Win32Exception) {
             if (_disposed) return;
             _diagnostics.Write(StudioDiagnosticLevel.Warning, "Ocr", "RuntimeSetupFailed", error);
+            OnPropertyChanged(nameof(ShowsInstallationHelp)); // The engine may have been removed since Settings opened.
             Status = error is FileNotFoundException ? T(ShowsInstallationHelp ? "Missing" : "ChosenMissing") : _localizer.Format("OcrSetup.CheckFailed", error.Message);
         } finally {
             if (!_disposed) IsBusy = false;

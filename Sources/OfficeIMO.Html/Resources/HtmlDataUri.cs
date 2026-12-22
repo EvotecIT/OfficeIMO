@@ -5,10 +5,15 @@ namespace OfficeIMO.Html;
 
 /// <summary>Media-neutral data URI with bounded-size inspection and byte decoding.</summary>
 public sealed class HtmlDataUri {
-    private HtmlDataUri(string metadata, string mediaType, string data, bool isBase64) {
+    private readonly string _source;
+    private readonly int _dataStart;
+    private string? _data;
+
+    private HtmlDataUri(string metadata, string mediaType, string source, int dataStart, bool isBase64) {
         Metadata = metadata;
         MediaType = mediaType;
-        Data = data;
+        _source = source;
+        _dataStart = dataStart;
         IsBase64 = isBase64;
     }
 
@@ -19,7 +24,7 @@ public sealed class HtmlDataUri {
     public string MediaType { get; }
 
     /// <summary>Raw payload after the comma separator.</summary>
-    public string Data { get; }
+    public string Data => _data ??= _source.Substring(_dataStart);
 
     /// <summary>Whether the payload uses base64 encoding.</summary>
     public bool IsBase64 { get; }
@@ -45,7 +50,8 @@ public sealed class HtmlDataUri {
         dataUri = new HtmlDataUri(
             metadata,
             mediaType,
-            source.Substring(commaIndex + 1),
+            source,
+            commaIndex + 1,
             HasBase64Flag(metadata));
         return true;
     }
@@ -56,13 +62,26 @@ public sealed class HtmlDataUri {
     private string NormalizedBase64Payload =>
         _normalizedBase64 ??= NormalizeBase64Payload(Uri.UnescapeDataString(Data));
 
+    /// <summary>
+    /// Whether the payload is unescaped, unspaced and padded, so it is decoded where it stands in the source.
+    /// An embedded font or image is large, and most need no normalized copy.
+    /// </summary>
+    private bool IsPlainBase64 {
+        get {
+            if (((_source.Length - _dataStart) & 3) != 0) return false;
+            return HtmlInlinePayload.Base64End(_source, _dataStart) == _source.Length;
+        }
+    }
+
     /// <summary>Decodes the payload as bytes.</summary>
     public byte[] DecodeBytes() {
         if (!IsBase64) {
             return DecodePercentEncodedBytes(Data);
         }
 
-        return OfficeBase64.FromBase64String(NormalizedBase64Payload);
+        return IsPlainBase64
+            ? OfficeBase64.FromBase64String(_source, _dataStart)
+            : OfficeBase64.FromBase64String(NormalizedBase64Payload);
     }
 
     /// <summary>Attempts to decode the payload as bytes.</summary>
@@ -99,15 +118,17 @@ public sealed class HtmlDataUri {
             return CountPercentDecodedBytes(Data);
         }
 
-        string payload = NormalizedBase64Payload;
-        if (payload.Length == 0 || payload.Length % 4 != 0) {
+        bool plain = IsPlainBase64;
+        string payload = plain ? _source : NormalizedBase64Payload;
+        int length = plain ? _source.Length - _dataStart : payload.Length;
+        if (length == 0 || length % 4 != 0) {
             throw new FormatException("Invalid base64 data URI payload length.");
         }
 
         int padding = payload.EndsWith("==", StringComparison.Ordinal) ? 2
             : payload.EndsWith("=", StringComparison.Ordinal) ? 1
             : 0;
-        return ((long)payload.Length / 4L * 3L) - padding;
+        return ((long)length / 4L * 3L) - padding;
     }
 
     /// <summary>Attempts to calculate decoded byte count without allocating the decoded payload.</summary>

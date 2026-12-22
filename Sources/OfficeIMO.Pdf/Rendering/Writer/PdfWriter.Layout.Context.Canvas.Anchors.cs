@@ -9,13 +9,13 @@ internal static partial class PdfWriter {
         private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top) {
             double? previous = paragraphCanvasTop;
             paragraphCanvasTop = top;
-            try { RenderCanvasBlock(canvas); }
+            try { RenderCanvasItems(canvas.Items); }
             finally { paragraphCanvasTop = previous; }
         }
 
         private void RenderBehindTextCanvas(PdfCanvasBehindTextItem item) {
             int start = sb.Length;
-            RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+            RenderCanvasItems(item.Items);
             string content = sb.ToString(start, sb.Length - start);
             sb.Length = start;
             behindTextCanvases.Add((item.ZOrder, content));
@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
 
         private void RenderInFrontOfTextCanvas(PdfCanvasInFrontOfTextItem item) {
             int start = sb.Length;
-            RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+            RenderCanvasItems(item.Items);
             string content = sb.ToString(start, sb.Length - start);
             sb.Length = start;
             inFrontOfTextCanvases.Add((item.ZOrder, content));

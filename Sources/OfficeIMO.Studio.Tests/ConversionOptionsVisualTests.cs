@@ -28,8 +28,8 @@ public sealed class ConversionOptionsVisualTests {
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null),
                 pickWorkflowFiles: _ => Task.FromResult<IReadOnlyList<string>>([source]), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(route => route.Route.Id == "pdf-docx");
             await queue.AddFilesCommand.ExecuteAsync(null);
+            queue.ConvertAllTo("pdf-docx");
             var job = Assert.Single(queue.Jobs);
             job.PageRanges = "2";
             job.WordMode = WordPdfImportMode.VisualPages;
