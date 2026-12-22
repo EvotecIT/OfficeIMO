@@ -40,6 +40,17 @@ foreach ($channel in 'store', 'all') {
         throw 'Blank delivery ID accepted.'
     } catch { if ($_.Exception.Message -ne 'Store preparation requires DeliveryReleaseId.') { throw } }
 }
+function powerforge {
+    Set-Variable -Name LASTEXITCODE -Scope 1 -Value 0
+    $args
+}
+foreach ($action in 'Prepare', 'Submit') {
+    $forwarded = & "$PSScriptRoot/Invoke-StudioCatalog.ps1" -Action $action -Channel WinGet -AssetRoot $ScratchRoot -OutputPath $workspace -DeliveryReleaseId '   '
+    $index = [array]::IndexOf($forwarded, '--channel')
+    if ($index -lt 0 -or $forwarded[$index + 1] -cne 'winget' -or $forwarded -contains '--delivery-release') {
+        throw "Unexpected WinGet arguments for $action."
+    }
+}
 function OldPowerForge {
     if ($args[0] -ne '--version') { throw 'Unsupported release command invoked.' }
     Set-Variable -Name LASTEXITCODE -Scope 1 -Value 0
