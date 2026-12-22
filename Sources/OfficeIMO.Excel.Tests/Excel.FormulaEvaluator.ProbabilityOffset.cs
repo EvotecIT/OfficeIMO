@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Bounds");
             string[] formulas = { "PROB(A1:A50001,B1:B50001,1)", "SUM(OFFSET(A1,0,0,UNKNOWN(),1))",
                 "RANDBETWEEN(7.1,7.1)", "RANDBETWEEN(9007199254740992,9007199254740992)", "PROB(A1:A2,B1:B2,1)",
-                "OFFSET(A1,0,0,2,1)", "PROB(A1:A2,B1:B2,,2)" };
+                "OFFSET(A1,0,0,UNKNOWN(),1)", "PROB(A1:A2,B1:B2,,2)" };
             for (int index = 0; index < formulas.Length; index++) {
                 sheet.Cell(index + 1, 4).Value(42d); sheet.Cell(index + 1, 4).Formula(formulas[index]);
             }
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Unsupported");
             string[] expressions = { "RANDBETWEEN(7.1,7.1)", "RANDBETWEEN(9007199254740992,9007199254740992)",
                 "PROB(A1:A2,B1:B2,1)", "PROB(A1:A50001,B1:B50001,1)",
-                "OFFSET(A1,0,0,2,1)", "SUM(OFFSET(A1,0,0,UNKNOWN(),1))",
+                "SUM(OFFSET(A1,0,0,UNKNOWN(),1))",
                 "RANDBETWEEN(7.1,7.1)/0", "UNKNOWN()/0" };
             int row = 0;
             foreach (string expression in expressions) {

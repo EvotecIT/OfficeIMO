@@ -58,6 +58,19 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return joined.ToString();
     }
 
+    /// <summary>Writes AM/PM in capitals, as TEXT prints it whichever case the format uses. A/P keeps its case.</summary>
+    internal static string CapitalizeMeridiem(string section) {
+        if (section.IndexOf("am/pm", StringComparison.OrdinalIgnoreCase) < 0) return section;
+        SpreadsheetNumberFormatSyntax syntax = SpreadsheetNumberFormatSyntax.Parse(section);
+        for (int index = 0; index < syntax.Tokens.Count; index++) {
+            if (!TryReadMeridiem(syntax, index, out string marker, out int last) || marker.Length != 5) continue;
+            int position = syntax.Tokens[index].Position;
+            section = section.Substring(0, position) + "AM/PM" + section.Substring(position + 5);
+            index = last;
+        }
+        return section;
+    }
+
     private static bool TryReadTextFormatItems(SpreadsheetNumberFormatSyntax syntax, out List<TextFormatItem> items,
         out int percents, out int scalingCommas, out bool grouped, out bool fraction) {
         items = new List<TextFormatItem>();

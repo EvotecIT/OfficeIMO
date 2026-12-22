@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Formats a serial with one date section, in invariant English, or returns null when the section is not supported.</summary>
         private static string? FormatWorksheetDateText(double serial, string section, ExcelDateSystem dateSystem) {
+            section = SpreadsheetNumberFormatDisplay.CapitalizeMeridiem(section);
             DateTime date;
             try {
                 date = SpreadsheetNumberFormatDisplay.HasFractionalSecondToken(section)

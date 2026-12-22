@@ -252,8 +252,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 if (token.Kind is not SpreadsheetNumberFormatTokenKind.Other and not SpreadsheetNumberFormatTokenKind.DateTimeSymbol
                     || token.Position + token.Text.Length > end) break;
                 if (token.Position + token.Text.Length == end) {
-                    // AM/PM prints in capitals in either case, while A/P prints as written.
-                    marker = candidate.Length == 5 ? candidate : syntax.Text.Substring(start.Position, candidate.Length);
+                    marker = syntax.Text.Substring(start.Position, candidate.Length);
                     lastIndex = next;
                     return true;
                 }

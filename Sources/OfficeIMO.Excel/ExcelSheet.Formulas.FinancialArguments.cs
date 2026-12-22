@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
         private bool TryFinancialScalar(string token, out double number, out FormulaArgumentValue error,
-            bool allowBoolean = true, bool allowPercentText = false) {
+            bool allowBoolean = true, bool allowPercentText = false, bool leaveNumberText = false) {
             number = 0; error = default;
             if (!TryResolveFormulaArgument(token, out var value) || value.IsUnresolvedFormula) return false;
             if (value.IsError) { error = value; return true; }
@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
                 }
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {
                     // Excel also reads currency, grouped, date and other number texts, whose values are not known here.
-                    if (MayBeNumberText(text)) return false;
+                    if (leaveNumberText && MayBeNumberText(text)) return false;
                     error = FormulaArgumentValue.Error("#VALUE!"); return true;
                 }
                 if (percent) number /= 100d;
