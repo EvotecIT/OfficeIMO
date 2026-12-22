@@ -61,7 +61,7 @@ internal sealed partial class PpmdDecoder {
         int initial = InitialTextNodes + InitialUnitNodes + _symbolReserve;
         _partial = initial < _fullNodes / 2;
         int nodes = _partial ? initial : _fullNodes;
-        _budget.Charge(0, (long)nodes * NodeSize + _single.Length * sizeof(ushort));
+        _budget.Charge(0, (long)nodes * NodeSize);
         _nodes = new Node[nodes];
     }
 

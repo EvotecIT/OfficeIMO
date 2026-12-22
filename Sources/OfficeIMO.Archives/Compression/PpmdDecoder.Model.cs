@@ -9,6 +9,7 @@ internal sealed partial class PpmdDecoder {
     private const int CountLimit = 124;
     // Set in every context record, so that no live record looks like a free block.
     private const int LiveRecord = 1;
+    private const int EscapeEstimatorSize = 4;
     private const int RescaledFlag = 4, HighSymbolFlag = 8, HighSuffixFlag = 16;
     private static readonly byte[] QuantizerH = CreateQuantizer(3, 256), QuantizerI = CreateQuantizer(5, 260);
     private static readonly byte[] SuffixStep = CreateSuffixStep();
@@ -75,6 +76,8 @@ internal sealed partial class PpmdDecoder {
     private int Symbols(int context) => _nodes[context].Symbol + 1;
 
     private void Restart() {
+        // A small model fills up often, so every new start counts as work.
+        _budget.Charge(0, (NodesPerUnit + RootSymbols) * NodeSize + _single.Length * sizeof(ushort) + _escapes.Length * EscapeEstimatorSize);
         ResetArena();
         Node[] nodes = _nodes;
         int root = _gapHigh -= NodesPerUnit, entries = _gapLow;
