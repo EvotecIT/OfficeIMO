@@ -110,6 +110,19 @@ namespace OfficeIMO.Word {
         /// <summary>Renders this equation through the shared dependency-free math renderer.</summary>
         public OfficeDrawing ToDrawing(OfficeMathRenderOptions? options = null) => OfficeMathRenderer.Render(ToExpression(), options);
 
+        /// <summary>Whether the equation stands on its own line as a display equation, rather than inside the text.</summary>
+        internal bool IsDisplay => MathNode.Is(M, "oMathPara");
+
+        /// <summary>
+        /// The equation as Word sets it on the page, split where a long equation may wrap; empty for an EQ field.
+        /// </summary>
+        /// <summary>How far Word indents the continuation lines of a wrapped display equation, in points.</summary>
+        internal double WrapIndent => WordMath.ReadWrapIndent(WordConverterNodes.SettingsNode(Paragraph._document));
+
+        internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces() => MathNode.IsNone
+            ? Array.Empty<WordEquationLayoutPiece>()
+            : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay);
+
         /// <summary>Replaces this equation with an editable OMML representation of a shared expression.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal WordEquation SetExpression(OfficeMathExpression expression) {

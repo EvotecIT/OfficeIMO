@@ -7,13 +7,15 @@ public static partial class OfficeMathRenderer {
                 || !data!.Vertical.ContainsKey(glyph)) return null;
             LayoutBox content = CrampedLayout(expression.Children[0], scale);
             double thickness = Math.Max(0D, MathValue(OfficeMathConstant.RadicalRuleThickness, scale));
-            double gap = Math.Max(0D, MathValue(_compact ? OfficeMathConstant.RadicalVerticalGap
+            double gap = Math.Max(0D, MathValue(_compact || WordLayout ? OfficeMathConstant.RadicalVerticalGap
                 : OfficeMathConstant.RadicalDisplayStyleVerticalGap, scale));
             LayoutBox? radical = StretchGlyph("√", scale, content.Height + gap + thickness);
             if (radical == null) return null;
             double outside = Math.Max(0D, MathValue(OfficeMathConstant.RadicalExtraAscender, scale));
             double contentY = outside + Math.Max(gap + thickness, radical.Height - content.Height);
-            double radicalY = contentY + content.Height - radical.Height;
+            // Word centres the content in the height the sign has to spare.
+            if (WordLayout) contentY = outside + gap + thickness + Math.Max(0D, radical.Height - content.Height - gap - thickness) / 2D;
+            double radicalY = WordLayout ? outside : contentY + content.Height - radical.Height;
             double radicalX = 0D, indexX = 0D, indexY = 0D;
             LayoutBox? index = null;
             if (expression.Children.Count == 2) {
@@ -35,9 +37,10 @@ public static partial class OfficeMathRenderer {
                 indexY = radicalY + radical.Height * (1D - raise) - index.Height;
             }
             double left = Math.Min(0D, indexX), top = Math.Min(0D, indexY);
-            double contentX = radicalX + radical.Width;
+            double contentX = radicalX + (WordLayout && radical.GlyphAdvance > 0D ? radical.GlyphOrigin + radical.GlyphAdvance : radical.Width);
             double width = Math.Max(contentX + content.Width, index == null ? 0D : indexX + index.Width) - left;
             double bottom = Math.Max(contentY + content.Height, index == null ? 0D : indexY + index.Height);
+            if (WordLayout) bottom = Math.Max(bottom, radicalY + radical.Height);
             var box = new LayoutBox(width, bottom - top, contentY + content.Baseline - top);
             box.Add(radical, radicalX - left, radicalY - top);
             box.Add(content, contentX - left, contentY - top);
@@ -52,6 +55,7 @@ public static partial class OfficeMathRenderer {
             if (_mathConstants == null) return null;
             double axis = MathAxis(scale);
             double target = 2D * Math.Max(content.Baseline - axis, content.Height - content.Baseline + axis);
+            if (WordLayout) target = WordFenceHeight(target, scale);
             LayoutBox? left = leftText.Length == 0 ? Text(string.Empty, scale) : StretchGlyph(leftText, scale, target);
             LayoutBox? right = rightText.Length == 0 ? Text(string.Empty, scale) : StretchGlyph(rightText, scale, target);
             if (left == null || right == null) return null;
@@ -67,7 +71,7 @@ public static partial class OfficeMathRenderer {
 
         private LayoutBox LargeOperator(string text, double scale) {
             LayoutBox box = _mathConstants == null || _compact ? Text(text, scale)
-                : StretchGlyph(text, scale, Math.Max(0D, MathValue(OfficeMathConstant.DisplayOperatorMinHeight, scale)),
+                : StretchGlyph(text, scale, WordLayout ? Text(text, scale, tightInk: true).Height * 1.5D : Math.Max(0D, MathValue(OfficeMathConstant.DisplayOperatorMinHeight, scale)),
                     useAssembly: false) ?? Text(text, scale * 1.35D);
             box.LargeOperator = true;
             return box;

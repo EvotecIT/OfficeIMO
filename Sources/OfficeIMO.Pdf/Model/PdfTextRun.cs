@@ -113,6 +113,7 @@ public sealed partial class PdfTextRun {
         internal (double Fraction, double Offset)? RelativeTabStop;
         internal double HorizontalTextScaling = 100D;
         internal double BaselineShift;
+        internal PdfTextHyphenation? Hyphenation;
         internal double HorizontalOffset;
         internal global::OfficeIMO.OfficeLength CharacterSpacing;
 

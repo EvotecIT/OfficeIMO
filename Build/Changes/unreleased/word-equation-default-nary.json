@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4632,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "An n-ary equation that stores no operator character is read as an integral, the default in the file format, instead of a sum."
+}

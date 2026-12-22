@@ -5,36 +5,34 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         /// <summary>
         /// Reports document content the PDF does not show as Word does: comments, which are never
-        /// drawn; equations, which are written as their linear text instead of being typeset; and
-        /// section and inline features the layout does not draw (page borders, line numbers,
+        /// drawn; equations that keep their linear text; and
+        /// section and inline features the layout does not draw as Word does (decorative page borders,
         /// vertical text, symbols without a Unicode character, ink, unread graphics, ruby and
         /// East Asian run layout).
         /// </summary>
         private static void ReportNativeContentFidelity(WordDocument document, WordPdfExportOptions options) {
             if (document.DocumentNode().IsNone) return;
             ReportNativeOmittedComments(document, options);
-            ReportNativeLinearEquations(document, options);
             ReportNativeSectionDecorations(document, options);
             ReportNativeUnrenderedInlineContent(document, options);
         }
 
         private static void ReportNativeSectionDecorations(WordDocument document, WordPdfExportOptions options) {
-            int borders = 0, lineNumbers = 0, verticalText = 0;
+            int borders = 0, justifiedColumns = 0, verticalText = 0;
             foreach (WordSection section in document.Sections) {
                 OfficeXmlNode properties = section.Node();
-                if (properties.WChild("pgBorders").Elements().Any(border => border.WAttr("val") is string value && value is not ("none" or "nil"))) borders++;
-                OfficeXmlNode numbering = properties.WChild("lnNumType");
-                if (numbering.Exists && WordXml.ParseInt32(numbering.WAttr("countBy")) is not (null or <= 0)) lineNumbers++;
+                if (IsNativePageBorderApproximated(properties.WChild("pgBorders"))) borders++;
+                if (section.VerticalAlignment == OfficeSectionVerticalAlignment.Justified && HasNativeTextColumns(section)) justifiedColumns++;
                 if (properties.WChild("textDirection").WAttr("val") is string direction && direction is not ("lrTb" or "tb")) verticalText++;
             }
 
             if (borders > 0) {
-                AddNativeExportWarning(options, "content-omitted", "page borders",
-                    Count(borders) + " section(s) have page borders, which the PDF does not draw.");
+                AddNativeExportWarning(options, "content-approximated", "page borders",
+                    Count(borders) + " section(s) have art, compound, shadowed or 3-D page borders, which the PDF draws as plain lines.");
             }
-            if (lineNumbers > 0) {
-                AddNativeExportWarning(options, "content-omitted", "line numbers",
-                    Count(lineNumbers) + " section(s) number their lines; the PDF does not draw line numbers.");
+            if (justifiedColumns > 0) {
+                AddNativeExportWarning(options, "content-approximated", "section vertical alignment",
+                    Count(justifiedColumns) + " section(s) justify text columns vertically; their paragraphs keep their own spacing.");
             }
             if (verticalText > 0) {
                 AddNativeExportWarning(options, "content-approximated", "section text direction",
@@ -157,13 +155,14 @@ namespace OfficeIMO.Word.Pdf {
             AddNativeExportWarning(options, "comments-omitted", "comments", message);
         }
 
-        private static void ReportNativeLinearEquations(WordDocument document, WordPdfExportOptions options) {
+        private static void ReportNativeLinearEquations(WordDocument document, WordPdfExportOptions options, NativeFontMap nativeFontMap) {
             int count = 0;
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
                 // Only the compatibility branch the renderer selects; an equation in an unused Choice is not written.
                 foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
                     if (!element.Is(WordXml.M, "oMath") || IsNestedNativeEquation(element)) continue;
                     if (!IsNativeContentVisibleInView(document, element)) continue;
+                    if (nativeFontMap.DrawnEquations.Contains(element) || nativeFontMap.DrawnEquations.Contains(element.Parent)) continue;
                     // An equation without linear text is reported by the unsupported-equation diagnostics.
                     if (string.IsNullOrWhiteSpace(WordConverterNodes.MathText(element))) continue;
                     count++;
@@ -172,8 +171,17 @@ namespace OfficeIMO.Word.Pdf {
             if (count == 0) return;
 
             string message = count.ToString(CultureInfo.InvariantCulture) +
-                " equation(s) are written as linear text (for example x^(2) and (a)/(b)) because the PDF export does not typeset OMML.";
+                " equation(s) are written as linear text (for example x^(2) and (a)/(b))" + (nativeFontMap.MathFonts == null
+                    ? " because no math font, such as Cambria Math or STIX Two Math, is available to the export."
+                    : ": equations in headers, footers, notes and links, those with shown revisions, those with very large matrices and those whose characters the math font lacks are not typeset.");
             AddNativeExportWarning(options, "native-equation-linear-text", "equations", message);
+        }
+
+        private static void ReportNativeUnsupportedHyphenation(NativeHyphenation? hyphenation, WordPdfExportOptions options) {
+            if (hyphenation == null || hyphenation.UnsupportedLanguages.Count == 0) return;
+            AddNativeExportWarning(options, "automatic-hyphenation-unavailable", "hyphenation",
+                "The document hyphenates automatically, but no hyphenation patterns are available for " +
+                string.Join(", ", hyphenation.UnsupportedLanguages) + "; words in that text are not hyphenated, so lines can break differently than in Word.");
         }
 
         private static bool IsNestedNativeEquation(OfficeXmlNode equation) {

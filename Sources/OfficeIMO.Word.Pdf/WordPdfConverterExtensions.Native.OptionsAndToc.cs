@@ -103,6 +103,7 @@ namespace OfficeIMO.Word.Pdf {
             // Standard slots still without a font file take the theme fallback font, embedded, before any text is measured.
             if (allowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
             else pdfOptions.EmbedDefaultFonts = false;
+            PrepareNativeMathFont(document, pdfOptions, nativeFontMap, options?.CancellationToken ?? default);
             nativeFontMap.AttachResolvedOptions(pdfOptions);
             return pdfOptions;
         }
@@ -418,11 +419,18 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void RegisterNativeTableFonts(WordTable table, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
+            foreach ((WordParagraph paragraph, NativeTableRunStyleDefaults runStyle) in
+                EnumerateNativeTableParagraphs(table, GetNativeDocumentDefaults(table.Document), pdfOptions.HasExplicitDefaultTableStyle)) {
+                RegisterNativeParagraphContentFonts(paragraph, runStyle, pdfOptions,
+                    registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
+            }
+        }
+
+        /// <summary>The paragraphs of a table and its nested tables, each with the run formatting its cell takes from the table style.</summary>
+        private static IEnumerable<(WordParagraph Paragraph, NativeTableRunStyleDefaults RunStyle)> EnumerateNativeTableParagraphs(
+            WordTable table, NativeDocumentDefaults nativeDefaults, bool ignoreFallbackTableStyle) {
             foreach (WordTable currentTable in EnumerateNativeTableTree(table)) {
-                NativeTableStyleDefaults tableStyleDefaults = GetNativeTableStyleDefaults(
-                    currentTable,
-                    GetNativeDocumentDefaults(currentTable.Document),
-                    ignoreFallbackTableStyle: pdfOptions.HasExplicitDefaultTableStyle);
+                NativeTableStyleDefaults tableStyleDefaults = GetNativeTableStyleDefaults(currentTable, nativeDefaults, ignoreFallbackTableStyle);
 
                 TableLayout layout = TableLayoutCache.GetLayout(currentTable);
                 int columnCount = GetNativeTableColumnCount(layout);
@@ -438,10 +446,11 @@ namespace OfficeIMO.Word.Pdf {
                         if (!IsNativeVerticalMergeContinuation(cell)) {
                             NativeTableStyleDefaults cellStyle = GetNativeTableCellStyleDefaults(currentTable,
                                 tableStyleDefaults, rowIndex, columnIndex, span, columnCount, headerCount, footerStart);
-                            foreach (WordParagraph paragraph in cell.Paragraphs) {
-                                RegisterNativeParagraphContentFonts(paragraph, cellStyle.RunStyle, pdfOptions,
-                                    registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
-                            }
+                            foreach (WordParagraph paragraph in cell.Paragraphs) yield return (paragraph, cellStyle.RunStyle);
+                            // The paragraphs above leave out those inside block content controls.
+                            foreach (WordParagraph paragraph in EnumerateNativeStructuredContentElements(
+                                cell.Elements.OfType<WordStructuredDocumentTag>(), 0).OfType<WordParagraph>())
+                                yield return (paragraph, cellStyle.RunStyle);
                         }
                         columnIndex += span;
                     }

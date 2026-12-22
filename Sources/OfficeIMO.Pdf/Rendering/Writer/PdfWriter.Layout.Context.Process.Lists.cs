@@ -76,6 +76,7 @@ internal static partial class PdfWriter {
                     prepared = PrepareListLayout(list, width, currentOpts.DefaultFontSize.ToPoints(), topLevelSpacing: true);
                     preparedWidth = width;
                 }
+                if (itemIndex > 0) AlignParagraphGap();
                 RenderListItem(prepared, itemIndex, blockList, blockIndex,
                     ref listStructureElementIndex, ref listStructurePage);
             }

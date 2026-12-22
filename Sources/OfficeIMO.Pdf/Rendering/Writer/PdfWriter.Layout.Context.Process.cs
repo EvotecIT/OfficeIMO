@@ -54,6 +54,7 @@ internal static partial class PdfWriter {
                         currentPage = null;
                         StartPage(currentOpts);
                     }
+                    RestartLineNumbers(PdfLineNumberRestart.Section);
                     ProcessBlocks(pageBlock.Blocks);
                     pendingFloatingBookmarks.Clear();
                     bool nextContinues = nextBlock is PageBlock following && ContinuesCurrentPage(following);
@@ -79,6 +80,7 @@ internal static partial class PdfWriter {
                 }
 
                 EnsurePage();
+                if (block is not SpacerBlock { IsEmptyLine: false }) AlignParagraphGap();
                 ReserveFootnoteKeepChain(blockList, blockIndex);
 
                 if (HasFloatingTables && (block is HeadingBlock || block is PdfListBlock || block is ImageBlock ||
@@ -107,6 +109,7 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is PageBreakBlock pageBreak) {
+                    pageBreakMark = pageBreak.Mark;
                     pendingFloatingBookmarks.Clear();
                     // A paragraph's page-break-before already holds on a fresh
                     // first column. Running stories alone must not emit a blank
@@ -140,7 +143,8 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is SpacerBlock spacer) {
-                    ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
+                    else ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
                     continue;
                 }
                 if (block is HeadingBlock heading) { RenderHeadingFlowBlock(heading, nextBlock, blockList, blockIndex); continue; }

@@ -67,8 +67,12 @@ public sealed partial class PdfContentBuilder {
     public PdfContentBuilder PageBreak() { _doc.PageBreak(); return this; }
     /// <summary>Starts a new page, optionally preserving an empty current page for consecutive explicit breaks.</summary>
     public PdfContentBuilder PageBreak(bool preserveEmptyPage) { _doc.PageBreak(preserveEmptyPage); return this; }
+    internal void PageBreak(bool preserveEmptyPage, PdfPageBreakMark mark) => _doc.PageBreak(preserveEmptyPage, mark);
     /// <summary>Adds invisible vertical space to the current flow.</summary>
     public PdfContentBuilder Spacer(global::OfficeIMO.OfficeLength height) { _doc.Spacer(height.ToPoints()); return this; }
+
+    /// <summary>Adds the line of an empty paragraph.</summary>
+    internal PdfContentBuilder EmptyLine(global::OfficeIMO.OfficeLength height, bool suppressLineNumber = false) { _doc.EmptyLine(height.ToPoints(), suppressLineNumber); return this; }
     /// <summary>Adds a heading at an authored level from 1 through 9.</summary>
     /// <remarks>Levels 7 through 9 retain their outline depth and use custom tagged roles mapped to H6.</remarks>
     public PdfContentBuilder Heading(string text, int level = 1, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {

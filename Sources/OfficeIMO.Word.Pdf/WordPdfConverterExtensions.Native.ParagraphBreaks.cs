@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -34,6 +36,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode source = paragraph.Node();
         if (source.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
+        bool continues = false;
         while (true) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (before != null) {
@@ -59,7 +62,8 @@ public static partial class WordPdfConverterExtensions {
                  source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source)))
                 return true;
             if (breakType == "column") pdf.ColumnBreak();
-            else pdf.PageBreak(preserveEmptyPage: true);
+            else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark
+                ? MeasureNativePageBreakMark(paragraph, before != null || continues, nextParagraph, nativeDefaults, nativeFontMap) : default);
             // Word moves the paragraph mark after a column break into the next column,
             // where it takes an empty line; after a page break it stays on the previous page.
             if (after == null && (breakType == "column" || splitsMark)) {
@@ -97,7 +101,22 @@ public static partial class WordPdfConverterExtensions {
                 return true;
             }
             after = remaining;
+            continues = true;
         }
+    }
+
+    // The mark of a paragraph that ends in a page break stays on the broken page. Only a vertically aligned page
+    // shows it: the paragraph's space after, or its whole empty line, is part of the text the page positions.
+    private static PdfCore.PdfPageBreakMark MeasureNativePageBreakMark(WordParagraph paragraph, bool followsContent, WordParagraph? nextParagraph,
+        NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+        if (paragraph.GetBodySection() is not { VerticalAlignment: not OfficeSectionVerticalAlignment.Top }) return default;
+        PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+        if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        // A hidden mark has no line.
+        if (!followsContent && !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) return default;
+        return followsContent
+            ? new PdfCore.PdfPageBreakMark(style.SpacingAfter?.ToPoints() ?? nativeDefaults.ParagraphSpacingAfter, false)
+            : new PdfCore.PdfPageBreakMark(MeasureNativeEmptyParagraphHeight(paragraph, style, nativeDefaults, nativeFontMap), true);
     }
 
     /// <summary>

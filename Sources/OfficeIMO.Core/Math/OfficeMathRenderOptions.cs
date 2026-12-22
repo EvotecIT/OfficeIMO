@@ -51,10 +51,15 @@ public sealed class OfficeMathRenderOptions {
     // Standalone point-sized math converts CSS pixels with Scale * 72 / 96.
     internal double? MathMlPixelScale { get; set; }
 
+    // Word deviates from the MathML Core rules in how it sizes fences, spaces rows and sets fractions.
+    // See OfficeMathRenderer.WordLayout.cs.
+    internal bool WordLayout { get; set; }
+
     /// <summary>Creates a detached copy.</summary>
     public OfficeMathRenderOptions Clone() => new OfficeMathRenderOptions {
         TokenPaintText = TokenPaintText,
         MathMlPixelScale = MathMlPixelScale,
+        WordLayout = WordLayout,
         Font = Font,
         Color = Color,
         BackgroundColor = BackgroundColor,

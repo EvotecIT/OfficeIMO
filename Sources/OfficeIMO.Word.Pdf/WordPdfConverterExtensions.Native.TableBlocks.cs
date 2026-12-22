@@ -36,6 +36,15 @@ namespace OfficeIMO.Word.Pdf {
                 ? layout.Rows.Count - 1
                 : layout.Rows.Count;
             IReadOnlyList<WordTableRow> sourceRows = table.Rows;
+            // Equations wrap inside the margins the table style gives their row or column, resolved once for the tables that have one.
+            var equationMargins = new Lazy<PdfCore.PdfTableStyle>(() => {
+                var margins = new PdfCore.PdfTableStyle { HeaderRowCount = visualHeaderRowCount };
+                ApplyNativeTableConditionalPaddings(table, layout, tableStyleDefaults, margins);
+                return margins;
+            });
+            double? fixedTableWidth = usesAutoFitLayout ? null
+                : GetNativeTablePreferredWidth(table.PropertiesNode().WChild("tblW"), contentWidth) ??
+                    GetNativeTablePreferredWidth(tableStyleDefaults.PreferredWidth, contentWidth);
             for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
                 PdfCore.PdfCellPadding? rowMargins = ReadNativeTableRowVerticalMarginExceptions(sourceRows[rowIndex]);
@@ -75,7 +84,14 @@ namespace OfficeIMO.Word.Pdf {
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,
-                        nativeDefaults,
+                        nativeFontMap.MathFonts != null && cell.Node().HasDescendant(WordXml.M, "oMathPara")
+                            ? nativeDefaults with {
+                                EquationWidth = ResolveNativeCellEquationWidth(table, layout, cell, logicalColumnIndex, columnSpan,
+                                    MergeNativeCellPadding(equationMargins.Value.CellPaddings != null &&
+                                        equationMargins.Value.CellPaddings.TryGetValue((rowIndex, logicalColumnIndex), out PdfCore.PdfCellPadding? conditional)
+                                            ? conditional : null, padding),
+                                    cellStyleDefaults, fixedTableWidth, contentWidth)
+                            } : nativeDefaults,
                         cellStyleDefaults,
                         nativeFontMap,
                         getMarker,

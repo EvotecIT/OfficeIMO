@@ -75,9 +75,9 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
     }
 
     /// <summary>Writes a text element dictionary without its closing delimiter, so metadata can follow it.</summary>
-    internal static void AppendTextStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, int markedContentId, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, IReadOnlyList<int>? additionalMarkedContentIds = null, int? contentStreamObjectId = null, IReadOnlyList<int?>? additionalContentStreamObjectIds = null, IReadOnlyList<string>? tableHeaders = null) {
+    internal static void AppendTextStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, int markedContentId, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, IReadOnlyList<int>? additionalMarkedContentIds = null, int? contentStreamObjectId = null, IReadOnlyList<int?>? additionalContentStreamObjectIds = null, IReadOnlyList<string>? tableHeaders = null, string? alternativeText = null) {
         Guard.NotNullOrWhiteSpace(structureType, nameof(structureType));
-        AppendStructElementBody(sb, parentId, pageId, structureType, markedContentId, null, tableHeaderScope, tableColumnSpan, tableRowSpan, additionalMarkedContentIds, contentStreamObjectId, additionalContentStreamObjectIds, tableHeaders);
+        AppendStructElementBody(sb, parentId, pageId, structureType, markedContentId, alternativeText, tableHeaderScope, tableColumnSpan, tableRowSpan, additionalMarkedContentIds, contentStreamObjectId, additionalContentStreamObjectIds, tableHeaders);
     }
 
     internal static string BuildContainerStructElement(int parentId, int pageId, string structureType, IReadOnlyList<int> childElementIds, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, string? alternativeText = null, bool includePageReference = true, IReadOnlyList<int>? associatedFileIds = null, string? elementId = null, IReadOnlyList<string>? tableHeaders = null) {

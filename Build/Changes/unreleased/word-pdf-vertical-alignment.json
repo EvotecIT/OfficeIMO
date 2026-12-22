@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4632,
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF follows center, bottom and justified vertical section alignment."
+}

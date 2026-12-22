@@ -228,7 +228,9 @@ internal static partial class PdfWriter {
 
         // The PDF text writer resolves fonts from the document, not from faces an SVG embeds with @font-face;
         // text set in those faces keeps the raster route so it keeps its appearance.
-        private static bool UsesEmbeddedSvgFonts(OfficeDrawing drawing) => HasScopedFonts(drawing) && ContainsSvgText(drawing);
+        // Faces the rendering profile registers are embedded by the document itself, so their text stays text.
+        private bool UsesEmbeddedSvgFonts(OfficeDrawing drawing) => HasScopedFonts(drawing) && ContainsSvgText(drawing) &&
+            !(drawing.Elements.All(element => element is OfficeDrawingText or OfficeDrawingShape) && currentOpts.HasDrawingProfileFaces(drawing.Fonts));
 
         private static bool HasScopedFonts(OfficeDrawing drawing) {
             if (drawing.HasScopedFonts) return true;

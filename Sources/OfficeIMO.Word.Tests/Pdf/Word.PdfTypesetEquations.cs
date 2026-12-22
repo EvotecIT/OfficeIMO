@@ -1,0 +1,160 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using System.Text;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    private const string TypesetFraction =
+        "<m:oMath><m:f><m:num><m:r><m:t>p</m:t></m:r></m:num><m:den><m:r><m:t>q</m:t></m:r></m:den></m:f></m:oMath>";
+
+    [Fact]
+    public void SaveAsPdf_SetsAFractionInTheLineAndKeepsItsReadableText() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>" + TypesetFraction +
+            "<w:r><w:t xml:space=\"preserve\"> after</w:t></w:r></w:p>");
+        var options = new WordPdfExportOptions {
+            PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers, CompressContentStreams = false }
+        };
+        byte[] bytes;
+        OfficeConversionReport report;
+        using (PdfDocument export = document.ToPdf(options, out report))
+            bytes = export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        // Hosts without a mathematical font keep the reported linear text.
+        if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text" && item.Message.Contains("no math font"))) return;
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "native-equation-linear-text");
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        var letters = pdf.GetPage(1).Letters;
+        UglyToad.PdfPig.Content.Letter Find(string value) => letters.Single(letter => letter.Value.Normalize(NormalizationForm.FormKC) == value);
+        double textBaseline = Find("B").StartBaseLine.Y;
+        Assert.True(Find("p").StartBaseLine.Y > textBaseline + 1D, "The numerator stands above the text baseline.");
+        Assert.True(Find("q").StartBaseLine.Y < textBaseline - 1D, "The denominator stands below the text baseline.");
+        Assert.InRange(Find("p").Location.X, letters.First(letter => letter.Value == "e").Location.X, Find("a").Location.X);
+        Assert.Contains("(p)/(q)", PdfDocument.Load(new MemoryStream(bytes)).ExtractText());
+        string raw = Encoding.ASCII.GetString(bytes);
+        Assert.Contains("/S /Formula", raw);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsEquationsLeftAsTextWhenNoMathFontMayBeUsed() {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p>" + TypesetFraction + "</w:p>");
+        var pdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report);
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "native-equation-linear-text");
+        Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
+        Assert.Contains("(p)/(q)", export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }) is { } bytes
+            ? PdfDocument.Load(new MemoryStream(bytes)).ExtractText() : string.Empty);
+    }
+
+    [Fact]
+    public void SaveAsPdf_BreaksALongEquationAtItsOperators() {
+        // About twice the 468 points a line holds.
+        string equation = "<m:oMath><m:r><m:t>y=" + string.Join("+", Enumerable.Repeat("abcdefgh", 16)) + "</m:t></m:r></m:oMath>";
+        List<(double Left, double Baseline, string Text)>? display = EquationLines("<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr>" + equation + "</m:oMathPara></w:p>");
+        if (display == null) return;
+        // A display equation continues with the operator, indented by an inch; one in a line of text leaves the operator behind.
+        Assert.True(display.Count > 1);
+        Assert.InRange(display[0].Left, 71D, 74D);
+        Assert.All(display.Skip(1), line => Assert.InRange(line.Left, 143D, 147D));
+        Assert.All(display.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
+
+        List<(double Left, double Baseline, string Text)> inline = EquationLines("<w:p><w:r><w:t xml:space=\"preserve\">Text </w:t></w:r>" + equation + "</w:p>")!;
+        Assert.True(inline.Count > 1);
+        Assert.All(inline.Take(inline.Count - 1), line => Assert.EndsWith("+", line.Text, StringComparison.Ordinal));
+        Assert.All(inline, line => Assert.InRange(line.Left, 71D, 74D));
+    }
+
+    [Fact]
+    public void SaveAsPdf_BreaksALongEquationInATableCellAtTheCellWidth() {
+        string paragraph = "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath><m:r><m:t>y=" +
+            string.Join("+", Enumerable.Repeat("abcdefgh", 4)) + "</m:t></m:r></m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? cell = EquationLines("<w:tbl><w:tblPr><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
+            "<w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + paragraph +
+            "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl><w:p/>");
+        if (cell == null) return;
+        // The equation fits a line of the page but not the 200 points of its cell.
+        Assert.Single(EquationLines(paragraph)!);
+        Assert.True(cell.Count > 1);
+        Assert.All(cell.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
+        // Full-size lines stand at least a line of 11-point text apart; a shrunk equation stays on one.
+        Assert.True(cell[0].Baseline - cell[1].Baseline > 11D);
+
+        // A fixed table that is wider than its grid stretches the cell, so the equation stays whole.
+        Assert.Single(EquationLines("<w:tbl><w:tblPr><w:tblW w:w=\"9000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" +
+            "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + paragraph + "</w:tc></w:tr></w:tbl><w:p/>")!);
+    }
+
+    [Fact]
+    public void SaveAsPdf_BreaksAtAManualBreakOnlyWhenTheEquationIsTooLong() {
+        const string manual = "<m:r><m:rPr><m:brk/></m:rPr><m:t>+</m:t></m:r>";
+        string Equation(string rest) => "<w:p><m:oMathPara><m:oMath><m:r><m:t>y=a</m:t></m:r>" + manual + "<m:r><m:t>" + rest + "</m:t></m:r></m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? fits = EquationLines(Equation("b"));
+        if (fits == null) return;
+        Assert.Single(fits);
+        List<(double Left, double Baseline, string Text)> wraps = EquationLines(Equation(string.Join("+", Enumerable.Repeat("abcdefgh", 10))))!;
+        Assert.Equal("y=a", wraps[0].Text);
+        Assert.StartsWith("+abcdefgh", wraps[1].Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AlignsByAnAmpersandOnlyInAnEquationArray() {
+        List<(double Left, double Baseline, string Text)>? literal = EquationLines("<w:p><m:oMathPara><m:oMath><m:r><m:t>a&amp;b</m:t></m:r></m:oMath></m:oMathPara></w:p>");
+        if (literal == null) return;
+        Assert.Equal("a&b", Assert.Single(literal).Text);
+        List<(double Left, double Baseline, string Text)> array = EquationLines("<w:p><m:oMathPara><m:oMath><m:eqArr><m:e><m:r><m:t>abc&amp;=d</m:t></m:r></m:e>" +
+            "<m:e><m:r><m:t>e&amp;=f</m:t></m:r></m:e></m:eqArr></m:oMath></m:oMathPara></w:p>")!;
+        Assert.Equal(new[] { "abc=d", "e=f" }, array.Select(line => line.Text));
+        Assert.True(array[1].Left > array[0].Left + 5D, "The shorter left side ends at the same alignment point.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_AlignsTheColumnsOfAnAuthoredEquationArray() {
+        string array = WordMathMarkup.ToOmml(OfficeIMO.Drawing.OfficeMath.EquationArray(2, 2,
+            OfficeIMO.Drawing.OfficeMath.Identifier("abcdef"), OfficeIMO.Drawing.OfficeMath.Identifier("g"),
+            OfficeIMO.Drawing.OfficeMath.Identifier("h"), OfficeIMO.Drawing.OfficeMath.Identifier("ijklmn")), display: true);
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p>" + array + "</w:p>");
+        if (lines == null) return;
+        Assert.Equal(new[] { "abcdefg", "hijklmn" }, lines.Select(line => line.Text));
+        // Centred rows would start almost together; aligned ones end their first column at the same point.
+        Assert.True(lines[1].Left > lines[0].Left + 20D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AlignsARowThatEndsAtItsAlignmentPoint() {
+        List<(double Left, double Baseline, string Text)>? Rows(string second) => EquationLines("<w:p><m:oMathPara><m:oMath><m:eqArr><m:e><m:r><m:t>b&amp;=cdefghijkl</m:t></m:r></m:e>" +
+            "<m:e><m:r><m:t>" + second + "</m:t></m:r></m:e></m:eqArr></m:oMath></m:oMathPara></w:p>");
+        List<(double Left, double Baseline, string Text)>? marked = Rows("a&amp;");
+        if (marked == null) return;
+        Assert.InRange(marked[1].Left, marked[0].Left - 3D, marked[0].Left + 3D);
+        List<(double Left, double Baseline, string Text)> unmarked = Rows("a")!;
+        Assert.True(unmarked[1].Left > unmarked[0].Left + 20D);
+        // The empty side after the marker takes no height.
+        List<(double Left, double Baseline, string Text)> full = Rows("a&amp;=c")!;
+        Assert.Equal(full[0].Baseline - full[1].Baseline, marked[0].Baseline - marked[1].Baseline, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_KeepsAnEnormousIrregularMatrixAsReportedText() {
+        string cells = string.Concat(Enumerable.Repeat("<m:e><m:r><m:t>1</m:t></m:r></m:e>", 200));
+        string rows = string.Concat(Enumerable.Repeat("<m:mr><m:e/></m:mr>", 200));
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><m:oMath><m:m><m:mr>" + cells + "</m:mr>" + rows + "</m:m></m:oMath></w:p>");
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
+        Assert.Single(report.Diagnostics, item => item.Code == "native-equation-linear-text");
+    }
+
+    private static List<(double Left, double Baseline, string Text)>? EquationLines(string body) {
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
+        // Hosts without a mathematical font keep the reported linear text.
+        if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text" && item.Message.Contains("no math font"))) return null;
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "native-equation-linear-text");
+        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        return pdf.GetPage(1).Letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => (line.Min(letter => letter.Location.X), line.First().StartBaseLine.Y, string.Concat(line.OrderBy(letter => letter.Location.X)
+                .Select(letter => letter.Value.Normalize(NormalizationForm.FormKC))).Trim())).ToList();
+    }
+}

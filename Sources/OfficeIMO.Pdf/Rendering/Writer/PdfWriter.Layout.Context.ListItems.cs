@@ -213,6 +213,7 @@ internal static partial class PdfWriter {
                 WriteRichParagraph(sb, new RichParagraphBlock(runs, textAlign, color, prepared.TextStyle), segmentLines, segmentHeights, currentOpts, baselineY, size, leading, currentPage!.Annotations, currentOpts.MarginLeft.ToPoints() + textOffset, textWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                     hasFollowingParagraphLines: lineIndex + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 MarkRichFonts(runs);
+                NumberLines(segmentLines, segmentHeights, baselineY, size, prepared.Style?.SuppressLineNumbers == true);
                 y -= heightSum;
                 lineIndex += take;
                 firstSegment = false;

@@ -16,6 +16,12 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != 0D) EditRare().BaselineShift = value; }
     }
 
+    /// <summary>Automatic hyphenation of imported text, or null to keep its words whole.</summary>
+    internal PdfTextHyphenation? Hyphenation {
+        get => _rare?.Hyphenation;
+        set { if (_rare != null || value != null) EditRare().Hyphenation = value; }
+    }
+
     /// <summary>Stated size of imported superscript or subscript text set at its reduced size, or 0.</summary>
     /// <remarks>Word-processor line boxes measure script text at its stated size, so a line set only in it keeps its baseline.</remarks>
     internal double ScriptLineBoxSize { get; set; }

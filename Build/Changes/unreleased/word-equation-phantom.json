@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4632,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Phantoms written to Word equations are hidden in Word. Word showed their content, because the setting that hides it was missing."
+}

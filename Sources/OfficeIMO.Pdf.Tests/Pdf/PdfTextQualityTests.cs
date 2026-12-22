@@ -188,7 +188,7 @@ public class PdfTextQualityTests {
             .Paragraph(p => p.AddText("The representation of international communication"))
             .ToBytes();
         string[] lines = PdfReadDocument.Open(pdf).ExtractText().Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Contains(lines, static line => Regex.IsMatch(line.TrimEnd(), @"\p{L}-$"));
+        Assert.Contains(lines, static line => Regex.IsMatch(line.TrimEnd(), @"\p{L}\u00AD$"));
     }
 
     private static string? FindRepositoryFile(string relativePath) {

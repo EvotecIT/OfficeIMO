@@ -376,6 +376,7 @@ namespace OfficeIMO.Word.Pdf {
                 !conditionalStyle.ComplexScript.FontSize.HasValue &&
                 !conditionalStyle.ComplexScript.Enabled.HasValue &&
                 conditionalStyle.TextSpacing == default &&
+                !conditionalStyle.SuppressAutoHyphens.HasValue &&
                 string.IsNullOrWhiteSpace(conditionalStyle.FontFamily) &&
                 !conditionalStyle.Bold.HasValue &&
                 !conditionalStyle.Italic.HasValue &&
@@ -421,6 +422,7 @@ namespace OfficeIMO.Word.Pdf {
                     FontSize = conditionalStyle.FontSize ?? runStyle.FontSize,
                     ComplexScript = runStyle.ComplexScript.Merge(conditionalStyle.ComplexScript),
                     TextSpacing = runStyle.TextSpacing.Merge(conditionalStyle.TextSpacing),
+                    SuppressAutoHyphens = conditionalStyle.SuppressAutoHyphens ?? runStyle.SuppressAutoHyphens,
                     FontFamily = conditionalStyle.FontFamilies.Inherit(runStyle.FontFamilies).Primary ?? conditionalStyle.FontFamily ?? runStyle.FontFamily,
                     FontFamilies = conditionalStyle.FontFamilies.Inherit(runStyle.FontFamilies),
                     Bold = conditionalStyle.Bold ?? runStyle.Bold,

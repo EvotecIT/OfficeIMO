@@ -288,6 +288,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossPages : PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossFrames;
             style.KeepWithNext = paragraph.Node().WChild("pPr").WChild("keepNext").OnOff() ?? styleDefaults.KeepWithNext ?? false;
             style.WidowControl = ReadNativeDirectParagraphOnOff(paragraph, "widowControl") ?? styleDefaults.WidowControl ?? nativeDefaults.ParagraphWidowControl;
+            style.SuppressLineNumbers = ReadNativeDirectParagraphOnOff(paragraph, "suppressLineNumbers") ?? styleDefaults.SuppressLineNumbers ?? false;
             ApplyNativeListJustification(style, paragraph);
             return style;
         }
@@ -493,6 +494,7 @@ namespace OfficeIMO.Word.Pdf {
                    left.Color.Equals(right.Color) &&
                    left.KeepTogether == right.KeepTogether &&
                    left.WidowControl == right.WidowControl &&
+                   left.SuppressLineNumbers == right.SuppressLineNumbers &&
                    left.KeepTogetherOverflow == right.KeepTogetherOverflow &&
                    left.KeepWithNext == right.KeepWithNext &&
                    left.JustificationMode == right.JustificationMode &&

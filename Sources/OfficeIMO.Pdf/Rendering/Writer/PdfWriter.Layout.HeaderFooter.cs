@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
         }
 
         return new PageImage {
-            Data = block.Data,
+            Source = block,
             Info = block.Info,
             PreparedStream = block.PreparedStream,
             SvgDrawing = block.SvgDrawing,

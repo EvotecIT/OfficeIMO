@@ -61,6 +61,18 @@ public enum OfficeMathKind {
     DelimiterList = 26
 }
 
+/// <summary>Setting details that a source format states on a node and the shared node kinds do not carry.</summary>
+internal enum OfficeMathLayoutHint {
+    /// <summary>The node is set as its kind says.</summary>
+    None = 0,
+    /// <summary>The accent character goes below its base and stretches to the base's width.</summary>
+    AccentBelow = 1,
+    /// <summary>The columns of an equation array meet at alignment points: they alternate right and left with no gap.</summary>
+    AlignedColumns = 2,
+    /// <summary>The row ends before this column. An empty cell without this hint comes after an alignment point.</summary>
+    MissingCell = 3
+}
+
 /// <summary>An immutable node in a reusable mathematical expression tree.</summary>
 public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
     private readonly ReadOnlyCollection<OfficeMathExpression> _children;
@@ -111,6 +123,10 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
     internal string? OperatorForm { get; }
     internal string? OperatorLeftSpace { get; }
     internal string? OperatorRightSpace { get; }
+    /// <summary>How a format adapter wants the node set, when the node kind alone doesn't say. It never changes the node's text.</summary>
+    internal OfficeMathLayoutHint LayoutHint { get; init; }
+    /// <summary>The glyph text a token is painted with, such as math italic letters; <see cref="Text"/> stays the readable text.</summary>
+    internal string? PaintText { get; init; }
     internal bool HasOperatorSpacingOverrides => OperatorForm != null || OperatorLeftSpace != null || OperatorRightSpace != null;
 
     /// <summary>Primary delimiter, accent, or n-ary operator character.</summary>
@@ -256,10 +272,16 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
             expression.LargeOperator,
             expression.OperatorForm,
             expression.OperatorLeftSpace,
-            expression.OperatorRightSpace);
+            expression.OperatorRightSpace) { LayoutHint = expression.LayoutHint };
     }
 
-    private OfficeMathExpression WithText(string text) => new OfficeMathExpression(
+    internal OfficeMathExpression WithPaintText(string paintText) => Copy(Text, paintText, LayoutHint);
+
+    internal OfficeMathExpression WithLayoutHint(OfficeMathLayoutHint hint) => Copy(Text, PaintText, hint);
+
+    private OfficeMathExpression WithText(string text) => Copy(text, null, LayoutHint);
+
+    private OfficeMathExpression Copy(string? text, string? paintText, OfficeMathLayoutHint hint) => new OfficeMathExpression(
         Kind,
         text,
         _children,
@@ -273,7 +295,7 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
         LargeOperator,
         OperatorForm,
         OperatorLeftSpace,
-        OperatorRightSpace);
+        OperatorRightSpace) { LayoutHint = hint, PaintText = paintText };
 
     /// <inheritdoc />
     public bool Equals(OfficeMathExpression? other) {
@@ -282,6 +304,7 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
             ColumnCount != other.ColumnCount || _naryUpperOnly != other._naryUpperOnly || Stretchy != other.Stretchy ||
             LargeOperator != other.LargeOperator || OperatorForm != other.OperatorForm ||
             OperatorLeftSpace != other.OperatorLeftSpace || OperatorRightSpace != other.OperatorRightSpace ||
+            LayoutHint != other.LayoutHint || PaintText != other.PaintText ||
             _children.Count != other._children.Count) return false;
         for (int index = 0; index < _children.Count; index++) {
             if (!_children[index].Equals(other._children[index])) return false;

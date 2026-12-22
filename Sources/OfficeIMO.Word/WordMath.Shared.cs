@@ -75,7 +75,7 @@ namespace OfficeIMO.Word {
                 case "borderBox":
                     return OfficeIMO.Drawing.OfficeMath.Box(ExpressionFromChild(element, "e"));
                 case "phant":
-                    return OfficeIMO.Drawing.OfficeMath.Phantom(ExpressionFromChild(element, "e"));
+                    return IsHiddenPhantom(element) ? OfficeIMO.Drawing.OfficeMath.Phantom(ExpressionFromChild(element, "e")) : ExpressionFromChild(element, "e");
                 default:
                     return CollapseExpressions(MathChildren(element)
                         .Where(child => !child.LocalName.EndsWith("Pr", StringComparison.Ordinal))
@@ -185,7 +185,7 @@ namespace OfficeIMO.Word {
                     parent.Add(Composite("borderBox", Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Phantom:
-                    parent.Add(Composite("phant", Container("e", expression.Children[0])));
+                    parent.Add(Composite("phant", CharacterProperties("phantPr", "show", "0"), Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Stack:
                 case OfficeMathKind.StretchStack:
@@ -251,9 +251,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeMathExpression NaryExpression(OfficeXmlNode element) {
-            string character = ReadCharacter(element, "chr").Present
-                ? ReadCharacter(element, "chr").Value
-                : element.LocalName == "int" ? "∫" : "∑";
+            string character = ReadCharacterOrDefault(element, "chr", "∫");
             OfficeMathExpression content = ExpressionFromChild(element, "e");
             OfficeMathExpression lower = ExpressionFromChild(element, "sub");
             OfficeMathExpression upper = ExpressionFromChild(element, "sup");
@@ -331,8 +329,9 @@ namespace OfficeIMO.Word {
             if (element.NamespaceUri != MathNamespace) return false;
             if (element.LocalName == "aln") return true;
             if (element.LocalName != "r") return false;
-            OfficeXmlNode properties = FindFirstChild(element, "rPr");
-            return !properties.IsNone && !FindFirstChild(properties, "aln").IsNone;
+            // A run that has text keeps it: Word marks no alignment point there.
+            return FindFirstChild(FindFirstChild(element, "rPr"), "aln") is { Exists: true } mark && IsOn(mark) &&
+                MathChildren(element).All(child => child.LocalName == "rPr" || child.Is(MathNamespaceId, "t") && MathTokenText(child).Length == 0);
         }
 
         private static OfficeMathExpression ExpressionFromChild(OfficeXmlNode element, string localName) {

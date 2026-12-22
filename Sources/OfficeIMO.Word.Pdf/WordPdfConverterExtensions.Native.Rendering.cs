@@ -10,7 +10,9 @@ namespace OfficeIMO.Word.Pdf {
             nativeFontMap ??= new NativeFontMap();
             switch (element) {
                 case WordParagraph paragraph:
-                    RenderNativeParagraph(pdf, paragraph, getMarker(paragraph), getMarker, footnoteNumbers, footnoteNumbersById, options, headingDestinations, nativeDefaults, nativeFontMap, nextElement as WordParagraph);
+                    RenderNativeParagraph(pdf, paragraph, getMarker(paragraph), getMarker, footnoteNumbers, footnoteNumbersById, options, headingDestinations,
+                        contentWidth.HasValue && nativeFontMap.MathFonts != null && ResolveNativeDisplayMathAlign(paragraph) != null ? nativeDefaults with { EquationWidth = contentWidth } : nativeDefaults,
+                        nativeFontMap, nextElement as WordParagraph);
                     if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextElement as WordParagraph) &&
                         pdf is NativeSpacingCollapseFlow collapseFlow)
                         collapseFlow.RetainSuppressedSpacingAfter((CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap).SpacingAfter?.ToPoints()));
@@ -400,7 +402,7 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             if (height > 0D) {
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.Spacer(height);
+                pdf.EmptyLine(height, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
             }
         }
@@ -1284,6 +1286,7 @@ namespace OfficeIMO.Word.Pdf {
             // carries that result, so a value missing from the heading style inherits it.
             var style = new PdfCore.PdfHeadingStyle {
                 AnchoredCanvas = paragraphStyle.AnchoredCanvas,
+                SuppressLineNumbers = paragraphStyle.SuppressLineNumbers,
                 UseWordJustificationSpacing = paragraphStyle.UseWordJustificationSpacing,
                 JustificationMode = paragraphStyle.JustificationMode,
                 JustifyExplicitLineBreaks = paragraphStyle.JustifyExplicitLineBreaks,
@@ -1386,6 +1389,14 @@ namespace OfficeIMO.Word.Pdf {
                     out PdfCore.PdfTextRun? marker, out int? token)) {
                     builder.AddRuns(new[] { marker! });
                     if (token.HasValue) emittedNoteTokens.Add(token.Value);
+                    continue;
+                }
+                if (TryCreateNativeEquationRuns(segment, sourceRun, paragraph, NativeTableRunStyleDefaults.Empty, nativeDefaults, nativeFontMap,
+                    out List<PdfCore.PdfTextRun?> equationRuns)) {
+                    foreach (PdfCore.PdfTextRun? equationRun in equationRuns) {
+                        if (equationRun != null) builder.AddRuns(new[] { equationRun });
+                        else AddNativeRun(builder, "\n", sourceRun, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
+                    }
                     continue;
                 }
                 string visibleText = GetNativeEquationSegmentText(segment);

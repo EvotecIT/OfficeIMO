@@ -97,6 +97,7 @@ public sealed partial class PdfTextRun {
         HorizontalTextScaling = defaults.HorizontalTextScaling;
         CharacterSpacing = defaults.CharacterSpacing;
         BaselineShift = defaults.BaselineShift;
+        Hyphenation = defaults.Hyphenation;
         return this;
     }
 

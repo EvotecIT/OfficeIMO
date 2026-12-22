@@ -31,6 +31,9 @@ public sealed class PdfCellBorderSide {
     // Layout metadata belongs to the prepared table snapshot, not authored style.
     internal bool CenteredPair { get; set; }
 
+    // Dash and gap lengths as multiples of the width, in place of the preset for the dash style.
+    internal double[]? DashPattern { get; set; }
+
     internal double PaintThickness => Color.HasValue && Width.ToPoints() > 0D
         ? Width.ToPoints() + (LineStyle == PdfCellBorderLineStyle.TwoLine ? DoubleTrackGap(Width.ToPoints()) : 0D) : 0D;
 
@@ -42,6 +45,7 @@ public sealed class PdfCellBorderSide {
         Width = Width,
         DashStyle = DashStyle,
         LineStyle = LineStyle,
-        CenteredPair = CenteredPair
+        CenteredPair = CenteredPair,
+        DashPattern = DashPattern
     };
 }

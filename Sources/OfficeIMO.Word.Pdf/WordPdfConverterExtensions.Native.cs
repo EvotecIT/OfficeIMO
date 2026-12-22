@@ -58,9 +58,10 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfFootnoteDefinition DefineFootnote(Action<PdfCore.PdfContentBuilder> build, PdfCore.PdfFootnoteOptions options);
             bool SupportsPositionedTables { get; }
             global::OfficeIMO.OfficePageSize PageSize { get; }
-            void PageBreak(bool preserveEmptyPage = false);
+            void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default);
             void ColumnBreak();
             void Spacer(double height);
+            void EmptyLine(double height, bool suppressLineNumber);
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
@@ -100,9 +101,10 @@ namespace OfficeIMO.Word.Pdf {
 
             public global::OfficeIMO.OfficePageSize PageSize { get; }
 
-            public void PageBreak(bool preserveEmptyPage = false) => _pdf.PageBreak(preserveEmptyPage);
+            public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _pdf.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
+            public void EmptyLine(double height, bool suppressLineNumber) => _pdf.EmptyLine(height, suppressLineNumber);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.Spacer(height); }
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
@@ -153,9 +155,10 @@ namespace OfficeIMO.Word.Pdf {
 
             public global::OfficeIMO.OfficePageSize PageSize { get; }
 
-            public void PageBreak(bool preserveEmptyPage = false) => _column.PageBreak(preserveEmptyPage);
+            public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _column.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
+            public void EmptyLine(double height, bool suppressLineNumber) => _column.EmptyLine(global::OfficeIMO.OfficeLength.Points(height), suppressLineNumber);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void Bookmark(string name) => _column.Bookmark(name);
@@ -270,6 +273,9 @@ namespace OfficeIMO.Word.Pdf {
                     // A continuous section stays on the current page whenever the paper size allows,
                     // even when it changes margins, numbering or running stories.
                     page.ContinueOnCurrentPage(sectionIndex > 0 && firstSection.BreakType == WordSectionBreakType.Continuous);
+                    page.AlignContentVertically(firstSection.VerticalAlignment);
+                    ConfigureNativePageBorders(page, firstSection);
+                    ConfigureNativeLineNumbers(page, firstSection, nativeDefaults, nativeFontMap);
                     ConfigureNativePageNumbering(page, firstSection);
                     ConfigureNativeHeaderFooter(page, firstSection, options, headerFooterMarginExpansion.Header, headerFooterMarginExpansion.Footer, nativeFontMap, listMarkers);
                     ConfigureNativeRunningHeaderFooter(page, firstSection, options, nativeFontMap, listMarkers, nativeDefaults);
@@ -327,7 +333,10 @@ namespace OfficeIMO.Word.Pdf {
                             headingDestinations,
                             nativeDefaults,
                             nativeFontMap,
-                            balanceColumns: currentSectionIndex + 1 < sectionGroupEnd,
+                            // A following section that only changes borders, alignment or line numbers still ends the columns level.
+                            balanceColumns: currentSectionIndex + 1 < sectionGroupEnd || sectionGroupEnd < sections.Count &&
+                                !NativeSectionDecorationsEquivalent(section, sections[sectionGroupEnd]) &&
+                                CanMergeNativeContinuousSection(section, sections[sectionGroupEnd], options, listMarkers, canContinueRunningStories),
                             // A continuous column section below earlier text starts a fresh column
                             // frame, but Word collapses its first paragraph with the text above.
                             preserveSpacingBefore: currentSectionIndex > sectionIndex || preserveSectionStartSpacing,
@@ -401,6 +410,10 @@ namespace OfficeIMO.Word.Pdf {
             // post-conversion behavior and prevents disposed document state from being reused.
             ResetNativeStyleLookupCache(document);
             cancellationToken.ThrowIfCancellationRequested();
+            if (options != null) {
+                ReportNativeLinearEquations(document, options, nativeFontMap);
+                ReportNativeUnsupportedHyphenation(nativeDefaults.Hyphenation, options);
+            }
             return pdf;
         }
 
@@ -450,12 +463,18 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int GetNativePdfSectionGroupEnd(IReadOnlyList<WordSection> sections, int startIndex, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             int endIndex = startIndex + 1;
-            while (endIndex < sections.Count && CanMergeNativeContinuousSection(sections[endIndex - 1], sections[endIndex], options, listMarkers, canContinueRunningStories)) {
+            while (endIndex < sections.Count && NativeSectionDecorationsEquivalent(sections[endIndex - 1], sections[endIndex]) &&
+                CanMergeNativeContinuousSection(sections[endIndex - 1], sections[endIndex], options, listMarkers, canContinueRunningStories)) {
                 endIndex++;
             }
 
             return endIndex;
         }
+
+        /// <summary>Whether one page setup can align, frame and number both sections.</summary>
+        private static bool NativeSectionDecorationsEquivalent(WordSection previous, WordSection current) =>
+            previous.VerticalAlignment == current.VerticalAlignment && NativePageBordersEquivalent(previous, current) &&
+            ContinuesNativeLineNumbers(previous, current);
 
         private static bool CanMergeNativeContinuousSection(WordSection previous, WordSection current, WordPdfExportOptions? options, IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, bool canContinueRunningStories) {
             if (current.BreakType != WordSectionBreakType.Continuous) {

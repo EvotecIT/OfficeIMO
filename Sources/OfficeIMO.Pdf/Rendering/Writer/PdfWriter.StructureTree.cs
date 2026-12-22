@@ -91,7 +91,8 @@ internal static partial class PdfWriter {
                             element.TableRowSpan,
                             additionalMarkedContentIds,
                             contentStreamObjectId,
-                            additionalContentStreamObjectIds, tableHeaders: headers);
+                            additionalContentStreamObjectIds, tableHeaders: headers,
+                            alternativeText: element.StructureType == "Formula" && element.AlternativeText.Length > 0 ? element.AlternativeText : null);
                     }
                 } else {
                     PdfStructTreeRootDictionaryBuilder.AppendContainerStructElementBody(

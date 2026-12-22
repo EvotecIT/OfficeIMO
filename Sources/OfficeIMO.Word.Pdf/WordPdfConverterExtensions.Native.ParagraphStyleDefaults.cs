@@ -35,6 +35,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphBorders Borders) {
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
+            /// <summary>The style's own value. A table style comes between it and the document default.</summary>
+            public bool? SuppressAutoHyphens { get; init; }
+            public bool? SuppressLineNumbers { get; init; }
             public NativeLatinFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
@@ -85,11 +88,14 @@ namespace OfficeIMO.Word.Pdf {
                 return cachedDefaults;
             }
 
-            // The document default direction applies even without a paragraph style, as with a missing style.
-            bool? documentBidi = ReadNativeOnOff(WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr").WChild("bidi"));
+            // The document defaults apply even without a paragraph style, as with a missing style.
+            OfficeXmlNode documentParagraph = WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr");
+            bool? documentBidi = ReadNativeOnOff(documentParagraph.WChild("bidi"));
+            bool? suppressAutoHyphens = null;
+            bool? suppressLineNumbers = ReadNativeOnOff(documentParagraph.WChild("suppressLineNumbers"));
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
-                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi };
+                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers };
             }
 
             NativeDocumentDefaults documentDefaults = GetNativeDocumentDefaults(paragraph._document);
@@ -192,6 +198,8 @@ namespace OfficeIMO.Word.Pdf {
                     widowControl = ReadNativeOnOff(paragraphProperties.WChild("widowControl")) ?? widowControl;
                     contextualSpacing = ReadNativeOnOff(paragraphProperties.WChild("contextualSpacing")) ?? contextualSpacing;
                     bidi = ReadNativeOnOff(paragraphProperties.WChild("bidi")) ?? bidi;
+                    suppressAutoHyphens = ReadNativeOnOff(paragraphProperties.WChild("suppressAutoHyphens")) ?? suppressAutoHyphens;
+                    suppressLineNumbers = ReadNativeOnOff(paragraphProperties.WChild("suppressLineNumbers")) ?? suppressLineNumbers;
                     if (paragraphProperties.WChild("shd") is { Exists: true } shading) {
                         // A derived style's automatic fill clears the inherited fill.
                         shadingFillColorHex = NormalizeNativeShadingFill(shading.WAttr("fill"));
@@ -227,7 +235,7 @@ namespace OfficeIMO.Word.Pdf {
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { SmallCaps = smallCaps, BiDi = bidi, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing };
+                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }

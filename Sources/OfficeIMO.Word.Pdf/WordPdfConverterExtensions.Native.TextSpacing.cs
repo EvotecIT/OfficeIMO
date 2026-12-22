@@ -6,22 +6,30 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private readonly record struct NativeTextSpacing(double? WidthPercentage, double? CharacterSpacing,
             double? KerningMinimumFontSize = null, string? LigatureSetting = null, double? Position = null) {
+            /// <summary>The proofing language, which selects hyphenation patterns.</summary>
+            public string? Language { get; init; }
+            /// <summary>Whether the text is left out of proofing, which Word never hyphenates; it inherits apart from the language.</summary>
+            public bool? NoProof { get; init; }
+            public PdfCore.PdfTextHyphenation? Hyphenation { get; init; }
+
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
                 WordXml.ParseInt32(properties.WChild("spacing").WVal()) / 20D,
                 WordXml.ParseUInt32(properties.WChild("kern").WVal()) / 2D,
                 ReadNativeLigatureSetting(properties),
-                ReadNativeTextPosition(properties.WChild("position"))));
+                ReadNativeTextPosition(properties.WChild("position"))) {
+                    Language = properties.WChild("lang").WVal(), NoProof = ReadNativeOnOff(properties.WChild("noProof"))
+                });
 
             public NativeTextSpacing Merge(NativeTextSpacing overrides) => new(
                 overrides.WidthPercentage ?? WidthPercentage,
                 overrides.CharacterSpacing ?? CharacterSpacing,
                 overrides.KerningMinimumFontSize ?? KerningMinimumFontSize,
                 overrides.LigatureSetting ?? LigatureSetting,
-                overrides.Position ?? Position);
+                overrides.Position ?? Position) { Language = overrides.Language ?? Language, NoProof = overrides.NoProof ?? NoProof };
 
             public NativeTextSpacing Resolve(bool openTypeFeaturesEnabled = true) => new(WidthPercentage ?? 100D, CharacterSpacing ?? 0D,
-                KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D);
+                KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) { Language = Language, NoProof = NoProof };
 
             // Word uses half-points for the minimum size; zero explicitly disables
             // kerning. Missing formatting inherits, and an entirely absent setting
@@ -45,7 +53,10 @@ namespace OfficeIMO.Word.Pdf {
                 if ((run.CharacterSpacing.ToPoints()) != spacing) run = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
                 run = run.WithFeatureSettings(ResolveFeatureSettings((run.FontSize?.ToPoints()) ?? defaultFontSize));
                 // w:position raises or lowers the glyphs without changing the line box.
-                if (run.InlineElement == null) run.BaselineShift = Position ?? 0D;
+                if (run.InlineElement == null) {
+                    run.BaselineShift = Position ?? 0D;
+                    if (Hyphenation != null) run.Hyphenation = Hyphenation;
+                }
                 return run;
             }
         }

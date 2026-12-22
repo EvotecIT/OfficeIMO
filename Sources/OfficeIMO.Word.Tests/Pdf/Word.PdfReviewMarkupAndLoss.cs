@@ -145,7 +145,7 @@ public partial class Word {
         var words = pdf.GetPage(1).GetWords().ToList();
         Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "Inserted")));
         Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "removed")));
-        Assert.False(IsReviewMarkupColor(Assert.Single(words, word => word.Text.StartsWith("x=", StringComparison.Ordinal))));
+        Assert.False(IsReviewMarkupColor(Assert.Single(words, word => PlainMathText(word.Text).StartsWith("x", StringComparison.Ordinal))));
     }
 
     [Theory]
@@ -180,7 +180,7 @@ public partial class Word {
         using WordDocument document = LoadReviewMarkupDocument(body);
         Assert.DoesNotContain("GoneMath", Assert.Single(document.Equations).Text);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
-        string text = pdf.GetPage(1).Text;
+        string text = PlainMathText(pdf.GetPage(1).Text);
         Assert.Contains("KeptMath", text);
         Assert.Equal(shown, text.Contains("GoneMath"));
     }
@@ -202,6 +202,9 @@ public partial class Word {
             Assert.True(markup.HasLoss);
         }
     }
+
+    /// <summary>Set mathematics uses mathematical italic letters; this returns the plain letters they stand for.</summary>
+    private static string PlainMathText(string text) => text.Normalize(System.Text.NormalizationForm.FormKC);
 
     [Fact]
     public void SaveAsPdf_CountsEquationsOnlyInReferencedNotes() {
@@ -261,7 +264,7 @@ public partial class Word {
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
-        string text = pdf.GetPage(1).Text;
+        string text = PlainMathText(pdf.GetPage(1).Text);
         Assert.Contains("KeptEquation", text);
         Assert.Equal(shown, text.Contains("GoneEquation"));
     }
@@ -281,7 +284,7 @@ public partial class Word {
         var page = pdf.GetPage(1);
         // The two equations sit side by side, so their letters are found in the page text rather than as words.
         var letters = page.Letters.ToList();
-        string pageText = string.Concat(letters.Select(letter => letter.Value));
+        string pageText = string.Concat(letters.Select(letter => PlainMathText(letter.Value)));
         List<UglyToad.PdfPig.Content.Letter> Letters(string text) {
             int start = pageText.IndexOf(text, StringComparison.Ordinal);
             Assert.True(start >= 0, pageText);
@@ -350,26 +353,6 @@ public partial class Word {
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
             Assert.StartsWith("2 comment(s)", diagnostic.Message, StringComparison.Ordinal);
             Assert.True(report.HasLoss);
-        }
-    }
-
-    [Fact]
-    public void SaveAsPdf_ReportsEquationsWrittenAsLinearText() {
-        string body =
-            "<w:p><w:r><w:t xml:space=\"preserve\">Inline: </w:t></w:r>" + ReviewMarkupQuadraticFormula + "</w:p>" +
-            "<w:p><m:oMathPara>" + ReviewMarkupQuadraticFormula + "</m:oMathPara></w:p>";
-
-        using WordDocument document = LoadReviewMarkupDocument(body);
-        using (document.ToPdf(null, out OfficeConversionReport report)) {
-            OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "native-equation-linear-text");
-            Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-            Assert.StartsWith("2 equation(s)", diagnostic.Message, StringComparison.Ordinal);
-            Assert.True(report.HasLoss);
-        }
-
-        using WordDocument plain = LoadReviewMarkupDocument("<w:p><w:r><w:t>No equations.</w:t></w:r></w:p>");
-        using (plain.ToPdf(null, out OfficeConversionReport plainReport)) {
-            Assert.DoesNotContain(plainReport.Diagnostics, item => item.Code is "native-equation-linear-text" or "comments-omitted");
         }
     }
 
@@ -500,7 +483,7 @@ public partial class Word {
     /// Loads a document whose body (and optional comments part) is the given WordprocessingML,
     /// written the way Word saves revisions, so the tests read the same markup as a Word file.
     /// </summary>
-    private static WordDocument LoadReviewMarkupDocument(string bodyXml, string? commentsXml = null, string? footnotesXml = null) {
+    private static WordDocument LoadReviewMarkupDocument(string bodyXml, string? commentsXml = null, string? footnotesXml = null, string? sectionXml = null) {
         var package = new MemoryStream();
         using (WordDocument template = WordDocument.Create()) {
             template.AddParagraph("placeholder");
@@ -510,7 +493,7 @@ public partial class Word {
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
             ReplaceReviewMarkupEntry(archive, "word/document.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document " + ReviewMarkupWordNamespaces + "><w:body>" +
-                bodyXml + "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
+                bodyXml + "<w:sectPr>" + (sectionXml ?? "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>") + "</w:sectPr></w:body></w:document>");
             if (commentsXml != null) {
                 ReplaceReviewMarkupEntry(archive, "word/comments.xml",
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + commentsXml);

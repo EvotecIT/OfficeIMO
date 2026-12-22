@@ -41,6 +41,28 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ContinuousHeaderChangeKeepsLineNumbersAndAlignmentOnLaterPages() {
+        using WordDocument source = WordDocument.Load(new MemoryStream(
+            CreateContinuousHeaderSource(changedHeader: true, bodyBreak: true)));
+        foreach (WordSection section in source.Sections) {
+            section.LineNumbering.Restart = WordLineNumberRestart.Continuous;
+            section.VerticalAlignment = OfficeIMO.OfficeSectionVerticalAlignment.Bottom;
+        }
+
+        using var pdf = PdfPigDocument.Open(source.ConvertToPdfWithEvidence(EmptyRunningOptions()).Value.ToBytes());
+
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("HEADER B", ContinuousHeaderPageText(pdf, 2));
+        // Numbers stand in the left margin and carry on from the first page; the text stands in the lower half of the page.
+        var body = pdf.GetPage(2).GetWords().ToList();
+        int[] Numbers(int page) => pdf.GetPage(page).GetWords().Where(word => word.BoundingBox.Right < pdf.GetPage(page).Letters.Where(letter => letter.Value == "S").Min(letter => letter.Location.X) &&
+            word.Text.All(char.IsDigit)).Select(word => int.Parse(word.Text)).ToArray();
+        Assert.NotEmpty(Numbers(2));
+        Assert.Equal(Numbers(1).Max() + 1, Numbers(2).Min());
+        Assert.True(body.Single(word => word.Text == "END").BoundingBox.Bottom < pdf.GetPage(2).Height / 2D);
+    }
+
+    [Fact]
     public void SaveAsPdf_ContinuousHeaderChangeWithTableStaysOnTheSharedPage() {
         // As in Word, the continuous section stays on the shared page, which keeps its
         // original header; the changed header waits for a later physical page.

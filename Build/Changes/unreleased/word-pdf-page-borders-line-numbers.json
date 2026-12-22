@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4632,
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF draws page borders and line numbers. Art and compound borders are drawn as plain lines and reported."
+}

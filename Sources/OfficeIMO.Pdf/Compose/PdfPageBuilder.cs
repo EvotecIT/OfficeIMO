@@ -28,6 +28,21 @@ public sealed class PdfPageBuilder {
         return this;
     }
 
+    /// <summary>Numbers the lines of this group's body text, or not.</summary>
+    internal PdfPageBuilder NumberLines(PdfLineNumbering? numbering) {
+        Options.LineNumbering = numbering;
+        return this;
+    }
+
+    /// <summary>
+    /// Aligns the body between the top and bottom margins of every page in this group. As in Word, a page with footnotes
+    /// is justified but neither centred nor moved down, and sections sharing a page only do so when they all agree.
+    /// </summary>
+    internal PdfPageBuilder AlignContentVertically(OfficeSectionVerticalAlignment alignment) {
+        Options.VerticalContentAlignment = alignment;
+        return this;
+    }
+
     /// <summary>Sets page size using a predefined <see cref="OfficePageSize"/>.</summary>
     public PdfPageBuilder Size(OfficePageSize size) {
         Guard.Positive(size.Width.ToPoints(), nameof(size));

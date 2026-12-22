@@ -49,6 +49,12 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal bool AllowFrameOverflow { get; init; }
     /// <summary>Clips imported exact-height picture paint to its paragraph fragment without changing frame admission.</summary>
     internal bool ClipToParagraphFragment { get; init; }
+    /// <summary>The readable text of an equation this drawing sets: it is what extraction returns, and tags the drawing as a formula.</summary>
+    internal string? EquationText { get; init; }
+    /// <summary>The whole equation this drawing is a part of; parts set in turn are tagged as one formula.</summary>
+    internal PdfInlineEquation? EquationSource { get; init; }
+    /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
+    internal double HangingSpace { get; init; }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
     internal PdfInlineImage ForTableTextRotation(int rotation) => rotation == 0 ? this : new PdfInlineImage(this, rotation);
@@ -60,6 +66,9 @@ public sealed class PdfInlineImage : PdfInlineElement {
         TableTextRotation = rotation;
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
+        EquationText = source.EquationText;
+        EquationSource = source.EquationSource;
+        HangingSpace = source.HangingSpace;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>
@@ -126,8 +135,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         OfficeDrawing snapshot = drawing.Clone();
         OfficeImageInfo info = new(OfficeImageFormat.Svg,
             Math.Max(1, (int)Math.Ceiling(snapshot.Width)), Math.Max(1, (int)Math.Ceiling(snapshot.Height)));
-        Block = new ImageBlock(OfficeDrawingSvgExporter.ToSvgBytes(snapshot), frameWidth, frameHeight, info, style,
-            useDataSnapshot: true, svgDrawing: snapshot);
+        Block = new ImageBlock(snapshot, frameWidth, frameHeight, info, style);
         Fit = style.Fit;
         _drawing = snapshot;
     }
@@ -144,7 +152,13 @@ public sealed class PdfInlineImage : PdfInlineElement {
         double scale = maxWidth / width;
         return new PdfInlineImage(_drawing, global::OfficeIMO.OfficeLength.Points(maxWidth),
             global::OfficeIMO.OfficeLength.Points(Height.ToPoints() * scale), AltText,
-            global::OfficeIMO.OfficeLength.Points(BaselineOffset.ToPoints() * scale));
+            global::OfficeIMO.OfficeLength.Points(BaselineOffset.ToPoints() * scale)) {
+            AllowFrameOverflow = AllowFrameOverflow,
+            ClipToParagraphFragment = ClipToParagraphFragment,
+            EquationText = EquationText,
+            EquationSource = EquationSource,
+            HangingSpace = HangingSpace * scale
+        };
     }
 }
 
@@ -196,4 +210,10 @@ public sealed class PdfInlineBox : PdfInlineElement {
         BorderColor = borderColor;
         BorderWidth = borderWidth;
     }
+}
+
+/// <summary>Identifies one source equation by reference across the drawings it wraps into.</summary>
+internal sealed class PdfInlineEquation {
+    internal PdfInlineEquation(string text) => Text = text;
+    internal string Text { get; }
 }

@@ -116,6 +116,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossPages : PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossFrames;
             style.KeepWithNext = ReadNativeDirectParagraphOnOff(paragraph, "keepNext") ?? styleDefaults.KeepWithNext ?? false;
             style.WidowControl = ReadNativeDirectParagraphOnOff(paragraph, "widowControl") ?? styleDefaults.WidowControl ?? nativeDefaults.ParagraphWidowControl;
+            style.SuppressLineNumbers = ReadNativeDirectParagraphOnOff(paragraph, "suppressLineNumbers") ?? styleDefaults.SuppressLineNumbers ?? false;
             ApplyNativeParagraphJustification(style, paragraph);
             return style;
         }
@@ -232,6 +233,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphStyleDefaults styleDefaults,
             NativeTableRunStyleDefaults tableRunStyleDefaults = default,
             NativeFontMap? nativeFontMap = null) {
+            if (nativeFontMap?.MathLineMetrics is { } mathLine && ResolveNativeDisplayMathAlign(paragraph) != null)
+                return GetNativeMathLineHeight(mathLine);
             if (UsesNativeWordPerfectLineHeight(paragraph._document))
                 return ResolveNativeWordPerfectLineHeight(paragraph, nativeDefaults, styleDefaults, tableRunStyleDefaults, nativeFontMap);
             List<WordParagraph> runs = GetNativeRuns(paragraph);
@@ -378,7 +381,7 @@ namespace OfficeIMO.Word.Pdf {
             (ReadNativeDirectParagraphOnOff(paragraph, "bidi") ?? GetNativeParagraphStyleDefaults(paragraph).BiDi) == true;
 
         private static global::OfficeIMO.OfficeAlignment ResolveNativeColumnAlign(WordParagraph paragraph) =>
-            MapNativeColumnAlign(ResolveNativeUnjustifiedJustification(paragraph));
+            ResolveNativeDisplayMathAlign(paragraph) ?? MapNativeColumnAlign(ResolveNativeUnjustifiedJustification(paragraph));
 
         private static global::OfficeIMO.OfficeAlignment MapNativeColumnAlign(string? alignment) {
             if (alignment == "center") {

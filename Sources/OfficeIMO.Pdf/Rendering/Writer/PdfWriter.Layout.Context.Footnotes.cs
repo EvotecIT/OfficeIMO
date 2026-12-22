@@ -145,7 +145,7 @@ internal static partial class PdfWriter {
             pageReserveContinuationNoticeSpaceOnFinalPage = continuedFootnotes[0].Note.Definition.ReserveContinuationNoticeSpaceOnFinalPage;
             double separatorHeight = MeasureFootnoteUnits(pageFootnoteSeparator);
             double noticeHeight = MeasureFootnoteUnits(pageFootnoteContinuationNotice);
-            double available = yStart - currentOpts.MarginBottom.ToPoints() - separatorHeight;
+            double available = yStart + pageTopOffset - currentOpts.MarginBottom.ToPoints() - separatorHeight;
             List<FootnoteFragment> fragments = PlanContinuedFootnoteFragments(available -
                 (pageReserveContinuationNoticeSpaceOnFinalPage ? noticeHeight : 0D));
             pageFootnotesContinue = fragments.Count < continuedFootnotes.Count || fragments.Any(FootnoteFragmentContinues);

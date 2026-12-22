@@ -173,6 +173,9 @@ public sealed class PdfListStyle {
     /// <summary>Imported paragraph policy: an item split across pages keeps at least two lines on each side.</summary>
     internal bool WidowControl { get; set; }
 
+    /// <summary>Whether the lines are left out of the line numbers beside the text.</summary>
+    internal bool SuppressLineNumbers { get; set; }
+
     /// <summary>Expandable boundaries when the list uses <see cref="OfficeAlignment.Justify"/>. The default expands word separators.</summary>
     public PdfJustificationMode JustificationMode {
         get => _justificationMode;
@@ -225,6 +228,7 @@ public sealed class PdfListStyle {
             KeepTogetherOverflow = KeepTogetherOverflow,
             KeepWithNext = KeepWithNext,
             WidowControl = WidowControl,
+            SuppressLineNumbers = SuppressLineNumbers,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine,

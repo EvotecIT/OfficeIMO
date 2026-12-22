@@ -164,6 +164,35 @@ internal static partial class PdfWriter {
 
         public double ScriptLineBoxSize { get; private set; }
 
+        /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
+        internal PdfTextHyphenation? Hyphenation { get; set; }
+        /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
+        internal bool EndsWithAddedHyphen { get; set; }
+        /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
+        internal bool ContinuesHyphenatedWord(RichSeg previous) =>
+            (previous.EndsWithAddedHyphen || previous.Hyphenation != null) && ReferenceEquals(previous.Hyphenation, Hyphenation) &&
+            !previous.EndsWithHardBreak && !previous.EndsWithTextSeparator && !LeadingSpace && !LeadingIsTab &&
+            IsPlainWord(previous) && IsPlainWord(this) &&
+            previous.Font == Font && previous.NamedFont == NamedFont && previous.FontSize == FontSize && previous.Bold == Bold && previous.Italic == Italic &&
+            previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
+            previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
+            previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.LayoutAnchor == LayoutAnchor &&
+            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBoxSize == ScriptLineBoxSize &&
+            previous.HorizontalTextScaling == HorizontalTextScaling && previous.CharacterSpacing == CharacterSpacing &&
+            previous.TextDirection == TextDirection && previous.FeatureSettings.Equals(FeatureSettings) &&
+            previous.ContributesLineBoxDescent == ContributesLineBoxDescent;
+
+        private static bool IsPlainWord(RichSeg segment) => segment.Text.Length > 0 && segment.InlineElement == null && segment.FormField == null &&
+            segment.FootnoteReference == null && segment.SourceText == null && !segment.IsLineBoxStrut && !segment.PreservesPaintedGlyphs;
+
+        /// <summary>The document's own characters, without a hyphen this layout added.</summary>
+        internal string AuthoredText => EndsWithAddedHyphen ? Text.Substring(0, Text.Length - 1) : Text;
+        /// <summary>
+        /// What readers extract where it differs from the painted glyphs; null when they are the same. An added hyphen reads as a soft
+        /// hyphen, which PDF gives to division at a line end, so search and copied text put the word back together.
+        /// </summary>
+        internal string? ReplacementText => SourceText ?? (EndsWithAddedHyphen ? AuthoredText + "\u00AD" : null);
+
         public double MeasuredWidth { get; private set; }
 
         public PdfTextShowCommand? KerningCommand { get; set; }
@@ -177,6 +206,8 @@ internal static partial class PdfWriter {
             LineAlignmentRise = source.LineAlignmentRise;
             BaselineShift = source.BaselineShift;
             ScriptLineBoxSize = source.ScriptLineBoxSize;
+            Hyphenation = source.Hyphenation;
+            EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
             LayoutAnchor = source.LayoutAnchor;
@@ -344,6 +375,7 @@ internal static partial class PdfWriter {
             slice.KerningAdvance = 0D;
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;
             slice.FootnoteReferenceOrigin = first && FootnoteReference != null ? FootnoteReferenceOrigin ?? this : null;

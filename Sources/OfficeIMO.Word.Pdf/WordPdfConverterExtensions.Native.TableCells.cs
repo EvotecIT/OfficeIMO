@@ -418,7 +418,12 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
-            ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
+            ResolveNativeDisplayMathAlign(paragraph) switch {
+                OfficeAlignment.Center => "center",
+                OfficeAlignment.Right => "right",
+                OfficeAlignment.Left => "left",
+                _ => null
+            } ?? ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
                 tableStyleDefaults.ParagraphAlignment, IsNativeBiDiParagraph(paragraph));
 
         /// <summary>The <c>w:jc</c> token of a paragraph alignment.</summary>
@@ -736,6 +741,14 @@ namespace OfficeIMO.Word.Pdf {
                     if (token.HasValue) emittedNoteTokens.Add(token.Value);
                     continue;
                 }
+                if (TryCreateNativeEquationRuns(segment, sourceRun, paragraph, tableStyleDefaults.RunStyle, nativeDefaults, nativeFontMap,
+                    out List<PdfCore.PdfTextRun?> equationRuns)) {
+                    foreach (PdfCore.PdfTextRun? equationRun in equationRuns) {
+                        if (equationRun != null) target.Add(equationRun);
+                        else AddNativeCellRun(target, "\n", sourceRun, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
+                    }
+                    continue;
+                }
                 string visibleText = GetNativeEquationSegmentText(segment);
                 if (string.IsNullOrEmpty(visibleText)) continue;
                 AddNativeCellRun(target, visibleText, sourceRun, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
@@ -827,6 +840,7 @@ namespace OfficeIMO.Word.Pdf {
             string.Equals(left.FontFamily, right.FontFamily, StringComparison.OrdinalIgnoreCase) &&
             left.Baseline == right.Baseline &&
             left.BaselineShift == right.BaselineShift &&
+            left.Hyphenation == right.Hyphenation &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

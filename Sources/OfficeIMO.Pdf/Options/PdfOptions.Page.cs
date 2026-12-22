@@ -25,6 +25,12 @@ public sealed partial class PdfCreateOptions {
     // matches: its side margins apply at once, while its top and bottom margins,
     // running content and numbering start on the next page.
     internal bool ContinuesCurrentPage { get; set; }
+
+    internal PdfLineNumbering? LineNumbering { get; set; }
+
+    // Where the body sits between the top and bottom margins of each page that does not fill them.
+    internal OfficeSectionVerticalAlignment VerticalContentAlignment { get; set; }
+
     /// <summary>Optional start parity for a composed page or section. Uses the physical page index unless <see cref="UseContinuingPageNumberForStartParity"/> is enabled. A blank page is inserted before a later section when needed; the first section starts without padding.</summary>
     public PdfPageParity? PageStartParity {
         get => _pageStartParity;

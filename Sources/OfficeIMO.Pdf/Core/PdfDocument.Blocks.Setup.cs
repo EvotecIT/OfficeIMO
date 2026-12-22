@@ -83,13 +83,19 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Inserts a page break.</summary>
-    internal PdfDocument PageBreak(bool preserveEmptyPage = false) { AddBlock(new PageBreakBlock(preserveEmptyPage)); return this; }
+    internal PdfDocument PageBreak(bool preserveEmptyPage = false, PdfPageBreakMark mark = default) { AddBlock(new PageBreakBlock(preserveEmptyPage, mark)); return this; }
 
     /// <summary>Adds invisible vertical space to the current document flow.</summary>
     /// <param name="height">The space in points.</param>
     /// <param name="clipsAtFrameEnd">Ends the space at the bottom of the page or column, like Word's space after a paragraph.</param>
     internal PdfDocument Spacer(double height, bool clipsAtFrameEnd = false) {
         AddBlock(new SpacerBlock(height, clipsAtFrameEnd));
+        return this;
+    }
+
+    /// <summary>Adds the line of an empty paragraph, in points.</summary>
+    internal PdfDocument EmptyLine(double height, bool suppressLineNumber = false) {
+        AddBlock(new SpacerBlock(height) { IsEmptyLine = true, SuppressLineNumber = suppressLineNumber });
         return this;
     }
 

@@ -199,6 +199,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void EquationArrayKeepsTheTextOfARunMarkedForAlignment() {
+            const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:eqArr><m:e><m:r><m:t>a</m:t></m:r>" +
+                "<m:r><m:rPr><m:aln/></m:rPr><m:t>=</m:t></m:r><m:r><m:t>b</m:t></m:r></m:e></m:eqArr></m:oMath>";
+
+            OfficeMathExpression parsed = WordMathMarkup.FromOmml(omml);
+
+            Assert.Equal(1, parsed.ColumnCount);
+            Assert.Equal("a=b", parsed.Children[0].ToPlainText().Replace(" ", string.Empty));
+        }
+
+        [Fact]
         public void NestedEquationArrayKeepsItsOwnAlignmentRunsInsideTheOuterCell() {
             OfficeMathExpression nested = SharedMath.EquationArray(1, 2,
                 SharedMath.Identifier("left"),
@@ -432,11 +443,11 @@ namespace OfficeIMO.Tests {
 
             WordEquation equation = Assert.Single(document.Equations);
 
-            Assert.Equal("hat(x)underbrace(y)sum_(i)^(n)(z)(a|b)(c│d)(ef)", equation.Text);
+            Assert.Equal("hat(x)underbrace(y)int_(i)^(n)(z)(a|b)(c│d)(ef)", equation.Text);
             string latex = equation.ToLatex();
             Assert.Contains("\\hat{x}", latex, StringComparison.Ordinal);
             Assert.Contains("\\underbrace{y}", latex, StringComparison.Ordinal);
-            Assert.Contains("\\sum_{i}^{n} z", latex, StringComparison.Ordinal);
+            Assert.Contains("\\int_{i}^{n} z", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(a\\middle|b\\right)", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(c\\middle|d\\right)", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(ef\\right)", latex, StringComparison.Ordinal);
@@ -444,17 +455,17 @@ namespace OfficeIMO.Tests {
             string mathMl = equation.ToMathMl();
             Assert.Contains("<mover accent=\"true\"><mtext>x</mtext><mo>̂</mo></mover>", mathMl, StringComparison.Ordinal);
             Assert.Contains("<munder accentunder=\"true\"><mtext>y</mtext><mo>⏟</mo></munder>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<mo>∑</mo>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mo>∫</mo>", mathMl, StringComparison.Ordinal);
             Assert.Contains("<mo>|</mo>", mathMl, StringComparison.Ordinal);
             Assert.Contains("<mo>│</mo>", mathMl, StringComparison.Ordinal);
 
             string field = equation.ToEquationFieldInstruction();
             Assert.Contains("\\o(x,̂)", field, StringComparison.Ordinal);
-            Assert.Contains("\\i\\su(i,n,z)", field, StringComparison.Ordinal);
+            Assert.Contains("\\i(i,n,z)", field, StringComparison.Ordinal);
             Assert.Contains("(a|b)", field, StringComparison.Ordinal);
             Assert.Contains("(c│d)", field, StringComparison.Ordinal);
             Assert.Contains("(ef)", field, StringComparison.Ordinal);
-            Assert.Equal("∑", equation.ToExpression().Children[2].Character);
+            Assert.Equal("∫", equation.ToExpression().Children[2].Character);
         }
 
         [Fact]

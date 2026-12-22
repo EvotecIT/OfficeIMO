@@ -133,7 +133,8 @@ public static partial class MarkdownPdfConverterExtensions {
             return false;
         }
 
-        UsePaintedMathGlyphs(drawing);
+        // The formula keeps its TeX source as alternative text.
+        OfficeMathRenderer.UsePaintedGlyphs(drawing);
         MarkdownPdfFigureStyle figureStyle = visualTheme.FigureStyleSnapshot;
         PdfCore.PdfDrawingStyle drawingStyle = figureStyle.DrawingStyleSnapshot;
         drawingStyle.Decorative = false;
@@ -142,18 +143,6 @@ public static partial class MarkdownPdfConverterExtensions {
         pdf.Drawing(drawing, OfficeAlignment.Center, spacingBefore: layout.FontSize * 0.5D, spacingAfter: layout.FontSize * 0.5D, style: drawingStyle);
         RenderCaption(pdf, caption, figureStyle);
         return true;
-    }
-
-    // PDF drawing text paints the logical letters; math italic lives only in the painted glyph text,
-    // so the PDF receives the painted glyphs and the formula keeps its TeX source as alternative text.
-    private static void UsePaintedMathGlyphs(OfficeDrawing drawing) {
-        foreach (OfficeDrawingElement element in drawing.Elements) {
-            if (element is OfficeDrawingText text && !string.Equals(text.Text, text.RasterText, StringComparison.Ordinal) && text.RasterText.Length > 0) {
-                text.SetPaintedText(text.RasterText, text.RasterText);
-            } else if (element is OfficeDrawingGroup group) {
-                UsePaintedMathGlyphs(group.Drawing);
-            }
-        }
     }
 
     private static void RenderMathBlock(PdfCore.PdfDocument pdf, MathBlock math, MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme) {

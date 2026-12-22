@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4632,
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF hyphenates text when the document asks for automatic hyphenation, by run language and within the limits the document sets. US English and German have patterns; other languages are reported."
+}

@@ -163,6 +163,7 @@ internal static partial class PdfWriter {
         IReadOnlyList<PageNumberInfo>? previousRunningPages = null;
         int previousDocumentPages = 1;
         IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? previousPictures = null;
+        IReadOnlyDictionary<int, PageBodyExtent>? previousBodyExtents = null;
         LayoutResult result = null!;
         bool picturesStable = true;
         for (int pass = 0; pass < MaxLayoutPasses; pass++) {
@@ -173,12 +174,15 @@ internal static partial class PdfWriter {
             using var context = new LayoutContext(opts, sections, pageNumbers, deferredMaterializations,
                 runningAssets: runningAssets, previousRunningPages: previousRunningPages,
                 previousDocumentPages: previousDocumentPages, cancellationToken: cancellationToken,
-                drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms);
+                drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms, previousBodyExtents: previousBodyExtents) { NumbersLines = true };
             result = context.Layout(blockList);
             IReadOnlyList<PageNumberInfo> runningPages = BuildPageNumberInfos(result.Pages);
             bool runningStable = RunningContentContextsMatch(result, runningPages);
             picturesStable = PictureAnchorsEqual(previousPictures, pictures.Observed);
             previousPictures = pictures.Observed;
+            // An aligned page keeps its last position when its content still changes after the final pass.
+            bool alignmentStable = PageBodyExtent.AreEqual(previousBodyExtents, context.BodyExtents) || pass == MaxLayoutPasses - 1;
+            previousBodyExtents = context.BodyExtents;
             previousRunningPages = runningPages;
             previousDocumentPages = result.Pages.Count;
             // Wrapped anchored pictures can move the flow that anchors them, and some layouts
@@ -197,7 +201,7 @@ internal static partial class PdfWriter {
                 return result;
             }
 
-            if (!result.HasTableOfContents && runningStable && picturesStable) {
+            if (!result.HasTableOfContents && runningStable && picturesStable && alignmentStable) {
                 ApplySectionReferences(result);
                 layoutDiagnostics.Commit();
                 opts.CompleteTableCellDiagnosticSummary();
@@ -206,7 +210,7 @@ internal static partial class PdfWriter {
 
             IReadOnlyDictionary<string, int> resolved = BuildSectionPageNumbers(result);
             IReadOnlyList<SectionBlock> resolvedSections = result.SectionDefinitions;
-            if (pageNumbers != null && runningStable && picturesStable &&
+            if (pageNumbers != null && runningStable && picturesStable && alignmentStable &&
                 SectionPageNumbersEqual(pageNumbers, resolved) &&
                 SectionDefinitionsEqual(sections, resolvedSections)) {
                 try {
