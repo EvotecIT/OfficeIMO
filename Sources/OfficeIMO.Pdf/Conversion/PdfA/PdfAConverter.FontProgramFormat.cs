@@ -4,6 +4,9 @@ using OfficeIMO.Pdf.Filters;
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class PdfAConverter {
+    // Dictionaries of the programs that checked descriptors name through FontFile3, the only entry that depends on their Subtype.
+    private readonly HashSet<PdfObject> _subtypedFontPrograms = new(ReferenceComparer.Instance);
+
     /// <summary>
     /// PDF/A counts a font as embedded only when its program is one the font type allows, stored under the descriptor key and
     /// Subtype for that format. Viewers go by the program's own bytes, so a program filed under another key is filed correctly
@@ -55,11 +58,21 @@ internal sealed partial class PdfAConverter {
                 Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
                     "Filed the font program under /" + targetKey + (targetSubtype is null ? string.Empty : " with Subtype /" + targetSubtype) +
                     ", the entry for its format; the program is unchanged.", descriptor)) {
+                if (!_subtypedFontPrograms.Contains(program.Dictionary)) {
+                    if (targetSubtype is null) program.Dictionary.Items.Remove("Subtype");
+                    else program.Dictionary.Items["Subtype"] = new PdfName(targetSubtype);
+                } else if (targetSubtype is not null && GetName(program.Dictionary, "Subtype") != targetSubtype) {
+                    // Another font reads the same program under a Subtype this font cannot use.
+                    var dictionary = new PdfDictionary();
+                    foreach (KeyValuePair<string, PdfObject> entry in program.Dictionary.Items) dictionary.Items[entry.Key] = entry.Value;
+                    dictionary.Items["Subtype"] = new PdfName(targetSubtype);
+                    program = new PdfStream(dictionary, program.Data);
+                    value = AddObject(program);
+                }
                 descriptor.Items.Remove(key);
                 descriptor.Items[targetKey] = value;
-                if (targetSubtype is null) program.Dictionary.Items.Remove("Subtype");
-                else program.Dictionary.Items["Subtype"] = new PdfName(targetSubtype);
             }
+            if (targetKey == "FontFile3") _subtypedFontPrograms.Add(program.Dictionary);
             if (data[0] == 0x80) return UnwrapPfbProgram(program, value, data, use, location);
             return true;
         }

@@ -450,6 +450,65 @@ public class PdfAConversionTests {
         AssertVeraPdfPasses(result.ToBytes(), "2b");
     }
 
+    // The second font needs its program filed differently, which must not undo what the first one relies on.
+    [Theory]
+    [InlineData("truetype")]
+    [InlineData("cff")]
+    public void ConvertToPdfA_FilesAProgramThatTwoFontsShareForBothOfThem(string kind) {
+        byte[] program = File.ReadAllBytes(kind == "cff" ? PdfComplianceTestFonts.FindBundledOpenTypeCffFont()! : PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        double width = 578.613D;
+        int letter = 'A', glyph = 0;
+        if (kind == "cff") {
+            program = PdfCffFontProgram.TryExtractOpenTypeCff(program)!;
+            PdfCffFontProgram face = PdfCffFontProgram.TryParse(program)!;
+            letter = Enumerable.Range('A', 26).First(code => face.TryGetGlyph(((char)code).ToString(), out glyph) && face.GetAdvance(glyph) is not null);
+            width = face.GetAdvance(glyph)!.Value * face.FontMatrix[0] * 1000D;
+        }
+        string advance = width.ToString("0.###", CultureInfo.InvariantCulture);
+        string Simple(string subtype, int descriptor) => "<< /Type /Font /Subtype /" + subtype + " /BaseFont /Shared /FirstChar " + letter + " /LastChar " + letter +
+            " /Widths [" + advance + "] /Encoding /WinAnsiEncoding /FontDescriptor " + descriptor + " 0 R >>";
+        string Descriptor(string fontFile) => "<< /Type /FontDescriptor /FontName /Shared /Flags 32 /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 " +
+            "/Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /" + fontFile + " 9 0 R >>";
+        string second = kind == "cff" ? "<" + glyph.ToString("X4", CultureInfo.InvariantCulture) + ">" : "(A)";
+        byte[] source = RawPdf.Build("BT /F1 24 Tf 20 100 Td (" + (char)letter + ") Tj /F2 24 Tf 40 0 Td " + second + " Tj ET\n",
+            resources: "/Font << /F1 5 0 R /F2 6 0 R >>", extraObjects: new[] {
+                Simple(kind == "cff" ? "Type1" : "TrueType", 7),
+                kind == "cff"
+                    ? "<< /Type /Font /Subtype /Type0 /BaseFont /Shared /Encoding /Identity-H /DescendantFonts [<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Shared " +
+                        "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW " + advance + " /FontDescriptor 8 0 R >>] >>"
+                    : Simple("TrueType", 8),
+                Descriptor("FontFile3"),
+                Descriptor(kind == "cff" ? "FontFile3" : "FontFile"),
+                RawPdf.Stream("/Subtype /" + (kind == "cff" ? "Type1C" : "OpenType"), RawPdf.Latin1(program))
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        Assert.DoesNotContain(PdfDocument.Load(new MemoryStream(result.ToBytes())).TryConvertToPdfA().Report.Changes,
+            static change => change.Kind == PdfAConversionChangeKind.FontDescriptorUpdated);
+        AssertVeraPdfPasses(result.ToBytes(), "2b");
+    }
+
+    [Fact]
+    public void ConvertToPdfA_KeepsDifferencesThatAnotherFontWithTheSameEncodingDraws() {
+        byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        const string font = "<< /Type /Font /Subtype /TrueType /BaseFont /Carlito /FirstChar 65 /LastChar 66 /Widths [578.613 543.945] /Encoding 8 0 R /FontDescriptor 6 0 R >>";
+        // Only the second font draws code 66, whose name PDF/A does not allow.
+        byte[] source = RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj /F2 24 Tf 40 0 Td (B) Tj ET\n", resources: "/Font << /F1 5 0 R /F2 9 0 R >>",
+            extraObjects: new[] {
+                font,
+                "<< /Type /FontDescriptor /FontName /Carlito /Flags 32 /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile2 7 0 R >>",
+                RawPdf.Stream("/Length1 " + program.Length.ToString(CultureInfo.InvariantCulture), RawPdf.Latin1(program)),
+                "<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [66 /unlistedname] >>",
+                font
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.Contains(result.Report.Violations, static violation => violation.Reason == PdfAConversionRefusalReason.FontEncodingNotCompliant);
+    }
+
     [Fact]
     public void ConvertToPdfA_IgnoresWidthsOfInvisibleTextInAFontWithItsOwnCMap() {
         byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);

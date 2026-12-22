@@ -94,7 +94,11 @@ internal sealed partial class PdfAConverter {
         }
         if (Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
                 "Replaced encoding Differences with the Adobe Glyph List names of the same characters, as PDF/A requires, and removed unlisted names of codes the pages never draw.", use.Font)) {
-            encoding.Items["Differences"] = BuildDifferences(listed, baseNames, Enumerable.Range(0, listed.Length));
+            // Another font may share the encoding and draw the codes whose names are left out here.
+            var own = new PdfDictionary();
+            foreach (KeyValuePair<string, PdfObject> entry in encoding.Items) own.Items[entry.Key] = entry.Value;
+            own.Items["Differences"] = BuildDifferences(listed, baseNames, Enumerable.Range(0, listed.Length));
+            use.Font.Items["Encoding"] = own;
         }
     }
 
