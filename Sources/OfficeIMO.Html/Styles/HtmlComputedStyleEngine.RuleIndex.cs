@@ -10,6 +10,7 @@ public static partial class HtmlComputedStyleEngine {
     /// </summary>
     private sealed class StyleRuleIndex {
         private readonly SelectorRuleBucket _elements;
+        private readonly SelectorRuleBucket _positionDependent;
         private readonly bool _quirksMode;
         private readonly Dictionary<HtmlPseudoElementKind, SelectorRuleBucket> _pseudoElements =
             new Dictionary<HtmlPseudoElementKind, SelectorRuleBucket>();
@@ -22,10 +23,10 @@ public static partial class HtmlComputedStyleEngine {
                 ?? new Dictionary<string, CustomPropertyRegistration>(HtmlCssPropertyNameComparer.Instance);
             _quirksMode = quirksMode;
             _elements = new SelectorRuleBucket(quirksMode);
-            bool positionIndependent = true;
+            _positionDependent = new SelectorRuleBucket(quirksMode);
             foreach (StyleRule rule in rules) {
                 if (!rule.PseudoElementKind.HasValue) {
-                    positionIndependent &= StyleSharingCache.IsPositionIndependent(rule.Selector);
+                    if (!StyleSharingCache.IsPositionIndependent(rule.Selector)) _positionDependent.Add(rule);
                     _elements.Add(rule);
                     continue;
                 }
@@ -37,7 +38,7 @@ public static partial class HtmlComputedStyleEngine {
                 }
                 bucket.Add(rule);
             }
-            StyleSharing = new StyleSharingCache(positionIndependent);
+            StyleSharing = new StyleSharingCache(_positionDependent);
         }
 
         internal IReadOnlyDictionary<string, CustomPropertyRegistration> CustomPropertyRegistrations { get; }
@@ -79,6 +80,18 @@ public static partial class HtmlComputedStyleEngine {
                     _universal.Add(rule);
                     break;
             }
+        }
+
+        /// <summary>Returns whether any rule could match the element; no rule can when this is false.</summary>
+        internal bool HasCandidates(IElement element) {
+            if (_universal.Count > 0 || _tags.ContainsKey(element.LocalName ?? element.TagName ?? string.Empty)) return true;
+            if (_ids.Count > 0 && element.Id is { Length: > 0 } id && _ids.ContainsKey(SelectorIdentityKey(id, _quirksMode))) return true;
+            if (_classes.Count > 0) {
+                foreach (string className in element.ClassList) {
+                    if (_classes.ContainsKey(SelectorIdentityKey(className, _quirksMode))) return true;
+                }
+            }
+            return false;
         }
 
         internal IReadOnlyList<StyleRule> GetCandidates(IElement element) {

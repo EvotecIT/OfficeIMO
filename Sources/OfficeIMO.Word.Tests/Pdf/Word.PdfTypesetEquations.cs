@@ -82,6 +82,10 @@ public partial class Word {
         Assert.All(cell.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
         // Full-size lines stand at least a line of 11-point text apart; a shrunk equation stays on one.
         Assert.True(cell[0].Baseline - cell[1].Baseline > 11D);
+
+        // A fixed table that is wider than its grid stretches the cell, so the equation stays whole.
+        Assert.Single(EquationLines("<w:tbl><w:tblPr><w:tblW w:w=\"9000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid>" +
+            "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + paragraph + "</w:tc></w:tr></w:tbl><w:p/>")!);
     }
 
     [Fact]

@@ -7,13 +7,15 @@ namespace OfficeIMO.Html;
 /// </summary>
 public sealed class HtmlRenderShape : HtmlRenderVisual {
     private readonly OfficeShape _shape;
+    // Boxed: the four sides are larger than the rest of the visual, and few of its many copies have them.
+    private readonly object? _fragmentSideBorders;
 
     internal HtmlRenderShape(OfficeShape shape, double x, double y, int paintOrder, string? linkUri = null, string? source = null, double? layoutY = null, double? layoutHeight = null, bool isAtomicReplacedPlaceholder = false, bool canExtendFragmentBackground = false, bool isCollapsedTableBorder = false, double? collapsedBorderBoundaryY = null, HtmlRenderBorderEdges? fragmentSideBorders = null, bool canExtendFragmentColumnRule = false)
         : base(HtmlRenderVisualKind.Shape, x, y, shape?.Width ?? 0D, shape?.Height ?? 0D, paintOrder, linkUri, source, layoutY, layoutHeight) {
         _shape = shape?.Clone() ?? throw new ArgumentNullException(nameof(shape));
         IsAtomicReplacedPlaceholder = isAtomicReplacedPlaceholder;
         CanExtendFragmentBackground = canExtendFragmentBackground;
-        FragmentSideBorders = fragmentSideBorders;
+        _fragmentSideBorders = fragmentSideBorders;
         IsCollapsedTableBorder = isCollapsedTableBorder;
         CollapsedBorderBoundaryY = collapsedBorderBoundaryY;
         CanExtendFragmentColumnRule = canExtendFragmentColumnRule;
@@ -87,7 +89,7 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
         _shape = source._shape;
         IsAtomicReplacedPlaceholder = source.IsAtomicReplacedPlaceholder;
         CanExtendFragmentBackground = source.CanExtendFragmentBackground;
-        FragmentSideBorders = source.FragmentSideBorders;
+        _fragmentSideBorders = source._fragmentSideBorders;
         IsCollapsedTableBorder = source.IsCollapsedTableBorder;
         CollapsedBorderBoundaryY = collapsedBorderBoundaryY;
         CanExtendFragmentColumnRule = source.CanExtendFragmentColumnRule;
@@ -102,7 +104,7 @@ public sealed class HtmlRenderShape : HtmlRenderVisual {
     internal bool CanExtendFragmentColumnRule { get; }
 
     /// <summary>Own solid box sides accompanying an eligible slice background through fragment slack.</summary>
-    internal HtmlRenderBorderEdges? FragmentSideBorders { get; }
+    internal HtmlRenderBorderEdges? FragmentSideBorders => (HtmlRenderBorderEdges?)_fragmentSideBorders;
 
     /// <summary>Grid paint that follows cell backgrounds and retains full strokes at row-boundary cuts.</summary>
     internal bool IsCollapsedTableBorder { get; }

@@ -8,21 +8,21 @@ public static partial class HtmlComputedStyleEngine {
     /// </summary>
     /// <remarks>
     /// Each element gets a token for its namespace, tag and complete attribute list together with its parent's
-    /// token, so equal tokens mean the same tags and attributes on every ancestor. Without sibling, position or
-    /// state selectors, every rule then matches elements with equal tokens alike, and the remaining cascade inputs
-    /// (parent style, container context and geometry) complete the key. Elements whose identity, inline style or
-    /// text can change their style keep their own cascade. Selector matching still runs for a shared element, so
+    /// token, so equal tokens mean the same tags and attributes on every ancestor. A rule without sibling, position
+    /// or state selectors then matches elements with equal tokens alike, and the remaining cascade inputs
+    /// (parent style, container context and geometry) complete the key. Elements that any other rule could match, or
+    /// whose identity, inline style or text can change their style, keep their own cascade. Selector matching still runs for a shared element, so
     /// the processing budget is charged exactly as without sharing; only the cascade itself is reused.
     /// </remarks>
     private sealed class StyleSharingCache {
         private const int MaxEntries = 4096;
         private const int MaximumAttributeCharacters = 1024;
-        private readonly bool _enabled;
+        private readonly SelectorRuleBucket _positionDependentRules;
         private readonly Dictionary<IElement, object> _tokens = new();
         private readonly Dictionary<(object Parent, string LocalName, string Attributes), object> _internedTokens = new();
         private readonly Dictionary<SharedStyleKey, HtmlComputedStyle> _styles = new();
 
-        internal StyleSharingCache(bool enabled) => _enabled = enabled;
+        internal StyleSharingCache(SelectorRuleBucket positionDependentRules) => _positionDependentRules = positionDependentRules;
 
         /// <summary>Rejects selectors that read siblings, position, state or other non-attribute facts.</summary>
         internal static bool IsPositionIndependent(string selector) =>
@@ -30,9 +30,10 @@ public static partial class HtmlComputedStyleEngine {
 
         internal SharedStyleKey? CreateKey(IElement element, HtmlComputedStyle? parent, bool includeCascadeTraces,
             IReadOnlyList<ContainerQueryContext> containerContexts, double containingWidth, double? containingHeight) {
-            if (!_enabled || includeCascadeTraces) return null;
+            if (includeCascadeTraces) return null;
+            // The token also identifies this element as an ancestor, so every element gets one.
             object token = CreateToken(element);
-            if (token is not SharedToken) return null;
+            if (token is not SharedToken || _positionDependentRules.HasCandidates(element)) return null;
             return new SharedStyleKey(token, parent?.DeclarationIdentity, containerContexts, containingWidth, containingHeight);
         }
 

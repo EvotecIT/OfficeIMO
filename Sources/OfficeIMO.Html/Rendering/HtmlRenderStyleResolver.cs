@@ -87,10 +87,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             && !element.LocalName.Equals("img", StringComparison.OrdinalIgnoreCase)
             && (element.GetAttribute("width")?.IndexOf('%') ?? -1) < 0
             && !GetDeclarationFacts(computed).HasPercentages;
-        widthIndependent = independent
-            ? new WidthIndependentResolution(_viewportWidth, _viewportHeight,
-                _activeContainerWidth, _activeContainerHeight, _activeCharacterAdvance, _activeUprightVerticalText)
-            : null;
+        widthIndependent = independent ? CaptureResolution() : null;
         return style;
     }
 

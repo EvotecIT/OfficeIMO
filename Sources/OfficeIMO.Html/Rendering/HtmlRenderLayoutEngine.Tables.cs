@@ -122,6 +122,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double[] columnOffsets = CreateColumnOffsets(columnWidths);
         var rowLayouts = new List<TableRowLayout>();
         var occupiedColumns = new int[columnCount];
+        var usedStyles = new UsedTableCellStyles(legacyBorderWidth);
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
             CheckCancellation();
             TableFormattingRow row = rows[rowIndex];
@@ -141,17 +142,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int rowSpan = ReadRowSpan(cell.RowSpan, rows, rowIndex);
 
                 double cellOuterWidth = SumColumnWidths(columnWidths, column, columnSpan) + horizontalSpacing * (columnSpan - 1);
-                HtmlRenderBoxStyle cellStyle = ResolveFormattingCellStyle(cell, cellOuterWidth);
+                HtmlRenderBoxStyle cellStyle = ReadFormattingCellStyle(cell, cellOuterWidth);
                 if (_columnContentDepth > 0 && cellStyle.UnsupportedColumnBreaks.Length > 0)
                     ReportUnsupportedMultiColumnValues(cell.Element, cellStyle);
-                ApplyTableCellFallbackInsets(cellStyle, legacyBorderWidth);
                 // Repeated groups change fragment paint topology, not the source cell's
                 // authored neighbors or the insets used to size its content.
                 if (sourceBorders?.CellInsets.TryGetValue(cell, out HtmlRenderBorderInsets sourceInsets) == true) {
-                    cellStyle.TableCollapsedBorderInsets = sourceInsets;
+                    cellStyle = usedStyles.Get(cellStyle, sourceInsets);
                 } else if (fragmentBorders?.CellInsets.TryGetValue(cell, out HtmlRenderBorderInsets collapsedInsets) == true) {
-                    cellStyle.TableCollapsedBorderInsets = collapsedInsets;
-                }
+                    cellStyle = usedStyles.Get(cellStyle, collapsedInsets);
+                } else cellStyle = usedStyles.Get(cellStyle, null);
                 if (rowSpan == 1) cellStyle = PrepareTablePercentageHeight(cellStyle, style);
                 else if (style.ExplicitHeight.HasValue && cellStyle.TablePercentageHeight.Length > 0) {
                     ReportTablePercentageHeightFallback(cell.Element, cellStyle, "percentage rowspan height");
