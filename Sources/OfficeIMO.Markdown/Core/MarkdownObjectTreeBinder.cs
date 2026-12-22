@@ -545,7 +545,7 @@ internal static class MarkdownObjectTreeBinder {
     internal static void RebindSubtree(MarkdownObject node) =>
         BindObject(node, node.Parent, node.IndexInParent, visited: null);
 
-    private const int MaxRetainedScratchCapacity = 4096;
+    private const int MaxRetainedScratchCapacity = 16 * 1024;
     [ThreadStatic] private static ObjectBuffer? t_pending;
     [ThreadStatic] private static ObjectBuffer? t_children;
 
@@ -674,7 +674,8 @@ internal static class MarkdownObjectTreeBinder {
                 return true;
 
             case TableBlock table:
-                CollectChildren(parent, table.HeaderRow, table.BodyRows, output);
+                var (tableHeader, tableBody) = table.GetHeaderAndBodyRows();
+                CollectChildren(parent, tableHeader, tableBody, output);
                 return true;
 
             case TableRow row:

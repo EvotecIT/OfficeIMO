@@ -520,17 +520,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             cancellationToken.ThrowIfCancellationRequested();
             ushort glyph = (ushort)glyphIds[index];
             double glyphX = cursor + positioning[index].XPlacement * scale;
-            List<List<OfficePoint>> glyphContours = glyph == 0 && !HasPaintedNotdefMapping(scalars[index])
-                ? new List<List<OfficePoint>>() : ReadGlyphContours(
-                glyph,
-                new FontTransform(scale, 0, 0, -scale, glyphX, baseline),
-                0,
-                variationWorkBudget,
-                maxPointCount,
-                ref pointCount,
-                cancellationToken,
-                attachmentPoints: null);
-            contours.AddRange(glyphContours);
+            if (glyph != 0 || HasPaintedNotdefMapping(scalars[index])) {
+                AppendGlyphContours(contours, glyph, new FontTransform(scale, 0, 0, -scale, glyphX, baseline),
+                    variationWorkBudget, maxPointCount, ref pointCount, cancellationToken);
+            }
             int positionedAdvance = checked(
                 TextAdvanceWidth(glyph, OfficeMissingSpaceMetrics.IsSynthesized(missingSpaces, index),
                     variationWorkBudget, cancellationToken) +
@@ -691,7 +684,27 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         return false;
     }
 
+    // Layout, coverage checks and painting ask for the same characters many times over. The mapping is a
+    // fixed fact of the immutable font data, so answers for the first 0x3000 characters are kept with the
+    // font, one page of 256 at a time. An entry holds the glyph plus one; racing writers store equal values.
+    private const int RememberedScalars = 0x3000;
+    private readonly int[]?[] _mappedGlyphPages = new int[RememberedScalars >> 8][];
+
     private ushort MapGlyph(int scalar) {
+        if ((uint)scalar >= RememberedScalars) return MapGlyphFromCmap(scalar);
+        int[]? page = Volatile.Read(ref _mappedGlyphPages[scalar >> 8]);
+        if (page == null) {
+            page = new int[256];
+            page = Interlocked.CompareExchange(ref _mappedGlyphPages[scalar >> 8], page, null) ?? page;
+        }
+        int entry = page[scalar & 0xFF];
+        if (entry != 0) return (ushort)(entry - 1);
+        ushort glyph = MapGlyphFromCmap(scalar);
+        page[scalar & 0xFF] = glyph + 1;
+        return glyph;
+    }
+
+    private ushort MapGlyphFromCmap(int scalar) {
         if (scalar < 0 || scalar > 0x10FFFF) return 0;
         var cmapOffset = _cmap;
         int cmapEnd = checked(cmapOffset + _cmapLength);
@@ -866,11 +879,28 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         CancellationToken cancellationToken,
         List<OfficePoint>? attachmentPoints) {
         int componentVisits = 0;
-        return ReadGlyphContoursCore(glyph, transform, depth, variationWorkBudget, maximumPointCount,
+        var contours = new List<List<OfficePoint>>();
+        ReadGlyphContoursCore(contours, glyph, transform, depth, variationWorkBudget, maximumPointCount,
             ref expandedPointCount, ref componentVisits, cancellationToken, attachmentPoints);
+        return contours;
     }
 
-    private List<List<OfficePoint>> ReadGlyphContoursCore(
+    /// <summary>Appends the outline of one glyph of a run.</summary>
+    private void AppendGlyphContours(
+        List<List<OfficePoint>> contours,
+        ushort glyph,
+        FontTransform transform,
+        OfficeTrueTypeVariations.WorkBudget? variationWorkBudget,
+        int maximumPointCount,
+        ref int expandedPointCount,
+        CancellationToken cancellationToken) {
+        int componentVisits = 0;
+        ReadGlyphContoursCore(contours, glyph, transform, 0, variationWorkBudget, maximumPointCount,
+            ref expandedPointCount, ref componentVisits, cancellationToken, attachmentPoints: null);
+    }
+
+    private void ReadGlyphContoursCore(
+        List<List<OfficePoint>> contours,
         ushort glyph,
         FontTransform transform,
         int depth,
@@ -885,13 +915,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         // when repeatedly referenced by nested composite glyphs.
         if (++componentVisits > 65536)
             throw new InvalidOperationException("Font outline expansion exceeded the composite visit budget.");
-        var contours = new List<List<OfficePoint>>();
-        if (glyph >= _numGlyphs || depth > 8) return contours;
+        if (glyph >= _numGlyphs || depth > 8) return;
         var glyphStart = GlyphOffset(glyph);
         var glyphEnd = GlyphOffset((ushort)(glyph + 1));
-        if (glyphStart >= glyphEnd) return contours;
+        if (glyphStart >= glyphEnd) return;
         var offset = _glyf + glyphStart;
-        if (offset + 10 > _data.Length) return contours;
+        if (offset + 10 > _data.Length) return;
         var contourCount = ReadInt16(_data, offset);
         if (contourCount < 0) {
             ReadCompositeGlyphContours(
@@ -906,12 +935,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 ref componentVisits,
                 cancellationToken,
                 attachmentPoints);
-            return contours;
+            return;
         }
 
-        if (contourCount <= 0) return contours;
+        if (contourCount <= 0) return;
         // A damaged glyph (truncated data, contour ends out of order) has no drawable outline.
-        if (offset + 12 + contourCount * 2 > _data.Length) return contours;
+        if (offset + 12 + contourCount * 2 > _data.Length) return;
 
         SimpleGlyphOutline? cached = _variations == null ? GetCachedSimpleGlyph(glyph) : null;
         ushort[] endPts;
@@ -920,7 +949,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             endPts = new ushort[contourCount];
             for (var i = 0; i < contourCount; i++) {
                 endPts[i] = ReadUInt16(_data, offset + 10 + i * 2);
-                if (i > 0 && endPts[i] <= endPts[i - 1]) return contours;
+                if (i > 0 && endPts[i] <= endPts[i - 1]) return;
             }
         }
         var rawPointCount = endPts[contourCount - 1] + 1;
@@ -930,18 +959,18 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         if (cached != null) {
             AddSimpleGlyphContours(cached.EndPoints, cached.OnCurve, cached.Xs, cached.Ys, transform, contours,
                 ref expandedPointCount, maximumPointCount, attachmentPoints);
-            return contours;
+            return;
         }
         var instructionLengthOffset = offset + 10 + contourCount * 2;
         var instructionLength = ReadUInt16(_data, instructionLengthOffset);
         var p = instructionLengthOffset + 2 + instructionLength;
         var flags = new byte[rawPointCount];
         for (var i = 0; i < rawPointCount; i++) {
-            if (p >= _data.Length) return contours;
+            if (p >= _data.Length) return;
             var flag = _data[p++];
             flags[i] = flag;
             if ((flag & 8) == 0) continue;
-            if (p >= _data.Length) return contours;
+            if (p >= _data.Length) return;
             var repeat = _data[p++];
             for (var r = 0; r < repeat && i + 1 < rawPointCount; r++) flags[++i] = flag;
         }
@@ -949,7 +978,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         var xs = new short[rawPointCount];
         var ys = new short[rawPointCount];
         if (!TryDecodeCoordinates(_data, flags, xs, ref p, true) ||
-            !TryDecodeCoordinates(_data, flags, ys, ref p, false)) return contours;
+            !TryDecodeCoordinates(_data, flags, ys, ref p, false)) return;
         double[] variedXs;
         double[] variedYs;
         if (_variations != null) {
@@ -980,7 +1009,6 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         if (_variations == null) CacheSimpleGlyph(glyph, new SimpleGlyphOutline(endPts, onCurve, variedXs, variedYs));
         AddSimpleGlyphContours(endPts, onCurve, variedXs, variedYs, transform, contours,
             ref expandedPointCount, maximumPointCount, attachmentPoints);
-        return contours;
     }
 
     private static void AddSimpleGlyphContours(ushort[] endPts, bool[] onCurve, double[] xs, double[] ys, FontTransform transform,
@@ -1070,7 +1098,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
         var p = glyphOffset + 10;
         ushort flags;
-        var components = new List<GlyphComponent>();
+        // A nested composite glyph finds the thread's list taken and uses its own; a damaged glyph just drops it.
+        List<GlyphComponent> components = _spareComponents ?? new List<GlyphComponent>();
+        _spareComponents = null;
+        components.Clear();
         do {
             cancellationToken.ThrowIfCancellationRequested();
             if (p + 4 > _data.Length) return;
@@ -1161,11 +1192,16 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             }
         }
 
-        var compositeContours = new List<List<OfficePoint>>();
-        var compositePoints = new List<OfficePoint>();
+        // The unflattened points matter only to a component placed by point numbers, here or in the enclosing glyph.
+        bool needsPoints = attachmentPoints != null;
+        for (int index = 0; index < components.Count && !needsPoints; index++) needsPoints = !components[index].UsesXyOffsets;
+        int compositeStart = contours.Count;
+        List<OfficePoint>? compositePoints = needsPoints ? new List<OfficePoint>() : null;
         foreach (GlyphComponent component in components) {
-            var componentPoints = new List<OfficePoint>();
-            List<List<OfficePoint>> componentContours = ReadGlyphContoursCore(
+            List<OfficePoint>? componentPoints = needsPoints ? new List<OfficePoint>() : null;
+            int componentStart = contours.Count;
+            ReadGlyphContoursCore(
+                contours,
                 component.Glyph,
                 transform.Compose(component.A, component.B, component.C, component.D, 0, 0),
                 depth + 1,
@@ -1189,11 +1225,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 translation = transform.ApplyVector(offset.X, offset.Y);
             } else {
                 if (!OfficeOpenTypeCompositeGlyph.TryResolvePointAttachment(
-                    compositePoints,
+                    compositePoints!,
                     component.ParentPointIndex,
-                    componentPoints,
+                    componentPoints!,
                     component.ComponentPointIndex,
                     out translation)) {
+                    contours.RemoveRange(compositeStart, contours.Count - compositeStart);
                     return;
                 }
 
@@ -1201,19 +1238,18 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 translation = OfficeOpenTypeCompositeGlyph.ApplyComponentVariation(translation, variationTranslation);
             }
 
-            TranslateContours(componentContours, translation);
-            TranslatePoints(componentPoints, translation);
-            compositeContours.AddRange(componentContours);
-            compositePoints.AddRange(componentPoints);
+            for (int index = componentStart; index < contours.Count; index++) TranslatePoints(contours[index], translation);
+            if (componentPoints != null) {
+                TranslatePoints(componentPoints, translation);
+                compositePoints!.AddRange(componentPoints);
+            }
         }
 
-        contours.AddRange(compositeContours);
-        attachmentPoints?.AddRange(compositePoints);
+        attachmentPoints?.AddRange(compositePoints!);
+        _spareComponents = components;
     }
 
-    private static void TranslateContours(List<List<OfficePoint>> contours, OfficePoint translation) {
-        foreach (List<OfficePoint> contour in contours) TranslatePoints(contour, translation);
-    }
+    [ThreadStatic] private static List<GlyphComponent>? _spareComponents;
 
     private static void TranslatePoints(List<OfficePoint> points, OfficePoint translation) {
         for (int index = 0; index < points.Count; index++) {
@@ -1291,7 +1327,11 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             index += next.OnCurve ? 2 : 1;
         }
 
-        if (result.Count >= 3) contours.Add(new List<OfficePoint>(result));
+        if (result.Count >= 3) {
+            List<OfficePoint> contour = OfficeContourPool.Rent(result.Count);
+            contour.AddRange(result);
+            contours.Add(contour);
+        }
         if (result.Capacity <= MaximumRetainedContourPoints) t_flattenedContour = result;
     }
 

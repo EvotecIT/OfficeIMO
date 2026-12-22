@@ -1,17 +1,45 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class TextContentParser {
-    /// <summary>A locally closed replacement scope, ordered with the paint interpreted from the same stream.</summary>
-    internal sealed class DrawingActualTextScope {
+    /// <summary>A range of paint operations, ordered with the paint interpreted from the same stream.</summary>
+    internal abstract class DrawingScope {
+        protected DrawingScope(PdfContentOrderKey start, PdfContentOrderKey end) {
+            Start = start; End = end;
+        }
+
+        internal PdfContentOrderKey Start { get; }
+        internal PdfContentOrderKey End { get; }
+    }
+
+    /// <summary>A locally closed replacement scope.</summary>
+    internal sealed class DrawingActualTextScope : DrawingScope {
         internal DrawingActualTextScope(MarkedContentState owner, string text, PdfContentOrderKey start,
-            PdfContentOrderKey end) {
-            Owner = owner; Text = text; Start = start; End = end;
+            PdfContentOrderKey end) : base(start, end) {
+            Owner = owner; Text = text;
         }
 
         internal MarkedContentState Owner { get; }
         internal string Text { get; }
-        internal PdfContentOrderKey Start { get; }
-        internal PdfContentOrderKey End { get; }
+    }
+
+    /// <summary>
+    /// The paint clipped by the glyphs a text object added to the clipping path: everything between its ET
+    /// operator and the restore, or the end of the stream, that drops the clip.
+    /// </summary>
+    internal sealed class DrawingTextClipScope : DrawingScope {
+        internal DrawingTextClipScope(PdfContentOrderKey textObject, PdfPageClipPath textFrames,
+            PdfContentOrderKey start, PdfContentOrderKey end) : base(start, end) {
+            TextObject = textObject; TextFrames = textFrames;
+        }
+
+        /// <summary>The BT operator of the clipping text object, which its spans carry too.</summary>
+        internal PdfContentOrderKey TextObject { get; }
+
+        /// <summary>The frames of the clipping runs, used when their glyph outlines are unavailable.</summary>
+        internal PdfPageClipPath TextFrames { get; }
+
+        /// <summary>Whether the text object has a glyph that is not drawn because no font names it.</summary>
+        internal bool HasUnnamedGlyph { get; set; }
     }
 
     internal sealed partial class MarkedContentState {
@@ -53,7 +81,7 @@ internal static partial class TextContentParser {
         }
 
         internal void CompleteDrawingScope(PdfContentOrderKey? end, TextOutputBudget budget,
-            Action<DrawingActualTextScope>? completed) {
+            Action<DrawingScope>? completed) {
             if (_layout is null) return;
             if (completed == null || !HasActualText || L._drawingHidden || !L._hasDrawingPaint ||
                 HasVisibleDrawingText || L._drawingStart == null || end == null) return;

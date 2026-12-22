@@ -9,13 +9,12 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 
 /// <summary>
-/// Renders the same PDF pages to PNG with OfficeIMO and with PDFium (through Docnet.Core) and compares the results.
-/// Both lanes produce complete PNG bytes: PDFium's pixels are composited on white and encoded with the same OfficeIMO
-/// PNG encoder, so the timed work matches. PDFium's render-only time is reported separately. Every page must have
-/// matching dimensions and visible ink in both engines before its timing is reported. The renderers antialias text
-/// differently, so pixel agreement is a similarity measure rather than an equality gate. miPDFlib renders the same pages at
-/// the same resolution (72 DPI times the scale) straight to PNG with its own encoder; its pages must match OfficeIMO's
-/// dimensions and show ink too, and its similarity is reported against PDFium like OfficeIMO's.
+/// Renders the same PDF pages to PNG with OfficeIMO, miPDFlib, OneImage.Pdf, Meziantou.Framework.Pdf and PDFium
+/// (through Docnet.Core) and compares the results. Every engine renders at 72 DPI times the scale on white and
+/// returns complete PNG bytes. The managed libraries use their own PNG encoders; PDFium's pixels are composited on
+/// white and encoded with OfficeIMO's. PDFium's render-only time is reported separately. Every page must match
+/// OfficeIMO's dimensions and show ink before its timing is reported. The renderers antialias text differently, so
+/// agreement with PDFium is a similarity measure rather than an equality gate.
 /// </summary>
 internal static class PdfPageRenderComparisonRunner {
     private static readonly OfficeRasterEncodingOptions EncodingOptions = new() {
@@ -38,48 +37,55 @@ internal static class PdfPageRenderComparisonRunner {
             }
         }
 
+        (string Name, Func<byte[], int, double, byte[][]> Render)[] engines = [
+            ("OfficeIMO", RenderOfficeImo),
+            ("miPDFlib", MiPdfComparisonEngines.RenderPng),
+            ("OneImage.Pdf", OnePdfPageRenderer.RenderPng),
+            ("Meziantou.Framework.Pdf", MeziantouPdfComparisonEngines.RenderPng),
+            ("PDFium", static (pdf, count, scale) => RenderPdfium(pdf, count, scale, encode: true, out _))
+        ];
         var report = new StringBuilder();
-        report.AppendLine($"PDFium through Docnet.Core {typeof(DocLib).Assembly.GetName().Version}; miPDFlib {typeof(MiPdf.Rendering.PdfRenderer).Assembly.GetName().Version}; {pages} pages per input; minimum of {samples} timed samples.");
-        report.AppendLine("Mean luma difference and pixels within 32 compare each managed renderer with PDFium.");
+        report.AppendLine($"PDFium through Docnet.Core {VersionOf(typeof(DocLib))}; miPDFlib {VersionOf(typeof(MiPdf.Rendering.PdfRenderer))}; OneImage.Pdf {VersionOf(typeof(OneImage.Pdf.PdfFormat))}; Meziantou.Framework.Pdf {VersionOf(typeof(Meziantou.Framework.Pdf.Rendering.PdfRenderer))}; {pages} pages per input; minimum of {samples} timed samples.");
+        report.AppendLine("KiB/page is managed allocation on every thread; PDFium's native memory is not counted. Mean luma difference and pixels within 32 compare each engine with PDFium.");
         report.AppendLine();
-        report.AppendLine("| Input | Scale | Pages | OfficeIMO ms/page | OfficeIMO KiB/page | miPDFlib ms/page | miPDFlib KiB/page | PDFium ms/page (render + PNG) | PDFium ms/page (render) | OfficeIMO mean luma difference | OfficeIMO pixels within 32 | miPDFlib mean luma difference | miPDFlib pixels within 32 |");
-        report.AppendLine("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+        report.AppendLine("| Input | Scale | Pages | Engine | ms/page | KiB/page | Mean luma difference | Pixels within 32 |");
+        report.AppendLine("| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |");
         foreach ((string name, byte[] pdf) in inputs) {
             foreach (double scale in new[] { 1D, 2D }) {
                 int count = Math.Min(pages, PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages.Count);
-                byte[][] officeImo = RenderOfficeImo(pdf, count, scale);
-                byte[][] pdfium = RenderPdfium(pdf, count, scale, encode: true, out _);
-                byte[][] miPdf = MiPdfComparisonEngines.RenderPng(pdf, count, scale);
-                (double meanDifference, double withinTolerance) = Compare(name, scale, "OfficeIMO", officeImo, "PDFium", pdfium);
-                Compare(name, scale, "OfficeIMO", officeImo, "miPDFlib", miPdf);
-                (double miPdfMeanDifference, double miPdfWithinTolerance) = Compare(name, scale, "miPDFlib", miPdf, "PDFium", pdfium);
+                byte[][][] rendered = engines.Select(engine => engine.Render(pdf, count, scale)).ToArray();
+                var similarity = new (double MeanDifference, double WithinTolerance)[engines.Length];
+                var times = new double[engines.Length];
+                var allocated = new long[engines.Length];
+                for (int engine = 0; engine < engines.Length; engine++) {
+                    Compare(name, scale, engines[0].Name, rendered[0], engines[engine].Name, rendered[engine]);
+                    similarity[engine] = Compare(name, scale, engines[engine].Name, rendered[engine], engines[^1].Name, rendered[^1]);
+                    times[engine] = double.MaxValue;
+                    allocated[engine] = long.MaxValue;
+                }
 
-                double officeImoTime = double.MaxValue, pdfiumTime = double.MaxValue, pdfiumRenderTime = double.MaxValue;
-                double miPdfTime = double.MaxValue;
-                long officeImoAllocated = long.MaxValue, miPdfAllocated = long.MaxValue;
+                double pdfiumRenderTime = double.MaxValue;
                 for (int sample = 0; sample < samples; sample++) {
-                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-                    long before = GC.GetAllocatedBytesForCurrentThread();
-                    var stopwatch = Stopwatch.StartNew();
-                    RenderOfficeImo(pdf, count, scale);
-                    officeImoTime = Math.Min(officeImoTime, stopwatch.Elapsed.TotalMilliseconds);
-                    officeImoAllocated = Math.Min(officeImoAllocated, GC.GetAllocatedBytesForCurrentThread() - before);
+                    for (int engine = 0; engine < engines.Length; engine++) {
+                        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                        long before = GC.GetTotalAllocatedBytes(precise: true);
+                        var stopwatch = Stopwatch.StartNew();
+                        engines[engine].Render(pdf, count, scale);
+                        times[engine] = Math.Min(times[engine], stopwatch.Elapsed.TotalMilliseconds);
+                        allocated[engine] = Math.Min(allocated[engine], GC.GetTotalAllocatedBytes(precise: true) - before);
+                    }
 
-                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-                    before = GC.GetAllocatedBytesForCurrentThread();
-                    stopwatch.Restart();
-                    MiPdfComparisonEngines.RenderPng(pdf, count, scale);
-                    miPdfTime = Math.Min(miPdfTime, stopwatch.Elapsed.TotalMilliseconds);
-                    miPdfAllocated = Math.Min(miPdfAllocated, GC.GetAllocatedBytesForCurrentThread() - before);
-
-                    stopwatch.Restart();
-                    RenderPdfium(pdf, count, scale, encode: true, out _);
-                    pdfiumTime = Math.Min(pdfiumTime, stopwatch.Elapsed.TotalMilliseconds);
                     RenderPdfium(pdf, count, scale, encode: false, out double renderOnly);
                     pdfiumRenderTime = Math.Min(pdfiumRenderTime, renderOnly);
                 }
+
+                for (int engine = 0; engine < engines.Length; engine++) {
+                    report.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                        $"| {name} | {scale:0.#}x | {count} | {engines[engine].Name} | {times[engine] / count:F1} | {allocated[engine] / 1024D / count:F0} | {similarity[engine].MeanDifference:F2} | {similarity[engine].WithinTolerance:P2} |"));
+                }
+
                 report.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                    $"| {name} | {scale:0.#}x | {count} | {officeImoTime / count:F1} | {officeImoAllocated / 1024D / count:F0} | {miPdfTime / count:F1} | {miPdfAllocated / 1024D / count:F0} | {pdfiumTime / count:F1} | {pdfiumRenderTime / count:F1} | {meanDifference:F2} | {withinTolerance:P2} | {miPdfMeanDifference:F2} | {miPdfWithinTolerance:P2} |"));
+                    $"| {name} | {scale:0.#}x | {count} | PDFium (render only) | {pdfiumRenderTime / count:F1} | | | |"));
             }
         }
         Console.Write(report.ToString());
@@ -168,6 +174,8 @@ internal static class PdfPageRenderComparisonRunner {
         int alpha = rgba[offset + 3];
         return (luma * alpha + 255 * (255 - alpha) + 127) / 255;
     }
+
+    private static Version? VersionOf(Type type) => type.Assembly.GetName().Version;
 
     private static int ReadInt(string[] args, string option, int fallback) {
         string? value = ReadOption(args, option);

@@ -331,6 +331,21 @@ public sealed class OfficeCompoundFileContractTests {
         Assert.Contains("directory entry count exceeds 1", error, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(5000, 76)] // regular stream: the first FAT sector in the header
+    [InlineData(300, 60)] // mini stream: the first mini FAT sector in the header
+    public void ReaderRejectsAStreamWhoseSectorChainLoops(int length, int tableSectorField) {
+        byte[] compound = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream("Payload", new byte[length]) });
+        int table = checked((int)(ReadUInt32(compound, tableSectorField) + 1) * 512);
+        Assert.Equal(1U, ReadUInt32(compound, table));
+        Assert.Equal(2U, ReadUInt32(compound, table + 4));
+        compound[table + 4] = 0; // The second sector points back to the first.
+
+        Assert.False(OfficeCompoundFileReader.TryRead(compound, out OfficeCompoundFile? file, out string? error));
+        Assert.Null(file);
+        Assert.Contains("sector chain", error);
+    }
+
     private static uint ReadUInt32(byte[] bytes, int offset) {
         return (uint)(bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24));
     }

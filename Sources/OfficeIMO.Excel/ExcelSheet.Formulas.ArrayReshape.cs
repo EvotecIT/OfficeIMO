@@ -31,8 +31,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            var values = new List<FormulaArgumentValue>(source.Values.Length);
-            for (int position = 0; position < source.Values.Length; position++) {
+            var values = new List<FormulaArgumentValue>(source.Length);
+            for (int position = 0; position < source.Length; position++) {
                 int offset = scanByColumn ? (position % source.Rows) * source.Columns + position / source.Rows : position;
                 FormulaArgumentValue value = source.Values[offset];
                 if (((ignore & 1) != 0 && !value.HasValue) || ((ignore & 2) != 0 && value.IsError)) continue;
@@ -64,21 +64,21 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            size = Math.Min(size, source.Values.Length);
-            int groups = (source.Values.Length + size - 1) / size;
+            size = Math.Min(size, source.Length);
+            int groups = (source.Length + size - 1) / size;
             int rows = byColumn ? size : groups, columns = byColumn ? groups : size;
             if (rows > ExcelA1.MaxRows || columns > ExcelA1.MaxColumns) {
                 array = ArrayError("#NUM!");
                 return true;
             }
-            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
+            if (!TryGetFormulaArrayCellCount(1, 1, rows, columns, out int count)) return false;
             FormulaArgumentValue padding = default;
-            if (count != source.Values.Length && !TryResolveArrayReshapePadding(args, 2, out padding)) return false;
+            if (count != source.Length && !TryResolveArrayReshapePadding(args, 2, out padding)) return false;
             var values = new FormulaArgumentValue[count];
             for (int row = 0; row < rows; row++) {
                 for (int column = 0; column < columns; column++) {
                     int input = byColumn ? column * rows + row : row * columns + column;
-                    values[row * columns + column] = input < source.Values.Length
+                    values[row * columns + column] = input < source.Length
                         ? NormalizeArrayOutput(source.Values[input]) : padding;
                 }
             }
@@ -99,9 +99,9 @@ namespace OfficeIMO.Excel {
                 array = ArrayError("#NUM!");
                 return true;
             }
-            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
+            if (!TryGetFormulaArrayCellCount(1, 1, rows, columns, out int count)) return false;
             FormulaArgumentValue padding = default;
-            if (count != source.Values.Length && !TryResolveArrayReshapePadding(args, 3, out padding)) return false;
+            if (count != source.Length && !TryResolveArrayReshapePadding(args, 3, out padding)) return false;
             var values = new FormulaArgumentValue[count];
             for (int row = 0; row < rows; row++) {
                 for (int column = 0; column < columns; column++) {

@@ -24,4 +24,14 @@ public class YamlExceptionTests {
         Assert.DoesNotContain("(line ", diagnostic.Message, StringComparison.Ordinal);
         Assert.EndsWith("^", diagnostic.Message, StringComparison.Ordinal);
     }
+
+    // A U+0000 in the name of a directive once kept the scanner in place forever, so the read runs apart from the test.
+    [Theory]
+    [InlineData("%YA\0ML 1.2\n---\na\n")]
+    [InlineData("%FOO b\0ar\n---\na\n")]
+    public async Task ANulInADirectiveIsRejected(string yaml) {
+        Task<Exception?> load = Task.Run<Exception?>(() => Record.Exception(() => YamlDocument.Parse(yaml)));
+        Assert.Same(load, await Task.WhenAny(load, Task.Delay(TimeSpan.FromSeconds(30))));
+        Assert.Equal(YamlErrorCodes.InvalidDirective, Assert.IsType<YamlException>(await load).Code);
+    }
 }

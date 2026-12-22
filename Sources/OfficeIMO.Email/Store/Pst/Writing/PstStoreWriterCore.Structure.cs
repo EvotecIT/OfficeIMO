@@ -3,7 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 internal sealed partial class PstStoreWriterCore {
-    private static readonly MapiProperty[] HierarchyColumns = {
+    private static readonly PstWriterTableLayout HierarchyColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.ReplItemid), Column(0x0E30, MapiPropertyType.Binary),
         Column(MapiKnownProperties.PidTag.ReplChangenum),
         Column(MapiKnownProperties.PidTag.ReplVersionHistory), Column(MapiKnownProperties.PidTag.ReplFlags),
@@ -11,8 +11,8 @@ internal sealed partial class PstStoreWriterCore {
         Column(MapiKnownProperties.PidTag.ContentUnreadCount), Column(MapiKnownProperties.PidTag.Subfolders),
         Column(MapiKnownProperties.PidTag.ContainerClass), Column(MapiKnownProperties.PidTag.PstHiddenCount),
         Column(MapiKnownProperties.PidTag.PstHiddenUnread)
-    };
-    private static readonly MapiProperty[] ContentsColumns = {
+    });
+    private static readonly PstWriterTableLayout ContentsColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.Importance), Column(MapiKnownProperties.PidTag.MessageClass),
         Column(MapiKnownProperties.PidTag.Sensitivity), Column(MapiKnownProperties.PidTag.Subject),
         Column(MapiKnownProperties.PidTag.ClientSubmitTime), Column(MapiKnownProperties.PidTag.SentRepresentingName),
@@ -30,8 +30,8 @@ internal sealed partial class PstStoreWriterCore {
         Column(MapiKnownProperties.PidTag.LastModificationTime),
         Column(MapiKnownProperties.PidTag.ConversationId),
         Column(MapiKnownProperties.PidTag.SecureSubmitFlags)
-    };
-    private static readonly MapiProperty[] AssociatedColumns = {
+    });
+    private static readonly PstWriterTableLayout AssociatedColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.MessageClass), Column(MapiKnownProperties.PidTag.MessageFlags),
         Column(MapiKnownProperties.PidTag.MessageStatus), Column(MapiKnownProperties.PidTag.DisplayName),
         Column(MapiKnownProperties.PidTag.OfflineAddressBookName),
@@ -42,8 +42,8 @@ internal sealed partial class PstStoreWriterCore {
         Column(MapiKnownProperties.PidTag.ViewDescriptorViewFolder),
         Column(MapiKnownProperties.PidTag.ViewDescriptorName),
         Column(MapiKnownProperties.PidTag.ViewDescriptorVersion)
-    };
-    private static readonly MapiProperty[] SearchContentsColumns = {
+    });
+    private static readonly PstWriterTableLayout SearchContentsColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.Importance), Column(MapiKnownProperties.PidTag.MessageClass),
         Column(MapiKnownProperties.PidTag.Sensitivity), Column(MapiKnownProperties.PidTag.Subject),
         Column(MapiKnownProperties.PidTag.ClientSubmitTime), Column(MapiKnownProperties.PidTag.SentRepresentingName),
@@ -61,8 +61,8 @@ internal sealed partial class PstStoreWriterCore {
         Column(MapiKnownProperties.PidTag.LastModificationTime),
         Column(MapiKnownProperties.PidTag.SecureSubmitFlags),
         Column(0x67F1, MapiPropertyType.Integer32)
-    };
-    private static readonly MapiProperty[] RecipientColumns = {
+    });
+    private static readonly PstWriterTableLayout RecipientColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.RecipientType), Column(MapiKnownProperties.PidTag.Responsibility),
         Column(MapiKnownProperties.PidTag.RecordKey), Column(MapiKnownProperties.PidTag.ObjectType),
         Column(MapiKnownProperties.PidTag.EntryId), Column(MapiKnownProperties.PidTag.DisplayName),
@@ -72,31 +72,31 @@ internal sealed partial class PstStoreWriterCore {
         Column(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.String8),
         Column(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.Unicode),
         Column(MapiKnownProperties.PidTag.SendRichInfo)
-    };
-    private static readonly MapiProperty[] AttachmentColumns = {
+    });
+    private static readonly PstWriterTableLayout AttachmentColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.AttachSize), Column(MapiKnownProperties.PidTag.AttachFilename),
         Column(MapiKnownProperties.PidTag.AttachMethod), Column(MapiKnownProperties.PidTag.RenderingPosition)
-    };
-    private static readonly MapiProperty[] ChangeHistoryColumns = {
+    });
+    private static readonly PstWriterTableLayout ChangeHistoryColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.ReplChangenum), Column(0x0E37, MapiPropertyType.Binary),
         Column(MapiKnownProperties.PidTag.ReplFlags)
-    };
-    private static readonly MapiProperty[] ReplicationColumns = {
+    });
+    private static readonly PstWriterTableLayout ReplicationColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.MessageClass), Column(0x0E30, MapiPropertyType.Binary),
         Column(0x0E31, MapiPropertyType.Binary), Column(MapiKnownProperties.PidTag.ReplChangenum),
         Column(MapiKnownProperties.PidTag.ReplVersionHistory), Column(MapiKnownProperties.PidTag.ReplFlags),
         Column(0x0E3E, MapiPropertyType.Binary)
-    };
-    private static readonly MapiProperty[] ChangeTrackingColumns = {
+    });
+    private static readonly PstWriterTableLayout ChangeTrackingColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.ReplChangenum), Column(MapiKnownProperties.PidTag.CreationTime)
-    };
-    private static readonly MapiProperty[] ReceiveFolderColumns = {
+    });
+    private static readonly PstWriterTableLayout ReceiveFolderColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.MessageClass), Column(0x6605, MapiPropertyType.Integer32)
-    };
-    private static readonly MapiProperty[] OutgoingQueueColumns = {
+    });
+    private static readonly PstWriterTableLayout OutgoingQueueColumns = new PstWriterTableLayout(new[] {
         Column(MapiKnownProperties.PidTag.ClientSubmitTime),
         Column(0x0E10, MapiPropertyType.Integer32), Column(0x0E14, MapiPropertyType.Integer32)
-    };
+    });
 
     private void WriteStoreStructure(CancellationToken cancellationToken,
         PstWriterItemJournal.PstWriterItemSortedReader items) {
@@ -257,7 +257,7 @@ internal sealed partial class PstStoreWriterCore {
     }
 
     private void WriteFolderTable(uint nid, uint parentNid,
-        IEnumerable<PstWriterTableRow> rows, IReadOnlyList<MapiProperty> columns, string kind) {
+        IEnumerable<PstWriterTableRow> rows, PstWriterTableLayout columns, string kind) {
         PstWriterContextResult table = PstTableContextWriter.Write(_file, rows, 65001,
             columns, Report, string.Concat("folder/", FormatId(parentNid), "/", kind));
         // The owning folder relationship is represented by the folder PC and
@@ -266,7 +266,7 @@ internal sealed partial class PstStoreWriterCore {
         _nodes.Add(new PstWriterNode(nid, 0, table.DataBid, table.SubnodeBid));
     }
 
-    private void WriteTemplateTable(uint nid, IReadOnlyList<MapiProperty> columns, string location) {
+    private void WriteTemplateTable(uint nid, PstWriterTableLayout columns, string location) {
         PstWriterContextResult table = PstTableContextWriter.Write(_file,
             Array.Empty<PstWriterTableRow>(), 65001, columns, Report, location);
         _nodes.Add(new PstWriterNode(nid, 0, table.DataBid, table.SubnodeBid));
@@ -339,10 +339,13 @@ internal sealed partial class PstStoreWriterCore {
         return bytes;
     }
 
-    private static IReadOnlyList<MapiProperty> SelectTableProperties(
-        IEnumerable<MapiProperty> properties, IReadOnlyList<MapiProperty> columns) {
-        var ids = new HashSet<ushort>(columns.Select(item => item.PropertyId));
-        return properties.Where(item => ids.Contains(item.PropertyId)).ToArray();
+    private static List<MapiProperty> SelectTableProperties(
+        IReadOnlyList<MapiProperty> properties, PstWriterTableLayout columns) {
+        var selected = new List<MapiProperty>(columns.Columns.Length);
+        foreach (MapiProperty property in properties) {
+            if (columns.Requires(property.PropertyId)) selected.Add(property);
+        }
+        return selected;
     }
 
     private static bool IsUnread(IEnumerable<MapiProperty> properties) {

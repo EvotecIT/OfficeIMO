@@ -215,15 +215,11 @@ internal static partial class PdfSyntax {
         PdfByteContentText text,
         Dictionary<int, PdfIndirectObject> map,
         Dictionary<int, int> parsedOffsets,
-        int maximumTrailerCharacters,
+        PdfReadLimits limits,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (TryGetLatestStartXrefOffset(text, out int activeXrefOffset, cancellationToken)) {
-            if (TryGetClassicTrailerChainRaw(text, map, parsedOffsets, activeXrefOffset, out string trailerRaw, cancellationToken)) {
-                return trailerRaw;
-            }
-
-            if (TryGetXrefStreamTrailerChainRaw(text, map, parsedOffsets, activeXrefOffset, out trailerRaw, cancellationToken)) {
+            if (TryGetTrailerChainRaw(text, map, parsedOffsets, activeXrefOffset, limits, out string trailerRaw, cancellationToken)) {
                 return trailerRaw;
             }
         }
@@ -231,61 +227,59 @@ internal static partial class PdfSyntax {
         int trailerIdx = LastIndexOfTrailerMarker(text, "trailer", ignoreCase: true, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return trailerIdx >= 0
-            ? SafeSliceCancellable(text, trailerIdx, text.Length - trailerIdx, maximumTrailerCharacters, cancellationToken)
+            ? SafeSliceCancellable(text, trailerIdx, text.Length - trailerIdx, limits.MaxObjectCharacters, cancellationToken)
             : string.Empty;
     }
 
-    private static bool TryGetXrefStreamTrailerChainRaw(
+    /// <summary>Joins the trailers of the active chain, newest first, across tables and cross-reference streams.</summary>
+    private static bool TryGetTrailerChainRaw(
         PdfByteContentText text,
         Dictionary<int, PdfIndirectObject> map,
         Dictionary<int, int> parsedOffsets,
         int activeXrefOffset,
+        PdfReadLimits limits,
         out string trailerRaw,
         CancellationToken cancellationToken) {
         trailerRaw = string.Empty;
-        var byOffset = new Dictionary<int, PdfDictionary>();
-        foreach (var entry in map.Values) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!parsedOffsets.TryGetValue(entry.ObjectNumber, out int offset) || IsUnbuiltWithOtherType(entry, "XRef")) {
-                continue;
-            }
-
-            PdfDictionary? dictionary = entry.Value is PdfStream stream ? stream.Dictionary : entry.Value as PdfDictionary;
-            if (dictionary?.Get<PdfName>("Type")?.Name == "XRef") {
-                byOffset[offset] = dictionary;
-            }
-        }
-
+        Dictionary<int, PdfDictionary>? streamsByOffset = null;
         var trailers = new List<string>();
         var visited = new HashSet<int>();
-        int currentOffset = activeXrefOffset;
-        while (byOffset.TryGetValue(currentOffset, out PdfDictionary? dictionary) &&
-            visited.Add(currentOffset) &&
-            trailers.Count < 64) {
+        int? offset = activeXrefOffset;
+        while (offset.HasValue && visited.Count < limits.MaxRevisions) {
             cancellationToken.ThrowIfCancellationRequested();
-            trailers.Add(BuildXrefStreamTrailerRaw(dictionary, cancellationToken));
-            if (dictionary.Get<PdfNumber>("Prev") is not PdfNumber previous ||
-                previous.Value < 0 ||
-                previous.Value > int.MaxValue) {
+            int current = SkipXrefPadding(text, offset.Value);
+            if (!visited.Add(current)) break;
+            if (TryParseClassicXrefTable(text, current, out _, out int? previousOffset, out string currentTrailerRaw, out int? xrefStreamOffset, cancellationToken)) {
+                if (!string.IsNullOrWhiteSpace(currentTrailerRaw)) trailers.Add(currentTrailerRaw);
+                if (xrefStreamOffset.HasValue && Streams().TryGetValue(xrefStreamOffset.Value, out PdfDictionary? hybrid)) {
+                    trailers.Add(BuildXrefStreamTrailerRaw(hybrid, cancellationToken));
+                }
+                offset = previousOffset;
+            } else if (Streams().TryGetValue(current, out PdfDictionary? dictionary)) {
+                trailers.Add(BuildXrefStreamTrailerRaw(dictionary, cancellationToken));
+                offset = GetPreviousXrefOffset(dictionary);
+            } else {
                 break;
             }
-
-            currentOffset = (int)Math.Floor(previous.Value);
         }
 
-        if (trailers.Count > 0 &&
-            TryGetClassicTrailerChainRaw(text, map, parsedOffsets, currentOffset, out string classicTrailerRaw, cancellationToken)) {
-            trailers.Add(classicTrailerRaw);
-        }
-
-        if (trailers.Count == 0) {
-            return false;
-        }
-
+        if (trailers.Count == 0) return false;
         cancellationToken.ThrowIfCancellationRequested();
         trailerRaw = JoinTrailerParts(trailers, "\n", cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return true;
+
+        Dictionary<int, PdfDictionary> Streams() {
+            if (streamsByOffset is not null) return streamsByOffset;
+            streamsByOffset = new Dictionary<int, PdfDictionary>();
+            foreach (var entry in map.Values) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!parsedOffsets.TryGetValue(entry.ObjectNumber, out int parsedOffset) || IsUnbuiltWithOtherType(entry, "XRef")) continue;
+                PdfDictionary? dictionary = entry.Value is PdfStream stream ? stream.Dictionary : entry.Value as PdfDictionary;
+                if (dictionary?.Get<PdfName>("Type")?.Name == "XRef") streamsByOffset[parsedOffset] = dictionary;
+            }
+            return streamsByOffset;
+        }
     }
 
     private static string BuildXrefStreamTrailerRaw(PdfDictionary dictionary, CancellationToken cancellationToken) {
@@ -350,71 +344,6 @@ internal static partial class PdfSyntax {
                 formatted = null;
                 return false;
         }
-    }
-
-    private static bool TryGetClassicTrailerChainRaw(
-        PdfByteContentText text,
-        Dictionary<int, PdfIndirectObject> map,
-        Dictionary<int, int> parsedOffsets,
-        int activeXrefOffset,
-        out string trailerRaw,
-        CancellationToken cancellationToken) {
-        trailerRaw = string.Empty;
-        var trailers = new List<string>();
-        var visited = new HashSet<int>();
-        int currentOffset = activeXrefOffset;
-        while (visited.Add(currentOffset) &&
-            trailers.Count < 64 &&
-            TryParseClassicXrefTable(text, currentOffset, out _, out int? previousOffset, out string currentTrailerRaw, out int? xrefStreamOffset, cancellationToken)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!string.IsNullOrWhiteSpace(currentTrailerRaw)) {
-                trailers.Add(currentTrailerRaw);
-            }
-
-            if (xrefStreamOffset.HasValue &&
-                TryGetXrefStreamTrailerRawAtOffset(map, parsedOffsets, xrefStreamOffset.Value, out string xrefStreamTrailerRaw, cancellationToken)) {
-                trailers.Add(xrefStreamTrailerRaw);
-            }
-
-            if (!previousOffset.HasValue) {
-                break;
-            }
-
-            currentOffset = previousOffset.Value;
-        }
-
-        if (trailers.Count == 0) {
-            return false;
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        trailerRaw = JoinTrailerParts(trailers, "\n", cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        return true;
-    }
-
-    private static bool TryGetXrefStreamTrailerRawAtOffset(
-        Dictionary<int, PdfIndirectObject> map,
-        Dictionary<int, int> parsedOffsets,
-        int xrefStreamOffset,
-        out string trailerRaw,
-        CancellationToken cancellationToken) {
-        trailerRaw = string.Empty;
-        foreach (var entry in map.Values) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!parsedOffsets.TryGetValue(entry.ObjectNumber, out int offset) ||
-                offset != xrefStreamOffset ||
-                IsUnbuiltWithOtherType(entry, "XRef") ||
-                entry.Value is not PdfStream stream ||
-                stream.Dictionary.Get<PdfName>("Type")?.Name != "XRef") {
-                continue;
-            }
-
-            trailerRaw = BuildXrefStreamTrailerRaw(stream.Dictionary, cancellationToken);
-            return true;
-        }
-
-        return false;
     }
 
     private static string JoinTrailerParts(List<string> parts, string separator,

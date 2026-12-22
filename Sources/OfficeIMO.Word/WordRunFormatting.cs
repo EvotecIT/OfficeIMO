@@ -150,7 +150,7 @@ internal static partial class WordRunFormatting {
     internal static IEnumerable<OfficeXmlNode> EnumerateRunStyleProperties(WordParagraph paragraph) {
         OfficeXmlNode styles = GetStylesRoot(paragraph._document);
         foreach (OfficeXmlNode style in GetStyleChain(styles, paragraph.CharacterStyleId, "character")
-                     .Concat(GetStyleChain(styles, paragraph.StyleId, "paragraph"))) {
+                     .Concat(GetStyleChain(styles, GetParagraphStyleId(paragraph), "paragraph"))) {
             OfficeXmlNode properties = style.WChild("rPr");
             if (!properties.IsNone) yield return properties;
         }

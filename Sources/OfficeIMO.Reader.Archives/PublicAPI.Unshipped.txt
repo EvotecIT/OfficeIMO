@@ -18,6 +18,8 @@ OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadInstallerPackages.set -> void
 OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadNestedArchives.get -> bool
 OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadNestedArchives.set -> void
 OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReaderArchiveOptions() -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.TarLegacyCodePage.get -> int?
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.TarLegacyCodePage.set -> void
 OfficeIMO.Reader.Archives.ReaderArchiveOptions.Traversal.get -> OfficeIMO.Archives.ArchiveTraversalOptions?
 OfficeIMO.Reader.Archives.ReaderArchiveOptions.Traversal.set -> void
 OfficeIMO.Reader.Archives.ReaderArchiveOptions.ZipLegacyCodePage.get -> int?
@@ -33,6 +35,7 @@ static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.OperationBudget(this
 static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.Password(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, string? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
 static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.ReadInstallerPackages(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, bool value = true) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
 static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.ReadNestedArchives(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, bool value = true) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.TarLegacyCodePage(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, int? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
 static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.Traversal(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, OfficeIMO.Archives.ArchiveTraversalOptions? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
 static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.Traversal(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, System.Action<OfficeIMO.Archives.ArchiveTraversalOptions!>! configure) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
 static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.ZipLegacyCodePage(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, int? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!

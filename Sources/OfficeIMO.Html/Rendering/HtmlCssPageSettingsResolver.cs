@@ -418,6 +418,10 @@ internal static partial class HtmlCssPageSettingsResolver {
         for (int index = open; index < css.Length; index++) {
             if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
             char current = css[index];
+            if (current == ',') {
+                index = HtmlInlinePayload.SkipFrom(css, index);
+                continue;
+            }
             if (quote != '\0') {
                 if (current == quote && (index == 0 || css[index - 1] != '\\')) quote = '\0';
                 continue;

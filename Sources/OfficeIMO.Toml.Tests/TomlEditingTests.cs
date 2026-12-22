@@ -4,6 +4,36 @@ namespace OfficeIMO.Toml.Tests;
 
 // Edit rules the oracle cannot check: what text a save writes for each kind of change.
 public class TomlEditingTests {
+    // Tables past a few entries look keys up in an index that loading fills and grows, and that additions, removals and
+    // renames must keep in step.
+    [Fact]
+    public void WideTablesFindTheirKeysThroughLoadingAndEditing() {
+        var keys = Enumerable.Range(0, 400).Select(i => "key" + i).ToList();
+        string input = string.Concat(keys.Select(key => key + " = \"" + key + "\"\n"));
+        Assert.Equal(TomlErrorCodes.DuplicateKey, Assert.Throws<TomlException>(() => TomlDocument.Parse(input + "key7 = 1\n")).Code);
+
+        using var document = TomlDocument.Parse(input);
+        for (int i = 400; i < 1000; i++) {
+            keys.Add("key" + i);
+            document.Root.Add("key" + i, "key" + i);
+        }
+        Check();
+        document.Root.Remove("key3");
+        keys.Remove("key3");
+        document.Root.RenameKey("key5", "key3");
+        keys[keys.IndexOf("key5")] = "key3";
+        document.Root["key3"].AsValue().Value("key3");
+        document.Root.Add("key5", "key5");
+        keys.Add("key5");
+        Check();
+
+        void Check() {
+            Assert.Equal(keys, document.Root.Keys);
+            Assert.All(keys, key => Assert.Equal(key, document.Root[key].AsValue().Value));
+            Assert.False(document.Root.ContainsKey("key1000"));
+            Assert.Throws<ArgumentException>(() => document.Root.Add(keys[keys.Count - 1], 1));
+        }
+    }
 
     [Fact]
     public void ReadingAndEditingNestedScalarsKeepsTypedAndRawReadsInSync() {

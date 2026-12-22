@@ -102,6 +102,38 @@ public sealed class AdfContractTests {
         Assert.Equal("https://example.com/last", link.Attributes["href"].GetString());
     }
 
+    [Theory]
+    [InlineData(3)]
+    [InlineData(20)]
+    public void ParsedAttributes_KeepSourceOrderAndLastValuesThroughEdits(int count) {
+        string source = string.Join(",", Enumerable.Range(0, count).Select(i => $"\"a{i}\":{i}"));
+        AdfDocument document = AdfDocument.Parse(
+            $"{{\"version\":1,\"type\":\"doc\",\"content\":[{{\"type\":\"rule\",\"attrs\":{{{source},\"a1\":[\"last\"]}}}}]}}");
+        AdfNode node = Assert.Single(document.Content);
+        IReadOnlyDictionary<string, JsonElement> attributes = node.Attributes;
+
+        Assert.Equal(Enumerable.Range(0, count).Select(i => "a" + i), attributes.Keys);
+        Assert.Equal("last", attributes["a1"][0].GetString());
+        Assert.Equal(count - 1, node.GetInt32Attribute("a" + (count - 1)));
+
+        Assert.True(node.RemoveAttribute("a0"));
+        node.SetAttribute("a1", "changed");
+        node.SetAttribute("added", true);
+
+        Assert.False(attributes.ContainsKey("a0"));
+        Assert.Equal("changed", attributes["a1"].GetString());
+        Assert.Equal(count, AdfDocument.Parse(document.ToJson()).Content[0].Attributes.Count);
+    }
+
+    [Fact]
+    public void Parse_ReportsMalformedJsonBeforeAnEarlierShapeError() {
+        const string wrongShape = "{\"version\":1,\"type\":\"doc\",\"content\":[{\"type\":5},{\"type\":\"rule\"}]";
+
+        Assert.ThrowsAny<JsonException>(() => AdfDocument.Parse(wrongShape));
+        FormatException error = Assert.Throws<FormatException>(() => AdfDocument.Parse(wrongShape + "}"));
+        Assert.Equal("$.content[0].type must be a non-empty string.", error.Message);
+    }
+
     [Fact]
     public void MarkdownRoundTrip_PreservesCommonDocumentStructure() {
         const string markdown = "# Status\n\nThis is **ready** with [details](https://example.com).\n\n- First\n- Second\n\n```powershell\nGet-Date\n```";

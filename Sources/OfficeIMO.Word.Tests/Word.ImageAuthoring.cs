@@ -32,6 +32,22 @@ public sealed class WordImageAuthoringTests {
     }
 
     [Fact]
+    public void ImageStaysAsAddedWhenTheCallerReusesItsBuffer() {
+        byte[] buffer = Gif;
+        using var document = WordDocument.Create();
+        using var source = new MemoryStream(buffer, 0, buffer.Length, writable: true, publiclyVisible: true) { Position = 2 };
+        document.AddImage(source, options: new WordImageOptions { FileName = "sample.gif" });
+        Array.Clear(buffer, 0, buffer.Length);
+
+        Assert.Equal(2, source.Position);
+        using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+        using Stream image = Assert.Single(package.MainDocumentPart!.ImageParts).GetStream();
+        using var stored = new MemoryStream();
+        image.CopyTo(stored);
+        Assert.Equal(Gif, stored.ToArray());
+    }
+
+    [Fact]
     public void DocumentImageOptionsPreserveMetadataAndEmbeddedReading() {
         using var document = WordDocument.Create();
         using var source = new MemoryStream(Gif);

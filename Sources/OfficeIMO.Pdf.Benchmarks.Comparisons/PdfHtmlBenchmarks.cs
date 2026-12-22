@@ -20,12 +20,13 @@ public class PdfHtmlBenchmarks {
     private byte[]? _peachPdfResult;
     private byte[]? _pdfPeckerResult;
     private byte[]? _iTextPdfHtmlResult;
+    private byte[]? _meziantouResult;
     private byte[]? _chromiumResult;
 
     [Params(PdfBenchmarkScale.Easy, PdfBenchmarkScale.Medium, PdfBenchmarkScale.High)]
     public PdfBenchmarkScale Scale { get; set; }
 
-    [GlobalSetup(Targets = new[] { nameof(OfficeIMO), nameof(PeachPDF), nameof(PdfPecker), nameof(ITextPdfHtml) })]
+    [GlobalSetup(Targets = new[] { nameof(OfficeIMO), nameof(PeachPDF), nameof(PdfPecker), nameof(ITextPdfHtml), nameof(Meziantou) })]
     public void SetupManaged() {
         InitializeScenario();
     }
@@ -74,6 +75,10 @@ public class PdfHtmlBenchmarks {
         _iTextPdfHtmlResult = HtmlPdfComparisonRenderers.RenderManaged(HtmlPdfComparisonEngine.ITextPdfHtml, _html);
 
     [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.WebPlatform.PdfRendering", "case:Default")]
+    public byte[] Meziantou() => _meziantouResult = MeziantouPdfComparisonEngines.GenerateHtml(_html);
+
+    [Benchmark]
     [BenchmarkCategory("library:Chromium", "case:Default")]
     public async Task<byte[]> Chromium() {
         HtmlBrowserSession session = _browserSession
@@ -93,6 +98,9 @@ public class PdfHtmlBenchmarks {
 
     [GlobalCleanup(Target = nameof(ITextPdfHtml))]
     public void ValidateITextPdfHtml() => Validate(nameof(ITextPdfHtml), _iTextPdfHtmlResult);
+
+    [GlobalCleanup(Target = nameof(Meziantou))]
+    public void ValidateMeziantou() => Validate(nameof(Meziantou), _meziantouResult);
 
     [GlobalCleanup(Target = nameof(Chromium))]
     public void ValidateChromium() {
@@ -116,7 +124,7 @@ public class PdfHtmlBenchmarks {
     private void Validate(string engine, byte[]? bytes) {
         PdfReadObservation observation = default;
         PdfBenchmarkValidation.Record(
-            PdfBenchmarkValidation.LibraryId(engine),
+            engine == nameof(Meziantou) ? "Meziantou.Framework.WebPlatform.PdfRendering" : PdfBenchmarkValidation.LibraryId(engine),
             "Default",
             $"Scale={Scale}; measured PDF reopened with PdfPig: A4 pages with the exact visible report text in reading order, tag tree, embedded Carlito",
             () => {

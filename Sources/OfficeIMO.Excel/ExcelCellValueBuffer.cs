@@ -113,8 +113,9 @@ namespace OfficeIMO.Excel {
     /// <see cref="ExcelTabularCellValues"/> rather than copied cell by cell. Cell indexes run on through the block, so
     /// readers and writers see the same cells either way. The first write that changes a block cell, or adds a cell
     /// after it, copies the block into the chunks.
+    /// Cells written out of order wait beside the others until something needs them in place (<see cref="AddLate"/>).
     /// </remarks>
-    internal sealed class ExcelCellValueBuffer {
+    internal sealed partial class ExcelCellValueBuffer {
         private const int RectangleCellRatioLimit = 8;
         private const int MinimumRectangleCellLimit = 1 << 20;
         private const int KindShift = 16;
@@ -170,10 +171,10 @@ namespace OfficeIMO.Excel {
         }
 
         private uint[]?[] _styleChunks = new uint[]?[8];
-        private readonly ChunkedList<long> _payloads = new ChunkedList<long>();
-        private readonly ChunkedList<int> _headers = new ChunkedList<int>();
+        private ChunkedList<long> _payloads = new ChunkedList<long>();
+        private ChunkedList<int> _headers = new ChunkedList<int>();
         private readonly ChunkedList<object> _references = new ChunkedList<object>();
-        private readonly ChunkedList<RowEntry> _rows = new ChunkedList<RowEntry>();
+        private ChunkedList<RowEntry> _rows = new ChunkedList<RowEntry>();
         private byte[] _columnShapes = new byte[16];
         private int _firstColumn = int.MaxValue;
         private int _lastColumn;
@@ -198,9 +199,14 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets the last written column; the tabular view of the buffer starts at column one.</summary>
         internal int ColumnCount => _maximumColumn;
 
-        internal int CellCount => _headers.Count + _blockRows * _blockColumns;
+        internal int CellCount => OrderedCellCount + (_late?.CellCount ?? 0);
 
-        internal int WrittenRowCount => _rows.Count + _blockRows;
+        internal int WrittenRowCount {
+            get {
+                if (_late != null) MergeLateCells();
+                return _rows.Count + _blockRows;
+            }
+        }
 
         /// <summary>The number of cells before the block; every cell when there is none.</summary>
         private int ChunkedCellCount => _headers.Count;
@@ -218,6 +224,7 @@ namespace OfficeIMO.Excel {
 
         internal string Dimension {
             get {
+                MergeLateCells();
                 string first = ExcelA1.CellReference(GetRowNumber(0), _firstColumn);
                 string last = ExcelA1.CellReference(RowCount, _maximumColumn);
                 return first == last ? first : first + ":" + last;
@@ -280,6 +287,7 @@ namespace OfficeIMO.Excel {
         /// added as a 64-bit one.
         /// </summary>
         internal void WidenInt32Cells() {
+            MergeLateCells();
             ExpandBlock();
             bool widened = false;
             for (int index = 0; index < _headers.Count; index++) {
@@ -303,6 +311,13 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Replaces an existing cell, keeping its position.</summary>
         internal void Replace(int cellIndex, in ExcelBufferedCell cell) {
+            if (_late != null && cellIndex >= _headers.Count) {
+                Version++;
+                _late.Replace(cellIndex - _headers.Count, cell);
+                NoteColumnShape(_late.GetColumn(cellIndex - _headers.Count), cell.Kind);
+                return;
+            }
+
             if (IsBlockCell(cellIndex)) ExpandBlock();
             Version++;
             int column = GetColumn(cellIndex);
@@ -330,6 +345,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Gets the workbook cell format of a cell; zero leaves it to its value.</summary>
         internal uint GetStyle(int cellIndex) {
+            if (_late != null && cellIndex >= _headers.Count) return _late.GetStyle(cellIndex - _headers.Count);
             if (IsBlockCell(cellIndex)) {
                 return GetBlockKind(cellIndex) == ExcelBufferedCellKind.DateTime ? _blockDateStyle : 0U;
             }
@@ -342,6 +358,13 @@ namespace OfficeIMO.Excel {
         // Styles sit beside the cells in chunks made on first use, so a large unstyled range
         // costs nothing and an index can reach every format a workbook may hold.
         internal void SetStyle(int cellIndex, uint styleIndex) {
+            if (_late != null && cellIndex >= _headers.Count) {
+                Version++;
+                _late.SetStyle(cellIndex - _headers.Count, styleIndex);
+                HasCellStyles |= styleIndex != 0U;
+                return;
+            }
+
             if (IsBlockCell(cellIndex)) ExpandBlock();
             Version++;
             int chunkIndex = cellIndex >> StyleChunkBits;
@@ -413,7 +436,9 @@ namespace OfficeIMO.Excel {
                     : ChunkedCellCount + (writtenRowIndex - _rows.Count + 1) * _blockColumns;
 
         internal int GetColumn(int cellIndex)
-            => IsBlockCell(cellIndex) ? (cellIndex - ChunkedCellCount) % _blockColumns + 1 : _headers[cellIndex] & ColumnMask;
+            => IsBlockCell(cellIndex) ? (cellIndex - ChunkedCellCount) % _blockColumns + 1
+                : _late != null && cellIndex >= _headers.Count ? _late.GetColumn(cellIndex - _headers.Count)
+                : _headers[cellIndex] & ColumnMask;
 
         internal ExcelBufferedCell GetCell(int cellIndex) {
             if (IsBlockCell(cellIndex)) {
@@ -424,6 +449,7 @@ namespace OfficeIMO.Excel {
                     : ExcelBufferedCell.Restore(blockKind, bits[offset], null);
             }
 
+            if (_late != null && cellIndex >= _headers.Count) return _late.GetCell(cellIndex - _headers.Count);
             var kind = (ExcelBufferedCellKind)(_headers[cellIndex] >> KindShift);
             long payload = _payloads[cellIndex];
             return kind == ExcelBufferedCellKind.Text || kind == ExcelBufferedCellKind.Value
@@ -448,6 +474,13 @@ namespace OfficeIMO.Excel {
         internal bool Contains(int row, int column) => FindCell(row, column) >= 0;
 
         internal int FindCell(int row, int column) {
+            int index = FindOrderedCell(row, column);
+            if (index >= 0 || _late == null) return index;
+            index = _late.FindCell(row, column);
+            return index < 0 ? -1 : index + _headers.Count;
+        }
+
+        private int FindOrderedCell(int row, int column) {
             if (_block != null && row >= _blockFirstRow) {
                 return row < _blockFirstRow + _blockRows && column >= 1 && column <= _blockColumns
                     ? ChunkedCellCount + (row - _blockFirstRow) * _blockColumns + column - 1
@@ -503,18 +536,24 @@ namespace OfficeIMO.Excel {
             return -1;
         }
 
+        /// <summary>Gets every cell. Late cells follow the others, so a caller under a read lock moves nothing.</summary>
         internal IEnumerable<(int Row, int Column, object? Value)> EnumerateWrittenCells() {
-            for (int rowIndex = 0; rowIndex < WrittenRowCount; rowIndex++) {
+            int rows = _rows.Count + _blockRows;
+            for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
                 int rowNumber = GetRowNumber(rowIndex);
                 int end = GetEndCellIndex(rowIndex);
                 for (int cellIndex = GetFirstCellIndex(rowIndex); cellIndex < end; cellIndex++) {
                     yield return (rowNumber, GetColumn(cellIndex), GetCell(cellIndex).ToValue());
                 }
             }
+
+            if (_late == null) yield break;
+            foreach ((int Row, int Column, object? Value) cell in _late.EnumerateWrittenCells()) yield return cell;
         }
 
         /// <summary>Gets the text values in write order.</summary>
         internal IEnumerable<string> EnumerateText() {
+            MergeLateCells();
             for (int cellIndex = 0; cellIndex < ChunkedCellCount; cellIndex++) {
                 if (GetCell(cellIndex).Reference is string text) {
                     yield return text;
@@ -545,7 +584,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal bool AddBlock(int firstRow, ExcelTabularCellValues values, int firstValue, int rowCount, uint dateStyle) {
             int columns = values.ColumnCount;
-            if (_block != null || rowCount <= 0 || firstRow <= RowCount || (long)firstRow + rowCount - 1 > ExcelA1.MaxRows
+            if (_block != null || _late != null || rowCount <= 0 || firstRow <= RowCount || (long)firstRow + rowCount - 1 > ExcelA1.MaxRows
                 || firstValue < 0 || (long)firstValue + (long)rowCount * columns > (long)values.RowCount * columns) {
                 return false;
             }

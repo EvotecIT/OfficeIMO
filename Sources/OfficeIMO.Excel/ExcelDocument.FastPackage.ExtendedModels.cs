@@ -130,7 +130,7 @@ namespace OfficeIMO.Excel {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 foreach (OfficeXmlNode sheet in workbookPart.Root.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet")) {
                     string? name = sheet.Attribute("name");
-                    string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    string? id = ReadSheetRelationshipId(sheet);
                     if (name == null || id == null || !directSheetsByName.TryGetValue(name, out DirectDataSetSheetModel? sheetModel)) continue;
                     ExcelPartRef worksheetPart = workbookPart.GetRequiredPartById(id);
                     if (worksheetPart.Kind == ExcelPartKind.Worksheet) map[worksheetPart] = sheetModel;

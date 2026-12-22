@@ -3,6 +3,10 @@ using System.IO.Compression;
 using ICSharpCode.SharpZipLib.BZip2;
 using K4os.Compression.LZ4;
 using K4os.Compression.LZ4.Streams;
+using MzBZip2Stream = Meziantou.Framework.Compression.BZip2Stream;
+using MzBZip2Options = Meziantou.Framework.Compression.BZip2CompressionOptions;
+using MzXzOptions = Meziantou.Framework.Compression.XzCompressionOptions;
+using MzXzStream = Meziantou.Framework.Compression.XzStream;
 using OneBZip2 = RecursiveAI.OneCompress.BZip2;
 using OneDeflate = RecursiveAI.OneCompress.Deflate;
 using OneLz4 = RecursiveAI.OneCompress.Lz4;
@@ -67,6 +71,9 @@ internal static class CodecLanes {
         new("xz", "OneCompress", "default", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions())),
         new("xz", "OneCompress", "fastest", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions { Lzma = new() { Preset = 0 } })),
         new("xz", "OneCompress", "best", static data => OneXz.Xz.Compress(data, new OneXz.XzCompressionOptions { Lzma = new() { Preset = 9 } })),
+        new("xz", "Meziantou", "default", static data => MzXz(data, new MzXzOptions())),
+        new("xz", "Meziantou", "fastest", static data => MzXz(data, new MzXzOptions { Preset = 0 })),
+        new("xz", "Meziantou", "best", static data => MzXz(data, new MzXzOptions { Preset = 9 })),
 
         new("lz4", "K4os.Compression.LZ4", "default", static data => K4osEncode(data, LZ4Level.L00_FAST)),
         new("lz4", "K4os.Compression.LZ4", "high", static data => K4osEncode(data, LZ4Level.L09_HC)),
@@ -78,7 +85,9 @@ internal static class CodecLanes {
         new("bzip2", "SharpZipLib", "default", static data => SzlBzip2(data, 9)),
         new("bzip2", "SharpZipLib", "fastest", static data => SzlBzip2(data, 1)),
         new("bzip2", "OneCompress", "default", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options())),
-        new("bzip2", "OneCompress", "fastest", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options { Level = 1 }))
+        new("bzip2", "OneCompress", "fastest", static data => OneBZip2.BZip2.Compress(data, new OneBZip2.BZip2Options { Level = 1 })),
+        new("bzip2", "Meziantou", "default", static data => MzBzip2(data, new MzBZip2Options())),
+        new("bzip2", "Meziantou", "fastest", static data => MzBzip2(data, new MzBZip2Options { BlockSize = 1 }))
     }).ToArray();
 
     private static readonly ArchiveCompressionLevel[] OfficeimoLevels = {
@@ -123,6 +132,7 @@ internal static class CodecLanes {
         new("xz", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.Xz)))),
         new("xz", "SharpCompress", static (data, length) => ReadAll(new ScXzStream(new MemoryStream(data)), length)),
         new("xz", "OneCompress", static (data, _) => OneXz.Xz.Decompress(data, new OneXz.XzDecompressionOptions { MaxOutputSize = long.MaxValue })),
+        new("xz", "Meziantou", static (data, length) => ReadAll(new MzXzStream(new MemoryStream(data), CompressionMode.Decompress, leaveOpen: false), length)),
 
         new("lz4", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.Lz4)))),
         new("lz4", "K4os.Compression.LZ4", static (data, length) => {
@@ -135,7 +145,8 @@ internal static class CodecLanes {
         new("bzip2", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.BZip2)))),
         new("bzip2", "SharpCompress", static (data, length) => ReadAll(new ScBZip2Stream(new MemoryStream(data), ScCompressionMode.Decompress, false), length)),
         new("bzip2", "SharpZipLib", static (data, length) => ReadAll(new BZip2InputStream(new MemoryStream(data)), length)),
-        new("bzip2", "OneCompress", static (data, _) => OneBZip2.BZip2.Decompress(data, new OneBZip2.BZip2DecompressionOptions { MaxOutputSize = long.MaxValue }))
+        new("bzip2", "OneCompress", static (data, _) => OneBZip2.BZip2.Decompress(data, new OneBZip2.BZip2DecompressionOptions { MaxOutputSize = long.MaxValue })),
+        new("bzip2", "Meziantou", static (data, length) => ReadAll(new MzBZip2Stream(new MemoryStream(data), CompressionMode.Decompress, leaveOpen: false), length))
     };
 
     /// <summary>
@@ -207,6 +218,18 @@ internal static class CodecLanes {
     private static byte[] SzlBzip2(byte[] data, int blockSize) {
         using var output = new MemoryStream(data.Length / 2 + 64);
         using (var bzip2 = new BZip2OutputStream(output, blockSize) { IsStreamOwner = false }) bzip2.Write(data, 0, data.Length);
+        return output.ToArray();
+    }
+
+    private static byte[] MzXz(byte[] data, MzXzOptions options) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var xz = new MzXzStream(output, options, leaveOpen: true)) xz.Write(data);
+        return output.ToArray();
+    }
+
+    private static byte[] MzBzip2(byte[] data, MzBZip2Options options) {
+        using var output = new MemoryStream(data.Length / 2 + 64);
+        using (var bzip2 = new MzBZip2Stream(output, options, leaveOpen: true)) bzip2.Write(data);
         return output.ToArray();
     }
 

@@ -40,6 +40,11 @@ public static class TomlWorkloadCheck {
             Expect(loaded, TomlLibraries.CountTomlyn(TomlLibraries.LoadTomlyn(input)), "Tomlyn load values");
             Expect(loaded, TomlLibraries.CountTomlet(TomlLibraries.LoadTomlet(input)), "Tomlet load values");
             Expect(loaded, TomlLibraries.CountCsToml(TomlLibraries.LoadCsToml(Encoding.UTF8.GetBytes(input))), "CsToml load values");
+            byte[] utf8 = Encoding.UTF8.GetBytes(input);
+            Expect(parsed, TomlLibraries.ParseMeziantou(utf8), "Meziantou.Framework.Toml parse values");
+            using (Meziantou.Framework.Toml.TomlDocument document = TomlLibraries.LoadMeziantou(utf8)) {
+                Expect(loaded, TomlLibraries.CountMeziantou(document.RootElement), "Meziantou.Framework.Toml load values");
+            }
             if (TomlLibraries.SaveOfficeIMO(input) != input) throw new InvalidOperationException("OfficeIMO did not reproduce the input.");
             if (TomlLibraries.SaveTomlyn(input) != input) throw new InvalidOperationException("Tomlyn did not reproduce the input.");
         }
@@ -53,8 +58,9 @@ public static class TomlWorkloadCheck {
         string[] inputs = TomlWorkloads.Get(workload);
         List<string>[] officeIMO = inputs.Select(TomlContentCheck.EventsOfficeIMO).ToArray();
         List<string>[] tomlyn = inputs.Select(TomlContentCheck.EventsTomlyn).ToArray();
+        List<string>[] meziantou = inputs.Select(TomlContentCheck.EventsMeziantou).ToArray();
         List<string>[] expected = inputs.Select(input => TomlContentCheck.ScalarsOf(TomlContentCheck.LeavesTomlet(TomlLibraries.LoadTomlet(input)))).ToArray();
-        string detail = "Workload=" + workload + "; " + officeIMO.Sum(events => TomlContentCheck.KeyedValues(events).Count) + " values with their keys in document order, identical across OfficeIMO and Tomlyn (hash " +
+        string detail = "Workload=" + workload + "; " + officeIMO.Sum(events => TomlContentCheck.KeyedValues(events).Count) + " values with their keys in document order, identical across OfficeIMO, Tomlyn and Meziantou.Framework.Toml (hash " +
             TomlContentCheck.Hash(officeIMO.SelectMany(TomlContentCheck.KeyedValues)) + "); " + expected.Sum(values => values.Count) + " decoded values match Tomlet's document";
         TomlContentCheck.Record("OfficeIMO", "Default", detail, () => CompareEach(inputs, index =>
             TomlContentCheck.Compare("values against Tomlet", expected[index], TomlContentCheck.ScalarsOfEvents(officeIMO[index])) ??
@@ -62,11 +68,14 @@ public static class TomlWorkloadCheck {
         TomlContentCheck.Record("Tomlyn", "Default", detail, () => CompareEach(inputs, index =>
             TomlContentCheck.Compare("values against Tomlet", expected[index], TomlContentCheck.ScalarsOfEvents(tomlyn[index])) ??
             TomlContentCheck.Compare("keyed values against OfficeIMO", TomlContentCheck.KeyedValues(officeIMO[index]), TomlContentCheck.KeyedValues(tomlyn[index]))));
+        TomlContentCheck.Record("Meziantou.Framework.Toml", "Default", detail, () => CompareEach(inputs, index =>
+            TomlContentCheck.Compare("values against Tomlet", expected[index], TomlContentCheck.ScalarsOfEvents(meziantou[index])) ??
+            TomlContentCheck.Compare("keyed values against Tomlyn", TomlContentCheck.KeyedValues(tomlyn[index]), TomlContentCheck.KeyedValues(meziantou[index]))));
     }
 
     /// <summary>
     /// Every loader's model holds the same leaf values at the same paths. Tomlyn's model is the reference for the other
-    /// three and CsToml's for Tomlyn. OfficeIMO's LazyValues lane is not recorded: it leaves values undecoded, so only
+    /// four and CsToml's for Tomlyn. OfficeIMO's LazyValues lane is not recorded: it leaves values undecoded, so only
     /// its Default lane, which decodes every value, does the reference loaders' work.
     /// </summary>
     public static void RecordLoad(TomlWorkload workload) {
@@ -74,12 +83,14 @@ public static class TomlWorkloadCheck {
         List<string>[] tomlet = inputs.Select(input => TomlContentCheck.LeavesTomlet(TomlLibraries.LoadTomlet(input))).ToArray();
         List<string>[] tomlyn = inputs.Select(input => TomlContentCheck.LeavesTomlyn(TomlLibraries.LoadTomlyn(input))).ToArray();
         List<string>[] csToml = inputs.Select(input => TomlContentCheck.LeavesCsToml(TomlLibraries.LoadCsToml(Encoding.UTF8.GetBytes(input)))).ToArray();
+        List<string>[] meziantou = inputs.Select(input => TomlContentCheck.LeavesMeziantou(Encoding.UTF8.GetBytes(input))).ToArray();
         List<string>[] officeIMO = inputs.Select(input => TomlContentCheck.LeavesOfficeIMO(TomlLibraries.LoadOfficeIMO(input))).ToArray();
         string detail = "Workload=" + workload + "; " + tomlyn.Sum(leaves => leaves.Count) + " leaf values with their table and array paths (hash " +
             TomlContentCheck.Hash(tomlyn.SelectMany(leaves => leaves)) + ")";
         TomlContentCheck.Record("OfficeIMO", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], officeIMO[index])));
         TomlContentCheck.Record("Tomlet", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], tomlet[index])));
         TomlContentCheck.Record("CsToml", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], csToml[index])));
+        TomlContentCheck.Record("Meziantou.Framework.Toml", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], meziantou[index])));
         TomlContentCheck.Record("Tomlyn", "Default", detail + " match CsToml's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against CsToml", csToml[index], tomlyn[index])));
     }
 

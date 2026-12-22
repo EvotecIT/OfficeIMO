@@ -13,7 +13,7 @@ namespace OfficeIMO.Yaml;
 /// compacted between tokens.
 /// </remarks>
 internal ref partial struct YamlScanner {
-    private const int MaxImplicitKeyLength = 1024;
+    internal const int MaxImplicitKeyLength = 1024;
 
     private ReadOnlySpan<char> _text;
     private readonly YamlScanContext _c;

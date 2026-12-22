@@ -6,6 +6,9 @@ struct DocumentWindow: View {
     @State private var session: DocumentSession
     @State private var password = ""
     @State private var isAddingNote = false
+    /// The tool this window was opened for, until the PDF is ready. Closing the window drops it.
+    @State private var requestedTool: StudioTool?
+    @State private var toolLaunch: Task<Void, Never>?
     #if os(macOS)
     @Environment(\.newDocument) private var newDocument
     @Environment(\.dismissWindow) private var dismissWindow
@@ -35,29 +38,72 @@ struct DocumentWindow: View {
         #endif
     }
 
+    /// Starts the tool this window was opened for once the PDF is ready, and drops it when the PDF can't be opened.
+    private func startRequestedTool() {
+        guard session.toolReadiness != .waiting, let tool = requestedTool else { return }
+        requestedTool = nil
+        guard session.toolReadiness == .ready else { return }
+        // The tool asked for last wins.
+        toolLaunch?.cancel()
+        toolLaunch = Task { await session.startRequested(tool) }
+    }
+
+    #if os(macOS)
+    /// The Mac brings a file's one window forward, even when that window couldn't open the file. The other platforms open
+    /// the file in a new window, so there an open window leaves the tool to it.
+    private func takeToolForOpenWindow() {
+        guard let tool = ToolRequest.shared.take(for: fileURL) else { return }
+        if case .failed(let message) = session.state {
+            session.noticeTitle = String(localized: tool.title)
+            session.notice = message
+            return
+        }
+        requestedTool = tool
+        startRequestedTool()
+    }
+    #endif
+
+    private func cancelOpening() {
+        requestedTool = nil
+        session.cancelOpening()
+        #if os(macOS)
+        // A window ignores dismiss while its prompt is still closing, which would leave it in the way of opening the file again.
+        guard let fileURL, let document = NSDocumentController.shared.document(for: fileURL) else { return dismiss() }
+        Task { document.close() }
+        #else
+        dismiss()
+        #endif
+    }
+
     var body: some View {
         layout
             #if os(macOS)
             // Continuity Camera delivers here; a scan becomes a new document rather than changing this one.
             .importsItemProviders([.image]) { ScanSources.newDocument(from: $0, newDocument) }
             .onAppear { dismissWindow(id: StartWindow.id) }
+            .onChange(of: ToolRequest.shared.id) { takeToolForOpenWindow() }
             #endif
+            .onDisappear { toolLaunch?.cancel() }
             .focusedSceneValue(\.documentSession, session)
             .task {
                 if session.isPageListShown == nil { session.isPageListShown = !isCompact }
                 session.undoManager = undoManager
+                if let tool = ToolRequest.shared.take(for: fileURL) { requestedTool = tool }
                 await session.load(originalURL: fileURL)
+                // Loading goes on after the window is closed.
+                if !Task.isCancelled { startRequestedTool() }
                 #if os(iOS)
                 session.transientNotice = LaunchDocuments.pendingNotice
                 LaunchDocuments.pendingNotice = nil
                 #endif
             }
+            .onChange(of: session.toolReadiness) { startRequestedTool() }
             .onChange(of: undoManager) { session.undoManager = undoManager }
             .onChange(of: fileURL) { _, url in Task { await session.updateOriginalURL(url) } }
             .confirmationDialog("Recover Unsaved Changes", isPresented: recoveryPrompt, titleVisibility: .visible) {
                 Button("Restore Changes") { session.resolveRecovery(restore: true) }
                 Button("Discard Recovery Copy", role: .destructive) { session.resolveRecovery(restore: false) }
-                Button("Cancel", role: .cancel) { session.cancelOpening(); dismiss() }
+                Button("Cancel", role: .cancel) { cancelOpening() }
             } message: {
                 Text("A recovery copy contains changes from the last session. Restore them or discard the copy to keep the saved document.")
             }
@@ -70,8 +116,7 @@ struct DocumentWindow: View {
                 }
                 Button("Cancel", role: .cancel) {
                     password = ""
-                    session.cancelOpening()
-                    dismiss()
+                    cancelOpening()
                 }
             } message: {
                 if case .needsPassword(retry: true) = session.state {

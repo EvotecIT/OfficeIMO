@@ -390,11 +390,11 @@ internal sealed class ArchiveOutputStream : Stream {
     public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException();
+    internal static OfficeLimitExceededException TooLarge(long maximum) =>
+        new(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), maximum, null, "The output is larger than MaxOutputBytes (" +
+            maximum.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
     public override void Write(byte[] buffer, int offset, int count) {
-        if (_position > _maxOutputBytes - count) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), _maxOutputBytes, null, "The output is larger than MaxOutputBytes (" +
-                _maxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
-        }
+        if (_position > _maxOutputBytes - count) throw TooLarge(_maxOutputBytes);
         if (_buffering) (_pending ??= new ArchiveSpillStream()).Write(buffer, offset, count);
         else _destination.Write(buffer, offset, count);
         _position += count;

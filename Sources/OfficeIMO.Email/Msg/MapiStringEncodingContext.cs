@@ -5,14 +5,21 @@ namespace OfficeIMO.Email;
 /// Resolves and applies the ordered code-page fallbacks used by MAPI PT_STRING8 properties.
 /// </summary>
 internal sealed class MapiStringEncodingContext {
+    // Holds only code pages that exist, so messages cannot grow it past the few the platform supports.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, Encoding> StrictEncodings = new();
     private readonly int[] _candidateCodePages;
+    private readonly Encoding[] _strictEncodings;
 
     private MapiStringEncodingContext(IEnumerable<int> candidateCodePages) {
-        _candidateCodePages = candidateCodePages
-            .Where(IsUsableString8CodePage)
-            .Distinct()
-            .DefaultIfEmpty(1252)
-            .ToArray();
+        var codePages = new List<int>();
+        var encodings = new List<Encoding>();
+        foreach (int codePage in candidateCodePages) {
+            if (codePages.Contains(codePage) || !TryGetStrictEncoding(codePage, out Encoding? encoding)) continue;
+            codePages.Add(codePage);
+            encodings.Add(encoding!);
+        }
+        _candidateCodePages = codePages.ToArray();
+        _strictEncodings = encodings.ToArray();
     }
 
     internal int PrimaryCodePage => _candidateCodePages[0];
@@ -42,6 +49,10 @@ internal sealed class MapiStringEncodingContext {
             }
         }
 
+        // Recipients and attachments usually declare no code page of their own.
+        if (candidates.Count == 0 && inherited != null && Array.IndexOf(inherited._candidateCodePages, 1252) >= 0) {
+            return inherited;
+        }
         if (inherited != null) candidates.AddRange(inherited._candidateCodePages);
         candidates.Add(1252);
         return new MapiStringEncodingContext(candidates);
@@ -54,11 +65,7 @@ internal sealed class MapiStringEncodingContext {
         for (int index = 0; index < _candidateCodePages.Length; index++) {
             int codePage = _candidateCodePages[index];
             try {
-                Encoding strict = OfficeCodePages.GetEncoding(
-                    codePage,
-                    EncoderFallback.ExceptionFallback,
-                    DecoderFallback.ExceptionFallback);
-                string decoded = strict.GetString(bytes);
+                string decoded = _strictEncodings[index].GetString(bytes);
                 if (index > 0) {
                     diagnostics.Add(new EmailDiagnostic(
                         "EMAIL_MSG_STRING8_CODEPAGE_FALLBACK",
@@ -108,10 +115,17 @@ internal sealed class MapiStringEncodingContext {
         return null;
     }
 
-    private static bool IsUsableString8CodePage(int codePage) {
+    /// <summary>Returns the shared encoding of a code page that throws for text it cannot represent.</summary>
+    internal static Encoding GetStrictEncoding(int codePage) =>
+        StrictEncodings.TryGetValue(codePage, out Encoding? encoding) ? encoding
+            : StrictEncodings[codePage] = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback,
+                DecoderFallback.ExceptionFallback);
+
+    private static bool TryGetStrictEncoding(int codePage, out Encoding? encoding) {
+        encoding = null;
         if (codePage <= 0 || codePage == 1200 || codePage == 1201) return false;
         try {
-            _ = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            encoding = GetStrictEncoding(codePage);
             return true;
         } catch (ArgumentException) {
             return false;

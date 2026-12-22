@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4625,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Reading a cell's rich text or style, and rendering a sheet or range to an image, no longer changes how the sheet holds its cells in memory, so later reads stay fast. On a 25 by 4,000 sheet, `ToImage` is about three times faster, and reading every cell's text after it takes milliseconds instead of seconds."
+}

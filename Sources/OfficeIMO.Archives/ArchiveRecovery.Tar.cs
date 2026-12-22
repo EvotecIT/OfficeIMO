@@ -117,7 +117,7 @@ public static partial class ArchiveRecovery {
         // leaving only a sparse member's holes.
         bool file = entry.Kind == ArchiveEntryKind.File;
         long length = file ? entry.Length : 0;
-        return sink.TryAdd(written, offset, entry.Length, checks, charged: false, token,
+        return sink.TryAdd(written.WithTarExtensions(entry.Extensions), offset, entry.Length, checks, charged: false, token,
             (length, file ? entry.ReadExpansion(compressed) : 0, length));
     }
 

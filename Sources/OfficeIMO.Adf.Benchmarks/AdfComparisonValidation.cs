@@ -18,6 +18,13 @@ internal static class AdfComparisonValidation {
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
         }), "System.Text.Json typed model");
 
+    /// <summary>Requires the same JSON tree as the input, for documents without properties outside the ADF schema.</summary>
+    internal static void RequireSameTree(string input, string output, string implementation) {
+        if (!JsonNode.DeepEquals(JsonNode.Parse(input), JsonNode.Parse(output))) {
+            throw new InvalidDataException($"{implementation} did not preserve the ADF JSON tree.");
+        }
+    }
+
     internal static AdfOutputEvidence Inspect(string input, string output, string implementation) {
         JsonNode inputNode = JsonNode.Parse(input) ?? throw new InvalidDataException("Input JSON is null.");
         JsonNode outputNode = JsonNode.Parse(output) ?? throw new InvalidDataException("Output JSON is null.");

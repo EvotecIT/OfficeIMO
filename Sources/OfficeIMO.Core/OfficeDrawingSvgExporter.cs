@@ -12,15 +12,14 @@ internal static partial class OfficeDrawingSvgExporter {
         OfficeFontFaceCollection fonts,
         System.Threading.CancellationToken cancellationToken,
         string familyPrefix = "",
-        ISet<string>? requiredFamilies = null) {
+        SvgFontUsage? usage = null) {
         if (fonts.Faces.Count == 0) {
             return;
         }
 
         bool started = false;
         foreach (OfficeFontFace face in fonts.Faces) {
-            if (requiredFamilies != null && !requiredFamilies.Contains(face.FamilyName) &&
-                !requiredFamilies.Contains(face.ResourceFamilyName)) continue;
+            if (usage != null && !usage.Contains(face)) continue;
             // A face whose licence forbids embedding stays a family reference for the viewer's installed fonts.
             if (!face.AllowsOutlineEmbedding) continue;
             if (!started) {
@@ -115,7 +114,7 @@ internal static partial class OfficeDrawingSvgExporter {
         ref int clipPathId,
         System.Threading.CancellationToken cancellationToken,
         SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform,
-        OfficeRasterCanvas textMetrics, bool textAsPaths, System.Collections.Generic.ISet<string> requiredFontFamilies) {
+        OfficeRasterCanvas textMetrics, bool textAsPaths, SvgFontUsage fontUsage) {
         for (int i = 0; i < elements.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             switch (elements[i]) {
@@ -147,10 +146,10 @@ internal static partial class OfficeDrawingSvgExporter {
                     AppendShape(sb, drawingShape, fillGradientId, strokeGradientId, shapeClipPathId, idPrefix, ref clipPathId);
                     break;
                 case OfficeDrawingText drawingText:
-                    AppendText(sb, drawingText, textMetrics, idPrefix, ref clipPathId, textAsPaths, requiredFontFamilies);
+                    AppendText(sb, drawingText, textMetrics, idPrefix, ref clipPathId, textAsPaths, fontUsage);
                     break;
                 case OfficeDrawingRichText drawingRichText:
-                    AppendRichText(sb, drawingRichText, textMetrics, requiredFontFamilies);
+                    AppendRichText(sb, drawingRichText, textMetrics, fontUsage);
                     break;
                 case OfficeDrawingImage drawingImage:
                     string? imageClipPathId = drawingImage.Projection.HasCrop
@@ -162,13 +161,13 @@ internal static partial class OfficeDrawingSvgExporter {
                     AppendImagePattern(sb, imagePattern, imageCodec, idPrefix, ref clipPathId, cancellationToken);
                     break;
                 case OfficeDrawingTilingPattern tilingPattern:
-                    AppendTilingPattern(sb, tilingPattern, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
+                    AppendTilingPattern(sb, tilingPattern, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
                     break;
                 case OfficeDrawingGroup drawingGroup:
-                    AppendGroup(sb, drawingGroup, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
+                    AppendGroup(sb, drawingGroup, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
                     break;
                 case OfficeDrawingEffectGroup effectGroup:
-                    AppendEffectGroup(sb, effectGroup, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
+                    AppendEffectGroup(sb, effectGroup, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
                     break;
                 case OfficeDrawingLink link:
                     if (!OfficeDrawingLinkPolicy.TryNormalize(link.Uri, out string safeUri)) {
@@ -186,7 +185,7 @@ internal static partial class OfficeDrawingSvgExporter {
         }
     }
 
-    private static void AppendGroup(StringBuilder sb, OfficeDrawingGroup drawingGroup, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, System.Collections.Generic.ISet<string> requiredFontFamilies) {
+    private static void AppendGroup(StringBuilder sb, OfficeDrawingGroup drawingGroup, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, SvgFontUsage fontUsage) {
         textMetrics = textMetrics.WithDrawingTextProfile(drawingGroup.InnerDrawing);
         if (drawingGroup.FrameTransform.HasValue && drawingGroup.FrameTransform.Value.HasTransform)
             rasterTransform = drawingGroup.FrameTransform.Value.CreateDestinationTransform().Then(rasterTransform);
@@ -209,7 +208,7 @@ internal static partial class OfficeDrawingSvgExporter {
                 .Append(Format(drawingGroup.ContentOffsetY))
                 .Append(")\">");
         }
-        AppendDrawingContent(sb, drawingGroup.InnerDrawing, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
+        AppendDrawingContent(sb, drawingGroup.InnerDrawing, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
         if (hasContentOffset) sb.Append("</g>");
         sb.Append("</g>");
     }

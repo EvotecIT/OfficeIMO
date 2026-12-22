@@ -90,8 +90,9 @@ public sealed class MapiPropertyBag {
     internal MapiProperty SetValue(MapiPropertyKey key, object value, uint? flags = null) =>
         SetValue(key, value, key.PreferredType, flags);
 
+    // mayExist is false when the caller knows that no property has the identity of the key.
     internal MapiProperty SetValue(MapiPropertyKey key, object value, MapiPropertyType wireType,
-        uint? flags = null) {
+        uint? flags = null, bool mayExist = true) {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(value);
         ValidateWireType(key, wireType);
@@ -100,14 +101,15 @@ public sealed class MapiPropertyBag {
                 key.ValueType.FullName, "."), nameof(value));
         }
 
-        return Replace(key, value, wireType, flags);
+        return Replace(key, value, wireType, flags, mayExist);
     }
 
-    private MapiProperty Replace(MapiPropertyKey key, object? value, MapiPropertyType wireType, uint? flags) {
-        MapiProperty? previous = FindRaw(key);
+    private MapiProperty Replace(MapiPropertyKey key, object? value, MapiPropertyType wireType, uint? flags,
+        bool mayExist = true) {
+        MapiProperty? previous = mayExist ? FindRaw(key) : null;
         ushort propertyId = key.PropertyId ?? previous?.PropertyId ?? 0x8000;
         uint propertyFlags = flags ?? previous?.Flags ?? 0x00000006;
-        Remove(key);
+        if (previous != null) Remove(key);
 
         var property = new MapiProperty(propertyId, wireType, value, propertyFlags, key.Name);
         _properties.Add(property);

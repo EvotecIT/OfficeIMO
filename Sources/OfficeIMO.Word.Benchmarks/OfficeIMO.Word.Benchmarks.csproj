@@ -27,7 +27,7 @@
   </ItemGroup>
   <!-- OneDocument ships net10.0 only, so its comparison lanes compile only for that target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneDocument.Documents" Version="1.0.0" />
+    <PackageReference Include="RecursiveAI.OneDocument.Documents" Version="1.0.1" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Reader.Word\OfficeIMO.Reader.Word.csproj" />

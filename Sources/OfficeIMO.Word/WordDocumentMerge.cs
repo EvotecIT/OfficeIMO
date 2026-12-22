@@ -13,6 +13,7 @@ namespace OfficeIMO.Word {
         private readonly WordPartView _destinationView;
         private readonly WordDocumentMergeOptions _options;
         private WordPackagePartCopier? _partCopier;
+        private readonly Dictionary<string, string?> _tocPlaceholders = new(StringComparer.Ordinal);
         private readonly List<string> _ownedImportedStories = new();
         private readonly Dictionary<(string Source, string Destination), Dictionary<string, string>> _relationshipMaps = new();
 
@@ -55,6 +56,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode root in roots) {
                 RemapStyleReferences(root);
                 RemapNumberingReferences(root);
+                ImportTocPlaceholders(root);
                 _destination.AssignNewSdtIds(root);
                 WordDrawingIdAllocator.Reassign(_destination, root);
             }
@@ -109,6 +111,29 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode section in EnumerateImportedReferences(root)
                 .Where(node => node.Is(W, "sectPr") && node.Parent.Is(W, "pPr")).ToArray())
                 section.Remove();
+        }
+
+        // Both documents can name a placeholder OfficeIMO_TocPlaceholder_1, so an imported table of contents gets a copy of
+        // its own: sharing one would change its empty-table text with the destination table's.
+        private void ImportTocPlaceholders(OfficeXmlNode root) {
+            foreach (OfficeXmlNode reference in EnumerateImportedReferences(root)
+                .Where(node => node.Is(W, "docPart") && node.Parent.Is(W, "placeholder")).ToArray()) {
+                string? name = reference.Attribute(W, "val");
+                if (name?.StartsWith(WordTableOfContents.PlaceholderPrefix, StringComparison.Ordinal) != true) continue;
+                if (!_tocPlaceholders.TryGetValue(name!, out string? imported)) {
+                    OfficeXmlNode glossary = _sourceView.FirstPart(WordDocument.GlossaryRelationshipType)?.Root ?? default;
+                    OfficeXmlNode source = default;
+                    foreach (OfficeXmlNode part in glossary.Child(W, "docParts").Children(W, "docPart")) {
+                        if (WordTableOfContents.PlaceholderName(part) != name) continue;
+                        source = part;
+                        break;
+                    }
+                    if (source.Exists) imported = WordTableOfContents.ImportPlaceholder(source, WordDocument.GetGlossaryRoot(_destination.Model, create: true));
+                    _tocPlaceholders.Add(name!, imported);
+                }
+                if (imported != null) reference.SetAttribute(W, "val", imported);
+                else reference.Parent.Remove();
+            }
         }
 
         private static bool HasBodyContent(OfficeXmlNode body) =>

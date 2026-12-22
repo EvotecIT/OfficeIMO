@@ -889,7 +889,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_FormulaEvaluator_ClearsPreExistingCacheWhenLowerDepthBlocksFormula() {
+        public void Test_FormulaEvaluator_KeepsPreExistingCacheWhenLowerDepthBlocksFormula() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelFormulaDepth.PreExistingCache.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -906,7 +906,8 @@ namespace OfficeIMO.Tests {
 
                 document.Calculation.MaxDependencyDepth = 2;
                 Assert.Equal(2, document.Calculate());
-                Assert.False(sheet.TryGetCachedFormulaValue(4, 1, out _));
+                Assert.True(sheet.TryGetCachedFormulaValue(4, 1, out string? keptA4));
+                Assert.Equal("4", keptA4);
                 ExcelFormulaCellInfo blocked = Assert.Single(document.InspectFormulas().Formulas, formula => formula.CellReference == "A4");
                 Assert.True(blocked.IsDirty);
                 Assert.Equal("A3+1", blocked.Formula);
@@ -1027,9 +1028,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaCalculationOptions_ValidateDependencyDepth() {
             var options = new ExcelCalculationOptions();
 
-            Assert.Equal(256, options.MaxDependencyDepth);
+            Assert.Equal(int.MaxValue, options.MaxDependencyDepth);
             Assert.Throws<ArgumentOutOfRangeException>(() => options.MaxDependencyDepth = 0);
-            Assert.Equal(256, options.MaxDependencyDepth);
+            Assert.Equal(int.MaxValue, options.MaxDependencyDepth);
         }
 
         [Fact]

@@ -14,23 +14,36 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal ExcelCellStyleInfo GetCellStyle(int row, int column) {
             using Locking.ReadScope read = EnterCellReadLock();
-            var cell = TryGetExistingCell(row, column);
-            if (cell == null) {
+            if (!TryGetExistingCellStyleIndex(row, column, out uint styleIndex)) {
                 return new ExcelCellStyleInfo();
             }
 
-            return GetCellStyleByIndex(cell.StyleIndex ?? 0U);
+            return GetCellStyleByIndex(styleIndex);
         }
 
         /// <summary>Reads a cell's style, resolving its style index through a read-pass <paramref name="cache"/>.</summary>
         internal ExcelCellStyleInfo GetCellStyle(int row, int column, Dictionary<uint, ExcelCellStyleInfo> cache) {
             using Locking.ReadScope read = EnterCellReadLock();
-            var cell = TryGetExistingCell(row, column);
-            if (cell == null) {
+            if (!TryGetExistingCellStyleIndex(row, column, out uint styleIndex)) {
                 return new ExcelCellStyleInfo();
             }
 
-            return GetCellStyleByIndex(cell.StyleIndex ?? 0U, cache);
+            return GetCellStyleByIndex(styleIndex, cache);
+        }
+
+        /// <summary>
+        /// Reads the style index of an existing cell. A compact cell is read where it is: turning it into markup would
+        /// leave the row slower to search and larger after a read.
+        /// </summary>
+        private bool TryGetExistingCellStyleIndex(int row, int column, out uint styleIndex) {
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
+            if (storedRow != null) {
+                styleIndex = stored.HasStyle ? stored.Style : 0U;
+                return true;
+            }
+
+            styleIndex = cell?.StyleIndex ?? 0U;
+            return cell != null;
         }
 
         /// <summary>
@@ -56,9 +69,13 @@ namespace OfficeIMO.Excel {
         internal Func<int, int, ExcelCellStyleInfo> CaptureCellStyleReader() {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
-            return (row, column) => TryGetExistingCell(row, column) is { } cell
-                ? ReadCellStyleSnapshot(cell.StyleIndex ?? 0U, workbook, stylesheet)
-                : new ExcelCellStyleInfo();
+            return (row, column) => {
+                if (!TryGetExistingCellStyleIndex(row, column, out uint styleIndex)) {
+                    return new ExcelCellStyleInfo();
+                }
+
+                return ReadCellStyleSnapshot(styleIndex, workbook, stylesheet);
+            };
         }
 
         internal static ExcelCellStyleInfo ReadCellStyleSnapshot(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet) {

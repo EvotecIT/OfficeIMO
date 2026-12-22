@@ -5,14 +5,12 @@ namespace OfficeIMO.Email;
 internal static partial class MsgWriter {
     private static readonly Guid MessageStorageClassId = new Guid("00020D0B-0000-0000-C000-000000000046");
     private static readonly Guid StorageInterfaceId = new Guid("0000000B-0000-0000-C000-000000000046");
-    private static readonly DateTimeOffset FallbackCreationTime =
-        new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     internal static byte[] Write(EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, bool asTemplate = false) {
         using (var output = new EmailBoundedMemoryStream(options.MaxOutputBytes)) {
             Write(output, document, options, diagnostics, asTemplate);
-            return output.ToArray();
+            return output.ToOwnedArray();
         }
     }
 
@@ -25,12 +23,15 @@ internal static partial class MsgWriter {
             BuildMessage(document, string.Empty, MsgPropertyStreamKind.TopLevel, names, streams, resources,
                 diagnostics, options, 0, asTemplate);
             names.WriteStreams(streams);
-            long outputLength = OfficeCompoundFileWriter.GetSerializedLength(streams);
+            OfficeCompoundWriterLayout layout = OfficeCompoundWriterLayout.Create(streams);
+            long outputLength = OfficeCompoundFileWriter.GetSerializedLength(layout);
             if (outputLength > options.MaxOutputBytes) {
                 throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), outputLength,
                     options.MaxOutputBytes);
             }
-            OfficeCompoundFileWriter.Write(output, streams, MessageStorageClassId);
+            if (output is EmailBoundedMemoryStream memory) memory.Reserve(outputLength);
+            else if (output is EmailBoundedWriteStream bounded) bounded.Reserve(outputLength);
+            OfficeCompoundFileWriter.Write(output, layout, MessageStorageClassId);
         } finally {
             foreach (IDisposable resource in resources) resource.Dispose();
         }
@@ -209,7 +210,7 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.OriginatorDeliveryReportRequested, metadata.DeliveryReceiptRequested);
         properties.Set(MapiKnownProperties.PidTag.Sensitivity, metadata.Sensitivity);
         properties.Set(MapiKnownProperties.PidTag.OriginalSensitivity, metadata.OriginalSensitivity);
-        DateTimeOffset created = metadata.CreatedDate ?? document.Date ?? document.ReceivedDate ?? FallbackCreationTime;
+        DateTimeOffset? created = metadata.CreatedDate ?? document.Date ?? document.ReceivedDate;
         properties.Set(MapiKnownProperties.PidTag.CreationTime, created);
         properties.Set(MapiKnownProperties.PidTag.LastModificationTime, metadata.ModifiedDate ?? created);
         properties.Set(MapiKnownProperties.PidTag.InternetCodepage, codePage);
@@ -388,6 +389,10 @@ internal static partial class MsgWriter {
         internal static AttachmentContentRegistration Create(EmailAttachment attachment, string streamName,
             long maximumBytes) {
             long? length = EmailAttachmentStreamScope.GetLength(attachment);
+            if (attachment.Content != null && attachment.Content.LongLength <= maximumBytes &&
+                !EmailAttachmentStreamScope.HasStagedContent(attachment)) {
+                return new AttachmentContentRegistration(new OfficeCompoundStream(streamName, attachment.Content), null);
+            }
             if (length.HasValue) {
                 if (length.Value > maximumBytes) {
                     throw EmailLimit.Exceeded(nameof(EmailSaveOptions.MaxOutputBytes), length.Value,

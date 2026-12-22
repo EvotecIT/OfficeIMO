@@ -13,10 +13,12 @@ internal static class ArchiveCommand {
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]...
           officeimo archive extract <path> --output-directory <directory> [--volume <path>]...
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]...
+            [--unsupported-members <fail|skip|rename>]
 
           --volume <path>                 Add a later volume in archive order. The format is detected from the first volume.
           --max-zip-prefix-bytes <bytes>  Allow up to this many prepended bytes on a supported single-disk ZIP. Default is zero.
           --password-env <name>          Read the password for ZIP, 7z or RAR5 from a named environment variable.
+          --unsupported-members <policy> How to extract repeated names, names this platform does not allow and device records. Default is fail.
         """;
 
     internal static async Task<int> RunAsync(string[] args, Stream output, TextWriter error, CancellationToken token) {
@@ -108,7 +110,8 @@ internal static class ArchiveCommand {
         var options = new ArchiveExtractionOptions {
             IncludeFile = request.Entries.Count == 0 ? null : request.Entries.Contains,
             MaxZipPrefixBytes = request.MaxZipPrefixBytes,
-            Password = password
+            Password = password,
+            UnsupportedMembers = request.UnsupportedMembers
         };
         ArchiveExtractionResult result = request.Paths.Count > 1
             ? ArchiveReader.Extract(request.Paths, request.Destination!, options, token)
@@ -120,6 +123,17 @@ internal static class ArchiveCommand {
         json.WriteStartArray("files");
         foreach (ExtractedArchiveFile file in result.Files) json.WriteStringValue(file.RelativePath);
         json.WriteEndArray();
+        if (result.AdjustedMembers.Count != 0) {
+            json.WriteStartArray("adjustedMembers");
+            foreach (ArchiveExtractionAdjustment member in result.AdjustedMembers) {
+                json.WriteStartObject();
+                json.WriteString("name", member.Name);
+                json.WriteString("path", member.RelativePath);
+                json.WriteString("reason", member.Reason);
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
+        }
         json.WriteEndObject();
         json.Flush();
         return (int)OfficeImoToolExitCode.Success;
@@ -135,6 +149,7 @@ internal static class ArchiveCommand {
         string? destination = null;
         string? passwordEnvironmentVariable = null;
         int? maxZipPrefixBytes = null;
+        ArchiveUnsupportedMember? unsupportedMembers = null;
         for (int index = 2; index < args.Length; index++) {
             string key = args[index];
             if (++index >= args.Length || args[index].StartsWith("--", StringComparison.Ordinal))
@@ -150,15 +165,25 @@ internal static class ArchiveCommand {
                 case "--ordinal" when action == "verify" && int.TryParse(value, NumberStyles.None,
                     CultureInfo.InvariantCulture, out int ordinal): ordinals.Add(ordinal); break;
                 case "--entry" when action == "extract": entries.Add(value); break;
+                case "--unsupported-members" when action == "extract" && unsupportedMembers == null:
+                    unsupportedMembers = value switch {
+                        "fail" => ArchiveUnsupportedMember.Fail,
+                        "skip" => ArchiveUnsupportedMember.Skip,
+                        "rename" => ArchiveUnsupportedMember.Rename,
+                        _ => throw new ArgumentException("--unsupported-members must be fail, skip or rename.")
+                    };
+                    break;
                 case "--output-directory" when action == "extract" && destination == null: destination = value; break;
                 default: throw new ArgumentException("Invalid archive option or value: " + key + ".");
             }
         }
         if (action == "extract" && string.IsNullOrWhiteSpace(destination))
             throw new ArgumentException("Archive extraction requires --output-directory.");
-        return new Request(action, paths, ordinals, entries, destination, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable);
+        return new Request(action, paths, ordinals, entries, destination, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable,
+            unsupportedMembers ?? ArchiveUnsupportedMember.Fail);
     }
 
     private sealed record Request(string Action, List<string> Paths, List<int> Ordinals, HashSet<string> Entries,
-        string? Destination, int MaxZipPrefixBytes, string? PasswordEnvironmentVariable);
+        string? Destination, int MaxZipPrefixBytes, string? PasswordEnvironmentVariable,
+        ArchiveUnsupportedMember UnsupportedMembers);
 }

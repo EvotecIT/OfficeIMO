@@ -6,6 +6,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFormulaNameIndex nameIndex,
             out byte[] tokens) {
             tokens = Array.Empty<byte>();
+            if (IsDeletedReference(text.Trim())) {
+                tokens = new byte[] { 0x1c, 0x17 }; // ptgErr #REF!
+                return true;
+            }
+
             if (!SheetNameLookup.TryParseSheetQualifiedReference(text, out string sheetName, out string localReference, allowExternalWorkbookReferences: true)
                 || !TryResolveExternSheetIndex(sheetName, nameIndex, out ushort externSheetIndex)) {
                 return false;
@@ -22,6 +27,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether the text is a reference whose sheet (#REF!A1) or cells (Sheet1!#REF!) were deleted. Excel keeps both
+        /// forms, and each of them is the #REF! error.
+        /// </summary>
+        private static bool IsDeletedReference(string text) {
+            const string error = "#REF!";
+            if (text.StartsWith(error, StringComparison.Ordinal) && text.Length > error.Length) {
+                string cells = text.Substring(error.Length);
+                return TryParseCellReference(cells, out _) || TryParseAreaReference(cells, out _, out _);
+            }
+
+            int separator = text.Length - error.Length - 1;
+            if (separator <= 0 || text[separator] != '!' || !text.EndsWith(error, StringComparison.Ordinal)) {
+                return false;
+            }
+
+            int index = 0;
+            if (TrySkipQuotedSheetName(text, ref index)) {
+                return index == separator - 1;
+            }
+
+            while (index < separator && (char.IsLetterOrDigit(text[index]) || text[index] is '_' or '.')) index++;
+            return index == separator;
         }
 
         private static bool TryResolveExternSheetIndex(

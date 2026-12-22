@@ -382,6 +382,164 @@ public class PdfAConversionTests {
     }
 
     [Theory]
+    // A bare CFF program filed as Type 1, an OpenType one labelled as bare CFF, and a symbolic TrueType font with an Encoding.
+    [InlineData("cff")]
+    [InlineData("opentype")]
+    [InlineData("symbolic")]
+    public void ConvertToPdfA_FilesFontProgramsAndButtonAppearancesTheWayPdfARequires(string kind) {
+        byte[] program = kind == "symbolic" ? TrueTypeWithoutUnicodeCmap() : File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
+        double width = 578.613D;
+        int letter = 'A';
+        if (kind != "symbolic") {
+            byte[] cff = PdfCffFontProgram.TryExtractOpenTypeCff(program)!;
+            PdfCffFontProgram face = PdfCffFontProgram.TryParse(cff)!;
+            // Not every glyph states its width before calling a subroutine.
+            letter = Enumerable.Range('A', 26).First(code => face.TryGetGlyph(((char)code).ToString(), out int glyph) && face.GetAdvance(glyph) is not null);
+            Assert.True(face.TryGetGlyph(((char)letter).ToString(), out int drawn));
+            width = face.GetAdvance(drawn)!.Value * face.FontMatrix[0] * 1000D;
+            if (kind == "cff") program = cff;
+        }
+        byte[] Build(string fontFile, string streamEntries) => RawPdf.Build("BT /F1 24 Tf 20 100 Td (" + (char)letter + ") Tj ET\n", resources: "/Font << /F1 5 0 R >>", pageEntries: "/Annots [8 0 R]",
+            catalogEntries: "/AcroForm << /Fields [8 0 R] >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /" + (kind == "symbolic" ? "TrueType" : "Type1") + " /BaseFont /Embedded /FirstChar " + letter + " /LastChar " + letter + " /Widths [" +
+                    width.ToString("0.###", CultureInfo.InvariantCulture) + "] /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>",
+                "<< /Type /FontDescriptor /FontName /Embedded /Flags " + (kind == "symbolic" ? "4" : "32") +
+                    " /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /" +
+                    fontFile + " 7 0 R >>",
+                RawPdf.Stream(streamEntries, RawPdf.Latin1(program)),
+                "<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (Print) /Rect [100 20 140 40] /F 4 /AP << /N 9 0 R >> >>",
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 40 20]", "0 0 1 rg 0 0 40 20 re f")
+            });
+        byte[] source = kind switch {
+            "cff" => Build("FontFile", string.Empty),
+            "opentype" => Build("FontFile3", "/Subtype /Type1C"),
+            _ => Build("FontFile2", string.Empty)
+        };
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        Assert.Contains(result.Report.Changes, change => change.Kind == PdfAConversionChangeKind.AnnotationAppearanceUpdated && change.ObjectNumber == 8);
+        Assert.Equal(((char)letter).ToString(), PdfReadDocument.Open(result.ToBytes()).ExtractText().Trim());
+        // The conversion must keep the program's own glyphs, which a correctly filed program draws.
+        AssertRendersSame(kind switch {
+            "cff" => Build("FontFile3", "/Subtype /Type1C"),
+            "opentype" => Build("FontFile3", "/Subtype /OpenType"),
+            _ => source
+        }, result.ToBytes());
+        AssertVeraPdfPasses(result.ToBytes(), "2b");
+    }
+
+    [Fact]
+    public void ConvertToPdfA_KeepsTheStateOfEachButtonThatSharesAnAppearance() {
+        const string box = "<< /Type /Annot /Subtype /Widget /FT /Btn /F 4 /AP 7 0 R ";
+        byte[] source = RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R 6 0 R]",
+            catalogEntries: "/AcroForm << /Fields [5 0 R 6 0 R] >>",
+            extraObjects: new[] {
+                box + "/T (First) /Rect [10 100 50 120] /AS /On >>",
+                box + "/T (Second) /Rect [100 100 140 120] /AS /Off >>",
+                "<< /N 8 0 R >>",
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 40 20]", "0 0 1 rg 0 0 40 20 re f")
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        AssertRendersSame(source, result.ToBytes());
+        AssertVeraPdfPasses(result.ToBytes(), "2b");
+    }
+
+    // The second font needs its program filed differently, which must not undo what the first one relies on.
+    [Theory]
+    [InlineData("truetype")]
+    [InlineData("cff")]
+    public void ConvertToPdfA_FilesAProgramThatTwoFontsShareForBothOfThem(string kind) {
+        byte[] program = File.ReadAllBytes(kind == "cff" ? PdfComplianceTestFonts.FindBundledOpenTypeCffFont()! : PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        double width = 578.613D;
+        int letter = 'A', glyph = 0;
+        if (kind == "cff") {
+            program = PdfCffFontProgram.TryExtractOpenTypeCff(program)!;
+            PdfCffFontProgram face = PdfCffFontProgram.TryParse(program)!;
+            letter = Enumerable.Range('A', 26).First(code => face.TryGetGlyph(((char)code).ToString(), out glyph) && face.GetAdvance(glyph) is not null);
+            width = face.GetAdvance(glyph)!.Value * face.FontMatrix[0] * 1000D;
+        }
+        string advance = width.ToString("0.###", CultureInfo.InvariantCulture);
+        string Simple(string subtype, int descriptor) => "<< /Type /Font /Subtype /" + subtype + " /BaseFont /Shared /FirstChar " + letter + " /LastChar " + letter +
+            " /Widths [" + advance + "] /Encoding /WinAnsiEncoding /FontDescriptor " + descriptor + " 0 R >>";
+        string Descriptor(string fontFile) => "<< /Type /FontDescriptor /FontName /Shared /Flags 32 /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 " +
+            "/Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /" + fontFile + " 9 0 R >>";
+        string second = kind == "cff" ? "<" + glyph.ToString("X4", CultureInfo.InvariantCulture) + ">" : "(A)";
+        byte[] source = RawPdf.Build("BT /F1 24 Tf 20 100 Td (" + (char)letter + ") Tj /F2 24 Tf 40 0 Td " + second + " Tj ET\n",
+            resources: "/Font << /F1 5 0 R /F2 6 0 R >>", extraObjects: new[] {
+                Simple(kind == "cff" ? "Type1" : "TrueType", 7),
+                kind == "cff"
+                    ? "<< /Type /Font /Subtype /Type0 /BaseFont /Shared /Encoding /Identity-H /DescendantFonts [<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Shared " +
+                        "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW " + advance + " /FontDescriptor 8 0 R >>] >>"
+                    : Simple("TrueType", 8),
+                Descriptor("FontFile3"),
+                Descriptor(kind == "cff" ? "FontFile3" : "FontFile"),
+                RawPdf.Stream("/Subtype /" + (kind == "cff" ? "Type1C" : "OpenType"), RawPdf.Latin1(program))
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        PdfAAttempt again = PdfDocument.Load(new MemoryStream(result.ToBytes())).TryConvertToPdfA();
+        Assert.True(again.Succeeded, string.Join(Environment.NewLine, again.Report.Violations));
+        Assert.DoesNotContain(again.Report.Changes,
+            static change => change.Kind == PdfAConversionChangeKind.FontDescriptorUpdated);
+        AssertVeraPdfPasses(result.ToBytes(), "2b");
+    }
+
+    [Fact]
+    public void ConvertToPdfA_KeepsDifferencesThatAnotherFontWithTheSameEncodingDraws() {
+        byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        const string font = "<< /Type /Font /Subtype /TrueType /BaseFont /Carlito /FirstChar 65 /LastChar 66 /Widths [578.613 543.945] /Encoding 8 0 R /FontDescriptor 6 0 R >>";
+        // Only the second font draws code 66, whose name PDF/A does not allow.
+        byte[] source = RawPdf.Build("BT /F1 24 Tf 20 100 Td (A) Tj /F2 24 Tf 40 0 Td (B) Tj ET\n", resources: "/Font << /F1 5 0 R /F2 9 0 R >>",
+            extraObjects: new[] {
+                font,
+                "<< /Type /FontDescriptor /FontName /Carlito /Flags 32 /FontBBox [-500 -300 1300 1000] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile2 7 0 R >>",
+                RawPdf.Stream("/Length1 " + program.Length.ToString(CultureInfo.InvariantCulture), RawPdf.Latin1(program)),
+                "<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [66 /unlistedname] >>",
+                font
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.Contains(result.Report.Violations, static violation => violation.Reason == PdfAConversionRefusalReason.FontEncodingNotCompliant);
+    }
+
+    [Fact]
+    public void ConvertToPdfA_IgnoresWidthsOfInvisibleTextInAFontWithItsOwnCMap() {
+        byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+        int metrics = FindTable(program, "hmtx", out _);
+        double width = ((program[metrics + 40] << 8) | program[metrics + 41]) * 1000D / 2048D;
+        const string systemInfo = "/CIDSystemInfo << /Registry (Test) /Ordering (Own) /Supplement 0 >>";
+        // Code 1 draws glyph 10 with its own width; code 2 draws glyph 11, whose width in the font dictionary is wrong.
+        byte[] Build(string invisible) => RawPdf.Build("BT /F1 24 Tf 20 100 Td <01> Tj " + invisible + " <02> Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type0 /BaseFont /Carlito /Encoding 6 0 R /DescendantFonts [7 0 R] /ToUnicode 10 0 R >>",
+                RawPdf.Stream("/Type /CMap /CMapName /Own " + systemInfo, "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
+                    systemInfo + " def\n/CMapName /Own def /CMapType 1 def /WMode 0 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n" +
+                    "1 begincidrange\n<01> <02> 10\nendcidrange\nendcmap CMapName currentdict /CMap defineresource pop end end"),
+                "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Carlito " + systemInfo + " /CIDToGIDMap /Identity /DW 5000 /W [10 [" +
+                    width.ToString("0.###", CultureInfo.InvariantCulture) + "]] /FontDescriptor 8 0 R >>",
+                "<< /Type /FontDescriptor /FontName /Carlito /Flags 4 /FontBBox [0 -250 1000 950] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile2 9 0 R >>",
+                RawPdf.Stream("/Length1 " + program.Length.ToString(CultureInfo.InvariantCulture), RawPdf.Latin1(program)),
+                RawPdf.Stream(string.Empty, "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n1 beginbfrange\n<01> <02> <0041>\nendbfrange")
+            });
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(Build("3 Tr"))).TryConvertToPdfA();
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        AssertVeraPdfPasses(result.ToBytes(), "2b");
+        Assert.Contains(PdfDocument.Load(new MemoryStream(Build("0 Tr"))).TryConvertToPdfA().Report.Violations,
+            violation => violation.Reason == PdfAConversionRefusalReason.FontMetricsMismatch);
+    }
+
+    [Theory]
     [MemberData(nameof(RefusalCases))]
     public void ConvertToPdfA_RefusesWithEveryReasonAndWritesNothing(string name, PdfAConversionRefusalReason reason, PdfComplianceProfile profile) {
         PdfAExportOptions options = new() {
@@ -639,6 +797,14 @@ public class PdfAConversionTests {
         { "unnamed glyph", PdfAConversionRefusalReason.FontGlyphMissing, PdfComplianceProfile.PdfA2B },
         { "invisible notdef", PdfAConversionRefusalReason.FontGlyphMissing, PdfComplianceProfile.PdfA2B },
         { "truetype differences", PdfAConversionRefusalReason.FontEncodingNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "font collection", PdfAConversionRefusalReason.FontNotEmbeddable, PdfComplianceProfile.PdfA2B },
+        { "type 1 program starting with white space", PdfAConversionRefusalReason.FontNotEmbeddable, PdfComplianceProfile.PdfA2B },
+        { "type 1 program starting with digits", PdfAConversionRefusalReason.FontNotEmbeddable, PdfComplianceProfile.PdfA2B },
+        { "empty font program", PdfAConversionRefusalReason.FontNotEmbeddable, PdfComplianceProfile.PdfA2B },
+        { "symbolic notdef", PdfAConversionRefusalReason.FontGlyphMissing, PdfComplianceProfile.PdfA2B },
+        { "graphics state font", PdfAConversionRefusalReason.FontNotEmbeddable, PdfComplianceProfile.PdfA2B },
+        { "type3 glyph", PdfAConversionRefusalReason.FontGlyphMissing, PdfComplianceProfile.PdfA2B },
+        { "button without states", PdfAConversionRefusalReason.AnnotationAppearanceMissing, PdfComplianceProfile.PdfA2B },
         { "widths", HasHelveticaSubstitute() ? PdfAConversionRefusalReason.FontMetricsMismatch : PdfAConversionRefusalReason.FontNotEmbeddable, PdfComplianceProfile.PdfA2B },
         { "type3 unicode", PdfAConversionRefusalReason.UnicodeMappingUnavailable, PdfComplianceProfile.PdfA2U },
         { "cmyk", PdfAConversionRefusalReason.DeviceColorNotCharacterized, PdfComplianceProfile.PdfA2B },
@@ -701,6 +867,23 @@ public class PdfAConversionTests {
                 "<< /Type /FontDescriptor /FontName /Carlito /Flags 32 /FontBBox [0 -250 1000 950] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile2 7 0 R >>",
                 RawPdf.Stream("/Length1 " + TrueTypeWithoutUnicodeCmap().Length.ToString(CultureInfo.InvariantCulture), RawPdf.Latin1(TrueTypeWithoutUnicodeCmap()))
             }),
+        "font collection" => EmbeddedTrueType("ttcf\0\u0002\0\0\0\0\0\u0001", "A"),
+        // Only the PFB segment headers, which PDF does not allow, tell where these encrypted sections start.
+        "type 1 program starting with white space" => PfbFont(" \u0080\u0081\u0082\u0083\u0084"),
+        "type 1 program starting with digits" => PfbFont("12AB\u0080\u0081"),
+        "empty font program" => EmbeddedTrueType(string.Empty, "A"),
+        "symbolic notdef" => EmbeddedTrueType(RawPdf.Latin1(TrueTypeWithoutUnicodeCmap()), "\\001"),
+        "graphics state font" => RawPdf.Build("/G1 gs BT 10 10 Td (A) Tj ET\n", resources: "/ExtGState << /G1 << /Font [5 0 R 12] >> >>",
+            extraObjects: new[] { "<< /Type /Font /Subtype /TrueType /BaseFont /NoSuchFace /Encoding /WinAnsiEncoding /FirstChar 65 /LastChar 65 /Widths [600] >>" }),
+        "type3 glyph" => RawPdf.Build("BT /F1 12 Tf 10 10 Td (A ) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 6 0 R >> " +
+                    "/Encoding << /Type /Encoding /Differences [65 /g1] >> /FirstChar 65 /LastChar 65 /Widths [1000] /Resources << >> >>",
+                RawPdf.Stream(string.Empty, "1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f")
+            }),
+        "button without states" => RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R]",
+            catalogEntries: "/AcroForm << /Fields [5 0 R] >>",
+            extraObjects: new[] { "<< /Type /Annot /Subtype /Widget /FT /Btn /T (Box) /Rect [10 10 30 30] /F 4 /AP << /N << /Yes null /Off null >> >> >>" }),
         "widths" => RawPdf.Build("BT /F1 12 Tf 10 10 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
             extraObjects: new[] { "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /FirstChar 65 /LastChar 65 /Widths [100] >>" }),
         "type3 unicode" => RawPdf.Build("BT /F1 12 Tf 10 10 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
@@ -757,6 +940,26 @@ public class PdfAConversionTests {
             }),
         _ => throw new ArgumentOutOfRangeException(nameof(name))
     };
+
+    /// <summary>A Type 1 font whose program keeps the segment headers of a PFB file.</summary>
+    private static byte[] PfbFont(string encrypted) {
+        string Segment(int type, string data) => "\u0080" + (char)type + (char)data.Length + "\0\0\0" + data;
+        return RawPdf.Build("BT /F1 12 Tf 10 10 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type1 /BaseFont /Own /FirstChar 65 /LastChar 65 /Widths [500] /Encoding /WinAnsiEncoding /FontDescriptor 6 0 R >>",
+                "<< /Type /FontDescriptor /FontName /Own /Flags 32 /FontBBox [0 -250 1000 950] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile 7 0 R >>",
+                RawPdf.Stream(string.Empty, Segment(1, "%!PS-AdobeFont-1.0\ncurrentfile eexec\n") + Segment(2, encrypted) + "\u0080\u0003")
+            });
+    }
+
+    /// <summary>A symbolic TrueType font with the given program.</summary>
+    private static byte[] EmbeddedTrueType(string program, string text) =>
+        RawPdf.Build("BT /F1 12 Tf 10 10 Td (" + text + ") Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /TrueType /BaseFont /Carlito /FirstChar 65 /LastChar 65 /Widths [578.613] /FontDescriptor 6 0 R >>",
+                "<< /Type /FontDescriptor /FontName /Carlito /Flags 4 /FontBBox [0 -250 1000 950] /ItalicAngle 0 /Ascent 950 /Descent -250 /CapHeight 640 /StemV 80 /FontFile2 7 0 R >>",
+                RawPdf.Stream(string.Empty, program)
+            });
 
     /// <summary>The bundled Carlito face with its Windows Unicode and Macintosh Roman cmaps relabelled to encodings viewers do not use.</summary>
     private static byte[] TrueTypeWithUnicodePlatformCmapOnly() {

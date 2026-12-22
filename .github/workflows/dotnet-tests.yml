@@ -1250,7 +1250,8 @@ jobs:
     needs: changes
     name: 'Ubuntu ${{ matrix.framework }} / ${{ matrix.partition }}'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The largest partition takes 22 to 30 minutes, depending on the runner.
+    timeout-minutes: 45
     env:
       OFFICEIMO_CI_PROJECTS: ${{ needs.changes.outputs.projects }}
       OFFICEIMO_CI_FULL: ${{ needs.changes.outputs.full }}

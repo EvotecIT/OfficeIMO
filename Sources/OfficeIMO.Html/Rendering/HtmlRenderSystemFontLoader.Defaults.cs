@@ -52,8 +52,10 @@ internal static partial class HtmlRenderSystemFontLoader {
 
     private static bool HasDirectDefaultFontText(IElement element, HtmlComputedStyle computed, HtmlDisclosureState disclosures) {
         if (element.NamespaceUri != "http://www.w3.org/1999/xhtml") return false;
-        if (element.ChildNodes.OfType<IText>().Any(text => !string.IsNullOrWhiteSpace(text.Data)
-                && !disclosures.IsClosedChild(text))) return true;
+        INodeList children = element.ChildNodes;
+        for (int index = 0; index < children.Length; index++) {
+            if (children[index] is IText text && !string.IsNullOrWhiteSpace(text.Data) && !disclosures.IsClosedChild(text)) return true;
+        }
         if (element.LocalName == "li" && !computed.GetValue("list-style-type").Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) return true;
         if (element.LocalName == "img" && !string.IsNullOrWhiteSpace(element.GetAttribute("alt"))) return true;
         return element.LocalName == "input" && (!string.IsNullOrEmpty(element.GetAttribute("value"))
@@ -85,7 +87,9 @@ internal static partial class HtmlRenderSystemFontLoader {
         CancellationToken cancellationToken) {
         IReadOnlyList<string> requestedFamilies = fonts.GetParsedFamilyNames(families);
         bool found = false;
-        foreach (IText text in element.ChildNodes.OfType<IText>()) {
+        INodeList children = element.ChildNodes;
+        for (int index = 0; index < children.Length; index++) {
+            if (children[index] is not IText text) continue;
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(text.Data) || disclosures.IsClosedChild(text)) continue;
             found = true;

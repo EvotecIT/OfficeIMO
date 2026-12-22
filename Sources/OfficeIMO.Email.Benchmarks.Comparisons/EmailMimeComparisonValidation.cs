@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MimeKit;
 #if NET10_0_OR_GREATER
+using MeziantouEmail = Meziantou.Framework.Email;
 using OneMailApi = RecursiveAI.OneMail;
 #endif
 using OfficeIMO.Benchmarks;
@@ -48,6 +49,10 @@ internal static class EmailMimeComparisonValidation {
         RequireEqual(scaleName, "OneMail output through OneMail", expected, ObserveOneMail(oneMailOutput));
         RequireEqual(scaleName, "OneMail output through MimeKit", expected, ObserveMimeKit(oneMailOutput));
         RequireEqual(scaleName, "OneMail output through OfficeIMO", expected, ObserveOffice(oneMailOutput));
+        byte[] meziantouOutput = EmailMimeComparisonCorpus.WriteMeziantou(EmailMimeComparisonCorpus.CreateMeziantouMessage(scale));
+        RequireEqual(scaleName, "canonical input through Meziantou.Framework.Email", expected, ObserveMeziantou(mimeOutput));
+        RequireEqual(scaleName, "Meziantou.Framework.Email output through MimeKit", expected, ObserveMimeKit(meziantouOutput));
+        RequireEqual(scaleName, "Meziantou.Framework.Email output through OfficeIMO", expected, ObserveOffice(meziantouOutput));
 #endif
 
         return new EmailMimeComparisonReport(
@@ -96,8 +101,9 @@ internal static class EmailMimeComparisonValidation {
         return string.Join(", ", differences);
     }
 
-    internal static int ConsumeOffice(byte[] input) {
-        EmailDocument document = EmailDocument.Load(input);
+    internal static int ConsumeOffice(byte[] input) => ConsumeOffice(EmailDocument.Load(input));
+
+    internal static int ConsumeOffice(EmailDocument document) {
         int checksum = (document.Subject?.Length ?? 0) +
                        (document.Body.Text?.Length ?? 0) +
                        (document.Body.Html?.Length ?? 0) +
@@ -127,8 +133,9 @@ internal static class EmailMimeComparisonValidation {
     }
 
 #if NET10_0_OR_GREATER
-    internal static int ConsumeOneMail(byte[] input) {
-        OneMailApi.IMailItem item = OneMailApi.Mail.Parse(input);
+    internal static int ConsumeOneMail(byte[] input) => ConsumeOneMail(OneMailApi.Mail.Parse(input));
+
+    internal static int ConsumeOneMail(OneMailApi.IMailItem item) {
         int checksum = (item.Subject?.Length ?? 0) +
                        (item.TextBody?.ReadText().Length ?? 0) +
                        (item.HtmlBody?.ReadText().Length ?? 0) +
@@ -139,8 +146,9 @@ internal static class EmailMimeComparisonValidation {
         return checksum;
     }
 
-    internal static EmailMimeObservation ObserveOneMail(byte[] input) {
-        OneMailApi.IMailItem item = OneMailApi.Mail.Parse(input);
+    internal static EmailMimeObservation ObserveOneMail(byte[] input) => ObserveOneMail(OneMailApi.Mail.Parse(input));
+
+    internal static EmailMimeObservation ObserveOneMail(OneMailApi.IMailItem item) {
         return new EmailMimeObservation(
             item.Subject ?? string.Empty,
             NormalizeAddress(item.From.Count > 0 ? item.From[0].Address : null),
@@ -167,6 +175,32 @@ internal static class EmailMimeComparisonValidation {
             item.Attachments.Select(ReadOneMailAttachment).ToArray());
     }
 
+    internal static int ConsumeMeziantou(byte[] input) {
+        MeziantouEmail.MimeMessage message = MeziantouEmail.MimeMessage.Load(input);
+        int checksum = (message.Subject?.Length ?? 0) +
+                       (message.TextBody?.Length ?? 0) +
+                       (message.HtmlBody?.Length ?? 0) +
+                       message.To.Count + message.Cc.Count;
+        foreach (MeziantouEmail.MimeEntity entity in message.Attachments) {
+            if (entity is MeziantouEmail.MimePart part) checksum = ConsumeBytes(checksum, part.GetContent());
+        }
+        return checksum;
+    }
+
+    internal static EmailMimeObservation ObserveMeziantou(byte[] input) {
+        MeziantouEmail.MimeMessage message = MeziantouEmail.MimeMessage.Load(input);
+        return new EmailMimeObservation(
+            message.Subject ?? string.Empty,
+            NormalizeAddress(message.From.Count > 0 ? message.From[0].Address : null),
+            message.To.Select(address => NormalizeAddress(address.Address)).ToArray(),
+            message.Cc.Select(address => NormalizeAddress(address.Address)).ToArray(),
+            NormalizeBody(message.TextBody),
+            NormalizeBody(message.HtmlBody),
+            message.Attachments.OfType<MeziantouEmail.MimePart>()
+                .Select(part => ObserveAttachment(part.FileName, part.GetContent()))
+                .ToArray());
+    }
+
     private static byte[] ReadOneMailAttachment(OneMailApi.IMailAttachment attachment) {
         using Stream decoded = attachment.Open();
         using var output = new MemoryStream();
@@ -175,8 +209,12 @@ internal static class EmailMimeComparisonValidation {
     }
 
 #endif
-    internal static EmailMimeObservation ObserveOffice(byte[] input) {
-        EmailDocument document = EmailDocument.Load(input);
+    internal static EmailMimeObservation ObserveOffice(byte[] input) => ObserveOffice(EmailDocument.Load(input));
+
+    internal static EmailMimeAttachmentObservation ObserveAttachment(string? fileName, byte[] content) =>
+        new(fileName ?? string.Empty, content.Length, Convert.ToHexString(SHA256.HashData(content)));
+
+    internal static EmailMimeObservation ObserveOffice(EmailDocument document) {
         return new EmailMimeObservation(
             document.Subject ?? string.Empty,
             NormalizeAddress(document.From?.Address),
@@ -229,14 +267,14 @@ internal static class EmailMimeComparisonValidation {
         return output.ToArray();
     }
 
-    private static int ConsumeBytes(int checksum, byte[] content) {
+    internal static int ConsumeBytes(int checksum, byte[] content) {
         unchecked {
             for (int index = 0; index < content.Length; index++) checksum = checksum * 31 + content[index];
         }
         return checksum;
     }
 
-    private static string NormalizeAddress(string? value) => (value ?? string.Empty).Trim().ToLowerInvariant();
+    internal static string NormalizeAddress(string? value) => (value ?? string.Empty).Trim().ToLowerInvariant();
 
     internal static string NormalizeBody(string? value) =>
         (value ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd();
@@ -251,7 +289,7 @@ internal static class EmailMimeComparisonValidation {
         }
     }
 
-    private static bool Equivalent(EmailMimeObservation left, EmailMimeObservation right) =>
+    internal static bool Equivalent(EmailMimeObservation left, EmailMimeObservation right) =>
         left.Subject == right.Subject &&
         left.From == right.From &&
         left.To.SequenceEqual(right.To, StringComparer.Ordinal) &&

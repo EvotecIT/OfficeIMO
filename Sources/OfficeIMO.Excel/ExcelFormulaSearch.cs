@@ -117,25 +117,18 @@ namespace OfficeIMO.Excel {
                     qualifier,
                     out string firstSheetName,
                     out string lastSheetName)) {
-                int firstIndex = FindSheetIndex(workbookSheetNames, firstSheetName);
-                int lastIndex = FindSheetIndex(workbookSheetNames, lastSheetName);
+                int firstIndex = SheetNameLookup.IndexOf(workbookSheetNames, firstSheetName);
+                int lastIndex = SheetNameLookup.IndexOf(workbookSheetNames, lastSheetName);
                 if (firstIndex < 0 || lastIndex < 0) return false;
                 first = Math.Min(firstIndex, lastIndex);
                 last = Math.Max(firstIndex, lastIndex);
                 return true;
             }
 
-            int index = FindSheetIndex(workbookSheetNames, NormalizeQualifier(qualifier));
+            int index = SheetNameLookup.IndexOf(workbookSheetNames, NormalizeQualifier(qualifier));
             if (index < 0) return false;
             first = last = index;
             return true;
-        }
-
-        private static int FindSheetIndex(IReadOnlyList<string> workbookSheetNames, string sheetName) {
-            for (int index = 0; index < workbookSheetNames.Count; index++) {
-                if (SheetNameLookup.Matches(workbookSheetNames[index], sheetName)) return index;
-            }
-            return -1;
         }
 
         private static bool ContainsFunction(string formula, string requested, StringComparison comparison) {

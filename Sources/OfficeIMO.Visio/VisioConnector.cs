@@ -227,18 +227,37 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Line color of the connector.
         /// </summary>
-        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        internal Color LineColor { get => _lineColor; set { _lineColor = value.Resolve(OfficeTheme.Default); HasExplicitLineColor = true; HasExplicitLineColorTrans = true; } }
         private Color _lineColor;
         
         /// <summary>
         /// Line weight (thickness) of the connector.
         /// </summary>
-        internal double LineWeight { get; set; }
+        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; } }
+        private double _lineWeight;
         
         /// <summary>
         /// Line pattern (0=None, 1=Solid, 2=Dashed, etc.).
         /// </summary>
-        internal int LinePattern { get; set; }
+        internal int LinePattern { get => _linePattern; set { _linePattern = value; HasExplicitLinePattern = true; } }
+        private int _linePattern;
+
+        // Whether the line cells are local to the connector. Setting a value marks it (the color
+        // carries the transparency); loading clears the marks for inherited cells.
+        internal bool HasExplicitLineWeight { get; set; }
+
+        internal bool HasExplicitLinePattern { get; set; }
+
+        internal bool HasExplicitLineColor { get; set; }
+
+        internal bool HasExplicitLineColorTrans { get; set; }
+
+        // Set on a loaded connector whose missing line and fill cells come from a master root,
+        // or from its styles when the master is null. Saving keeps them inherited, instead of
+        // writing the resolved values, while the connector is written with that same master.
+        internal bool InheritsLoadedPaint { get; set; }
+
+        internal VisioMaster? LoadedPaintMaster { get; set; }
 
         /// <summary>
         /// Geometry sections captured from a loaded package so custom connector paths can be preserved on save.
@@ -281,6 +300,9 @@ namespace OfficeIMO.Visio {
         internal VisioTextSectionSource? CharacterSectionSource { get; set; }
 
         internal VisioTextSectionSource? ParagraphSectionSource { get; set; }
+
+        // Loaded text-block cells with a formula, unit or other native attribute, by cell name.
+        internal Dictionary<string, XElement>? NativeFrameCells { get; set; }
 
         internal bool HasAutomaticId { get; }
 

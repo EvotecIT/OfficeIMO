@@ -68,6 +68,55 @@ internal static class WordOwnedText {
         return true;
     }
 
+    /// <summary>
+    /// Whether the paragraph's content is nothing but runs of text, tabs and line breaks, or it has no content. Such a
+    /// paragraph has no fields, links, notes, controls, drawings, revisions, or page and column breaks.
+    /// </summary>
+    internal static bool HoldsOnlyPlainRuns(OfficeXmlNode paragraph) {
+        if (!paragraph.IsModelElement()) return false;
+        bool hasProperties = false, hasRun = false, hasMarks = false;
+        foreach (OfficeXmlNode child in paragraph.Children()) {
+            if (child.NamespaceId != W) return false;
+            switch (child.LocalName) {
+                case "r":
+                    if (!IsPlainRun(child)) return false;
+                    hasRun = true;
+                    break;
+                case "pPr" when !hasProperties:
+                    hasProperties = true;
+                    break;
+                case "proofErr":
+                case "bookmarkEnd":
+                    hasMarks = true;
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return hasRun || !hasMarks;
+    }
+
+    private static bool IsPlainRun(OfficeXmlNode run) {
+        foreach (OfficeXmlNode child in run.Children()) {
+            if (child.NamespaceId != W) return false;
+            switch (child.LocalName) {
+                case "rPr":
+                case "t":
+                case "tab":
+                case "cr":
+                case "noBreakHyphen":
+                case "softHyphen":
+                case "lastRenderedPageBreak":
+                    break;
+                case "br" when !child.HasAttribute(W, "type"):
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return true;
+    }
+
     private static bool TryReadTextElement(OfficeXmlTree tree, int element, out string text) {
         text = string.Empty;
         for (int child = tree.FirstChildOf(element); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {

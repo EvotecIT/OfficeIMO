@@ -125,8 +125,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>Creates a document over <paramref name="defaultPackage"/>, the default package of a plain document.</summary>
         private static WordDocument CreateOwned(string? filePath, Stream? stream, OfficeDocumentPersistenceMode persistenceMode,
-            byte[] defaultPackage) {
-            WordPackageModel model = WordPackageModel.Open(defaultPackage, 0);
+            WordPackageSeed defaultPackage) {
+            WordPackageModel model = WordPackageModel.Open(defaultPackage);
             // A new document gets its final section properties now, so reading the document never has to add them later.
             WordOwnedEdits.PrepareBodyEdit(model);
             return new WordDocument {
@@ -179,6 +179,7 @@ namespace OfficeIMO.Word {
         /// when it differs, and without macros when that type can't hold them.
         /// </summary>
         private byte[] CreateOwnedBytes(string? filePath, WordSaveOptions? options, string operation) {
+            _simpleBodyText = null;
             SettleFormattingRevisions();
             WordPackageModel model = Model;
             string? outputContentType = string.IsNullOrEmpty(filePath) ? null : WordOwnedSave.ContentTypeForPath(filePath!);
@@ -210,9 +211,7 @@ namespace OfficeIMO.Word {
                 // slack is above that for any number of parts, and the rewrite applies the exact limit.
                 long slack = changeType ? 1024L + 64L * model.Package.PartNames.Count() : 0;
                 long limit = removeMacros || maxOutputBytes > long.MaxValue - slack ? long.MaxValue : maxOutputBytes + slack;
-                using var buffer = new MemoryStream((int)Math.Min(model.SaveCapacity, limit));
-                using (var limited = new OfficeLimitedWriteStream(buffer, limit, leaveOpen: true, seekable: true)) model.Save(limited);
-                bytes = buffer.ToArray();
+                bytes = model.Write(limit);
                 model.RecordSavedBytes(bytes);
             }
             return changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(bytes, model.MainPartName, outputContentType!, removeMacros, maxOutputBytes) : bytes;

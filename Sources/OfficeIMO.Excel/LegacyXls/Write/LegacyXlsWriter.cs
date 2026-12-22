@@ -154,14 +154,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return OfficeCompoundFileWriter.Rewrite(sourceCompoundFile, replacements, maxOutputBytes: maximumBytes);
         }
 
-        private static string GetWorkbookStreamName(OfficeCompoundFile? sourceCompoundFile) {
-            OfficeCompoundFileEntry? sourceWorkbookEntry = sourceCompoundFile?.Entries.FirstOrDefault(entry =>
-                entry.IsStream
-                && entry.Path.IndexOf('/') < 0
-                && (string.Equals(entry.Name, "Workbook", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(entry.Name, "Book", StringComparison.OrdinalIgnoreCase)));
-            return sourceWorkbookEntry?.Path ?? "Workbook";
-        }
+        private static string GetWorkbookStreamName(OfficeCompoundFile? sourceCompoundFile) =>
+            (sourceCompoundFile == null ? null : LegacyWorkbookStreamLocator.FindWorkbookStreamName(sourceCompoundFile.Streams)) ?? "Workbook";
 
         private static byte[] BuildWorkbookStream(ExcelDocument document, byte[]? filePass = null, long maximumBytes = int.MaxValue) {
             var sheets = document.Sheets.ToArray();
@@ -611,8 +605,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         break;
                     case LegacyXlsCellKind.FormulaText:
                         WriteRecord(stream, 0x0006, BuildFormulaStringPayload(cell.Row, cell.Column, cell.StyleIndex, cell.FormulaTokens, cell.FormulaExtraData));
-                        WriteFormulaCachedStringRecords(stream, cell.TextValue ?? string.Empty);
+                        // [MS-XLS] 2.1.7.20.6 puts Array, Table and ShrFmla between the Formula record and its String record.
                         WriteFormulaFollowUpRecords(stream, cell);
+                        WriteFormulaCachedStringRecords(stream, cell.TextValue ?? string.Empty);
                         break;
                     case LegacyXlsCellKind.FormulaError:
                         WriteRecord(stream, 0x0006, BuildFormulaErrorPayload(cell.Row, cell.Column, cell.ErrorValue, cell.StyleIndex, cell.FormulaTokens, cell.FormulaExtraData));
@@ -672,8 +667,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         continue;
                     }
 
-                    if (effectiveRow > 65536U || effectiveColumn > 256) {
-                        throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                    if (effectiveRow > Biff8MaxRows || effectiveColumn > Biff8MaxColumns) {
+                        LeaveOutBlankCellOutsideGrid(sheet, cell, effectiveRow, effectiveColumn, styleTable);
+                        sequentialColumn = effectiveColumn + 1;
+                        continue;
                     }
 
                     ushort legacyRow = checked((ushort)(effectiveRow - 1U));
@@ -702,19 +699,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static LegacyXlsWorksheetLayout ExtractWorksheetLayout(ExcelSheet sheet, LegacyXlsStyleTable styleTable) {
             var columns = new List<LegacyXlsColumnLayout>();
-            foreach (ExcelColumnInfo column in sheet.GetColumnDefinitions()) {
-                if (column.StartIndex <= 0 || column.EndIndex < column.StartIndex) {
+            IReadOnlyList<ExcelColumnInfo> columnDefinitions = sheet.GetColumnDefinitions();
+            LeaveOutColumnFormattingOutsideGrid(sheet, columnDefinitions, styleTable);
+            foreach (ExcelColumnInfo column in columnDefinitions) {
+                if (column.StartIndex <= 0 || column.EndIndex < column.StartIndex || column.StartIndex > Biff8MaxColumns) {
                     continue;
-                }
-
-                if (column.EndIndex > 256) {
-                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 256 columns.");
                 }
 
                 ushort styleIndex = styleTable.GetBiffStyleIndex(column.StyleIndex);
                 columns.Add(new LegacyXlsColumnLayout(
                     checked((ushort)(column.StartIndex - 1)),
-                    checked((ushort)(column.EndIndex - 1)),
+                    checked((ushort)(Math.Min(column.EndIndex, Biff8MaxColumns) - 1)),
                     column.StoredWidth,
                     column.Hidden,
                     styleIndex,
@@ -728,8 +723,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
 
-                if (row.Index > 65536) {
-                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows.");
+                if (row.Index > Biff8MaxRows) {
+                    // Cells in the row were checked with the cells. An empty row only shows through its own format.
+                    if (row.CustomFormat && styleTable.ShowsOnBlankCells(row.StyleIndex)) {
+                        OmitFormattingOutsideGrid(sheet, $"{row.Index}:{row.Index}");
+                    }
+                    continue;
                 }
 
                 ushort styleIndex = styleTable.GetBiffStyleIndex(row.StyleIndex);
@@ -750,8 +749,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     continue;
                 }
 
-                if (mergedRange.EndRow > 65536 || mergedRange.EndColumn > 256) {
-                    throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                if (mergedRange.EndRow > Biff8MaxRows || mergedRange.EndColumn > Biff8MaxColumns) {
+                    throw CreateOutsideGridException();
                 }
 
                 mergedRanges.Add(new LegacyXlsMergedRange(
@@ -807,7 +806,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (arrayFormulaTable.TryGetDefinition(row, column, out LegacyXlsArrayFormulaDefinition arrayDefinition)
                 && (arrayDefinition.AnchorRow != row || arrayDefinition.AnchorColumn != column)) {
-                return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn), Array.Empty<byte>(), null, null, ToA1Address(row, column));
+                return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn, arrayDefinition.IsDataTable), Array.Empty<byte>(), null, null, ToA1Address(row, column));
             }
 
             if (dataType == "b") {
@@ -910,13 +909,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            bool isArrayFormula = formulaType == "array";
+            bool isDataTable = formulaType == "dataTable";
+            bool isArrayFormula = isDataTable || formulaType == "array";
             LegacyXlsArrayFormulaDefinition arrayDefinition = default;
             if (isArrayFormula && !arrayFormulaTable.TryGetDefinition(row, column, out arrayDefinition)) {
-                return OmitFormula($"Native XLS saving could not find an array formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
+                return OmitFormula($"Native XLS saving could not find {(isDataTable ? "a data table" : "an array formula")} definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
             }
 
-            if (!LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out byte[] tokens, out byte[] formulaExtraData, out string? reason)) {
+            byte[] tokens = Array.Empty<byte>();
+            byte[] formulaExtraData = Array.Empty<byte>();
+            string? reason = null;
+            if (!isDataTable && !LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out tokens, out formulaExtraData, out reason)) {
                 return OmitFormula($"Native XLS saving does not yet support formula '{formulaText}' at {address}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
             }
 
@@ -928,7 +931,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (isArrayFormula) {
                 arrayFormulaPayload = arrayDefinition.Payload;
-                tokens = BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn);
+                tokens = BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn, arrayDefinition.IsDataTable);
                 formulaExtraData = Array.Empty<byte>();
             }
 
@@ -1274,9 +1277,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payload;
         }
 
-        private static byte[] BuildFormulaReferenceTokens(ushort row, ushort column) {
+        private static byte[] BuildFormulaReferenceTokens(ushort row, ushort column, bool dataTable = false) {
             byte[] tokens = new byte[5];
-            tokens[0] = 0x01;
+            tokens[0] = dataTable ? (byte)0x02 : (byte)0x01; // PtgTbl or PtgExp
             WriteUInt16(tokens, 1, row);
             WriteUInt16(tokens, 3, column);
             return tokens;
@@ -2128,7 +2131,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void WriteFormulaFollowUpRecords(Stream stream, LegacyXlsCell cell) {
             if (cell.ArrayFormulaPayload.Length > 0) {
-                WriteRecord(stream, 0x0221, cell.ArrayFormulaPayload);
+                WriteRecord(stream, cell.FormulaTokens[0] == 0x02 ? (ushort)0x0236 : (ushort)0x0221, cell.ArrayFormulaPayload);
             }
 
             if (cell.SharedFormulaPayload.Length > 0) {

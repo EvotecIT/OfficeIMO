@@ -297,7 +297,7 @@ namespace OfficeIMO.Excel {
                 if (sheetModel.Table.CellValueBuffer is { } cellValueBuffer) {
                     // The worksheet already holds these cells' settings and its first cells.
                     using var bufferNoLock = sheet.BeginNoLock();
-                    sheet.ApplyCellValueBufferToWorksheet(cellValueBuffer, sheet.MirroredCellCount, cancellationToken);
+                    sheet.ApplyCellValueBufferToWorksheet(cellValueBuffer, cellValueBuffer.MirroredCellCount, cancellationToken);
                     continue;
                 }
 

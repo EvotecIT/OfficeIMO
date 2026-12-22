@@ -18,16 +18,16 @@ internal sealed partial class HtmlToMarkdownConverter {
         CaptureColumnGroupAlignments(element, context, columnAlignments, maxExpandedColumns: maxExpandedColumns);
         CaptureColumnGroupWidths(element, context, columnWidthPoints, columnWidthWeights, maxExpandedColumns: maxExpandedColumns);
         var activeRowSpans = new List<int>();
+        var cells = new List<IElement>();
 
         foreach (var row in EnumerateTableRows(element, context)) {
-            var cells = row.Children
-                .Where(child => HasEffectiveTagName(child, context, "TH") || HasEffectiveTagName(child, context, "TD"))
-                .ToList();
+            cells.Clear();
+            bool allHeaderCells = CollectRowCells(row, context, cells);
             if (cells.Count == 0) {
                 continue;
             }
 
-            bool isHeaderRow = !headerWritten && cells.All(cell => HasEffectiveTagName(cell, context, "TH"));
+            bool isHeaderRow = !headerWritten && allHeaderCells;
             var renderedCells = new List<string>(cells.Count);
             var structuredCells = new List<TableCell>(cells.Count);
             int logicalColumn = 0;
@@ -42,7 +42,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 }
 
                 var cell = cells[cellIndex];
-                int parsedColumnSpan = ParseCellSpan(cell.GetAttribute("colspan"));
+                int parsedColumnSpan = ParseCellSpan(cell.GetLowerCaseNamedAttribute("colspan"));
                 int columnSpan = Math.Min(parsedColumnSpan, maxExpandedColumns - logicalColumn);
                 if (columnSpan <= 0) {
                     table.SkippedColumnCount += cells.Count - cellIndex;
@@ -53,19 +53,9 @@ internal sealed partial class HtmlToMarkdownConverter {
                     table.SkippedColumnCount += parsedColumnSpan - columnSpan;
                 }
 
-                var cellBlocks = ConvertTableCellToBlocks(cell, context);
-                OfficeAlignment? cellAlignment = ParseAlignment(cell);
-                var structuredCell = new TableCell(cellBlocks) {
-                    Alignment = cellAlignment,
-                    FillColor = ToOfficeColor(ParseBackgroundColor(cell)),
-                    TextColor = ToOfficeColor(ParseTextColor(cell)),
-                    Bold = ParseFontWeightBold(cell),
-                    Italic = ParseFontStyleItalic(cell),
-                    Underline = ParseTextDecoration(cell, "underline"),
-                    Strikethrough = ParseTextDecoration(cell, "line-through"),
-                    ColumnSpan = columnSpan,
-                    RowSpan = ParseCellSpan(cell.GetAttribute("rowspan"))
-                };
+                var structuredCell = ConvertTableCell(cell, context);
+                structuredCell.ColumnSpan = columnSpan;
+                OfficeAlignment? cellAlignment = structuredCell.Alignment;
                 structuredCells.Add(structuredCell);
                 renderedCells.Add(RenderTableCellToMarkdown(structuredCell));
                 CaptureSpannedColumnAlignment(columnAlignments, logicalColumn, structuredCell.ColumnSpan, cellAlignment, replaceExisting: isHeaderRow, maxExpandedColumns: maxExpandedColumns);
@@ -105,6 +95,49 @@ internal sealed partial class HtmlToMarkdownConverter {
         table.SetOwnedStructuredCells(headerCells, rowCells, table.ComputeContentSignature());
 
         return table;
+    }
+
+    private static bool CollectRowCells(IElement row, ConversionContext context, List<IElement> cells) {
+        bool allHeaderCells = true;
+        var childNodes = row.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            if (childNodes[i] is not IElement child) {
+                continue;
+            }
+
+            if (HasEffectiveTagName(child, context, "TD")) {
+                allHeaderCells = false;
+            } else if (!HasEffectiveTagName(child, context, "TH")) {
+                continue;
+            }
+
+            cells.Add(child);
+        }
+
+        return allHeaderCells;
+    }
+
+    private static TableCell ConvertTableCell(IElement cell, ConversionContext context) {
+        TableCell result = CreateTableCell(cell, context);
+        // Most cells have no attributes, and the formatting is read from attributes only.
+        if (cell.Attributes.Length == 0) {
+            return result;
+        }
+
+        result.Alignment = ParseAlignment(cell);
+        result.RowSpan = ParseCellSpan(cell.GetAttribute("rowspan"));
+        string? style = cell.GetAttribute("style");
+        if (string.IsNullOrWhiteSpace(style)) {
+            return result;
+        }
+
+        result.FillColor = ToOfficeColor(ParseBackgroundColor(style));
+        result.TextColor = ToOfficeColor(ParseTextColor(style));
+        result.Bold = ParseFontWeightBold(style);
+        result.Italic = ParseFontStyleItalic(style);
+        result.Underline = ParseTextDecoration(style, "underline");
+        result.Strikethrough = ParseTextDecoration(style, "line-through");
+        return result;
     }
 
     private static void ClampHeaderRowSpans(IReadOnlyList<TableCell> cells) {
@@ -340,13 +373,19 @@ internal sealed partial class HtmlToMarkdownConverter {
                 continue;
             }
 
-            foreach (var row in child.Children.Where(row => HasEffectiveTagName(row, context, "TR"))) {
-                yield return row;
+            foreach (var row in child.Children) {
+                if (HasEffectiveTagName(row, context, "TR")) {
+                    yield return row;
+                }
             }
         }
     }
 
     private static OfficeAlignment? ParseAlignment(IElement cell) {
+        if (cell.Attributes.Length == 0) {
+            return null;
+        }
+
         var alignment = ParseAlignmentValue(cell.GetAttribute("align"));
         if (alignment != null) {
             return alignment;
@@ -361,6 +400,10 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static ColumnWidthHint ParseColumnWidth(IElement element) {
+        if (element.Attributes.Length == 0) {
+            return ColumnWidthHint.None;
+        }
+
         ColumnWidthHint width = ParseColumnWidthValue(element.GetAttribute("width"));
         if (width.HasValue) {
             return width;
@@ -369,24 +412,24 @@ internal sealed partial class HtmlToMarkdownConverter {
         return ParseColumnWidthValue(TryGetStyleDeclarationValue(element.GetAttribute("style"), "width"));
     }
 
-    private static string? ParseBackgroundColor(IElement element) {
-        string? color = NormalizeCssColor(TryGetStyleDeclarationValue(element.GetAttribute("style"), "background-color"));
+    private static string? ParseBackgroundColor(string? style) {
+        string? color = NormalizeCssColor(TryGetStyleDeclarationValue(style, "background-color"));
         if (color != null) {
             return color;
         }
 
-        return NormalizeCssBackgroundColor(TryGetStyleDeclarationValue(element.GetAttribute("style"), "background"));
+        return NormalizeCssBackgroundColor(TryGetStyleDeclarationValue(style, "background"));
     }
 
     private static OfficeColor? ToOfficeColor(string? cssColor) =>
         OfficeColor.TryParse(cssColor, OfficeColorSyntax.Css, out OfficeColor color) ? color : null;
 
-    private static string? ParseTextColor(IElement element) {
-        return NormalizeCssColor(TryGetStyleDeclarationValue(element.GetAttribute("style"), "color"));
+    private static string? ParseTextColor(string? style) {
+        return NormalizeCssColor(TryGetStyleDeclarationValue(style, "color"));
     }
 
-    private static bool ParseFontWeightBold(IElement element) {
-        string? value = TryGetStyleDeclarationValue(element.GetAttribute("style"), "font-weight");
+    private static bool ParseFontWeightBold(string? style) {
+        string? value = TryGetStyleDeclarationValue(style, "font-weight");
         if (string.IsNullOrWhiteSpace(value)) {
             return false;
         }
@@ -404,8 +447,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         return int.TryParse(fontWeight, NumberStyles.Integer, CultureInfo.InvariantCulture, out int numericWeight) && numericWeight >= 600;
     }
 
-    private static bool ParseFontStyleItalic(IElement element) {
-        string? value = TryGetStyleDeclarationValue(element.GetAttribute("style"), "font-style");
+    private static bool ParseFontStyleItalic(string? style) {
+        string? value = TryGetStyleDeclarationValue(style, "font-style");
         if (string.IsNullOrWhiteSpace(value)) {
             return false;
         }
@@ -419,8 +462,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         return fontStyle.Equals("italic", StringComparison.OrdinalIgnoreCase) || fontStyle.Equals("oblique", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool ParseTextDecoration(IElement element, string decoration) {
-        string? value = TryGetStyleDeclarationValue(element.GetAttribute("style"), "text-decoration");
+    private static bool ParseTextDecoration(string? style, string decoration) {
+        string? value = TryGetStyleDeclarationValue(style, "text-decoration");
         if (string.IsNullOrWhiteSpace(value)) {
             return false;
         }
@@ -687,17 +730,17 @@ internal sealed partial class HtmlToMarkdownConverter {
         return null;
     }
 
-    private static IReadOnlyList<IMarkdownBlock> ConvertTableCellToBlocks(IElement cell, ConversionContext context) {
+    private static TableCell CreateTableCell(IElement cell, ConversionContext context) {
         if (HasDirectBlockChildren(cell, context)) {
-            return ConvertNodesToBlocks(cell.ChildNodes, context);
+            return new TableCell(ConvertNodesToBlocks(cell.ChildNodes, context));
         }
 
         var inlineSequence = NormalizeInlineSequenceForBlock(ConvertInlineNodesToInlineSequence(cell.ChildNodes, context));
         if (!HasVisibleInlineContent(inlineSequence)) {
-            return Array.Empty<IMarkdownBlock>();
+            return new TableCell();
         }
 
-        return new IMarkdownBlock[] { new ParagraphBlock(inlineSequence) };
+        return new TableCell(new ParagraphBlock(inlineSequence));
     }
 
     private static string RenderTableCellToMarkdown(TableCell cell) {

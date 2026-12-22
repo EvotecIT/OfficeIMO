@@ -50,8 +50,9 @@ internal static class PstPropertyValueWriter {
         }
     }
 
+    /// <summary>Encodes a value. The result can be the array the property holds, so it must not be changed.</summary>
     internal static byte[] EncodeVariable(MapiProperty property, int codePage) {
-        if (property.RawData != null) return (byte[])property.RawData.Clone();
+        if (property.RawData != null) return property.RawData;
         object? value = property.Value;
         switch (property.PropertyType) {
             case MapiPropertyType.Floating64:
@@ -66,7 +67,7 @@ internal static class PstPropertyValueWriter {
             case MapiPropertyType.Guid:
                 return value is Guid guid ? guid.ToByteArray() : Guid.Empty.ToByteArray();
             case MapiPropertyType.Unicode:
-                return Encoding.Unicode.GetBytes(string.Concat(Convert.ToString(value, CultureInfo.InvariantCulture), "\0"));
+                return EncodeUnicode(value);
             case MapiPropertyType.String8:
                 return GetEncoding(codePage).GetBytes(string.Concat(Convert.ToString(value, CultureInfo.InvariantCulture), "\0"));
             case MapiPropertyType.Binary:
@@ -91,8 +92,7 @@ internal static class PstPropertyValueWriter {
             case MapiPropertyType.MultipleGuid:
                 return EncodeFixedValues(value, 16, item => item is Guid itemGuid ? itemGuid.ToByteArray() : Guid.Empty.ToByteArray());
             case MapiPropertyType.MultipleUnicode:
-                return EncodeVariableValues(value, item => Encoding.Unicode.GetBytes(
-                    string.Concat(Convert.ToString(item, CultureInfo.InvariantCulture), "\0")));
+                return EncodeVariableValues(value, EncodeUnicode);
             case MapiPropertyType.MultipleString8:
                 Encoding encoding = GetEncoding(codePage);
                 return EncodeVariableValues(value, item => encoding.GetBytes(
@@ -103,6 +103,13 @@ internal static class PstPropertyValueWriter {
                 throw new NotSupportedException(string.Concat("Unsupported MAPI property type 0x",
                     ((ushort)property.PropertyType).ToString("X4", CultureInfo.InvariantCulture), "."));
         }
+    }
+
+    private static byte[] EncodeUnicode(object? value) {
+        string text = Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+        var bytes = new byte[checked(Encoding.Unicode.GetByteCount(text) + 2)];
+        Encoding.Unicode.GetBytes(text, 0, text.Length, bytes, 0);
+        return bytes;
     }
 
     private static byte[] EncodeFixedValues(object? source, int elementSize,

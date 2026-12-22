@@ -1161,7 +1161,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         display is "block" or "flow-root" or "list-item" or "inline-block" or "table-cell" or "table-caption";
 
     private static string PickCascadeWinner(HtmlComputedStyle computed, string? parentValue, string fallback,
-        params (string Property, string? Value)[] candidates) {
+        params ReadOnlySpan<(string Property, string? Value)> candidates) {
         string? winner = null;
         bool winnerInherited = false;
         HtmlCssCascadePriority? winnerPriority = null;

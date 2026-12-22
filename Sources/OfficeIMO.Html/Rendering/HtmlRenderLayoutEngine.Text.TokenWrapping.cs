@@ -198,12 +198,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IReadOnlyList<int> GetHtmlPreferredBreakPositions(string text, bool allowCjkBreaks,
         UnicodeCategory? precedingCategory = null) {
         // Keep the shared UAX #14 owner and the existing HTML solidus policy.
-        int[] positions = OfficeTextLineBreaks.GetBreakPositions(text, allowCjkBreaks, _cancellationToken)
-            .Where(point => text[point - 1] != '/').ToArray();
+        IReadOnlyList<int> positions = OfficeTextLineBreaks.GetBreakPositions(text, allowCjkBreaks, _cancellationToken);
+        if (text.IndexOf('/') >= 0) positions = positions.Where(point => text[point - 1] != '/').ToArray();
         int firstHyphen = text.IndexOf('-');
         if (firstHyphen < 0) return positions;
         ChargeLayoutOperations(1L + (text.Length + 31L) / 32L, "HTML line-break tailoring");
-        SortedSet<int>? tailored = null;
+        List<int>? tailored = null;
         // CSS Text distinguishes a word/range hyphen before a digit from a leading minus.
         for (int index = firstHyphen; index + 1 < text.Length; index++) {
             if (((index - firstHyphen) & 1023) == 0) CheckCancellation();
@@ -212,9 +212,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (before is UnicodeCategory.UppercaseLetter or UnicodeCategory.LowercaseLetter
                 or UnicodeCategory.TitlecaseLetter or UnicodeCategory.ModifierLetter
                 or UnicodeCategory.OtherLetter or UnicodeCategory.DecimalDigitNumber)
-                (tailored ??= new SortedSet<int>(positions)).Add(index + 1);
+                (tailored ??= new List<int>()).Add(index + 1);
         }
-        return tailored?.ToArray() ?? positions;
+        return tailored == null ? positions : MergeAscending(positions, tailored);
+    }
+
+    /// <summary>Merges two strictly ascending lists, keeping one entry for a value present in both.</summary>
+    private static List<int> MergeAscending(IReadOnlyList<int> left, List<int> right) {
+        var merged = new List<int>(left.Count + right.Count);
+        int next = 0;
+        for (int index = 0; index < left.Count; index++) {
+            int value = left[index];
+            while (next < right.Count && right[next] < value) merged.Add(right[next++]);
+            if (next < right.Count && right[next] == value) next++;
+            merged.Add(value);
+        }
+        while (next < right.Count) merged.Add(right[next++]);
+        return merged;
     }
 
     private static UnicodeCategory? GetPrecedingTextCategory(string text, int offset) {

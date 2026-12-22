@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel.Benchmarks;
 /// </summary>
 [MemoryDiagnoser]
 [BenchmarkCategory("Performance", "FormulaRecalculation")]
-public class ExcelFormulaRecalculationBenchmarks {
+public partial class ExcelFormulaRecalculationBenchmarks {
     private static readonly string[] Regions = ["North", "South", "East", "West", "Central", "Online", "Export", "Retail"];
     private int FormulasPerRow => ConditionalTotals ? 7 : 6;
 
@@ -85,6 +85,9 @@ public class ExcelFormulaRecalculationBenchmarks {
                     Convert.ToString(sheet.Cells[2, 11].Value, CultureInfo.InvariantCulture) ?? string.Empty));
             });
         }
+#if NET10_0_OR_GREATER
+        SetupOneDocument(workbook, detail, expected, lastRow);
+#endif
     }
 
     [GlobalCleanup]
@@ -93,6 +96,9 @@ public class ExcelFormulaRecalculationBenchmarks {
         _officeImoStream?.Dispose();
         _closedXml?.Dispose();
         _epPlus?.Dispose();
+#if NET10_0_OR_GREATER
+        _oneDocument?.Dispose();
+#endif
     }
 
     [Benchmark(Baseline = true)]

@@ -116,9 +116,9 @@ internal sealed class EmailDocumentWriter {
             return output.ToArray();
         }
 #endif
-        using (var output = new MemoryStream()) {
+        using (var output = new EmailBoundedMemoryStream(_options.MaxOutputBytes)) {
             result = Completed(WritePrepared(preparation, output));
-            return output.ToArray();
+            return output.ToOwnedArray();
         }
     }
 

@@ -9,7 +9,8 @@ namespace OfficeIMO.Html;
 public sealed class HtmlRenderDocument : OfficeConversionReport {
     private readonly ReadOnlyCollection<HtmlRenderPage> _pages;
     private readonly OfficeFontFaceCollection _fonts;
-    private readonly ReadOnlyCollection<HtmlRenderHeading> _headings;
+    // Layout passes discard some documents unread, so the walk over every visual waits for a reader.
+    private readonly Lazy<ReadOnlyCollection<HtmlRenderHeading>> _headings;
     private readonly HtmlDiagnosticReport _diagnosticReport;
     private readonly IReadOnlyDictionary<int, HtmlRenderBookmarkDefinition>? _bookmarks;
 
@@ -18,7 +19,7 @@ public sealed class HtmlRenderDocument : OfficeConversionReport {
     }
 
     // A copy over the same pages keeps their headings instead of walking the visuals again.
-    private HtmlRenderDocument(HtmlRenderMode mode, IEnumerable<HtmlRenderPage> pages, HtmlDiagnosticReport diagnostics, OfficeFontFaceCollection? fonts, HtmlRenderMetadata? metadata, IReadOnlyDictionary<int, HtmlRenderBookmarkDefinition>? bookmarks, int? sourceImagesMissingNames, ReadOnlyCollection<HtmlRenderHeading>? headings) {
+    private HtmlRenderDocument(HtmlRenderMode mode, IEnumerable<HtmlRenderPage> pages, HtmlDiagnosticReport diagnostics, OfficeFontFaceCollection? fonts, HtmlRenderMetadata? metadata, IReadOnlyDictionary<int, HtmlRenderBookmarkDefinition>? bookmarks, int? sourceImagesMissingNames, Lazy<ReadOnlyCollection<HtmlRenderHeading>>? headings) {
         Mode = mode;
         _pages = new List<HtmlRenderPage>(pages ?? throw new ArgumentNullException(nameof(pages))).AsReadOnly();
         if (_pages.Count == 0) {
@@ -44,7 +45,7 @@ public sealed class HtmlRenderDocument : OfficeConversionReport {
         _bookmarks = bookmarks;
         SourceImagesMissingNames = sourceImagesMissingNames;
         Metadata = metadata ?? new HtmlRenderMetadata(null, null);
-        _headings = headings ?? BuildHeadings(_pages, bookmarks).AsReadOnly();
+        _headings = headings ?? new Lazy<ReadOnlyCollection<HtmlRenderHeading>>(() => BuildHeadings(_pages, bookmarks).AsReadOnly());
     }
 
     /// <summary>Layout mode used to produce the result.</summary>
@@ -87,7 +88,7 @@ public sealed class HtmlRenderDocument : OfficeConversionReport {
     public HtmlRenderMetadata Metadata { get; }
 
     /// <summary>Source headings retained in document order for navigation-capable backends.</summary>
-    public IReadOnlyList<HtmlRenderHeading> Headings => _headings;
+    public IReadOnlyList<HtmlRenderHeading> Headings => _headings.Value;
 
     /// <summary>Concatenated logical searchable text retained by the shared render model.</summary>
     public string Text => string.Join("\n", _pages.SelectMany(page => EnumerateLogicalText(page.Scene)));

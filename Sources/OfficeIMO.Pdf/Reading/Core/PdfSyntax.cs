@@ -233,10 +233,10 @@ internal static partial class PdfSyntax {
                         int endStream = hasResolvedLength &&
                             TryGetDeclaredEndStreamIndex(text, dataStart, byteLen, end, out int declaredEndStream)
                                 ? declaredEndStream
-                                : IndexOfKeywordCancellable(text, "endstream", dataStart, end, cancellationToken);
+                                : FindEndStreamBeforeEndObject(text, dataStart, end, cancellationToken);
                         if (endStream > dataStart) streamDataRanges.Add((dataStart, endStream));
                         if (hasResolvedLength &&
-                            endStream > dataStart &&
+                            endStream >= dataStart &&
                             !DeclaredStreamLengthEndsAt(text, dataStart, byteLen, endStream)) {
                             int recoveredLength = GetRecoveredStreamLength(text, dataStart, endStream);
                             HandleStructuralDefect(
@@ -250,7 +250,7 @@ internal static partial class PdfSyntax {
                             byteLen = recoveredLength;
                         } else if (!hasResolvedLength &&
                             !dict.Items.ContainsKey("Length") &&
-                            endStream > dataStart) {
+                            endStream >= dataStart) {
                             byteLen = GetRecoveredStreamLength(text, dataStart, endStream);
                             HandleStructuralDefect(
                                 parsingMode,
@@ -259,7 +259,7 @@ internal static partial class PdfSyntax {
                                 "Stream object " + id.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                                 " has no /Length; lenient parsing used its endstream boundary.",
                                 id);
-                        } else if (byteLen < 0 && endStream > dataStart) {
+                        } else if (byteLen < 0 && (endStream > dataStart || endStream == dataStart && dict.Get<PdfReference>("Length") is not null)) {
                             byteLen = GetRecoveredStreamLength(text, dataStart, endStream);
                         }
                         if (byteLen >= 0) {
@@ -314,7 +314,7 @@ internal static partial class PdfSyntax {
         cancellationToken.ThrowIfCancellationRequested();
         appliedXrefStreamEntries = ApplyXrefStreamEntries(map, text, parsedOffsets, limits, xrefScanBudget, decodedStreamBudget, ReportIncompleteXref, cancellationToken) || appliedXrefStreamEntries;
         cancellationToken.ThrowIfCancellationRequested();
-        string trailerRaw = GetActiveTrailerRaw(text, map, parsedOffsets, limits.MaxObjectCharacters, cancellationToken);
+        string trailerRaw = GetActiveTrailerRaw(text, map, parsedOffsets, limits, cancellationToken);
         if (IndexOfSecurityMarker(trailerRaw, "/Prev", 0, cancellationToken) < 0) {
             foreach (KeyValuePair<(int Id, int Generation), int> definition in definitionCounts) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -334,12 +334,20 @@ internal static partial class PdfSyntax {
             }
         }
 
+        // Objects of a lost section are recovered by scanning. The readable sections stay authoritative
+        // for the objects they describe, so an update is never undone by an earlier version.
+        HashSet<int>? readableChainObjects = GetObjectsOfBrokenXrefChain(map, text, parsedOffsets, xrefScanBudget, limits, decodedStreamBudget, cancellationToken);
+        if (readableChainObjects is not null) {
+            HandleStructuralDefect(parsingMode, repairDiagnostics, "broken-xref-chain",
+                "An earlier cross-reference section named by /Prev could not be read; lenient parsing recovered its objects with a bounded scan.", null);
+            ExpandObjectStreams(map, parsedOffsets, null, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken, readableChainObjects);
+        }
         if (appliedXrefStreamEntries) {
             // Xref streams are never encrypted, but the object streams they reference can be.
             // Materialize compressed objects only after authentication and decryption so their
             // decoded bytes are charged exactly once and no encrypted payload is parsed as data.
-            ApplyCompressedXrefStreamEntries(map, text, parsedOffsets, limits, decodedStreamBudget, ReportUnreadableCompressedObject, ReportRelocatedCompressedObject, parsingMode == PdfParsingMode.Strict, cancellationToken);
-        } else {
+            ApplyCompressedXrefStreamEntries(map, text, parsedOffsets, limits, xrefScanBudget, decodedStreamBudget, ReportUnreadableCompressedObject, ReportRelocatedCompressedObject, parsingMode == PdfParsingMode.Strict, cancellationToken);
+        } else if (readableChainObjects is null) {
             // Compatibility fallback for simple parser-supported files whose compressed objects are only discoverable by scanning.
             ExpandObjectStreams(map, parsedOffsets, appliedClassicEntries ? activeClassicObjectNumbers : null, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken);
         }
@@ -495,6 +503,15 @@ internal static partial class PdfSyntax {
         if (dataEnd > dataStart && text[dataEnd - 1] == '\n') dataEnd--;
         if (dataEnd > dataStart && text[dataEnd - 1] == '\r') dataEnd--;
         return dataEnd - dataStart;
+    }
+
+    /// <summary>Finds the endstream that closes an object; stream data may contain the same bytes. Falls back to the first one.</summary>
+    private static int FindEndStreamBeforeEndObject(PdfByteContentText text, int dataStart, int end, System.Threading.CancellationToken cancellationToken) {
+        int first = IndexOfKeywordCancellable(text, "endstream", dataStart, end, cancellationToken);
+        for (int current = first; current >= 0; current = IndexOfKeywordCancellable(text, "endstream", current + 9, end, cancellationToken)) {
+            if (IsKeywordAt(text, "endobj", SkipWhitespaceAndComments(text, current + 9, end, cancellationToken), end)) return current;
+        }
+        return first;
     }
 
     private static bool IsInsideKnownStream(int offset, List<(int Start, int End)> ranges) {

@@ -98,6 +98,28 @@ namespace OfficeIMO.Excel {
             return reader.ReadToEnd();
         }
 
+        /// <summary>
+        /// Applies the Office 2007 theme that a legacy workbook refers to by version alone, so its theme colors and fonts
+        /// resolve as in Excel.
+        /// </summary>
+        internal void ApplyOffice2007Theme() {
+            XDocument document = XDocument.Parse(Encoding.UTF8.GetString(DefaultThemeBytes.Value));
+            XElement elements = document.Root!.Element(DrawingNamespace + "themeElements")!;
+            var colors = new (string Slot, string Rgb)[] {
+                ("dk1", "000000"), ("lt1", "FFFFFF"), ("dk2", "1F497D"), ("lt2", "EEECE1"),
+                ("accent1", "4F81BD"), ("accent2", "C0504D"), ("accent3", "9BBB59"), ("accent4", "8064A2"),
+                ("accent5", "4BACC6"), ("accent6", "F79646"), ("hlink", "0000FF"), ("folHlink", "800080")
+            };
+            foreach ((string slot, string rgb) in colors) {
+                elements.Element(DrawingNamespace + "clrScheme")!.Element(DrawingNamespace + slot)!
+                    .ReplaceNodes(new XElement(DrawingNamespace + "srgbClr", new XAttribute("val", rgb)));
+            }
+            XElement fonts = elements.Element(DrawingNamespace + "fontScheme")!;
+            fonts.Element(DrawingNamespace + "majorFont")!.Element(DrawingNamespace + "latin")!.SetAttributeValue("typeface", "Cambria");
+            fonts.Element(DrawingNamespace + "minorFont")!.Element(DrawingNamespace + "latin")!.SetAttributeValue("typeface", "Calibri");
+            SetWorkbookThemeXml(document.ToString(SaveOptions.DisableFormatting));
+        }
+
         private static string RenameThemeXml(string themeXml, string name) {
             XDocument document = XDocument.Parse(themeXml);
             XElement root = document.Root ?? throw new InvalidOperationException("Theme XML did not contain a root element.");

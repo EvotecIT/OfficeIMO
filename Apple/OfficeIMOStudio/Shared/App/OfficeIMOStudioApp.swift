@@ -53,25 +53,27 @@ struct OfficeIMOStudioApp: App {
         #endif
 
         #if os(macOS)
-        WindowGroup("Project schedules", id: "project-workbench") { ProjectWorkbench() }
+        WindowGroup("Project Schedules", id: "project-workbench") { ProjectWorkbench() }
             .defaultSize(width: 720, height: 640)
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)
 
         // A WindowGroup, as a Window scene beside a DocumentGroup crashes in SwiftUI at launch.
         WindowGroup("OfficeIMO Studio", id: StartWindow.id) { StartWindow() }
-            .windowResizability(.contentSize)
+            .defaultSize(width: 960, height: 640)
             .defaultLaunchBehavior(.presented)
             .restorationBehavior(.disabled)
         #endif
 
         #if os(iOS)
-        DocumentGroupLaunchScene("OfficeIMO Studio", backgroundStyle: Color.accentColor.gradient) {
-            // The scene folds buttons after the first two into a More menu, so the other ways to start share one.
-            Button("Convert to PDF") { LaunchDocuments.open { try await ConversionSources.newDocumentFromFile() } }
-            Button("New PDF…") { LaunchDocuments.open { try await ScanSources.newDocumentFromChoice() } }
-                .onAppear { WelcomeView.presentIfNeeded() }
-            Button("Project schedules") { ProjectWorkbench.present() }
+        // The start view covers this title and these buttons, which show only if it can't be placed.
+        DocumentGroupLaunchScene(Text("What would you like to do?")) {
+            Button("Convert") { LaunchDocuments.start(.convert) }
+            Button("All Tools") { ToolGallerySheet.present() }
+        } background: {
+            Color(uiColor: .systemGroupedBackground)
+        } backgroundAccessoryView: { geometry in
+            StartViewInstaller(frame: geometry.titleViewFrame)
         }
         #endif
     }
@@ -88,11 +90,24 @@ struct StudioCommands: Commands {
     var body: some Commands {
         #if os(macOS)
         CommandGroup(after: .newItem) {
-            Button("Project schedules") { openWindow(id: "project-workbench") }
+            Button("Project Schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
-            Button("Convert to PDF…") { ConversionSources.newDocumentFromFile(newDocument) }
+            Button("Convert…") { ConversionSources.convert(newDocument) }
             Button("Combine Files…") { ConversionSources.newDocumentFromFiles(newDocument) }
             Button("Try a Sample PDF") { SampleDocument.open(newDocument) }
+        }
+
+        CommandGroup(before: .windowList) {
+            Button("All Tools") {
+                // The start window that is already open, as its window group would open another.
+                if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("\(StartWindow.id)-") == true && ($0.isVisible || $0.isMiniaturized) }) {
+                    window.deminiaturize(nil)
+                    window.makeKeyAndOrderFront(nil)
+                } else {
+                    openWindow(id: StartWindow.id)
+                }
+            }
+            .keyboardShortcut("1", modifiers: [.command, .shift])
         }
         #endif
 

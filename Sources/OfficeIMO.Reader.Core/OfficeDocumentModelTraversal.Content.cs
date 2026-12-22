@@ -1,42 +1,63 @@
 namespace OfficeIMO.Reader;
 
 internal static partial class OfficeDocumentModelTraversal {
-    internal static IReadOnlyList<OfficeDocumentContentItem> Content(OfficeDocumentReadResult document) {
-        var items = new List<OfficeDocumentContentItem>();
-        var hints = new Dictionary<OfficeDocumentContentItem, long>();
-        var anchors = new Dictionary<string, List<(ReaderLocation Location, long Order)>>(StringComparer.Ordinal);
-        void Add(OfficeDocumentContentItem item, long? order = null) {
-            hints.Add(item, order ?? (long)items.Count * 2);
-            items.Add(item);
+    /// <summary>One entry of the canonical content order, before it is handed out as a content item.</summary>
+    internal readonly struct ContentEntry {
+        internal ContentEntry(OfficeDocumentBlock? block, ReaderTable? table, ReaderChunk? chunk, ReaderLocation? location, long encounter) {
+            Block = block; Table = table; Chunk = chunk; Location = location; Encounter = encounter;
         }
+        internal OfficeDocumentBlock? Block { get; }
+        internal ReaderTable? Table { get; }
+        internal ReaderChunk? Chunk { get; }
+        internal ReaderLocation? Location { get; }
+        internal long Encounter { get; }
+    }
+
+    internal static IEnumerable<OfficeDocumentContentItem> Content(OfficeDocumentReadResult document) =>
+        ContentEntries(document).Select(static entry => new OfficeDocumentContentItem(entry.Block, entry.Table, entry.Chunk, entry.Location)).ToArray();
+
+    internal static IReadOnlyList<ContentEntry> ContentEntries(OfficeDocumentReadResult document) {
+        var items = new List<ContentEntry>(Math.Max(document.Blocks?.Count ?? 0, 4));
+        bool hasBlockText = false;
         foreach (OfficeDocumentBlock block in Blocks(document)) {
-            long order = (long)items.Count * 2;
-            Add(new(block, null, null, block.Location));
-            string? anchor = block.Location?.BlockAnchor;
-            if (!string.IsNullOrWhiteSpace(anchor)) {
-                if (!anchors.TryGetValue(anchor!, out var positions)) anchors.Add(anchor!, positions = new());
-                positions.Add((block.Location!, order));
-            }
+            items.Add(new(block, null, null, block.Location, (long)items.Count * 2));
+            hasBlockText = hasBlockText || !string.IsNullOrWhiteSpace(block.Text);
         }
-        if (!items.Any(item => !string.IsNullOrWhiteSpace(item.Block?.Text))) {
-            foreach (ReaderChunk chunk in document.Chunks ?? Array.Empty<ReaderChunk>())
-                if (chunk != null) Add(new(null, null, chunk, chunk.Location));
+        int blockCount = items.Count;
+        if (!hasBlockText) {
+            IReadOnlyList<ReaderChunk> chunks = document.Chunks ?? Array.Empty<ReaderChunk>();
+            if (items.Capacity < blockCount + chunks.Count) items.Capacity = blockCount + chunks.Count;
+            foreach (ReaderChunk chunk in chunks)
+                if (chunk != null) items.Add(new(null, null, chunk, chunk.Location, (long)items.Count * 2));
         }
+        Dictionary<string, List<ContentEntry>>? anchors = null;
         foreach (ReaderTable table in Tables(document)) {
             ReaderLocation? location = table.Location;
-            long? order = null;
-            if (!string.IsNullOrWhiteSpace(location?.BlockAnchor) && anchors.TryGetValue(location!.BlockAnchor!, out var positions)) {
+            long order = (long)items.Count * 2;
+            if (!string.IsNullOrWhiteSpace(location?.BlockAnchor)
+                && (anchors ??= IndexAnchors(items, blockCount)).TryGetValue(location!.BlockAnchor!, out var positions)) {
                 // Readers can reuse a local anchor on different pages, slides, sheets or paths.
                 // Only ambiguity among compatible containers prevents a reliable position.
-                var matches = positions.Where(position => SameContainerWhenKnown(location, position.Location)).Take(2).ToArray();
+                var matches = positions.Where(position => SameContainerWhenKnown(location, position.Location!)).Take(2).ToArray();
                 if (matches.Length == 1) {
-                    location = MergeLocation(location, matches[0].Location, location?.TableIndex);
-                    order = matches[0].Order + 1;
+                    location = MergeLocation(location, matches[0].Location!, location?.TableIndex);
+                    order = matches[0].Encounter + 1;
                 }
             }
-            Add(new(null, table, null, location), order);
+            items.Add(new(null, table, null, location, order));
         }
-        return OrderSourceItems(items, item => item.Location, document.Pages, item => hints[item]);
+        return OrderSourceItems(items, static item => item.Location, document.Pages, static item => item.Encounter);
+    }
+
+    private static Dictionary<string, List<ContentEntry>> IndexAnchors(List<ContentEntry> items, int blockCount) {
+        var anchors = new Dictionary<string, List<ContentEntry>>(StringComparer.Ordinal);
+        for (int index = 0; index < blockCount; index++) {
+            string? anchor = items[index].Location?.BlockAnchor;
+            if (string.IsNullOrWhiteSpace(anchor)) continue;
+            if (!anchors.TryGetValue(anchor!, out var positions)) anchors.Add(anchor!, positions = new());
+            positions.Add(items[index]);
+        }
+        return anchors;
     }
 
     /// <summary>Matches source containers without treating absent provenance as a conflicting container.</summary>
@@ -46,24 +67,41 @@ internal static partial class OfficeDocumentModelTraversal {
         && (!left.Slide.HasValue || !right.Slide.HasValue || left.Slide == right.Slide)
         && (string.IsNullOrWhiteSpace(left.Sheet) || string.IsNullOrWhiteSpace(right.Sheet) || left.Sheet == right.Sheet);
 
-    private readonly struct SourceOrderKey<T> {
-        internal SourceOrderKey(T item, int pathIndex, long logicalOrder, string containerKey, int blockPosition, long encounter, int index) {
-            Item = item; PathIndex = pathIndex; LogicalOrder = logicalOrder; ContainerKey = containerKey;
-            BlockPosition = blockPosition; Encounter = encounter; Index = index;
+    private readonly struct SourceOrderKey : IComparable<SourceOrderKey> {
+        private readonly int _pathIndex;
+        private readonly long _logicalOrder;
+        private readonly (int Kind, long Number) _container;
+        private readonly int _blockPosition;
+        private readonly long _encounter;
+
+        internal SourceOrderKey(int pathIndex, long logicalOrder, (int Kind, long Number) container, int blockPosition, long encounter, int index) {
+            _pathIndex = pathIndex; _logicalOrder = logicalOrder; _container = container;
+            _blockPosition = blockPosition; _encounter = encounter; Index = index;
         }
-        internal T Item { get; }
-        internal int PathIndex { get; }
-        internal long LogicalOrder { get; }
-        internal string ContainerKey { get; }
-        internal int BlockPosition { get; }
-        internal long Encounter { get; }
         internal int Index { get; }
+
+        public int CompareTo(SourceOrderKey other) {
+            int comparison = _pathIndex.CompareTo(other._pathIndex);
+            if (comparison != 0) return comparison;
+            comparison = _logicalOrder.CompareTo(other._logicalOrder);
+            if (comparison != 0) return comparison;
+            comparison = _container.CompareTo(other._container);
+            if (comparison != 0) return comparison;
+            comparison = _blockPosition.CompareTo(other._blockPosition);
+            if (comparison != 0) return comparison;
+            comparison = _encounter.CompareTo(other._encounter);
+            return comparison != 0 ? comparison : Index.CompareTo(other.Index);
+        }
     }
 
-    private static IReadOnlyList<T> OrderSourceItems<T>(IEnumerable<T> candidates, Func<T, ReaderLocation?> locationSelector,
+    /// <summary>Puts items in canonical source order. Items already in that order are returned as they are.</summary>
+    private static IReadOnlyList<T> OrderSourceItems<T>(IReadOnlyList<T> items, Func<T, ReaderLocation?> locationSelector,
         IEnumerable<OfficeDocumentPage>? pages = null, Func<T, long>? encounterOrder = null) {
         var pathOrder = new Dictionary<string, int>(StringComparer.Ordinal);
+        string? lastPath = null;
         void RegisterPath(string? path) {
+            if (ReferenceEquals(path, lastPath)) return;
+            lastPath = path;
             if (!string.IsNullOrWhiteSpace(path) && !pathOrder.ContainsKey(path!)) pathOrder.Add(path!, pathOrder.Count);
         }
         var sheetOrder = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -75,34 +113,36 @@ internal static partial class OfficeDocumentModelTraversal {
             RegisterPath(location?.Path);
             RegisterSheet(location?.Sheet);
         }
-        var ordered = candidates.Select((item, index) => (Item: item, Location: locationSelector(item), Index: index)).ToList();
-        foreach (var item in ordered) {
-            RegisterPath(item.Location?.Path);
-            RegisterSheet(item.Location?.Sheet);
+        for (int index = 0; index < items.Count; index++) {
+            ReaderLocation? location = locationSelector(items[index]);
+            RegisterPath(location?.Path);
+            RegisterSheet(location?.Sheet);
         }
-        int PathIndex(ReaderLocation? location) => !string.IsNullOrWhiteSpace(location?.Path) ? pathOrder[location!.Path!] : int.MaxValue;
-        // Each item's keys are computed once; the comparison then reads them instead of rebuilding container keys
-        // and looking up encounter hints on every comparison. The keys and their order are unchanged.
-        var keyed = new List<SourceOrderKey<T>>(ordered.Count);
-        foreach (var item in ordered) {
-            keyed.Add(new SourceOrderKey<T>(item.Item, PathIndex(item.Location), item.Location?.LogicalOrder ?? long.MaxValue,
-                BuildContainerOrderKey(item.Location, sheetOrder), BuildBlockPosition(item.Location),
-                encounterOrder?.Invoke(item.Item) ?? item.Index, item.Index));
+        SourceOrderKey KeyOf(int index) {
+            T item = items[index];
+            ReaderLocation? location = locationSelector(item);
+            return new SourceOrderKey(!string.IsNullOrWhiteSpace(location?.Path) ? pathOrder[location!.Path!] : int.MaxValue,
+                location?.LogicalOrder ?? long.MaxValue, BuildContainerOrderKey(location, sheetOrder), BuildBlockPosition(location),
+                encounterOrder?.Invoke(item) ?? index, index);
         }
-        keyed.Sort(static (left, right) => {
-            int comparison = left.PathIndex.CompareTo(right.PathIndex);
-            if (comparison != 0) return comparison;
-            comparison = left.LogicalOrder.CompareTo(right.LogicalOrder);
-            if (comparison != 0) return comparison;
-            comparison = string.CompareOrdinal(left.ContainerKey, right.ContainerKey);
-            if (comparison != 0) return comparison;
-            comparison = left.BlockPosition.CompareTo(right.BlockPosition);
-            if (comparison != 0) return comparison;
-            comparison = left.Encounter.CompareTo(right.Encounter);
-            return comparison != 0 ? comparison : left.Index.CompareTo(right.Index);
-        });
-        var result = new T[keyed.Count];
-        for (int index = 0; index < keyed.Count; index++) result[index] = keyed[index].Item;
+        // Most readers write their items in source order, which one comparison per item confirms.
+        int sorted = 1;
+        if (items.Count > 0) {
+            SourceOrderKey previous = KeyOf(0);
+            for (; sorted < items.Count; sorted++) {
+                SourceOrderKey current = KeyOf(sorted);
+                if (previous.CompareTo(current) > 0) break;
+                previous = current;
+            }
+        }
+        if (sorted >= items.Count) return items;
+
+        // Each item's key is computed once; the comparison then only reads it.
+        var keys = new SourceOrderKey[items.Count];
+        for (int index = 0; index < keys.Length; index++) keys[index] = KeyOf(index);
+        Array.Sort(keys);
+        var result = new T[keys.Length];
+        for (int index = 0; index < keys.Length; index++) result[index] = items[keys[index].Index];
         return result;
     }
 }

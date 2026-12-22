@@ -39,17 +39,17 @@ internal sealed class PstPropertyContextReader {
         }
         if (rootHid != 0) {
             int scannedPropertyCount = 0;
-            foreach (byte[] record in _heap.EnumerateBthLeafRecords(rootHid, 2, 6, indexLevels)) {
+            foreach (ArraySegment<byte> record in _heap.EnumerateBthLeafRecords(rootHid, 2, 6, indexLevels)) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 scannedPropertyCount++;
                 if (scannedPropertyCount > _options.MaxPropertiesPerItem) {
                     throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                         scannedPropertyCount, _options.MaxPropertiesPerItem);
                 }
-                ushort id = PstBinary.UInt16(record, 0);
+                ushort id = PstBinary.UInt16(record.Array!, record.Offset);
                 if (includedPropertyIds != null && !includedPropertyIds.Contains(id)) continue;
-                var type = (MapiPropertyType)PstBinary.UInt16(record, 2);
-                uint rawValue = PstBinary.UInt32(record, 4);
+                var type = (MapiPropertyType)PstBinary.UInt16(record.Array!, record.Offset + 2);
+                uint rawValue = PstBinary.UInt32(record.Array!, record.Offset + 4);
                 if (deferredPropertyIds != null && deferredPropertyIds.Contains(id)) {
                     uint sourceHnid = rawValue;
                     byte[]? deferredRawData = null;
@@ -305,13 +305,22 @@ internal sealed class PstPropertyContextReader {
         TryResolveCodePage(properties) ?? fallbackCodePage ?? 1252;
 
     internal static int? TryResolveCodePage(IEnumerable<MapiProperty> properties) {
-        foreach (MapiPropertyKey<int> key in new[] {
-            MapiKnownProperties.PidTag.MessageCodepage,
-            MapiKnownProperties.PidTag.InternetCodepage,
-            MapiKnownProperties.PidTag.CodePageId
-        }) {
-            MapiProperty? property = properties.FirstOrDefault(key.Matches);
-            if (property?.Value is int value && IsString8CodePage(value)) return value;
+        foreach (MapiPropertyKey<int> key in CodePageKeys) {
+            if (FindFirst(properties, key)?.Value is int value && IsString8CodePage(value)) return value;
+        }
+        return null;
+    }
+
+    private static readonly MapiPropertyKey<int>[] CodePageKeys = {
+        MapiKnownProperties.PidTag.MessageCodepage,
+        MapiKnownProperties.PidTag.InternetCodepage,
+        MapiKnownProperties.PidTag.CodePageId
+    };
+
+    private static MapiProperty? FindFirst(IEnumerable<MapiProperty> properties, MapiPropertyKey<int> key) {
+        if (properties is not IReadOnlyList<MapiProperty> list) return properties.FirstOrDefault(key.Matches);
+        for (int index = 0; index < list.Count; index++) {
+            if (key.Matches(list[index])) return list[index];
         }
         return null;
     }

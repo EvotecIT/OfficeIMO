@@ -4,16 +4,18 @@ import SwiftUI
 /// Development builds only. `-OfficeIMOOpen <file>` opens Documents/<file> from the app's container straight into a
 /// document window. The simulator's document browser cannot read or create files when the simulator's data lives on
 /// an external volume, so this exercises the window without it; the system's document handling is unchanged.
+/// `-OfficeIMOConvert <file>` shows Convert for it instead.
 enum DevelopmentHarness {
     static var file: String? {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-OfficeIMOScanFromPhotos") { return "" }
-        guard let index = arguments.firstIndex(of: "-OfficeIMOOpen"), index + 1 < arguments.count else { return nil }
+        guard let index = arguments.firstIndex(where: { $0 == "-OfficeIMOOpen" || $0 == "-OfficeIMOConvert" }), index + 1 < arguments.count else { return nil }
         return arguments[index + 1]
     }
 
     /// `-OfficeIMOScanFromPhotos` runs the launch screen's New PDF from Photos and opens the new PDF.
     static var scansFromPhotos: Bool { ProcessInfo.processInfo.arguments.contains("-OfficeIMOScanFromPhotos") }
+    static var converts: Bool { ProcessInfo.processInfo.arguments.contains("-OfficeIMOConvert") }
 }
 
 struct DevelopmentHarnessApp: App {
@@ -27,14 +29,16 @@ struct DevelopmentHarnessApp: App {
         url = documents.appending(path: DevelopmentHarness.file ?? "")
         // Word, Excel, PowerPoint and other documents open in the viewer, as they do from the document browser.
         let isPDF = url.pathExtension.lowercased() == "pdf"
-        document = isPDF ? try? StudioDocument(contentsOf: url) : nil
-        viewed = isPDF ? nil : try? ViewerDocument(contentsOf: url)
+        document = isPDF && !DevelopmentHarness.converts ? try? StudioDocument(contentsOf: url) : nil
+        viewed = isPDF || DevelopmentHarness.converts ? nil : try? ViewerDocument(contentsOf: url)
     }
 
     var body: some Scene {
         WindowGroup {
             if DevelopmentHarness.scansFromPhotos {
                 HarnessScan()
+            } else if DevelopmentHarness.converts {
+                HarnessConvert(input: url)
             } else if let document {
                 HarnessWindow(document: document, url: url)
             } else if let viewed {
@@ -44,6 +48,27 @@ struct DevelopmentHarnessApp: App {
             }
         }
         .commands { StudioCommands() }
+    }
+}
+
+/// Convert without the file picker, opening a PDF it makes as the start screen does.
+private struct HarnessConvert: View {
+    let input: URL
+    @State private var converted: (StudioDocument, URL)?
+    @State private var isPresented = true
+
+    var body: some View {
+        if let (document, url) = converted {
+            HarnessWindow(document: document, url: url)
+        } else {
+            Button("Convert") { isPresented = true }
+                .sheet(isPresented: $isPresented) {
+                    ConvertSheet(input: input) { pdf in
+                        isPresented = false
+                        if let pdf, let document = try? StudioDocument(contentsOf: pdf) { converted = (document, pdf) }
+                    }
+                }
+        }
     }
 }
 

@@ -274,10 +274,15 @@ internal sealed class MimeStreamingParser {
         switch (encoding) {
             case "base64":
                 Base64Analysis analysis = AnalyzeBase64(part.Start, part.End);
+                if (!analysis.IsValid && TryFindTrailingText(part.Start, part.End, out long payloadEnd)) {
+                    _diagnostics.Add(MimeTextCodec.CreateBase64TrailingTextDiagnostic(part.End - payloadEnd, part.Location));
+                    return DecodeBase64(part.Start, payloadEnd, output);
+                }
                 if (!analysis.IsValid) {
                     _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
                         "The invalid Base64 payload was preserved without decoding.",
                         OfficeDiagnosticSeverity.Error, part.Location));
+                    part.IsUndecoded = true;
                     return CopyRaw(part.Start, part.End, output);
                 }
                 if (analysis.RecoveredPadding) {
@@ -293,10 +298,43 @@ internal sealed class MimeStreamingParser {
             case "":
                 return CopyRaw(part.Start, part.End, output);
             default:
+                if (MimeUuencodeCodec.IsEncoding(encoding) && TryDecodeUuencode(part.Start, part.End, null, out long measured)) {
+                    EnsureCurrentAttachmentLimit(measured);
+                    TryDecodeUuencode(part.Start, part.End, output, out measured);
+                    return measured;
+                }
                 _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", encoding, "' was preserved without decoding."),
                     OfficeDiagnosticSeverity.Warning, part.Location));
+                part.IsUndecoded = true;
                 return CopyRaw(part.Start, part.End, output);
+        }
+    }
+
+    private bool TryFindTrailingText(long start, long end, out long payloadEnd) {
+        var scanner = new MimeBase64Payload();
+        ReadBlocks(start, end, scanner.Append);
+        bool found = scanner.TryComplete(out long payloadLength);
+        payloadEnd = start + payloadLength;
+        return found;
+    }
+
+    private bool TryDecodeUuencode(long start, long end, Stream? output, out long decodedLength) {
+        var decoder = new MimeUuencodeCodec(output);
+        ReadBlocks(start, end, decoder.Append);
+        bool complete = decoder.TryComplete();
+        decodedLength = decoder.DecodedLength;
+        return complete;
+    }
+
+    private void ReadBlocks(long start, long end, Action<byte[], int, int> append) {
+        _input.Position = start;
+        var buffer = new byte[64 * 1024];
+        while (_input.Position < end) {
+            _cancellationToken.ThrowIfCancellationRequested();
+            int read = _input.Read(buffer, 0, (int)Math.Min(buffer.Length, end - _input.Position));
+            if (read == 0) throw new EndOfStreamException("The MIME attachment ended unexpectedly.");
+            append(buffer, 0, read);
         }
     }
 
@@ -507,6 +545,7 @@ internal sealed class MimeStreamingParser {
             attachment.Content = null;
             attachment.ContentSource = part.Source;
             attachment.Length = part.Length;
+            if (part.IsUndecoded) attachment.MarkContentUndecoded();
             searchStart = match + 1;
         }
     }
@@ -639,6 +678,7 @@ internal sealed class MimeStreamingParser {
         internal string? ContentLocation { get; }
         internal string Location { get; }
         internal long Length { get; set; }
+        internal bool IsUndecoded { get; set; }
         internal IEmailContentSource? Source { get; set; }
     }
 

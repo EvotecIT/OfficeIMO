@@ -43,6 +43,26 @@ public sealed class PstWriterTests {
     }
 
     [Fact]
+    public void MessageWithoutAKnownDateIsStoredWithARequiredTimeAndReadBackUndated() {
+        string path = TemporaryPstPath();
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("Mailbox"), EmailDocument.Create().Subject("Undated"));
+                writer.Complete();
+            }
+
+            using EmailStoreSession session = EmailStoreSession.Open(path);
+            EmailDocument stored = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+            Assert.Equal("Undated", stored.Subject);
+            Assert.Contains(stored.MapiProperties, property => property.PropertyId == 0x3007);
+            Assert.Null(stored.Date);
+            Assert.Null(stored.MessageMetadata.CreatedDate);
+        } finally {
+            TryDelete(path);
+        }
+    }
+
+    [Fact]
     public void StandardSpecialFolderRolesRoundTripAsSourceIdentifiers() {
         string path = TemporaryPstPath();
         try {

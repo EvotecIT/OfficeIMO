@@ -35,7 +35,15 @@ namespace OfficeIMO.Visio {
 
             if (connector.PreservedShapeChildren.Count > 0) {
                 HashSet<string> emittedTokens = new(StringComparer.OrdinalIgnoreCase);
+                bool wroteMissingCells = false;
                 foreach (VisioConnector.PreservedShapeChildEntry entry in connector.PreservedShapeChildren) {
+                    // A shape's cells must come before its sections and text, so cells
+                    // the source did not have are written before the first of those.
+                    if (!wroteMissingCells && IsNonCellShapeChild(entry.RawElement, entry.Token)) {
+                        WriteMissingConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
+                        wroteMissingCells = true;
+                    }
+
                     if (entry.RawElement != null) {
                         string? name = (string?)entry.RawElement.Attribute("N");
                         if (entry.RawElement.Name.LocalName == "Cell" && VisioConnectorGeometry.IsTransformCell(name)) {
@@ -53,15 +61,13 @@ namespace OfficeIMO.Visio {
                     }
                 }
 
-                foreach (string name in ConnectorTransformCells)
-                    if (emittedTokens.Add("Cell:" + name)) WriteConnectorTransform(writer, ns, connector, name);
                 WriteRemainingConnectorShapeChildren(writer, ns, connector, connectorOriginalId, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
                 return;
             }
 
             WriteConnectorTransform(writer, ns, connector);
             WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
-            WriteModeledConnectorCells(writer, ns, connector, startX, startY, endX, endY, layerIndexes);
+            WriteRemainingModeledConnectorCells(writer, ns, connector, new HashSet<string>(StringComparer.OrdinalIgnoreCase), startX, startY, endX, endY, layerIndexes);
             WritePreservedConnectorCells(writer, connector.PreservedCellElements.Where(cell =>
                 !VisioConnectorGeometry.IsTransformCell((string?)cell.Attribute("N")) &&
                 !string.Equals((string?)cell.Attribute("N"), "LineColorTrans", StringComparison.OrdinalIgnoreCase)));
@@ -141,6 +147,62 @@ namespace OfficeIMO.Visio {
             return false;
         }
 
+        private void WriteRemainingConnectorCells(
+            XmlWriter writer,
+            string ns,
+            VisioConnector connector,
+            ISet<string> emittedTokens,
+            double startX,
+            double startY,
+            double endX,
+            double endY,
+            IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue) {
+            foreach (string name in ConnectorTransformCells)
+                if (emittedTokens.Add("Cell:" + name)) WriteConnectorTransform(writer, ns, connector, name);
+
+            // An XForm1D element holds all four endpoint cells.
+            if (!emittedTokens.Contains("XForm1D")) {
+                if (emittedTokens.Add("Cell:BeginX")) WriteConnectorEndpointCell(writer, ns, connector, "BeginX", startX, glue.Start);
+                if (emittedTokens.Add("Cell:BeginY")) WriteConnectorEndpointCell(writer, ns, connector, "BeginY", startY, glue.Start);
+                if (emittedTokens.Add("Cell:EndX")) WriteConnectorEndpointCell(writer, ns, connector, "EndX", endX, glue.End);
+                if (emittedTokens.Add("Cell:EndY")) WriteConnectorEndpointCell(writer, ns, connector, "EndY", endY, glue.End);
+            }
+
+            WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
+        }
+
+        // Writes only the cells the source does not have: the ones it has stay where they are in its order.
+        private void WriteMissingConnectorCells(
+            XmlWriter writer,
+            string ns,
+            VisioConnector connector,
+            ISet<string> emittedTokens,
+            double startX,
+            double startY,
+            double endX,
+            double endY,
+            IReadOnlyDictionary<string, int> layerIndexes,
+            (string? Start, string? End) glue) {
+            HashSet<string> sourceTokens = new(StringComparer.OrdinalIgnoreCase);
+            foreach (VisioConnector.PreservedShapeChildEntry entry in connector.PreservedShapeChildren) {
+                if (entry.Token is string token) {
+                    sourceTokens.Add(token);
+                } else if (entry.RawElement != null && entry.RawElement.Name.LocalName == "Cell") {
+                    string? name = (string?)entry.RawElement.Attribute("N");
+                    if (VisioConnectorGeometry.IsTransformCell(name)) {
+                        sourceTokens.Add("Cell:" + name);
+                    }
+                }
+            }
+
+            HashSet<string> handledTokens = new(emittedTokens, StringComparer.OrdinalIgnoreCase);
+            handledTokens.UnionWith(sourceTokens);
+            WriteRemainingConnectorCells(writer, ns, connector, handledTokens, startX, startY, endX, endY, layerIndexes, glue);
+            handledTokens.ExceptWith(sourceTokens);
+            emittedTokens.UnionWith(handledTokens);
+        }
+
         private void WriteRemainingConnectorShapeChildren(
             XmlWriter writer,
             string ns,
@@ -153,15 +215,7 @@ namespace OfficeIMO.Visio {
             double endY,
             IReadOnlyDictionary<string, int> layerIndexes,
             (string? Start, string? End) glue) {
-            bool hasEndpointCells = emittedTokens.Contains("Cell:BeginX") &&
-                emittedTokens.Contains("Cell:BeginY") &&
-                emittedTokens.Contains("Cell:EndX") &&
-                emittedTokens.Contains("Cell:EndY");
-            if (!hasEndpointCells && emittedTokens.Add("XForm1D")) {
-                WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
-            }
-
-            WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
+            WriteRemainingConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes, glue);
 
             if (emittedTokens.Add("Section:Hyperlink")) {
                 WriteHyperlinkSection(writer, ns, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, this));
@@ -188,18 +242,35 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private void WriteModeledConnectorCells(XmlWriter writer, string ns, VisioConnector connector, double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes) {
+        private void WriteRemainingModeledConnectorCells(XmlWriter writer, string ns, VisioConnector connector, ISet<string> emittedTokens, double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes) {
+            // While the connector keeps the master its missing line and fill cells come from,
+            // a local copy would override that master and its styles with the resolved values.
+            bool keepsInheritance = connector.InheritsLoadedPaint &&
+                                    ReferenceEquals(ResolveEffectiveMaster(connector), connector.LoadedPaintMaster);
             foreach (string cellName in ConnectorModeledCellOrder) {
-                TryWriteModeledConnectorCell(writer, ns, connector, cellName, startX, startY, endX, endY, layerIndexes);
+                string token = GetModeledCellToken(cellName);
+                if (emittedTokens.Add(token) && !(keepsInheritance && InheritsConnectorPaintCell(connector, cellName))) {
+                    TryWriteModeledConnectorCell(writer, ns, connector, cellName, startX, startY, endX, endY, layerIndexes);
+                }
             }
         }
 
-        private void WriteRemainingModeledConnectorCells(XmlWriter writer, string ns, VisioConnector connector, ISet<string> emittedTokens, double startX, double startY, double endX, double endY, IReadOnlyDictionary<string, int> layerIndexes) {
-            foreach (string cellName in ConnectorModeledCellOrder) {
-                string token = GetModeledCellToken(cellName);
-                if (emittedTokens.Add(token)) {
-                    TryWriteModeledConnectorCell(writer, ns, connector, cellName, startX, startY, endX, endY, layerIndexes);
-                }
+        // Write an inherited line cell only when it was set through the API; the fill cells have no API.
+        private static bool InheritsConnectorPaintCell(VisioConnector connector, string cellName) {
+            switch (cellName) {
+                case "LineWeight":
+                    return !connector.HasExplicitLineWeight;
+                case "LinePattern":
+                    return !connector.HasExplicitLinePattern;
+                case "LineColor":
+                    return !connector.HasExplicitLineColor;
+                case "LineColorTrans":
+                    return !connector.HasExplicitLineColorTrans;
+                case "FillPattern":
+                case "FillForegnd":
+                    return true;
+                default:
+                    return false;
             }
         }
 
@@ -322,36 +393,36 @@ namespace OfficeIMO.Visio {
                     return true;
                 case "TxtAngle":
                     if (!string.IsNullOrEmpty(connector.Label) || connector.TextStyle?.TextAngle.HasValue == true || connector.LabelPlacement != null)
-                        WriteCell(writer, ns, "TxtAngle", VisioConnectorLabelFrame.ResolveAngle(connector) - VisioConnectorGeometry.CreateShape(connector).Angle);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtAngle", VisioConnectorLabelFrame.ResolveAngle(connector) - VisioConnectorGeometry.CreateShape(connector).Angle);
                     return true;
                 case "TxtPinX":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out double txtPinX, out _, out _, out _, out _, out _)) {
-                        WriteCell(writer, ns, "TxtPinX", txtPinX);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtPinX", txtPinX);
                     }
                     return true;
                 case "TxtPinY":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out double txtPinY, out _, out _, out _, out _)) {
-                        WriteCell(writer, ns, "TxtPinY", txtPinY);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtPinY", txtPinY);
                     }
                     return true;
                 case "TxtWidth":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out double txtWidth, out _, out _, out _)) {
-                        WriteCell(writer, ns, "TxtWidth", txtWidth);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtWidth", txtWidth);
                     }
                     return true;
                 case "TxtHeight":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out _, out double txtHeight, out _, out _)) {
-                        WriteCell(writer, ns, "TxtHeight", txtHeight);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtHeight", txtHeight);
                     }
                     return true;
                 case "TxtLocPinX":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out _, out _, out double txtLocPinX, out _)) {
-                        WriteCell(writer, ns, "TxtLocPinX", txtLocPinX);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtLocPinX", txtLocPinX);
                     }
                     return true;
                 case "TxtLocPinY":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out _, out _, out _, out _, out _, out double txtLocPinY)) {
-                        WriteCell(writer, ns, "TxtLocPinY", txtLocPinY);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtLocPinY", txtLocPinY);
                     }
                     return true;
                 default:

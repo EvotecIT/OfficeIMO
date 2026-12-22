@@ -34,24 +34,30 @@ internal struct YamlEvent {
 
 /// <summary>Parser states, following the productions of the YAML 1.2.2 serialization grammar.</summary>
 internal enum YamlParserState : byte {
-    StreamStart,
-    ImplicitDocumentStart,
+    // The states YamlReader.TryReadDirect reads stand first.
+    BlockMappingKey,
+    /// <summary>A block mapping's value whose ':' is consumed.</summary>
+    BlockMappingValueContent,
+    BlockSequenceEntry,
+    IndentlessSequenceEntry,
+    FlowSequenceFirstEntry,
+    FlowSequenceEntry,
+    FlowMappingFirstKey,
+    FlowMappingKey,
+    /// <summary>A flow mapping's value whose ':' is consumed.</summary>
+    FlowMappingValueContent,
     DocumentStart,
     DocumentContent,
     DocumentEnd,
+    LastDirect = DocumentEnd,
+    StreamStart,
+    ImplicitDocumentStart,
     BlockNode,
-    BlockSequenceEntry,
-    IndentlessSequenceEntry,
-    BlockMappingKey,
     BlockMappingValue,
-    FlowSequenceFirstEntry,
-    FlowSequenceEntry,
     FlowSequenceEntryMappingKey,
     FlowSequenceEntryMappingEmptyKey,
     FlowSequenceEntryMappingValue,
     FlowSequenceEntryMappingEnd,
-    FlowMappingFirstKey,
-    FlowMappingKey,
     FlowMappingValue,
     End
 }

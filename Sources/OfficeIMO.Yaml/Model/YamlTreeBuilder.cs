@@ -34,6 +34,8 @@ internal ref struct YamlTreeBuilder {
     /// <summary>The identities of the keys of the open mappings, innermost last; each frame's keys start at its <see cref="Frame.KeyBase"/>.</summary>
     private KeyIdentity[] _keys = ArrayPool<KeyIdentity>.Shared.Rent(16);
     private int _keyCount;
+    /// <summary>Whether an identity in <see cref="_keys"/> has held a string, so closed mappings clear theirs.</summary>
+    private bool _keysHoldText;
     private int[] _buckets = ArrayPool<int>.Shared.Rent(16);
     private int _findingsTaken;
     /// <summary>Whether the current part's merge keys still need their one note: they merge under the core schema only because the load is not strict.</summary>
@@ -129,20 +131,18 @@ internal ref struct YamlTreeBuilder {
                     bool properties = ev.AnchorStart >= 0 || ev.HasTag;
                     if (properties) SetProperties(record, reader, in ev, open: false);
                     if (++_documentNodes > _maxNodes) ThrowNodes(in ev);
-                    // A merge key is '<<' or tagged; other keys skip the check.
-                    if (ev.IsKey && _noteMergeKeys && _frameCount > 0 && (ev.HasTag || (ev.ValueEnd - ev.ValueStart == 2 && _source[ev.ValueStart] == '<'))
-                        && IsMergeKey(record)) {
-                        _frames[_frameCount - 1].MergeKey = true;
+                    if (_frameCount == 0) break;
+                    ref Frame parent = ref _frames[_frameCount - 1];
+                    if (parent.Mapping && (parent.Children & 1) == 0) {
+                        // A merge key is '<<' or tagged; other keys skip the check.
+                        if (_noteMergeKeys && ev.IsKey && (ev.HasTag || (ev.ValueEnd - ev.ValueStart == 2 && _source[ev.ValueStart] == '<'))
+                            && IsMergeKey(record)) {
+                            parent.MergeKey = true;
+                        }
+                        AddKey(record, in ev, properties);
                     }
-                    // A key without properties whose text is its value and reads as a string under every schema is
-                    // identified by its source text here, without reading its record again.
-                    if (!properties && _frameCount > 0 && _frames[_frameCount - 1].Mapping && (_frames[_frameCount - 1].Children & 1) == 0
-                        && YamlScalarDecoder.IsVerbatim(ev.Style, ev.Flags)
-                        && (ev.Style != YamlStyle.Plain || IsAlwaysString(_source.AsSpan(ev.ValueStart, ev.ValueEnd - ev.ValueStart)))) {
-                        AddKeyToParent(new KeyIdentity { Class = StringKey, Start = ev.ValueStart, Length = ev.ValueEnd - ev.ValueStart, Record = record });
-                    } else {
-                        AddToParent(record, 1);
-                    }
+                    parent.Children++;
+                    parent.Expanded = Saturate(parent.Expanded + 1);
                     break;
                 }
                 case YamlTokenType.Alias:
@@ -193,8 +193,8 @@ internal ref struct YamlTreeBuilder {
                 if (_noteMergeKeys && frame.MergeKey) NoteMergeKeys(frame.KeyBase, r.Count);
                 if (r.Count > 1) CheckDuplicates(frame.KeyBase, r.Count);
             } finally {
-                // The identities hold strings; the array keeps none past their mapping.
-                Array.Clear(_keys, frame.KeyBase, _keyCount - frame.KeyBase);
+                // Identities may hold strings; the array keeps none past their mapping.
+                if (_keysHoldText) Array.Clear(_keys, frame.KeyBase, _keyCount - frame.KeyBase);
                 _keyCount = frame.KeyBase;
             }
         } else {
@@ -312,15 +312,34 @@ internal ref struct YamlTreeBuilder {
     private void ThrowNodes(in YamlEvent ev) =>
         throw YamlLimit.Exceeded(nameof(YamlLoadOptions.MaxNodes), _maxNodes, Position(in ev));
 
-    /// <summary>Counts a scalar key already identified as a child of the innermost open mapping, as <see cref="AddToParent"/> does.</summary>
-    private void AddKeyToParent(in KeyIdentity identity) {
-        ref Frame parent = ref _frames[_frameCount - 1];
+    /// <summary>
+    /// Records the identity of a scalar key. One without properties whose text is its value and reads as a string under
+    /// every schema is identified by its source text, without reading its record again.
+    /// </summary>
+    private void AddKey(int record, in YamlEvent ev, bool properties) {
+        int length = ev.ValueEnd - ev.ValueStart;
+        ReadOnlySpan<char> text = _source.AsSpan(ev.ValueStart, length);
+        if (properties || !YamlScalarDecoder.IsVerbatim(ev.Style, ev.Flags) || !(ev.Style != YamlStyle.Plain || IsAlwaysString(text))) {
+            AddIdentity(record);
+            return;
+        }
         if (_keyCount == _keys.Length) _keys = Grow(_keys, _keyCount, _keyCount * 2, clear: true);
+        // Unused identities hold no text, so only the other members are written.
         ref KeyIdentity key = ref _keys[_keyCount++];
-        key = identity;
-        key.Signature = Signature(_source.AsSpan(identity.Start, identity.Length));
-        parent.Children++;
-        parent.Expanded = Saturate(parent.Expanded + 1);
+        key.Class = StringKey;
+        key.Start = ev.ValueStart;
+        key.Length = length;
+        key.Record = record;
+        key.Signature = Signature(text);
+    }
+
+    private void AddIdentity(int record) {
+        if (_keyCount == _keys.Length) _keys = Grow(_keys, _keyCount, _keyCount * 2, clear: true);
+        ref KeyIdentity identity = ref _keys[_keyCount++];
+        identity = Identify(record);
+        identity.Record = record;
+        identity.Signature = Signature(Span(in identity));
+        if (identity.Text is not null) _keysHoldText = true;
     }
 
     /// <summary>
@@ -330,13 +349,7 @@ internal ref struct YamlTreeBuilder {
     private void AddToParent(int record, long expanded) {
         if (_frameCount == 0) return;
         ref Frame parent = ref _frames[_frameCount - 1];
-        if (parent.Mapping && (parent.Children & 1) == 0) {
-            if (_keyCount == _keys.Length) _keys = Grow(_keys, _keyCount, _keyCount * 2, clear: true);
-            ref KeyIdentity identity = ref _keys[_keyCount++];
-            identity = Identify(record);
-            identity.Record = record;
-            identity.Signature = Signature(Span(in identity));
-        }
+        if (parent.Mapping && (parent.Children & 1) == 0) AddIdentity(record);
         parent.Children++;
         parent.Expanded = Saturate(parent.Expanded + expanded);
     }

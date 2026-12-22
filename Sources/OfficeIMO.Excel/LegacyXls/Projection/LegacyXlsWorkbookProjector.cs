@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 foreach (LegacyXlsSheetProjectionEntry sheetEntry in EnumerateSheetsInWorkbookOrder(workbook, cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sheetEntry.Worksheet != null) {
-                        ExcelSheet sheet = document.AddSheet(sheetEntry.Worksheet.Name);
+                        ExcelSheet sheet = document.AddImportedSheet(sheetEntry.Worksheet.Name, ExcelSheetNameValidationMode.Sanitize);
                         projectedSheets[sheetEntry.Worksheet] = sheet;
                         ProjectWorksheet(workbook, sheetEntry.Worksheet, sheet, cancellationToken);
                     } else if (sheetEntry.ChartSheet != null) {
@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 cancellationToken.ThrowIfCancellationRequested();
                 return themeRecord.IsDefaultThemeMarker;
             })) {
-                document.EnsureWorkbookThemeAndStyles();
+                document.ApplyOffice2007Theme();
             }
         }
 
@@ -393,6 +393,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     }
                 }
 
+                foreach (LegacyXlsDataTable dataTable in legacySheet.DataTables) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    currentSheet.SetImportedDataTable(dataTable);
+                }
+
                 if (legacySheet.DefaultColumnWidth.HasValue) {
                     currentSheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(legacySheet.DefaultColumnWidth.Value), save: false);
                 }
@@ -535,10 +540,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 ProjectSortSettings(currentSheet, legacySheet.SortSettings);
 
+                // The cell record holds what the cell shows; a link's own display text goes stale when the cell is edited.
+                var storedCells = legacySheet.Hyperlinks.Count == 0
+                    ? new HashSet<(int Row, int Column)>()
+                    : new HashSet<(int Row, int Column)>(legacySheet.Cells.Select(static cell => (cell.Row, cell.Column)));
                 foreach (LegacyXlsHyperlink hyperlink in legacySheet.Hyperlinks) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string reference = ToA1Range(hyperlink);
-                    if (!string.IsNullOrWhiteSpace(hyperlink.DisplayText)) {
+                    if (!string.IsNullOrWhiteSpace(hyperlink.DisplayText) && !storedCells.Contains((hyperlink.StartRow, hyperlink.StartColumn))) {
                         currentSheet.CellValue(hyperlink.StartRow, hyperlink.StartColumn, hyperlink.DisplayText!);
                     }
 
@@ -1268,7 +1277,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     scope.AddAutoFilterCore(autoFilterRange);
                 }
 
-                if (!TrySetNamedRange(document, definedName, scope)) {
+                // SetNamedRange would read the error in #REF!$A$1 as the name of a sheet.
+                bool refersToDeletedSheet = definedName.Reference.StartsWith("#REF!", StringComparison.Ordinal);
+                if (refersToDeletedSheet || !TrySetNamedRange(document, definedName, scope)) {
                     AppendRawDefinedName(document, definedName);
                 }
             }

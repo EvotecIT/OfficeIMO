@@ -43,15 +43,6 @@ namespace OfficeIMO.Excel {
             return ExcelCellMetadataIndex.ArrayInfo(candidate, metadataState as ExcelCellMetadataIndex)?.IsDynamic == true;
         }
 
-        /// <summary>Removes a formula's cached value and value metadata; true when there was one to remove.</summary>
-        private static bool ClearFormulaCachedValue(ExcelFormulaCell handle) {
-            ExcelFormulaCellRecord cell = handle.Record!;
-            if (cell.ValueText == null && cell.ValueMetaIndex == null) return false;
-            cell.SetValue(null, cell.ValueType);
-            cell.ClearValueMetaIndex();
-            return true;
-        }
-
         private void MarkFormulaCellRecalculated(string reference, long mutationVersion) =>
             _excelDocument.MarkFormulaCellRecalculated(FormulaSheetKey, reference, mutationVersion);
 
@@ -72,7 +63,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
             if (result.Number.HasValue) {
-                SetFormulaCachedText(cell, InvariantNumberText.Get(result.Number.Value), ExcelCellValueType.Number);
+                cell.SetNumber(result.Number.Value);
                 return;
             }
 
@@ -119,14 +110,8 @@ namespace OfficeIMO.Excel {
         private static string? ResolveRichValueError(ExcelFormulaCell cell, string? fallback) => cell.Record!.ResolveRichValueError(fallback);
 
         // The dominant operands: numeric and shared-text cells need no typed snapshot, boxed value or error-literal check.
-        private bool TryResolvePlainNumberCell(int row, int column, out FormulaArgumentValue value) {
-            value = default;
-            if (!FormulaModel.TryReadPlainValue(row, column, out double? number, out string? text)) return false;
-            value = number.HasValue
-                ? new FormulaArgumentValue(number.Value, text, sourceCellKind: ExcelCellDataKind.Number)
-                : new FormulaArgumentValue(null, text ?? string.Empty, sourceCellKind: ExcelCellDataKind.Text);
-            return true;
-        }
+        private bool TryResolvePlainNumberCell(int row, int column, out FormulaArgumentValue value) =>
+            FormulaModel.TryReadPlainValue(row, column, out value);
 
         /// <summary>The workbook's sheet entries in order, each marked as a worksheet or not.</summary>
         internal List<ExcelFormulaSheetEntry> ReadFormulaSheetEntries() => _excelDocument.FormulaWorkbookModel.SheetEntries();

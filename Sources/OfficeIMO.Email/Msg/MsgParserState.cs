@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 internal sealed class MsgParserState {
@@ -28,6 +30,19 @@ internal sealed class MsgParserState {
     internal long TotalAttachmentBytes { get; private set; }
 
     internal int TnefAttributeCount { get; private set; }
+
+    // An embedded object is found by its path; indexing the directory once keeps that constant for every attachment.
+    private OfficeCompoundFile? _storageOwner;
+    private HashSet<string>? _storages;
+
+    internal bool HasStorage(OfficeCompoundFile compound, string path) {
+        if (_storages == null || !ReferenceEquals(_storageOwner, compound)) {
+            _storages = new HashSet<string>(compound.Entries.Where(entry => entry.IsStorage).Select(entry => entry.Path),
+                StringComparer.OrdinalIgnoreCase);
+            _storageOwner = compound;
+        }
+        return _storages.Contains(path);
+    }
 
     internal void CountProperty(int bytes) {
         ThrowIfCancellationRequested();

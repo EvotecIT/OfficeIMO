@@ -19,6 +19,12 @@ internal sealed class PdfTextClippingBudget {
         _limitName = limitName;
     }
 
+    /// <summary>
+    /// Whether the drawing pass clips paint to the outlines of clipping text. Parsers then leave the
+    /// approximate text frames out of their clip paths, because a frame can cut into the glyphs.
+    /// </summary>
+    internal bool ClipsToGlyphOutlines { get; init; }
+
     internal void ChargePath() {
         PdfPageClipPath.ThrowIfTextClippingPathBudgetExceeded(_pathCount);
         _pathCount++;

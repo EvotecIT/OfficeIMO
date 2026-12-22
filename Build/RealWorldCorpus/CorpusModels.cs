@@ -25,6 +25,7 @@ internal static class CorpusOutcomes {
 internal static class CorpusOperations {
     public const string ReaderRead = "reader";
     public const string OpenXmlDifferential = "openxml-differential";
+    public const string ExcelFormulas = "excel-formulas";
 }
 
 internal static class CorpusJson {
@@ -55,6 +56,8 @@ internal sealed class CorpusRunOptions {
     public bool IncludeDifferenceText { get; set; }
     /// <summary>Also load each package into its editor, save it unchanged and compare the result with the input.</summary>
     public bool SaveRoundTrip { get; set; }
+    /// <summary>The engine that recalculates the workbooks in the Excel formula operation.</summary>
+    public string FormulaEngine { get; set; } = ExcelFormulaEngines.OfficeImo;
     public string? SourceProvenancePath { get; set; }
     public IReadOnlyList<CorpusSourceProvenance>? Sources { get; set; }
     public int? DeadlineSeconds { get; set; }
@@ -70,6 +73,9 @@ internal sealed class CorpusWorkerOptions {
     public bool IncludeDifferenceText { get; set; }
     /// <summary>Also load each package into its editor, save it unchanged and compare the result with the input.</summary>
     public bool SaveRoundTrip { get; set; }
+    public string FormulaEngine { get; set; } = ExcelFormulaEngines.OfficeImo;
+    /// <summary>Only count the saved formula results, for a workbook whose measurement did not finish.</summary>
+    public bool FormulaInventoryOnly { get; set; }
 }
 
 internal sealed class CorpusWorkerResult {
@@ -93,6 +99,7 @@ internal sealed class CorpusWorkerResult {
     public IReadOnlyList<string> DiagnosticCodes { get; set; } = Array.Empty<string>();
     public CorpusPdfEvidence? PdfEvidence { get; set; }
     public CorpusOpenXmlEvidence? OpenXmlEvidence { get; set; }
+    public CorpusExcelFormulaEvidence? ExcelFormulaEvidence { get; set; }
     public string? ExceptionType { get; set; }
 
     public static CorpusWorkerResult Failure(string stage, Exception exception) => new() {
@@ -114,6 +121,7 @@ internal sealed class CorpusReport {
     public IReadOnlyList<CorpusStratum> Strata { get; set; } = Array.Empty<CorpusStratum>();
     public IReadOnlyList<CorpusFileRecord> Files { get; set; } = Array.Empty<CorpusFileRecord>();
     public IReadOnlyList<CorpusOpenXmlLaneSummary>? OpenXmlLanes { get; set; }
+    public CorpusExcelFormulaSummary? ExcelFormulas { get; set; }
 }
 
 internal sealed class CorpusOpenXmlLaneSummary {
@@ -253,6 +261,7 @@ internal sealed class CorpusFileRecord {
     public IReadOnlyList<string> DiagnosticCodes { get; set; } = Array.Empty<string>();
     public CorpusPdfEvidence? PdfEvidence { get; set; }
     public CorpusOpenXmlEvidence? OpenXmlEvidence { get; set; }
+    public CorpusExcelFormulaEvidence? ExcelFormulaEvidence { get; set; }
     public string? ExceptionType { get; set; }
 }
 

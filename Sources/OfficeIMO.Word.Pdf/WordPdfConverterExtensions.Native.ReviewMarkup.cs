@@ -66,6 +66,7 @@ namespace OfficeIMO.Word.Pdf {
                 "D13438", "0078D4", "038387", "B146C2", "CA5010", "4E6AED", "0B6A0B", "881798", "6D5700", "8E562E", "CC3595", "005B70"
             };
             private const string UnknownAuthorColor = "605E5C";
+            // Word writes balloon labels in bold Times New Roman whatever the comment's own font.
             private const string LabelFont = "Times New Roman";
             // Comment ids are numbers, so a deleted cell's balloon id cannot collide with one.
             private const string DeletedCellPrefix = "cellDel";
@@ -443,21 +444,34 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     PdfCore.PdfTextRun? styleRun = runs.FirstOrDefault(run => run.Text.Trim().Length > 0);
                     double size = (styleRun?.FontSize?.ToPoints()) ?? nativeDefaults.FontSize;
-                    // Word writes the balloon label in bold Times New Roman whatever the comment's own font.
-                    var label = nativeFontMap.TryGetNamedFontFamily(LabelFont, out string? labelFamily)
-                        ? new PdfCore.PdfTextRun("Commented [" + comment.Label + "]: ", bold: true, fontSize: OfficeLength.Points(size), fontFamily: labelFamily)
-                        : new PdfCore.PdfTextRun("Commented [" + comment.Label + "]: ", bold: true, fontSize: OfficeLength.Points(size), standardFont: PdfCore.PdfStandardFont.TimesBold);
-                    runs.Insert(0, label);
+                    runs.Insert(0, CreateLabel("Commented [" + comment.Label + "]: ", size, nativeFontMap));
                     comment.Runs = runs;
                     comment.FallbackFontSize = OfficeLength.Points(nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D);
                 }
                 foreach (NativeComment cell in _deletedCells.Values) {
-                    var label = nativeFontMap.TryGetNamedFontFamily(LabelFont, out string? labelFamily)
-                        ? new PdfCore.PdfTextRun("Deleted Cells", bold: true, fontSize: OfficeLength.Points(nativeDefaults.FontSize), fontFamily: labelFamily)
-                        : new PdfCore.PdfTextRun("Deleted Cells", bold: true, fontSize: OfficeLength.Points(nativeDefaults.FontSize), standardFont: PdfCore.PdfStandardFont.TimesBold);
-                    cell.Runs = new List<PdfCore.PdfTextRun> { label };
+                    cell.Runs = new List<PdfCore.PdfTextRun> { CreateLabel("Deleted Cells", nativeDefaults.FontSize, nativeFontMap) };
                     cell.FallbackFontSize = OfficeLength.Points(nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D);
                 }
+            }
+
+            // The label takes the family that document text in Times New Roman resolves to, else a family the PDF settings
+            // register or substitute for Times New Roman, else its standard font slot. The label is not document text, so it
+            // adds no font of its own and reports no substitution. A slot without a font program is drawn unembedded, so when
+            // the body font has one, as under a portable resource policy with only the body font registered, the label takes
+            // the body font instead.
+            private static PdfCore.PdfTextRun CreateLabel(string text, double size, NativeFontMap nativeFontMap) {
+                OfficeLength fontSize = OfficeLength.Points(size);
+                if (nativeFontMap.TryGetNamedFontFamily(LabelFont, out string? family) ||
+                    nativeFontMap.TryResolveConfiguredFontFamily(LabelFont, out family)) {
+                    return new PdfCore.PdfTextRun(text, bold: true, fontSize: fontSize, fontFamily: family);
+                }
+                PdfCore.PdfStandardFont font = TryResolveNativeMappedFont(LabelFont, nativeFontMap, out PdfCore.PdfStandardFont mappedFont)
+                    ? mappedFont : PdfCore.PdfStandardFont.TimesRoman;
+                if (!nativeFontMap.HasEmbeddedFont(font) && nativeFontMap.DefaultFont is PdfCore.PdfStandardFont bodyFont &&
+                    nativeFontMap.HasEmbeddedFont(bodyFont)) {
+                    font = bodyFont;
+                }
+                return new PdfCore.PdfTextRun(text, bold: true, fontSize: fontSize, standardFont: font);
             }
 
             internal PdfCore.PdfPageOverlay? CreatePageOverlay(PdfCore.PdfPageOverlayContext page) {

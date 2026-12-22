@@ -132,10 +132,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The solid fill change for a color, resolved against the workbook theme.</summary>
         internal ExcelStyleOperation FillStyle(OfficeIMO.OfficeColor color) {
             OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
-            if (_lastFillStyle is { } last && last.Matches(color, theme)) return last.Operation;
-            ExcelStyleOperation operation = ExcelStyleOperation.Fill(ExcelStyleColor.From(color, theme), color);
-            _lastFillStyle = new ColorStyle(color, theme, operation);
-            return operation;
+            _fillStyles ??= new ExcelRecentStyleOperations<OfficeColor>();
+            if (_fillStyles.TryGet(color, theme, out ExcelStyleOperation? known)) return known!;
+            return _fillStyles.Keep(color, theme, ExcelStyleOperation.Fill(ExcelStyleColor.From(color, theme), color));
         }
 
         /// <summary>
@@ -626,30 +625,14 @@ namespace OfficeIMO.Excel {
         /// <summary>The font color change for a color, resolved against the workbook theme.</summary>
         internal ExcelStyleOperation FontColorStyle(OfficeColor color) {
             OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
-            if (_lastFontColorStyle is { } last && last.Matches(color, theme)) return last.Operation;
-            ExcelStyleOperation operation = ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, theme), color);
-            _lastFontColorStyle = new ColorStyle(color, theme, operation);
-            return operation;
+            _fontColorStyles ??= new ExcelRecentStyleOperations<OfficeColor>();
+            if (_fontColorStyles.TryGet(color, theme, out ExcelStyleOperation? known)) return known!;
+            return _fontColorStyles.Keep(color, theme, ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, theme), color));
         }
 
-        // Styling row after row usually repeats one color, so the change made for the last color is kept for the next.
-        private ColorStyle? _lastFillStyle;
-        private ColorStyle? _lastFontColorStyle;
-
-        private sealed class ColorStyle {
-            private readonly OfficeColor _color;
-            private readonly OfficeTheme _theme;
-
-            internal ColorStyle(OfficeColor color, OfficeTheme theme, ExcelStyleOperation operation) {
-                _color = color;
-                _theme = theme;
-                Operation = operation;
-            }
-
-            internal ExcelStyleOperation Operation { get; }
-
-            internal bool Matches(OfficeColor color, OfficeTheme theme) => ReferenceEquals(_theme, theme) && _color.Equals(color);
-        }
+        // Styling row after row usually repeats a few colors, so the changes made for recent colors are kept.
+        private ExcelRecentStyleOperations<OfficeColor>? _fillStyles;
+        private ExcelRecentStyleOperations<OfficeColor>? _fontColorStyles;
 
         private void ApplyFontName(ExcelGridCell cell, string fontName) =>
             ApplyOwnedStyle(cell, ExcelStyleOperation.FontName(fontName));

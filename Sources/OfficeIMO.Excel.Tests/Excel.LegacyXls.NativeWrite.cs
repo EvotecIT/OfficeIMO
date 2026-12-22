@@ -192,7 +192,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new byte[] { 7, 8, 9 }, conversionOutput.ToArray());
 
             using var output = new MemoryStream();
-            document.Save(output, ExcelFileFormat.Xls);
+            // The marker is written when the whole workbook is, not when its original records are kept.
+            document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls, SafePreflight = true });
             byte[] savedBytes = output.ToArray();
 
             Assert.Equal(vbaPayload, ReadCompoundStream(savedBytes, "_VBA_PROJECT_CUR/VBA/dir"));
@@ -219,14 +220,14 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
 
             OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
-                document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+                document.Save(output, new ExcelSaveOptions { Format = ExcelFileFormat.Xls, SafePreflight = true }));
 
             Assert.Contains(nameof(ExcelSaveOptions.LossPolicy), exception.Message);
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.ToArray());
 
             using var allowedOutput = new MemoryStream();
             document.Save(allowedOutput, new ExcelSaveOptions {
-                Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report
+                Format = ExcelFileFormat.Xls, SafePreflight = true, LossPolicy = OfficeLossPolicy.Report
             });
             Assert.Equal(
                 olePayload,

@@ -5,8 +5,9 @@ using static OfficeIMO.Access.AccessNativeBinary;
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         // A property identity is local to the designer kind. The same number can
-        // designate Click on a label and RowSource on a combo box.
-        private readonly struct EventProperty {
+        // designate Click on a label and RowSource on a combo box. A class, because NativeAOT on Arm64 loops over a
+        // static table of structs of this size through an address it never relocates, which ends the process.
+        private sealed class EventProperty {
             internal EventProperty(AccessEventKind kind, ushort code, uint form = 0, uint report = 0,
                 uint label = 0, uint button = 0, uint checkBox = 0, uint textBox = 0, uint comboBox = 0) {
                 Event = kind;

@@ -130,33 +130,9 @@ internal static class OfficeBase64 {
             analysis.Append(input, offset, count);
         }
         valid = analysis.IsValid;
-#if NET8_0_OR_GREATER
-        // Syntactically valid padding can still be rejected by the runtime byte decoder.
-        // Preflight the tail before callers charge a decoded size and retain a larger raw fallback.
-        if (valid && analysis.DecodedLength % 3 != 0)
-            valid = CanDecodeMimeTail(input.AsSpan(offset, count), analysis);
-#endif
         recoveredPadding = valid && analysis.RecoveredPadding;
         return valid ? analysis.DecodedLength : count;
     }
-
-#if NET8_0_OR_GREATER
-    /// <summary>Checks unused tail bits with the same byte decoder that materializes the MIME payload.</summary>
-    private static bool CanDecodeMimeTail(ReadOnlySpan<byte> input, MimeAnalysis analysis) {
-        // Recovered padding has two or three source symbols; an explicit final quartet has four.
-        int length = analysis.RecoveredPadding ? (int)(analysis.DecodedLength % 3) + 1 : 4;
-        Span<byte> tail = stackalloc byte[4];
-        for (int index = length - 1; index >= 0; index--) {
-            int position = input.LastIndexOfAnyExcept(MimeWhiteSpace);
-            tail[index] = input[position];
-            input = input.Slice(0, position);
-        }
-        tail.Slice(length).Fill((byte)'=');
-        Span<byte> decoded = stackalloc byte[3];
-        return Base64.DecodeFromUtf8(tail, decoded, out int consumed, out _) == OperationStatus.Done
-            && consumed == tail.Length;
-    }
-#endif
 
     /// <summary>Copies MIME base64 without its six ASCII whitespace characters. In-place compaction is supported.</summary>
     internal static int CompactMime(byte[] input, int offset, int count, byte[] output, int outputOffset) {
@@ -200,13 +176,19 @@ internal static class OfficeBase64 {
         written = 0;
 #if NET8_0_OR_GREATER
         if (!analysis.IsValid || analysis.DecodedLength > output.Length) return false;
+        // Encoders write whole groups on every line, so all lines but the last decode without copying them together.
+        int lines = DecodeWholeLines(input.AsSpan(offset, count), output, out int decodedLines);
+        offset += lines;
+        count -= lines;
         byte[] compact = ArrayPool<byte>.Shared.Rent(checked(count + 3));
         try {
             int compactLength = CompactMime(input, offset, count, compact, 0);
             int padding = (4 - compactLength % 4) % 4;
             recoveredPadding = padding != 0;
             for (int index = 0; index < padding; index++) compact[compactLength++] = (byte)'=';
-            return TryDecodeBlock(compact, compactLength, output, out written);
+            bool completed = TryDecodeBlock(compact, compactLength, output.AsSpan(decodedLines), out written);
+            written += decodedLines;
+            return completed;
         } finally {
             ArrayPool<byte>.Shared.Return(compact);
         }
@@ -216,16 +198,55 @@ internal static class OfficeBase64 {
 #endif
     }
 
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Decodes the leading lines of validated MIME base64 that hold whole groups without padding, and returns how many
+    /// input bytes they take.
+    /// </summary>
+    private static int DecodeWholeLines(ReadOnlySpan<byte> input, Span<byte> output, out int written) {
+        written = 0;
+        int position = 0;
+        while (position < input.Length) {
+            ReadOnlySpan<byte> line = input.Slice(position);
+            int length = line.IndexOfAny(MimeWhiteSpace);
+            if (length < 0) length = line.Length;
+            if (length % 4 != 0 || length > 0 && line[length - 1] == '=') break;
+            if (length > 0) {
+                if (Base64.DecodeFromUtf8(line.Slice(0, length), output.Slice(written), out _, out int bytes) != OperationStatus.Done) break;
+                written += bytes;
+            }
+            position += length;
+            while (position < input.Length && IsMimeWhiteSpace(input[position])) position++;
+        }
+        return position;
+    }
+#endif
+
     /// <summary>Decodes a whitespace-free padded block, as produced by MIME compaction or an ordinary encoder.</summary>
+    /// <remarks>
+    /// Bits that the padding makes unused are ignored, as <see cref="FromBase64String"/> does. The runtime byte decoder
+    /// rejects them, so they are cleared in <paramref name="input"/>, which the caller owns.
+    /// </remarks>
     internal static bool TryDecodeBlock(byte[] input, int count, byte[] output, out int written) {
 #if NET8_0_OR_GREATER
-        OperationStatus status = Base64.DecodeFromUtf8(input.AsSpan(0, count), output,
-            out int consumed, out written);
-        return status == OperationStatus.Done && consumed == count;
+        return TryDecodeBlock(input, count, output.AsSpan(), out written);
 #else
         return DecodeScalar(input, 0, count, output, false, out written, out _);
 #endif
     }
+
+#if NET8_0_OR_GREATER
+    private static bool TryDecodeBlock(byte[] input, int count, Span<byte> output, out int written) {
+        if (count >= 4 && input[count - 1] == '=') {
+            int last = input[count - 2] == '=' ? count - 3 : count - 2;
+            int value = DecodeValue(input[last]);
+            if (value >= 0) input[last] = (byte)Alphabet[value & (last == count - 3 ? ~0x0F : ~0x03)];
+        }
+        OperationStatus status = Base64.DecodeFromUtf8(input.AsSpan(0, count), output,
+            out int consumed, out written);
+        return status == OperationStatus.Done && consumed == count;
+    }
+#endif
 
     /// <summary>Encodes one complete byte range to ASCII without an intermediate string or character array.</summary>
     internal static int EncodeToUtf8(byte[] input, int offset, int count, byte[] output, int outputOffset) {

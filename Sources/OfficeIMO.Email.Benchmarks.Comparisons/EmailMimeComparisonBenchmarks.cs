@@ -29,6 +29,7 @@ public class EmailMimeReadBenchmarks {
         EmailMimeComparisonValidation.RecordLane("MimeKit", Scale, expected, ("MimeKit", EmailMimeComparisonValidation.ObserveMimeKit(_input)));
 #if NET10_0_OR_GREATER
         EmailMimeComparisonValidation.RecordLane("OneMail", Scale, expected, ("OneMail", EmailMimeComparisonValidation.ObserveOneMail(_input)));
+        EmailMimeComparisonValidation.RecordLane("Meziantou.Framework.Email", Scale, expected, ("Meziantou", EmailMimeComparisonValidation.ObserveMeziantou(_input)));
 #endif
     }
 
@@ -47,6 +48,11 @@ public class EmailMimeReadBenchmarks {
     [Benchmark(Description = "OneMail")]
     [BenchmarkCategory("library:OneMail", "case:Default")]
     public int OneMail() => EmailMimeComparisonValidation.ConsumeOneMail(_input);
+
+    /// <summary>Reads the same EML through Meziantou.Framework.Email and consumes all decoded payloads.</summary>
+    [Benchmark(Description = "Meziantou")]
+    [BenchmarkCategory("library:Meziantou.Framework.Email", "case:Default")]
+    public int Meziantou() => EmailMimeComparisonValidation.ConsumeMeziantou(_input);
 #endif
 }
 
@@ -57,6 +63,7 @@ public class EmailMimeWriteBenchmarks {
     private MimeMessage _mimeMessage = null!;
 #if NET10_0_OR_GREATER
     private RecursiveAI.OneMail.Composition.OutgoingMessage _oneMailMessage = null!;
+    private global::Meziantou.Framework.Email.EmailMessage _meziantouMessage = null!;
 #endif
 
     /// <summary>Gets or sets the deterministic MIME corpus scale.</summary>
@@ -74,6 +81,7 @@ public class EmailMimeWriteBenchmarks {
         _mimeMessage = EmailMimeComparisonCorpus.CreateMimeMessage(scale);
 #if NET10_0_OR_GREATER
         _oneMailMessage = EmailMimeComparisonCorpus.CreateOneMailMessage(scale);
+        _meziantouMessage = EmailMimeComparisonCorpus.CreateMeziantouMessage(scale);
 #endif
         EmailMimeComparisonValidation.Validate(Scale);
 
@@ -101,6 +109,13 @@ public class EmailMimeWriteBenchmarks {
             expected,
             ("MimeKit", EmailMimeComparisonValidation.ObserveMimeKit(oneMailOutput)),
             ("OfficeIMO", EmailMimeComparisonValidation.ObserveOffice(oneMailOutput)));
+        byte[] meziantouOutput = Meziantou();
+        EmailMimeComparisonValidation.RecordLane(
+            "Meziantou.Framework.Email",
+            Scale,
+            expected,
+            ("MimeKit", EmailMimeComparisonValidation.ObserveMimeKit(meziantouOutput)),
+            ("OfficeIMO", EmailMimeComparisonValidation.ObserveOffice(meziantouOutput)));
 #endif
     }
 
@@ -119,6 +134,11 @@ public class EmailMimeWriteBenchmarks {
     [Benchmark(Description = "OneMail")]
     [BenchmarkCategory("library:OneMail", "case:Default")]
     public byte[] OneMail() => EmailMimeComparisonCorpus.WriteOneMail(_oneMailMessage);
+
+    /// <summary>Builds the MIME tree from the equivalent prepared Meziantou message and serializes it.</summary>
+    [Benchmark(Description = "Meziantou")]
+    [BenchmarkCategory("library:Meziantou.Framework.Email", "case:Default")]
+    public byte[] Meziantou() => EmailMimeComparisonCorpus.WriteMeziantou(_meziantouMessage);
 #endif
 
     /// <summary>Releases the prepared MimeKit model.</summary>

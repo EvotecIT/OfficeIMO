@@ -18,12 +18,6 @@ internal sealed partial class PstStoreWriterCore {
     private const int ReplicaIdLength = 16;
     private const int ReplVersionHistoryLength = 24;
 
-    private static readonly Lazy<(int Columns, int RowSize)> HierarchyLayout =
-        new Lazy<(int, int)>(() => PstTableContextWriter.MeasureLayout(HierarchyColumns!));
-    private static readonly Lazy<(int Columns, int RowSize)> ContentsLayout =
-        new Lazy<(int, int)>(() => PstTableContextWriter.MeasureLayout(ContentsColumns!));
-    private static readonly Lazy<(int Columns, int RowSize)> AssociatedLayout =
-        new Lazy<(int, int)>(() => PstTableContextWriter.MeasureLayout(AssociatedColumns!));
     private static readonly Lazy<PstWriterSpace> FixedStructure = new Lazy<PstWriterSpace>(MeasureFixedStructure);
 
     private PstWriterSpace _folderSpace;
@@ -166,13 +160,13 @@ internal sealed partial class PstStoreWriterCore {
             PstWriterSpaceBound.Text(folder.Name) + PstWriterSpaceBound.Text(folder.ContainerClass);
         for (int index = 0; index < DefaultFolderEntryIds; index++) properties += PstWriterSpaceBound.Value(EntryIdLength);
         return PstWriterSpaceBound.PropertyContext(FolderProperties, properties) +
-            Table(HierarchyLayout.Value, folder.Hierarchy) +
-            Table(ContentsLayout.Value, folder.Contents) +
-            Table(AssociatedLayout.Value, folder.Associated);
+            Table(HierarchyColumns, folder.Hierarchy) +
+            Table(ContentsColumns, folder.Contents) +
+            Table(AssociatedColumns, folder.Associated);
     }
 
-    private static PstWriterSpace Table((int Columns, int RowSize) layout, PstWriterTableSpace rows) =>
-        PstWriterSpaceBound.Table(layout.Columns, layout.RowSize, rows.Rows, rows.Values);
+    private static PstWriterSpace Table(PstWriterTableLayout layout, PstWriterTableSpace rows) =>
+        PstWriterSpaceBound.Table(layout.Columns.Length, layout.RowSize, rows.Rows, rows.Values);
 
     /// <summary>The store, Name-to-ID map and hierarchy map, which grow with the named properties and folders.</summary>
     private PstWriterSpace MeasureStoreStructure() {
@@ -204,15 +198,13 @@ internal sealed partial class PstStoreWriterCore {
     /// <summary>Tables and contexts whose size does not depend on what was written.</summary>
     private static PstWriterSpace MeasureFixedStructure() {
         PstWriterSpace space = default;
-        foreach (MapiProperty[] columns in new[] {
+        foreach (PstWriterTableLayout columns in new[] {
             HierarchyColumns, ContentsColumns, AssociatedColumns, SearchContentsColumns, RecipientColumns,
             AttachmentColumns, ChangeHistoryColumns, ReplicationColumns, ChangeTrackingColumns,
             OutgoingQueueColumns, SearchContentsColumns }) {
-            (int count, int rowSize) = PstTableContextWriter.MeasureLayout(columns);
-            space += PstWriterSpaceBound.Table(count, rowSize, 0, default);
+            space += PstWriterSpaceBound.Table(columns.Columns.Length, columns.RowSize, 0, default);
         }
-        (int receiveColumns, int receiveRowSize) = PstTableContextWriter.MeasureLayout(ReceiveFolderColumns);
-        space += PstWriterSpaceBound.Table(receiveColumns, receiveRowSize, 1, default);
+        space += PstWriterSpaceBound.Table(ReceiveFolderColumns.Columns.Length, ReceiveFolderColumns.RowSize, 1, default);
         // Search criteria of the writer-owned search folder, the empty queues and the search activity list.
         space += PstWriterSpaceBound.PropertyContext(1, default);
         space += PstWriterSpaceBound.DataTree(0) + PstWriterSpaceBound.DataTree(4);

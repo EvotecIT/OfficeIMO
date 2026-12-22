@@ -31,8 +31,8 @@ namespace OfficeIMO.Excel {
             /// A calculated number whose text is its invariant spelling, the same value as
             /// <c>new FormulaArgumentValue(number, InvariantNumberText.Get(number))</c> without formatting it up front.
             /// </summary>
-            internal static FormulaArgumentValue FromNumber(double number, bool isBoolean = false) =>
-                new FormulaArgumentValue(number, null, true, false, false, null, isBoolean, false);
+            internal static FormulaArgumentValue FromNumber(double number, bool isBoolean = false, ExcelCellDataKind? sourceCellKind = null) =>
+                new FormulaArgumentValue(number, null, true, false, false, sourceCellKind, isBoolean, false);
 
             internal static FormulaArgumentValue FromExcelTextSlice(string text, bool preserveCodeUnits) =>
                 new FormulaArgumentValue(null, text, false, false, false, null, false, false, preserveCodeUnits);
@@ -112,7 +112,8 @@ namespace OfficeIMO.Excel {
         }
 
         private readonly struct FormulaCriteria {
-            internal FormulaCriteria(string op, string text, double? number, string? errorCode = null) {
+            internal FormulaCriteria(string op, string text, double? number, string? errorCode = null, bool? logical = null) {
+                Logical = logical;
                 Operator = op;
                 Text = text;
                 Number = number;
@@ -135,6 +136,8 @@ namespace OfficeIMO.Excel {
             internal bool IsTextPattern { get; }
             internal string Text { get; }
             internal double? Number { get; }
+            /// <summary>The logical value the criterion names, which only logical cells equal.</summary>
+            internal bool? Logical { get; }
             internal string? ErrorCode { get; }
         }
     }

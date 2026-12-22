@@ -29,6 +29,10 @@ public static partial class HtmlComputedStyleEngine {
         char quote = '\0';
         for (int index = 0; index < css.Length; index++) {
             char current = css[index];
+            if (current == ',') {
+                index = HtmlInlinePayload.SkipFrom(css, index);
+                continue;
+            }
             if (quote != '\0') {
                 if (current == '\\') index++;
                 else if (current == quote) quote = '\0';

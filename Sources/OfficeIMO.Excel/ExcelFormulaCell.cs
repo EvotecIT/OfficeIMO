@@ -46,6 +46,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The stored value text, or null when the cell has no value element.</summary>
         internal abstract string? ValueText { get; }
 
+        /// <summary>Whether the cell has a value element, without spelling its text.</summary>
+        internal virtual bool HasValue => ValueText != null;
+
         /// <summary>The stored type of the value; null when the cell names none (a number).</summary>
         internal abstract ExcelCellValueType? ValueType { get; }
 
@@ -81,6 +84,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Sets the value text (null removes the value element) and the value type (null leaves the type out).</summary>
         internal abstract void SetValue(string? text, ExcelCellValueType? type);
+
+        /// <summary>Sets a finite number, written as its invariant spelling, leaving an equal value as it is.</summary>
+        internal virtual void SetNumber(double number) => SetValue(InvariantNumberText.Get(number), ExcelCellValueType.Number);
 
         /// <summary>Removes the cell's inline string.</summary>
         internal abstract void ClearInlineString();
@@ -124,7 +130,7 @@ namespace OfficeIMO.Excel {
 
         internal string? ValueText => _record?.ValueText;
 
-        internal bool HasValue => _record?.ValueText != null;
+        internal bool HasValue => _record?.HasValue == true;
 
         internal ExcelCellValueType? ValueType => _record?.ValueType;
 
@@ -139,7 +145,7 @@ namespace OfficeIMO.Excel {
         internal bool HasInlineString => _record?.HasInlineString == true;
 
         /// <summary>Whether the cell holds anything a spilled value would cover: a value, text, a formula or metadata.</summary>
-        internal bool HasContent => _record is { } record && (record.ValueText != null || record.HasInlineString
+        internal bool HasContent => _record is { } record && (record.HasValue || record.HasInlineString
             || record.HasFormula || record.HasCellMetaIndex || record.ValueMetaIndex != null);
 
         /// <summary>Sets whether the formula is calculated on the next pass, leaving an equal value as it is.</summary>
@@ -203,8 +209,8 @@ namespace OfficeIMO.Excel {
         /// <summary>The cell's value as cell reads give it.</summary>
         internal abstract ExcelCellData ReadValue(int row, int column);
 
-        /// <summary>Reads a plain number or shared-string cell without building a value snapshot.</summary>
-        internal abstract bool TryReadPlainValue(int row, int column, out double? number, out string? text);
+        /// <summary>Reads a plain number or shared-string cell as a formula operand without building a value snapshot.</summary>
+        internal abstract bool TryReadPlainValue(int row, int column, out ExcelSheet.FormulaArgumentValue value);
 
         /// <summary>Whether the sheet has saved pivot tables whose cells formulas may read.</summary>
         internal abstract bool HasPivotTables { get; }

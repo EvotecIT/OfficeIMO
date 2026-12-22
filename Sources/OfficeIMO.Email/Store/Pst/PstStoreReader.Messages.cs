@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Store;
 internal sealed partial class PstStoreReader {
     private EmailStoreItemSummary CreateSummary(IReadOnlyList<MapiProperty> properties, string location) {
         var document = new EmailDocument { Format = EmailFileFormat.Unknown };
-        foreach (MapiProperty property in properties) document.MapiPropertyList.Add(property);
+        document.MapiPropertyList.AddRange(properties);
         ProjectItem(document, properties, location);
         int messageStatus = EmailStoreItemContentAvailability.GetMessageStatus(properties) ?? 0;
         return new EmailStoreItemSummary(
@@ -51,7 +51,7 @@ internal sealed partial class PstStoreReader {
         document.Properties["EmailStore:Format"] = format.ToString();
         document.Properties["EmailStore:ItemId"] = id;
         if (folderId != null) document.Properties["EmailStore:FolderId"] = folderId;
-        foreach (MapiProperty property in properties) document.MapiPropertyList.Add(property);
+        document.MapiPropertyList.AddRange(properties);
 
         int? messageCodePage = PstPropertyContextReader.TryResolveCodePage(properties);
         if (options.Includes(EmailStoreItemReadParts.Recipients)) {

@@ -147,13 +147,13 @@ $pdfHtml = @(
 )
 if ($pdfHtml.Count -ne 1 -or
     $pdfHtml[0].ComparisonId -ne 'pdf-html-generation' -or
-    $pdfHtml[0].ExpectedCaseCount -ne 15) {
-    throw 'The HTML-to-PDF comparison plan does not require all five engines at all three scales.'
+    $pdfHtml[0].ExpectedCaseCount -ne 18) {
+    throw 'The HTML-to-PDF comparison plan does not require all six engines at all three scales.'
 }
 
 $pdfHtmlPayload = @(& $runner -Workload pdfhtmlpayload -Profile diagnostic -PlanOnly)
-if ($pdfHtmlPayload.Count -ne 1 -or $pdfHtmlPayload[0].ExpectedCaseCount -ne 12) {
-    throw 'The exact 21 KiB HTML comparison plan does not require all four engines and payloads.'
+if ($pdfHtmlPayload.Count -ne 1 -or $pdfHtmlPayload[0].ExpectedCaseCount -ne 15) {
+    throw 'The exact 21 KiB HTML comparison plan does not require all five engines and three payloads.'
 }
 
 $unrelated = @(

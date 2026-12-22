@@ -139,7 +139,8 @@ namespace OfficeIMO.Excel {
             string sheetName,
             string cellReference,
             out string reason) {
-            OfficeXmlNode sheet = sheets.FirstOrDefault(tab => SheetNameLookup.Matches(tab.Attribute("name"), sheetName));
+            int sheetIndex = SheetNameLookup.IndexOf(sheets, sheetName, static tab => tab.Attribute("name"));
+            OfficeXmlNode sheet = sheetIndex < 0 ? default : sheets[sheetIndex];
             string? relationshipId = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
             if (sheet.IsNone || string.IsNullOrWhiteSpace(relationshipId)) {
                 reason = $"target sheet '{sheetName}' was not found.";
