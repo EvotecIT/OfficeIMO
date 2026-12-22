@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Email;
 using Xunit;
 
@@ -225,6 +226,79 @@ public sealed class EmailMimeReaderTests {
         Assert.Equal("Café", document.Subject);
         Assert.Equal("José", document.From!.DisplayName);
         Assert.Equal(new DateTimeOffset(2026, 7, 10, 12, 30, 0, TimeSpan.Zero), document.ReceivedDate);
+    }
+
+    [Theory]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 -0800 (PST)", "2026-07-10T12:30:00.0000000-08:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 +0000 (UTC)", "2026-07-10T12:30:00.0000000+00:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 -0800 (Pacific (Standard\\) Time)", "2026-07-10T12:30:00.0000000-08:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 UT", "2026-07-10T12:30:00.0000000+00:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 GMT", "2026-07-10T12:30:00.0000000+00:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 EST", "2026-07-10T12:30:00.0000000-05:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 PDT", "2026-07-10T12:30:00.0000000-07:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 Z", "2026-07-10T12:30:00.0000000+00:00")]
+    [InlineData("Mon, 10 Jul 2026 12:30:00 +0100", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("Fri,10 Jul 2026 12:30:00 +0100", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("10 jul 26 12:30 +0100", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("10 Jul 1999 12:30:00 +0100", "1999-07-10T12:30:00.0000000+01:00")]
+    [InlineData("10 Jul 99 12:30:00 +0100", "1999-07-10T12:30:00.0000000+01:00")]
+    [InlineData("10 Jul 126 12:30:00 +0100", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("Fri, 10 Jul 2026 23:59:60 +0000", "2026-07-10T23:59:59.0000000+00:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00", "2026-07-10T12:30:00.0000000+00:00")]
+    [InlineData("2026-07-10T12:30:00+02:00", "2026-07-10T12:30:00.0000000+02:00")]
+    [InlineData("10 Jul 2026 01:30 PM", "2026-07-10T13:30:00.0000000+00:00")]
+    [InlineData("10 Jul 2026 12(hour) : 30 EST", "2026-07-10T12:30:00.0000000-05:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 +0100 (queue; retry)", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 +0100 (CET", "2026-07-10T12:30:00.0000000+01:00")]
+    [InlineData("10 Jul 2026 12:30:00 +0100 (queue; retry, 11 Jul 2026 12:30:00 -0800", "2026-07-10T12:30:00.0000000+01:00")]
+    public void ReadsRfc5322Dates(string date, string expected) {
+        string eml = "From: sender@example.com\r\n" +
+            "Received: from final.example; " + date + "\r\n" +
+            "Date: " + date + "\r\n\r\nbody";
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml));
+
+        Assert.Equal(expected, result.Document.Date?.ToString("o", CultureInfo.InvariantCulture));
+        Assert.Equal(expected, result.Document.ReceivedDate?.ToString("o", CultureInfo.InvariantCulture));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_DATE_INVALID");
+    }
+
+    [Theory]
+    [InlineData("from \"relay;(one\" by final.example; Fri, 10 Jul 2026 12:30:00 +0000")]
+    [InlineData("from \"relay(one\" by final.example (queue); Fri, 10 Jul 2026 12:30:00 +0000 (UTC; checked)")]
+    [InlineData("from \"relay by final.example (queue); Fri, 10 Jul 2026 12:30:00 +0000 (UTC; checked)")]
+    [InlineData("from origin.example; by final.example (broken; Fri, 10 Jul 2026 12:30:00 +0000")]
+    public void FindsTheReceivedDateAroundParentheses(string received) {
+        string eml = "From: sender@example.com\r\nReceived: " + received + "\r\n\r\nbody";
+
+        EmailDocument document = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml)).Document;
+
+        Assert.Equal(new DateTimeOffset(2026, 7, 10, 12, 30, 0, TimeSpan.Zero), document.ReceivedDate);
+    }
+
+    [Theory]
+    [InlineData("Fri, 31 Feb 2026 12:30:00 +0000")]
+    [InlineData("Fri, 10 Foo 2026 12:30:00 +0000")]
+    [InlineData("Fri, 10 Jul 2026 24:30:00 +0000")]
+    [InlineData("Fri, 10 Jul 2026 12:30:00 (sent -0800")]
+    [InlineData("not a date")]
+    public void ReportsDatesThatAreNotRfc5322(string date) {
+        string eml = "From: sender@example.com\r\nDate: " + date + "\r\n\r\nbody";
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml));
+
+        Assert.Null(result.Document.Date);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_DATE_INVALID");
+    }
+
+    [Fact]
+    public void WritesTheDateItRead() {
+        const string eml = "From: sender@example.com\r\nDate: Fri, 10 Jul 2026 12:30:00 -0800 (PST)\r\n\r\nbody";
+        EmailDocument document = new EmailDocumentReader().ReadDocument(Encoding.UTF8.GetBytes(eml)).Document;
+
+        string written = Encoding.UTF8.GetString(document.ToBytes());
+
+        Assert.Contains("Date: Fri, 10 Jul 2026 12:30:00 -0800\r\n", written, StringComparison.Ordinal);
     }
 
     [Fact]
