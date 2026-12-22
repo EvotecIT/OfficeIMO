@@ -37,19 +37,26 @@ internal sealed partial class OfficeRasterCanvas {
 
     // Every candidate can select a different face, including its appended ellipsis.
     // Resolve coverage and metrics again before choosing the final painted string.
+    // Returns the text when it fits, otherwise the longest prefix that fits with an ellipsis,
+    // and an empty string when not even the ellipsis fits.
     private string FitRasterText(
         string text, double size, double availableWidth, string? fontFamily, OfficeFontStyle style,
         OfficeTextFeatureSettings? featureSettings, OfficeTextDirection textDirection) {
         if (MeasurePositionedText(text, size, fontFamily, style, featureSettings, textDirection) <= availableWidth) return text;
-        string prefix = text;
-        while (prefix.Length > 0) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            _textInkLayoutWork?.Invoke(prefix.Length);
-            prefix = OfficeTextElements.RemoveLast(prefix);
-            string candidate = prefix + "...";
-            if (MeasurePositionedText(candidate, size, fontFamily, style, featureSettings, textDirection) <= availableWidth) return candidate;
-        }
-        return string.Empty;
+        // The prefix is searched for rather than shortened one grapheme at a time, so a long
+        // label cut down to a narrow box costs a logarithmic number of measurements, not one per
+        // grapheme removed.
+        return OfficeTextLayoutEngine.FindFittingTextElementSlice(
+            text,
+            size,
+            availableWidth,
+            (candidate, candidateSize) => {
+                _cancellationToken.ThrowIfCancellationRequested();
+                _textInkLayoutWork?.Invoke(candidate!.Length);
+                return MeasurePositionedText(candidate!, candidateSize, fontFamily, style, featureSettings, textDirection);
+            },
+            trimStart: false,
+            ellipsis: "...");
     }
 
 }

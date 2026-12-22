@@ -9,15 +9,15 @@ namespace OfficeIMO.Word {
     public partial class WordDocument : IOfficeDocument {
         OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Word;
 
-        private static readonly Lazy<byte[]> DefaultDocumentPackage = new(() => CreateDefaultPackageBytes(WordDocumentType.Document));
-        private static readonly Lazy<byte[]> DefaultTemplatePackage = new(() => CreateDefaultPackageBytes(WordDocumentType.Template));
-        private static readonly Lazy<byte[]> DefaultMacroDocumentPackage = new(() => CreateDefaultPackageBytes(WordDocumentType.MacroEnabledDocument));
-        private static readonly Lazy<byte[]> DefaultMacroTemplatePackage = new(() => CreateDefaultPackageBytes(WordDocumentType.MacroEnabledTemplate));
+        private static readonly Lazy<WordPackageSeed> DefaultDocumentPackage = new(() => CreateDefaultPackage(WordDocumentType.Document));
+        private static readonly Lazy<WordPackageSeed> DefaultTemplatePackage = new(() => CreateDefaultPackage(WordDocumentType.Template));
+        private static readonly Lazy<WordPackageSeed> DefaultMacroDocumentPackage = new(() => CreateDefaultPackage(WordDocumentType.MacroEnabledDocument));
+        private static readonly Lazy<WordPackageSeed> DefaultMacroTemplatePackage = new(() => CreateDefaultPackage(WordDocumentType.MacroEnabledTemplate));
         // Packages with the default creation theme already applied. Valid only while no runtime style registrations exist.
-        private static readonly Lazy<byte[]> DefaultThemedDocumentPackage = new(() => CreateDefaultThemedPackageBytes(WordDocumentType.Document));
-        private static readonly Lazy<byte[]> DefaultThemedTemplatePackage = new(() => CreateDefaultThemedPackageBytes(WordDocumentType.Template));
-        private static readonly Lazy<byte[]> DefaultThemedMacroDocumentPackage = new(() => CreateDefaultThemedPackageBytes(WordDocumentType.MacroEnabledDocument));
-        private static readonly Lazy<byte[]> DefaultThemedMacroTemplatePackage = new(() => CreateDefaultThemedPackageBytes(WordDocumentType.MacroEnabledTemplate));
+        private static readonly Lazy<WordPackageSeed> DefaultThemedDocumentPackage = new(() => CreateDefaultThemedPackage(WordDocumentType.Document));
+        private static readonly Lazy<WordPackageSeed> DefaultThemedTemplatePackage = new(() => CreateDefaultThemedPackage(WordDocumentType.Template));
+        private static readonly Lazy<WordPackageSeed> DefaultThemedMacroDocumentPackage = new(() => CreateDefaultThemedPackage(WordDocumentType.MacroEnabledDocument));
+        private static readonly Lazy<WordPackageSeed> DefaultThemedMacroTemplatePackage = new(() => CreateDefaultThemedPackage(WordDocumentType.MacroEnabledTemplate));
 
         private static string GetUniqueFilePath(string filePath) {
             if (File.Exists(filePath)) {
@@ -143,11 +143,11 @@ namespace OfficeIMO.Word {
         }
 
         private static WordDocument CreateInternal(string? filePath, Stream? stream, WordDocumentType documentType, OfficeDocumentPersistenceMode persistenceMode, OfficeTheme? theme) {
-            byte[] package = theme == null ? GetDefaultThemedPackageBytes(documentType) : GetDefaultPackageBytes(documentType);
+            WordPackageSeed package = theme == null ? GetDefaultThemedPackage(documentType) : GetDefaultPackage(documentType);
             return ApplyTemplateCreationTheme(CreateOwned(filePath, stream, persistenceMode, package), theme);
         }
 
-        private static byte[] GetDefaultPackageBytes(WordDocumentType documentType) => documentType switch {
+        private static WordPackageSeed GetDefaultPackage(WordDocumentType documentType) => documentType switch {
             WordDocumentType.Document => DefaultDocumentPackage.Value,
             WordDocumentType.Template => DefaultTemplatePackage.Value,
             WordDocumentType.MacroEnabledDocument => DefaultMacroDocumentPackage.Value,
@@ -155,7 +155,7 @@ namespace OfficeIMO.Word {
             _ => throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unsupported Word document type.")
         };
 
-        private static byte[] GetDefaultThemedPackageBytes(WordDocumentType documentType) => documentType switch {
+        private static WordPackageSeed GetDefaultThemedPackage(WordDocumentType documentType) => documentType switch {
             WordDocumentType.Document => DefaultThemedDocumentPackage.Value,
             WordDocumentType.Template => DefaultThemedTemplatePackage.Value,
             WordDocumentType.MacroEnabledDocument => DefaultThemedMacroDocumentPackage.Value,
@@ -163,11 +163,11 @@ namespace OfficeIMO.Word {
             _ => throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unsupported Word document type.")
         };
 
-        private static byte[] CreateDefaultThemedPackageBytes(WordDocumentType type) =>
-            WordDefaultPackage.Create(GetMainContentType(type), themed: true);
+        private static WordPackageSeed CreateDefaultThemedPackage(WordDocumentType type) =>
+            new(WordDefaultPackage.Create(GetMainContentType(type), themed: true));
 
-        private static byte[] CreateDefaultPackageBytes(WordDocumentType type) =>
-            WordDefaultPackage.Create(GetMainContentType(type), themed: false);
+        private static WordPackageSeed CreateDefaultPackage(WordDocumentType type) =>
+            new(WordDefaultPackage.Create(GetMainContentType(type), themed: false));
 
         private static string GetMainContentType(WordDocumentType type) => type switch {
             WordDocumentType.Document => WordPackageModel.DocumentMainContentType,

@@ -43,17 +43,17 @@ struct ProjectWorkbench: View {
                     content(schedule)
                 } else {
                     ContentUnavailableView {
-                        Label("Project schedules", systemImage: "calendar.badge.clock")
+                        Label("Project Schedules", systemImage: "calendar.badge.clock")
                     } description: {
                         Text(verbatim: "MPP · MPT · MPX · Project XML")
                     } actions: {
-                        Button("Open schedule") { importing = true }
+                        Button("Open Schedule") { importing = true }
                             .buttonStyle(.borderedProminent)
                     }
                 }
             }
             .disabled(operation != nil)
-            .navigationTitle(schedule?.fileName ?? String(localized: "Project schedules"))
+            .navigationTitle(schedule?.fileName ?? String(localized: "Project Schedules"))
             .toolbar {
                 #if os(iOS)
                 ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
@@ -62,7 +62,7 @@ struct ProjectWorkbench: View {
                     if operation != nil {
                         ProgressView().controlSize(.small)
                     } else if schedule != nil {
-                        Button("Open schedule", systemImage: "folder") { importing = true }
+                        Button("Open Schedule", systemImage: "folder") { importing = true }
                     }
                 }
             }
@@ -82,7 +82,7 @@ struct ProjectWorkbench: View {
             copy = nil
             if case .failure(let error) = result { problem = error.localizedDescription }
         }
-        .alert("Project schedules", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+        .alert("Project Schedules", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK") { problem = nil }
         } message: { Text(verbatim: problem ?? "") }
         .onDisappear { operation?.cancel() }

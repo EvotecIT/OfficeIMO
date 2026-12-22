@@ -520,10 +520,16 @@ internal sealed partial class WordPartView {
 
     internal string AddImagePart(string contentType, Stream content) {
         ThrowIfReadOnly();
-        OfficeOpcEditablePackage package = Package.OwnedPackage;
         using var bytes = new MemoryStream();
         content.CopyTo(bytes);
-        string partName = CreateOwnedImagePart(package, contentType, bytes.ToArray());
+        return AddImagePart(contentType, bytes.ToArray());
+    }
+
+    /// <summary>Adds an image part that keeps <paramref name="content"/> and returns its relationship id.</summary>
+    internal string AddImagePart(string contentType, byte[] content) {
+        ThrowIfReadOnly();
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string partName = CreateOwnedImagePart(package, contentType, content);
         Package.Document?._ownedModel?.MarkChanged();
         return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
     }

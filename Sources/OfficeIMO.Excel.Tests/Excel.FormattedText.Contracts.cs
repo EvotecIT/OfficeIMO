@@ -70,6 +70,35 @@ public class ExcelFormattedTextContractTests {
     }
 
     [Fact]
+    public void FormattedTextShowsLogicalValuesAsExcelDoes() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Display");
+        sheet.Cell(1, 1).Value(true);
+        sheet.Cell(1, 2).Value(false);
+        sheet.Cell(1, 3).Value(true).NumberFormat("@");
+        sheet.Cell(1, 4).Value(1d);
+        Assert.Equal("TRUE", sheet.Cell(1, 1).GetFormattedText());
+        Assert.Equal("FALSE", sheet.Cell(1, 2).GetFormattedText(CultureInfo.GetCultureInfo("de-DE")));
+        Assert.Equal("TRUE", sheet.Cell(1, 3).GetFormattedText());
+        using var source = new MemoryStream();
+        document.Save(source);
+        source.Position = 0;
+        using (var package = SpreadsheetDocument.Open(source, true)) {
+            var cell = package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single(item => item.CellReference!.Value == "D1");
+            cell.CellFormula = new CellFormula("A1=B1");
+            cell.CellValue = new CellValue("0");
+            cell.DataType = CellValues.Boolean;
+        }
+        source.Position = 0;
+        using var reopened = ExcelDocument.Load(source);
+        var loaded = reopened.Sheets[0];
+        Assert.Equal("TRUE", loaded.Cell(1, 1).GetFormattedText());
+        Assert.Equal("FALSE", loaded.Cell(1, 2).GetFormattedText());
+        Assert.Equal("TRUE", loaded.Cell(1, 3).GetFormattedText());
+        Assert.Equal("FALSE", loaded.Cell(1, 4).GetFormattedText());
+    }
+
+    [Fact]
     public void FormattedTextUsesNumericFormulaCacheWithoutRecalculation() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Display");
