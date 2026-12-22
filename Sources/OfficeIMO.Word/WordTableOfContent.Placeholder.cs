@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using System.Globalization;
 
 namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
@@ -88,8 +89,8 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode glossary = GetGlossaryRoot(create: true);
                 OfficeXmlNode parts = glossary.Child(W, "docParts");
                 if (parts.IsNone) parts = AppendTocChild(glossary, "docParts");
+                string name = GetFreePlaceholderName(parts);
                 part = AppendTocChild(parts, "docPart");
-                string name = PlaceholderPrefix + Guid.NewGuid().ToString("N");
                 OfficeXmlNode properties = AppendTocChild(part, "docPartPr");
                 AppendTocChild(properties, "name").SetAttribute(W, "val", name);
                 OfficeXmlNode types = AppendTocChild(properties, "types");
@@ -106,6 +107,23 @@ namespace OfficeIMO.Word {
             paragraph.Append(CreateTocTextRun(paragraph, "t", value ?? string.Empty, preserveSpace: true));
             RetainPlaceholderPart(part);
             RecordOwnedTocEdit();
+        }
+
+        /// <summary>
+        /// Gets the first <c>OfficeIMO_TocPlaceholder_n</c> name no glossary part has, so refreshing the same document
+        /// always writes the same name.
+        /// </summary>
+        private static string GetFreePlaceholderName(OfficeXmlNode parts) {
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode part in parts.Children(TocNamespace, "docPart")) {
+                string? name = PlaceholderName(part);
+                if (name != null) used.Add(name);
+            }
+
+            for (int index = 1; ; index++) {
+                string name = PlaceholderPrefix + index.ToString(CultureInfo.InvariantCulture);
+                if (!used.Contains(name)) return name;
+            }
         }
 
         internal void CopyGeneratedRefreshStateTo(WordTableOfContents clone) {
