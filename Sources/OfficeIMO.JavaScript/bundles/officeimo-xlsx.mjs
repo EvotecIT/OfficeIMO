@@ -2826,25 +2826,37 @@ function dataRowCount(worksheet, headerRows, serializedRows) {
     }
     return rows;
 }
-/** @internal Native editing rules share one finite, bounded space-separated reference. */
-function dataRowReference(firstColumn, lastColumn, headerRows, dataRows, ranges) {
+const maximumReference = 32767;
+/** @internal Every data-row reference, each within the 32,767 characters one native rule may list. */
+function dataRowReferences(firstColumn, lastColumn, headerRows, dataRows, ranges) {
     if (ranges === undefined)
-        return dataRows ? columnName(firstColumn) + (headerRows + 1) + ":" + columnName(lastColumn) + (headerRows + dataRows) : undefined;
-    const first = columnName(firstColumn), last = columnName(lastColumn);
+        return dataRows ? [columnName(firstColumn) + (headerRows + 1) + ":" + columnName(lastColumn) + (headerRows + dataRows)] : [];
+    const first = columnName(firstColumn), last = columnName(lastColumn), references = [];
     let reference = "", previous = headerRows;
     for (const range of ranges) {
         if (!Number.isSafeInteger(range.firstRow) || !Number.isSafeInteger(range.lastRow) || range.firstRow <= previous ||
             range.lastRow < range.firstRow || range.lastRow > headerRows + dataRows)
             throw new RangeError("Detail editing ranges must be ordered within serialized worksheet rows.");
         const next = first + range.firstRow + ":" + last + range.lastRow;
-        if (reference.length + (reference ? 1 : 0) + next.length > 32767)
-            throw new OfficeIMOError("RESOURCE_LIMIT", "Detail editing references exceed 32,767 UTF-16 characters; split the worksheet.");
+        if (reference && reference.length + 1 + next.length > maximumReference) {
+            references.push(reference);
+            reference = "";
+        }
         reference += (reference ? " " : "") + next;
         previous = range.lastRow;
     }
-    return reference || undefined;
+    if (reference)
+        references.push(reference);
+    return references;
 }
-const _exports = Object.freeze({ retainDataRowRanges: retainDataRowRanges, dataRowRanges: dataRowRanges, dataRowCount: dataRowCount, dataRowReference: dataRowReference });
+/** @internal Native editing rules share one finite, bounded space-separated reference. */
+function dataRowReference(firstColumn, lastColumn, headerRows, dataRows, ranges) {
+    const references = dataRowReferences(firstColumn, lastColumn, headerRows, dataRows, ranges);
+    if (references.length > 1)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "Detail editing references exceed 32,767 UTF-16 characters; split the worksheet.");
+    return references[0];
+}
+const _exports = Object.freeze({ retainDataRowRanges: retainDataRowRanges, dataRowRanges: dataRowRanges, dataRowCount: dataRowCount, dataRowReferences: dataRowReferences, dataRowReference: dataRowReference });
 return _exports;
 })();
 
@@ -2859,7 +2871,7 @@ const { fields, optionalBoolean, differentialXml } = _m20;
 
 const { resolveDataColumn } = _m37;
 
-const { dataRowReference } = _m38;
+const { dataRowReference, dataRowReferences } = _m38;
 
 function target(range, columns) {
     if (typeof range === "string") {
@@ -2905,6 +2917,8 @@ function formula(value) {
     cleanXml(text, "reject");
     return text;
 }
+/** Excel decodes _x0041_ in a conditional formula as it does in cell text, so a literal underscore there needs its own escape. */
+const formulaXml = (text) => escapeXml(text.replace(/_(?=x[0-9a-f]{4}_)/gi, "_x005F_"), "reject");
 function threshold(value, position) {
     fields(value, value.type === "min" || value.type === "max" ? ["type"] : ["type", "value"], "conditional threshold");
     if (value.type === "min" || value.type === "max") {
@@ -2923,6 +2937,30 @@ function threshold(value, position) {
         throw new RangeError("Conditional percent/percentile thresholds must be from 0 through 100.");
     return '<cfvo type="' + (value.type === "number" ? "num" : value.type) + '" val="' + number + '"/>';
 }
+/** Cells, whole columns and whole rows; the dollar signs are captured. Quoted text, function names and longer names do not count. */
+const references = /(?<![\p{L}\p{N}_.$\\])(?:(\$?)[A-Z]{1,3}(\$?)\d+(?![\p{L}\p{N}_.(!])|(\$?)[A-Z]{1,3}:(\$?)[A-Z]{1,3}(?![\p{L}\p{N}_.(!$])|(\$?)\d+:(\$?)\d+(?![\p{L}\p{N}_.]))/giu;
+/** The Excel 2010 form does not allow relative references, although the plain bar does. */
+function absoluteFormula(value) {
+    const text = formula(value);
+    for (const [reference, ...marks] of text.replace(/"[^"]*"/g, '""').replace(/'[^']*'/g, "''").matchAll(references))
+        if (marks.includes(""))
+            throw new TypeError("Data bars with a gradient or length setting require absolute references in threshold formulas, such as $B$2 instead of " + reference + ".");
+    return text;
+}
+function extendedThreshold(value) {
+    if (!("value" in value))
+        return '<x14:cfvo type="' + value.type + '"/>';
+    const text = value.type === "formula" ? escapeXml(absoluteFormula(value.value), "reject") : finite(value.value);
+    return '<x14:cfvo type="' + (value.type === "number" ? "num" : value.type) + '"><xm:f>' + text + '</xm:f></x14:cfvo>';
+}
+function barLength(value, fallback, name) {
+    if (value === undefined)
+        return fallback;
+    if (!Number.isInteger(value) || value < 0 || value > 100)
+        throw new RangeError("Data bar " + name + " must be an integer from 0 through 100.");
+    return value;
+}
+const rangeThreshold = (value) => value.type !== "number" && value.type !== "formula";
 function ordered(values) {
     for (let i = 1; i < values.length; i++) {
         const before = values[i - 1], after = values[i];
@@ -2931,6 +2969,10 @@ function ordered(values) {
     }
 }
 /** @internal Compile bounded metadata once, outside the row hot path. */
+/** A relative row counts from the first cell of its block, so such a formula cannot continue in another one.
+ * Names that only look like a reference count too: a clear limit is better than a rule that reads the wrong rows. */
+const relativeRow = (value) => /(?:^|[^$\w.])(?:\$?[A-Z]{1,3}\d+(?![\w(])|\d+:\$?\d)|:\d/i.test(value.replace(/"[^"]*"/g, '""'));
+const relativeThreshold = (value) => value.type === "formula" && relativeRow(value.value);
 function prepareConditionalFormats(rules, columns, policy) {
     if (rules === undefined)
         return [];
@@ -2938,18 +2980,24 @@ function prepareConditionalFormats(rules, columns, policy) {
         throw new TypeError("conditionalFormats must be an array.");
     return rules.map(rule => {
         const common = ["type", "range"], highlighting = ["style", "stopIfTrue"];
-        fields(rule, [...common, ...(rule?.type === "cellIs" ? [...highlighting, "operator", "value", "values"] : rule?.type === "expression" ? [...highlighting, "formula"] : rule?.type === "colorScale" ? ["stops"] : rule?.type === "dataBar" ? ["color", "minimum", "maximum", "showValue"] : [])], "conditional rule");
+        fields(rule, [...common, ...(rule?.type === "cellIs" ? [...highlighting, "operator", "value", "values"] : rule?.type === "expression" ? [...highlighting, "formula"] : rule?.type === "colorScale" ? ["stops"] : rule?.type === "dataBar" ? ["color", "minimum", "maximum", "showValue", "gradient", "minimumLength", "maximumLength"] : [])], "conditional rule");
         const selected = target(rule.range, columns);
-        let attributes = "", body = "", style;
+        let attributes = "", body = "", style, extension, whole = false;
         if (rule.type === "cellIs" || rule.type === "expression") {
             optionalBoolean(rule.stopIfTrue, "stopIfTrue");
-            differentialXml(rule.style, policy, () => 164);
-            style = { ...rule.style, ...(rule.style.font ? { font: { ...rule.style.font } } : {}), ...(rule.style.fill ? { fill: { ...rule.style.fill } } : {}),
-                ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
+            if (rule.style === undefined && rule.stopIfTrue !== true)
+                throw new TypeError("A conditional rule without a style requires stopIfTrue: true.");
+            if (rule.style !== undefined)
+                differentialXml(rule.style, policy, () => 164);
+            if (rule.style !== undefined)
+                style = { ...rule.style, ...(rule.style.font ? { font: { ...rule.style.font } } : {}), ...(rule.style.fill ? { fill: { ...rule.style.fill } } : {}),
+                    ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
             if (rule.stopIfTrue !== undefined)
                 attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
             if (rule.type === "expression")
-                body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
+                whole = relativeRow(rule.formula);
+            if (rule.type === "expression")
+                body = '<formula>' + formulaXml(formula(rule.formula)) + '</formula>';
             else {
                 const pair = rule.operator === "between" || rule.operator === "notBetween";
                 if (!["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual", "between", "notBetween"].includes(rule.operator))
@@ -2964,7 +3012,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 else {
                     if ("values" in rule || !("value" in rule))
                         throw new TypeError("A conditional comparison requires one value.");
-                    body = '<formula>' + escapeXml(comparisonValue(rule.value, rule.operator), "reject") + '</formula>';
+                    body = '<formula>' + formulaXml(comparisonValue(rule.value, rule.operator)) + '</formula>';
                 }
                 attributes += ' operator="' + rule.operator + '"';
             }
@@ -2980,37 +3028,78 @@ function prepareConditionalFormats(rules, columns, policy) {
                 return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
             }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
             ordered(thresholds);
+            whole = thresholds.some(value => rangeThreshold(value) || relativeThreshold(value));
         }
         else if (rule.type === "dataBar") {
             optionalBoolean(rule.showValue, "showValue");
             const lower = rule.minimum === undefined ? { type: "min" } : rule.minimum, upper = rule.maximum === undefined ? { type: "max" } : rule.maximum;
-            body = '<dataBar showValue="' + (rule.showValue === false ? 0 : 1) + '">' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+            optionalBoolean(rule.gradient, "gradient");
+            const extended = rule.gradient !== undefined || rule.minimumLength !== undefined || rule.maximumLength !== undefined;
+            const shortest = barLength(rule.minimumLength, 10, "minimumLength"), longest = barLength(rule.maximumLength, 90, "maximumLength");
+            if (longest <= shortest)
+                throw new RangeError("Data bar maximumLength must exceed minimumLength.");
+            const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
+            // Excel pairs a full-width extended bar with a plain one at the default lengths.
+            body = '<dataBar' + (shortest === 0 && longest === 100 ? "" : lengths) + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
             ordered([lower, upper]);
+            whole = [lower, upper].some(value => rangeThreshold(value) || relativeThreshold(value));
+            if (extended)
+                extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
+                    '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';
         }
         else
             throw new TypeError("Unsupported conditional rule type.");
-        return { target: selected, type: rule.type, attributes, body, ...(style ? { style } : {}) };
+        return { target: selected, type: rule.type, attributes, body, ...(style ? { style } : {}), ...(extension === undefined ? {} : { extension }), ...(whole ? { whole } : {}) };
     });
 }
+const extensionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main", formulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
+const barIdentity = (priority) => "{4F494D4F-0000-4000-8000-" + priority.toString(16).toUpperCase().padStart(12, "0") + "}";
 /** @internal Immutable worksheet-owned rule metadata; no cells or rows are retained. */
 class ConditionalFormats {
     rules;
+    extended = [];
     constructor(prepared, styles) {
         const differential = styles.addDifferentials(prepared.flatMap(rule => rule.style ? [rule.style] : []));
         let styleIndex = 0;
-        this.rules = prepared.map((rule, i) => ({ target: rule.target,
-            xml: '<cfRule type="' + rule.type + '" priority="' + (i + 1) + '"' + (rule.style ? ' dxfId="' + differential[styleIndex++] + '"' : "") + rule.attributes + '>' + rule.body + '</cfRule>' }));
+        this.rules = prepared.map(rule => ({ target: rule.target, type: rule.type, body: rule.body,
+            attributes: (rule.style ? ' dxfId="' + differential[styleIndex++] + '"' : "") + rule.attributes,
+            ...(rule.extension === undefined ? {} : { extension: rule.extension }), ...(rule.whole ? { whole: true } : {}) }));
     }
     get count() { return this.rules.length; }
-    *xml(headerRows, dataRows, totalRows, ranges) {
+    /** `reserve` takes the blocks written beyond one for each rule, which the workbook has not counted yet. */
+    *xml(headerRows, dataRows, totalRows, ranges, reserve) {
+        let priority = 0;
+        this.extended.length = 0;
         for (const rule of this.rules) {
             if (rule.target.bottom !== undefined && rule.target.bottom > totalRows)
                 throw new RangeError("Conditional ranges must stay within exported rows.");
-            const reference = rule.target.reference ?? dataRowReference(rule.target.first, rule.target.last, headerRows, dataRows, ranges);
-            if (!reference)
-                continue;
-            yield '<conditionalFormatting sqref="' + reference + '">' + rule.xml + '</conditionalFormatting>';
+            const { first, last, reference } = rule.target;
+            // Grouped reports can hold more detail runs than one reference may list. Rules that judge each cell alone continue in further blocks.
+            const references = reference !== undefined ? [reference] : rule.whole
+                ? [dataRowReference(first, last, headerRows, dataRows, ranges)] : dataRowReferences(first, last, headerRows, dataRows, ranges);
+            // An empty data range still consumes its priority, so the remaining rules keep the numbers their declaration order gives them.
+            if (!references.some(Boolean))
+                priority++;
+            if (references.length > 1)
+                reserve?.(references.length - 1);
+            for (const range of references) {
+                if (!range)
+                    continue;
+                priority++;
+                const identity = rule.extension === undefined ? "" : barIdentity(priority);
+                yield '<conditionalFormatting sqref="' + range + '"><cfRule type="' + rule.type + '" priority="' + priority + '"' + rule.attributes + '>' + rule.body +
+                    (identity ? '<extLst><ext xmlns:x14="' + extensionNamespace + '" uri="{B025F937-C7B1-47D3-B67F-A62EFF666E3E}"><x14:id>' + identity + '</x14:id></ext></extLst>' : "") +
+                    '</cfRule></conditionalFormatting>';
+                if (identity)
+                    this.extended.push('<x14:conditionalFormatting xmlns:xm="' + formulaNamespace + '"><x14:cfRule type="dataBar" id="' + identity + '">' +
+                        rule.extension + '</x14:cfRule><xm:sqref>' + range + '</xm:sqref></x14:conditionalFormatting>');
+            }
         }
+    }
+    /** The Excel 2010 bars of the rules `xml` just wrote, as the worksheet's closing extension list. */
+    extensionXml() {
+        return this.extended.length ? '<extLst><ext xmlns:x14="' + extensionNamespace + '" uri="{78C0D931-6437-407d-A8EE-F0AAD7539E65}"><x14:conditionalFormattings>' +
+            this.extended.join("") + '</x14:conditionalFormattings></ext></extLst>' : "";
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
@@ -3879,7 +3968,7 @@ class Worksheet {
                 if (regions.references.length)
                     await this.buffer.write('<mergeCells count="' + regions.references.length + '">' + regions.references.map(ref => '<mergeCell ref="' + ref + '"/>').join("") + '</mergeCells>');
                 const detailRanges = dataRowRanges(this);
-                for (const xml of this.conditional.xml(this.headerRows, this.count, this.totalRows, detailRanges))
+                for (const xml of this.conditional.xml(this.headerRows, this.count, this.totalRows, detailRanges, blocks => this.book.reserveConditionalFormats(blocks)))
                     await this.buffer.write(xml);
                 for (const xml of dataValidationsXml(this.validations, this.headerRows, this.count, detailRanges))
                     await this.buffer.write(xml);
@@ -3893,6 +3982,7 @@ class Worksheet {
                     await this.buffer.write('<drawing r:id="drawing"/>');
                 if (this.tableDefinition)
                     await this.buffer.write('<tableParts count="1"><tablePart r:id="table"/></tableParts>');
+                await this.buffer.write(this.conditional.extensionXml());
                 await this.buffer.write('</worksheet>');
                 await this.buffer.close();
                 const info = await this.entry.close();
@@ -4582,6 +4672,8 @@ class Workbook {
     /** @internal Includes generated report merges across all sheets. */
     checkMerges(count) { if (this.mergedRanges + count > (this.settings.limits?.maxMergedRanges ?? 10000))
         throw new OfficeIMOError("RESOURCE_LIMIT", "maxMergedRanges exceeded."); }
+    /** @internal Count rules a worksheet adds while it is written. */
+    reserveConditionalFormats(count) { this.checkConditionalFormats(count); this.conditionalFormats += count; }
     /** @internal */
     checkConditionalFormats(count) { if (this.conditionalFormats + count > (this.settings.limits?.maxConditionalFormats ?? 1000))
         throw new OfficeIMOError("RESOURCE_LIMIT", "maxConditionalFormats exceeded."); }
@@ -5258,7 +5350,7 @@ function conditionalRules(report, rules, maximum) {
     if (rules.length > maximum)
         throw new OfficeIMOError("RESOURCE_LIMIT", "maxConditionalFormats exceeded.");
     return rules.map(input => {
-        const rule = captureFields(input, ["type", "range", "style", "stopIfTrue", "operator", "value", "values", "formula", "stops", "color", "minimum", "maximum", "showValue"]);
+        const rule = captureFields(input, ["type", "range", "style", "stopIfTrue", "operator", "value", "values", "formula", "stops", "color", "minimum", "maximum", "showValue", "gradient", "minimumLength", "maximumLength"]);
         const inputRange = rule.range;
         if (typeof inputRange === "string")
             throw new TypeError("Grouped conditional formats require detail-column selectors rather than A1 or generated-row ranges.");

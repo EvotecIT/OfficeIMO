@@ -566,7 +566,7 @@ export class Worksheet<T = never> {
       if (this.options.autoFilter && this.headerRows && !this.tableDefinition) await this.buffer!.write('<autoFilter ref="A' + this.headerRows + ':' + columnName(this.columns.length) + (this.count + this.headerRows) + '"/>');
       if (regions.references.length) await this.buffer!.write('<mergeCells count="' + regions.references.length + '">' + regions.references.map(ref => '<mergeCell ref="' + ref + '"/>').join("") + '</mergeCells>');
       const detailRanges = dataRowRanges(this);
-      for (const xml of this.conditional.xml(this.headerRows, this.count, this.totalRows, detailRanges)) await this.buffer!.write(xml);
+      for (const xml of this.conditional.xml(this.headerRows, this.count, this.totalRows, detailRanges, blocks => this.book.reserveConditionalFormats(blocks))) await this.buffer!.write(xml);
       for (const xml of dataValidationsXml(this.validations, this.headerRows, this.count, detailRanges)) await this.buffer!.write(xml);
       if (this.droppedLinks) notifySynchronously("onHyperlinkOverflow", this.book.settings.onHyperlinkOverflow, Object.freeze({ sheetName: this.name, dropped: this.droppedLinks }));
       const links = this.compactLinks();
@@ -574,6 +574,7 @@ export class Worksheet<T = never> {
       await this.buffer!.write(printXml(this.options.print, this.book.settings.invalidCharacterPolicy));
       if (this.pictures.length || this.nativeCharts.length) await this.buffer!.write('<drawing r:id="drawing"/>');
       if (this.tableDefinition) await this.buffer!.write('<tableParts count="1"><tablePart r:id="table"/></tableParts>');
+      await this.buffer!.write(this.conditional.extensionXml());
       await this.buffer!.write('</worksheet>'); await this.buffer!.close();
       const info = await this.entry!.close();
       if (!this.book.settings.sink && !this.failed) this.prepared = { ...info, chunks: this.output.takeChunks() };
