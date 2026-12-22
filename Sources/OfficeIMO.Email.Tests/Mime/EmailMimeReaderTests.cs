@@ -464,6 +464,19 @@ public sealed class EmailMimeReaderTests {
         Assert.Equal("bob@example.com", document.Recipients[1].Address.Address);
     }
 
+    [Theory]
+    [InlineData("Team: alice, Bob <bob@example.test>;")]
+    [InlineData("Team: alice, Bob <bob@example.test>")]
+    public void AGroupMemberWithoutAnAddressIsNotJoinedToTheNextOne(string to) {
+        EmailDocument document = new EmailDocumentReader()
+            .ReadDocument(Encoding.ASCII.GetBytes("To: " + to + "\r\n\r\nbody")).Document;
+
+        Assert.Equal(2, document.Recipients.Count);
+        Assert.Equal("alice", document.Recipients[0].Address.Address);
+        Assert.Equal("Bob", document.Recipients[1].Address.DisplayName);
+        Assert.Equal("bob@example.test", document.Recipients[1].Address.Address);
+    }
+
     [Fact]
     public void ReportsBrokenMultipartAsWarningButInvalidBase64AsError() {
         const string eml = "Subject: recovery\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
