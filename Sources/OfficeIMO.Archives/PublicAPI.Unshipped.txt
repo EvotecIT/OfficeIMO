@@ -24,6 +24,7 @@ OfficeIMO.Archives.ArchiveCompression.Lzma = 4 -> OfficeIMO.Archives.ArchiveComp
 OfficeIMO.Archives.ArchiveCompression.Lzma2 = 5 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzx = 13 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.MsZip = 12 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Ppmd = 23 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Quantum = 14 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Rar5 = 16 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.RarLegacy = 17 -> OfficeIMO.Archives.ArchiveCompression
