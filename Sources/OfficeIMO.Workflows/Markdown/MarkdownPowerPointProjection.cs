@@ -185,7 +185,7 @@ internal static partial class MarkdownPowerPointProjection {
         if (options.SlideSize is { } size) {
             var (width, height) = size switch {
                 OfficeIMO.PowerPoint.PowerPointSlideSizePreset.Screen4x3 => (10D, 7.5D),
-                OfficeIMO.PowerPoint.PowerPointSlideSizePreset.Screen16x9 => (13.333D, 7.5D),
+                OfficeIMO.PowerPoint.PowerPointSlideSizePreset.Screen16x9 => (40D / 3D, 7.5D),
                 OfficeIMO.PowerPoint.PowerPointSlideSizePreset.Screen16x10 => (10D, 6.25D),
                 _ => throw new ArgumentOutOfRangeException(nameof(options.SlideSize))
             };
