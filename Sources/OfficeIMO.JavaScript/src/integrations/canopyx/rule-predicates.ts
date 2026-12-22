@@ -27,8 +27,9 @@ const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit 
 
 /** Excel's day numbers run from 0 to the end of the year 9999. Raw epoch milliseconds in a date column lie outside them. */
 const isDate = (cell: string): string => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
-/** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds. */
-const milliseconds = (cell: string): string => "ROUND(" + cell + "*86400000,0)";
+/** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds.
+ * N keeps text from failing the whole formula: Excel evaluates every part, whatever the type tests beside it say. */
+const milliseconds = (cell: string): string => "ROUND(N(" + cell + ")*86400000,0)";
 const isText = (cell: string): string => "ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText;
 export function ruleReference(grouped: boolean): (column: number) => string {
   return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
@@ -150,14 +151,16 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     const exact = filter.caseSensitive === true, folded = (value: string): string => exact ? cell : foldedCell(cell, fold(value));
     const literal = (value: string): string => textLiteral(exact ? value : fold(value));
     /** Text tests over two text expressions; every caller has already established that both sides are text. */
-    const textTest = (operation: string, left: string, right: string, length: string): string | undefined => {
+    const textTest = (operation: string, left: string, right: string, ...lengths: readonly string[]): string | undefined => {
+      // Excel counts an emoji as one character while it opens a file and as two later, so a literal can have two lengths.
+      const part = (name: string): string => joinTerms("OR", [...new Set(lengths)].map(length => "EXACT(" + name + "(" + left + "," + length + ")," + right + ")"));
       switch (operation) {
         case "eq": return "EXACT(" + left + "," + right + ")";
         case "ne": return "NOT(EXACT(" + left + "," + right + "))";
         case "contains": return "ISNUMBER(FIND(" + right + "," + left + "))";
         case "notContains": return "ISERROR(FIND(" + right + "," + left + "))";
-        case "startsWith": return "EXACT(LEFT(" + left + "," + length + ")," + right + ")";
-        case "endsWith": return "EXACT(RIGHT(" + left + "," + length + ")," + right + ")";
+        case "startsWith": return part("LEFT");
+        case "endsWith": return part("RIGHT");
         default: return undefined;
       }
     };
@@ -225,7 +228,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       if (/[*?]/.test(body)) return unsupported("UNSUPPORTED_RULE_PATTERN");
       operation = leading && trailing ? "contains" : leading ? "endsWith" : trailing ? "startsWith" : "eq"; value = body;
     }
-    const test = textTest(operation, folded(value), literal(value), String(value.length));
+    const test = textTest(operation, folded(value), literal(value), String(value.length), String([...value].length));
     if (!test) return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
     operand(index, "text");
     return "AND(" + isText(cell) + "," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";

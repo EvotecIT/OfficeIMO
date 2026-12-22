@@ -153,7 +153,7 @@ test("Canopy rule limits fall back to fixed styles, and caller rules keep their 
   const stop = { ...rule("stop", "name", all(where("load", "lt", 0)), { tone: "muted" }), stopIfTrue: true };
   const input = capture(columns, rows, [stop, { id: "bar", column: "load", style: { bar: { minimum: 0, maximum: 100 } } }, rule("hot", "load", all(where("load", "gt", 90)), { tone: "danger" })]);
   const placed = await view(input, { xlsx: { sheet: { conditionalFormats: [user] } } });
-  assert.deepEqual(placed.rules.map(item => item.type), ["expression", "expression", "expression", "cellIs", "expression", "dataBar"].filter((_, index) => index !== 2));
+  assert.deepEqual(placed.rules.map(item => item.type), ["expression", "expression", "expression", "cellIs", "expression", "dataBar"]);
   const limited = await view(input, { xlsx: { sheet: { conditionalFormats: [user] }, limits: { maxConditionalFormats: 3 } } });
   assert.deepEqual([limited.codes, limited.rules.map(item => item.type), limited.view.get("B2").fill], [["NATIVE_RULE_LIMIT:2"], ["cellIs"], "FFC7CE"]);
 
@@ -227,6 +227,34 @@ test("Canopy cues on empty cells are reported, because Excel draws none there", 
   // A row's badge sits in the first column.
   const row1 = [row("a", { name: null, load: 5 }, { format: { badge: "New" } })], badge = { id: "new", target: "row", style: { badge: "New" } };
   assert.deepEqual((await view(capture(columns, row1, [badge]))).codes, ["RULE_CUE_ON_BLANK_CELL"]);
+});
+
+test("Canopy cues never hide long text, and text beside a hidden value is reported", async () => {
+  // Excel shows #### for a cell whose text and added text pass 255 characters together.
+  const format = { tone: "danger", icon: "\u2191", badge: "Hot" }, style = { tone: "danger", icon: "up", badge: "Hot" }, added = "\u2191  \u00b7 Hot".length;
+  for (const when of [undefined, all(where("c", "matches", "."))]) {
+    const values = [255 - added, 256 - added], rows = values.map((length, index) => row("r" + index, { c: { value: "x".repeat(length), text: "", format } }));
+    const { view: cells, codes } = await view(capture([column("c")], rows, [rule("only", "c", when, style)]));
+    assert.deepEqual(codes.filter(code => code.startsWith("RULE_CUE")), ["RULE_CUE_ON_LONG_TEXT"]);
+    assert.deepEqual(["A2", "A3"].map(at => [cells.get(at).fill, cells.get(at).format]), [["FFC7CE", '"\u2191 "General" \u00b7 Hot";"\u2191 ""-"General" \u00b7 Hot";"\u2191 "@" \u00b7 Hot"'], ["FFC7CE", undefined]]);
+  }
+  const barred = showValue => capture([column("n", "number")], [row("a", { n: { value: 5, text: "5", format: { icon: "\u2191", bar: { fraction: .5, tone: "info" } } } })],
+    [rule("bar", "n", undefined, { icon: "up", bar: { minimum: 0, maximum: 10, showValue } })]);
+  assert.deepEqual((await view(barred(false))).codes, ["RULE_CUE_ON_HIDDEN_VALUE"]); assert.deepEqual((await view(barred(true))).codes, []);
+});
+
+test("Canopy text conditions allow for both ways Excel counts an emoji", async () => {
+  for (const [operator, value, part] of [["startsWith", "\ud83d\udd25 a", "\ud83d\udd25 "], ["endsWith", "a \ud83d\udd25", " \ud83d\udd25"]]) {
+    const { view: cells, rules } = await view(capture([column("c")], [row("a", { c: value }), row("b", { c: "a" })], [rule("only", "c", all(where("c", operator, part)), { tone: "danger", icon: "none" })]));
+    assert.match(rules[0].formula, /OR\(EXACT\((LEFT|RIGHT)\(.*,3\),.*EXACT\(\1\(.*,2\),/); assert.deepEqual([cells.get("A2").fill, cells.get("A3").fill], ["FFC7CE", undefined]);
+  }
+});
+
+test("Canopy tones that leave nothing to draw are reported", async () => {
+  const input = capture([column("c")], [row("a", { c: { value: "a", text: "a", format: { tone: "flat", emphasis: "text" } } })], [rule("only", "c", undefined, { tone: "flat", emphasis: "text", icon: "none" })]);
+  assert.deepEqual((await view(input, { tones: { flat: { background: "FFFF00" } } })).codes, ["UNSUPPORTED_RULE_TONE_STYLE:flat"]);
+  const shaded = capture([column("n", "number")], [row("a", { n: 5 })], [rule("scale", "n", all(where("n", "matches", "5")), { scale: { stops: [{ type: "min", tone: "success" }, { type: "max", tone: "unknown" }] } })]);
+  assert.deepEqual((await view(shaded)).codes, ["UNMAPPED_RULE_TONE:unknown:scale", "UNSUPPORTED_RULE_FILTER:matches:scale"]);
 });
 
 test("Canopy date conditions compare whole milliseconds and large numbers fall back", async () => {

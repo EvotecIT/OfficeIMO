@@ -55,6 +55,11 @@ function fitsExcel(format: string): boolean {
   }
   return size <= 246 && tokens <= 28 && format.length <= 255;
 }
+/** The longest text a decorated cell may hold. Excel shows #### instead of the whole cell once its text and the added text pass 255 characters. */
+export function decoratedTextLimit(format: string | undefined, cues: RuleCues): number {
+  // A format with its own text section may add text too; its length is an upper bound.
+  return 255 - cues.before.length - cues.after.length - (format !== undefined && format.trim() !== "@" && format.includes("@") ? format.length : 0);
+}
 /** Draw text around a value through its number format, so the cell keeps its typed value. Sections that would repeat another are left out. */
 export function decorateNumberFormat(format: string | undefined, cues: RuleCues, dates = false): string | undefined {
   const parts = sections(format || "General");

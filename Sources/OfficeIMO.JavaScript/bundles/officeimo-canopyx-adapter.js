@@ -348,7 +348,7 @@ _modules.set("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83",
 return _exports;
 })();
 
-const _m14 = _modules.get("d3d465599af50cd9691a44ddc51e1c7c94fe9e8c7279b8526121fcd7718560dd") ?? (() => {
+const _m14 = _modules.get("2462218567edf43b0831adf68fa05588644483ea400c4cc5f90e12243a11a3ec") ?? (() => {
 const { ExportCell, checkAbort, inputRows } = _c0;
 
 const { canopyPivot, pivotNumberFormat } = _m15;
@@ -535,7 +535,7 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
                     const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
-                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value === null);
+                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value);
                     const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
                         ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
                         ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {})
@@ -565,7 +565,7 @@ function prepareCanopyExport(capture, format, options = {}) {
     return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }
 const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdentityValue: canopyIdentityValue, createCanopyExport: createCanopyExport, prepareCanopyExport: prepareCanopyExport });
-_modules.set("d3d465599af50cd9691a44ddc51e1c7c94fe9e8c7279b8526121fcd7718560dd", _exports);
+_modules.set("2462218567edf43b0831adf68fa05588644483ea400c4cc5f90e12243a11a3ec", _exports);
 return _exports;
 })();
 
@@ -630,7 +630,7 @@ _modules.set("e5b64ba051f2a30c3fd924df19038c93ed88e4c86e84efee9b67a123e6c1586a",
 return _exports;
 })();
 
-const _m24 = _modules.get("3f9998a9f5ddedb1891646b03e008b76853a6f96372c94abf4ecadabbf892bb4") ?? (() => {
+const _m24 = _modules.get("9035ede152ac2ee7a88f05d061def7fe7e14999bbd8a8ab8a36b7909d165b3f2") ?? (() => {
 const { columnName, excelDate } = _c14;
 
 const { captureFields } = _c2;
@@ -644,8 +644,9 @@ const unsupported = (code) => { throw new UnsupportedRule(code); };
 const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit = 255, argumentLimit = 250;
 /** Excel's day numbers run from 0 to the end of the year 9999. Raw epoch milliseconds in a date column lie outside them. */
 const isDate = (cell) => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
-/** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds. */
-const milliseconds = (cell) => "ROUND(" + cell + "*86400000,0)";
+/** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds.
+ * N keeps text from failing the whole formula: Excel evaluates every part, whatever the type tests beside it say. */
+const milliseconds = (cell) => "ROUND(N(" + cell + ")*86400000,0)";
 const isText = (cell) => "ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText;
 function ruleReference(grouped) {
     return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
@@ -803,14 +804,16 @@ function canopyPredicate(context, root) {
         const exact = filter.caseSensitive === true, folded = (value) => exact ? cell : foldedCell(cell, fold(value));
         const literal = (value) => textLiteral(exact ? value : fold(value));
         /** Text tests over two text expressions; every caller has already established that both sides are text. */
-        const textTest = (operation, left, right, length) => {
+        const textTest = (operation, left, right, ...lengths) => {
+            // Excel counts an emoji as one character while it opens a file and as two later, so a literal can have two lengths.
+            const part = (name) => joinTerms("OR", [...new Set(lengths)].map(length => "EXACT(" + name + "(" + left + "," + length + ")," + right + ")"));
             switch (operation) {
                 case "eq": return "EXACT(" + left + "," + right + ")";
                 case "ne": return "NOT(EXACT(" + left + "," + right + "))";
                 case "contains": return "ISNUMBER(FIND(" + right + "," + left + "))";
                 case "notContains": return "ISERROR(FIND(" + right + "," + left + "))";
-                case "startsWith": return "EXACT(LEFT(" + left + "," + length + ")," + right + ")";
-                case "endsWith": return "EXACT(RIGHT(" + left + "," + length + ")," + right + ")";
+                case "startsWith": return part("LEFT");
+                case "endsWith": return part("RIGHT");
                 default: return undefined;
             }
         };
@@ -896,7 +899,7 @@ function canopyPredicate(context, root) {
             operation = leading && trailing ? "contains" : leading ? "endsWith" : trailing ? "startsWith" : "eq";
             value = body;
         }
-        const test = textTest(operation, folded(value), literal(value), String(value.length));
+        const test = textTest(operation, folded(value), literal(value), String(value.length), String([...value].length));
         if (!test)
             return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
         operand(index, "text");
@@ -934,11 +937,11 @@ function canopyPredicate(context, root) {
     return { formula: checkFormula(formula), operands, numbers };
 }
 const _exports = Object.freeze({ UnsupportedRule: UnsupportedRule, unsupported: unsupported, ruleReference: ruleReference, ruleOperandMatches: ruleOperandMatches, operandGuards: operandGuards, ruleColumn: ruleColumn, joinTerms: joinTerms, checkFormula: checkFormula, canopyPredicate: canopyPredicate });
-_modules.set("3f9998a9f5ddedb1891646b03e008b76853a6f96372c94abf4ecadabbf892bb4", _exports);
+_modules.set("9035ede152ac2ee7a88f05d061def7fe7e14999bbd8a8ab8a36b7909d165b3f2", _exports);
 return _exports;
 })();
 
-const _m26 = _modules.get("6eee44d34503ea90574f1fe3064d83d8e7cb269e0c25ed7661f1196ff5675d55") ?? (() => {
+const _m26 = _modules.get("8009276580f6d6d7c8c05ee7d23d27dbcda493a3b8fc31719377d8c391e2b566") ?? (() => {
 const { quoteNumberFormat } = _m18;
 
 const icons = new Map(Object.entries({ up: "↑", down: "↓", check: "✓", cross: "✕", warning: "⚠", info: "ⓘ",
@@ -1001,6 +1004,11 @@ function fitsExcel(format) {
     }
     return size <= 246 && tokens <= 28 && format.length <= 255;
 }
+/** The longest text a decorated cell may hold. Excel shows #### instead of the whole cell once its text and the added text pass 255 characters. */
+function decoratedTextLimit(format, cues) {
+    // A format with its own text section may add text too; its length is an upper bound.
+    return 255 - cues.before.length - cues.after.length - (format !== undefined && format.trim() !== "@" && format.includes("@") ? format.length : 0);
+}
 /** Draw text around a value through its number format, so the cell keeps its typed value. Sections that would repeat another are left out. */
 function decorateNumberFormat(format, cues, dates = false) {
     const parts = sections(format || "General");
@@ -1032,17 +1040,17 @@ function conditionalStyle(style) {
         ...(numberFormat === undefined ? {} : { numberFormat }) };
     return Object.keys(result).length ? result : undefined;
 }
-const _exports = Object.freeze({ joinCues: joinCues, paintCues: paintCues, decorateNumberFormat: decorateNumberFormat, tonePresentation: tonePresentation, conditionalStyle: conditionalStyle });
-_modules.set("6eee44d34503ea90574f1fe3064d83d8e7cb269e0c25ed7661f1196ff5675d55", _exports);
+const _exports = Object.freeze({ joinCues: joinCues, paintCues: paintCues, decoratedTextLimit: decoratedTextLimit, decorateNumberFormat: decorateNumberFormat, tonePresentation: tonePresentation, conditionalStyle: conditionalStyle });
+_modules.set("8009276580f6d6d7c8c05ee7d23d27dbcda493a3b8fc31719377d8c391e2b566", _exports);
 return _exports;
 })();
 
-const _m22 = _modules.get("f785c9bf4e4b1294002273d790880bebdcd78dccd189305f2cbda1658432b586") ?? (() => {
+const _m22 = _modules.get("54e1b31479a1a86b6ca141353ea06dcf803f93908ae3f01fc05fe1c2ad354174") ?? (() => {
 const { captureRules } = _m23;
 
 const { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } = _m24;
 
-const { conditionalStyle, decorateNumberFormat, paintCues, tonePresentation } = _m26;
+const { conditionalStyle, decorateNumberFormat, decoratedTextLimit, paintCues, tonePresentation } = _m26;
 
 const maximumLeaves = 64;
 const and = (terms) => joinTerms("AND", terms);
@@ -1094,7 +1102,7 @@ function combinations(nodes) {
 /** Compile declarations into native rules. Whatever Excel cannot express is reported and left to fixed cell styles.
  * Data-column selectors let grouped writers exclude generated headings, subtotals and grand totals. */
 function canopyRules(request, format, grouped, tones, report, options = {}, numberFormats = [], maximum = 1000) {
-    const none = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
+    const none = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), hiddenValues: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
     if (format === "csv")
         return none;
     const rules = captureRules(request), columns = request.columns;
@@ -1150,10 +1158,13 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
                 else if ("alignment" in style || "wrapText" in style)
                     reject("UNSUPPORTED_RULE_TONE_STYLE:" + name, rule);
             }
+        for (const stop of rule.style.scale?.stops ?? [])
+            if (tones.scale(stop.tone) === undefined)
+                reject("UNMAPPED_RULE_TONE:" + stop.tone, rule);
     }
     // ---- bars and scales: at most one stop condition per column, because a native stop ends every rule after it ----
     const plain = [], gated = [];
-    const fixedCells = new Set(), fixedScales = new Set(), rowInCell = new Set(), cellOperands = new Map();
+    const fixedCells = new Set(), fixedScales = new Set(), hiddenValues = new Set(), rowInCell = new Set(), cellOperands = new Map();
     const color = (name, kind) => tones[kind](name) ?? unsupported("UNMAPPED_RULE_TONE:" + name);
     const visual = (rule, index) => {
         const id = columns[index].id, bounds = request.formatContext?.bounds, known = bounds !== undefined && Object.hasOwn(bounds, id) ? bounds[id] : undefined;
@@ -1230,6 +1241,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
                 }
                 else if (result) {
                     drawn.set(kind, !result.formula);
+                    if (result.format.type === "dataBar" && result.format.showValue === false)
+                        hiddenValues.add(index);
                     cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, ...result.conditions ?? []], [index]));
                     // Row text colours are for the row tint; the shades of a scale need their own, and a stopped scale comes after the tint.
                     if (kind === "scale")
@@ -1312,14 +1325,23 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
             const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(cues ? paint : { ...paint, rowTone: undefined });
             const look = { ...row, ...cell };
-            const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text, column.kind === "datetime") : look.numberFormat;
-            if (numberFormat === undefined && (text.before || text.after))
+            const base = look.numberFormat ?? numberFormats[index], cued = !!(text.before || text.after), numberFormat = cued ? decorateNumberFormat(base, text, column.kind === "datetime") : look.numberFormat;
+            if (numberFormat === undefined && cued)
                 undrawn = true;
-            if ((text.before || text.after) && look.numberFormat === undefined && cellFormats)
+            if (cued && look.numberFormat === undefined && cellFormats)
                 replaced = true;
-            const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
-            if (style)
-                own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
+            const draw = (formula, presentation) => {
+                const style = conditionalStyle(presentation);
+                if (style)
+                    own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
+            };
+            // LENB counts an emoji as two characters, as the cell does; LEN counts one until Excel first recalculates the file.
+            // Text too long for the added icon and labels keeps its colours: the number format gets a rule of its own.
+            if (cued && numberFormat !== undefined && column.kind === "text")
+                draw(checkFormula(and([...formula === "TRUE" ? [] : [formula], "LENB(" + context.reference(index) + ")<=" + decoratedTextLimit(base, text)])), { numberFormat });
+            else if (numberFormat !== undefined)
+                return draw(formula, { ...look, numberFormat });
+            draw(formula, look);
         });
         // One rule has one number format, which would replace the format some of the cells have.
         if (failure || replaced)
@@ -1366,7 +1388,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         const all = new Set(columns.keys());
         return { ...none, fixedCells: all, fixedScales: all, fixedRows: true, active: true };
     }
-    return { formats, gated, fixedCells, fixedScales, fixedRows, cellOperands, rowOperands, active: true };
+    return { formats, gated, fixedCells, fixedScales, hiddenValues, fixedRows, cellOperands, rowOperands, active: true };
 }
 const defined = (paint) => Object.fromEntries(Object.entries(paint).filter(([, value]) => value !== undefined));
 const definedOutcome = (paint) => Object.keys(paint).length ? [{ paint }] : [];
@@ -1390,16 +1412,16 @@ function cellOutcomes({ style, column }, context, numericColumn) {
     });
 }
 const _exports = Object.freeze({ canopyRules: canopyRules });
-_modules.set("f785c9bf4e4b1294002273d790880bebdcd78dccd189305f2cbda1658432b586", _exports);
+_modules.set("54e1b31479a1a86b6ca141353ea06dcf803f93908ae3f01fc05fe1c2ad354174", _exports);
 return _exports;
 })();
 
-const _m27 = _modules.get("4c9ccb273fe24237842390ce6c29217e41d5caa21cdf30a33b4e72181712d0ed") ?? (() => {
+const _m27 = _modules.get("6d8089c7ad9c123567db3a752c55a922b4879c12624142bb1d72800922b2ac96") ?? (() => {
 const { datetime } = _m16;
 
 const { ruleOperandMatches } = _m24;
 
-const { decorateNumberFormat, joinCues, tonePresentation } = _m26;
+const { decorateNumberFormat, decoratedTextLimit, joinCues, tonePresentation } = _m26;
 
 const { mixColors } = _m19;
 
@@ -1428,35 +1450,41 @@ function canopyRulePainter(plan, request, tones, options, report) {
             once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
         }
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
-        return (index, cell, formats, blank) => {
+        return (index, cell, formats, value) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
             const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
-            if (!fixed && !blank)
-                return from ? { ...rowPaint, cell: shade } : rowPaint;
             const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
-            // Excel draws nothing a number format adds to a cell without a value.
-            if (blank && (cues.before || cues.after))
-                once("RULE_CUE_ON_BLANK_CELL", columns[index].id);
+            const id = columns[index].id, cued = !!(cues.before || cues.after), mapped = format?.tone === undefined ? undefined : tones.style(format.tone, true);
+            const look = tonePresentation(mapped, format?.emphasis, !!(format?.bar ?? scale));
+            const base = formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, long = cued && typeof value === "string" && value.length > decoratedTextLimit(base, cues);
+            // Whatever Excel cannot show is reported here for live rules too, because it depends on each cell.
+            if (cued && value === null)
+                once("RULE_CUE_ON_BLANK_CELL", id);
+            if (long)
+                once("RULE_CUE_ON_LONG_TEXT", id);
+            if (cued && format?.bar && plan.hiddenValues.has(index))
+                once("RULE_CUE_ON_HIDDEN_VALUE", id);
+            if (mapped?.background !== undefined && !Object.keys(look).length)
+                once("UNSUPPORTED_RULE_TONE_STYLE:" + format.tone, id);
             if (!fixed)
                 return from ? { ...rowPaint, cell: shade } : rowPaint;
-            const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
-            const written = cues.before || cues.after ? decorateNumberFormat(formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, cues, columns[index].kind === "datetime") : undefined;
-            if ((cues.before || cues.after) && written === undefined)
-                once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index].id);
+            const written = cued && !long ? decorateNumberFormat(base, cues, columns[index].kind === "datetime") : undefined;
+            if (cued && !long && written === undefined)
+                once("UNSUPPORTED_RULE_CUE_FORMAT", id);
             const paint = { ...shade, ...look, ...(written === undefined ? {} : { numberFormat: written }) };
             return Object.keys(paint).length ? { ...rowPaint, cell: paint, cued: written !== undefined } : rowPaint;
         };
     };
 }
 const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
-_modules.set("4c9ccb273fe24237842390ce6c29217e41d5caa21cdf30a33b4e72181712d0ed", _exports);
+_modules.set("6d8089c7ad9c123567db3a752c55a922b4879c12624142bb1d72800922b2ac96", _exports);
 return _exports;
 })();
 
-const _m28 = _modules.get("7210d5812750dc7abd02bfb875d7386456b2742a1e7c00a3dd24ca0aaeeaa8e4") ?? (() => {
+const _m28 = _modules.get("e3523e390e6fc3167cf432d312156342e0290b5cebb5393ab93214d13755d09d") ?? (() => {
 const { createGroupedReport } = _c15;
 
 const { checkAbort } = _c16;
@@ -1691,7 +1719,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
         } };
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("7210d5812750dc7abd02bfb875d7386456b2742a1e7c00a3dd24ca0aaeeaa8e4", _exports);
+_modules.set("e3523e390e6fc3167cf432d312156342e0290b5cebb5393ab93214d13755d09d", _exports);
 return _exports;
 })();
 
@@ -1815,7 +1843,7 @@ _modules.set("92e0109f82b6e18d75443a3846b08d8a2d9b227ed8c83640031be038bedad46c",
 return _exports;
 })();
 
-const _m40 = _modules.get("34f8d243e077878ce58723a1ee4969bd0f6de4172bf78d90795665dec371d854") ?? (() => {
+const _m40 = _modules.get("1ac6a49b408bfec9a92d3098349122eca7d7b153f1d36e00b955c9411c2ee177") ?? (() => {
 const { ExportCell } = _c0;
 
 const { canopyBadgeSplit } = _m14;
@@ -1940,11 +1968,11 @@ function canopyPdfNumbers(sample, columns) {
     });
 }
 const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
-_modules.set("34f8d243e077878ce58723a1ee4969bd0f6de4172bf78d90795665dec371d854", _exports);
+_modules.set("1ac6a49b408bfec9a92d3098349122eca7d7b153f1d36e00b955c9411c2ee177", _exports);
 return _exports;
 })();
 
-const _m37 = _modules.get("47df000277bb8f0923fdc944906510cfa5d72a4f389d1268085fb7fa043b6d20") ?? (() => {
+const _m37 = _modules.get("d11d40662f6a3f322ab5f3a77a154161869fa0af4867a6efea464fbf62f2a729") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _c0;
 
 const { inputRows, checkAbort, pause, taskYieldDue } = _c16;
@@ -2049,11 +2077,11 @@ async function withCanopyPdfLayout(source, captured, options, write) {
     }
 }
 const _exports = Object.freeze({ withCanopyPdfLayout: withCanopyPdfLayout });
-_modules.set("47df000277bb8f0923fdc944906510cfa5d72a4f389d1268085fb7fa043b6d20", _exports);
+_modules.set("d11d40662f6a3f322ab5f3a77a154161869fa0af4867a6efea464fbf62f2a729", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("8abe5edce4acf2282fadf582f8fe8638b73bcf36037efdcc0ba9cae9392dc03c") ?? (() => {
+const _m0 = _modules.get("47f655d51acbcd5575a541c7d04a11e1e3306bcb4430a5b664c97336433c5690") ?? (() => {
 const { BlobByteSink } = _c0;
 
 const { notifyProgress, notifySynchronously } = _c1;
@@ -2203,7 +2231,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c21.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("8abe5edce4acf2282fadf582f8fe8638b73bcf36037efdcc0ba9cae9392dc03c", _exports);
+_modules.set("47f655d51acbcd5575a541c7d04a11e1e3306bcb4430a5b664c97336433c5690", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

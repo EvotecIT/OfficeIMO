@@ -48,14 +48,15 @@ test("native predicates preserve null guards, numeric operand kinds and typed UT
     highlight("boolean-ne", "mixed", predicate("mixed", "ne", false)),
     highlight("or-branches", "amount", { operator: "or", filters: [{ column: "amount", operator: "ne", values: [1] }, { column: "mixed", operator: "isNotNull", values: [] }], groups: [] })];
   const { xml } = await worksheet(capture(columns, rows, { formatRules }), { datetime: "typed", xlsx: { dateMode: "utc" } });
-  const rules = nativeRules(xml);
-  assert.equal(rules.length, 6);
+  // The icons of a text column have a rule of their own, for text short enough to show them.
+  const written = nativeRules(xml), rules = written.filter(rule => !rule.formula.includes("LENB(INDEX($C:$C,ROW()))<="));
+  assert.deepEqual([written.length, rules.length], [8, 6]);
   for (const rule of rules) assert.ok(rule.formula.includes("NOT(ISBLANK(INDEX("), "Null comparisons must remain false");
   assert.ok(rules[0].formula.includes("ISNUMBER(INDEX($A:$A,ROW()))"));
   assert.ok(rules[0].formula.includes("INDEX($A:$A,ROW())<>1"));
   assert.ok(rules[1].formula.includes("INDEX($A:$A,ROW())=1"));
   assert.ok(!rules[1].formula.includes('"1.0"'), "The numeric column's operand must not remain a text literal");
-  assert.ok(rules[2].formula.includes("ROUND(INDEX($B:$B,ROW())*86400000,0)=4002685200000"));
+  assert.ok(rules[2].formula.includes("ROUND(N(INDEX($B:$B,ROW()))*86400000,0)=4002685200000"));
   assert.ok(!rules[2].formula.includes("2026-11-01"), "Typed native date values need a serial operand");
   for (const address of ["B3", "B4"]) assert.match(xml, new RegExp('<c r="' + address + '"[^>]*><v>46327\\.375<\\/v>'));
   assert.ok(rules[3].formula.includes("ISLOGICAL(INDEX($C:$C,ROW()))"));
@@ -105,7 +106,7 @@ test("native predicate profiles diagnose incompatible raw cells without changing
   }
   const columns = [column("mixed", "text")], rows = [record("number", { mixed: 1 }), record("boolean", { mixed: true }), record("string", { mixed: "1" }), record("null", { mixed: null })];
   const { xml } = await worksheet(capture(columns, rows, { formatRules: [highlight("number-kind", "mixed", predicate("mixed", "eq", 1)), highlight("boolean-kind", "mixed", predicate("mixed", "eq", true))] }));
-  const rules = nativeRules(xml);
+  const rules = nativeRules(xml).filter(rule => !rule.formula.includes("LENB("));
   assert.ok(rules[0].formula.includes("ISNUMBER(INDEX($A:$A,ROW()))"));
   assert.ok(rules[1].formula.includes("ISLOGICAL(INDEX($A:$A,ROW()))"));
   assert.match(xml, /<c r="A2"[^>]*><v>1<\/v>/);

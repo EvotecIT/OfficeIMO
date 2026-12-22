@@ -4,7 +4,7 @@ import { captureRules } from "./rule-model.js";
 import type { CapturedRule } from "./rule-model.js";
 import { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } from "./rule-predicates.js";
 import type { OperandKind, RuleCondition, RuleContext } from "./rule-predicates.js";
-import { conditionalStyle, decorateNumberFormat, paintCues, tonePresentation } from "./rule-styles.js";
+import { conditionalStyle, decorateNumberFormat, decoratedTextLimit, paintCues, tonePresentation } from "./rule-styles.js";
 import type { RulePaint } from "./rule-styles.js";
 import type { CanopyTones } from "./tones.js";
 import type { CanopyCapture, CanopyDiagnostic, CanopyFormat, CanopySourceOptions } from "./types.js";
@@ -18,6 +18,8 @@ export interface CanopyRulePlan {
   /** Columns whose cell formatting is written as fixed styles, and columns whose colour scale is. */
   readonly fixedCells: ReadonlySet<number>;
   readonly fixedScales: ReadonlySet<number>;
+  /** Columns whose native bar hides the value, and with it any text the number format adds. */
+  readonly hiddenValues: ReadonlySet<number>;
   /** True when row tones are written as fixed styles. */
   readonly fixedRows: boolean;
   /** Cells each column's native rules read, and those the native row tones read. */
@@ -74,7 +76,7 @@ function combinations(nodes: readonly Node[]): readonly Leaf[] | undefined {
  * Data-column selectors let grouped writers exclude generated headings, subtotals and grand totals. */
 export function canopyRules(request: CanopyCapture["request"], format: CanopyFormat, grouped: boolean, tones: CanopyTones,
   report: (diagnostic: CanopyDiagnostic) => void, options: CanopySourceOptions = {}, numberFormats: readonly (string | undefined)[] = [], maximum = 1000): CanopyRulePlan {
-  const none: CanopyRulePlan = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
+  const none: CanopyRulePlan = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), hiddenValues: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
   if (format === "csv") return none;
   const rules = captureRules(request), columns = request.columns;
   if (format === "pdf") for (const rule of rules) report({ code: "PDF_NATIVE_RULE_NOT_RENDERED:" + rule.id });
@@ -109,11 +111,12 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       if (!style) reject("UNMAPPED_RULE_TONE:" + name, rule);
       else if ("alignment" in style || "wrapText" in style) reject("UNSUPPORTED_RULE_TONE_STYLE:" + name, rule);
     }
+    for (const stop of rule.style.scale?.stops ?? []) if (tones.scale(stop.tone) === undefined) reject("UNMAPPED_RULE_TONE:" + stop.tone, rule);
   }
 
   // ---- bars and scales: at most one stop condition per column, because a native stop ends every rule after it ----
   const plain: { order: number; format: ConditionalFormat }[] = [], gated: ConditionalFormat[] = [];
-  const fixedCells = new Set<number>(), fixedScales = new Set<number>(), rowInCell = new Set<number>(), cellOperands = new Map<number, Operands>();
+  const fixedCells = new Set<number>(), fixedScales = new Set<number>(), hiddenValues = new Set<number>(), rowInCell = new Set<number>(), cellOperands = new Map<number, Operands>();
   const color = (name: string, kind: "bar" | "scale"): string => tones[kind](name) ?? unsupported("UNMAPPED_RULE_TONE:" + name);
   const visual = (rule: CapturedRule, index: number): ConditionalFormat | undefined => {
     const id = columns[index]!.id, bounds = request.formatContext?.bounds, known = bounds !== undefined && Object.hasOwn(bounds, id) ? bounds[id] : undefined;
@@ -168,6 +171,7 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
         if (typeof result === "string") { reject(result, rule, column.id); if (kind === "scale") { fixedScales.add(index); rowInCell.add(index); } drawn.set(kind, drawn.get(kind) ?? false); }
         else if (result) {
           drawn.set(kind, !result.formula);
+          if (result.format.type === "dataBar" && result.format.showValue === false) hiddenValues.add(index);
           cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, ...result.conditions ?? []], [index]));
           // Row text colours are for the row tint; the shades of a scale need their own, and a stopped scale comes after the tint.
           if (kind === "scale") rowInCell.add(index);
@@ -233,11 +237,19 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
       const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(cues ? paint : { ...paint, rowTone: undefined });
       const look: CellPresentation = { ...row, ...cell };
-      const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text, column.kind === "datetime") : look.numberFormat;
-      if (numberFormat === undefined && (text.before || text.after)) undrawn = true;
-      if ((text.before || text.after) && look.numberFormat === undefined && cellFormats) replaced = true;
-      const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
-      if (style) own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
+      const base = look.numberFormat ?? numberFormats[index], cued = !!(text.before || text.after), numberFormat = cued ? decorateNumberFormat(base, text, column.kind === "datetime") : look.numberFormat;
+      if (numberFormat === undefined && cued) undrawn = true;
+      if (cued && look.numberFormat === undefined && cellFormats) replaced = true;
+      const draw = (formula: string, presentation: CellPresentation): void => {
+        const style = conditionalStyle(presentation);
+        if (style) own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
+      };
+      // LENB counts an emoji as two characters, as the cell does; LEN counts one until Excel first recalculates the file.
+      // Text too long for the added icon and labels keeps its colours: the number format gets a rule of its own.
+      if (cued && numberFormat !== undefined && column.kind === "text")
+        draw(checkFormula(and([...formula === "TRUE" ? [] : [formula], "LENB(" + context.reference(index) + ")<=" + decoratedTextLimit(base, text)])), { numberFormat });
+      else if (numberFormat !== undefined) return draw(formula, { ...look, numberFormat });
+      draw(formula, look);
     });
     // One rule has one number format, which would replace the format some of the cells have.
     if (failure || replaced) return fix(failure ?? "RULE_CUE_OVER_CELL_FORMAT");
@@ -272,7 +284,7 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
     const all = new Set(columns.keys());
     return { ...none, fixedCells: all, fixedScales: all, fixedRows: true, active: true };
   }
-  return { formats, gated, fixedCells, fixedScales, fixedRows, cellOperands, rowOperands, active: true };
+  return { formats, gated, fixedCells, fixedScales, hiddenValues, fixedRows, cellOperands, rowOperands, active: true };
 }
 
 const defined = (paint: Record<keyof RulePaint, unknown> | Partial<Record<keyof RulePaint, unknown>>): RulePaint =>

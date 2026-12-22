@@ -7,8 +7,8 @@ const functions = {
   AND: args => args.every(value => value === true), OR: args => args.some(value => value === true), NOT: ([value]) => !value,
   ISBLANK: ([value]) => value === null, ISNUMBER: ([value]) => typeof value === "number", ISTEXT: ([value]) => typeof value === "string",
   ISLOGICAL: ([value]) => typeof value === "boolean", ISERROR: ([value]) => value === failure, EXACT: ([a, b]) => String(a ?? "") === String(b ?? ""),
-  ROUND: ([value]) => Math.round(value), SUBSTITUTE: ([value, from, to]) => String(value ?? "").replaceAll(from, to),
-  LOWER: ([value]) => String(value ?? "").toLowerCase(), LEN: ([value]) => String(value ?? "").length, LEFT: ([value, count]) => String(value ?? "").slice(0, count),
+  N: ([value]) => typeof value === "number" ? value : value === true ? 1 : 0, ROUND: ([value]) => Math.round(value), SUBSTITUTE: ([value, from, to]) => String(value ?? "").replaceAll(from, to),
+  LOWER: ([value]) => String(value ?? "").toLowerCase(), LEN: ([value]) => String(value ?? "").length, LENB: ([value]) => String(value ?? "").length, LEFT: ([value, count]) => String(value ?? "").slice(0, count),
   RIGHT: ([value, count]) => count ? String(value ?? "").slice(-count) : "", FIND: ([part, value]) => { const at = String(value ?? "").indexOf(part); return at < 0 ? failure : at + 1; }
 };
 export function evaluate(formula, row, cells) {
@@ -25,13 +25,15 @@ export function evaluate(formula, row, cells) {
     while (tokens[at] !== ")") { args.push(expression()); if (tokens[at] === ",") at++; }
     at++;
     if (!functions[token.slice(0, -1)]) throw new Error("Unsupported function: " + token);
-    return functions[token.slice(0, -1)](args);
+    // Excel evaluates every argument, so one error spoils the whole formula unless a test for errors takes it.
+    return args.includes(failure) && !/^IS/.test(token) ? failure : functions[token.slice(0, -1)](args);
   };
-  const product = () => { let value = term(); while (tokens[at] === "*") { at++; value *= term(); } return value; };
+  const product = () => { let value = term(); while (tokens[at] === "*") { at++; const right = term(); value = [value, right].some(part => typeof part === "string" || part === failure) ? failure : value * right; } return value; };
   const expression = () => {
     const left = product(), operator = tokens[at];
     if (!["=", "<>", "<", ">", "<=", ">="].includes(operator)) return left;
     at++; const right = product();
+    if (left === failure || right === failure) return failure;
     return operator === "=" ? left === right : operator === "<>" ? left !== right : operator === "<" ? left < right : operator === ">" ? left > right : operator === "<=" ? left <= right : left >= right;
   };
   return expression();
