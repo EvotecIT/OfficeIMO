@@ -426,7 +426,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             string previousText = previousRun.Text ?? string.Empty;
             if (previous.SourceRuns.Count == 0 || !ReferenceEquals(previous.SourceRuns[previous.SourceRuns.Count - 1], previousRun) ||
                 previousText.Length == 0 || char.IsWhiteSpace(previousText[previousText.Length - 1]) ||
-                !run.GlyphSequenceProgressesLeftToRight || !previousRun.GlyphSequenceProgressesLeftToRight ||
+                !ContinuesLeftToRight(previousRun, run) ||
                 Math.Abs(run.RotationDegrees) > 0.5D || Math.Abs(previousRun.RotationDegrees) > 0.5D ||
                 previous.IsSelectionBox || (run.HasActualText && run.TextRenderingMode == 3) ||
                 Math.Abs(previous.BaselineY - startY) > Math.Max(0.01D, run.FontSize * 0.02D) ||
@@ -457,6 +457,26 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 sourceSequence: previous.SourceSequence);
             return true;
         }
+
+        // The parser proves the glyph order only for runs of several one-letter glyphs. A run with a ligature in it or
+        // a space trimmed off its end reads the same way, and a ligature on its own, or the single letter beside it,
+        // has no order to prove. A space trimmed between the two runs keeps them apart.
+        private static bool ContinuesLeftToRight(PdfTextSpan previous, PdfTextSpan run) =>
+            previous.GlyphSequenceProgressesLeftToRight && run.GlyphSequenceProgressesLeftToRight ||
+            !previous.LogicalTrailingSpace && !run.LogicalLeadingSpace &&
+            (ReadsLeftToRight(previous) && ReadsLeftToRight(run) ||
+             IsLigature(run) && (ReadsLeftToRight(previous) || IsSingleGlyph(previous)) ||
+             IsLigature(previous) && (ReadsLeftToRight(run) || IsSingleGlyph(run)));
+
+        private static bool ReadsLeftToRight(PdfTextSpan run) => run.GlyphSequenceProgressesLeftToRight ||
+            !run.HasActualText && run.GlyphCharacterLengths is { Count: > 1 } && AdvancesLeftToRight(run);
+
+        private static bool IsLigature(PdfTextSpan run) => run.Text.Length is 2 or 3 && IsSingleGlyph(run) && run.Text.All(char.IsLetter);
+
+        private static bool IsSingleGlyph(PdfTextSpan run) => run.GlyphCharacterLengths is { Count: 1 } && AdvancesLeftToRight(run);
+
+        private static bool AdvancesLeftToRight(PdfTextSpan run) =>
+            run.Advance > 0D && !OfficeIMO.Drawing.OfficeTextElements.ContainsRightToLeft(run.Text);
 
         private static double GetUniformScalarAdvance(int scalarCount, double advance, double fontSize) =>
             advance > 0D ? advance / scalarCount : fontSize * 0.55D;

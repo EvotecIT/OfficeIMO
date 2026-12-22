@@ -88,6 +88,7 @@ internal static class StudioNativeAbi {
 [JsonSerializable(typeof(StudioNativeWriteResult))]
 [JsonSerializable(typeof(StudioNativeCheckRequest))]
 [JsonSerializable(typeof(StudioNativeCheckResult))]
+[JsonSerializable(typeof(StudioNativeComparison))]
 [JsonSerializable(typeof(StudioNativeRedactionRequest))]
 [JsonSerializable(typeof(StudioNativeRedactionResult))]
 [JsonSerializable(typeof(StudioNativeComments))]

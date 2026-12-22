@@ -15,6 +15,9 @@ enum StudioAccessibilityID {
     static let markupDone = "studio.toolbar.markupDone"
     static let viewerPages = "studio.viewer.pages"
     static let convertStart = "studio.convert.start"
+    static let compareChoose = "studio.compare.choose"
+    static let compareList = "studio.compare.list"
+    static let compareNext = "studio.compare.next"
 
     static func tool(_ tool: StudioTool) -> String { "studio.tool.\(tool.rawValue)" }
 }

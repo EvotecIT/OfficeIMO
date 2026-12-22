@@ -505,6 +505,18 @@ internal static unsafe partial class StudioNativeExports {
         });
     }
 
+    /// <summary>Compares the document with another open one and lists the differences as UTF-8 JSON.</summary>
+    [UnmanagedCallersOnly(EntryPoint = "officeimo_document_compare_json")]
+    internal static int DocumentCompareJson(nint document, nint other, nint cancellation, byte** json, byte** error) {
+        if (json is null) return Fail(error, new ArgumentNullException(nameof(json)));
+        *json = null;
+        if (Resolve<StudioNativeDocument>(other) is not { } compared) return Fail(error, new ArgumentException("The other document handle is not valid."));
+        return WithDocument(document, error, cancellation, (target, token) => {
+            StudioNativeComparison result = target.CompareAsync(compared, token).GetAwaiter().GetResult();
+            *json = StudioNativeAbi.ToUtf8(JsonSerializer.Serialize(result, StudioNativeJson.Default.StudioNativeComparison));
+        });
+    }
+
     /// <summary>Finds text to redact, or redacts areas as one verified, undoable change, described by UTF-8 JSON.</summary>
     [UnmanagedCallersOnly(EntryPoint = "officeimo_document_redact_json")]
     internal static int DocumentRedactJson(nint document, byte* request, nint cancellation, byte** json, byte** error) {
