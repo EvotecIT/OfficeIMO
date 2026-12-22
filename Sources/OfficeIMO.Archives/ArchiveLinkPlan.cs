@@ -127,16 +127,18 @@ internal sealed class ArchiveLinkPlan {
     }
 
     /// <summary>One link with its target at the extracted path, or null when what it names was left out.</summary>
-    /// <remarks>A path the archive lists means that member, whatever is above it. Any other target that runs through a link
+    /// <remarks>A hard link names a member the archive lists, whatever is above it. Any other target that runs through a link
     /// goes where that link leads, so its text is never rewritten: Validate refuses it when the link on the way is created,
     /// and it goes with a link that is not. Files, folders and missing names on the way do not matter.</remarks>
     private static Link? Resolve(ArchivePaths names, Link link, HashSet<string> links) {
         string authored = link.Hard ? link.Path : names.AuthoredPath(link.Path);
         string walk = link.Hard ? link.Walk : Join(authored, link.Target, link.Path), resolved = Normalize(walk, link.Path);
-        // A symbolic link starts in the folder it was extracted to, so that part of the walk passes nothing.
-        int own = link.Hard ? 0 : authored.Count(character => character == '/');
+        string[] steps = link.Hard && names.Lists(resolved) ? Array.Empty<string>() : Steps(walk).ToArray();
+        int passed = steps.Length != 0 && steps[steps.Length - 1] == resolved ? steps.Length - 1 : steps.Length;
         bool unchanged = link.Hard || Parent(authored) == Parent(link.Path);
-        foreach (string step in Passed(walk, own, listed: names.Lists(resolved))) {
+        // A symbolic link starts in the folder it was extracted to, so that part of the walk passes nothing.
+        for (int index = link.Hard ? 0 : authored.Count(character => character == '/'); index < passed; index++) {
+            string step = steps[index];
             string? at = names.Locate(step, hardLink: false);
             if (at != null && links.Contains(names.Key(at))) return link with { Walk = at, Resolved = at };
             if (names.IsLink(step)) return null;
@@ -149,21 +151,6 @@ internal sealed class ArchiveLinkPlan {
         if (link.Hard) return new Link(link.Path, true, target, target, target);
         string relative = Relative(link.Path, target);
         return new Link(link.Path, false, relative, target, Join(link.Path, relative, link.Path));
-    }
-
-    /// <summary>The paths a walk goes through before its end, after its first <paramref name="own"/> names. For a target the
-    /// archive lists, only those it comes back from.</summary>
-    private static IEnumerable<string> Passed(string walk, int own, bool listed) {
-        var walked = new List<string>();
-        foreach (string part in walk.Split('/')) {
-            if (part.Length == 0 || part == ".") continue;
-            if (part != "..") { walked.Add(part); continue; }
-            if (walked.Count > own) yield return string.Join("/", walked);
-            walked.RemoveAt(walked.Count - 1);
-            own = Math.Min(own, walked.Count);
-        }
-        if (listed) yield break;
-        for (int count = own + 1; count < walked.Count; count++) yield return string.Join("/", walked.Take(count));
     }
 
     private static string Parent(string path) => path.Substring(0, Math.Max(path.LastIndexOf('/'), 0));

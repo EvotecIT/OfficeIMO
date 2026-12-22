@@ -151,9 +151,9 @@ public sealed class ArchiveUnsupportedMemberTests {
     // The expected columns are: a hard link and a symbolic link to the name, the same two to "in" below it, and a symbolic
     // link that passes the name and comes back, "name/../one". "out" is left out and "refused" fails the extraction.
     //
-    // The rule: a path means the first member extracted for it, where only symbolic links can mean a folder. A path the
-    // archive lists means that member whatever is above it. Any other target that runs through a link follows the link:
-    // refused when that is created, left out when it is not. Files, folders and missing names on the way do not matter.
+    // The rule: a path means the first member extracted for it, where only symbolic links can mean a folder. A hard link
+    // names a listed member whatever is above it. Any other target that runs through a link follows that link: refused when
+    // it is created, left out when it is not. Files, folders and missing names on the way do not matter.
     [Theory]
     // One member with the name: kept, renamed or left out.
     [InlineData("Rename", "", "x", "refused | x | refused | x/in | x/../one")]
@@ -172,14 +172,14 @@ public sealed class ArchiveUnsupportedMemberTests {
     [InlineData("Rename", "x>y y>z z>dev", "x", "out | out | out | out | out")]
     // A file or folder behind a link that is created.
     [InlineData("Rename", "x>one x", "x", "refused | refused | refused | refused | refused")]
-    [InlineData("Rename", "x>one x/in", "x", "refused | refused | x (2)/in | x (2)/in | refused")]
-    [InlineData("Skip", "x>one x/in", "x", "refused | refused | out | out | refused")]
+    [InlineData("Rename", "x>one x/in", "x", "refused | refused | x (2)/in | refused | refused")]
+    [InlineData("Skip", "x>one x/in", "x", "refused | refused | out | refused | refused")]
     // A file or folder behind a link that is left out.
     [InlineData("Rename", "x>dev x", "x", "x (2) | x (2) | out | out | out")]
-    [InlineData("Rename", "x>dev x/in", "x", "out | x (2) | x (2)/in | x (2)/in | out")]
-    [InlineData("Rename", "a?x>dev a?x/in", "a?x", "out | a_x (2) | a_x (2)/in | a_x (2)/in | out")]
-    [InlineData("Rename", "x>dev x x/in", "x", "x (2) | x (2) | x (3)/in | x (3)/in | out")]
-    [InlineData("Rename", "x>dev x/in x", "x", "x (3) | x (2) | x (2)/in | x (2)/in | out")]
+    [InlineData("Rename", "x>dev x/in", "x", "out | x (2) | x (2)/in | out | out")]
+    [InlineData("Rename", "a?x>dev a?x/in", "a?x", "out | a_x (2) | a_x (2)/in | out | out")]
+    [InlineData("Rename", "x>dev x x/in", "x", "x (2) | x (2) | x (3)/in | out | out")]
+    [InlineData("Rename", "x>dev x/in x", "x", "x (3) | x (2) | x (2)/in | out | out")]
     [InlineData("Rename", "x>y x>dev x y>dev", "x", "x (3) | x (3) | out | out | out")]
     [InlineData("Skip", "x>dev x", "x", "out | out | out | out | out")]
     [InlineData("Skip", "x>dev x/in", "x", "out | out | out | out | out")]
@@ -214,7 +214,11 @@ public sealed class ArchiveUnsupportedMemberTests {
     [InlineData("Windows", "Rename", "x>dev x/in", "x/ref>../one", "../one")]
     [InlineData("Windows", "Rename", "x>one x/in", "x/ref>../one", "../one")]
     [InlineData("Windows", "Rename", "x>one x/in", "x/ref>in", "in")]
-    [InlineData("Windows", "Rename", "x>one x/in", "x/ref>../x/in", "in")]
+    [InlineData("Windows", "Rename", "x>one x/in", "x/ref>../x/in", "refused")]
+    [InlineData("Windows", "Rename", "x>one x/in x/y/z", "ref>x/y/../in", "refused")]
+    [InlineData("Windows", "Rename", "x>dev x/in x/y/z", "ref>x/y/../in", "out")]
+    [InlineData("Windows", "Rename", "x x/in x/y/z", "ref>x/y/../in", "x (2)/in")]
+    [InlineData("Windows", "Rename", "x>one x/in x/y/z", "ref=x/y/../in", "x (2)/in")]
     [InlineData("Windows", "Rename", "x>dev x/in", "x/ref>../x/../one", "out")]
     [InlineData("Windows", "Rename", "x>dev x/in", "ref>x/../x/in", "out")]
     // A name that only a renamed member has is not one the archive knows.
@@ -227,6 +231,13 @@ public sealed class ArchiveUnsupportedMemberTests {
     [InlineData("Exact", "Skip", "X x>dev", "ref>X", "X")]
     [InlineData("Exact", "Skip", "X/in x>dev", "ref>X/../one", "X/../one")]
     [InlineData("Folding", "Rename", "x>dev", "ref>X", "out")]
+    // A folder keeps every spelling the archive gives it.
+    [InlineData("Folding", "Rename", "x/in X/two X>dev", "ref>X", "x")]
+    [InlineData("Folding", "Rename", "x/in X/two X>dev", "ref>X/two", "x/two")]
+    [InlineData("Folding", "Rename", "x/in X/two X>dev", "ref>X/../one", "one")]
+    [InlineData("Folding", "Rename", "x/in X/y/two X/Y/z X/Y>dev", "ref>X/Y", "x/y")]
+    [InlineData("Folding", "Rename", "x/in X/two X>one", "ref>X", "x")]
+    [InlineData("Folding", "Rename", "x>dev X/in", "ref>x", "out")]
     [InlineData("Folding", "Rename", "x>dev", "ref>X/../one", "out")]
     [InlineData("Folding", "Rename", "x>one", "ref>X/../one", "refused")]
     [InlineData("Windows", "Rename", "a?x>dev", "ref>A?X/../one", "out")]

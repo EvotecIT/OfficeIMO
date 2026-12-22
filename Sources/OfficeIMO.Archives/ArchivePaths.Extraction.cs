@@ -177,7 +177,7 @@ internal sealed partial class ArchivePaths {
             if (_limits.UnsupportedMembers == ArchiveUnsupportedMember.Skip) return null;
         }
         // Folders are the same when their authored names are, so two that only share a replacement name stay apart.
-        string key = Key(Join(parent, name));
+        string key = Key(Join(parent, name)), full = authored.Substring(0, end);
         if (!_folders.TryGetValue(key, out var folder)) {
             string? changed = null;
             string? path = Claim(parent, name, folder: true, ref changed);
@@ -188,15 +188,13 @@ internal sealed partial class ArchivePaths {
             ChargeIndex(key, path.Length);
             folder = (path, changed);
             _folders.Add(key, folder);
-            if (_limits.Links == ArchiveExtractionLink.Create) {
-                string full = authored.Substring(0, end);
-                Place(full, ArchiveEntryKind.Directory, path);
-                if (path != full) {
-                    ChargeIndex(path, 0);
-                    _authored[Key(path)] = full;
-                }
+            if (path != full && _limits.Links == ArchiveExtractionLink.Create) {
+                ChargeIndex(path, 0);
+                _authored[Key(path)] = full;
             }
         }
+        // A folder can have several spellings, and links can use each of them.
+        Place(full, ArchiveEntryKind.Directory, folder.Path);
         reason ??= folder.Reason;
         return folder.Path;
     }
