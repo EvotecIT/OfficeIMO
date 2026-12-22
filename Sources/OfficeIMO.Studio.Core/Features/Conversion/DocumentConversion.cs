@@ -48,18 +48,22 @@ internal static class DocumentConversion {
         return routes.SelectMany(static route => route.SourceExtensions).Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(extension => {
                 OfficeWorkflowRoute[] matching = routes.Where(route => route.SourceExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)).ToArray();
-                ConversionTarget[] targets = matching
+                ConversionTarget[] targets = RoutesFrom(extension, matching)
                     .Where(route => !string.Equals(route.TargetExtension, extension, StringComparison.OrdinalIgnoreCase))
-                    .GroupBy(static route => route.TargetExtension, StringComparer.OrdinalIgnoreCase)
-                    .Select(group => Preferred(extension, group.Key, group.ToArray()))
-                    .OrderBy(static route => Array.IndexOf(TargetOrder, route.TargetExtension) is var index && index < 0 ? int.MaxValue : index)
-                    .ThenBy(static route => route.Target, StringComparer.Ordinal)
                     .Select(static route => new ConversionTarget(route.Id, route.Target, route.TargetExtension)).ToArray();
                 return new ConversionSource(extension, Named(extension, matching).Source, targets);
             })
             .Where(static source => source.Targets.Count > 0)
             .OrderBy(static source => source.Extension, StringComparer.Ordinal).ToArray();
     }
+
+    /// <summary>One route for each format a file with this extension converts to, the most useful format first.</summary>
+    internal static IReadOnlyList<OfficeWorkflowRoute> RoutesFrom(string extension, IEnumerable<OfficeWorkflowRoute> routes) =>
+        routes.Where(route => route.SourceExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(static route => route.TargetExtension, StringComparer.OrdinalIgnoreCase)
+            .Select(group => Preferred(extension, group.Key, group.ToArray()))
+            .OrderBy(static route => Array.IndexOf(TargetOrder, route.TargetExtension) is var index && index < 0 ? int.MaxValue : index)
+            .ThenBy(static route => route.Target, StringComparer.Ordinal).ToArray();
 
     /// <summary>
     /// The catalog's choice between routes to the same format, or the route whose own extension this is, as text files are
@@ -170,16 +174,22 @@ internal static class DocumentConversion {
                 bool restricted = FailedWith(result, nameof(PdfPermissionDeniedException));
                 if (restricted && hasPassword)
                     throw new InvalidOperationException($"{failure}: This password opens the PDF, but doesn’t allow its content to be copied. Use its permissions password.");
-                // No password opens a file encrypted for the holders of certificates.
-                if (PasswordReason(result) is { } reason and not (OfficePasswordFailureReason.Required or OfficePasswordFailureReason.Incorrect))
-                    throw new OfficePasswordException("studio", reason);
-                if (restricted || FailedWith(result, nameof(OfficePasswordException)))
-                    throw new OfficePasswordException("studio", hasPassword ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required);
+                if (PasswordFailure(result, hasPassword) is { } reason) throw new OfficePasswordException("studio", reason);
                 string detail = result.Diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message
                     ?? result.Summary;
                 throw new InvalidOperationException($"{failure}: {detail}");
         }
     }
+
+    /// <summary>
+    /// Why a protected document didn't open, or null when its password wasn't the problem. No password opens a file
+    /// encrypted for the holders of certificates, which has its own reason. A PDF that opens but keeps its content from
+    /// being copied needs its permissions password.
+    /// </summary>
+    internal static OfficePasswordFailureReason? PasswordFailure(OfficeWorkflowResult result, bool hasPassword) =>
+        PasswordReason(result) is { } reason and not (OfficePasswordFailureReason.Required or OfficePasswordFailureReason.Incorrect) ? reason
+            : !FailedWith(result, nameof(OfficePasswordException)) && !FailedWith(result, nameof(PdfPermissionDeniedException)) ? null
+            : hasPassword ? OfficePasswordFailureReason.Incorrect : OfficePasswordFailureReason.Required;
 
     private static OfficePasswordFailureReason? PasswordReason(OfficeWorkflowResult result) =>
         result.Diagnostics.Select(static diagnostic => diagnostic.Details.GetValueOrDefault("passwordReason")).FirstOrDefault(static value => value is not null)

@@ -494,7 +494,7 @@
         {
           "id": "conversion-workbench",
           "title": "Conversion workbench",
-          "detail": "Queue many files, review what each conversion approximates and preview the result",
+          "detail": "Convert many files at once, choose a format for each or for all of them, review what each conversion approximates and preview the result",
           "support": { "windows": "available", "linux": "available", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
             "windows": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Convert supported Access tables between Jet 4 MDB and ACE 12 ACCDB to a new file without omissions. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Retry failed files together.",

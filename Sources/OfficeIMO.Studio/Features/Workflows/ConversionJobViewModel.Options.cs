@@ -11,6 +11,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Studio.Features.Workflows;
 
 public sealed partial class ConversionJobViewModel {
+    internal bool IsPdfSource => Route.Route.SourceExtensions.Contains(".pdf", StringComparer.OrdinalIgnoreCase);
     public bool SupportsPageSelection => Route.Route.SupportsPageSelection;
     public bool SupportsPdfCompression => Route.Route.SupportsPdfCompression;
     public bool IsWordImport => Route.Route.Id == "pdf-docx";
@@ -20,6 +21,8 @@ public sealed partial class ConversionJobViewModel {
     public bool IsPdfEpubExport => Route.Route.Id == "pdf-epub";
     public bool IsLegacyWordExport => Route.Route.Id == "doc-pdf";
     public bool IsPlainTextExport => Route.Route.Id == "txt-pdf";
+    public IReadOnlyList<OfficeConversionProfile> OutputProfiles => Route.Route.SupportedOutputProfiles.ToArray();
+    public bool HasOutputProfiles => OutputProfiles.Count > 1;
     public bool CanEditOptions => State == ConversionJobState.Queued || CanRetry;
     public bool UsesRasterPages => IsWordImport && WordMode == WordPdfImportMode.VisualPages ||
         IsPowerPointImport && PowerPointMode is PowerPointPdfImportMode.VisualPages or PowerPointPdfImportMode.HybridVisualAndEditableTables;
@@ -30,6 +33,10 @@ public sealed partial class ConversionJobViewModel {
     public IReadOnlyList<ExcelPdfWorksheetLayoutMode> WorksheetLayouts { get; } = Enum.GetValues<ExcelPdfWorksheetLayoutMode>();
     public IReadOnlyList<PdfHtmlProfile> HtmlProfiles { get; } = Enum.GetValues<PdfHtmlProfile>();
     public IReadOnlyList<PdfEpubLayout> EpubLayouts { get; } = Enum.GetValues<PdfEpubLayout>();
+
+    /// <summary>The password of a protected document, asked for only when the document turns out to need one.</summary>
+    [ObservableProperty] private string _password = string.Empty;
+    [ObservableProperty] private bool _needsPassword;
 
     [ObservableProperty] private string _pageRanges = string.Empty;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(UsesRasterPages)), NotifyPropertyChangedFor(nameof(Fidelity))]
@@ -48,6 +55,7 @@ public sealed partial class ConversionJobViewModel {
 
     partial void OnStateChanged(ConversionJobState value) {
         OnPropertyChanged(nameof(CanEditOptions));
+        OnPropertyChanged(nameof(CanChooseTarget));
         NotifyOutcome();
     }
 
@@ -64,6 +72,7 @@ public sealed partial class ConversionJobViewModel {
             RouteOptions = IsPdfEpubExport ? new OfficeWorkflowRouteOptions {
                 PdfEpub = new PdfEpubOptions { Layout = EpubLayout }
             } : null,
+            SourcePassword = IsPdfSource || Password.Length == 0 ? null : Password,
             CompressPdfOutput = SupportsPdfCompression && CompressPdfOutput,
             WordLoad = IsLegacyWordExport ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail } : null,
             PlainTextPdf = IsPlainTextExport ? new PdfTextImportOptions { EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding, TabSize = (int)TabSize } : null

@@ -36,7 +36,6 @@ public sealed class StudioWorkflowPublicationTests {
                     tab.Document.SetOrganizerSelection([tab.Document.OrganizerPages[0]]);
                     await tab.Document.DuplicateSelectedCommand.ExecuteAsync(null);
                     var conversion = tab.Document.ConversionWorkbench;
-                    conversion.SelectedRoute = conversion.Routes.Single(route => route.Route.Id == "html-pdf");
                     conversion.SelectedConflict = conversion.ConflictPolicies.Single(policy => policy.Value == OfficeFileConflictPolicy.Replace);
                     conversion.OutputFolder = alias;
                     await conversion.AddFilesCommand.ExecuteAsync(null);
