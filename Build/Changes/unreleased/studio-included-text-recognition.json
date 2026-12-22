@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Text recognition works straight away in Studio for Windows, which now includes Tesseract with English. The Debian package installs Tesseract with Studio. Settings explains how to install it only where it is missing."
+}

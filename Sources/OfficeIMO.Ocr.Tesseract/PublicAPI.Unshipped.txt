@@ -128,6 +128,7 @@ OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo.TessdataDirectory.get -> string?
 OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
 OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Environment = 1 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
 OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Explicit = 0 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Application = 4 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
 OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.KnownLocation = 3 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
 OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Path = 2 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
 static OfficeIMO.Ocr.Tesseract.TesseractLanguageData.EnsureAsync(string! languageExpression = "eng", OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult!>!

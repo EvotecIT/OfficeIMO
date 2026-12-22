@@ -9,7 +9,8 @@
     "NoRestoreInPublish": true,
     "NoBuildInPublish": true,
     "MsBuildProperties": {
-      "RuntimeIdentifiers": "win-x64;win-arm64;linux-x64;linux-arm64"
+      "RuntimeIdentifiers": "win-x64;win-arm64;linux-x64;linux-arm64",
+      "StudioRequireTesseract": "true"
     },
     "EnvironmentVariables": {
       "NUGET_PACKAGES": {
@@ -153,7 +154,7 @@
         "Executable": "OfficeIMO.Studio",
         "CommandName": "officeimo-studio",
         "InstallDirectoryName": "officeimo-studio",
-        "Depends": "libc6, libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libx11-6, libice6, libsm6, xdg-desktop-portal | libgtk-3-0",
+        "Depends": "libc6, libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libx11-6, libice6, libsm6, xdg-desktop-portal | libgtk-3-0, tesseract-ocr",
         "Section": "office",
         "Priority": "optional",
         "DesktopName": "OfficeIMO Studio",

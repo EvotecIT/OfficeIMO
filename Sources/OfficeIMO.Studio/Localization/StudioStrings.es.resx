@@ -1048,7 +1048,7 @@
     <value>ORIGEN</value>
   </data>
   <data name="SearchablePdfOcr.TesseractMustBeInstalledOnThisComputerOfficeIMODiscoversIt" xml:space="preserve">
-    <value>El reconocimiento de texto se ejecuta en este equipo con Tesseract. Instale Tesseract si no está disponible; Studio comprueba automáticamente las ubicaciones de instalación habituales.</value>
+    <value>El reconocimiento de texto se hace en este equipo con Tesseract.</value>
   </data>
   <data name="SearchablePdfOcr.TurnScannedPagesIntoASearchablePDFWhileKeepingThe" xml:space="preserve">
     <value>Convierta páginas escaneadas en un PDF con texto buscable conservando su aspecto.</value>
@@ -5109,7 +5109,7 @@ Defectos recuperados: {7:N0} · Solo detectados: {8:N0}</value>
     <value>Configuración de reconocimiento de texto</value>
   </data>
   <data name="OcrSetup.Description" xml:space="preserve">
-    <value>Studio usa un motor Tesseract instalado. Compruebe la detección automática o elija su instalación una vez para PDF buscables, texto de escaneos y OCR de varios archivos.</value>
+    <value>Studio reconoce texto con el motor Tesseract de este equipo y lo encuentra por sí solo. Elige otra copia solo si quieres usar la tuya.</value>
   </data>
   <data name="OcrSetup.CheckToStart" xml:space="preserve">
     <value>Compruebe el motor antes de iniciar el reconocimiento de texto.</value>
@@ -5118,7 +5118,7 @@ Defectos recuperados: {7:N0} · Solo detectados: {8:N0}</value>
     <value>Ruta del ejecutable Tesseract</value>
   </data>
   <data name="OcrSetup.AutomaticDiscovery" xml:space="preserve">
-    <value>Dejar vacío para detectar automáticamente un motor instalado</value>
+    <value>Déjalo vacío para encontrar el motor automáticamente</value>
   </data>
   <data name="OcrSetup.ChooseExecutable" xml:space="preserve">
     <value>Elegir ejecutable Tesseract</value>
@@ -7637,5 +7637,8 @@ Opción 2</value>
   </data>
   <data name="Conversion.Add.Unreadable" xml:space="preserve">
     <value>No se pudo abrir: {0}. Comprueba que los archivos siguen existiendo y que puedes leerlos.</value>
+  </data>
+  <data name="OcrSetup.ChosenMissing" xml:space="preserve">
+    <value>No se encontró la copia de Tesseract elegida. Elige otra o usa la detección automática.</value>
   </data>
 </root>

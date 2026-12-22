@@ -10,7 +10,7 @@
 dotnet add package OfficeIMO.Ocr.Tesseract
 ```
 
-Install Tesseract separately for the host operating system. `TesseractOcrEngine.CreateDefault()` discovers an explicit path, `OFFICEIMO_TESSERACT_PATH`, `TESSERACT_PATH`, the process `PATH`, and common platform locations:
+Install Tesseract separately for the host operating system, or ship it with your application. `TesseractOcrEngine.CreateDefault()` discovers an explicit path, `OFFICEIMO_TESSERACT_PATH`, `TESSERACT_PATH`, a copy your application ships as `tesseract/tesseract.exe` (`tesseract/tesseract` on Linux and macOS, with a `tessdata` folder beside it), the process `PATH`, and common platform locations:
 
 ```csharp
 TesseractOcrEngine engine = TesseractOcrEngine.CreateDefault();
