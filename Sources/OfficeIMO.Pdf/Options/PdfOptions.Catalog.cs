@@ -130,7 +130,9 @@ public sealed partial class PdfCreateOptions {
         _pageLabelRanges == null || _pageLabelRanges.Count == 0
             ? System.Array.Empty<PdfPageLabelRange>()
             : _pageLabelRanges.OrderBy(range => range.StartPageNumber).ToList().AsReadOnly();
-    /// <summary>PDF file header version emitted for generated documents.</summary>
+    /// <summary>
+    /// PDF file header version emitted for generated documents. Defaults to PDF 1.4; HTML conversion writes PDF 1.7 unless a version is set.
+    /// </summary>
     public PdfFileVersion FileVersion {
         get => _fileVersion ?? PdfFileVersion.Pdf14;
         set {

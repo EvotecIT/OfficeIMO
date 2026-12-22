@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Edits that rewrite a PDF, such as stamping, metadata changes and annotation flattening, now also work on files with cross-reference or object streams. The rewritten file uses a classic cross-reference table."
+}

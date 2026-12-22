@@ -19,7 +19,7 @@ public sealed class HtmlPdfFileFormTests {
         AssertForm(Convert(), "1.7", compact: true);
         AssertForm(Convert(new PdfCreateOptions { CompressContentStreams = false }), "1.7", compact: true);
         AssertForm(Convert(new PdfCreateOptions { ObjectBufferMemoryLimitBytes = 0L }), "1.7", compact: true);
-        AssertForm(Convert(new PdfCreateOptions { FileVersion = PdfFileVersion.Pdf17, ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly }), "1.7", compact: true);
+        AssertForm(Convert(new PdfCreateOptions { ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly }), "1.7", compact: true);
         AssertForm(Convert(new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA2B)), "1.7", compact: true);
     }
 

@@ -195,7 +195,6 @@ using OfficeIMO.Pdf;
 
 var options = new HtmlPdfExportOptions {
     PdfOptions = new PdfCreateOptions {
-        FileVersion = PdfFileVersion.Pdf17,
         ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly
     }
 };
@@ -206,6 +205,20 @@ Console.WriteLine(saved.ItemsWritten);
 ```
 
 This bounds completed PDF page and object payloads and avoids buffering the final artifact inside OfficeIMO. HTML parsing, cascading, and layout still operate on the complete document so CSS page counters, named pages, cross-page fragmentation, and other whole-document rules remain correct. `PdfSerializationReport.IsForwardOnlyLayout` stays `false`; split independently generated documents at the application boundary when a workload requires a hard end-to-end heap ceiling.
+
+## PDF version and file size
+
+HTML conversion writes PDF 1.7 unless you choose a version, and packs PDF objects into compressed object streams behind a cross-reference stream. MHTML, CHM, EPUB and email conversion to PDF render through HTML and write the same form. Compliance profiles keep the version they require, and PDF/X output keeps the classic cross-reference table.
+
+Set the version when a reader or a later tool needs the older form. PDF 1.4 has neither object nor cross-reference streams:
+
+```csharp
+var options = new HtmlPdfExportOptions {
+    PdfOptions = new PdfCreateOptions { FileVersion = PdfFileVersion.Pdf14 }
+};
+```
+
+Sixteen-bit PNG images keep their full sample depth from PDF 1.5 on; PDF 1.4 rounds them to eight bits. Editing the file with a full rewrite writes the classic form again; `Optimization.Apply(PdfOptimizationProfile.MaximumCompression)` packs the result.
 
 ## Paged-media and PDF semantics
 
