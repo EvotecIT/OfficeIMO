@@ -3,88 +3,60 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Append-only fixed-record block index kept off the managed heap.</summary>
 internal sealed class PstWriterBlockJournal : IDisposable {
     private const int RecordLength = 24;
+    private const int ReferenceCountOffset = 20;
     private const string ReferenceCountMigrationSuffix = ".refcounts";
-    private readonly string _path;
     private readonly string _referenceCountMigrationPath;
-    private readonly FileStream _stream;
-    private readonly BinaryWriter _writer;
-    private readonly byte[] _referenceCountBuffer = new byte[sizeof(int)];
+    private readonly PstWriterWorkingFile _records;
+    private readonly byte[] _record = new byte[RecordLength];
+    private readonly byte[] _referenceCount = new byte[sizeof(int)];
     private bool _deleteOnDispose = true;
     private bool _disposed;
 
     internal PstWriterBlockJournal(string path, bool resume = false, long recordCount = 0) {
-        _path = path;
         _referenceCountMigrationPath = string.Concat(path, ReferenceCountMigrationSuffix);
-        _stream = new FileStream(path, resume ? FileMode.Open : FileMode.CreateNew, FileAccess.ReadWrite,
-            FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
+        _records = new PstWriterWorkingFile(path, resume);
         if (resume) {
             long length = checked(recordCount * RecordLength);
-            if (_stream.Length < length) throw new InvalidDataException("The PST block journal is truncated.");
-            _stream.SetLength(length);
+            if (_records.Length < length) throw new InvalidDataException("The PST block journal is truncated.");
+            _records.SetLength(length);
         }
-        _writer = new BinaryWriter(_stream, Encoding.UTF8, leaveOpen: true);
     }
 
-    internal long Count => _stream.Length / RecordLength;
+    internal long Count => _records.Length / RecordLength;
 
     internal void Add(PstWriterBlock block) {
-        _stream.Position = _stream.Length;
-        _writer.Write(block.Bid);
-        _writer.Write(block.Offset);
-        _writer.Write(block.Length);
-        _writer.Write(block.ReferenceCount);
+        PstBinary.WriteUInt64(_record, 0, block.Bid);
+        PstBinary.WriteUInt64(_record, 8, unchecked((ulong)block.Offset));
+        PstBinary.WriteUInt32(_record, 16, unchecked((uint)block.Length));
+        PstBinary.WriteUInt32(_record, ReferenceCountOffset, unchecked((uint)block.ReferenceCount));
+        _records.WriteRecord(_records.Length, _record);
     }
 
-    internal void AddReference(ulong bid) {
-        ulong sequenceBid = bid & ~3UL;
-        if (sequenceBid < 0x100 || (sequenceBid - 0x100) % 4 != 0) {
-            throw new InvalidDataException("The PST block reference contains an invalid BID.");
-        }
-        long index = checked((long)((sequenceBid - 0x100) / 4));
-        long offset = checked(index * RecordLength + 20);
-        _writer.Flush();
-        if (offset + sizeof(int) > _stream.Length) {
-            throw new InvalidDataException("The PST block reference does not identify a written block.");
-        }
-        _stream.Position = offset;
-        int read = _stream.Read(_referenceCountBuffer, 0, _referenceCountBuffer.Length);
-        if (read != _referenceCountBuffer.Length) {
-            throw new EndOfStreamException("The PST block journal reference count is truncated.");
-        }
-        int referenceCount = BitConverter.ToInt32(_referenceCountBuffer, 0);
-        if (referenceCount < 1) {
-            throw new InvalidDataException("The PST block journal contains an invalid reference count.");
-        }
-        _stream.Position = offset;
-        _writer.Write(checked(referenceCount + 1));
-    }
+    internal void AddReference(ulong bid) => ChangeReferenceCount(bid, 1);
 
     /// <summary>Takes back one <see cref="AddReference"/> on a block.</summary>
-    internal void RemoveReference(ulong bid) {
-        long offset = checked(RecordIndex(bid) * RecordLength + 20);
-        _writer.Flush();
-        if (offset + sizeof(int) > _stream.Length) {
+    internal void RemoveReference(ulong bid) => ChangeReferenceCount(bid, -1);
+
+    private void ChangeReferenceCount(ulong bid, int change) {
+        long offset = checked(RecordIndex(bid) * RecordLength + ReferenceCountOffset);
+        if (offset + sizeof(int) > _records.Length) {
             throw new InvalidDataException("The PST block reference does not identify a written block.");
         }
-        _stream.Position = offset;
-        int read = _stream.Read(_referenceCountBuffer, 0, _referenceCountBuffer.Length);
-        if (read != _referenceCountBuffer.Length) {
-            throw new EndOfStreamException("The PST block journal reference count is truncated.");
+        _records.ReadRecord(offset, _referenceCount);
+        int count = checked(PstBinary.Int32(_referenceCount, 0) + change);
+        // Every written block keeps the reference it was created with.
+        if (count < 1 || (change > 0 && count < 2)) {
+            throw new InvalidDataException("The PST block journal contains an invalid reference count.");
         }
-        int referenceCount = BitConverter.ToInt32(_referenceCountBuffer, 0);
-        if (referenceCount < 2) {
-            throw new InvalidDataException("The PST block journal reference count cannot be reduced.");
-        }
-        _stream.Position = offset;
-        _writer.Write(referenceCount - 1);
+        PstBinary.WriteUInt32(_referenceCount, 0, unchecked((uint)count));
+        _records.WriteRecord(offset, _referenceCount);
     }
 
     /// <summary>Drops the records of the blocks written after the first <paramref name="recordCount"/>.</summary>
     internal void Truncate(long recordCount) {
-        _writer.Flush();
         long length = checked(recordCount * RecordLength);
-        if (length > _stream.Length) throw new ArgumentOutOfRangeException(nameof(recordCount));
-        _stream.SetLength(length);
+        if (length > _records.Length) throw new ArgumentOutOfRangeException(nameof(recordCount));
+        _records.SetLength(length);
     }
 
     private static long RecordIndex(ulong bid) {
@@ -95,43 +67,12 @@ internal sealed class PstWriterBlockJournal : IDisposable {
         return checked((long)((sequenceBid - 0x100) / 4));
     }
 
-    internal PstWriterBlock Get(ulong bid) {
-        ulong sequenceBid = bid & ~3UL;
-        if (sequenceBid < 0x100 || (sequenceBid - 0x100) % 4 != 0) {
-            throw new InvalidDataException("The PST block reference contains an invalid BID.");
-        }
-        long index = checked((long)((sequenceBid - 0x100) / 4));
-        long offset = checked(index * RecordLength);
-        _writer.Flush();
-        if (offset + RecordLength > _stream.Length) {
-            throw new InvalidDataException("The PST block reference does not identify a written block.");
-        }
-        _stream.Position = offset;
-        using (var reader = new BinaryReader(_stream, Encoding.UTF8, leaveOpen: true)) {
-            ulong storedBid = reader.ReadUInt64();
-            long blockOffset = reader.ReadInt64();
-            int length = reader.ReadInt32();
-            int referenceCount = reader.ReadInt32();
-            if ((storedBid & ~3UL) != sequenceBid) {
-                throw new InvalidDataException("The PST block journal BID sequence is inconsistent.");
-            }
-            return new PstWriterBlock(storedBid, blockOffset, length, referenceCount);
-        }
-    }
-
     internal bool PrepareLegacyReferenceCountMigration() {
-        _writer.Flush();
         bool hasZero = false;
-        using (var input = new FileStream(_path, FileMode.Open, FileAccess.Read,
-            FileShare.ReadWrite, 64 * 1024, FileOptions.SequentialScan))
-        using (var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: false)) {
-            while (input.Position < input.Length) {
-                input.Position += 20;
-                int value = reader.ReadInt32();
-                if (value == 0) hasZero = true;
-                else if (value < 0) throw new InvalidDataException(
-                    "The PST block journal contains a negative reference count.");
-            }
+        foreach (PstWriterBlock block in ReadAll()) {
+            if (block.ReferenceCount == 0) hasZero = true;
+            else if (block.ReferenceCount < 0) throw new InvalidDataException(
+                "The PST block journal contains a negative reference count.");
         }
         bool migrationPending = File.Exists(_referenceCountMigrationPath);
         if (!migrationPending && !hasZero) return false;
@@ -142,9 +83,9 @@ internal sealed class PstWriterBlockJournal : IDisposable {
                 marker.Flush(flushToDisk: true);
             }
         }
+        PstBinary.WriteUInt32(_referenceCount, 0, 1);
         for (long index = 0; index < Count; index++) {
-            _stream.Position = checked(index * RecordLength + 20);
-            _writer.Write(1);
+            _records.WriteRecord(checked(index * RecordLength + ReferenceCountOffset), _referenceCount);
         }
         Flush(durable: true);
         return true;
@@ -152,55 +93,47 @@ internal sealed class PstWriterBlockJournal : IDisposable {
 
     internal void CompleteLegacyReferenceCountMigration() {
         Flush(durable: true);
-        TryDelete(_referenceCountMigrationPath);
+        PstWriterWorkingFile.TryDelete(_referenceCountMigrationPath);
     }
 
-    internal IEnumerable<PstWriterBlock> ReadAll() {
-        _writer.Flush();
-        return ReadRecords(_path, Count, FileShare.ReadWrite);
-    }
+    internal IEnumerable<PstWriterBlock> ReadAll() => ReadRecords(_records, Count);
 
-    internal static IEnumerable<PstWriterBlock> ReadCheckpoint(string path, long recordCount) =>
-        ReadRecords(path, recordCount, FileShare.Read);
-
-    private static IEnumerable<PstWriterBlock> ReadRecords(string path, long recordCount, FileShare share) {
+    internal static IEnumerable<PstWriterBlock> ReadCheckpoint(string path, long recordCount) {
         using (var input = new FileStream(path, FileMode.Open, FileAccess.Read,
-            share, 64 * 1024, FileOptions.SequentialScan))
-        using (var reader = new BinaryReader(input, Encoding.UTF8, leaveOpen: false)) {
-            if (input.Length < checked(recordCount * RecordLength)) {
-                throw new InvalidDataException("The PST block journal is truncated.");
-            }
-            for (long index = 0; index < recordCount; index++) {
-                ulong bid = reader.ReadUInt64();
-                long offset = reader.ReadInt64();
-                int length = reader.ReadInt32();
-                int referenceCount = reader.ReadInt32();
-                yield return new PstWriterBlock(bid, offset, length, referenceCount);
-            }
+            FileShare.Read, 64 * 1024, FileOptions.SequentialScan)) {
+            foreach (PstWriterBlock block in ReadRecords(input, recordCount)) yield return block;
         }
     }
 
-    internal void Flush(bool durable) {
-        _writer.Flush();
-        _stream.Flush(durable);
+    private static IEnumerable<PstWriterBlock> ReadRecords(Stream input, long recordCount) {
+        if (input.Length < checked(recordCount * RecordLength)) {
+            throw new InvalidDataException("The PST block journal is truncated.");
+        }
+        var record = new byte[RecordLength];
+        for (long index = 0; index < recordCount; index++) {
+            // The caller may change reference counts between two records.
+            if (input.Position != index * RecordLength) input.Position = index * RecordLength;
+            for (int total = 0; total < RecordLength;) {
+                int read = input.Read(record, total, RecordLength - total);
+                if (read == 0) throw new InvalidDataException("The PST block journal is truncated.");
+                total += read;
+            }
+            yield return new PstWriterBlock(PstBinary.UInt64(record, 0), PstBinary.Int64(record, 8),
+                PstBinary.Int32(record, 16), PstBinary.Int32(record, ReferenceCountOffset));
+        }
     }
 
-    internal void PreserveOnDispose() => _deleteOnDispose = false;
+    internal void Flush(bool durable) => _records.Flush(durable);
+
+    internal void PreserveOnDispose() {
+        _deleteOnDispose = false;
+        _records.PreserveOnDispose();
+    }
 
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
-        _writer.Dispose();
-        _stream.Dispose();
-        if (_deleteOnDispose) {
-            TryDelete(_path);
-            TryDelete(_referenceCountMigrationPath);
-        }
-    }
-
-    private static void TryDelete(string path) {
-        try { if (File.Exists(path)) File.Delete(path); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        _records.Dispose();
+        if (_deleteOnDispose) PstWriterWorkingFile.TryDelete(_referenceCountMigrationPath);
     }
 }

@@ -62,7 +62,6 @@ namespace OfficeIMO.Core.Internal {
                 }
                 ArgumentNullException.ThrowIfNull(options);
 
-                var streams = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
                 ushort majorVersion = ReadUInt16(bytes, 26);
                 ushort byteOrder = ReadUInt16(bytes, 28);
                 ushort sectorShift = ReadUInt16(bytes, 30);
@@ -103,8 +102,9 @@ namespace OfficeIMO.Core.Internal {
 
                 List<uint> fatSectorIds = ReadDifat(bytes, sectorSize, firstDifat, difatSectorCount, fatSectorCount, cancellationToken);
                 uint[] fat = ReadFat(bytes, sectorSize, fatSectorIds, cancellationToken);
+                var fatChain = new SectorChain(fat.Length);
                 long maximumDirectoryBytes = checked((long)options.MaxDirectoryEntries * DirectoryEntrySize);
-                byte[] directoryBytes = ReadRegularStream(bytes, sectorSize, fat, directoryStart, long.MaxValue,
+                byte[] directoryBytes = ReadRegularStream(bytes, sectorSize, fat, fatChain, directoryStart, long.MaxValue,
                     maximumDirectoryBytes, cancellationToken, options.PreserveResourceLimits);
                 List<DirectoryEntry> entries = ReadDirectoryEntries(
                     directoryBytes,
@@ -146,32 +146,32 @@ namespace OfficeIMO.Core.Internal {
 
                 byte[] miniStream = root == null || root.StartSector == EndOfChain
                     ? Array.Empty<byte>()
-                    : ReadRegularStream(bytes, sectorSize, fat, root.StartSector, root.Size, cancellationToken: cancellationToken);
+                    : ReadRegularStream(bytes, sectorSize, fat, fatChain, root.StartSector, root.Size, cancellationToken: cancellationToken);
                 uint[] miniFat = miniFatStart == EndOfChain || miniFatSectorCount == 0
                     ? Array.Empty<uint>()
                     : BytesToUInt32Array(ReadRegularStream(
                         bytes,
                         sectorSize,
                         fat,
+                        fatChain,
                         miniFatStart,
                         (long)miniFatSectorCount * sectorSize,
                         cancellationToken: cancellationToken));
 
+                var streams = new Dictionary<string, byte[]>(streamEntries.Length, StringComparer.OrdinalIgnoreCase);
+                var miniChain = new SectorChain(miniFat.Length);
                 foreach (DirectoryEntry entry in streamEntries) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string path = streamPaths.TryGetValue(entry.Index, out string? entryPath)
                         ? entryPath
                         : entry.Name;
                     byte[] data = entry.Size < miniCutoff
-                        ? ReadMiniStream(miniStream, miniFat, entry.StartSector, entry.Size, cancellationToken)
-                        : ReadRegularStream(bytes, sectorSize, fat, entry.StartSector, entry.Size, cancellationToken: cancellationToken);
+                        ? ReadMiniStream(miniStream, miniFat, miniChain, entry.StartSector, entry.Size, cancellationToken)
+                        : ReadRegularStream(bytes, sectorSize, fat, fatChain, entry.StartSector, entry.Size, cancellationToken: cancellationToken);
                     streams[path] = data;
-                    if (string.Equals(path, entry.Name, StringComparison.OrdinalIgnoreCase)) {
-                        streams[entry.Name] = data;
-                    }
                 }
 
-                compoundFile = new OfficeCompoundFile(streams, BuildCompoundEntries(entries, cancellationToken),
+                compoundFile = new OfficeCompoundFile(streams, BuildCompoundEntries(entries, out _, cancellationToken, streamPaths),
                     CreateCompoundEntry(root!, "Root Entry"));
                 return true;
             } catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is InvalidDataException || ex is OverflowException || ex is IndexOutOfRangeException) {
@@ -294,7 +294,7 @@ namespace OfficeIMO.Core.Internal {
             return entries;
         }
 
-        private static byte[] ReadRegularStream(byte[] bytes, int sectorSize, uint[] fat, uint startSector, long size,
+        private static byte[] ReadRegularStream(byte[] bytes, int sectorSize, uint[] fat, SectorChain chain, uint startSector, long size,
             long maximumBytes = long.MaxValue,
             CancellationToken cancellationToken = default, bool preserveResourceLimits = false) {
             if (size == 0) return Array.Empty<byte>();
@@ -305,13 +305,12 @@ namespace OfficeIMO.Core.Internal {
 
             bool sizeKnown = size != long.MaxValue;
             // Prove the chain before allocating its result; declared sizes are untrusted.
-            var offsets = new List<int>();
+            chain.Begin();
             int written = 0;
             uint sector = startSector;
-            var visited = new HashSet<uint>();
             while (sector != EndOfChain && sector != FreeSect) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (sector >= fat.Length || !visited.Add(sector)) {
+                if (sector >= fat.Length || !chain.Visit(sector)) {
                     throw new InvalidDataException("Invalid compound file sector chain.");
                 }
 
@@ -326,7 +325,7 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 int count = sizeKnown ? (int)Math.Min(sectorSize, size - written) : sectorSize;
-                offsets.Add(offset);
+                chain.Offsets.Add(offset);
                 written += count;
                 sector = fat[sector];
                 if (sizeKnown && written >= size) {
@@ -338,7 +337,7 @@ namespace OfficeIMO.Core.Internal {
                 throw new InvalidDataException("Compound file sector chain is shorter than the declared stream size.");
             }
 
-            return CopyStreamSectors(bytes, offsets, sectorSize, written, cancellationToken);
+            return CopyStreamSectors(bytes, chain.Offsets, sectorSize, written, cancellationToken);
         }
 
         /// <summary>Copies a validated sector chain into one array at its exact stream length.</summary>
@@ -359,19 +358,19 @@ namespace OfficeIMO.Core.Internal {
         private static byte[] ReadMiniStream(
             byte[] miniStream,
             uint[] miniFat,
+            SectorChain chain,
             uint startSector,
             long size,
             CancellationToken cancellationToken) {
             if (size == 0) return Array.Empty<byte>();
             if (startSector == EndOfChain) throw new InvalidDataException("A non-empty mini stream has no sector chain.");
 
-            var offsets = new List<int>();
+            chain.Begin();
             int written = 0;
             uint sector = startSector;
-            var visited = new HashSet<uint>();
             while (sector != EndOfChain && sector != FreeSect) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (sector >= miniFat.Length || !visited.Add(sector)) {
+                if (sector >= miniFat.Length || !chain.Visit(sector)) {
                     throw new InvalidDataException("Invalid compound file mini sector chain.");
                 }
 
@@ -381,7 +380,7 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 int count = (int)Math.Min(Math.Min(MiniSectorSize, miniStream.Length - offset), size - written);
-                offsets.Add(offset);
+                chain.Offsets.Add(offset);
                 written += count;
                 sector = miniFat[sector];
                 if (written >= size) {
@@ -391,13 +390,37 @@ namespace OfficeIMO.Core.Internal {
 
             if (written < size) throw new InvalidDataException("Mini sector chain is shorter than the declared stream size.");
 
-            return CopyStreamSectors(miniStream, offsets, MiniSectorSize, written, cancellationToken);
+            return CopyStreamSectors(miniStream, chain.Offsets, MiniSectorSize, written, cancellationToken);
+        }
+
+        /// <summary>The sectors of one chain at a time. It is reused for every stream of a file.</summary>
+        private sealed class SectorChain {
+            private readonly int[] _visitedBy;
+            private int _chain;
+
+            internal SectorChain(int sectorCount) {
+                _visitedBy = new int[sectorCount];
+            }
+
+            internal List<int> Offsets { get; } = new List<int>();
+
+            internal void Begin() {
+                _chain++;
+                Offsets.Clear();
+            }
+
+            /// <summary>Returns false when the current chain already holds the sector.</summary>
+            internal bool Visit(uint sector) {
+                if (_visitedBy[sector] == _chain) return false;
+                _visitedBy[sector] = _chain;
+                return true;
+            }
         }
 
         private static List<DirectoryEntry> ReadDirectoryEntries(
             byte[] directoryBytes, ushort majorVersion, int maximumEntries,
             CancellationToken cancellationToken = default, bool preserveResourceLimits = false) {
-            var result = new List<DirectoryEntry>();
+            var result = new List<DirectoryEntry>(Math.Min(maximumEntries, directoryBytes.Length / DirectoryEntrySize));
             for (int offset = 0; offset + DirectoryEntrySize <= directoryBytes.Length; offset += DirectoryEntrySize) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (result.Count >= maximumEntries) throw AdmissionFailure("MaxDirectoryEntries", (long)result.Count + 1,
@@ -435,24 +458,25 @@ namespace OfficeIMO.Core.Internal {
 
         private static IReadOnlyList<OfficeCompoundFileEntry>
             BuildCompoundEntries(IReadOnlyList<DirectoryEntry> entries,
-                out int invalidTreeEntry, CancellationToken cancellationToken = default) {
+                out int invalidTreeEntry, CancellationToken cancellationToken = default,
+                IReadOnlyDictionary<int, string>? knownPaths = null) {
             // invalidTreeEntry is the first directory entry that breaks the tree, or -1.
-            var result = new List<OfficeCompoundFileEntry>();
+            var result = new List<OfficeCompoundFileEntry>(entries.Count);
             DirectoryEntry? root = entries.FirstOrDefault(entry => entry.ObjectType == 5);
-            var visited = new HashSet<int>();
+            var visited = new bool[entries.Count];
             invalidTreeEntry = root == null ? 0 : -1;
             if (root != null) {
                 // The allocation root cannot also be a sibling or descendant.
-                visited.Add(root.Index);
+                visited[root.Index] = true;
                 if (root.LeftSiblingId != FreeSect || root.RightSiblingId != FreeSect) invalidTreeEntry = root.Index;
                 TraverseDirectoryTree(entries, root.ChildId, root.Index, string.Empty,
-                    result, visited, ref invalidTreeEntry, 0, cancellationToken);
+                    result, visited, ref invalidTreeEntry, 0, knownPaths, cancellationToken);
             }
             // Reachability is a raw entry identity, independent of the compatibility
             // aliases below, which may coalesce equal unqualified lookup names.
             if (invalidTreeEntry < 0) {
                 DirectoryEntry? unreachable = entries.FirstOrDefault(entry =>
-                    entry.ObjectType != 0 && !visited.Contains(entry.Index));
+                    entry.ObjectType != 0 && !visited[entry.Index]);
                 if (unreachable != null) invalidTreeEntry = unreachable.Index;
             }
 
@@ -481,11 +505,11 @@ namespace OfficeIMO.Core.Internal {
         private static IReadOnlyDictionary<int, string> BuildCompoundEntryPaths(
             IReadOnlyList<DirectoryEntry> entries,
             CancellationToken cancellationToken = default) {
-            var result = new Dictionary<int, string>();
+            var result = new Dictionary<int, string>(entries.Count);
             DirectoryEntry? root = entries.FirstOrDefault(entry => entry.ObjectType == 5);
             if (root != null) {
                 TraverseDirectoryTree(entries, root.ChildId, string.Empty,
-                    result, new HashSet<int>(), 0, cancellationToken);
+                    result, new bool[entries.Count], 0, cancellationToken);
             }
 
             foreach (DirectoryEntry entry in entries) {
@@ -508,9 +532,10 @@ namespace OfficeIMO.Core.Internal {
             int linkOwner,
             string parentPath,
             List<OfficeCompoundFileEntry> result,
-            HashSet<int> visited,
+            bool[] visited,
             ref int invalidTreeEntry,
             int depth,
+            IReadOnlyDictionary<int, string>? knownPaths,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > 256) throw new InvalidDataException("Compound directory tree exceeds the supported depth.");
@@ -522,28 +547,41 @@ namespace OfficeIMO.Core.Internal {
             }
 
             DirectoryEntry entry = entries[(int)entryId];
-            if (!visited.Add(entry.Index)) {
+            if (visited[entry.Index]) {
                 MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
                 return;
             }
+            visited[entry.Index] = true;
             if ((entry.ObjectType != 1 && entry.ObjectType != 2) || string.IsNullOrEmpty(entry.Name)
                 || (entry.ObjectType == 2 && entry.ChildId != FreeSect)) {
                 MarkInvalidTreeEntry(ref invalidTreeEntry, entry.Index);
             }
 
             TraverseDirectoryTree(entries, entry.LeftSiblingId, entry.Index, parentPath,
-                result, visited, ref invalidTreeEntry, depth + 1, cancellationToken);
+                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, cancellationToken);
             if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
-                string path = string.IsNullOrEmpty(parentPath) ? entry.Name : parentPath + "/" + entry.Name;
+                string path = GetEntryPath(parentPath, entry, knownPaths);
                 result.Add(CreateCompoundEntry(entry, path, directoryOrder: result.Count));
                 if (entry.ObjectType == 1 || entry.ObjectType == 5) {
                     TraverseDirectoryTree(entries, entry.ChildId, entry.Index, path,
-                        result, visited, ref invalidTreeEntry, depth + 1, cancellationToken);
+                        result, visited, ref invalidTreeEntry, depth + 1, knownPaths, cancellationToken);
                 }
             }
 
             TraverseDirectoryTree(entries, entry.RightSiblingId, entry.Index, parentPath,
-                result, visited, ref invalidTreeEntry, depth + 1, cancellationToken);
+                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, cancellationToken);
+        }
+
+        /// <summary>Joins an entry to its storage, reusing the path found by an earlier traversal when it is the same one.</summary>
+        private static string GetEntryPath(string parentPath, DirectoryEntry entry, IReadOnlyDictionary<int, string>? knownPaths) {
+            if (string.IsNullOrEmpty(parentPath)) return entry.Name;
+            if (knownPaths != null && knownPaths.TryGetValue(entry.Index, out string? known)
+                && known.Length == parentPath.Length + 1 + entry.Name.Length && known[parentPath.Length] == '/'
+                && known.StartsWith(parentPath, StringComparison.Ordinal)
+                && known.EndsWith(entry.Name, StringComparison.Ordinal)) {
+                return known;
+            }
+            return parentPath + "/" + entry.Name;
         }
 
         private static void MarkInvalidTreeEntry(ref int invalidTreeEntry, int index) {
@@ -555,7 +593,7 @@ namespace OfficeIMO.Core.Internal {
             uint entryId,
             string parentPath,
             Dictionary<int, string> result,
-            HashSet<int> visited,
+            bool[] visited,
             int depth,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -565,9 +603,10 @@ namespace OfficeIMO.Core.Internal {
             }
 
             DirectoryEntry entry = entries[(int)entryId];
-            if (!visited.Add(entry.Index)) {
+            if (visited[entry.Index]) {
                 return;
             }
+            visited[entry.Index] = true;
 
             TraverseDirectoryTree(entries, entry.LeftSiblingId, parentPath,
                 result, visited, depth + 1, cancellationToken);
@@ -652,9 +691,13 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static Guid ReadGuid(byte[] bytes, int offset) {
+#if NET8_0_OR_GREATER
+            return new Guid(new ReadOnlySpan<byte>(bytes, offset, 16));
+#else
             var value = new byte[16];
             Buffer.BlockCopy(bytes, offset, value, 0, value.Length);
             return new Guid(value);
+#endif
         }
 
         private static OfficeCompoundFileEntry CreateCompoundEntry(DirectoryEntry entry, string path,

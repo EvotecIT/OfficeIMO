@@ -13,20 +13,19 @@ internal sealed class PstWriterObjectReference {
 }
 
 internal sealed class PstWriterValueReference {
-    internal PstWriterValueReference(uint nid, ulong dataBid, ulong subnodeBid = 0) {
+    internal PstWriterValueReference(uint nid, ulong dataBid, long length) {
         Nid = nid;
         DataBid = dataBid;
-        SubnodeBid = subnodeBid;
+        Length = length;
     }
 
     internal uint Nid { get; }
     internal ulong DataBid { get; }
-    internal ulong SubnodeBid { get; }
+    internal long Length { get; }
 }
 
 internal readonly struct PstWriterContextResult {
-    internal PstWriterContextResult(ulong dataBid, ulong subnodeBid,
-        long serializedDataLength = 0) {
+    internal PstWriterContextResult(ulong dataBid, ulong subnodeBid, long serializedDataLength) {
         DataBid = dataBid;
         SubnodeBid = subnodeBid;
         SerializedDataLength = serializedDataLength;
@@ -38,10 +37,8 @@ internal readonly struct PstWriterContextResult {
 }
 
 internal static class PstPropertyContextWriter {
-    private const int MaximumHeapPayload = 8176;
-
     internal static PstWriterContextResult Write(PstWriterFile file,
-        IEnumerable<MapiProperty> properties, int codePage,
+        IReadOnlyList<MapiProperty> properties, int codePage,
         IEnumerable<PstWriterSubnode>? additionalSubnodes,
         IReadOnlyDictionary<ushort, PstWriterValueReference>? valueReferences,
         IReadOnlyDictionary<ushort, PstWriterObjectReference>? objectReferences,
@@ -50,7 +47,7 @@ internal static class PstPropertyContextWriter {
             objectReferences, reportDiagnostic, location, null);
 
     internal static PstWriterContextResult WriteWithCalculatedSize(PstWriterFile file,
-        IEnumerable<MapiProperty> properties, int codePage,
+        IReadOnlyList<MapiProperty> properties, int codePage,
         IEnumerable<PstWriterSubnode>? additionalSubnodes,
         IReadOnlyDictionary<ushort, PstWriterValueReference>? valueReferences,
         IReadOnlyDictionary<ushort, PstWriterObjectReference>? objectReferences,
@@ -61,7 +58,7 @@ internal static class PstPropertyContextWriter {
             sizeProperty?.GetStandardPropertyId() ?? throw new ArgumentNullException(nameof(sizeProperty)));
 
     private static PstWriterContextResult WriteCore(PstWriterFile file,
-        IEnumerable<MapiProperty> properties, int codePage,
+        IReadOnlyList<MapiProperty> properties, int codePage,
         IEnumerable<PstWriterSubnode>? additionalSubnodes,
         IReadOnlyDictionary<ushort, PstWriterValueReference>? valueReferences,
         IReadOnlyDictionary<ushort, PstWriterObjectReference>? objectReferences,
@@ -70,12 +67,8 @@ internal static class PstPropertyContextWriter {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(properties);
 
-        var candidates = new List<EncodedProperty>();
-        foreach (MapiProperty property in properties
-            .Where(item => item != null)
-            .GroupBy(item => item.PropertyId)
-            .Select(group => group.Last())
-            .OrderBy(item => item.PropertyId)) {
+        var candidates = new List<EncodedProperty>(properties.Count);
+        foreach (MapiProperty property in MapiPropertySelection.LastByPropertyId(properties)) {
             try {
                 if (valueReferences != null && valueReferences.TryGetValue(
                     property.PropertyId, out PstWriterValueReference? valueReference)) {
@@ -112,51 +105,57 @@ internal static class PstPropertyContextWriter {
             }
         }
 
-        foreach (EncodedProperty candidate in candidates.Where(item =>
-            item.Bytes != null && !item.IsObjectDescriptor && item.Bytes.Length > PstWriterHeap.MaximumAllocationBytes)) {
+        bool hasSubnodeValues = false;
+        foreach (EncodedProperty candidate in candidates) {
+            if (candidate.Bytes == null || candidate.IsObjectDescriptor ||
+                candidate.Bytes.Length <= PstWriterHeap.MaximumAllocationBytes) continue;
             candidate.UseSubnode = true;
+            hasSubnodeValues = true;
         }
         var subnodes = additionalSubnodes == null
             ? new List<PstWriterSubnode>()
             : new List<PstWriterSubnode>(additionalSubnodes);
         if (valueReferences != null) {
             foreach (PstWriterValueReference reference in valueReferences.Values) {
-                subnodes.Add(new PstWriterSubnode(reference.Nid, reference.DataBid, reference.SubnodeBid));
+                subnodes.Add(new PstWriterSubnode(reference.Nid, reference.DataBid, serializedDataLength: reference.Length));
             }
         }
-        uint localIndex = NextLocalIndex(subnodes);
-        foreach (EncodedProperty candidate in candidates.Where(item => item.UseSubnode)) {
-            candidate.SubnodeNid = checked((localIndex++ << 5) | 0x1FU);
+        if (hasSubnodeValues) {
+            uint localIndex = NextLocalIndex(subnodes);
+            foreach (EncodedProperty candidate in candidates) {
+                if (candidate.UseSubnode) candidate.SubnodeNid = checked((localIndex++ << 5) | 0x1FU);
+            }
         }
-        IReadOnlyList<byte[]> heapBlocks = BuildHeap(candidates);
-        long serializedDataLength = heapBlocks.Sum(item => (long)item.Length);
-        foreach (EncodedProperty candidate in candidates.Where(item => item.UseSubnode)) {
-            serializedDataLength = checked(serializedDataLength + candidate.Bytes!.LongLength);
+        PstWriterHeap heap = FillHeap(candidates, out uint headerHid);
+        long serializedDataLength = heap.SerializedLength;
+        foreach (EncodedProperty candidate in candidates) {
+            if (candidate.UseSubnode) serializedDataLength = checked(serializedDataLength + candidate.Bytes!.LongLength);
         }
         foreach (PstWriterSubnode subnode in subnodes) {
-            serializedDataLength = checked(serializedDataLength +
-                file.GetContextDataLength(subnode.DataBid, subnode.SubnodeBid));
+            serializedDataLength = checked(serializedDataLength + subnode.SerializedDataLength);
         }
         if (calculatedSizePropertyId.HasValue) {
             EncodedProperty size = candidates.Single(item =>
                 item.PropertyId == calculatedSizePropertyId.Value &&
                 item.PropertyType == MapiPropertyType.Integer32 && item.IsInline);
             size.InlineValue = checked((uint)Math.Min(serializedDataLength, int.MaxValue));
-            heapBlocks = BuildHeap(candidates);
+            // The value is stored inline, so the heap keeps the length that was counted.
+            heap = FillHeap(candidates, out headerHid);
         }
-        foreach (EncodedProperty candidate in candidates.Where(item => item.UseSubnode)) {
-            subnodes.Add(new PstWriterSubnode(candidate.SubnodeNid,
-                file.WriteDataTree(candidate.Bytes!)));
+        foreach (EncodedProperty candidate in candidates) {
+            if (candidate.UseSubnode) {
+                subnodes.Add(new PstWriterSubnode(candidate.SubnodeNid, file.WriteDataTree(candidate.Bytes!)));
+            }
         }
-        ulong dataBid = file.WriteDataTreeBlocks(heapBlocks);
+        ulong dataBid = heap.Write(file, headerHid);
         ulong subnodeBid = PstWriterSubnodeTree.Write(file, subnodes);
         return new PstWriterContextResult(dataBid, subnodeBid, serializedDataLength);
     }
 
-    private static IReadOnlyList<byte[]> BuildHeap(IReadOnlyList<EncodedProperty> candidates) {
+    private static PstWriterHeap FillHeap(IReadOnlyList<EncodedProperty> candidates, out uint headerHid) {
         var heap = new PstWriterHeap(0xBC);
         var bthHeader = new byte[8];
-        uint headerHid = heap.Add(bthHeader);
+        headerHid = heap.Add(bthHeader);
         var records = new byte[candidates.Count * 8];
         for (int index = 0; index < candidates.Count; index++) {
             EncodedProperty candidate = candidates[index];
@@ -171,7 +170,7 @@ internal static class PstPropertyContextWriter {
             PstBinary.WriteUInt32(records, recordOffset + 4, rawValue);
         }
         PstWriterBth.Complete(heap, bthHeader, 2, 6, records);
-        return heap.Build(headerHid);
+        return heap;
     }
 
     private static uint NextLocalIndex(IEnumerable<PstWriterSubnode> subnodes) {
