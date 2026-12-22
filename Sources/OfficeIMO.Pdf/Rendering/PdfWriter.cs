@@ -1686,31 +1686,40 @@ internal static partial class PdfWriter {
         Dictionary<string, PageImage>? byToken = IndexInlineImageDrawTokens(images);
         if (byToken == null) return content;
 
-        MemoryStream? result = null;
+        // Every draw is found first, so the page is copied once into an array of its final size.
+        List<(int Start, int End, byte[] Draw)>? draws = null;
         var draw = new StringBuilder();
-        int copied = 0;
+        int next = 0, length = content.Length;
         // Tokens are comment lines, so only a '%' at the start of a line can belong to one.
         for (int at = Array.IndexOf(content, (byte)'%'); at >= 0; at = Array.IndexOf(content, (byte)'%', at + 1)) {
             int start = at - 1;
-            if (start < copied || content[start] != (byte)'\n') continue;
+            if (start < next || content[start] != (byte)'\n') continue;
             int end = Array.IndexOf(content, (byte)'\n', at);
             if (end < 0) break;
             if (!byToken.TryGetValue(Encoding.ASCII.GetString(content, start, end + 1 - start), out PageImage? image)) continue;
 
-            result ??= new MemoryStream(content.Length + byToken.Count * 64);
-            result.Write(content, copied, start - copied);
             draw.Clear();
             AppendPageImageDraw(draw, image);
             byte[] drawBytes = Encoding.ASCII.GetBytes(draw.ToString());
-            result.Write(drawBytes, 0, drawBytes.Length);
-            copied = end + 1;
+            next = end + 1;
+            (draws ??= new List<(int Start, int End, byte[] Draw)>(byToken.Count)).Add((start, next, drawBytes));
+            length += drawBytes.Length - (next - start);
             at = end;
-            if (copied >= content.Length) break;
+            if (next >= content.Length) break;
         }
 
-        if (result == null) return content;
-        result.Write(content, copied, content.Length - copied);
-        return result.ToArray();
+        if (draws == null) return content;
+        var result = new byte[length];
+        int copied = 0, written = 0;
+        foreach ((int start, int end, byte[] drawBytes) in draws) {
+            Buffer.BlockCopy(content, copied, result, written, start - copied);
+            written += start - copied;
+            Buffer.BlockCopy(drawBytes, 0, result, written, drawBytes.Length);
+            written += drawBytes.Length;
+            copied = end;
+        }
+        Buffer.BlockCopy(content, copied, result, written, content.Length - copied);
+        return result;
     }
 
     private static Dictionary<string, PageImage>? IndexInlineImageDrawTokens(IReadOnlyList<PageImage> images) {
