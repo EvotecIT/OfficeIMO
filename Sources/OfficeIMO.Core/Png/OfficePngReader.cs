@@ -8,6 +8,9 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 internal static partial class OfficePngReader {
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
+#if NET8_0_OR_GREATER
+    private const int MaximumPooledScanlineBytes = 16 * 1024 * 1024;
+#endif
 
     /// <summary>
     /// Inspects a PNG container without decoding pixels and reports its declared APNG frame count.
@@ -515,16 +518,22 @@ internal static partial class OfficePngReader {
         byte[] scanlines;
         bool pooled = false;
 #if NET8_0_OR_GREATER
-        // One IDAT chunk is already contiguous. Scanlines are only read while decoding, so their buffer is borrowed.
-        scanlines = System.Buffers.ArrayPool<byte>.Shared.Rent(expectedScanlineBytes);
+        // One IDAT chunk is already contiguous. Scanlines are only read while decoding, so their buffer is borrowed, unless
+        // the image is so large that a rented buffer's spare room would matter to the working-set limit.
+        bool rented = expectedScanlineBytes <= MaximumPooledScanlineBytes;
+        scanlines = rented
+            ? System.Buffers.ArrayPool<byte>.Shared.Rent(expectedScanlineBytes)
+            : GC.AllocateUninitializedArray<byte>(expectedScanlineBytes);
+        bool inflated = false;
         try {
             byte[] stream = dataChunkCount == 1 ? bytes : JoinImageData(bytes, compressedByteCount, cancellationToken);
-            pooled = OfficeZlibCodec.TryDecompressExact(stream, dataChunkCount == 1 ? dataChunkOffset : 0, compressedByteCount,
+            inflated = OfficeZlibCodec.TryDecompressExact(stream, dataChunkCount == 1 ? dataChunkOffset : 0, compressedByteCount,
                 scanlines, expectedScanlineBytes, cancellationToken);
         } finally {
-            if (!pooled) System.Buffers.ArrayPool<byte>.Shared.Return(scanlines);
+            if (rented && !inflated) System.Buffers.ArrayPool<byte>.Shared.Return(scanlines);
         }
-        if (!pooled) return false;
+        if (!inflated) return false;
+        pooled = rented;
 #else
         scanlines = OfficeZlibCodec.Decompress(
             JoinImageData(bytes, compressedByteCount, cancellationToken), expectedScanlineBytes, expectedScanlineBytes, cancellationToken);
