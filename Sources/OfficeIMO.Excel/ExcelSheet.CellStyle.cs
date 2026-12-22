@@ -36,9 +36,8 @@ namespace OfficeIMO.Excel {
         /// leave the row slower to search and larger after a read.
         /// </summary>
         private bool TryGetExistingCellStyleIndex(int row, int column, out uint styleIndex) {
-            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
             if (storedRow != null) {
-                ExcelStoredCell stored = storedRow.CompactCellAt(storedIndex);
                 styleIndex = stored.HasStyle ? stored.Style : 0U;
                 return true;
             }

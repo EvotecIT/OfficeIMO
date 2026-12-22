@@ -201,10 +201,9 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column) {
             using Locking.ReadScope read = EnterCellReadLock();
             // A compact cell is read where it is, so a read leaves the row as compact and fast to search as it was.
-            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
             string? sharedStringText;
             if (storedRow != null) {
-                ExcelStoredCell stored = storedRow.CompactCellAt(storedIndex);
                 if (stored.Type != ExcelStoredCellType.SharedString) return Array.Empty<ExcelRichTextRun>();
                 sharedStringText = stored.Value;
             } else {
