@@ -1273,7 +1273,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     scope.AddAutoFilterCore(autoFilterRange);
                 }
 
-                if (!TrySetNamedRange(document, definedName, scope)) {
+                // SetNamedRange would read the error in #REF!$A$1 as the name of a sheet.
+                bool refersToDeletedSheet = definedName.Reference.StartsWith("#REF!", StringComparison.Ordinal);
+                if (refersToDeletedSheet || !TrySetNamedRange(document, definedName, scope)) {
                     AppendRawDefinedName(document, definedName);
                 }
             }

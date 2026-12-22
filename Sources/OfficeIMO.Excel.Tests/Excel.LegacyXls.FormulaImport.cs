@@ -25,11 +25,18 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_SignsAndPercentInAnArgumentApplyToTheirOwnOperandOnly() {
+            Assert.True(LegacyXlsFormulaEncoder.TryEncode("NOT(-A1+1<=100%)", out byte[] written, out _));
+
+            Assert.Equal(new byte[] { 0x44, 0, 0, 0, 0xc0, 0x13, 0x1e, 1, 0, 0x03, 0x1e, 100, 0, 0x14, 0x0a, 0x41, 38, 0 }, written);
+        }
+
+        [Fact]
         public void LegacyXls_ReferencesToADeletedSheetKeepTheirFormulaInXlsxAndXls() {
             // #REF!A1+SUM(#REF!B1:B2), whose EXTERNSHEET entry has no sheet left (-1).
             byte[] tokens = { 0x5a, 0, 0, 0, 0, 0, 0xc0, 0x3b, 0, 0, 0, 0, 1, 0, 1, 0xc0, 1, 0xc0, 0x42, 1, 4, 0, 0x03 };
             byte[] bytes = LegacyXlsTestWorkbookBuilder.CreateFormulaImportWorkbook(false,
-                new[] { LegacyXlsTestWorkbookBuilder.OwnSheets((-1, -1)) },
+                new[] { LegacyXlsTestWorkbookBuilder.OwnSheets((-1, -1)), LegacyXlsTestWorkbookBuilder.NameRecord("Gone", 0) },
                 ("Data", new[] { LegacyXlsTestWorkbookBuilder.FormulaErrorRecord(0, 0, 0x17, tokens) }));
 
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes));
@@ -37,7 +44,10 @@ namespace OfficeIMO.Tests {
             byte[] xls = xlsx.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
 
             Assert.Equal("#REF!A1+SUM(#REF!B1:B2)", ImportedFormula(xlsx.Sheets[0], 1, 1)!.Text);
-            Assert.Equal("#REF!+SUM(#REF!)", Assert.Single(LegacyXlsWorkbook.Load(xls).Worksheets[0].Cells).FormulaText);
+            Assert.Equal("#REF!$A$1", xlsx.GetNamedRanges().Single(name => name.Name == "Gone").Reference);
+            LegacyXlsWorkbook written = LegacyXlsWorkbook.Load(xls);
+            Assert.Equal("#REF!+SUM(#REF!)", Assert.Single(written.Worksheets[0].Cells).FormulaText);
+            Assert.Equal("#REF!", Assert.Single(written.DefinedNames).Reference);
         }
 
         [Fact]
@@ -72,15 +82,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_SheetNameKeepsTheOuterSpacesItsReferencesUse() {
             byte[] bytes = LegacyXlsTestWorkbookBuilder.CreateFormulaImportWorkbook(false,
-                new[] { LegacyXlsTestWorkbookBuilder.OwnSheets((0, 0)) },
+                new[] { LegacyXlsTestWorkbookBuilder.OwnSheets((0, 0)), LegacyXlsTestWorkbookBuilder.NameRecord("Rate", 0) },
                 ("Data ", new[] { LegacyXlsTestWorkbookBuilder.FormulaRecord(0, 0, 7d, new byte[] { 0x1e, 7, 0 }) }),
                 ("Sum", new[] { LegacyXlsTestWorkbookBuilder.FormulaRecord(0, 0, 0d, new byte[] { 0x5a, 0, 0, 0, 0, 0, 0xc0 }) }));
 
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes));
-            document.Sheets[1].Calculate();
+            using ExcelDocument xlsb = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
 
-            Assert.Equal("Data ", document.Sheets[0].Name);
-            Assert.Equal(7d, document.Sheets[1].Cell(1, 1).GetValue<double>());
+            foreach (ExcelDocument workbook in new[] { document, xlsb }) {
+                workbook.Sheets[1].Calculate();
+                Assert.Equal("Data ", workbook.Sheets[0].Name);
+                Assert.Equal(7d, workbook.Sheets[1].Cell(1, 1).GetValue<double>());
+                Assert.Equal("'Data '!$A$1", workbook.GetNamedRanges().Single(name => name.Name == "Rate").Reference);
+            }
         }
 
         [Fact]
@@ -161,6 +175,11 @@ namespace OfficeIMO.Tests {
 
             internal static (ushort, byte[]) SharedFormulaRecord(ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, byte[] tokens) =>
                 (0x04bc, BuildSharedFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, tokens));
+
+            /// <summary>A name for cell $A$1 of an EXTERNSHEET entry.</summary>
+            internal static (ushort, byte[]) NameRecord(string name, byte externSheet) =>
+                (0x0018, new byte[] { 0, 0, 0, (byte)name.Length, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+                    .Concat(Encoding.ASCII.GetBytes(name)).Concat(new byte[] { 0x3a, externSheet, 0, 0, 0, 0, 0 }).ToArray());
 
             internal static (ushort, byte[]) OwnSheets(params (short First, short Last)[] sheets) =>
                 (0x0017, BuildExternSheetPayload(sheets.Select(sheet => ((ushort)0, sheet.First, sheet.Last)).ToArray()));

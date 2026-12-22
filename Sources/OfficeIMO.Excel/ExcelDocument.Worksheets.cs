@@ -86,6 +86,9 @@ namespace OfficeIMO.Excel {
         internal ExcelSheet AddImportedSheet(string name, ExcelSheetNameValidationMode fallback) =>
             AddSheet(name, IsUsableSourceSheetName(name) && !SheetNameExists(name) ? ExcelSheetNameValidationMode.None : fallback);
 
+        private static string ImportedWorksheetName(string name, ISet<string> existing) =>
+            IsUsableSourceSheetName(name) && !existing.Contains(name) ? name : SanitizeWorksheetName(name, existing);
+
         private static bool IsUsableSourceSheetName(string name) =>
             !string.IsNullOrWhiteSpace(name)
             && name.Length <= 31
