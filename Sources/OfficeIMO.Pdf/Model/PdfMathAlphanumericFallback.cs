@@ -9,18 +9,13 @@ internal static class PdfMathAlphanumericFallback {
     // Every character of the block is a surrogate pair with this high surrogate.
     private const char HighSurrogate = '\uD835';
 
-    [ThreadStatic] private static bool t_probing;
-
     /// <summary>
     /// Returns the runs that replace <paramref name="run"/>, or null when the run has no mathematical alphanumeric
     /// character that needs replacing.
     /// </summary>
     internal static IReadOnlyList<PdfTextRun>? TrySplit(PdfTextRun run, PdfCreateOptions options, PdfStandardFont font) {
         string? text = run.Text;
-        if (t_probing || text == null || text.IndexOf(HighSurrogate) < 0 || run.InlineElement != null
-            || run.PlannedFontFallback != null || run.PreservesPaintedGlyphs) {
-            return null;
-        }
+        if (text == null || text.IndexOf(HighSurrogate) < 0) return null;
 
         List<PdfTextRun>? result = null;
         Dictionary<int, bool>? covered = null;
@@ -32,7 +27,7 @@ internal static class PdfMathAlphanumericFallback {
             }
             covered ??= new Dictionary<int, bool>();
             if (!covered.TryGetValue(scalar, out bool isCovered)) {
-                isCovered = IsCovered(run, text.Substring(index, 2), options, font);
+                isCovered = PdfCharacterFallback.IsCovered(run, text.Substring(index, 2), options, font);
                 covered[scalar] = isCovered;
             }
             if (isCovered) {
@@ -60,16 +55,6 @@ internal static class PdfMathAlphanumericFallback {
         if (pending < text.Length) result.Add(run.WithText(text.Substring(pending)));
         PdfTextFallbackPlan.KeepHorizontalOffsetOnFirstGeneratedRun(result);
         return result;
-    }
-
-    private static bool IsCovered(PdfTextRun run, string character, PdfCreateOptions options, PdfStandardFont font) {
-        bool previous = t_probing;
-        t_probing = true;
-        try {
-            return PdfTextDiagnostics.AnalyzeGeneratedTextRuns(new[] { run.WithText(character) }, options, font).Count == 0;
-        } finally {
-            t_probing = previous;
-        }
     }
 
     // Unicode lays the block out as styled copies of A–Z and a–z, then the Greek alphabet, then the digits 0–9.

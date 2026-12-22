@@ -7,7 +7,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
     case markup, fillForm, sign, signWithCertificate, verifySignatures
     case organize, split, crop, pageSize, headerFooter, watermark, bates
     case password, redact, flatten
-    case standard, health
+    case compare, standard, health
 
     enum Group: CaseIterable, Identifiable {
         case create, sign, organize, protect, check
@@ -47,7 +47,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .markup, .fillForm, .sign, .signWithCertificate, .verifySignatures: .sign
         case .organize, .split, .crop, .pageSize, .headerFooter, .watermark, .bates: .organize
         case .password, .redact, .flatten: .protect
-        case .standard, .health: .check
+        case .compare, .standard, .health: .check
         }
     }
 
@@ -96,6 +96,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .password: "Protect with Password"
         case .redact: "Redact"
         case .flatten: "Flatten"
+        case .compare: "Compare Documents"
         case .standard: "Check Standard"
         case .health: "Document Health"
         }
@@ -128,6 +129,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .password: "Ask for a password to open the PDF"
         case .redact: "Remove text and areas permanently"
         case .flatten: "Make forms and markup part of the page"
+        case .compare: "See what changed between two PDFs"
         case .standard: "Check for PDF/A, PDF/UA and PDF/X"
         case .health: "Find and repair problems in a PDF"
         }
@@ -160,6 +162,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .password: "lock"
         case .redact: "rectangle.fill.badge.xmark"
         case .flatten: "square.stack.3d.down.forward"
+        case .compare: "rectangle.split.2x1"
         case .standard: "checkmark.seal"
         case .health: "stethoscope"
         }

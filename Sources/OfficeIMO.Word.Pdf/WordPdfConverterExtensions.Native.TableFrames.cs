@@ -170,7 +170,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Translates Word's row constraints into cell-box heights without counting spacing twice.</summary>
         private static void ApplyNativeFramedRowHeights(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
             double sourceSpacing, double outerTopThickness) {
-            IReadOnlyList<WordTableRow> sourceRows = table.Rows;
+            IReadOnlyList<WordTableRow> sourceRows = GetNativeVisibleTableRows(table);
             var minimums = style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             var fixedHeights = style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             while (minimums.Count < sourceRows.Count) minimums.Add(null);

@@ -34,6 +34,7 @@ namespace OfficeIMO.Archives {
                     ZipEncryption.Lzma => ArchiveCompression.Lzma,
                     ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
                     ZipEncryption.Xz => ArchiveCompression.Xz,
+                    ZipEncryption.Ppmd => ArchiveCompression.Ppmd,
                     _ => ArchiveCompression.Unknown
                 };
                 entries.Add(new ArchiveEntry(entries.Count, name, null, name, record.UncompressedSize,
@@ -50,7 +51,7 @@ namespace OfficeIMO.Archives {
             ReserveZipRead(record);
             byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, ref _zipWorkBytes, token);
             if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw ArchiveCorruption.Create("ZIP directory member has content.");
-            return new MemoryStream(bytes, writable: false);
+            return new ArchiveMemberContent(bytes);
         }
 
         private void ReserveZipRead(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {

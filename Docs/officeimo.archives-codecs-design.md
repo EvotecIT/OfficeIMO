@@ -62,7 +62,7 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | 7z, AES | `7zFormat.txt`; [independent AES wire specification](../Build/Archives/SevenZipAes/7Z-AES-WIRE.md) | Qualified AES payload and encrypted-header reader profiles |
 | bzip2 | Published format descriptions and reference binaries | [Qualified wire specification](officeimo.bzip2-wire-specification.md) |
 | Deflate64 | APPNOTE names method 9; [independent wire evidence](../Build/Archives/SevenZipDeflate/README.md) | Qualified ZIP method 9 and 7z data folders |
-| PPMd H and I | Only the reference source | Decision |
+| PPMd H and I | Independent description checked against 7-Zip output | ZIP method 98 and 7z data folders, read-only |
 | BCJ/branch filters | Named in xz and 7z formats; [independent branch-filter evidence](../Build/Archives/SevenZipBranchFilters/README.md) | All eight simple filters qualified for 7z data folders and xz blocks |
 | Quantum (CAB) | No Microsoft specification; only independent descriptions of the format | Planned; which description counts as the source is part of the open specification decision |
 | CAB creation | [MS-CAB] for the container and MSZIP; for LZX, the LZX data compression format document from Microsoft's Cabinet SDK ([MS-PATCH] LZX DELTA is a derivative, not the CAB format itself) | Written specifications. The CAB LZX writer follows [LZXFMT.DOC](https://am.net/lib/tools/Microsoft/cab-sdk/DOCS/LZXFMT.DOC) for verbatim and uncompressed blocks. |
@@ -72,8 +72,7 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 
 Package placement is settled above. Open: which sources are acceptable for formats defined only by another project's source code or by informal descriptions.
 
-1. **PPMd:** verify generation-specific models and termination before implementation.
-2. **CAB Quantum:** verify the independent descriptions and choose a specification source.
+1. **CAB Quantum:** verify the independent descriptions and choose a specification source.
 
 ## Compressed RAR5
 
