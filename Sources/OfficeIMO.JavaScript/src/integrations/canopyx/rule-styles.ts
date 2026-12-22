@@ -67,7 +67,7 @@ export function decorateNumberFormat(format: string | undefined, cues: RuleCues,
   const before = quoteNumberFormat(cues.before), after = quoteNumberFormat(cues.after), wrap = (value: string): string => before + value + after;
   const text = parts.length === 1 && parts[0]!.trim() === "@";
   // Excel reads a last section with @ as the text section, wherever it comes.
-  const labelled = parts.length === 4 || parts.length > 1 && parts.at(-1)!.replace(/"[^"]*"/g, "").includes("@");
+  const labelled = parts.length === 4 || parts.length > 1 && parts.at(-1)!.replace(/"[^"]*"|[\\_*][\s\S]/g, "").includes("@");
   const numbers = text ? ["General"] : parts.slice(0, labelled ? -1 : undefined);
   // One section shows a negative number's sign before everything else; a section of its own puts it back beside the number.
   if (numbers.length === 1 && before && !dates) numbers.push('"-"' + numbers[0]);

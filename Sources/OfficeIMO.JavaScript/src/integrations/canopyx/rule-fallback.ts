@@ -26,7 +26,7 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
   const typed = (operands: ReadonlyMap<number, OperandKind | undefined>): [number, OperandKind][] => [...operands].flatMap(([index, kind]) => kind === undefined ? [] : [[index, kind] as [number, OperandKind]]);
   const cellReads = new Map([...plan.cellOperands].map(([index, operands]) => [index, typed(operands)])), rowReads = typed(plan.rowOperands);
   const reads = new Map([...cellReads.values(), rowReads].flat());
-  const paintsRow = (index: number, unreadable: ReadonlySet<number>): boolean => plan.fixedRows || plan.fixedCells.has(index) || unreadable.size > 0 && rowReads.some(([column]) => unreadable.has(column));
+  const paintsRow = (index: number, unreadable: ReadonlySet<number>): boolean => plan.fixedRows || plan.fixedCells.has(index) || plan.tonedColumns.has(index) || unreadable.size > 0 && rowReads.some(([column]) => unreadable.has(column));
   return row => {
     const unreadable = new Set<number>();
     for (const [index, kind] of reads) {
@@ -37,6 +37,7 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
     const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
     return (index, cell, formats, value) => {
       const format = cell.format, rowPaint: CanopyCellPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+      if (tint && !rowPaint.row && cell.tone !== undefined && format?.tone === undefined && !format?.scale && tones.style(cell.tone)) once("RULE_ROW_TONE_OVER_CELL_TONE", columns[index]!.id);
       const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
       const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
       // A bounded number of shades keeps large reports within the workbook's style budget.

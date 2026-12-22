@@ -257,6 +257,39 @@ test("Canopy tones that leave nothing to draw are reported", async () => {
   assert.deepEqual((await view(shaded)).codes, ["UNMAPPED_RULE_TONE:unknown:scale", "UNSUPPORTED_RULE_FILTER:matches:scale"]);
 });
 
+test("Canopy row tones stay under the tones of single cells", async () => {
+  const columns = [column("a"), column("b")], format = { tone: "warning" }, hot = { value: "x", text: "x", tone: "danger" };
+  const input = formatContext => capture(columns, [row("1", { a: "1", b: hot }, { format }), row("2", { a: "2", b: "y" }, { format })], [{ id: "row", target: "row", style: { tone: "warning", icon: "none" } }], { formatContext });
+  const told = await view(input({ toned: ["b"] }));
+  assert.deepEqual(told.codes, ["RULE_COLUMN_HAS_CELL_TONES"]); assert.deepEqual(told.rules.map(item => item.range), ["A2:A3"]);
+  assert.deepEqual(["A2", "B2", "B3"].map(at => told.view.get(at).fill), ["FFF2CC", "FFC7CE", "FFF2CC"]);
+  const untold = await view(input({}));
+  assert.deepEqual([untold.codes, untold.rules.map(item => item.range)], [["RULE_ROW_TONE_OVER_CELL_TONE"], ["A2:B3"]]);
+});
+
+test("Canopy rules count against the rule and the style limits separately", async () => {
+  const columns = [column("a", "number"), column("b", "number")], bar = id => rule(id, id, undefined, { bar: { minimum: 0, maximum: 10 } }), tone = (id, name) => rule(id, id, undefined, { tone: name, icon: "none" });
+  const write = (rules, limits) => view(capture(columns, [row("1", { a: 5, b: 6 })], rules), { xlsx: { limits } });
+  const bars = await write([bar("a"), bar("b")], { maxConditionalFormats: 2, maxDifferentialStyles: 1 });
+  assert.deepEqual([bars.codes, bars.rules.length], [[], 2]);
+  assert.deepEqual((await write([tone("a", "danger"), tone("b", "danger")], { maxDifferentialStyles: 1 })).codes, []);
+  assert.deepEqual((await write([tone("a", "danger"), tone("b", "warning")], { maxDifferentialStyles: 1 })).codes, ["NATIVE_RULE_STYLE_LIMIT:1"]);
+});
+
+test("Canopy icons keep a number format's own sections and never overrun a formula", async () => {
+  const input = capture([column("n", "number")], [row("a", { n: { value: -5, text: "@", format: { icon: "\u2191" } } })], [rule("up", "n", undefined, { icon: "up" })]);
+  const { view: cells } = await view(input, { columnOptions: { n: { format: "0;\\@" } } });
+  assert.equal(cells.get("A2").format, '"\u2191 "0;"\u2191 "\\@;"\u2191 "@');
+  // The predicate alone fits Excel's 8,192 characters; the length test of the icon would pass them.
+  for (let last = 200, fell = false; ; last++) {
+    assert.ok(last <= 255);
+    const when = all(...Array.from({ length: 24 }, (_, index) => ({ ...where("c", "eq", "x".repeat(index ? 246 : last)), caseSensitive: true })));
+    const { codes } = await view(capture([column("c")], [row("a", { c: "a" })], [rule("long", "c", when, { icon: "up" })]));
+    fell ||= codes.includes("RULE_FORMULA_LIMIT"); if (fell) break;
+    if (codes.length) assert.fail(codes.join());
+  }
+});
+
 test("Canopy date conditions compare whole milliseconds and large numbers fall back", async () => {
   const values = ["2026-12-15T09:59:59.999Z", "2026-12-15T10:00:00Z", "2026-12-15T10:00:00.001Z"];
   const input = when => capture([column("c", "datetime")], values.map((value, index) => row("r" + index, { c: value })), [rule("only", "c", when, { tone: "danger", icon: "none" })], { formatContext: { now: Date.parse("2026-12-22T10:00:00Z") } });

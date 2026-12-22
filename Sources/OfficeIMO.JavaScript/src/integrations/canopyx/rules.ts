@@ -20,6 +20,8 @@ export interface CanopyRulePlan {
   readonly fixedScales: ReadonlySet<number>;
   /** Columns whose native bar hides the value, and with it any text the number format adds. */
   readonly hiddenValues: ReadonlySet<number>;
+  /** Columns that take the row tones as fixed styles, under tones of their own cells. */
+  readonly tonedColumns: ReadonlySet<number>;
   /** True when row tones are written as fixed styles. */
   readonly fixedRows: boolean;
   /** Cells each column's native rules read, and those the native row tones read. */
@@ -75,8 +77,9 @@ function combinations(nodes: readonly Node[]): readonly Leaf[] | undefined {
 /** Compile declarations into native rules. Whatever Excel cannot express is reported and left to fixed cell styles.
  * Data-column selectors let grouped writers exclude generated headings, subtotals and grand totals. */
 export function canopyRules(request: CanopyCapture["request"], format: CanopyFormat, grouped: boolean, tones: CanopyTones,
-  report: (diagnostic: CanopyDiagnostic) => void, options: CanopySourceOptions = {}, numberFormats: readonly (string | undefined)[] = [], maximum = 1000): CanopyRulePlan {
-  const none: CanopyRulePlan = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), hiddenValues: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
+  report: (diagnostic: CanopyDiagnostic) => void, options: CanopySourceOptions = {}, numberFormats: readonly (string | undefined)[] = [], maximum = 1000,
+  maximumStyles = 1000, own: readonly ConditionalFormat[] = []): CanopyRulePlan {
+  const none: CanopyRulePlan = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), hiddenValues: new Set(), tonedColumns: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
   if (format === "csv") return none;
   const rules = captureRules(request), columns = request.columns;
   if (format === "pdf") for (const rule of rules) report({ code: "PDF_NATIVE_RULE_NOT_RENDERED:" + rule.id });
@@ -113,6 +116,10 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
     }
     for (const stop of rule.style.scale?.stops ?? []) if (tones.scale(stop.tone) === undefined) reject("UNMAPPED_RULE_TONE:" + stop.tone, rule);
   }
+
+  const toned = rules.some(rule => rule.row && rule.style.tone !== undefined) ? request.formatContext?.toned ?? [] : [];
+  const tonedColumns = new Set(columns.flatMap((column, index) => toned.includes(column.id) ? [index] : []));
+  for (const index of tonedColumns) reject("RULE_COLUMN_HAS_CELL_TONES", undefined, columns[index]!.id);
 
   // ---- bars and scales: at most one stop condition per column, because a native stop ends every rule after it ----
   const plain: { order: number; format: ConditionalFormat }[] = [], gated: ConditionalFormat[] = [];
@@ -217,15 +224,15 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       return checkFormula(terms.length ? and(terms) : "TRUE");
     }));
     if (typeof result === "string") return result;
-    leaves.forEach((leaf, index) => add(leaf.order, result[index]!, leaf.paint));
-    return undefined;
+    // What a caller adds to a formula can pass the limit too.
+    return attempt(() => { leaves.forEach((leaf, index) => add(leaf.order, result[index]!, leaf.paint)); return undefined; });
   };
   const conditions = (nodes: readonly Node[]): readonly (RuleCondition | undefined)[] => nodes.map(node => node.condition);
 
   // A tone, or a pivot, can give single cells a number format of their own.
   const cellFormats = request.pivot !== undefined || Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
   columns.forEach((column, index) => {
-    const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
+    const rowTone = rowInCell.has(index) && !tonedColumns.has(index), cues = index === 0 && rowCues;
     const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
     const fix = (code?: string): void => { if (code) reject(code, undefined, column.id); fixedCells.add(index); };
     if (!nodes) return fix();
@@ -265,7 +272,7 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
     const runs: { first: string; last: string }[] = [];
     let open: { first: string; last: string } | undefined;
     columns.forEach((column, index) => {
-      if (fixedCells.has(index) || rowInCell.has(index)) open = undefined;
+      if (fixedCells.has(index) || rowInCell.has(index) || tonedColumns.has(index)) open = undefined;
       else if (open) open.last = column.id;
       else runs.push(open = { first: column.id, last: column.id });
     });
@@ -279,12 +286,13 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
   const byOrder = (a: { order: number }, b: { order: number }): number => a.order - b.order;
   // CanopyX paints cell formatting over the row tint, so cell rules come first in native priority.
   const formats = [...plain, ...cells.sort(byOrder), ...rows.sort(byOrder)].map(entry => entry.format);
-  if (formats.length + gated.length > maximum) {
-    reject("NATIVE_RULE_LIMIT:" + maximum, undefined);
+  const styles = new Set([...own, ...formats].flatMap(format => "style" in format && format.style ? [JSON.stringify(format.style)] : [])).size;
+  if (formats.length + gated.length > maximum || styles > maximumStyles) {
+    reject(formats.length + gated.length > maximum ? "NATIVE_RULE_LIMIT:" + maximum : "NATIVE_RULE_STYLE_LIMIT:" + maximumStyles, undefined);
     const all = new Set(columns.keys());
     return { ...none, fixedCells: all, fixedScales: all, fixedRows: true, active: true };
   }
-  return { formats, gated, fixedCells, fixedScales, hiddenValues, fixedRows, cellOperands, rowOperands, active: true };
+  return { formats, gated, fixedCells, fixedScales, hiddenValues, tonedColumns, fixedRows, cellOperands, rowOperands, active: true };
 }
 
 const defined = (paint: Record<keyof RulePaint, unknown> | Partial<Record<keyof RulePaint, unknown>>): RulePaint =>

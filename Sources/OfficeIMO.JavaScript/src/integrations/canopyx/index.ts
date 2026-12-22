@@ -55,7 +55,7 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
     const pinned = canopyPins(request.columns, report), ruleOptions = { ...selected, xlsx }, own = xlsx.sheet?.conditionalFormats ?? [];
     const { maxConditionalFormats = 1000, maxDifferentialStyles = 1000 } = formatLimits ?? {};
     const rules = canopyRules(request, format, grouped !== undefined, tones, report, ruleOptions, source.columns.map(column => column.format),
-      Math.max(0, Math.min(maxConditionalFormats, maxDifferentialStyles) - own.length));
+      Math.max(0, maxConditionalFormats - own.length), maxDifferentialStyles, own);
     if (rules.active) prepared.rulePaint.row = canopyRulePainter(rules, request, tones, ruleOptions, report);
     // A text column that a native rule reads keeps the raw value the rule compares.
     for (const operands of [...rules.cellOperands.values(), rules.rowOperands]) for (const index of operands.keys()) prepared.ruleOperands.add(request.columns[index]!.id);
@@ -76,7 +76,7 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
       onHyperlinkOverflow: (overflow: { readonly sheetName: string; readonly dropped: number }) => {
         notifySynchronously("onHyperlinkOverflow", onHyperlinkOverflow, overflow); linkFallback({ code: "LINKS_TRUNCATED:" + overflow.dropped });
       } };
-    if (grouped || about) return writeCanopyWorkbook(source, grouped?.report, destination, settings, capturedLabels, about);
+    if (grouped || about) return writeCanopyWorkbook(source, grouped, destination, settings, capturedLabels, about);
     return writeXlsxTo(source.rows(), destination, settings);
   }
   if (pivot) canopyDiagnostics(format, { ...selected, unsupportedPresentation: "text" })({ code: "PIVOT_OUTLINES_XLSX_ONLY" });

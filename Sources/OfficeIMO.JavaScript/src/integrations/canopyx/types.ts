@@ -161,6 +161,8 @@ export interface CanopyFormatContext {
   readonly bounds?: Readonly<Record<string, { readonly minimum: number; readonly maximum: number } | null>>;
   /** Text columns whose exported cells hold a label, such as a value with its badges, rather than the raw value. */
   readonly labelled?: readonly string[];
+  /** Columns with cells that carry a tone of their own. Excel would paint a row rule's tint over it, so those columns take the tint as fixed styles. */
+  readonly toned?: readonly string[];
 }
 export interface CanopyCapture {
   readonly request: {

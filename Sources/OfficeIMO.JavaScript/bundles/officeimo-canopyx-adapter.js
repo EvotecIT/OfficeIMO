@@ -941,7 +941,7 @@ _modules.set("9035ede152ac2ee7a88f05d061def7fe7e14999bbd8a8ab8a36b7909d165b3f2",
 return _exports;
 })();
 
-const _m26 = _modules.get("8009276580f6d6d7c8c05ee7d23d27dbcda493a3b8fc31719377d8c391e2b566") ?? (() => {
+const _m26 = _modules.get("ea3f27869ea3768b0dc4c12b96a28fd91a61cca668bcd421f9e18c112ebec96f") ?? (() => {
 const { quoteNumberFormat } = _m18;
 
 const icons = new Map(Object.entries({ up: "↑", down: "↓", check: "✓", cross: "✕", warning: "⚠", info: "ⓘ",
@@ -1017,7 +1017,7 @@ function decorateNumberFormat(format, cues, dates = false) {
     const before = quoteNumberFormat(cues.before), after = quoteNumberFormat(cues.after), wrap = (value) => before + value + after;
     const text = parts.length === 1 && parts[0].trim() === "@";
     // Excel reads a last section with @ as the text section, wherever it comes.
-    const labelled = parts.length === 4 || parts.length > 1 && parts.at(-1).replace(/"[^"]*"/g, "").includes("@");
+    const labelled = parts.length === 4 || parts.length > 1 && parts.at(-1).replace(/"[^"]*"|[\\_*][\s\S]/g, "").includes("@");
     const numbers = text ? ["General"] : parts.slice(0, labelled ? -1 : undefined);
     // One section shows a negative number's sign before everything else; a section of its own puts it back beside the number.
     if (numbers.length === 1 && before && !dates)
@@ -1041,11 +1041,11 @@ function conditionalStyle(style) {
     return Object.keys(result).length ? result : undefined;
 }
 const _exports = Object.freeze({ joinCues: joinCues, paintCues: paintCues, decoratedTextLimit: decoratedTextLimit, decorateNumberFormat: decorateNumberFormat, tonePresentation: tonePresentation, conditionalStyle: conditionalStyle });
-_modules.set("8009276580f6d6d7c8c05ee7d23d27dbcda493a3b8fc31719377d8c391e2b566", _exports);
+_modules.set("ea3f27869ea3768b0dc4c12b96a28fd91a61cca668bcd421f9e18c112ebec96f", _exports);
 return _exports;
 })();
 
-const _m22 = _modules.get("54e1b31479a1a86b6ca141353ea06dcf803f93908ae3f01fc05fe1c2ad354174") ?? (() => {
+const _m22 = _modules.get("644f92073c7418191cbbfbbd205d6aa8d9828059f30a31085c64e85860d9a370") ?? (() => {
 const { captureRules } = _m23;
 
 const { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } = _m24;
@@ -1101,8 +1101,8 @@ function combinations(nodes) {
 }
 /** Compile declarations into native rules. Whatever Excel cannot express is reported and left to fixed cell styles.
  * Data-column selectors let grouped writers exclude generated headings, subtotals and grand totals. */
-function canopyRules(request, format, grouped, tones, report, options = {}, numberFormats = [], maximum = 1000) {
-    const none = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), hiddenValues: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
+function canopyRules(request, format, grouped, tones, report, options = {}, numberFormats = [], maximum = 1000, maximumStyles = 1000, own = []) {
+    const none = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), hiddenValues: new Set(), tonedColumns: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
     if (format === "csv")
         return none;
     const rules = captureRules(request), columns = request.columns;
@@ -1162,6 +1162,10 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             if (tones.scale(stop.tone) === undefined)
                 reject("UNMAPPED_RULE_TONE:" + stop.tone, rule);
     }
+    const toned = rules.some(rule => rule.row && rule.style.tone !== undefined) ? request.formatContext?.toned ?? [] : [];
+    const tonedColumns = new Set(columns.flatMap((column, index) => toned.includes(column.id) ? [index] : []));
+    for (const index of tonedColumns)
+        reject("RULE_COLUMN_HAS_CELL_TONES", undefined, columns[index].id);
     // ---- bars and scales: at most one stop condition per column, because a native stop ends every rule after it ----
     const plain = [], gated = [];
     const fixedCells = new Set(), fixedScales = new Set(), hiddenValues = new Set(), rowInCell = new Set(), cellOperands = new Map();
@@ -1303,14 +1307,14 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         }));
         if (typeof result === "string")
             return result;
-        leaves.forEach((leaf, index) => add(leaf.order, result[index], leaf.paint));
-        return undefined;
+        // What a caller adds to a formula can pass the limit too.
+        return attempt(() => { leaves.forEach((leaf, index) => add(leaf.order, result[index], leaf.paint)); return undefined; });
     };
     const conditions = (nodes) => nodes.map(node => node.condition);
     // A tone, or a pivot, can give single cells a number format of their own.
     const cellFormats = request.pivot !== undefined || Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
     columns.forEach((column, index) => {
-        const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
+        const rowTone = rowInCell.has(index) && !tonedColumns.has(index), cues = index === 0 && rowCues;
         const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
         const fix = (code) => { if (code)
             reject(code, undefined, column.id); fixedCells.add(index); };
@@ -1360,7 +1364,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         const runs = [];
         let open;
         columns.forEach((column, index) => {
-            if (fixedCells.has(index) || rowInCell.has(index))
+            if (fixedCells.has(index) || rowInCell.has(index) || tonedColumns.has(index))
                 open = undefined;
             else if (open)
                 open.last = column.id;
@@ -1383,12 +1387,13 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
     const byOrder = (a, b) => a.order - b.order;
     // CanopyX paints cell formatting over the row tint, so cell rules come first in native priority.
     const formats = [...plain, ...cells.sort(byOrder), ...rows.sort(byOrder)].map(entry => entry.format);
-    if (formats.length + gated.length > maximum) {
-        reject("NATIVE_RULE_LIMIT:" + maximum, undefined);
+    const styles = new Set([...own, ...formats].flatMap(format => "style" in format && format.style ? [JSON.stringify(format.style)] : [])).size;
+    if (formats.length + gated.length > maximum || styles > maximumStyles) {
+        reject(formats.length + gated.length > maximum ? "NATIVE_RULE_LIMIT:" + maximum : "NATIVE_RULE_STYLE_LIMIT:" + maximumStyles, undefined);
         const all = new Set(columns.keys());
         return { ...none, fixedCells: all, fixedScales: all, fixedRows: true, active: true };
     }
-    return { formats, gated, fixedCells, fixedScales, hiddenValues, fixedRows, cellOperands, rowOperands, active: true };
+    return { formats, gated, fixedCells, fixedScales, hiddenValues, tonedColumns, fixedRows, cellOperands, rowOperands, active: true };
 }
 const defined = (paint) => Object.fromEntries(Object.entries(paint).filter(([, value]) => value !== undefined));
 const definedOutcome = (paint) => Object.keys(paint).length ? [{ paint }] : [];
@@ -1412,11 +1417,11 @@ function cellOutcomes({ style, column }, context, numericColumn) {
     });
 }
 const _exports = Object.freeze({ canopyRules: canopyRules });
-_modules.set("54e1b31479a1a86b6ca141353ea06dcf803f93908ae3f01fc05fe1c2ad354174", _exports);
+_modules.set("644f92073c7418191cbbfbbd205d6aa8d9828059f30a31085c64e85860d9a370", _exports);
 return _exports;
 })();
 
-const _m27 = _modules.get("6d8089c7ad9c123567db3a752c55a922b4879c12624142bb1d72800922b2ac96") ?? (() => {
+const _m27 = _modules.get("3a1d0773ea76679e5a48914712f190f4c24b90e1b987ea8e834ce5b5f3890eac") ?? (() => {
 const { datetime } = _m16;
 
 const { ruleOperandMatches } = _m24;
@@ -1439,7 +1444,7 @@ function canopyRulePainter(plan, request, tones, options, report) {
     const typed = (operands) => [...operands].flatMap(([index, kind]) => kind === undefined ? [] : [[index, kind]]);
     const cellReads = new Map([...plan.cellOperands].map(([index, operands]) => [index, typed(operands)])), rowReads = typed(plan.rowOperands);
     const reads = new Map([...cellReads.values(), rowReads].flat());
-    const paintsRow = (index, unreadable) => plan.fixedRows || plan.fixedCells.has(index) || unreadable.size > 0 && rowReads.some(([column]) => unreadable.has(column));
+    const paintsRow = (index, unreadable) => plan.fixedRows || plan.fixedCells.has(index) || plan.tonedColumns.has(index) || unreadable.size > 0 && rowReads.some(([column]) => unreadable.has(column));
     return row => {
         const unreadable = new Set();
         for (const [index, kind] of reads) {
@@ -1452,6 +1457,8 @@ function canopyRulePainter(plan, request, tones, options, report) {
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
         return (index, cell, formats, value) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+            if (tint && !rowPaint.row && cell.tone !== undefined && format?.tone === undefined && !format?.scale && tones.style(cell.tone))
+                once("RULE_ROW_TONE_OVER_CELL_TONE", columns[index].id);
             const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
@@ -1480,11 +1487,11 @@ function canopyRulePainter(plan, request, tones, options, report) {
     };
 }
 const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
-_modules.set("6d8089c7ad9c123567db3a752c55a922b4879c12624142bb1d72800922b2ac96", _exports);
+_modules.set("3a1d0773ea76679e5a48914712f190f4c24b90e1b987ea8e834ce5b5f3890eac", _exports);
 return _exports;
 })();
 
-const _m28 = _modules.get("e3523e390e6fc3167cf432d312156342e0290b5cebb5393ab93214d13755d09d") ?? (() => {
+const _m28 = _modules.get("8c68ef8d3cd889dd433652954e9022fc265d26d24cea62cef3cd57f462f504fe") ?? (() => {
 const { createGroupedReport } = _c15;
 
 const { checkAbort } = _c16;
@@ -1636,16 +1643,15 @@ function canopyGrouped(source, request, options, limits, report, format) {
     };
     const positions = declarations.map(declaration => source.columns.findIndex(column => column.key === declaration.column));
     const verify = (actual, expected) => {
-        const verified = format === "pdf" ? source.columns.map(() => null) : undefined;
+        const verified = source.columns.map(() => null);
         for (const [index, declaration] of declarations.entries()) {
             const position = positions[index], observed = actual.value(position), declared = expected[declaration.id];
             // Exact producer-wire comparison retains wrong-scope rejection without rounding native caches or applying an epsilon.
             if (observed !== declared)
                 throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
-            if (verified)
-                verified[position] = declared;
+            verified[position] = declared;
         }
-        return verified && Object.freeze(verified);
+        return Object.freeze(verified);
     };
     const verifiedGroups = new Map();
     let verifiedGrand;
@@ -1675,9 +1681,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
             for (let depth = levels.length - 1; depth >= 0; depth--) {
                 const group = active[depth];
                 if (group.range.end === index) {
-                    const verified = verify(group.aggregates, group.range.expected);
-                    if (verified)
-                        verifiedGroups.set(group.range.index, verified);
+                    verifiedGroups.set(group.range.index, verify(group.aggregates, group.range.expected));
                     active[depth] = undefined;
                 }
             }
@@ -1719,7 +1723,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
         } };
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("e3523e390e6fc3167cf432d312156342e0290b5cebb5393ab93214d13755d09d", _exports);
+_modules.set("8c68ef8d3cd889dd433652954e9022fc265d26d24cea62cef3cd57f462f504fe", _exports);
 return _exports;
 })();
 
@@ -1782,7 +1786,7 @@ _modules.set("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6",
 return _exports;
 })();
 
-const _m34 = _modules.get("92e0109f82b6e18d75443a3846b08d8a2d9b227ed8c83640031be038bedad46c") ?? (() => {
+const _m34 = _modules.get("d575d8502a4e38f8dc8e53a0410bd3d1b1806a2f7a370aef5253458224848a1b") ?? (() => {
 const { Workbook, addGroupedXlsx } = _c7;
 
 const { portableWorkbook } = _c19;
@@ -1790,8 +1794,8 @@ const { portableWorkbook } = _c19;
 const { withDestination } = _c20;
 
 /** Compose only the adapter's data/grouped sheet and optional metadata sheet in the existing workbook owner. */
-async function writeCanopyWorkbook(source, grouped, destination, options, labels, about) {
-    const { sheet: sheetSettings = {}, columns: _columns, ...settings } = options;
+async function writeCanopyWorkbook(source, captured, destination, options, labels, about) {
+    const grouped = captured?.report, { sheet: sheetSettings = {}, columns: _columns, ...settings } = options;
     const { name = "Data", ...sheet } = sheetSettings;
     if (about && name.toLowerCase() === "about")
         throw new TypeError("The optional About worksheet needs a distinct data-sheet name.");
@@ -1803,12 +1807,14 @@ async function writeCanopyWorkbook(source, grouped, destination, options, labels
         const book = grouped ? new Workbook(workbookOptions) : Workbook.forTable(workbookOptions);
         try {
             let rows, columns;
-            if (grouped) {
+            if (captured && grouped) {
+                // Labels state the totals the grid showed, not the running sum the worksheet formulas are cached with.
+                const subtotalLabel = labels?.subtotalLabel ?? (group => group.label + " total"), grandTotalLabel = labels?.grandTotalLabel ?? (() => "Grand total");
                 const { conditionalFormats, ...groupedSheet } = sheet;
                 const written = await addGroupedXlsx(book, grouped, {
                     labelColumn: { header: labels?.labelColumn?.header ?? "Group", width: 18 },
-                    subtotalLabel: labels?.subtotalLabel ?? (group => group.label + " total"),
-                    grandTotalLabel: labels?.grandTotalLabel ?? (() => "Grand total"),
+                    subtotalLabel: group => subtotalLabel({ ...group, totals: captured.verifiedTotals(group) }),
+                    grandTotalLabel: summary => grandTotalLabel({ ...summary, totals: captured.verifiedTotals(summary) }),
                     ...(labels?.includeGrandTotal === undefined ? {} : { includeGrandTotal: labels.includeGrandTotal }),
                     sheet: { ...groupedSheet, name }, ...(conditionalFormats === undefined ? {} : { conditionalFormats })
                 });
@@ -1839,7 +1845,7 @@ async function writeCanopyWorkbook(source, grouped, destination, options, labels
     });
 }
 const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
-_modules.set("92e0109f82b6e18d75443a3846b08d8a2d9b227ed8c83640031be038bedad46c", _exports);
+_modules.set("d575d8502a4e38f8dc8e53a0410bd3d1b1806a2f7a370aef5253458224848a1b", _exports);
 return _exports;
 })();
 
@@ -2081,7 +2087,7 @@ _modules.set("d11d40662f6a3f322ab5f3a77a154161869fa0af4867a6efea464fbf62f2a729",
 return _exports;
 })();
 
-const _m0 = _modules.get("47f655d51acbcd5575a541c7d04a11e1e3306bcb4430a5b664c97336433c5690") ?? (() => {
+const _m0 = _modules.get("e9e41b23331cb563267bf27dc8bffa3e3d98ec521610bd2c3939520dcfb6013b") ?? (() => {
 const { BlobByteSink } = _c0;
 
 const { notifyProgress, notifySynchronously } = _c1;
@@ -2154,7 +2160,7 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
         const formatLimits = mergeAdapterLimits(xlsx.limits, limits), grouped = pivot ? undefined : canopyGrouped(source, request, { ...selected, xlsx }, formatLimits, report, format);
         const pinned = canopyPins(request.columns, report), ruleOptions = { ...selected, xlsx }, own = xlsx.sheet?.conditionalFormats ?? [];
         const { maxConditionalFormats = 1000, maxDifferentialStyles = 1000 } = formatLimits ?? {};
-        const rules = canopyRules(request, format, grouped !== undefined, tones, report, ruleOptions, source.columns.map(column => column.format), Math.max(0, Math.min(maxConditionalFormats, maxDifferentialStyles) - own.length));
+        const rules = canopyRules(request, format, grouped !== undefined, tones, report, ruleOptions, source.columns.map(column => column.format), Math.max(0, maxConditionalFormats - own.length), maxDifferentialStyles, own);
         if (rules.active)
             prepared.rulePaint.row = canopyRulePainter(rules, request, tones, ruleOptions, report);
         // A text column that a native rule reads keeps the raw value the rule compares.
@@ -2180,7 +2186,7 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
                 linkFallback({ code: "LINKS_TRUNCATED:" + overflow.dropped });
             } };
         if (grouped || about)
-            return writeCanopyWorkbook(source, grouped?.report, destination, settings, capturedLabels, about);
+            return writeCanopyWorkbook(source, grouped, destination, settings, capturedLabels, about);
         return writeXlsxTo(source.rows(), destination, settings);
     }
     if (pivot)
@@ -2231,7 +2237,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c21.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("47f655d51acbcd5575a541c7d04a11e1e3306bcb4430a5b664c97336433c5690", _exports);
+_modules.set("e9e41b23331cb563267bf27dc8bffa3e3d98ec521610bd2c3939520dcfb6013b", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

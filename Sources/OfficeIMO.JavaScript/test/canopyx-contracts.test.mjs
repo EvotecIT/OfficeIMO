@@ -150,6 +150,14 @@ test("producer-wire aggregates are verified exactly while native caches retain t
   await assert.rejects(exportCanopy(textCount, "xlsx"), /raw numeric column/);
 });
 
+test("grouped Canopy workbook labels receive the verified producer totals", async () => {
+  for (const total of [0.1, 0.6]) {
+    const observed = [], note = event => { observed.push(event.totals[1]); return "Total"; };
+    await exportCanopy(groupedCapture(total === 0.6 ? [0.1, 0.2, 0.3] : [1e15, 0.1, -1e15], "sum", total), "xlsx", { grouped: { subtotalLabel: note, grandTotalLabel: note } });
+    assert.deepEqual(observed, [total, total]);
+  }
+});
+
 test("grouped Canopy PDF paints the verified producer totals and passes them to label callbacks", async () => {
   for (const scenario of [{ values: [0.1, 0.2, 0.3], total: 0.6, text: "0.6" }, { values: [null, null], total: null }]) {
     const observed = [];
