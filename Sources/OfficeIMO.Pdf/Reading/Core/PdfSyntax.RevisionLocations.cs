@@ -30,7 +30,7 @@ internal static partial class PdfSyntax {
             if (!previous.HasValue) { newestFirst.Reverse(); return newestFirst.ToArray(); }
             // Incremental updates append their cross-reference data. Invalid cycles or order
             // have no trustworthy chronological projection, even when repair can read objects.
-            if (previous.Value >= current) return Array.Empty<int>();
+            if (previous.Value < 0 || previous.Value >= current) return Array.Empty<int>();
             current = previous.Value;
         }
         return Array.Empty<int>();

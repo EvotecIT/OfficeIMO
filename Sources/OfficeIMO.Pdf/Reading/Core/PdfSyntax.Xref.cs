@@ -312,11 +312,7 @@ internal static partial class PdfSyntax {
                     if (requireComplete && (trailer.Items.TryGetValue("Prev", out PdfObject? prev) && !TryReadXrefInteger(prev, out _) ||
                         trailer.Items.TryGetValue("XRefStm", out PdfObject? hybrid) && !TryReadXrefInteger(hybrid, out _))) return false;
                     completeTrailer = true;
-                    if (trailer.Get<PdfNumber>("Prev") is PdfNumber previous &&
-                        previous.Value >= 0 &&
-                        previous.Value <= int.MaxValue) {
-                        previousOffset = (int)Math.Floor(previous.Value);
-                    }
+                    previousOffset = GetPreviousXrefOffset(trailer);
 
                     if (trailer.Get<PdfNumber>("XRefStm") is PdfNumber xrefStream &&
                         xrefStream.Value >= 0 &&

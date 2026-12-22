@@ -76,6 +76,10 @@ internal static partial class PdfSyntax {
                 broken = sections.Count > 0;
                 break;
             }
+            if (offset < 0) {
+                broken = true;
+                break;
+            }
             // Some producers write /Prev 0 when there is no earlier section.
             if (offset == 0) break;
         }
@@ -109,8 +113,10 @@ internal static partial class PdfSyntax {
         TryReadIndirectObjectHeaderAt(new PdfByteContentText(pdf), offset, pdf.Length, out IndirectObjectHeader header, cancellationToken: cancellationToken) &&
         header.ObjectNumber == objectNumber && header.Generation == generation;
 
+    /// <summary>The /Prev offset, null when there is none, or -1 when its value cannot be an offset.</summary>
     private static int? GetPreviousXrefOffset(PdfDictionary dictionary) =>
-        dictionary.Get<PdfNumber>("Prev") is { Value: >= 0 and <= int.MaxValue } previous ? (int)Math.Floor(previous.Value) : null;
+        !dictionary.Items.TryGetValue("Prev", out PdfObject? value) || value is PdfNull ? null
+            : value is PdfNumber { Value: >= 0 and <= int.MaxValue } previous ? (int)Math.Floor(previous.Value) : -1;
 
     /// <summary>Some producers point a few bytes early, into the white space before the section.</summary>
     private static int SkipXrefPadding(PdfByteContentText text, int offset) {

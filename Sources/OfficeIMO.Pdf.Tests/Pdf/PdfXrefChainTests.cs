@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfXrefChainTests {
-    public enum Previous { Exact, FewBytesEarly, Lost }
+    public enum Previous { Exact, FewBytesEarly, Lost, NotAnOffset }
 
     // The catalog and page tree of the first revision live in an object stream, so they are
     // only reachable through the cross-reference stream that the update's /Prev names.
@@ -14,9 +14,11 @@ public sealed class PdfXrefChainTests {
     [InlineData(Previous.Exact, true)]
     [InlineData(Previous.FewBytesEarly, true)]
     [InlineData(Previous.Lost, true)]
+    [InlineData(Previous.NotAnOffset, true)]
     [InlineData(Previous.Exact, false)]
     [InlineData(Previous.FewBytesEarly, false)]
     [InlineData(Previous.Lost, false)]
+    [InlineData(Previous.NotAnOffset, false)]
     public void UpdateKeepsThePagesOfTheRevisionItsPrevNames(Previous previous, bool updateUsesTable) {
         byte[] pdf = BuildUpdatedPdf(previous, updateUsesTable);
 
@@ -25,8 +27,9 @@ public sealed class PdfXrefChainTests {
         Assert.Equal("Updated", document.ExtractText().Trim());
         // The update replaced the page, so the version in the object stream must not return.
         Assert.Equal(300D, Assert.Single(document.Pages).ToDrawing().Width);
-        Assert.Equal(previous == Previous.Lost, document.RepairReport.Diagnostics.Any(static item => item.Code == "broken-xref-chain"));
-        if (previous == Previous.Lost) {
+        bool broken = previous is Previous.Lost or Previous.NotAnOffset;
+        Assert.Equal(broken, document.RepairReport.Diagnostics.Any(static item => item.Code == "broken-xref-chain"));
+        if (broken) {
             Assert.Equal("broken-xref-chain", Assert.Throws<OfficeInvalidFileException>(() =>
                 PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict })).Code);
         }
@@ -133,7 +136,7 @@ public sealed class PdfXrefChainTests {
 
         Object(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>");
         Object(4, Stream("", "BT /F1 12 Tf 20 50 Td (Updated) Tj ET"));
-        int prev = previous == Previous.Exact ? firstXref : previous == Previous.FewBytesEarly ? firstXref - 4 : offsets[6] + 9;
+        long prev = previous == Previous.NotAnOffset ? int.MaxValue + 1L : previous == Previous.Exact ? firstXref : previous == Previous.FewBytesEarly ? firstXref - 4 : offsets[6] + 9;
         int xref = (int)file.Position;
         if (updateUsesTable) {
             Write("xref\n3 2\n" + offsets[3].ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n" +
