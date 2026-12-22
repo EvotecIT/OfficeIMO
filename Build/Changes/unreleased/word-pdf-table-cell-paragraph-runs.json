@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Saving a Word document as PDF no longer slows down sharply when a table cell holds a paragraph with many runs or inline content controls. Each run made the converter read through its whole paragraph again, so one cell paragraph of 3,000 runs took about 40 seconds; it now takes about 1.5 seconds."
+}
