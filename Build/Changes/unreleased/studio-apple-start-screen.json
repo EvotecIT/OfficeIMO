@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio for iPhone and iPad starts with Open, Scan, Convert, Combine, Sign and All Tools above the recent files. All Tools, also in the Mac start window, lists every tool by what it does with search, and asks for a PDF first when a tool needs one.",
+  "pr": 4600
+}

@@ -215,6 +215,8 @@ struct SheetForm<Content: View>: View {
             .navigationTitle(title)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            // iOS 27 adds a Back button to a sheet over a document, next to the sheet's own buttons.
+            .navigationBarBackButtonHidden()
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

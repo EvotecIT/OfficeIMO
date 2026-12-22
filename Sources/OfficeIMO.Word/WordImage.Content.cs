@@ -212,7 +212,7 @@ namespace OfficeIMO.Word {
             double? width = null,
             double? height = null
         ) {
-            return WithEmbeddableImage(imageStream, fileName, (embeddedStream, embeddedFileName, imageCharacteristics) => {
+            return WithEmbeddableImage(imageStream, fileName, (image, embeddedFileName, imageCharacteristics) => {
                 if (width == null || height == null) {
                     if (width != null) {
                         height = imageCharacteristics.Height * width.Value / imageCharacteristics.Width;
@@ -227,10 +227,9 @@ namespace OfficeIMO.Word {
                 OfficeImageFormat format = imageCharacteristics.Type;
                 WordPartView owner = WordPackageView.PartContaining(document, paragraph.ParagraphNode)
                     ?? throw new InvalidOperationException("Paragraph is not in a supported document story.");
-                embeddedStream.Position = 0;
                 string relationship = document._ownedModel is { } model
-                    ? StoreOwnedImage(model, owner.PartName, embeddedStream, format, "/media/")
-                    : owner.AddImagePart(OfficeImageInfo.GetContentType(format), embeddedStream);
+                    ? StoreOwnedImage(model, owner.PartName, image, format, "/media/")
+                    : owner.AddImagePart(OfficeImageInfo.GetContentType(format), image);
                 return new WordImageLocation {
                     RelationshipId = relationship,
                     Width = width.Value,
@@ -240,13 +239,12 @@ namespace OfficeIMO.Word {
             });
         }
 
-        /// <summary>Stores an image in the owned package and relates it to the part that uses it.</summary>
-        internal static string StoreOwnedImage(WordPackageModel model, string owner, Stream content,
+        /// <summary>Stores an image in the owned package and relates it to the part that uses it. The package keeps <paramref name="image"/>.</summary>
+        internal static string StoreOwnedImage(WordPackageModel model, string owner, byte[] image,
             OfficeImageFormat format, string directory) {
             string extension = OfficeImageInfo.GetDefaultExtension(format);
             string path = model.Package.FreePartName(directory + "image", extension);
 
-            byte[] image = OfficeStreamReader.ReadRemainingBytes(content);
             string contentType = OfficeImageInfo.GetContentType(format);
             model.Package.AddDefaultContentType(extension.Substring(1), contentType);
             model.Package.CreateBinaryPart(path,
@@ -260,54 +258,51 @@ namespace OfficeIMO.Word {
         internal static void ValidateImagePayload(Stream imageStream, string fileName) =>
             WithEmbeddableImage(imageStream, fileName, static (_, _, _) => true);
 
+        /// <summary>
+        /// Reads the image once and passes on the bytes to embed, which nothing else holds, so a part can keep the array.
+        /// </summary>
         internal static TResult WithEmbeddableImage<TResult>(
             Stream imageStream,
             string fileName,
-            Func<Stream, string, ImageCharacteristics, TResult> action
+            Func<byte[], string, ImageCharacteristics, TResult> action
         ) {
             return Helpers.UseSeekableImageStream(imageStream, preparedImageStream => {
-                using MemoryStream? convertedRaster = ConvertRasterForWord(preparedImageStream);
-                Stream embeddedStream = convertedRaster ?? preparedImageStream;
+                long length = preparedImageStream.Length;
+                // The reader identifies no image over this size, so a larger input is refused before it is read.
+                byte[] source = length > OfficeRasterGuards.MaxEncodedBytes
+                    ? Array.Empty<byte>() : OfficeStreamReader.ReadRemainingBytes(preparedImageStream, OfficeRasterGuards.MaxEncodedBytes);
+                if (source.LongLength != length) throw new InvalidDataException("The stream does not contain a supported image payload.");
+                byte[]? convertedRaster = ConvertRasterForWord(source);
+                byte[] image = convertedRaster ?? source;
                 string embeddedFileName = convertedRaster == null ? fileName : System.IO.Path.ChangeExtension(fileName, ".png");
-                ImageCharacteristics imageCharacteristics = Helpers.GetImageCharacteristics(embeddedStream, embeddedFileName);
+                ImageCharacteristics imageCharacteristics = Helpers.GetImageCharacteristics(image, embeddedFileName);
                 if (imageCharacteristics.Width <= 0 || imageCharacteristics.Height <= 0) {
                     throw new InvalidDataException("The stream does not contain a supported image payload.");
                 }
 
-                return action(embeddedStream, embeddedFileName, imageCharacteristics);
+                return action(image, embeddedFileName, imageCharacteristics);
             });
         }
 
-        private static MemoryStream? ConvertRasterForWord(Stream stream) {
-            if (!OfficeImageReader.TryIdentifyByContent(stream, null, out OfficeImageInfo info)
+        private static byte[]? ConvertRasterForWord(byte[] source) {
+            if (!OfficeImageReader.TryIdentifyByContent(source, null, out OfficeImageInfo info)
                 || info.Format is not (OfficeImageFormat.Webp or OfficeImageFormat.Avif or OfficeImageFormat.Heic)) return null;
 
             if (info.Format == OfficeImageFormat.Heic) {
-                byte[] encoded = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(
-                    stream, new OfficeRasterDecodeOptions().MaxEncodedBytes);
-                byte[] normalized = OfficeImageReader.NormalizeForEmbedding(encoded, null, out _);
-                return new MemoryStream(normalized, writable: false);
+                return OfficeImageReader.NormalizeForEmbedding(source, null, out _);
             }
 
             string format = info.Format == OfficeImageFormat.Webp ? "WebP" : "AVIF";
             var options = new OfficeRasterDecodeOptions {
                 FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             };
-            if (stream.Length > options.MaxEncodedBytes) {
+            if (source.Length > options.MaxEncodedBytes) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxEncodedBytes", options.MaxEncodedBytes, message: $"The {format} image exceeds the supported encoded byte limit.");
-            }
-            stream.Position = 0;
-            byte[] source = new byte[checked((int)stream.Length)];
-            int read = 0;
-            while (read < source.Length) {
-                int count = stream.Read(source, read, source.Length - read);
-                if (count == 0) throw new EndOfStreamException($"The {format} image ended before its declared length.");
-                read += count;
             }
             if (!OfficeImagePngConverter.TryConvertToPng(source, options, out byte[] pngBytes, out _)) {
                 throw new InvalidDataException($"The {format} image could not be decoded as a static frame for Word.");
             }
-            return new MemoryStream(pngBytes, writable: false);
+            return pngBytes;
         }
 
         private void AddExternalImage(WordDocument document, WordParagraph paragraph, Uri uri, double width, double height, OfficePresetShapeType shape, WordImageCompressionQuality compressionQuality, string description, WordTextWrapping wrapImage, bool allowFileUri = false) {

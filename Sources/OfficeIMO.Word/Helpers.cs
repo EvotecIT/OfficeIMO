@@ -113,17 +113,17 @@ namespace OfficeIMO.Word {
             return UseSeekableImageStream(imageStream, seekableImageStream => GetImageCharacteristicsCore(seekableImageStream, fileName));
         }
 
-        private static ImageCharacteristics GetImageCharacteristicsCore(Stream imageStream, string? fileName) {
-            if (OfficeImageReader.TryIdentify(imageStream, fileName, out var imageInfo)) {
-                if (imageInfo.Format == OfficeImageFormat.Jpeg2000 &&
-                    !OfficeImageReader.TryValidateContent(imageStream, fileName, out imageInfo)) {
-                    throw new InvalidDataException("The JPEG 2000 stream is incomplete or malformed.");
-                }
-                return new ImageCharacteristics(imageInfo.Width, imageInfo.Height, EnsureSupportedImageFormat(imageInfo.Format));
-            }
+        internal static ImageCharacteristics GetImageCharacteristics(byte[] image, string? fileName) =>
+            !OfficeImageReader.TryIdentify(image, fileName, out OfficeImageInfo info) ? new ImageCharacteristics(0, 0, OfficeImageFormat.Png)
+                : info.Format == OfficeImageFormat.Jpeg2000 && !OfficeImageReader.TryValidateContent(image, fileName, out info) ? throw IncompleteJpeg2000()
+                : new ImageCharacteristics(info.Width, info.Height, EnsureSupportedImageFormat(info.Format));
 
-            return new ImageCharacteristics(0, 0, OfficeImageFormat.Png);
-        }
+        private static ImageCharacteristics GetImageCharacteristicsCore(Stream imageStream, string? fileName) =>
+            !OfficeImageReader.TryIdentify(imageStream, fileName, out OfficeImageInfo info) ? new ImageCharacteristics(0, 0, OfficeImageFormat.Png)
+                : info.Format == OfficeImageFormat.Jpeg2000 && !OfficeImageReader.TryValidateContent(imageStream, fileName, out info) ? throw IncompleteJpeg2000()
+                : new ImageCharacteristics(info.Width, info.Height, EnsureSupportedImageFormat(info.Format));
+
+        private static InvalidDataException IncompleteJpeg2000() => new("The JPEG 2000 stream is incomplete or malformed.");
 
         private static OfficeImageFormat EnsureSupportedImageFormat(OfficeImageFormat imageFormat) =>
             imageFormat is OfficeImageFormat.Bmp or
