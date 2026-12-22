@@ -101,7 +101,7 @@ internal sealed partial class ExcelFormulaReader {
         // The variables of LET and the parameters of LAMBDA hide names and functions of the same spelling.
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(StringLiteral().Replace(text, literal => "\"" + new string(' ', literal.Length - 2) + "\""));
         // One rule for every reference, name and dynamic call: it is read unless it is, as a whole, the starting point of an
-        // OFFSET with a known result, or the argument of a function that only looks at its position or size.
+        // OFFSET with a known result, or the argument of a function that only looks at its position, size or formula.
         var positions = new HashSet<(int Start, int End)>();
         var direct = new HashSet<(string, ExcelCellArea)>();
         int position = 0;
@@ -134,7 +134,7 @@ internal sealed partial class ExcelFormulaReader {
                         break;
                     }
                     functions.Add(function);
-                    if (function is "INDIRECT" or "OFFSET" or "ROW" or "ROWS" or "COLUMN" or "COLUMNS") ReadCall(function, start, position);
+                    if (function is "INDIRECT" or "OFFSET" or "ROW" or "ROWS" or "COLUMN" or "COLUMNS" or "ISFORMULA" or "FORMULATEXT") ReadCall(function, start, position);
                     break;
                 case ExcelFormulaReferenceSyntax reference:
                     bool located = TryLocate(reference.Reference, place, out string sheet, out ExcelCellArea area);
