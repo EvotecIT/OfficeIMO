@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
             error = default;
             if (!TryReadTrimRangeArguments(call, 0, out string operand, out int rows, out int columns, out FormulaArrayValue? failure))
                 return false;
-            if (failure != null) { error = failure.Values[0]; return true; }
+            if (failure != null) { error = failure.First; return true; }
             if (!TryFindTrimSourceReference(operand, out TrimSource range, out error)) return false;
             return error.IsError || TryTrimSourceReference(range, rows, columns, out trimmed, out error);
         }
@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
 
             if (!TryEvaluateArrayValue(operand, depth + 1, out FormulaArrayValue input,
                 preserveScalarValue: true, preserveTransposeBlanks: true)) return false;
-            if (input.Values.Any(value => value.IsUnresolvedFormula)) return false;
+            if (input.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
             if (rows == 0 && columns == 0) { array = input; return true; }
             var extent = new TrimExtent();
             for (int row = 0; row < input.Rows; row++)
@@ -83,14 +83,14 @@ namespace OfficeIMO.Excel {
             error = null;
             if (string.IsNullOrWhiteSpace(token)) return true;
             if (!TryEvaluateArrayValue(token, depth + 1, out FormulaArrayValue option, preserveScalarValue: true)) return false;
-            if (option.Values.Length != 1) {
-                var errors = new FormulaArgumentValue[option.Values.Length];
+            if (option.Length != 1) {
+                var errors = new FormulaArgumentValue[option.Length];
                 for (int index = 0; index < errors.Length; index++) errors[index] = FormulaArgumentValue.Error("#VALUE!");
                 error = new FormulaArrayValue(option.Rows, option.Columns, errors);
                 return true;
             }
 
-            FormulaArgumentValue value = option.Values[0];
+            FormulaArgumentValue value = option.First;
             if (value.IsUnresolvedFormula) return false;
             if (value.IsError) error = ArrayError(value.ErrorCode!);
             else if (!TryGetTrimMask(value, out mask)) error = ArrayError("#VALUE!");
@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
                 // Stored trim references bind a reference. A range name by itself in this argument caches #REF!.
                 if (!nameSheet.TryReadTrimRangeArguments(call, 0, out string operand, out int rows, out int columns, out FormulaArrayValue? failure))
                     return false;
-                if (failure != null) { error = failure.Values[0]; return true; }
+                if (failure != null) { error = failure.First; return true; }
                 if (nameSheet.TryParseQualifiedFormulaRange(operand, out referenceSheet, out top, out left, out bottom, out right))
                     return TryTrimSourceReference(new TrimSource(referenceSheet, top, left, bottom, right), rows, columns, out range, out error);
             }
@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel {
             error = default;
             if (rows == 0 && columns == 0) return true;
             var extent = new TrimExtent();
-            if (TryGetFormulaRangeCellCount(source.Top, source.Left, source.Bottom, source.Right, out _)) {
+            if (TryGetFormulaArrayCellCount(source.Top, source.Left, source.Bottom, source.Right, out _)) {
                 int budget = MaxResolvedFormulaRangeCells;
                 int width = source.Right - source.Left + 1;
                 if (!TryReadFormulaRangeValues(source.Sheet, source.Top, source.Left, source.Bottom, source.Right,
@@ -187,8 +187,7 @@ namespace OfficeIMO.Excel {
             int budget = MaxResolvedFormulaRangeCells;
             if (!TryReadFormulaRangeValues(source.Sheet, source.Top, source.Left, source.Bottom, source.Right,
                 out var values, ref budget) || ContainsUnresolvedFormula(values)) return false;
-            // The authored array path normalizes its buffer in place. Keep the pass's reference cache immutable.
-            array = new FormulaArrayValue(source.Bottom - source.Top + 1, source.Right - source.Left + 1, values.ToArray());
+            array = CreateRangeArray(values, source.Bottom - source.Top + 1, source.Right - source.Left + 1);
             return true;
         }
 

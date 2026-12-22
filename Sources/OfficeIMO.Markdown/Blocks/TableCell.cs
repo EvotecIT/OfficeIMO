@@ -71,10 +71,9 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
         }
     }
 
-    // A parsed cell is usually one paragraph. The list starts with the capacity adding one block
-    // to an empty list gives it.
+    // A parsed cell is usually one paragraph, so the list starts with room for just that block.
     internal TableCell(IMarkdownBlock block) {
-        ChildBlockList = new List<IMarkdownBlock>(4) { block };
+        ChildBlockList = new List<IMarkdownBlock>(1) { block };
     }
 
     /// <summary>Markdown representation of the full cell body.</summary>

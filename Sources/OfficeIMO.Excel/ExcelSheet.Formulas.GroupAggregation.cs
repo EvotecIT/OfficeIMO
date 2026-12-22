@@ -255,7 +255,7 @@ namespace OfficeIMO.Excel {
                 error = FormulaArgumentValue.Error("#VALUE!");
                 return true;
             }
-            order = new int[array.Values.Length];
+            order = new int[array.Length];
             for (int index = 0; index < order.Length; index++) {
                 FormulaArgumentValue value = array.Values[index];
                 if (value.IsError) { error = value; return true; }
@@ -295,7 +295,7 @@ namespace OfficeIMO.Excel {
 
         private static bool TryDetectGroupHeaders(FormulaArrayValue values, out bool hasHeaderRow) {
             hasHeaderRow = false;
-            if (GetGroupKeyKind(values.Values[0]) != GroupKeyKind.Text) return true;
+            if (GetGroupKeyKind(values.First) != GroupKeyKind.Text) return true;
             bool text = false, numbers = false;
             for (int row = 1; row < values.Rows; row++) {
                 GroupKeyKind kind = GetGroupKeyKind(values.Values[row * values.Columns]);
@@ -530,7 +530,7 @@ namespace OfficeIMO.Excel {
             int headerRows = (functionRow ? 1 : 0) + (showHeaders ? 1 : 0);
             int width = labels + dataColumns;
             int height = headerRows + rows.Entries.Count * perGroup;
-            if ((long)width * height > MaxResolvedFormulaRangeCells) { context.Failed = true; return null!; }
+            if ((long)width * height > MaxFormulaArrayCells) { context.Failed = true; return null!; }
             var output = new FormulaArgumentValue[width * height];
             FormulaArgumentValue blank = GroupText(string.Empty);
             for (int index = 0; index < output.Length; index++) output[index] = blank;
@@ -575,7 +575,7 @@ namespace OfficeIMO.Excel {
             int headerRows = (showHeaders ? 2 : 0) + columnFields + (functionRow ? 1 : 0);
             int width = labels + columns.Entries.Count * perColumn;
             int height = headerRows + rows.Entries.Count * perGroup;
-            if ((long)width * height > MaxResolvedFormulaRangeCells) { context.Failed = true; return null!; }
+            if ((long)width * height > MaxFormulaArrayCells) { context.Failed = true; return null!; }
             var output = new FormulaArgumentValue[width * height];
             FormulaArgumentValue blank = GroupText(string.Empty);
             for (int index = 0; index < output.Length; index++) output[index] = blank;
@@ -658,9 +658,9 @@ namespace OfficeIMO.Excel {
                     Failed = true;
                     return default;
                 }
-                if (value.Lambda != null || value.Array?.Values.Length > 1) result = FormulaArgumentValue.Error("#VALUE!");
+                if (value.Lambda != null || value.Array?.Length > 1) result = FormulaArgumentValue.Error("#VALUE!");
                 else {
-                    result = value.Array?.Values.Length == 1 ? value.Array.Values[0] : value.Scalar;
+                    result = value.Array?.Length == 1 ? value.Array.First : value.Scalar;
                     if (result.IsUnresolvedFormula || result.IsUnevaluatedFormulaCache) {
                         Failed = true;
                         return default;

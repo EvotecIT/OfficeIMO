@@ -4,11 +4,11 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Theory]
-        [InlineData("IFERROR", "SUM(A1:A100001)")]
-        [InlineData("IFNA", "SUM(A1:A100001)")]
-        [InlineData("MINA", "SUM(A1:A100001)")]
-        [InlineData("MAXA", "SUM(A1:A100001)")]
-        [InlineData("AVERAGEA", "SUM(A1:A100001)")]
+        [InlineData("IFERROR", "SUM(UNKNOWN(A1))")]
+        [InlineData("IFNA", "SUM(UNKNOWN(A1))")]
+        [InlineData("MINA", "SUM(UNKNOWN(A1))")]
+        [InlineData("MAXA", "SUM(UNKNOWN(A1))")]
+        [InlineData("AVERAGEA", "SUM(UNKNOWN(A1))")]
         public void UnsupportedNestedFormulaDoesNotProduceAnInferredValue(string function, string leaf) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Bounds");
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
         public void NestedConditionsAndDatesDoNotRetryUnsupportedSubtrees(string function) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Bounds");
-            string formula = "SUM(A1:A100001)";
+            string formula = "SUM(UNKNOWN(A1))";
             for (int depth = 0; depth < 12; depth++)
                 formula = function switch {
                     "IF" => $"IF({formula},1,0)",

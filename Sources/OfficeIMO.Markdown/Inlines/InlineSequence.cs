@@ -79,6 +79,19 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         _state++;
     }
 
+    // Called by the parser after reading part of a text: when the next node needs a larger array, makes
+    // it large enough for the rest of the text at the density seen so far, instead of only twice as large.
+    internal void ReserveForText(int position, int textLength) {
+        int count = NodeCount;
+        if (count > 1 && RestNodes is { } rest && count - 1 == rest.Length) {
+            long expected = (long)count * textLength / Math.Max(position, 1) + 2;
+            if (expected > rest.Length * 2L) {
+                Array.Resize(ref rest, (int)Math.Min(expected, rest.Length * 4L));
+                RestNodes = rest;
+            }
+        }
+    }
+
     private void ClearNodes() {
         int count = NodeCount;
         _first = null;

@@ -227,6 +227,8 @@ internal static partial class MarkdownReader {
         private readonly InlineHtmlWrapperMatchIndex? _inlineHtmlWrapperMatches;
         private readonly int[] _openPositions;
         private readonly int[] _closePositions;
+        // The parse asks about brackets in text order, so the next answer is usually close by.
+        private int _nextSlot;
 
         private BracketMatchIndex(string text, bool inlineHtml, InlineHtmlWrapperMatchIndex? inlineHtmlWrapperMatches, int[] openPositions, int[] closePositions) {
             Text = text;
@@ -244,12 +246,16 @@ internal static partial class MarkdownReader {
             && ReferenceEquals(_inlineHtmlWrapperMatches, inlineHtmlWrapperMatches);
 
         internal bool TryGetMatch(int openIndex, out int closeIndex) {
-            int slot = Array.BinarySearch(_openPositions, openIndex);
+            int slot = _nextSlot;
+            if (slot >= _openPositions.Length || _openPositions[slot] != openIndex) {
+                slot = Array.BinarySearch(_openPositions, openIndex);
+            }
             if (slot < 0) {
                 closeIndex = -1;
                 return false;
             }
 
+            _nextSlot = slot + 1;
             closeIndex = _closePositions[slot];
             return true;
         }
@@ -315,16 +321,46 @@ internal static partial class MarkdownReader {
             return index;
         }
 
-        private const int MaximumRetainedScratchCapacity = 1024;
+        private const int MaximumRetainedScratchCapacity = 4096;
         [ThreadStatic] private static List<int>? t_openPositions;
         [ThreadStatic] private static List<int>? t_closePositions;
         [ThreadStatic] private static Stack<int>? t_openSlots;
+    }
+
+    // The index of the first value of a sorted array that is not smaller than the given one. The answer
+    // is looked for from the hint on for a few values before the whole array is searched.
+    private static int FindFirstAtLeast(long[] values, int count, long value, int hint) {
+        if (hint < count && (hint == 0 || values[hint - 1] < value)) {
+            int end = Math.Min(hint + 4, count);
+            for (int i = hint; i < end; i++) {
+                if (values[i] >= value) return i;
+            }
+            if (end == count) return count;
+        }
+
+        int index = Array.BinarySearch(values, 0, count, value);
+        return index < 0 ? ~index : index;
+    }
+
+    private static int FindFirstAtLeast(int[] values, int count, int value, int hint) {
+        if (hint < count && (hint == 0 || values[hint - 1] < value)) {
+            int end = Math.Min(hint + 4, count);
+            for (int i = hint; i < end; i++) {
+                if (values[i] >= value) return i;
+            }
+            if (end == count) return count;
+        }
+
+        int index = Array.BinarySearch(values, 0, count, value);
+        return index < 0 ? ~index : index;
     }
 
     // Positions of maximal backtick runs ordered by run length and then by position, packed as
     // (length << 32) | start so one binary search finds the first run of a length after a position.
     private sealed class BacktickRunIndex {
         private readonly long[] _runs;
+        // The parse asks about positions in text order, so the next answer is usually close by.
+        private int _nextSlot;
 
         private BacktickRunIndex(string text, long[] runs) {
             Text = text;
@@ -337,11 +373,8 @@ internal static partial class MarkdownReader {
         // starting at or after <paramref name="from"/>, which must not be inside a run.
         internal int FindRun(int from, int length) {
             long key = ((long)length << 32) | (uint)Math.Max(0, from);
-            int slot = Array.BinarySearch(_runs, key);
-            if (slot < 0) {
-                slot = ~slot;
-            }
-
+            int slot = FindFirstAtLeast(_runs, _runs.Length, key, _nextSlot);
+            _nextSlot = slot;
             if (slot >= _runs.Length || (int)(_runs[slot] >> 32) != length) {
                 return -1;
             }
@@ -350,34 +383,33 @@ internal static partial class MarkdownReader {
         }
 
         internal static BacktickRunIndex Build(string text) {
-            int count = 0;
-            for (int i = text.IndexOf('`'); i >= 0 && i < text.Length; i = text.IndexOf('`', i)) {
-                while (i < text.Length && text[i] == '`') {
-                    i++;
-                }
-
-                count++;
-                if (i >= text.Length) {
-                    break;
-                }
-            }
-
-            var runs = new long[count];
-            int index = 0;
-            for (int i = text.IndexOf('`'); i >= 0 && i < text.Length; i = text.IndexOf('`', i)) {
+            var found = t_foundRuns ?? new List<long>();
+            t_foundRuns = null;
+            found.Clear();
+            bool ordered = true;
+            for (int i = text.IndexOf('`'); i >= 0; i = i < text.Length ? text.IndexOf('`', i) : -1) {
                 int start = i;
                 while (i < text.Length && text[i] == '`') {
                     i++;
                 }
 
-                runs[index++] = ((long)(i - start) << 32) | (uint)start;
-                if (i >= text.Length) {
-                    break;
-                }
+                long run = ((long)(i - start) << 32) | (uint)start;
+                ordered &= found.Count == 0 || found[found.Count - 1] < run;
+                found.Add(run);
             }
 
-            Array.Sort(runs);
+            long[] runs = found.ToArray();
+            if (found.Capacity <= MaximumRetainedScratchCapacity) {
+                t_foundRuns = found;
+            }
+
+            if (!ordered) {
+                Array.Sort(runs);
+            }
             return new BacktickRunIndex(text, runs);
         }
+
+        private const int MaximumRetainedScratchCapacity = 4096;
+        [ThreadStatic] private static List<long>? t_foundRuns;
     }
 }

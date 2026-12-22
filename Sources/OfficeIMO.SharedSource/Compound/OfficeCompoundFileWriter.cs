@@ -135,10 +135,8 @@ namespace OfficeIMO.Core.Internal {
         /// <summary>Writes a layout prepared before the caller mutates its destination.</summary>
         internal static void Write(Stream output, OfficeCompoundWriterLayout directoryLayout, Guid? rootClassId, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            PaddedStream[] paddedStreams = directoryLayout.Streams
-                .Select(PadStream)
-                .OrderBy(stream => stream.Entry.Path, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+            var paddedStreams = new List<PaddedStream>(directoryLayout.Streams.Count);
+            directoryLayout.VisitStreamsByPath(entry => paddedStreams.Add(PadStream(entry)));
 
             using MiniStreamLayout miniStreamLayout = MiniStreamLayout.Create(paddedStreams, cancellationToken);
             int regularStreamSectorCount = 0;

@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
             var bins = binValues.Where(IsStatisticalNumber).Select(value => value.Number!.Value).ToList();
             // The desktop engine uses a single bin at zero when no numeric bin remains.
             if (bins.Count == 0) bins.Add(0);
-            if (bins.Count >= MaxResolvedFormulaRangeCells) return false;
+            if (bins.Count >= MaxFormulaArrayCells) return false;
 
             // Count into value-ordered intervals, then return counts in the original bin order.
             int[] sortedBins = Enumerable.Range(0, bins.Count).OrderBy(index => bins[index]).ToArray();

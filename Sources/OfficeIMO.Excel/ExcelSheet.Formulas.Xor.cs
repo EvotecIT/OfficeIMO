@@ -46,8 +46,8 @@ namespace OfficeIMO.Excel {
                 if (isReference || budget <= 0) return false;
                 if (ExcelFormulaExpressionParser.TryParseComparison(token, out _)) {
                     if (!TryEvaluateArrayValue(token, 0, out FormulaArrayValue array)
-                        || array.Values.Length > budget) return false;
-                    budget -= array.Values.Length;
+                        || array.Length > budget) return false;
+                    budget -= array.Length;
                     isReference = true;
                     values = array.Values;
                     return true;

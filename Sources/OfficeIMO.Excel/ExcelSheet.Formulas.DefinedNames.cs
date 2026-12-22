@@ -30,13 +30,14 @@ namespace OfficeIMO.Excel {
                         value = new FormulaArgumentValue(null, text);
                         return true;
                     }
-                    if (TryParseDefinedNameError(reference, catalog, out string error)) {
+                    if (TryParseFormulaErrorLiteral(reference, out string error)) {
                         value = FormulaArgumentValue.Error(error);
                         return true;
                     }
                     if (!TrySplitQualifiedReference(reference, out _, out string alias) || !IsFormulaDefinedNameToken(alias)) {
                         FormulaLexicalScope? previous = defaultSheet._formulaLexicalScope;
                         defaultSheet._formulaLexicalScope = null;
+                        using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
                         try { return defaultSheet.TryEvaluateFormulaValue(reference, out value) && !value.IsUnresolvedFormula; }
                         finally { defaultSheet._formulaLexicalScope = previous; }
                     }
@@ -64,19 +65,12 @@ namespace OfficeIMO.Excel {
             if (active.Count >= MaxFormulaDefinedNameExpansionDepth || !active.Add(identity)) return false;
             FormulaLexicalScope? previous = sheet._formulaLexicalScope;
             sheet._formulaLexicalScope = null;
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             try { return sheet.TryEvaluateArrayValue(expression, depth + 1, out array, preserveScalarValue); }
             finally {
                 sheet._formulaLexicalScope = previous;
                 active.Remove(identity);
             }
-        }
-
-        private static bool TryParseDefinedNameError(string reference, FormulaDefinedNameResolutionCatalog catalog, out string error) {
-            if (TryParseFormulaErrorLiteral(reference, out error)) return true;
-            // Excel may save a broken name as a sheet-qualified #REF! value.
-            int separator = reference.Length > 1 ? reference.LastIndexOf('!', reference.Length - 2) : -1;
-            if (separator <= 0 || !catalog.TryGetSheet(NormalizeFormulaSheetName(reference.Substring(0, separator)), out _, out _)) return false;
-            return TryParseFormulaErrorLiteral(reference.Substring(separator + 1), out error);
         }
 
         internal sealed class FormulaDefinedNameResolutionCatalog {
@@ -307,13 +301,13 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            reference = (definedName.Text ?? string.Empty).Trim();
+            reference = ReduceDeletedReferences((definedName.Text ?? string.Empty).Trim());
             if (reference.StartsWith("=", StringComparison.Ordinal)) {
                 reference = reference.Substring(1).Trim();
             }
 
             bool isConstant = ExcelFormulaExpressionParser.TryParseTextLiteral(reference, out _)
-                || TryParseDefinedNameError(reference, catalog, out _);
+                || TryParseFormulaErrorLiteral(reference, out _);
             if (reference.Length == 0 || (!allowReferenceUnion && !isConstant
                 && SplitFormulaArguments(reference, preserveEmpty: true).Count > 1)) {
                 return false;

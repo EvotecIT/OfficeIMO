@@ -69,6 +69,22 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_BreaksALongEquationInATableCellAtTheCellWidth() {
+        string paragraph = "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath><m:r><m:t>y=" +
+            string.Join("+", Enumerable.Repeat("abcdefgh", 6)) + "</m:t></m:r></m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? cell = EquationLines("<w:tbl><w:tblPr><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
+            "<w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + paragraph +
+            "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl><w:p/>");
+        if (cell == null) return;
+        // The equation fits a line of the page but not the 200 points of its cell.
+        Assert.Single(EquationLines(paragraph)!);
+        Assert.True(cell.Count > 1);
+        Assert.All(cell.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
+        // Full-size lines stand at least a line of 11-point text apart; a shrunk equation stays on one.
+        Assert.True(cell[0].Baseline - cell[1].Baseline > 11D);
+    }
+
+    [Fact]
     public void SaveAsPdf_BreaksAtAManualBreakOnlyWhenTheEquationIsTooLong() {
         const string manual = "<m:r><m:rPr><m:brk/></m:rPr><m:t>+</m:t></m:r>";
         string Equation(string rest) => "<w:p><m:oMathPara><m:oMath><m:r><m:t>y=a</m:t></m:r>" + manual + "<m:r><m:t>" + rest + "</m:t></m:r></m:oMath></m:oMathPara></w:p>";

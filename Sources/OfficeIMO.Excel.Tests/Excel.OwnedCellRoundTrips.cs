@@ -190,6 +190,54 @@ public sealed class ExcelOwnedCellRoundTripTests {
     }
 
     [Fact]
+    public void RichTextStyleAndImageReadsKeepCompactCells() {
+        byte[] package;
+        using (var created = ExcelDocument.Create()) {
+            ExcelSheet source = created.AddSheet("Data");
+            source.Cell(1, 1).Value("placeholder");
+            source.Cell(1, 2).Value(12.5).Bold();
+            source.Cell(1, 3).Value(7);
+            package = created.ToBytes();
+        }
+        package = PackageEntries.Replace(package, "xl/sharedStrings.xml",
+            $"<sst xmlns=\"{Spreadsheet.NamespaceName}\" count=\"1\" uniqueCount=\"1\"><si><r><rPr><b/></rPr><t>Bold</t></r>"
+            + "<r><t xml:space=\"preserve\"> plain</t></r></si></sst>");
+        using var document = ExcelDocument.Load(new MemoryStream(package));
+        ExcelSheet sheet = document.Sheets[0];
+        ExcelGridRow row = sheet.GetOrCreateSheetData().FindRow(1)!;
+        Assert.Equal(3, row.CompactCount);
+        row.InsertCompactCell(3, ExcelStoredCell.Formula(4, row.CompactCellAt(1).Style, true, "C1*2"), 4);
+        Assert.True(row.HasStoredFormulas);
+
+        List<string> compactReads = ReadRichTextStylesAndImage(sheet);
+
+        Assert.Equal(4, row.CompactCount);
+        Assert.True(row.HasStoredFormulas);
+        Assert.Empty(row.MarkupCellsBesideStoredFormulas);
+        Assert.StartsWith("Bold:True| plain:False/", compactReads[0], StringComparison.Ordinal);
+        Assert.EndsWith(":True", compactReads[1], StringComparison.Ordinal);
+        Assert.EndsWith(":False", compactReads[2], StringComparison.Ordinal);
+        Assert.EndsWith(":True", compactReads[3], StringComparison.Ordinal);
+
+        // The same reads of the cells once they are markup.
+        row.Cells();
+        Assert.Equal(0, row.CompactCount);
+        Assert.Equal(compactReads, ReadRichTextStylesAndImage(sheet));
+    }
+
+    private static List<string> ReadRichTextStylesAndImage(ExcelSheet sheet) {
+        var reads = new List<string>();
+        for (int column = 1; column <= 5; column++) {
+            ExcelCellStyleInfo style = sheet.Cell(1, column).GetStyle();
+            string runs = string.Join("|", sheet.Cell(1, column).GetRichText().Select(_ => _.Text + ":" + _.Bold));
+            reads.Add(runs + "/" + style.StyleIndex + ":" + style.Bold);
+        }
+        // Rendering reads cell text too, which makes markup of a stored formula; the image covers the value cells.
+        reads.Add(Encoding.UTF8.GetString(sheet.Range("A1:C1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes));
+        return reads;
+    }
+
+    [Fact]
     public void SearchReadsAnExplicitCellAddressEvenWhenTheRowIndexIsMalformed() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");

@@ -560,6 +560,11 @@ internal static partial class CsvWriter
         if (text.Length <= ShortTextLength)
         {
             // Short text is copied and checked in one pass; the vectorized searches cost more to start than they save.
+            if (Vector128.IsHardwareAccelerated && text.Length >= Vector64<ushort>.Count)
+            {
+                return TryCopyPlainBlocks(text, destination, out quoted);
+            }
+
             ref TChar target = ref MemoryMarshal.GetReference(destination);
             for (var index = 0; index < text.Length; index++)
             {
@@ -596,6 +601,68 @@ internal static partial class CsvWriter
 
         text.AsSpan().CopyTo(MemoryMarshal.Cast<TChar, char>(destination));
         return true;
+    }
+
+    /// <summary>
+    /// <see cref="TryCopyPlainText{TChar}"/> for text of 4 to 16 units: two blocks, one from each end and overlapping in
+    /// the middle, cover it without a loop. <paramref name="destination"/> holds at least the text's length.
+    /// </summary>
+    private static bool TryCopyPlainBlocks<TChar>(string text, Span<TChar> destination, out bool quoted)
+        where TChar : unmanaged
+    {
+        ref ushort source = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text.AsSpan()));
+        ref TChar target = ref MemoryMarshal.GetReference(destination);
+        bool wide = text.Length >= Vector128<ushort>.Count;
+        nuint last = (nuint)(text.Length - (wide ? Vector128<ushort>.Count : Vector64<ushort>.Count));
+        // The two halves of shorter text go through one vector.
+        Vector128<ushort> head = wide ? Vector128.LoadUnsafe(ref source) : Vector128.Create(Vector64.LoadUnsafe(ref source), Vector64.LoadUnsafe(ref source, last));
+        Vector128<ushort> tail = wide ? Vector128.LoadUnsafe(ref source, last) : head;
+        quoted = (IsSpecial(head) | IsSpecial(tail)) != Vector128<ushort>.Zero;
+        if (quoted)
+        {
+            return false;
+        }
+
+        if (typeof(TChar) == typeof(byte))
+        {
+            if (((head | tail) & Vector128.Create((ushort)0xFF80)) != Vector128<ushort>.Zero)
+            {
+                return false;
+            }
+
+            ref byte bytes = ref Unsafe.As<TChar, byte>(ref target);
+            Vector128<byte> narrow = Vector128.Narrow(head, tail);
+            if (wide)
+            {
+                narrow.GetLower().StoreUnsafe(ref bytes);
+                narrow.GetUpper().StoreUnsafe(ref bytes, last);
+            }
+            else
+            {
+                Unsafe.WriteUnaligned(ref bytes, narrow.AsUInt32().ToScalar());
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref bytes, last), narrow.AsUInt32().GetElement(1));
+            }
+
+            return true;
+        }
+
+        ref ushort units = ref Unsafe.As<TChar, ushort>(ref target);
+        if (wide)
+        {
+            head.StoreUnsafe(ref units);
+            tail.StoreUnsafe(ref units, last);
+        }
+        else
+        {
+            head.GetLower().StoreUnsafe(ref units);
+            head.GetUpper().StoreUnsafe(ref units, last);
+        }
+
+        return true;
+
+        static Vector128<ushort> IsSpecial(Vector128<ushort> block) =>
+            Vector128.Equals(block, Vector128.Create((ushort)',')) | Vector128.Equals(block, Vector128.Create((ushort)'"'))
+            | Vector128.Equals(block, Vector128.Create((ushort)'\r')) | Vector128.Equals(block, Vector128.Create((ushort)'\n'));
     }
 
     internal const int ShortTextLength = 16;

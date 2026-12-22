@@ -19,43 +19,57 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static List<IMarkdownBlock> ConvertNodesToBlocks(IEnumerable<INode> nodes, ConversionContext context) {
         var blocks = new List<IMarkdownBlock>();
-        var inlineBuffer = new List<INode>();
+        List<INode>? inlineBuffer = null;
+        if (nodes is INodeList nodeList) {
+            for (int i = 0; i < nodeList.Length; i++) {
+                AppendNodeAsBlocks(blocks, ref inlineBuffer, nodeList[i], context);
+            }
+        } else {
+            foreach (var node in nodes) {
+                AppendNodeAsBlocks(blocks, ref inlineBuffer, node, context);
+            }
+        }
 
-        void FlushInlineParagraph() {
-            if (inlineBuffer.Count == 0) {
+        FlushInlineParagraph(blocks, inlineBuffer, context);
+        return blocks;
+    }
+
+    private static void AppendNodeAsBlocks(List<IMarkdownBlock> blocks, ref List<INode>? inlineBuffer, INode node, ConversionContext context) {
+        context.CancellationToken.ThrowIfCancellationRequested();
+        if (node is IComment) {
+            return;
+        }
+
+        if (node is IElement element) {
+            if (ShouldIgnoreElement(element, context)) {
                 return;
             }
 
-            InlineSequence inlineSequence = NormalizeInlineSequenceForBlock(ConvertInlineNodesToInlineSequence(inlineBuffer, context));
-            inlineBuffer.Clear();
-            if (!HasVisibleInlineContent(inlineSequence)) {
+            if (ShouldTreatAsBlockElement(element, context)) {
+                FlushInlineParagraph(blocks, inlineBuffer, context);
+                AppendElementBlocks(blocks, element, context);
                 return;
             }
+        }
 
+        // Whitespace that starts a run of inline content is trimmed away, so whitespace between blocks adds nothing.
+        if ((inlineBuffer == null || inlineBuffer.Count == 0) && node is IText text && string.IsNullOrWhiteSpace(text.Data)) {
+            return;
+        }
+
+        (inlineBuffer ??= new List<INode>()).Add(node);
+    }
+
+    private static void FlushInlineParagraph(List<IMarkdownBlock> blocks, List<INode>? inlineBuffer, ConversionContext context) {
+        if (inlineBuffer == null || inlineBuffer.Count == 0) {
+            return;
+        }
+
+        InlineSequence inlineSequence = NormalizeInlineSequenceForBlock(ConvertInlineNodesToInlineSequence(inlineBuffer, context));
+        inlineBuffer.Clear();
+        if (HasVisibleInlineContent(inlineSequence)) {
             blocks.Add(new ParagraphBlock(inlineSequence));
         }
-
-        foreach (var node in nodes) {
-            context.CancellationToken.ThrowIfCancellationRequested();
-            if (node is IComment) {
-                continue;
-            }
-
-            if (node is IElement element && ShouldIgnoreElement(element, context)) {
-                continue;
-            }
-
-            if (node is IElement blockElement && ShouldTreatAsBlockElement(blockElement, context)) {
-                FlushInlineParagraph();
-                blocks.AddRange(ConvertElementToBlocks(blockElement, context));
-                continue;
-            }
-
-            inlineBuffer.Add(node);
-        }
-
-        FlushInlineParagraph();
-        return blocks;
     }
 
     private static bool IsBlockElement(IElement element, ConversionContext context) {
@@ -159,16 +173,12 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static bool CanConvertAnchorToLinkedImageBlock(IElement element, ConversionContext context) {
         if (element == null
             || context == null
-            || !HasEffectiveTagName(element, context, "A")) {
+            || !TryResolveAnchorMediaElement(element, context, out var mediaElement)) {
             return false;
         }
 
         string href = ResolveUrl(element.GetAttribute("href"), context);
         if (string.IsNullOrWhiteSpace(href)) {
-            return false;
-        }
-
-        if (!TryResolveAnchorMediaElement(element, context, out var mediaElement)) {
             return false;
         }
 
@@ -180,104 +190,146 @@ internal sealed partial class HtmlToMarkdownConverter {
                && CanCreatePictureImageBlockWithoutSideEffects(mediaElement, context);
     }
 
+    // Answers for elements without element children are not cached: they follow from the child list, and most
+    // elements of a document are such leaves.
     private static bool HasDirectBlockChildren(IElement element, ConversionContext context) {
-        if (context.BlockDescendantCache.TryGetValue(element, out bool cached)) {
+        if (!HasElementChild(element)) {
+            return false;
+        }
+
+        var cache = context.BlockDescendantCache;
+        if (cache.TryGetValue(element, out bool cached)) {
             return cached;
         }
 
-        var pending = new Stack<(IElement Element, bool Expanded)>();
+        var pending = context.PendingBlockDescendants;
+        int outerCount = pending.Count;
         pending.Push((element, false));
-        while (pending.Count > 0) {
+        while (pending.Count > outerCount) {
             var current = pending.Pop();
-            if (context.BlockDescendantCache.ContainsKey(current.Element)) {
+            if (cache.ContainsKey(current.Element)) {
                 continue;
             }
 
+            // Child nodes are read by index; Children builds a collection on every read.
+            var childNodes = current.Element.ChildNodes;
             if (!current.Expanded) {
+                int countBefore = pending.Count;
                 pending.Push((current.Element, true));
-                // Child nodes are read by index; Children builds a collection on every read.
-                var expandedNodes = current.Element.ChildNodes;
-                for (int i = 0; i < expandedNodes.Length; i++) {
-                    if (expandedNodes[i] is IElement child && !context.BlockDescendantCache.ContainsKey(child)) {
+                for (int i = 0; i < childNodes.Length; i++) {
+                    if (childNodes[i] is IElement child && HasElementChild(child) && !cache.ContainsKey(child)) {
                         pending.Push((child, false));
                     }
                 }
-                continue;
+
+                if (pending.Count > countBefore + 1) {
+                    continue;
+                }
+
+                pending.Pop();
             }
 
             bool containsBlock = false;
-            var childNodes = current.Element.ChildNodes;
             for (int i = 0; i < childNodes.Length; i++) {
                 if (childNodes[i] is not IElement child) {
                     continue;
                 }
 
                 if (ShouldTreatAsIntrinsicBlockElement(child, context)
-                    || (context.BlockDescendantCache.TryGetValue(child, out bool childContainsBlock) && childContainsBlock)
+                    || (HasElementChild(child) && cache.TryGetValue(child, out bool childContainsBlock) && childContainsBlock)
                     || ShouldTreatAsNonIntrinsicBlockElement(child, context)) {
                     containsBlock = true;
                     break;
                 }
             }
 
-            context.BlockDescendantCache[current.Element] = containsBlock;
+            cache[current.Element] = containsBlock;
         }
 
-        return context.BlockDescendantCache.TryGetValue(element, out bool result) && result;
+        return cache.TryGetValue(element, out bool result) && result;
     }
 
-    private static IEnumerable<IMarkdownBlock> ConvertElementToBlocks(IElement element, ConversionContext context) {
+    private static bool HasElementChild(IElement element) {
+        var childNodes = element.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            if (childNodes[i] is IElement) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<IMarkdownBlock> ConvertElementToBlocks(IElement element, ConversionContext context) {
+        var blocks = new List<IMarkdownBlock>();
+        AppendElementBlocks(blocks, element, context);
+        return blocks;
+    }
+
+    private static void AppendElementBlocks(List<IMarkdownBlock> blocks, IElement element, ConversionContext context) {
         context.CancellationToken.ThrowIfCancellationRequested();
         if (IsPassThroughTag(element, context)) {
-            return new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) };
+            blocks.Add(new HtmlRawBlock(NormalizeRawElement(element, context)));
+            return;
         }
 
         if (TryConvertVisualContractElement(element, context, out var visualBlock)) {
-            return new IMarkdownBlock[] { visualBlock };
+            blocks.Add(visualBlock);
+            return;
         }
 
         if (TryConvertMermaidElement(element, out var mermaidBlock)) {
-            return new IMarkdownBlock[] { mermaidBlock };
+            blocks.Add(mermaidBlock);
+            return;
         }
 
         if (TryConvertMathElement(element, out var mathBlock)) {
-            return new IMarkdownBlock[] { mathBlock };
+            blocks.Add(mathBlock);
+            return;
         }
 
         if (TryConvertConfiguredElementConverters(element, context, out var customBlocks)) {
-            return customBlocks;
+            blocks.AddRange(customBlocks);
+            return;
         }
 
         if (TryConvertFootnoteElement(element, context, out IReadOnlyList<IMarkdownBlock> footnoteBlocks)) {
-            return footnoteBlocks;
+            blocks.AddRange(footnoteBlocks);
+            return;
         }
 
         if (HtmlAccessibilitySemantics.TryGetHeadingLevel(element, out int accessibleHeadingLevel)) {
-            return new IMarkdownBlock[] { ConvertHeadingElement(element, accessibleHeadingLevel, context) };
+            blocks.Add(ConvertHeadingElement(element, accessibleHeadingLevel, context));
+            return;
         }
 
         string tag = GetEffectiveTagName(element, context);
         switch (tag) {
             case "P":
-                return ConvertParagraphElement(element, context);
+                blocks.AddRange(ConvertParagraphElement(element, context));
+                return;
             case "H1":
             case "H2":
             case "H3":
             case "H4":
             case "H5":
             case "H6":
-                return new IMarkdownBlock[] { ConvertHeadingElement(element, int.Parse(tag.Substring(1), System.Globalization.CultureInfo.InvariantCulture), context) };
+                blocks.Add(ConvertHeadingElement(element, int.Parse(tag.Substring(1), System.Globalization.CultureInfo.InvariantCulture), context));
+                return;
             case "UL":
-                return new IMarkdownBlock[] { ConvertListElement(element, ordered: false, context) };
+                blocks.Add(ConvertListElement(element, ordered: false, context));
+                return;
             case "OL":
-                return new IMarkdownBlock[] { ConvertListElement(element, ordered: true, context) };
+                blocks.Add(ConvertListElement(element, ordered: true, context));
+                return;
             case "BLOCKQUOTE":
-                return new IMarkdownBlock[] { ConvertBlockquoteElement(element, context) };
+                blocks.Add(ConvertBlockquoteElement(element, context));
+                return;
             case "PRE":
-                return new IMarkdownBlock[] { ConvertPreElement(element) };
+                blocks.Add(ConvertPreElement(element));
+                return;
             case "TABLE":
-                IElement? caption = element.Children.FirstOrDefault(child =>
-                    HasEffectiveTagName(child, context, "CAPTION"));
+                IElement? caption = FindDirectChildByEffectiveTagName(element, context, "CAPTION");
                 if (caption != null) {
                     InlineSequence captionInlines = NormalizeInlineSequenceForBlock(
                         ConvertInlineNodesToInlineSequence(caption.ChildNodes, context));
@@ -290,51 +342,61 @@ internal sealed partial class HtmlToMarkdownConverter {
                             source: !string.IsNullOrEmpty(element.Id) ? "#" + element.Id : "table",
                             detail: "projection=adjacentParagraph",
                             lossKind: OfficeConversionLossKind.Approximation));
-                        return new IMarkdownBlock[] {
-                            new ParagraphBlock(captionInlines), ConvertTableElement(element, context)
-                        };
+                        blocks.Add(new ParagraphBlock(captionInlines));
                     }
                 }
-                return new IMarkdownBlock[] { ConvertTableElement(element, context) };
+                blocks.Add(ConvertTableElement(element, context));
+                return;
             case "HR":
-                return new IMarkdownBlock[] { new HorizontalRuleBlock() };
+                blocks.Add(new HorizontalRuleBlock());
+                return;
             case "IMG":
-                return ConvertImageElement(element, context);
+                blocks.AddRange(ConvertImageElement(element, context));
+                return;
             case "PICTURE":
-                return ConvertPictureElement(element, context);
+                blocks.AddRange(ConvertPictureElement(element, context));
+                return;
             case "FIGURE":
-                return ConvertFigureElement(element, context);
+                blocks.AddRange(ConvertFigureElement(element, context));
+                return;
             case "AUDIO":
             case "VIDEO":
-                return ConvertMediaElement(element, context);
+                blocks.AddRange(ConvertMediaElement(element, context));
+                return;
             case "A":
                 if (TryCreateLinkedImageBlockFromAnchor(element, context, out var linkedImage)) {
-                    return new IMarkdownBlock[] { linkedImage };
+                    blocks.Add(linkedImage);
+                    return;
                 }
 
                 if (HasRejectedHref(element, context)) {
-                    var unwrappedBlocks = ConvertNodesToBlocks(element.ChildNodes, context).ToList();
-                    return unwrappedBlocks;
+                    blocks.AddRange(ConvertNodesToBlocks(element.ChildNodes, context));
+                    return;
                 }
 
                 if (TryConvertRejectedAnchorMedia(element, context, out var anchorMediaBlocks)) {
-                    return anchorMediaBlocks;
+                    blocks.AddRange(anchorMediaBlocks);
+                    return;
                 }
 
                 if (context.Options.PreservesUnknownBlocks) {
-                    return new IMarkdownBlock[] { new HtmlRawBlock(NormalizeRawElement(element, context)) };
+                    blocks.Add(new HtmlRawBlock(NormalizeRawElement(element, context)));
+                    return;
                 }
 
                 var anchorInline = NormalizeInlineSequenceForBlock(ConvertInlineNodesToInlineSequence(element.ChildNodes, context));
                 if (!HasVisibleInlineContent(anchorInline)) {
-                    return Array.Empty<IMarkdownBlock>();
+                    return;
                 }
 
-                return new IMarkdownBlock[] { new ParagraphBlock(anchorInline) };
+                blocks.Add(new ParagraphBlock(anchorInline));
+                return;
             case "DETAILS":
-                return new IMarkdownBlock[] { ConvertDetailsElement(element, context) };
+                blocks.Add(ConvertDetailsElement(element, context));
+                return;
             case "DL":
-                return new IMarkdownBlock[] { ConvertDefinitionListElement(element, context) };
+                blocks.Add(ConvertDefinitionListElement(element, context));
+                return;
             case "DIV":
             case "SECTION":
             case "ARTICLE":
@@ -347,17 +409,20 @@ internal sealed partial class HtmlToMarkdownConverter {
             case "ADDRESS":
             case "BODY":
                 if (HasDirectBlockChildren(element, context)) {
-                    return ConvertNodesToBlocks(element.ChildNodes, context);
+                    blocks.AddRange(ConvertNodesToBlocks(element.ChildNodes, context));
+                    return;
                 }
 
                 var inlineSequence = NormalizeInlineSequenceForBlock(ConvertInlineNodesToInlineSequence(element.ChildNodes, context));
                 if (!HasVisibleInlineContent(inlineSequence)) {
-                    return Array.Empty<IMarkdownBlock>();
+                    return;
                 }
 
-                return new IMarkdownBlock[] { new ParagraphBlock(inlineSequence) };
+                blocks.Add(new ParagraphBlock(inlineSequence));
+                return;
             default:
-                return ConvertUnknownElementToBlocks(element, context);
+                blocks.AddRange(ConvertUnknownElementToBlocks(element, context));
+                return;
         }
     }
 
@@ -394,6 +459,10 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
+        return TryConvertWithElementConverters(element, context, ref blocks);
+    }
+
+    private static bool TryConvertWithElementConverters(IElement element, ConversionContext context, ref IReadOnlyList<IMarkdownBlock> blocks) {
         var conversionContext = new MarkdownHtmlBlockConversionContext(
             element,
             context.Options,
@@ -493,7 +562,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         mermaidBlock = null!;
         if (element == null
             || !element.TagName.Equals("PRE", StringComparison.OrdinalIgnoreCase)
-            || !element.ClassList.Contains("mermaid")) {
+            || !element.HasClass("mermaid")) {
             return false;
         }
 
@@ -513,7 +582,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         mathBlock = null!;
         if (element == null
             || !element.TagName.Equals("DIV", StringComparison.OrdinalIgnoreCase)
-            || !element.ClassList.Contains("omd-math")) {
+            || !element.HasClass("omd-math")) {
             return false;
         }
 

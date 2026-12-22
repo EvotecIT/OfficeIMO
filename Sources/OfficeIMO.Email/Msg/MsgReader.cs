@@ -3,15 +3,6 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class MsgReader {
-    // Attachment reads look up their object storage by path; indexing the directory once keeps that
-    // lookup constant instead of scanning every entry for every attachment.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OfficeCompoundFile, HashSet<string>> StoragePaths = new();
-
-    private static HashSet<string> GetStoragePaths(OfficeCompoundFile compound) =>
-        StoragePaths.GetValue(compound, static file => new HashSet<string>(
-            file.Entries.Where(entry => entry.IsStorage).Select(entry => entry.Path),
-            StringComparer.OrdinalIgnoreCase));
-
     internal static bool TryRead(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, out EmailDocument document, EmailProcessingBudget? budget = null) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -149,7 +140,7 @@ internal static class MsgReader {
         }
 
         string objectStorage = MsgBinary.CombinePath(path, "__substg1.0_3701000D");
-        bool hasObjectStorage = GetStoragePaths(compound).Contains(objectStorage);
+        bool hasObjectStorage = method is 5 or 6 && state.HasStorage(compound, objectStorage);
         if (method == 5 && hasObjectStorage) {
             long total = GetStorageLength(compound, objectStorage);
             attachment.Length = total;
@@ -234,16 +225,20 @@ internal static class MsgReader {
         return total;
     }
 
-    private static IEnumerable<string> GetDirectChildStorages(OfficeCompoundFile compound, string parentPath, string prefix) {
+    private static List<string> GetDirectChildStorages(OfficeCompoundFile compound, string parentPath, string prefix) {
         string pathPrefix = string.IsNullOrEmpty(parentPath) ? string.Empty : string.Concat(parentPath, "/");
-        return compound.Entries
-            .Where(entry => entry.IsStorage && entry.Path.StartsWith(pathPrefix, StringComparison.OrdinalIgnoreCase))
-            .Where(entry => !entry.IsFallback)
-            .Select(entry => entry.Path.Substring(pathPrefix.Length))
-            .Where(relative => relative.IndexOf('/') < 0 && relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(relative => relative, StringComparer.OrdinalIgnoreCase)
-            .Select(relative => string.Concat(pathPrefix, relative))
-            .ToArray();
+        var children = new List<string>();
+        IReadOnlyList<string> storages = compound.StoragePaths;
+        for (int index = 0; index < storages.Count; index++) {
+            string path = storages[index];
+            if (path.StartsWith(pathPrefix, StringComparison.OrdinalIgnoreCase) &&
+                string.Compare(path, pathPrefix.Length, prefix, 0, prefix.Length, StringComparison.OrdinalIgnoreCase) == 0 &&
+                path.IndexOf('/', pathPrefix.Length) < 0) {
+                children.Add(string.Concat(pathPrefix, path.Substring(pathPrefix.Length)));
+            }
+        }
+        // Damaged files can name a storage twice; those keep their directory order.
+        return children.Count < 2 ? children : children.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private static string? TrimAngle(string? value) {

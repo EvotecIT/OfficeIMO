@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeDrawingSvgExporter {
-    private static void AppendTilingPattern(StringBuilder sb, OfficeDrawingTilingPattern pattern, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, System.Collections.Generic.ISet<string> requiredFontFamilies) {
+    private static void AppendTilingPattern(StringBuilder sb, OfficeDrawingTilingPattern pattern, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, SvgFontUsage fontUsage) {
         if (pattern.Opacity <= 0D) return;
         textMetrics = textMetrics.WithDrawingTextProfile(pattern.InnerTile);
         rasterTransform = pattern.Transform.Then(rasterTransform);
@@ -23,7 +23,7 @@ internal static partial class OfficeDrawingSvgExporter {
         tilingExpansionBudget.BeginTile(pattern.MaxTileCount);
         long descendantExpansion;
         try {
-            AppendDrawingContent(sb, pattern.InnerTile, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
+            AppendDrawingContent(sb, pattern.InnerTile, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
             descendantExpansion = tilingExpansionBudget.EndTile();
         } catch {
             tilingExpansionBudget.CancelTile();

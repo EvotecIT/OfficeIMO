@@ -94,8 +94,7 @@ namespace OfficeIMO.Core.Internal {
                 CheckConfiguredSize(root.Size, options.MaxTotalStreamBytes, "MaxTotalStreamBytes", options.PreserveResourceLimits,
                     "Compound file mini stream exceeds configured or physical bounds.");
 
-                IReadOnlyDictionary<int, string> streamPaths =
-                    BuildCompoundEntryPaths(entries, cancellationToken);
+                string[] streamPaths = BuildCompoundEntryPaths(entries, cancellationToken);
                 DirectoryEntry[] streamEntries = entries.Where(entry => entry.ObjectType == 2).ToArray();
                 if (streamEntries.Length > options.MaxStreamCount) {
                     throw AdmissionFailure("MaxStreamCount", streamEntries.Length, options.MaxStreamCount, options.PreserveResourceLimits,
@@ -105,14 +104,13 @@ namespace OfficeIMO.Core.Internal {
                 var externalStreams = new HashSet<int>();
                 foreach (DirectoryEntry entry in streamEntries) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    string path = streamPaths.TryGetValue(entry.Index, out string? entryPath) ? entryPath : entry.Name;
+                    string path = streamPaths[entry.Index];
                     bool isExternal = externalize(path, entry.Size);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (isExternal) externalStreams.Add(entry.Index);
                     if (entry.Size < 0) throw new InvalidDataException($"Compound stream '{path}' has unsupported size {entry.Size}.");
                     ValidateRegularStreamPhysicalBounds(path, entry.Size, miniCutoff, maximumPhysicalStreamBytes);
-                    CheckConfiguredSize(entry.Size, options.MaxStreamBytes, "MaxStreamBytes", options.PreserveResourceLimits,
-                        $"Compound stream '{path}' has unsupported size {entry.Size}.", buffered: !isExternal);
+                    CheckStreamSize(path, entry.Size, options, buffered: !isExternal);
                     // The caller's own limits come first: they name the option, and the total is often derived from them.
                     options.StreamSizeValidator?.Invoke(path, entry.Size);
                     totalStreamBytes = checked(totalStreamBytes + entry.Size);
@@ -138,7 +136,7 @@ namespace OfficeIMO.Core.Internal {
                 var streams = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
                 foreach (DirectoryEntry entry in streamEntries) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    string path = streamPaths.TryGetValue(entry.Index, out string? entryPath) ? entryPath : entry.Name;
+                    string path = streamPaths[entry.Index];
                     if (externalStreams.Contains(entry.Index)) {
                         using (Stream destination = openExternalDestination(path, entry.Size)) {
                             cancellationToken.ThrowIfCancellationRequested();

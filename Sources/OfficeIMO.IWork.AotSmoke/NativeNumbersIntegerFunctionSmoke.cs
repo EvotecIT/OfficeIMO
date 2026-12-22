@@ -45,12 +45,12 @@ internal static class NativeNumbersIntegerFunctionSmoke {
         guard.Cell(4, 4).Value(42d); guard.Cell(4, 4).Formula("IFERROR(COUNTIFS(OFFSET(A1,-1,0),UNKNOWN()+1),99)");
         guard.Cell(1, 1).Value(1d); guard.Cell(1, 2).Value(10d);
         guard.Cell(5, 4).Formula("IFNA(XLOOKUP(2,A1:A1,B1:B1,,0,-1),99)");
-        Require(bounds.Calculate() == 2 && guard.TryGetCachedFormulaValue(1, 4, out string? unsupported) && unsupported == "42"
-            && guard.TryGetCachedFormulaValue(2, 4, out string? overBudget) && overBudget == "42"
+        Require(bounds.Calculate() == 3 && guard.TryGetCachedFormulaValue(1, 4, out string? unsupported) && unsupported == "42"
+            && guard.TryGetCachedFormulaValue(2, 4, out string? wholeRange) && wholeRange == "1"
             && guard.TryGetCachedFormulaValue(3, 4, out string? referenceError) && referenceError == "99"
             && guard.TryGetCachedFormulaValue(4, 4, out string? criterion) && criterion == "42"
             && guard.TryGetCachedFormulaValue(5, 4, out string? notFound) && notFound == "99",
-            "Shared reference qualification or aggregate cell budget failed.");
+            "Shared reference qualification failed.");
         Require(Hash(source) == sourceHash && Hash(nativeXlsx) == xlsxHash, "Integer conversion changed native input.");
         Console.WriteLine("PASS | native Numbers integer functions | " + sourceHash
             + " | 19 bounded literal calls, 12 populated numeric ranges, incompatible cache retention, saved/reopened operand edits, native Excel coercion, typed overflow, shared reference qualification and cell budget");

@@ -39,7 +39,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
         AppendAfter(0x0031, encoding.Fonts); AppendAfter(0x041e, encoding.Formats); AppendAfter(0x00e0, encoding.Styles);
         int externIndex = -1;
         for (int i = 0; i < globalsEnd; i++) if (_records[i].Type == 0x0017) externIndex = i;
-        int externPosition = externIndex < 0 ? globalsEnd : externIndex;
+        int externPosition = externIndex >= 0 ? externIndex : _sstIndex >= 0 ? _sstIndex : globalsEnd;
         foreach (var link in encoding.Externs.SupportingLinkRecords)
             layout.InsertBefore(externPosition, layout.New(link.RecordType, link.Payload));
         if (externIndex >= 0) layout.Replace[externIndex] = new[] { new OutputRecord(externIndex, 0x0017, encoding.Externs.Payload) };
@@ -50,7 +50,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             token.ThrowIfCancellationRequested();
             string currentName = structure?.CurrentName(sheet.Name) ?? sheet.Name;
             int begin = _records.ToList().FindIndex(record => record.Offset == sheet.StreamOffset);
-            int dimension = -1, index = -1, depth = 0;
+            int dimension = -1, index = -1, defaultWidth = -1, tableStart = -1, end = _records.Count, depth = 0;
             var cells = new SortedDictionary<(ushort Row, ushort Column), List<BiffRecord>>();
             var rows = new SortedDictionary<ushort, byte[]>();
             List<BiffRecord>? previousCell = null;
@@ -58,12 +58,18 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                 token.ThrowIfCancellationRequested();
                 var record = _records[i]; byte[] payload = record.Payload;
                 if (record.Type == 0x0809) { depth++; continue; }
-                if (record.Type == 0x000a) { if (--depth == 0) break; continue; }
+                if (record.Type == 0x000a) { if (--depth == 0) { end = i; break; } continue; }
                 if (depth != 1) continue;
                 if (record.Type == 0x0200) dimension = i;
                 if (record.Type == 0x020b) index = i;
-                if (record.Type == 0x0208) { rows.Add(BiffRecordReader.ReadUInt16(payload, 0), payload); layout.Replace[i] = Array.Empty<OutputRecord>(); }
-                else if (record.Type == 0x00d7) layout.Replace[i] = Array.Empty<OutputRecord>();
+                if (record.Type == 0x0055) defaultWidth = i;
+                if (tableStart < 0 && record.Type is 0x0208 or 0x00bd or 0x00be or 0x0201 or 0x0203 or 0x027e or 0x00fd or 0x0205 or 0x0006 or 0x0204 or 0x00d6 or 0x023e) tableStart = i;
+                if (record.Type == 0x0208) {
+                    ushort row = BiffRecordReader.ReadUInt16(payload, 0);
+                    if (rows.ContainsKey(row)) throw new NotSupportedException("Duplicate native rows cannot be edited safely.");
+                    rows.Add(row, payload);
+                    layout.Replace[i] = Array.Empty<OutputRecord>();
+                } else if (record.Type == 0x00d7) layout.Replace[i] = Array.Empty<OutputRecord>();
                 else if (record.Type is 0x00bd or 0x00be) {
                     int stride = record.Type == 0x00bd ? 6 : 2;
                     int count = (payload.Length - 6) / stride;
@@ -82,7 +88,9 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                     previousCell.Add(record); layout.Replace[i] = Array.Empty<OutputRecord>();
                 } else if (record.Type != 0x0208 && record.Type != 0x00d7) previousCell = null;
             }
-            if (dimension < 0 || index < 0) throw new NotSupportedException("The worksheet requires native Dimensions and Index records.");
+            // Dimensions and Index only help readers find cells, and other writers leave them out. The edited sheet gets both.
+            if (dimension >= 0) tableStart = dimension + 1;
+            else if (tableStart < 0) tableStart = end;
             foreach (var edit in encoding.Cells.Where(item => item.Key.Sheet == currentName)) {
                 var address = ExcelA1.ParseCellRef(edit.Key.Address);
                 var key = (checked((ushort)(address.Row - 1)), checked((ushort)(address.Col - 1)));
@@ -100,10 +108,14 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             ushort afterColumn = cells.Count == 0 ? (ushort)0 : checked((ushort)(cells.Keys.Max(key => key.Column) + 1));
             dimensions[8] = (byte)firstColumn; dimensions[9] = (byte)(firstColumn >> 8);
             dimensions[10] = (byte)afterColumn; dimensions[11] = (byte)(afterColumn >> 8);
-            layout.Replace[dimension] = new[] { new OutputRecord(dimension, 0x0200, dimensions) };
             byte[] indexPayload = new byte[16 + 4 * blockCount]; WriteUInt32(indexPayload, 4, first); WriteUInt32(indexPayload, 8, after);
-            if (_records[index].Payload.Length >= 16) Buffer.BlockCopy(_records[index].Payload, 12, indexPayload, 12, 4);
-            layout.Replace[index] = new[] { new OutputRecord(index, 0x020b, indexPayload) };
+            var indexRecord = index >= 0 ? new OutputRecord(index, 0x020b, indexPayload) : layout.New(0x020b, indexPayload);
+            if (defaultWidth >= 0) layout.PointerTargets[(indexRecord.Key, 12)] = defaultWidth;
+            if (index >= 0) layout.Replace[index] = new[] { indexRecord };
+            // Index follows the sheet's BOF and its optional Uncalced record, and comes before Dimensions.
+            else layout.InsertBefore(begin + (_records[begin + 1].Type == 0x005e ? 2 : 1), indexRecord);
+            if (dimension >= 0) layout.Replace[dimension] = new[] { new OutputRecord(dimension, 0x0200, dimensions) };
+            else layout.InsertBefore(tableStart, layout.New(0x0200, dimensions));
             var dbKeys = new List<int>(); var table = new List<OutputRecord>(); long position = 0;
             void Emit(OutputRecord record) { table.Add(record); position += 4 + record.Payload.Length; }
             var cellsByRow = cells.GroupBy(cell => cell.Key.Row).ToDictionary(group => group.Key, group => group.ToArray());
@@ -130,8 +142,8 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                 var db = layout.New(0x00d7, LegacyXlsWriter.EncodePreservedDbCell(firstRow, firstCells, position));
                 dbKeys.Add(db.Key); Emit(db);
             }
-            foreach (var record in table) layout.InsertBefore(dimension + 1, record);
-            layout.IndexDbCells.Add(index, dbKeys);
+            foreach (var record in table) layout.InsertBefore(tableStart, record);
+            layout.IndexDbCells.Add(indexRecord.Key, dbKeys);
 
             void Add(BiffRecord record) {
                 var key = (BiffRecordReader.ReadUInt16(record.Payload, 0), BiffRecordReader.ReadUInt16(record.Payload, 2));

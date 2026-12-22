@@ -94,12 +94,12 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static bool HasVisibleInlineContent(InlineSequence? sequence) {
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null) {
             return false;
         }
 
-        foreach (var node in sequence.Nodes) {
-            switch (node) {
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            switch (sequence.NodeAt(i)) {
                 case null:
                     continue;
                 case MarkdownTextRun textRun when string.IsNullOrWhiteSpace(textRun.Text):

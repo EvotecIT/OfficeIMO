@@ -36,6 +36,8 @@ namespace OfficeIMO.Visio {
                 ApplyInheritedMasterProperties(shape, shapeElement, ns, fallbackMasterShape);
             }
 
+            MarkLocalLineAndFillCells(shape, shapeElement, ns);
+
             XElement? childShapes = shapeElement.Element(ns + "Shapes");
             if (childShapes != null && shape.Children.Count > 0) {
                 List<XElement> childElements = childShapes.Elements(ns + "Shape").ToList();

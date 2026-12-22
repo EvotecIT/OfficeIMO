@@ -786,50 +786,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_FormulaEvaluator_RejectsCumulativeOversizedFormulaRanges() {
-            string filePath = Path.Combine(_directoryWithFiles, "ExcelFormulaEvaluator.CumulativeOversizedRanges.xlsx");
-
-            using (ExcelDocument document = ExcelDocument.Create(filePath)) {
-                ExcelSheet sheet = document.AddSheet("Stats");
-                document.AddSheet("Data");
-                sheet.Cell(1, 1).Formula("COVARIANCE.P(Data!A1:A100000,Data!B1:B100000)");
-
-                ExcelFormulaInspection inspection = sheet.InspectFormulas();
-                Assert.Equal(1, inspection.TotalFormulas);
-                Assert.Equal(0, inspection.SupportedFormulas);
-                Assert.Contains(inspection.Formulas, formula => formula.CellReference == "A1" && !formula.IsSupportedByOfficeIMO);
-                Assert.Equal(0, document.Calculate());
-                document.Save();
-            }
-
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateDocument());
-            }
-        }
-
-        [Fact]
-        public void Test_FormulaEvaluator_RejectsOversizedDirectLookupRange() {
-            string filePath = Path.Combine(_directoryWithFiles, "ExcelFormulaEvaluator.OversizedLookupRange.xlsx");
-
-            using (ExcelDocument document = ExcelDocument.Create(filePath)) {
-                ExcelSheet sheet = document.AddSheet("Lookup");
-                document.AddSheet("Data");
-                sheet.Cell(1, 1).Formula("VLOOKUP(\"missing\",Data!A1:A100001,1,FALSE)");
-
-                ExcelFormulaInspection inspection = sheet.InspectFormulas();
-                Assert.Equal(1, inspection.TotalFormulas);
-                Assert.Equal(0, inspection.SupportedFormulas);
-                Assert.Contains(inspection.Formulas, formula => formula.CellReference == "A1" && !formula.IsSupportedByOfficeIMO);
-                Assert.Equal(0, document.Calculate());
-                document.Save();
-            }
-
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
-                Assert.Empty(document.ValidateDocument());
-            }
-        }
-
-        [Fact]
         public void Test_FormulaEvaluator_CalculatesStatisticalReportFunctions() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelFormulaEvaluator.StatisticalFunctions.xlsx");
 

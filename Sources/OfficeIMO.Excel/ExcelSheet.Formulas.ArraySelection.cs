@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
                     if (indexOutOfBounds) continue;
-                    if ((long)(selected.Count + 1) * vectorLength > MaxResolvedFormulaRangeCells) return false;
+                    if ((long)(selected.Count + 1) * vectorLength > MaxFormulaArrayCells) return false;
                     selected.Add(number < 0 ? vectorCount + (int)number : (int)number - 1);
                 }
             }
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string? GetSingleValueArrayError(FormulaArrayValue input) =>
-            input.Values.Length == 1 ? input.Values[0].ErrorCode : null;
+            input.Length == 1 ? input.First.ErrorCode : null;
 
         private static bool TryCoerceArraySelectionNumber(FormulaArgumentValue value, out double number) {
             number = value.Number.GetValueOrDefault();

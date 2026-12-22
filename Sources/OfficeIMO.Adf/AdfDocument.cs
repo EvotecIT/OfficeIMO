@@ -16,7 +16,7 @@ namespace OfficeIMO.Adf;
 [PowerForge.Fluent.Fluent]
 public sealed partial class AdfDocument {
     private List<AdfNode>? _content;
-    private Dictionary<string, JsonElement>? _extensionData;
+    private AdfJsonProperties? _extensionData;
 
     internal AdfDocument() {
     }
@@ -41,10 +41,13 @@ public sealed partial class AdfDocument {
 
     internal IReadOnlyList<AdfNode> ContentItems => _content ?? (IReadOnlyList<AdfNode>)Array.Empty<AdfNode>();
     internal List<AdfNode> ContentList => _content ??= new List<AdfNode>();
-    internal IReadOnlyDictionary<string, JsonElement> ExtensionItems =>
-        _extensionData ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
+    internal AdfJsonProperties ExtensionItems => _extensionData ?? AdfJsonProperties.Empty;
+    internal void SetParsed(List<AdfNode>? content, AdfJsonProperties? extensionData) {
+        _content = content;
+        _extensionData = extensionData;
+    }
     internal void AddExtension(string name, JsonElement value) =>
-        (_extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
+        (_extensionData ??= new AdfJsonProperties()).Set(name, value);
 
     /// <summary>Adds a top-level node, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added node.</returns>
@@ -111,8 +114,8 @@ public sealed partial class AdfDocument {
 public sealed class AdfNode {
     private List<AdfNode>? _content;
     private List<AdfMark>? _marks;
-    private Dictionary<string, JsonElement>? _attributes;
-    private Dictionary<string, JsonElement>? _extensionData;
+    private AdfJsonProperties? _attributes;
+    private AdfJsonProperties? _extensionData;
 
     /// <summary>Creates an ADF node, optionally with child nodes.</summary>
     public AdfNode(string type, IEnumerable<AdfNode>? content = null) {
@@ -182,14 +185,18 @@ public sealed class AdfNode {
     /// <summary>Removes an unknown node property.</summary>
     /// <returns><c>true</c> when the property was present.</returns>
     public bool RemoveExtensionData(string name) => _extensionData?.Remove(name) == true;
-    internal IReadOnlyDictionary<string, JsonElement> AttributeItems =>
-        _attributes ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
-    internal IReadOnlyDictionary<string, JsonElement> ExtensionItems =>
-        _extensionData ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
+    internal AdfJsonProperties AttributeItems => _attributes ?? AdfJsonProperties.Empty;
+    internal AdfJsonProperties ExtensionItems => _extensionData ?? AdfJsonProperties.Empty;
+    internal void SetParsed(List<AdfNode>? content, List<AdfMark>? marks, AdfJsonProperties? attributes, AdfJsonProperties? extensionData) {
+        _content = content;
+        _marks = marks;
+        _attributes = attributes;
+        _extensionData = extensionData;
+    }
     internal void AddAttribute(string name, JsonElement value) =>
-        (_attributes ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
+        (_attributes ??= new AdfJsonProperties()).Set(name, value);
     internal void AddExtension(string name, JsonElement value) =>
-        (_extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
+        (_extensionData ??= new AdfJsonProperties()).Set(name, value);
 
     /// <summary>Creates a text node.</summary>
     public static AdfNode TextNode(string text, IEnumerable<AdfMark>? marks = null) {
@@ -229,8 +236,8 @@ public sealed class AdfNode {
 /// <summary>An ADF text mark such as strong, emphasis, code, or link.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class AdfMark {
-    private Dictionary<string, JsonElement>? _attributes;
-    private Dictionary<string, JsonElement>? _extensionData;
+    private AdfJsonProperties? _attributes;
+    private AdfJsonProperties? _extensionData;
 
     /// <summary>Creates an ADF mark.</summary>
     public AdfMark(string type) {
@@ -264,14 +271,16 @@ public sealed class AdfMark {
     /// <returns><c>true</c> when the property was present.</returns>
     public bool RemoveExtensionData(string name) => _extensionData?.Remove(name) == true;
 
-    internal IReadOnlyDictionary<string, JsonElement> AttributeItems =>
-        _attributes ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
-    internal IReadOnlyDictionary<string, JsonElement> ExtensionItems =>
-        _extensionData ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
+    internal AdfJsonProperties AttributeItems => _attributes ?? AdfJsonProperties.Empty;
+    internal AdfJsonProperties ExtensionItems => _extensionData ?? AdfJsonProperties.Empty;
+    internal void SetParsed(AdfJsonProperties? attributes, AdfJsonProperties? extensionData) {
+        _attributes = attributes;
+        _extensionData = extensionData;
+    }
     internal void AddAttribute(string name, JsonElement value) =>
-        (_attributes ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
+        (_attributes ??= new AdfJsonProperties()).Set(name, value);
     internal void AddExtension(string name, JsonElement value) =>
-        (_extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
+        (_extensionData ??= new AdfJsonProperties()).Set(name, value);
 
     /// <summary>Sets a JSON-compatible mark attribute.</summary>
     public AdfMark SetAttribute<T>(string name, T value) {
@@ -295,31 +304,16 @@ public sealed class AdfMark {
             : null;
 }
 
-internal sealed class EmptyJsonValues : IReadOnlyDictionary<string, JsonElement> {
-    internal static readonly EmptyJsonValues Instance = new();
-
-    private EmptyJsonValues() { }
-
-    public int Count => 0;
-    public IEnumerable<string> Keys => Array.Empty<string>();
-    public IEnumerable<JsonElement> Values => Array.Empty<JsonElement>();
-    public JsonElement this[string key] => throw new KeyNotFoundException();
-    public bool ContainsKey(string key) => false;
-    public bool TryGetValue(string key, out JsonElement value) {
-        value = default;
-        return false;
-    }
-    public IEnumerator<KeyValuePair<string, JsonElement>> GetEnumerator() =>
-        Enumerable.Empty<KeyValuePair<string, JsonElement>>().GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-}
-
 internal static class AdfJsonValue {
     internal static bool TryGetInt32(JsonElement value, out int result) {
         result = 0;
         if (value.ValueKind != JsonValueKind.Number) return false;
         if (value.TryGetInt32(out result)) return true;
-        if (!value.TryGetDecimal(out decimal number) || number != decimal.Truncate(number) || number < int.MinValue || number > int.MaxValue) return false;
+        return value.TryGetDecimal(out decimal number) && TryConvertInt32(number, out result);
+    }
+    internal static bool TryConvertInt32(decimal number, out int result) {
+        result = 0;
+        if (number != decimal.Truncate(number) || number < int.MinValue || number > int.MaxValue) return false;
         result = (int)number;
         return true;
     }

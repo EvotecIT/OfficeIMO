@@ -7,10 +7,10 @@ internal static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId,
         CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget,
         OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths,
-        System.Collections.Generic.ISet<string> requiredFontFamilies) {
+        SvgFontUsage fontUsage) {
         if (drawing.PostCompositionColorTransform == null) {
             AppendElements(builder, drawing.Elements, imageCodec, idPrefix, ref gradientId, ref clipPathId,
-                cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, requiredFontFamilies);
+                cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
             return;
         }
 

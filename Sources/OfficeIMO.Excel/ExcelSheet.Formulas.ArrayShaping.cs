@@ -23,8 +23,8 @@ namespace OfficeIMO.Excel {
             for (int index = 0; index < count; index++) {
                 if (string.IsNullOrWhiteSpace(args[index]) || !TryEvaluateArrayValue(args[index], depth + 1, out inputs[index],
                     preserveScalarValue: preserveBlanks, preserveTransposeBlanks: preserveBlanks)) return false;
-                cells += inputs[index].Values.Length;
-                if (cells > MaxResolvedFormulaRangeCells) return false;
+                cells += inputs[index].Length;
+                if (cells > MaxFormulaArrayCells) return false;
             }
             switch (function) {
                 case "TRANSPOSE":
@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryTransposeArray(FormulaArrayValue input, bool preserveBlanks, out FormulaArrayValue array) {
-            var values = new FormulaArgumentValue[input.Values.Length];
+            var values = new FormulaArgumentValue[input.Length];
             for (int row = 0; row < input.Rows; row++)
                 for (int column = 0; column < input.Columns; column++) {
                     FormulaArgumentValue value = input.Values[row * input.Columns + column];
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
                 array = ArrayError("#VALUE!");
                 return true;
             }
-            if ((long)left.Rows * right.Columns > MaxResolvedFormulaRangeCells) return false;
+            if ((long)left.Rows * right.Columns > MaxFormulaArrayCells) return false;
             var values = new FormulaArgumentValue[left.Rows * right.Columns];
             for (int row = 0; row < left.Rows; row++) {
                 for (int column = 0; column < right.Columns; column++) {
@@ -92,11 +92,11 @@ namespace OfficeIMO.Excel {
             var keys = new List<(FormulaArrayValue Values, ArraySortKeyKind[] Kinds, int Order)>();
             bool? byColumns = null;
             // The input and every key share one cell budget, so many large keys can't multiply the memory a call holds.
-            long cells = input.Values.Length;
+            long cells = input.Length;
             for (int index = 1; index < args.Count; index += 2) {
                 if (string.IsNullOrWhiteSpace(args[index]) || !TryEvaluateArrayValue(args[index], depth + 1, out FormulaArrayValue key)) return false;
-                cells += key.Values.Length;
-                if (cells > MaxResolvedFormulaRangeCells) return false;
+                cells += key.Length;
+                if (cells > MaxFormulaArrayCells) return false;
                 double order = 1;
                 if (index + 1 < args.Count && !TryArrayNumber(args, index + 1, 1, out order)) return false;
                 bool keyByColumns = key.Rows == 1 && key.Columns > 1;
@@ -149,7 +149,7 @@ namespace OfficeIMO.Excel {
                 if (vertical) { rows += input.Rows; columns = Math.Max(columns, input.Columns); }
                 else { columns += input.Columns; rows = Math.Max(rows, input.Rows); }
             }
-            if ((long)rows * columns > MaxResolvedFormulaRangeCells) { array = null!; return false; }
+            if ((long)rows * columns > MaxFormulaArrayCells) { array = null!; return false; }
             var values = new FormulaArgumentValue[rows * columns];
             FormulaArgumentValue missing = FormulaArgumentValue.Error("#N/A");
             for (int i = 0; i < values.Length; i++) values[i] = missing;
@@ -203,7 +203,7 @@ namespace OfficeIMO.Excel {
                 array = ArrayError("#CALC!");
                 return true;
             }
-            if ((long)rows.Count * columns > MaxResolvedFormulaRangeCells) return false;
+            if ((long)rows.Count * columns > MaxFormulaArrayCells) return false;
             var values = new FormulaArgumentValue[rows.Count * columns];
             for (int row = 0; row < rows.Count; row++)
                 for (int column = 0; column < columns; column++)
@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
             error = default;
             if (index >= args.Count || string.IsNullOrWhiteSpace(args[index])) return true;
             if (!TryEvaluateArrayValue(args[index], depth + 1, out FormulaArrayValue values)) return false;
-            var list = new List<string>(values.Values.Length);
+            var list = new List<string>(values.Length);
             foreach (FormulaArgumentValue value in values.Values) {
                 if (value.IsError) { error = value; return true; }
                 if (value.IsUnresolvedFormula || !value.HasValue) return false;

@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                     result = FormulaArgumentValue.Error("#NUM!");
                     return true;
                 }
-                if (period > MaxResolvedFormulaRangeCells) return false;
+                if (period > MaxFormulaArrayCells) return false;
                 depreciation = GetFixedDecliningBalance(cost, salvage, life, period, month, lastFullPeriod);
             } else {
                 if (start < 0 || end < start || end > life || factor < 0) {
@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
                     result = FormulaArgumentValue.Error("#DIV/0!");
                     return true;
                 }
-                if (end > MaxResolvedFormulaRangeCells) return false;
+                if (end > MaxFormulaArrayCells) return false;
                 double rate = Math.Min(1, factor / life);
                 depreciation = start == end ? 0 : GetVariableDecliningBalance(cost, salvage, life, start, end, rate, decliningOnly);
             }

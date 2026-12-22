@@ -101,7 +101,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with the build job.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
+      powerforge_ref: 3d4137b6b6346ba74c1d7776b666c66a1d40efcf
     secrets:
       indexnow_key: ${{ secrets.INDEXNOW_KEY }}
       cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}

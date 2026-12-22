@@ -29,6 +29,12 @@ namespace OfficeIMO.Visio {
                 FillColor = source.FillColor,
                 LinePattern = source.LinePattern,
                 FillPattern = source.FillPattern,
+                // After the values: their setters mark the cells local.
+                HasExplicitLineWeight = source.HasExplicitLineWeight,
+                HasExplicitLinePattern = source.HasExplicitLinePattern,
+                HasExplicitLineColor = source.HasExplicitLineColor,
+                HasExplicitFillPattern = source.HasExplicitFillPattern,
+                HasExplicitFillColor = source.HasExplicitFillColor,
                 PlacementStyle = source.PlacementStyle,
                 PlacementFlip = source.PlacementFlip,
                 PlowCode = source.PlowCode,

@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TryEvaluateDateTimeFunction(string function, string args, out double result) {
+        private bool TryEvaluateDateTimeFunction(string function, string args, out double result, out FormulaArgumentValue error) {
+            error = default;
             result = 0;
             var tokens = SplitFormulaArguments(args);
 
@@ -53,6 +54,15 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (!TryResolveFormulaOrNumericArguments(tokens, out var numbers)) {
+                return false;
+            }
+            double lastSerial = DateSerialLimit;
+            if (numbers.Count > 0 && function is "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND"
+                    or "WEEKDAY" or "WEEKNUM" or "ISOWEEKNUM" or "EDATE" or "EOMONTH" or "DAYS"
+                && (numbers[0] < 0d || numbers[0] >= lastSerial
+                    || function == "DAYS" && numbers.Count > 1 && (numbers[1] < 0d || numbers[1] >= lastSerial))) {
+                // No date exists before the workbook's first day or after December 31, 9999.
+                error = FormulaArgumentValue.Error("#NUM!");
                 return false;
             }
             if (function == "TIME") {
