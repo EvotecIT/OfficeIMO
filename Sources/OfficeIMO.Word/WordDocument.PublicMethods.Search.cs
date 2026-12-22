@@ -173,22 +173,20 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            // Template fills call this once per field, so the node list and replacement buffer are reused per thread.
-            List<OfficeXmlNode> nodes = t_simpleTextNodes ??= new List<OfficeXmlNode>();
+            // Template fills call this once per field, so the text read for one field serves the next ones.
+            SimpleBodyText? text = _simpleBodyText;
+            if (text == null || !text.IsCurrent(body)) {
+                _simpleBodyText = text = SimpleBodyText.TryRead(body);
+                if (text == null) return false;
+            }
+            List<OfficeXmlNode> nodes = text.Nodes;
+            List<string> values = text.Values;
             try {
-                foreach (OfficeXmlNode child in body.SelectedChildren()) {
-                    if (child.Is(WordXml.W, "p")) {
-                        if (!TryCollectSimpleTextNodes(child, nodes)) return false;
-                    } else if (!child.Is(WordXml.W, "sectPr")) {
-                        return false;
-                    }
-                }
-                if (HasCrossParagraphMatch(new VisibleTextList(nodes), textToFind, stringComparison)) return false;
+                if (HasCrossParagraphMatch(values, textToFind, stringComparison)) return false;
 
                 StringBuilder builder = t_replacementBuilder ??= new StringBuilder();
                 for (int index = 0; index < nodes.Count; index++) {
-                    OfficeXmlNode node = nodes[index];
-                    string value = WordParagraph.ReadVisibleText(node);
+                    string value = values[index];
                     int found = value.IndexOf(textToFind, stringComparison);
                     if (found < 0) continue;
                     builder.Clear();
@@ -201,33 +199,61 @@ namespace OfficeIMO.Word {
                     }
                     builder.Append(value, start, value.Length - start);
                     string updated = builder.ToString();
+                    OfficeXmlNode node = nodes[index];
                     node.SetInnerText(updated);
                     if (updated.Length > 0 &&
                         (char.IsWhiteSpace(updated[0]) || char.IsWhiteSpace(updated[updated.Length - 1]))) {
                         node.SetAttribute(WordXml.Xml, "space", "preserve");
                     }
+                    values[index] = WordParagraph.ReadVisibleText(node);
                 }
+                text.MarkCurrent();
                 if (count > 0) _ownedModel?.MarkChanged();
                 return true;
             } finally {
-                nodes.Clear();
+                if (nodes.Count > SimpleBodyText.MaximumKeptNodes) _simpleBodyText = null;
                 if (t_replacementBuilder?.Capacity > 4096) t_replacementBuilder = null;
             }
         }
 
-        [ThreadStatic] private static List<OfficeXmlNode>? t_simpleTextNodes;
         [ThreadStatic] private static StringBuilder? t_replacementBuilder;
 
-        /// <summary>The visible text of each collected node, read on demand instead of copied into an array.</summary>
-        private sealed class VisibleTextList : IReadOnlyList<string> {
-            private readonly List<OfficeXmlNode> _nodes;
-            internal VisibleTextList(List<OfficeXmlNode> nodes) => _nodes = nodes;
-            public string this[int index] => WordParagraph.ReadVisibleText(_nodes[index]);
-            public int Count => _nodes.Count;
-            public IEnumerator<string> GetEnumerator() {
-                for (int index = 0; index < _nodes.Count; index++) yield return this[index];
+        // Dropped when the document is saved or disposed.
+        private SimpleBodyText? _simpleBodyText;
+
+        /// <summary>The text nodes of a body that holds nothing but plain paragraphs, and the visible text of each.</summary>
+        private sealed class SimpleBodyText {
+            // The text of a larger body is read again for each call instead of being held between them.
+            internal const int MaximumKeptNodes = 20_000;
+            private readonly OfficeXmlNode _body;
+            private int _version;
+
+            private SimpleBodyText(OfficeXmlNode body) {
+                _body = body;
+                MarkCurrent();
             }
-            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+            internal List<OfficeXmlNode> Nodes { get; } = new();
+            internal List<string> Values { get; } = new();
+
+            internal bool IsCurrent(OfficeXmlNode body) => _body == body && _version == body.Tree!.Version;
+
+            internal void MarkCurrent() => _version = _body.Tree!.Version;
+
+            internal static SimpleBodyText? TryRead(OfficeXmlNode body) {
+                if (body.Tree == null) return null;
+                var text = new SimpleBodyText(body);
+                foreach (OfficeXmlNode child in body.SelectedChildren()) {
+                    if (child.Is(WordXml.W, "p")) {
+                        if (!TryCollectSimpleTextNodes(child, text.Nodes)) return null;
+                    } else if (!child.Is(WordXml.W, "sectPr")) {
+                        return null;
+                    }
+                }
+                text.Values.Capacity = text.Nodes.Count;
+                foreach (OfficeXmlNode node in text.Nodes) text.Values.Add(WordParagraph.ReadVisibleText(node));
+                return text;
+            }
         }
 
         private static bool TryCollectSimpleTextNodes(OfficeXmlNode paragraph, List<OfficeXmlNode> nodes) {

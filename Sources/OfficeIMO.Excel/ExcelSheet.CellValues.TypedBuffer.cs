@@ -115,10 +115,11 @@ namespace OfficeIMO.Excel {
             }
 
             if (TrySetPendingDirectCellLocked(row, column, cell)) {
-                if (date && _pendingCellValueDirectSaveBuffer is { } created) {
-                    int cellIndex = created.CellCount - 1;
+                // The conversion of an offset value may itself have changed the buffer, so the cell is looked up.
+                if (date && _pendingCellValueDirectSaveBuffer is { } created
+                    && created.FindCell(row, column) is >= 0 and int cellIndex) {
                     created.SetStyle(cellIndex, dateStyle);
-                    if (IsMirroredBufferedCell(cellIndex)) {
+                    if (created.IsMirrored(cellIndex)) {
                         GetCell(row, column).Markup.SetUInt32Attribute("s", dateStyle);
                     }
                 }
