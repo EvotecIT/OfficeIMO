@@ -118,7 +118,7 @@ public sealed partial class PdfTextSpan {
 
     // A positioned glyph can be its own span, and neighbouring spans nearly always share their paint and
     // clip. Those values are held in shared immutable boxes instead of inline in every span.
-    private readonly SharedValue<OfficeColor>? _color;
+    private SharedValue<OfficeColor>? _color;
     /// <summary>True when the text span should be painted during visual rendering.</summary>
     public bool IsVisible => HasFlag(VisibleFlag);
     /// <summary>Baseline rotation in PDF user-space degrees, where positive angles are counter-clockwise.</summary>
@@ -131,7 +131,7 @@ public sealed partial class PdfTextSpan {
     private readonly int _contentStreamObjectNumber;
     /// <summary>Optional visual clipping path in page top-left coordinates.</summary>
     internal PdfPageClipPath? ClipPath => _clipPath?.Value;
-    private readonly SharedValue<PdfPageClipPath>? _clipPath;
+    private SharedValue<PdfPageClipPath>? _clipPath;
     internal string? DrawingFontFamily => _font.Value.DrawingFamily;
     // Every span of one font repeats these, so they share one box like paint and clip.
     private SharedValue<FontIdentity> _font;
@@ -165,7 +165,7 @@ public sealed partial class PdfTextSpan {
     private readonly sbyte _characterAdvanceDirection;
     private const sbyte OtherCharacterAdvanceDirection = sbyte.MinValue;
     /// <summary>PDF text rendering mode active for this span (0 through 7).</summary>
-    public int TextRenderingMode { get; }
+    public int TextRenderingMode { get; private set; }
     // A fallback solid color does not establish the contrast of unresolved PDF paint.
     internal bool HasUnresolvedPaint { get => HasFlag(UnresolvedPaintFlag); private set => SetFlag(UnresolvedPaintFlag, value); }
     // Color describes one channel; fill-and-stroke text can retain a visible second channel.
@@ -538,6 +538,17 @@ public sealed partial class PdfTextSpan {
     internal PdfTextSpan WithVisualFontSize(double fontSize) {
         PdfTextSpan copy = CloneSharingGlyphEvidence();
         copy.FontSize = fontSize;
+        return copy;
+    }
+
+    /// <summary>The run's glyphs filled in opaque black without its clip, stroke or rendering mode, for reading their outlines.</summary>
+    internal PdfTextSpan WithClipOutlinePaint() {
+        PdfTextSpan copy = CloneSharingGlyphEvidence();
+        copy.OutlineStroke = null;
+        copy._color = SharedValue<OfficeColor>.Get(OfficeColor.Black, SameColor);
+        copy._clipPath = null;
+        copy.TextRenderingMode = 0;
+        copy.SetFlag(VisibleFlag, true);
         return copy;
     }
 

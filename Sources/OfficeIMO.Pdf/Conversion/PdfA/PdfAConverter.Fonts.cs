@@ -17,6 +17,7 @@ internal sealed partial class PdfAConverter {
             string location = use.Location + ", font " + use.ResourceName + " (" + baseFont + ")";
             switch (subtype) {
                 case "Type3":
+                    CheckType3Glyphs(use, location);
                     break;
                 case "Type0":
                     ProcessCompositeFont(use, location);
@@ -33,6 +34,10 @@ internal sealed partial class PdfAConverter {
 
     /// <summary>PDF/A requires font names to be valid UTF-8; legacy names in other encodings are renamed, which no viewer uses to draw.</summary>
     private void NormalizeFontNames(FontUse use, string location) {
+        if (GetName(use.Font, "Type") is null &&
+            Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Wrote the font dictionary's missing Type entry, which PDF/A requires.", use.Font)) {
+            use.Font.Items["Type"] = new PdfName("Font");
+        }
         var named = new List<(PdfDictionary Dictionary, string Key)> { (use.Font, "BaseFont") };
         if (Resolve(use.Font.Items.TryGetValue("DescendantFonts", out PdfObject? descendants) ? descendants : null) is PdfArray array) {
             foreach (PdfObject item in array.Items) {
@@ -86,7 +91,7 @@ internal sealed partial class PdfAConverter {
             Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Removed the optional CIDSet, which PDF/A requires to list every glyph exactly.", descriptor)) {
             descriptor.Items.Remove("CIDSet");
         }
-        CheckEmbeddedProgram(use, location, composite: true);
+        if (NormalizeFontProgram(use, descendant!, descriptor, location)) CheckEmbeddedProgram(use, location, composite: true);
     }
 
     private void ProcessSimpleFont(FontUse use, string location, string baseFont) {
@@ -96,6 +101,7 @@ internal sealed partial class PdfAConverter {
                 Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Removed the optional CharSet, which PDF/A requires to list every glyph exactly.", descriptor)) {
                 descriptor.Items.Remove("CharSet");
             }
+            if (!NormalizeFontProgram(use, use.Font, descriptor, location)) return;
             FixTrueTypeEncoding(use, descriptor, location);
             AddWindowsUnicodeCmapRecord(use, descriptor, location);
             CheckEmbeddedProgram(use, location, composite: false);

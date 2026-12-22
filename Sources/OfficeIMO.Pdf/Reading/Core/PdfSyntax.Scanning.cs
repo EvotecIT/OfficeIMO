@@ -297,10 +297,11 @@ internal static partial class PdfSyntax {
             declaredLengthValues == null ||
             !declaredLengthValues.TryGetValue(
                 (lengthReference.ObjectNumber, lengthReference.Generation),
-                out byteLength)) {
+                out int declaredLength)) {
             return false;
         }
 
+        byteLength = declaredLength;
         return byteLength >= 0;
     }
 

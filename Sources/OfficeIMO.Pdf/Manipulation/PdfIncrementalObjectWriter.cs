@@ -59,6 +59,16 @@ internal static class PdfIncrementalObjectWriter {
             }).ToArray();
         }
 
+        // A /Prev that leads to no readable section would leave the output unreadable outside recovery. The update then
+        // continues an index of the source rebuilt from its objects; those inside object streams are written with the update.
+        (int ObjectNumber, int Generation)[]? recoveredEntries = null;
+        if (!PdfSyntax.HasIntactXrefChain(pdf, objects, cancellationToken)) {
+            ILookup<bool, PdfIndirectObject> located = objects.Values.OrderBy(static item => item.ObjectNumber)
+                .ToLookup(item => PdfSyntax.IsIndirectObjectAt(pdf, item.SourceOffset, item.ObjectNumber, item.Generation, cancellationToken));
+            recoveredEntries = located[true].Select(static item => (item.ObjectNumber, item.Generation)).ToArray();
+            changedObjectNumbers = (changedObjectNumbers ?? Array.Empty<int>()).Concat(located[false].Select(static item => item.ObjectNumber)).ToArray();
+        }
+
         List<SerializedObject> serialized = SerializeObjects(objects, changedObjectNumbers, effectiveRawObjects, encryptionHandler, cancellationToken);
         if (serialized.Count == 0) {
             throw new ArgumentException("At least one changed or new indirect object is required for an incremental update.", nameof(changedObjectNumbers));
@@ -88,6 +98,14 @@ internal static class PdfIncrementalObjectWriter {
         output.Write(pdf, 0, pdf.Length);
         EnsureLineBreak(output, pdf);
 
+        int maximumObjectNumber = Math.Max(objects.Count == 0 ? 0 : objects.Keys.Max(), serialized.Max(static item => item.ObjectNumber));
+        long? previousXrefOffset = security.LastStartXrefOffset;
+        if (recoveredEntries is not null) {
+            var sourceOffsets = recoveredEntries.ToDictionary(static entry => entry.ObjectNumber, entry => (long)objects[entry.ObjectNumber].SourceOffset);
+            previousXrefOffset = WriteXref(output, objects, security, trailerRaw, effectiveFormat, recoveredEntries, sourceOffsets,
+                ref maximumObjectNumber, security.InfoObjectNumber ?? 0, previousXrefOffset: null);
+        }
+
         var offsets = new Dictionary<int, long>();
         for (int i = 0; i < serialized.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -100,13 +118,9 @@ internal static class PdfIncrementalObjectWriter {
             }
         }
 
-        int maximumObjectNumber = Math.Max(objects.Count == 0 ? 0 : objects.Keys.Max(), serialized.Max(static item => item.ObjectNumber));
-        int infoObjectNumber = infoObjectNumberOverride ?? security.InfoObjectNumber ?? 0;
-        if (effectiveFormat == PdfIncrementalXrefFormat.ClassicTable) {
-            WriteClassicXref(output, objects, security, trailerRaw, serialized, offsets, maximumObjectNumber + 1, infoObjectNumber);
-        } else {
-            WriteXrefStream(output, objects, security, trailerRaw, serialized, offsets, maximumObjectNumber, infoObjectNumber);
-        }
+        WriteXref(output, objects, security, trailerRaw, effectiveFormat,
+            serialized.Select(static item => (item.ObjectNumber, item.Generation)).ToArray(), offsets,
+            ref maximumObjectNumber, infoObjectNumberOverride ?? security.InfoObjectNumber ?? 0, previousXrefOffset);
 
         if (maximumOutputBytes.HasValue && output.Length > maximumOutputBytes.Value) {
             throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The prepared PDF exceeds the configured output limit.", maximumOutputBytes,
@@ -195,26 +209,49 @@ internal static class PdfIncrementalObjectWriter {
         return serialized;
     }
 
-    private static void WriteClassicXref(
+    /// <summary>Writes one cross-reference section and returns its offset. Without a previous section it is the first of its chain.</summary>
+    private static long WriteXref(
         Stream output,
         Dictionary<int, PdfIndirectObject> objects,
         PdfDocumentSecurityInfo security,
         string trailerRaw,
-        IReadOnlyList<SerializedObject> serialized,
+        PdfIncrementalXrefFormat format,
+        (int ObjectNumber, int Generation)[] entries,
+        Dictionary<int, long> offsets,
+        ref int maximumObjectNumber,
+        int infoObjectNumber,
+        long? previousXrefOffset) {
+        long xrefOffset = output.Position;
+        string trailerEntries = BuildTrailerEntries(objects, security, trailerRaw, infoObjectNumber, previousXrefOffset);
+        if (format == PdfIncrementalXrefFormat.ClassicTable) {
+            WriteClassicXref(output, entries, offsets, maximumObjectNumber + 1, trailerEntries, includeFreeListHead: !previousXrefOffset.HasValue);
+        } else {
+            WriteXrefStream(output, entries, offsets, ++maximumObjectNumber, trailerEntries);
+        }
+        return xrefOffset;
+    }
+
+    private static void WriteClassicXref(
+        Stream output,
+        (int ObjectNumber, int Generation)[] entries,
         Dictionary<int, long> offsets,
         int size,
-        int infoObjectNumber) {
+        string trailerEntries,
+        bool includeFreeListHead) {
         long xrefOffset = output.Position;
         using var writer = CreateWriter(output);
         writer.WriteLine("xref");
-        for (int i = 0; i < serialized.Count; i++) {
-            SerializedObject item = serialized[i];
+        if (includeFreeListHead) {
+            writer.WriteLine("0 1");
+            writer.WriteLine("0000000000 65535 f ");
+        }
+        foreach ((int ObjectNumber, int Generation) item in entries) {
             writer.WriteLine(item.ObjectNumber.ToString(CultureInfo.InvariantCulture) + " 1");
             writer.WriteLine(offsets[item.ObjectNumber].ToString("0000000000", CultureInfo.InvariantCulture) + " " + item.Generation.ToString("00000", CultureInfo.InvariantCulture) + " n ");
         }
 
         writer.WriteLine("trailer");
-        writer.WriteLine(BuildTrailerDictionary(objects, security, trailerRaw, size, infoObjectNumber));
+        writer.WriteLine("<< /Size " + size.ToString(CultureInfo.InvariantCulture) + trailerEntries + " >>");
         writer.WriteLine("startxref");
         writer.WriteLine(xrefOffset.ToString(CultureInfo.InvariantCulture));
         writer.WriteLine("%%EOF");
@@ -223,25 +260,19 @@ internal static class PdfIncrementalObjectWriter {
 
     private static void WriteXrefStream(
         Stream output,
-        Dictionary<int, PdfIndirectObject> objects,
-        PdfDocumentSecurityInfo security,
-        string trailerRaw,
-        IReadOnlyList<SerializedObject> serialized,
+        (int ObjectNumber, int Generation)[] objectEntries,
         Dictionary<int, long> offsets,
-        int maximumObjectNumber,
-        int infoObjectNumber) {
-        int xrefObjectNumber = maximumObjectNumber + 1;
+        int xrefObjectNumber,
+        string trailerEntries) {
         long xrefOffset = output.Position;
         offsets.Add(xrefObjectNumber, xrefOffset);
-        var entries = serialized
-            .Select(static item => (item.ObjectNumber, item.Generation))
+        var entries = objectEntries
             .Append((ObjectNumber: xrefObjectNumber, Generation: 0))
             .OrderBy(static item => item.ObjectNumber)
             .ToArray();
         byte[] streamBytes = BuildXrefStreamEntries(entries, offsets);
         int size = xrefObjectNumber + 1;
         string index = string.Join(" ", entries.Select(static item => item.ObjectNumber.ToString(CultureInfo.InvariantCulture) + " 1"));
-        string trailerEntries = BuildTrailerEntries(objects, security, trailerRaw, infoObjectNumber);
         string dictionary = "<< /Type /XRef /Size " + size.ToString(CultureInfo.InvariantCulture) +
             " /W [1 8 2] /Index [" + index + "]" + trailerEntries +
             " /Length " + streamBytes.Length.ToString(CultureInfo.InvariantCulture) + " >>";
@@ -286,23 +317,16 @@ internal static class PdfIncrementalObjectWriter {
         }
     }
 
-    private static string BuildTrailerDictionary(
-        Dictionary<int, PdfIndirectObject> objects,
-        PdfDocumentSecurityInfo security,
-        string trailerRaw,
-        int size,
-        int infoObjectNumber) =>
-        "<< /Size " + size.ToString(CultureInfo.InvariantCulture) + BuildTrailerEntries(objects, security, trailerRaw, infoObjectNumber) + " >>";
-
     private static string BuildTrailerEntries(
         Dictionary<int, PdfIndirectObject> objects,
         PdfDocumentSecurityInfo security,
         string trailerRaw,
-        int infoObjectNumber) =>
+        int infoObjectNumber,
+        long? previousXrefOffset) =>
         " /Root " + BuildExistingReference(objects, security.RootObjectNumber!.Value) +
         (infoObjectNumber > 0 ? " /Info " + BuildExistingReference(objects, infoObjectNumber) : string.Empty) +
         (security.EncryptObjectNumber.HasValue ? " /Encrypt " + BuildExistingReference(objects, security.EncryptObjectNumber.Value) : string.Empty) +
-        " /Prev " + security.LastStartXrefOffset!.Value.ToString(CultureInfo.InvariantCulture) +
+        (previousXrefOffset is long previous ? " /Prev " + previous.ToString(CultureInfo.InvariantCulture) : string.Empty) +
         ReadTrailerIdEntry(trailerRaw);
 
     private static string BuildExistingReference(Dictionary<int, PdfIndirectObject> objects, int objectNumber) {

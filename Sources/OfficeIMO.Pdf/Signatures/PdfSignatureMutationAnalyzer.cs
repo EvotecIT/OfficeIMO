@@ -29,7 +29,8 @@ internal static class PdfSignatureMutationAnalyzer {
         Dictionary<int, PdfIndirectObject> beforeObjects = PdfSyntax.ParseObjects(before, readOptions, out _, out _, cancellationToken).Map;
         Dictionary<int, PdfIndirectObject> afterObjects = PdfSyntax.ParseObjects(after, effectiveAfterReadOptions, out _, out _, cancellationToken).Map;
         bool prefixPreserved = HasExactPrefix(after, before, cancellationToken);
-        bool revisionChainExtended = HasExtendedRevisionChain(beforeValidation.Security, afterValidation.Security);
+        bool revisionChainExtended = HasExtendedRevisionChain(beforeValidation.Security, afterValidation.Security) ||
+            !PdfSyntax.HasIntactXrefChain(before, beforeObjects, cancellationToken) && ContinuesRebuiltIndex(beforeValidation.Security, afterValidation.Security);
         PdfSignatureMutationPermissionStatus permission = GetPermissionStatus(plan, beforeValidation.HasSignatures);
         var results = new List<PdfSignatureMutationResult>(beforeValidation.Signatures.Count);
 
@@ -95,6 +96,14 @@ internal static class PdfSignatureMutationAnalyzer {
         before.LastStartXrefOffset.HasValue &&
         after.RevisionCount > before.RevisionCount &&
         after.Revisions.Any(revision => revision.PreviousXrefOffset == before.LastStartXrefOffset);
+
+    /// <summary>
+    /// An update to an input without a readable cross-reference chain first adds an index of the input's objects, which
+    /// takes the place of the revision its /Prev would name.
+    /// </summary>
+    private static bool ContinuesRebuiltIndex(PdfDocumentSecurityInfo before, PdfDocumentSecurityInfo after) =>
+        after.StartXrefCount > before.StartXrefCount + 1 &&
+        after.Revisions.Any(revision => revision.PreviousXrefOffset == after.StartXrefOffsets[before.StartXrefCount]);
 
     private static PdfSignatureValidationResult? FindMatchingSignature(
         IReadOnlyList<PdfSignatureValidationResult> signatures,

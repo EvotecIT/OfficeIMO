@@ -340,6 +340,14 @@
       ]
     },
     {
+      "oldCode": "BrokenXrefChain",
+      "catalogCode": "broken-xref-chain",
+      "member": "BrokenXrefChain",
+      "origins": [
+        "Sources/OfficeIMO.Pdf/Reading/Core/PdfSyntax.cs:341"
+      ]
+    },
+    {
       "oldCode": "CONVERSION_REPORT_UNTYPED_LOSS",
       "catalogCode": "conversion-report-untyped-loss",
       "member": "ConversionReportUntypedLoss",
