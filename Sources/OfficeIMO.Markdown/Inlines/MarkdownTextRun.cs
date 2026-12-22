@@ -9,14 +9,15 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
     private object _value;
 
     // A parsed run can point into the inline text it was read from instead of copying it. Then _value
-    // holds that text and _slice packs the run's start (upper 15 bits) and length (lower 16 bits); the
+    // holds that text and _slice packs the run's start (upper 19 bits) and length (lower 12 bits); the
     // first read of Text replaces _value with the copied string. _slice is negative for every other run
     // and never changes, and a string of exactly the slice length is always the run's own text (a
     // source of that length starts at 0), so a read racing that replacement returns the same text.
     // One int keeps the run the size it was before slices.
     private readonly int _slice = -1;
-    private const int MaxSliceStart = 0x7FFF;
-    private const int MaxSliceLength = 0xFFFF;
+    private const int SliceLengthBits = 12;
+    private const int MaxSliceStart = int.MaxValue >> SliceLengthBits;
+    private const int MaxSliceLength = (1 << SliceLengthBits) - 1;
 
     // Source details of the parse; reading them captures deferred source information.
     private MarkdownTextRunSyntaxMetadata? SourceMetadata {
@@ -43,7 +44,7 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
         }
     }
 
-    private static int SliceStart(int slice) => slice >> 16;
+    private static int SliceStart(int slice) => slice >> SliceLengthBits;
 
     private static int SliceLength(int slice) => slice & MaxSliceLength;
 
@@ -114,13 +115,13 @@ public sealed class MarkdownTextRun : MarkdownInline, IRenderableMarkdownInline,
     public MarkdownTextRun(string text) { _value = text ?? string.Empty; }
 
     // A run of the length characters of source at start, copied only when Text is read (or now, for a
-    // slice too far into a long text to pack).
+    // slice that is too long or too far into its text to pack).
     internal MarkdownTextRun(string source, int start, int length) {
         if (start == 0 && length == source.Length) {
             _value = source;
         } else if (start <= MaxSliceStart && length <= MaxSliceLength) {
             _value = source;
-            _slice = (start << 16) | length;
+            _slice = (start << SliceLengthBits) | length;
         } else {
             _value = source.Substring(start, length);
         }
