@@ -11,6 +11,9 @@ internal static class AdfComparisonWorkflows {
 
     internal static AdfDocument ParseOfficeIMO(string json) => AdfDocument.Parse(json);
 
+    internal static Meziantou.Framework.AtlassianDataFormat.AdfDocument ParseMeziantou(string json) =>
+        Meziantou.Framework.AtlassianDataFormat.AdfDocument.Parse(json);
+
     internal static JsonNode ParsePlatform(string json) =>
         JsonNode.Parse(json) ?? throw new InvalidDataException("Platform JSON parser returned null.");
 
@@ -19,6 +22,8 @@ internal static class AdfComparisonWorkflows {
         ?? throw new InvalidDataException("Platform typed JSON parser returned null.");
 
     internal static string RoundTripOfficeIMO(string json) => AdfDocument.Parse(json).ToJson();
+
+    internal static string RoundTripMeziantou(string json) => ParseMeziantou(json).ToJsonString();
 
     internal static string RoundTripPlatform(string json) => ParsePlatform(json).ToJsonString();
 

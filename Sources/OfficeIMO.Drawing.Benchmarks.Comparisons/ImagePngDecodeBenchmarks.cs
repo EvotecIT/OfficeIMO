@@ -33,5 +33,9 @@ public class ImagePngDecodeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:Default")]
     public byte[] OneImage() => OneImageComparisonAdapters.DecodeRgba(_encoded);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:Default")]
+    public byte[] Meziantou() => MeziantouImageComparisonAdapters.DecodeRgba(_encoded);
 #endif
 }

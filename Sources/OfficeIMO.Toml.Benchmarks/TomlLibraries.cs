@@ -1,3 +1,4 @@
+using Mz = Meziantou.Framework.Toml;
 using OfficeIMO.Toml;
 
 namespace OfficeIMO.Toml.Benchmarks;
@@ -83,6 +84,46 @@ public static class TomlLibraries {
         return values;
     }
 
+    /// <summary>
+    /// Meziantou.Framework.Toml's forward-only reader over UTF-8 bytes, its native input, reading every key and value.
+    /// It checks syntax only; duplicate keys are checked by its document, as Tomlyn's event parser leaves them to its model.
+    /// </summary>
+    public static long ParseMeziantou(byte[] utf8) {
+        var reader = new Mz.Utf8TomlReader(utf8);
+        long values = 0;
+        while (reader.Read()) {
+            switch (reader.TokenType) {
+                case Mz.Utf8TomlTokenType.PropertyName:
+                    _ = reader.GetString();
+                    break;
+                case Mz.Utf8TomlTokenType.String:
+                    _ = reader.GetString();
+                    values++;
+                    break;
+                case Mz.Utf8TomlTokenType.Integer:
+                    _ = reader.GetInt64();
+                    values++;
+                    break;
+                case Mz.Utf8TomlTokenType.Float:
+                    _ = reader.GetDouble();
+                    values++;
+                    break;
+                case Mz.Utf8TomlTokenType.Boolean:
+                    _ = reader.GetBoolean();
+                    values++;
+                    break;
+                case Mz.Utf8TomlTokenType.OffsetDateTime:
+                case Mz.Utf8TomlTokenType.LocalDateTime:
+                case Mz.Utf8TomlTokenType.LocalDate:
+                case Mz.Utf8TomlTokenType.LocalTime:
+                    _ = reader.GetTomlDateTime();
+                    values++;
+                    break;
+            }
+        }
+        return values;
+    }
+
     // ---- Load: the library's document model ----------------------------------------------------------------------
 
     public static TomlDocument LoadOfficeIMO(string toml) => TomlDocument.Parse(toml);
@@ -93,6 +134,43 @@ public static class TomlLibraries {
 
     /// <summary>CsToml reads UTF-8 bytes, its native input, into its <c>TomlDocument</c>.</summary>
     public static CsToml.TomlDocument LoadCsToml(byte[] utf8) => CsToml.CsTomlSerializer.Deserialize<CsToml.TomlDocument>(utf8);
+
+    /// <summary>Meziantou.Framework.Toml's read-only document over UTF-8 bytes. Dispose it after use: its buffers are pooled.</summary>
+    public static Mz.TomlDocument LoadMeziantou(byte[] utf8) => Mz.TomlDocument.Parse(utf8);
+
+    /// <summary>Counts leaf values and decodes each one, which this document leaves until a value is asked for.</summary>
+    public static long CountMeziantou(Mz.TomlElement element) {
+        switch (element.ValueKind) {
+            case Mz.TomlValueKind.Table: {
+                long count = 0;
+                foreach (var property in element.EnumerateTable()) {
+                    _ = property.Name;
+                    count += CountMeziantou(property.Value);
+                }
+                return count;
+            }
+            case Mz.TomlValueKind.Array: {
+                long count = 0;
+                foreach (Mz.TomlElement item in element.EnumerateArray()) count += CountMeziantou(item);
+                return count;
+            }
+            case Mz.TomlValueKind.String:
+                _ = element.GetString();
+                return 1;
+            case Mz.TomlValueKind.Integer:
+                _ = element.GetInt64();
+                return 1;
+            case Mz.TomlValueKind.Float:
+                _ = element.GetDouble();
+                return 1;
+            case Mz.TomlValueKind.Boolean:
+                _ = element.GetBoolean();
+                return 1;
+            default:
+                _ = element.GetTomlDateTime();
+                return 1;
+        }
+    }
 
     /// <summary>Counts leaf values; OfficeIMO decodes each one, which the reference loaders do while loading.</summary>
     public static long CountOfficeIMO(TomlNode node) {

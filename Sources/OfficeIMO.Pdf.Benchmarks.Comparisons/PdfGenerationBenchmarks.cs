@@ -27,6 +27,7 @@ public class PdfGenerationBenchmarks {
 #endif
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdfLayout), OnePdfLayout());
+        Validate(nameof(Meziantou), Meziantou());
 #endif
     }
 
@@ -54,10 +55,14 @@ public class PdfGenerationBenchmarks {
 #endif
 
 #if NET10_0_OR_GREATER
-    /// <summary>OnePDF.Layout writes a tagged PDF by default; the other lanes write untagged or lightly tagged output.</summary>
+    /// <summary>OnePDF.Layout and Meziantou.Framework.Pdf write a tagged PDF by default; the other lanes write untagged or lightly tagged output.</summary>
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Layout")]
     public byte[] OnePdfLayout() => OnePdfComparisonEngines.Generate(_scenario);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Pdf", "case:Default")]
+    public byte[] Meziantou() => MeziantouPdfComparisonEngines.Generate(_scenario);
 
 #endif
     // Reopens the PDF with PdfPig: page count, report markers and every page's title, narrative and table rows.

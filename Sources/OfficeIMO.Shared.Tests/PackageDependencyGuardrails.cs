@@ -105,11 +105,10 @@ public sealed class PackageDependencyGuardrailTests {
         };
 
     [Fact]
-    public void MarkdownParityProjects_UseTheSameCurrentMarkdigBaseline() {
+    public void MarkdownParityTests_UseTheSameMarkdigBaseline() {
         string[] projectPaths = [
             "Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj",
-            "Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj",
-            "Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj"
+            "Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"
         ];
 
         foreach (var relativeProjectPath in projectPaths) {

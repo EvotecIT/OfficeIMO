@@ -23,6 +23,13 @@ public class YamlParseEventsBenchmarks {
     [GlobalSetup(Target = nameof(VYaml))]
     public void SetupVYaml() => Setup(VYamlLibrary.Instance);
 
+    [GlobalSetup(Target = nameof(Meziantou))]
+    public void SetupMeziantou() => Setup(MeziantouYamlLibrary.Instance);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Default")]
+    public long Meziantou() => Run(MeziantouYamlLibrary.Instance);
+
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:YamlDotNet", "case:Default")]
     public long YamlDotNet() => Run(YamlReferenceLibraries.YamlDotNet);
@@ -86,6 +93,13 @@ public class YamlLoadTreeBenchmarks {
     [BenchmarkCategory("library:VYaml", "case:Default")]
     public long VYaml() => Run(VYamlLibrary.Instance);
 
+    [GlobalSetup(Target = nameof(Meziantou))]
+    public void SetupMeziantou() => Setup(MeziantouYamlLibrary.Instance);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Default")]
+    public long Meziantou() => Run(MeziantouYamlLibrary.Instance);
+
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:YamlDotNet", "case:Default")]
     public long YamlDotNet() => Run(YamlReferenceLibraries.YamlDotNet);
@@ -146,6 +160,13 @@ public class YamlLoadAndSaveBenchmarks {
     [GlobalSetup(Target = nameof(OneYaml))]
     public void SetupOneYaml() => Setup(OneYamlLibrary.Instance);
 
+    [GlobalSetup(Target = nameof(Meziantou))]
+    public void SetupMeziantou() => Setup(MeziantouYamlLibrary.Instance);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Default")]
+    public long Meziantou() => Run(MeziantouYamlLibrary.Instance);
+
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:YamlDotNet", "case:Default")]
     public long YamlDotNet() => Run(YamlReferenceLibraries.YamlDotNet);
@@ -195,6 +216,13 @@ public class YamlEditAndSaveBenchmarks {
     [GlobalSetup(Target = nameof(OneYaml))]
     public void SetupOneYaml() => Setup(OneYamlLibrary.Instance);
 
+    [GlobalSetup(Target = nameof(Meziantou))]
+    public void SetupMeziantou() => Setup(MeziantouYamlLibrary.Instance);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Default")]
+    public long Meziantou() => Run(MeziantouYamlLibrary.Instance);
+
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:YamlDotNet", "case:Default")]
     public long YamlDotNet() => Run(YamlReferenceLibraries.YamlDotNet);
@@ -240,6 +268,13 @@ public class YamlEmitBenchmarks {
 
     [GlobalSetup(Target = nameof(OfficeIMOYaml))]
     public void SetupOfficeIMOYaml() => Setup(YamlReferenceLibraries.OfficeIMOYaml);
+
+    [GlobalSetup(Target = nameof(Meziantou))]
+    public void SetupMeziantou() => Setup(MeziantouYamlLibrary.Instance);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Yaml", "case:Default")]
+    public long Meziantou() => Run(MeziantouYamlLibrary.Instance);
 
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:YamlDotNet", "case:Default")]

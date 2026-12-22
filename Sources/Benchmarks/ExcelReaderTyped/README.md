@@ -197,7 +197,7 @@ for timing and allocation comparisons.
 | Comparison dependency | Version | License in the exact package |
 | --- | --- | --- |
 | BenchmarkDotNet | 0.15.8 | MIT |
-| ExcelReader.NET | 7.4.1 | MIT |
+| ExcelReader.NET | 7.6.0 | MIT |
 | Sylvan.Data | 0.2.17 | MIT (`license.txt`) |
 | Sylvan.Data.Excel | 0.5.8 | MIT (`license.txt`) |
 | ExcelDataReader (ADO lane) | 3.9.0 | MIT |
@@ -466,7 +466,7 @@ dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReade
 ## Optional CSV and Arrow builds
 
 Set `OfficeIMOBenchmarkCsv=true` to include the CSV classes, Sylvan.Data.Csv 1.4.4,
-Sep 0.17.1 (MIT), and the matching OfficeIMO.Csv source, package, or saved assembly. XLSX-only saved
+Sep 0.19.0 (MIT), and the matching OfficeIMO.Csv source, package, or saved assembly. XLSX-only saved
 builds continue to require only Excel and Core. The CSV saved lane additionally
 requires `OfficeIMO.Csv.dll` in the selected directory. Borrowed UTF-8 API cases
 also require `OfficeIMOBenchmarkNewApis=true`; materialized and ordinary typed
@@ -575,7 +575,7 @@ dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReade
 ```
 
 `OfficeIMOBenchmarkArrow=true` includes the optional Arrow owner and
-ExcelReader.Arrow 7.4.1. It requires both CSV and current-API flags. The saved
+ExcelReader.Arrow 7.6.0. It requires both CSV and current-API flags. The saved
 assembly lane additionally requires `OfficeIMO.Data.Arrow.dll`; Apache.Arrow
 23.0.0 supplies the matching binary contract. The default build loads none of
 these optional Arrow engines. Arrow schema inference policies must be qualified
@@ -590,7 +590,7 @@ Inference is a separate diagnostic without a paired ratio: ExcelReader returns
 four required string fields, while OfficeIMO returns string, Int32, microsecond
 timestamp, and Decimal128(29,10) fields under its ordinary inference policy.
 
-Sylvan.Data.Csv 1.4.4 and ExcelReader.Arrow 7.4.1 use MIT; Apache.Arrow 23.0.0 and
+Sylvan.Data.Csv 1.4.4 and ExcelReader.Arrow 7.6.0 use MIT; Apache.Arrow 23.0.0 and
 its Apache.Arrow.Scalars dependency use Apache-2.0. These dependencies remain in
 this opt-in comparison project.
 
