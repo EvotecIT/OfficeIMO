@@ -41,7 +41,7 @@ namespace OfficeIMO.Word {
         internal string AddNumberingImage(Stream stream, OfficeImageFormat format) {
             WordPackageModel model = Model;
             string owner = WordOwnedSave.RelatedParts(model, WordPackageView.NumberingRelationshipType).First();
-            return WordImage.StoreOwnedImage(model, owner, stream, format, "/media/");
+            return WordImage.StoreOwnedImage(model, owner, OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(stream), format, "/media/");
         }
 
         /// <summary>Removes the numbering part when no definitions remain.</summary>

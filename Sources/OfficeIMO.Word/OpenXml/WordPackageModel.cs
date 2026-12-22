@@ -36,7 +36,7 @@ internal sealed class WordPackageModel : IDisposable {
     internal long SourceLength => _sourceBytes?.LongLength ?? _source.Length;
 
     /// <summary>A buffer capacity for writing the package again.</summary>
-    internal int SaveCapacity => (int)Math.Min(int.MaxValue - 4096, SourceLength) + 4096;
+    private int SaveCapacity => (int)Math.Min(int.MaxValue - 4096, SourceLength) + 4096;
 
     private static byte[] ReadSource(Stream source) {
         long position = source.Position;
@@ -470,6 +470,13 @@ internal sealed class WordPackageModel : IDisposable {
         }
     }
 
+    /// <summary>Opens an independent copy of a default package.</summary>
+    internal static WordPackageModel Open(WordPackageSeed seed) {
+        MemoryStream source = seed.Package.OpenBytes();
+        return new WordPackageModel(seed.Bytes, source, OfficeOpcEditablePackage.Open(seed.Package, source, leaveOpen: true),
+            WordDefaultPackage.Main) { _sharesSourceStyles = true };
+    }
+
     private static bool IsPackageReadFailure(Exception exception) =>
         !OfficeInputFailure.Is(exception) && exception is not OfficePackageSecurityException and not OfficeLimitExceededException
         && exception is InvalidDataException or XmlException or IOException or ArgumentException or FormatException
@@ -531,8 +538,18 @@ internal sealed class WordPackageModel : IDisposable {
     /// <summary>The package as it stands: the loaded bytes when nothing changed, otherwise the package written again.</summary>
     internal byte[] ToBytes() {
         if (!IsChanged) return SourceBytes;
-        using var output = new MemoryStream(SaveCapacity);
-        Package.Save(output);
+        return Write(long.MaxValue);
+    }
+
+    /// <summary>Writes the package into one array, within <paramref name="maximumBytes"/>.</summary>
+    internal byte[] Write(long maximumBytes) {
+#if NET8_0_OR_GREATER
+        // Pooled chunks spare a buffer that doubles, and is copied, while a package with images is written.
+        using var output = new OfficePooledWriteStream();
+#else
+        using var output = new MemoryStream((int)Math.Min(SaveCapacity, maximumBytes));
+#endif
+        using (var limited = new OfficeLimitedWriteStream(output, maximumBytes, leaveOpen: true, seekable: true)) Package.Save(limited);
         return output.ToArray();
     }
 

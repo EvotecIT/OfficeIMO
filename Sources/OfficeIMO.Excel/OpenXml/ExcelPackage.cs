@@ -53,7 +53,25 @@ namespace OfficeIMO.Excel.OpenXml {
 
         internal bool Deleted { get; set; }
 
+        /// <summary>What the package last found this part to relate to first, by kind.</summary>
+        internal ExcelFirstRelatedPart?[]? FirstRelated { get; set; }
+
         public override string ToString() => Name;
+    }
+
+    /// <summary>The first related part of one kind, for as long as the package's parts and the relationships are unchanged.</summary>
+    internal sealed class ExcelFirstRelatedPart {
+        internal ExcelFirstRelatedPart(ExcelPackagePart? part, int partsVersion, OfficeXmlTree? relationships) {
+            Part = part;
+            PartsVersion = partsVersion;
+            Relationships = relationships;
+            RelationshipsVersion = relationships?.Version ?? 0;
+        }
+
+        internal ExcelPackagePart? Part { get; }
+        internal int PartsVersion { get; }
+        internal OfficeXmlTree? Relationships { get; }
+        internal int RelationshipsVersion { get; }
     }
 
     /// <summary>
@@ -376,8 +394,33 @@ namespace OfficeIMO.Excel.OpenXml {
             return name;
         }
 
-        /// <summary>The first part <paramref name="sourcePart"/> relates to whose kind is <paramref name="kind"/>, without enumerator allocations.</summary>
-        internal ExcelPackagePart? FirstRelatedPart(string? sourcePart, ExcelPartKind sourceKind, ExcelPartKind kind) {
+        /// <summary>
+        /// The first part <paramref name="source"/> relates to whose kind is <paramref name="kind"/>. Cell writes ask for
+        /// the workbook's styles and shared strings each time, so the answer is kept until the package changes.
+        /// </summary>
+        internal ExcelPackagePart? FirstRelatedPart(ExcelPackagePart source, ExcelPartKind sourceKind, ExcelPartKind kind) {
+            int index = (int)kind;
+            if (source.FirstRelated is { } known && index < known.Length && known[index] is { } found
+                && found.PartsVersion == _package.PartsVersion
+                && found.RelationshipsVersion == (found.Relationships?.Version ?? 0)) {
+                return found.Part;
+            }
+
+            ExcelPackagePart? part = FindFirstRelatedPart(source.Name, sourceKind, kind);
+            string relationshipsPart = RelationshipsPartName(source.Name);
+            OfficeXmlTree? relationships = _package.PartExists(relationshipsPart) ? _package.GetXml(relationshipsPart) : null;
+            ExcelFirstRelatedPart?[]? kinds = source.FirstRelated;
+            if (kinds == null || index >= kinds.Length) {
+                var grown = new ExcelFirstRelatedPart?[Math.Max(index + 1, (int)ExcelPartKind.SharedStrings + 1)];
+                kinds?.CopyTo(grown, 0);
+                source.FirstRelated = kinds = grown;
+            }
+
+            kinds[index] = new ExcelFirstRelatedPart(part, _package.PartsVersion, relationships);
+            return part;
+        }
+
+        private ExcelPackagePart? FindFirstRelatedPart(string sourcePart, ExcelPartKind sourceKind, ExcelPartKind kind) {
             List<ExcelRelationship> relationships = RelationshipList(sourcePart);
             for (int i = 0; i < relationships.Count; i++) {
                 ExcelRelationship relationship = relationships[i];
