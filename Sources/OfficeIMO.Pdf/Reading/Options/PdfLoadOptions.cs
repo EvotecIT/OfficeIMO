@@ -253,8 +253,8 @@ public sealed partial class PdfLoadOptions {
             additionalFormFields: growth.AdditionalFormFields,
             additionalAnnotationsPerPage: growth.AdditionalAnnotationsPerPage,
             minimumRawStreamBytes: Math.Max(growth.MinimumRawStreamBytes, outputMarkers.MaximumRawStreamBytes),
-            minimumDecodedStreamBytes: Math.Max(growth.MinimumDecodedStreamBytes, outputMarkers.ObjectStreamMembers > 0 ? PdfObjectStreamPack.DecodedBytesAllowance : 0),
-            additionalTotalDecodedStreamBytes: growth.AdditionalTotalDecodedStreamBytes,
+            minimumDecodedStreamBytes: Math.Max(growth.MinimumDecodedStreamBytes, outputMarkers.MaximumStructureStreamBytes),
+            additionalTotalDecodedStreamBytes: growth.AdditionalTotalDecodedStreamBytes + outputMarkers.StructureStreamBytes,
             additionalPageContentBytes: growth.AdditionalPageContentBytes,
             additionalRetainedContentBytes: growth.AdditionalRetainedContentBytes,
             additionalDecodedTextCharacters: growth.AdditionalDecodedTextCharacters,
@@ -276,7 +276,7 @@ public sealed partial class PdfLoadOptions {
             PageSelector = source.PageSelector,
             LayoutOptions = CloneLayoutOptions(source.LayoutOptions),
             Pipeline = ClonePipelineOptions(source.Pipeline),
-            Limits = source.Limits.WithGeneratedOutput(outputPdf.LongLength, Math.Max((int)Math.Min(int.MaxValue, (long)outputHeaders + outputMarkers.ObjectStreamMembers), reservedObjects), effectiveGrowth),
+            Limits = source.Limits.WithGeneratedOutput(outputPdf.LongLength, Math.Max(outputMarkers.IndirectObjects, reservedObjects), effectiveGrowth),
             Password = source.Password,
             AesCryptographyProvider = source.AesCryptographyProvider,
             PublicKeyDecryption = source.PublicKeyDecryption,
@@ -292,14 +292,21 @@ public sealed partial class PdfLoadOptions {
     internal static PdfLoadOptions ForComposedOutput(
         PdfLoadOptions? primaryOptions,
         IEnumerable<PdfLoadOptions> sourceOptions,
-        long minimumInputBytes,
+        byte[] output,
         int minimumIndirectObjects,
         PdfFileForm form) {
+        Guard.NotNull(output, nameof(output));
         Guard.NotNull(sourceOptions, nameof(sourceOptions));
         PdfLoadOptions primary = Resolve(primaryOptions);
         PdfLoadOptions[] sources = sourceOptions.Select(Resolve).ToArray();
         if (sources.Length == 0) {
             throw new ArgumentException("At least one source read-options instance is required for composed output.", nameof(sourceOptions));
+        }
+
+        PdfReadLimits limits = PdfReadLimits.ForComposedOutput(sources.Select(static source => source.Limits).ToArray(), output.LongLength, minimumIndirectObjects);
+        if (form != PdfFileForm.ClassicTable) {
+            PdfStructuralMarkerCounts written = PdfSyntax.InspectStructuralMarkers(output, limits);
+            limits = limits.WithGeneratedOutput(output.LongLength, written.IndirectObjects, written.ToGrowth());
         }
 
         return new PdfLoadOptions {
@@ -311,11 +318,7 @@ public sealed partial class PdfLoadOptions {
             PageSelector = primary.PageSelector,
             LayoutOptions = CloneLayoutOptions(primary.LayoutOptions),
             Pipeline = ClonePipelineOptions(primary.Pipeline),
-            Limits = PdfReadLimits.ForComposedOutput(
-                sources.Select(static source => source.Limits).ToArray(),
-                minimumInputBytes,
-                minimumIndirectObjects,
-                form),
+            Limits = limits,
             PermissionPolicy = primary.PermissionPolicy,
             PreferToUnicode = primary.PreferToUnicode,
             UseWinAnsiFallback = primary.UseWinAnsiFallback,

@@ -47,7 +47,7 @@ internal static class PdfFileAssembler {
         var pack = new PdfObjectStreamPack();
         for (int index = 0; index < objects.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (index + 1 == catalogId || objects[index].IsStream) continue;
+            if (index + 1 == catalogId || objects[index].IsStream || !PdfObjectStreamPack.CanHold(objects[index].Length)) continue;
             using var bytes = new MemoryStream(checked((int)objects[index].Length));
             objects[index].CopyTo(bytes, hash: null, cancellationToken);
             pack.Add(index + 1, GetOutputBytes(bytes, cancellationToken));

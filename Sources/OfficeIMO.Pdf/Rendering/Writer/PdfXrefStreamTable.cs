@@ -4,6 +4,8 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Where each object of a file is, written as a cross-reference stream (ISO 32000-1, 7.5.8).</summary>
 internal sealed class PdfXrefStreamTable {
+    /// <summary>The widest row: a predictor byte, the type, an eight-byte position and a four-byte index.</summary>
+    internal const int MaximumEntryBytes = 14;
     private const byte InUse = 1;
     private const byte InObjectStream = 2;
     private const byte UpPredictor = 2;

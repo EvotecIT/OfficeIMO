@@ -145,7 +145,7 @@ internal sealed class PdfForwardOnlyObjectStore : IPdfObjectStore {
     }
 
     private void EmitObject(int index, byte[][] segments, long length) {
-        if (_pack == null || PdfObjectBytes.IsStreamObject(segments)) {
+        if (_pack == null || !PdfObjectStreamPack.CanHold(length) || PdfObjectBytes.IsStreamObject(segments)) {
             WriteObject(index, segments, length);
             return;
         }

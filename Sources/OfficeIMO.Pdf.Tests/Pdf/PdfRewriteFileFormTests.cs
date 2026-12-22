@@ -98,32 +98,68 @@ public sealed class PdfRewriteFileFormTests {
     }
 
     [Fact]
-    public void EditsAllowForTheObjectStreamsTheyWriteUnderTightReadLimits() {
+    public void AnObjectTooLargeForAnObjectStreamStandsOnItsOwnAndStaysEncrypted() {
+        // An object stream holds up to one megabyte.
+        string note = "Confidential note " + new string('n', 1_200_000);
+        var password = new PdfLoadOptions { Password = "owner", AesCryptographyProvider = OfficeManagedAesCryptographyProvider.Default };
+        byte[] plain = CreateSource(PdfFileVersion.Pdf17);
+        byte[] encrypted = CreateSource(PdfFileVersion.Pdf17, options => options.Encryption(new PdfStandardEncryptionOptions("open") {
+            OwnerPassword = "owner",
+            Algorithm = PdfStandardEncryptionAlgorithm.Aes256,
+            AesCryptographyProvider = OfficeManagedAesCryptographyProvider.Default
+        }));
+
+        Assert.Contains("Confidential note", AddNoteAndStamp(plain, new PdfLoadOptions()), StringComparison.Ordinal);
+        Assert.DoesNotContain("Confidential note", AddNoteAndStamp(encrypted, password), StringComparison.Ordinal);
+
+        string AddNoteAndStamp(byte[] source, PdfLoadOptions options) {
+            PdfDocument annotated = PdfDocument.Load(source, options).Annotations.Add(new PdfAnnotationCreateOptions { Contents = note }).ToDocument();
+            // An encrypted file gets the note as a revision, so stamping is what rewrites it.
+            byte[] rewritten = Edits["stamping"](annotated);
+            PdfDocument reopened = PdfDocument.Load(rewritten, options);
+            Assert.True(reopened.Inspect().Security.HasObjectStreams);
+            Assert.Contains(reopened.Inspect().Annotations, annotation => annotation.Contents == note);
+            return Encoding.GetEncoding(28591).GetString(rewritten);
+        }
+    }
+
+    [Theory]
+    [InlineData(nameof(PdfReadLimits.MaxDecodedStreamBytes))]
+    [InlineData(nameof(PdfReadLimits.MaxTotalDecodedStreamBytes))]
+    [InlineData(nameof(PdfReadLimits.MaxRawStreamBytes))]
+    [InlineData(nameof(PdfReadLimits.MaxIndirectObjects))]
+    public void EditsAllowForTheObjectStreamsTheyWriteUnderTightReadLimits(string limitName) {
         byte[] source = HtmlConversionDocument.Parse("<h1>Plan</h1><p>Closing</p>")
             .ToPdf(new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.None } })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-        int decoded = FindSmallestLimit(limit => new PdfReadLimits { MaxDecodedStreamBytes = limit });
-        int objects = FindSmallestLimit(limit => new PdfReadLimits { MaxIndirectObjects = limit });
-        PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = decoded, MaxIndirectObjects = objects } });
+        int smallest = 1, high = 1 << 20;
+        while (smallest < high) {
+            int middle = (smallest + high) / 2;
+            try { Open(source, middle); high = middle; } catch (OfficeLimitExceededException) { smallest = middle + 1; }
+        }
+        PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Limits = Create(smallest) });
 
         byte[] merged = document.Edited(copy => copy.Append([document, document, document])).ToBytes();
         AssertForm(merged, "1.7", PdfFileForm.ObjectStreams);
-        Assert.Throws<OfficeLimitExceededException>(() => Open(merged, new PdfReadLimits { MaxDecodedStreamBytes = decoded }));
 
+        // Text that does not compress makes the object streams grow in every form.
+        var random = new Random(17);
         PdfDocument annotated = document;
-        for (int note = 0; note < 8; note++) annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions { Contents = new string('n', decoded / 4) }).ToDocument();
-        Assert.Throws<OfficeLimitExceededException>(() => Open(annotated.ToBytes(), new PdfReadLimits { MaxDecodedStreamBytes = decoded }));
-
-        static void Open(byte[] pdf, PdfReadLimits limits) => PdfDocument.Load(pdf, new PdfLoadOptions { Limits = limits }).Inspect();
-
-        int FindSmallestLimit(Func<int, PdfReadLimits> create) {
-            int low = 1, high = 1 << 20;
-            while (low < high) {
-                int middle = (low + high) / 2;
-                try { Open(source, create(middle)); high = middle; } catch (OfficeLimitExceededException) { low = middle + 1; }
-            }
-            return low;
+        for (int note = 0; note < 8; note++) {
+            string contents = new(Enumerable.Range(0, smallest / 4 + 100).Select(_ => (char)random.Next('a', 'z')).ToArray());
+            annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions { Contents = contents }).ToDocument();
         }
+        Assert.Throws<OfficeLimitExceededException>(() => Open(annotated.ToBytes(), smallest));
+        Assert.Equal(document.Inspect().PageCount * 2, annotated.Edited(copy => copy.Append(annotated)).Inspect().PageCount);
+
+        PdfReadLimits Create(int limit) => limitName switch {
+            nameof(PdfReadLimits.MaxDecodedStreamBytes) => new PdfReadLimits { MaxDecodedStreamBytes = limit },
+            nameof(PdfReadLimits.MaxTotalDecodedStreamBytes) => new PdfReadLimits { MaxTotalDecodedStreamBytes = limit },
+            nameof(PdfReadLimits.MaxRawStreamBytes) => new PdfReadLimits { MaxRawStreamBytes = limit },
+            _ => new PdfReadLimits { MaxIndirectObjects = limit }
+        };
+
+        void Open(byte[] pdf, int limit) => PdfDocument.Load(pdf, new PdfLoadOptions { Limits = Create(limit) }).Inspect();
     }
 
     private static byte[] CreateSource(PdfFileVersion version, Action<PdfCreateOptions>? configure = null) {

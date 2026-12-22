@@ -11,8 +11,7 @@ internal sealed class PdfObjectStreamPack {
     private const long MaximumMemberBytes = 1024L * 1024L;
 
     /// <summary>
-    /// The decoded size that a reader has to allow for a stream written here: members up to the limit, one more member
-    /// and the header. Only a single dictionary or array above one megabyte can exceed it.
+    /// The largest decoded size of a stream written here: members below the limit, the member that reaches it and the header.
     /// </summary>
     internal const int DecodedBytesAllowance = (int)(2L * MaximumMemberBytes) + 4096;
     private const byte Separator = (byte)'\n';
@@ -22,6 +21,9 @@ internal sealed class PdfObjectStreamPack {
 
     internal int Count => _members.Count;
     internal bool IsFull => IsFullAt(_members.Count, _memberBytes);
+
+    /// <summary>A larger object is written on its own, which keeps every object stream within <see cref="DecodedBytesAllowance"/>.</summary>
+    internal static bool CanHold(long serializedBytes) => serializedBytes <= MaximumMemberBytes;
 
     /// <summary>Bounds both the member count and the serialized bytes that wait for the stream to be written.</summary>
     internal static bool IsFullAt(int memberCount, long memberBytes) => memberCount >= MaximumMembers || memberBytes >= MaximumMemberBytes;

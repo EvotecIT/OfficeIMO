@@ -22,14 +22,15 @@ internal sealed class PdfPackedObjectList : IReadOnlyList<byte[]> {
         long memberBytes = 0L;
         for (int index = 0; index < source.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (index + 1 == catalogId || (store?.IsStream(index) ?? PdfObjectBytes.IsStreamObject(source[index]))) continue;
+            long length = store?.GetLength(index) ?? source[index].LongLength;
+            if (index + 1 == catalogId || !PdfObjectStreamPack.CanHold(length) || (store?.IsStream(index) ?? PdfObjectBytes.IsStreamObject(source[index]))) continue;
             if (members == null || PdfObjectStreamPack.IsFullAt(members.Count, memberBytes)) {
                 members = new List<int>();
                 memberBytes = 0L;
                 _streams.Add(members);
             }
             members.Add(index + 1);
-            memberBytes += store?.GetLength(index) ?? source[index].LongLength;
+            memberBytes += length;
             _packed[index] = true;
         }
     }

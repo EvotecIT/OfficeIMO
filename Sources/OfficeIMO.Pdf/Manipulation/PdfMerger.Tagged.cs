@@ -26,7 +26,7 @@ internal static partial class PdfMerger {
         // form resources that the existing merge policy has not attached to the final catalog yet.
         int objectCount = sources.Sum(source => source.Collector.ObjectIds.Count) + 3;
         PdfLoadOptions readOptions = PdfLoadOptions.ForComposedOutput(sources[primarySourceIndex].Document.ReadOptions,
-            sources.Select(source => source.Document.ReadOptions), merged.LongLength, objectCount, form);
+            sources.Select(source => source.Document.ReadOptions), merged, objectCount, form);
         var read = PdfReadDocument.OpenBorrowed(merged, readOptions, cancellationToken);
         Dictionary<int, PdfIndirectObject> objects = read.Objects;
         PdfRewriteFileForm.RemoveFileStructure(objects);

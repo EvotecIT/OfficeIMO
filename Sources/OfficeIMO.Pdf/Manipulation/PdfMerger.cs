@@ -194,7 +194,7 @@ internal static partial class PdfMerger {
         };
         byte[] output = WriteMerged(importedSources, primarySourceIndex: 0, outputOrder, out int outputObjectCount, out PdfFileForm outputForm, cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(primaryDocument.ReadOptions,
-            new[] { primaryDocument.ReadOptions, insertedDocument.ReadOptions }, output.LongLength, outputObjectCount, outputForm);
+            new[] { primaryDocument.ReadOptions, insertedDocument.ReadOptions }, output, outputObjectCount, outputForm);
         return ApplyMergePolicy(output, importedSources, 0, PageImportMergeOptions(), outputReadOptions,
             outputOrder.Select(page => page.SourceIndex).ToArray(), cancellationToken).OwnedBytes;
     }
@@ -298,7 +298,7 @@ internal static partial class PdfMerger {
             PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(
                 importedSources[primarySourceIndex].Document.ReadOptions,
                 importedSources.Select(static source => source.Document.ReadOptions),
-                merged.LongLength,
+                merged,
                 mergedObjectCount,
                 mergedForm);
             blocker = "MergePolicy.Catalog";

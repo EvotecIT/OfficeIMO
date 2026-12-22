@@ -44,13 +44,8 @@ internal sealed class PdfSourceEncryptionContext {
     /// <summary>Encrypts a complete generated PDF, allowing read budgets for its generated structure.</summary>
     internal byte[] ProtectGenerated(byte[] plaintext, long? maximumOutputBytes, CancellationToken cancellationToken = default) {
         PdfStructuralMarkerCounts generated = PdfSyntax.InspectStructuralMarkers(plaintext, _readOptions.Limits);
-        var growth = new PdfGeneratedOutputGrowth(
-            minimumRawStreamBytes: generated.MaximumRawStreamBytes,
-            minimumDecodedStreamBytes: generated.ObjectStreamMembers > 0 ? PdfObjectStreamPack.DecodedBytesAllowance : 0,
-            minimumObjectCharacters: generated.MaximumObjectCharacters,
-            minimumTokensPerObject: generated.MaximumObjectCharacters);
         return Protect(plaintext, maximumOutputBytes,
-            generatedReadOptions: PdfLoadOptions.WithGeneratedOutputGrowth(_readOptions, (int)Math.Min(int.MaxValue, (long)generated.IndirectObjectHeaders + generated.ObjectStreamMembers), growth),
+            generatedReadOptions: PdfLoadOptions.WithGeneratedOutputGrowth(_readOptions, generated.IndirectObjects, generated.ToGrowth()),
             cancellationToken: cancellationToken);
     }
 
@@ -86,7 +81,9 @@ internal sealed class PdfSourceEncryptionContext {
             cancellationToken.ThrowIfCancellationRequested();
             PdfObject value = objects[number].Value;
             bool packed = form == PdfFileForm.ObjectStreams && number != root && value is not PdfStream;
-            encrypted.Add(packed ? PdfPageExtractor.SerializeIndirectObjectForAssembly(number, value, context) : Encrypt(number, value));
+            PdfSerializedObject? member = packed ? PdfPageExtractor.SerializeIndirectObjectForAssembly(number, value, context) : null;
+            // An object that is too large for an object stream stands on its own, so it is encrypted itself.
+            encrypted.Add(member != null && PdfObjectStreamPack.CanHold(member.Length) ? member : Encrypt(number, value));
         }
         if (form == PdfFileForm.ObjectStreams) {
             encrypted = PdfFileAssembler.PackObjects(encrypted, root,
