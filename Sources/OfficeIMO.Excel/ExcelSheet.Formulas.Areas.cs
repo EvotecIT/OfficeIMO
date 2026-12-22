@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                 && scope.TryGetDefinedNameReference(names, token, out ExcelSheet defaultSheet,
                     out string definition, out string identity, allowReferenceUnion: true)) {
                 if (definition.Length > MaxSupportedFormulaLength) return false;
-                if (TryParseDefinedNameError(definition, names, out string definedError)) {
+                if (TryParseFormulaErrorLiteral(definition, out string definedError)) {
                     error = FormulaArgumentValue.Error(definedError);
                     return true;
                 }

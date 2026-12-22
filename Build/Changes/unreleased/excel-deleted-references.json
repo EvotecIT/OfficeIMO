@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Formulas with a deleted reference that keeps its sheet or address, such as `Sheet1!#REF!` or `#REF!A1`, calculate to `#REF!` as in Excel instead of staying uncalculated."
+}
