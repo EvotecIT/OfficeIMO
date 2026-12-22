@@ -27,6 +27,44 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(picture.Left, Assert.Single(page.GetWords(), word => word.Text == "CELL").BoundingBox.Left + 90D, 1.5D);
     }
 
+    // The room that the alignment keeps ends below the bottom effect extent. A picture turned nearer to upright
+    // than to level takes its width as its height, around the same center.
+    [Theory]
+    [InlineData(0, 0D, 32D)]
+    [InlineData(44, 0D, 32D)]
+    [InlineData(45, 0D, 52D)]
+    [InlineData(90, 0D, 52D)]
+    [InlineData(134, 0D, 52D)]
+    [InlineData(135, 0D, 32D)]
+    [InlineData(270, 0D, 52D)]
+    [InlineData(-45, 0D, 32D)]
+    [InlineData(0, 8D, 40D)]
+    [InlineData(90, 20D, 72D)]
+    public void SaveAsPdf_PictureAnchoredInACellIsAlignedByItsTurnedFrame(int rotation, double effect, double bottom) {
+        const double rowHeight = 120D;
+        string picture = AnchoredPicture(60D, 20D, 60D, 12D, "<wp:wrapNone/>", 0, "column")
+            .Replace("<a:xfrm>", $"<a:xfrm rot=\"{rotation * 60000}\">")
+            .Replace("<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>", $"<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"{Emus(effect)}\"/>");
+        using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Table(400D, Row(Cell(200D, Paragraph("CELL", 240, picture),
+            "<w:vAlign w:val=\"bottom\"/>") + Cell(200D, Paragraph("SIDE", 240)), rowHeight)) + Paragraph("END", 240));
+        Assert.Equal(rowHeight - bottom, Baseline(pdf, "SIDE") - Baseline(pdf, "CELL"), 0.5D);
+    }
+
+    // A header row brings its picture back on every page.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void SaveAsPdf_PictureAnchoredInAHeaderRowIsRepeated(int behind) {
+        string header = Row(Cell(200D, Paragraph("HEAD", 240, AnchoredPicture(60D, 20D, 60D, 6D, "<wp:wrapNone/>", behind, "column"))), 40D)
+            .Replace("<w:trPr>", "<w:trPr><w:tblHeader/>");
+        using PdfPigDocument pdf = Render(Table(200D, header + string.Concat(Enumerable.Range(0, 30).Select(row =>
+            Row(Cell(200D, Paragraph("ROW" + row, 240)), 40D)))) + Paragraph("END", 240));
+        Assert.Equal(2, pdf.NumberOfPages);
+        double[] offsets = pdf.GetPages().Select(page => Assert.Single(page.GetWords(), word => word.Text == "HEAD").BoundingBox.Top -
+            Assert.Single(page.GetImages()).BoundingBox.Top).ToArray();
+        Assert.Equal(offsets[0], offsets[1], 0.1D);
+    }
+
     // The offset of the picture starts at the top of the cell: the space before its paragraph moves only the text.
     [Theory]
     [InlineData(12D)]

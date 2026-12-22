@@ -143,7 +143,8 @@ internal static partial class PdfWriter {
                 }
             }
 
-            if (!suppressCellObjects && sourceStartLine == 0)
+            // Unlike form fields, a picture comes back with every repeat of a header row.
+            if (sourceStartLine == 0)
                 RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {

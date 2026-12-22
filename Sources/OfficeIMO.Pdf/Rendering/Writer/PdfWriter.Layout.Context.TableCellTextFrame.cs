@@ -34,7 +34,7 @@ internal static partial class PdfWriter {
                     // An anchored picture leaves the row as it is, but Word aligns it with the text as one block.
                     double anchoredHeight = 0D;
                     foreach (PdfTableCellImage image in cell.AnchoredImages)
-                        anchoredHeight = Math.Max(anchoredHeight, image.Anchor!.Value.Y + image.Height.ToPoints());
+                        anchoredHeight = Math.Max(anchoredHeight, image.Anchor!.Value.Bottom);
                     bool alignsPicture = anchoredHeight > contentHeight;
                     double alignedHeight = alignsPicture ? anchoredHeight : contentHeight;
                     double unused = Math.Max(0D, availableHeight - alignedHeight);

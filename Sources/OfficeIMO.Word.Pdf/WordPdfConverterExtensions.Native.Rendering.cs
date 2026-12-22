@@ -563,7 +563,7 @@ namespace OfficeIMO.Word.Pdf {
                         return;
                     }
                     images ??= new List<PdfCore.PdfTableCellImage>();
-                    AddNativeTableCellImage(images, image, options, ResolveNativeTableCellImageAnchor(cell, paragraphElement, drawing));
+                    AddNativeTableCellImage(images, image, options, ResolveNativeTableCellImageAnchor(cell, paragraphElement, drawing, image.Rotation ?? 0D));
                 }
                 foreach (WordImage image in EnumerateNativeParagraphImages(paragraph, options?.CancellationToken ?? default))
                     AddImage(image);
@@ -710,7 +710,8 @@ namespace OfficeIMO.Word.Pdf {
         /// The place of a picture without wrapping that Word lays out inside its cell, measured from the first
         /// paragraph's corner. Other anchors keep the picture in the cell's flow.
         /// </summary>
-        private static PdfCore.PdfTableCellImageAnchor? ResolveNativeTableCellImageAnchor(WordTableCell cell, OfficeXmlNode paragraph, OfficeXmlNode drawing) {
+        private static PdfCore.PdfTableCellImageAnchor? ResolveNativeTableCellImageAnchor(WordTableCell cell, OfficeXmlNode paragraph, OfficeXmlNode drawing,
+            double rotation) {
             OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
             if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
                 paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl")) ||
@@ -718,7 +719,13 @@ namespace OfficeIMO.Word.Pdf {
                 layout.WrapKind != WordDrawingWrapKind.None || layout.HorizontalRelativeFrom != "column" || layout.VerticalRelativeFrom != "paragraph" ||
                 layout.HorizontalOffsetPoints is not { } x || layout.VerticalOffsetPoints is not { } y ||
                 layout.HorizontalAlignment != null || layout.VerticalAlignment != null) return null;
-            return new PdfCore.PdfTableCellImageAnchor(x, y, layout.BehindDocument, layout.RelativeHeight);
+            // Word aligns the picture's frame with its bottom effect extent. Turned nearer to upright than to
+            // level, the frame stands on its side around the same center.
+            double turn = (rotation % 180D + 180D) % 180D;
+            double halfHeight = (turn is >= 45D and < 135D ? layout.WidthPoints : layout.HeightPoints) / 2D;
+            double effect = Math.Max(0L, anchor.Child(WordXml.Wp, "effectExtent").Int64Attr("b") ?? 0L) / 12700D;
+            double bottom = y + layout.HeightPoints / 2D + halfHeight + effect;
+            return new PdfCore.PdfTableCellImageAnchor(x, y, bottom, layout.BehindDocument, layout.RelativeHeight);
         }
 
         private static void AddNativeTableCellImage(List<PdfCore.PdfTableCellImage> images, WordImage image, WordPdfExportOptions? options,
