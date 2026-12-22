@@ -105,6 +105,9 @@ internal sealed class RpmHeader {
     internal string[] Names(int tag, CancellationToken token) =>
         Strings(tag, token, (start, length) => LinuxPackageText.DecodeName(Bytes, start, length, "RPM", Start + start));
 
+    /// <summary>Charges metadata that is built from the header's strings.</summary>
+    internal void Charge(long bytes) => _budget.Charge(bytes);
+
     /// <summary>All strings of an entry as stored bytes.</summary>
     internal byte[][] RawTexts(int tag, CancellationToken token) =>
         Strings(tag, token, (start, length) => Bytes.AsSpan(start, length).ToArray());

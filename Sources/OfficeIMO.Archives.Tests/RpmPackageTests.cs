@@ -165,6 +165,18 @@ public sealed class RpmPackageTests {
         Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package), cancellationToken: source.Token));
     }
 
+    // The header stores a directory once, however many files are in it.
+    [Fact]
+    public void PathsBuiltFromASharedDirectoryCountAsMetadata() {
+        string directory = "/" + new string('d', 1000) + "/";
+        var fixture = new RpmFixture();
+        fixture.Items = Enumerable.Range(1, 200).Select(index => new RpmFixture.Item { Path = directory + index, Content = new byte[] { 1 }, Inode = index }).ToList();
+        byte[] package = fixture.Build();
+        Assert.Equal("sample", ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package)).Name);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxMetadataBytes), Assert.Throws<OfficeLimitExceededException>(() =>
+            ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package), new ArchiveReaderOptions { MaxMetadataBytes = 200_000 })).LimitName);
+    }
+
     [Theory]
     [InlineData("/../outside.txt")]
     [InlineData("/usr/../../outside.txt")]

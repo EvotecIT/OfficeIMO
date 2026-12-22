@@ -153,8 +153,10 @@ ZIP, TAR and gzip writing use a managed Deflate encoder (hash chains with lazy m
 | Signatures | Reported by `IsSigned`, never verified | None read |
 
 File digests are checked whenever a file's content is read, by `Verify` and by extraction, and `ArchiveIntegrityChecks.Digest` marks
-the members they covered. Opening an RPM decompresses its payload once and checks every package digest first, so a damaged
-package fails to open. `ReadLinuxPackageMetadata` checks only the digests of the header. A digest whose algorithm the platform
+the members they covered. Opening an RPM decompresses its payload once and checks every package digest first, so a
+package that fails one does not open. A file that only disagrees with its own digest is found when it is read or verified. The
+decompressed payload is kept in private staging like a compressed TAR, bounded by `MaxExpandedBytes` and not by
+`MaxTemporaryBytes`. `ReadLinuxPackageMetadata` checks only the digests of the header. A digest whose algorithm the platform
 lacks is not checked.
 
 Digests detect damage. They do not show who made a package, because anyone who changes a package can change them too. OpenPGP

@@ -18,6 +18,8 @@ internal sealed class RpmFileTable {
                 if (indexes[i] >= directories.Length) throw header.Corrupt(0, "a directory index inside the directory list");
                 string directory = directories[indexes[i]];
                 ArchiveLimits.Check((long)directory.Length + names[i].Length, limits.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
+                // Many short names can share a long directory, so the paths and their lookup keys can outgrow the header.
+                header.Charge(2L * (directory.Length + names[i].Length));
                 names[i] = directory + names[i];
             }
         } else {

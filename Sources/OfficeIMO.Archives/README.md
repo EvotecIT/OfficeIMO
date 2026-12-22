@@ -662,7 +662,8 @@ ArchiveReader.Extract("sample-1.2-3.x86_64.rpm", "sample-files", new ArchiveExtr
 });
 ```
 
-Reading, verifying and extracting check each file against the digest the package declares for it. `ReadLinuxPackageMetadata` reads
+Reading, verifying and extracting check each file against the digest the package declares for it, unless the platform lacks its
+algorithm; `Verify` lists `Digest` only for files it checked. `ReadLinuxPackageMetadata` reads
 either format without decompressing its files and needs no option:
 
 ```csharp
