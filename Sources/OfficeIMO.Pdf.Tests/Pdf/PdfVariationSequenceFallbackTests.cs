@@ -37,6 +37,24 @@ public sealed class PdfVariationSequenceFallbackTests {
         Assert.Equal(index, diagnostic.Index);
     }
 
+    [Fact]
+    public void ShapingWarningAfterASequenceNamesItsPositionInTheRun() {
+        var fallbacks = new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Symbols", ManagedTextShapingTestAssets.CreateFont(0x26D4, 'x', 0x0301))
+        });
+        var report = new PdfConversionReport();
+        PdfCreateOptions options = new PdfCreateOptions { EmbedDefaultFonts = false, TextShapingMode = PdfTextShapingMode.UnicodeScalar }
+            .RegisterEmbeddedFontFallbacks(fallbacks).ReportDiagnosticsTo(report);
+        using PdfDocument document = PdfDocument.Create(options);
+        document.Paragraph(paragraph => paragraph.AddText("\u26D4\uFE0Ex\u0301"));
+
+        document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        PdfConversionWarning warning = Assert.Single(report.Warnings, item => item.Source == "PdfParagraph" && item.Code == "unsupported-mark-positioning-or-joiner-shaping");
+        Assert.Equal("3", warning.Details["index"]);
+        Assert.Contains("index 3", warning.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("\u26D4\uFE0E", 0)]
     [InlineData("\u2764\uFE0F", 1)]

@@ -509,9 +509,12 @@ internal static partial class PdfTextDiagnostics {
     /// <returns>Advanced text layout diagnostics in source order, with one diagnostic per detected limitation.</returns>
     public static IReadOnlyList<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayout(string text, string source = "") {
         Guard.NotNull(text, nameof(text));
-        return (IReadOnlyList<PdfTextShapingDiagnostic>?)AnalyzeAdvancedTextLayoutCore(text, source, indexOffset: 0)
-            ?? Array.Empty<PdfTextShapingDiagnostic>();
+        return AnalyzeAdvancedTextLayoutPart(text, source, indexOffset: 0);
     }
+
+    /// <summary>Analyzes a part of a run; <paramref name="indexOffset"/> is where the part starts in the run.</summary>
+    internal static IReadOnlyList<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayoutPart(string text, string source, int indexOffset) =>
+        (IReadOnlyList<PdfTextShapingDiagnostic>?)AnalyzeAdvancedTextLayoutCore(text, source, indexOffset) ?? Array.Empty<PdfTextShapingDiagnostic>();
 
     // Most text has no finding, so the list is created by the first one; null means none.
     private static List<PdfTextShapingDiagnostic>? AnalyzeAdvancedTextLayoutCore(string text, string source, int indexOffset) {

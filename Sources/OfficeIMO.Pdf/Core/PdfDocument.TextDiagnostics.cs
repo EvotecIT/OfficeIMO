@@ -701,17 +701,21 @@ public sealed partial class PdfDocument {
             }
 
             if (PdfCharacterFallback.TrySplit(sourceRun, options, defaultFont) is { } parts) {
-                foreach (PdfTextRun part in parts) AddResolvedRunTextShapingDiagnostics(part, options, defaultFont, source);
+                int offset = 0;
+                foreach (PdfTextRun part in parts) {
+                    AddResolvedRunTextShapingDiagnostics(part, options, defaultFont, source, offset);
+                    offset += PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
+                }
             } else {
                 AddResolvedRunTextShapingDiagnostics(sourceRun, options, defaultFont, source);
             }
         }
     }
 
-    private static void AddResolvedRunTextShapingDiagnostics(PdfTextRun part, PdfCreateOptions options, PdfStandardFont defaultFont, string source) {
+    private static void AddResolvedRunTextShapingDiagnostics(PdfTextRun part, PdfCreateOptions options, PdfStandardFont defaultFont, string source, int indexOffset = 0) {
         // Only a run carrying a planned fallback can resolve to other runs.
         if (part.PlannedFontFallback == null) {
-            AddRunTextShapingDiagnostic(part, options, defaultFont, source);
+            AddRunTextShapingDiagnostic(part, options, defaultFont, source, indexOffset);
             return;
         }
         foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(part)) {
@@ -719,10 +723,10 @@ public sealed partial class PdfDocument {
         }
     }
 
-    private static void AddRunTextShapingDiagnostic(PdfTextRun run, PdfCreateOptions options, PdfStandardFont defaultFont, string source) {
+    private static void AddRunTextShapingDiagnostic(PdfTextRun run, PdfCreateOptions options, PdfStandardFont defaultFont, string source, int indexOffset = 0) {
         PdfStandardFont runFont = ResolveDiagnosticRunFont(defaultFont, run);
         AddTextShapingDiagnostics(options,
-            PdfTextDiagnostics.AnalyzeAdvancedTextLayout(run.Text, source),
+            PdfTextDiagnostics.AnalyzeAdvancedTextLayoutPart(run.Text, source, indexOffset),
             run.Text,
             ShouldDeferProviderCoveredTextShapingDiagnostics(options, runFont, run.Text, run));
     }
