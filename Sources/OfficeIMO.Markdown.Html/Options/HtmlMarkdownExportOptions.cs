@@ -13,8 +13,8 @@ using OfficeIMO.Html;
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
     private MarkdownSaveOptions _output = new MarkdownSaveOptions();
-    private readonly HashSet<string> _appliedPluginIds = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _appliedFeaturePackIds = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string>? _appliedPluginIds;
+    private HashSet<string>? _appliedFeaturePackIds;
 
     /// <summary>Creates the default OfficeIMO-flavored conversion profile.</summary>
     public static HtmlMarkdownExportOptions CreateOfficeIMOProfile() => new HtmlMarkdownExportOptions();
@@ -161,53 +161,69 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
     /// var document = HtmlConversionDocument.Parse(html).ToMarkdown(options);
     /// </code>
     /// </example>
-    public IList<IMarkdownDocumentTransform> DocumentTransforms { get; } = new List<IMarkdownDocumentTransform>();
+    public IList<IMarkdownDocumentTransform> DocumentTransforms => _documentTransforms ??= new List<IMarkdownDocumentTransform>();
+    private List<IMarkdownDocumentTransform>? _documentTransforms;
 
     /// <summary>
     /// Optional ordered custom HTML element block converters used before the base converter falls
     /// back to generic block handling.
     /// </summary>
-    public IList<MarkdownHtmlBlockConverter> ElementBlockConverters { get; } = new List<MarkdownHtmlBlockConverter>();
+    public IList<MarkdownHtmlBlockConverter> ElementBlockConverters => _elementBlockConverters ??= new List<MarkdownHtmlBlockConverter>();
+    private List<MarkdownHtmlBlockConverter>? _elementBlockConverters;
 
     /// <summary>
     /// Optional ordered custom HTML inline element converters used before the base converter falls
     /// back to generic inline handling.
     /// </summary>
-    public IList<MarkdownHtmlInlineConverter> InlineElementConverters { get; } = new List<MarkdownHtmlInlineConverter>();
+    public IList<MarkdownHtmlInlineConverter> InlineElementConverters => _inlineElementConverters ??= new List<MarkdownHtmlInlineConverter>();
+    private List<MarkdownHtmlInlineConverter>? _inlineElementConverters;
 
     /// <summary>
     /// Optional ordered visual-host round-trip hints used when shared <c>data-omd-*</c> elements
     /// should recover richer semantic fenced blocks than the default visual-contract mapping.
     /// </summary>
-    public IList<MarkdownVisualElementRoundTripHint> VisualElementRoundTripHints { get; } = new List<MarkdownVisualElementRoundTripHint>();
+    public IList<MarkdownVisualElementRoundTripHint> VisualElementRoundTripHints => _visualElementRoundTripHints ??= new List<MarkdownVisualElementRoundTripHint>();
+    private List<MarkdownVisualElementRoundTripHint>? _visualElementRoundTripHints;
 
     /// <summary>
     /// CSS selectors for elements that should be removed before conversion.
     /// </summary>
-    public ISet<string> ExcludeSelectors { get; } = new HashSet<string>(StringComparer.Ordinal);
+    public ISet<string> ExcludeSelectors => _excludeSelectors ??= new HashSet<string>(StringComparer.Ordinal);
+    private HashSet<string>? _excludeSelectors;
 
     /// <summary>
     /// Predicates for elements that should be removed before conversion. Return <see langword="true"/> to remove an element.
     /// </summary>
-    public IList<Func<OfficeIMO.Html.Dom.HtmlElement, bool>> ElementFilters { get; } = new List<Func<OfficeIMO.Html.Dom.HtmlElement, bool>>();
+    public IList<Func<OfficeIMO.Html.Dom.HtmlElement, bool>> ElementFilters => _elementFilters ??= new List<Func<OfficeIMO.Html.Dom.HtmlElement, bool>>();
+    private List<Func<OfficeIMO.Html.Dom.HtmlElement, bool>>? _elementFilters;
 
     /// <summary>
     /// Maps an HTML tag name to another tag name before built-in conversion is selected.
     /// </summary>
-    public IDictionary<string, string> TagAliases { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    public IDictionary<string, string> TagAliases => _tagAliases ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string>? _tagAliases;
 
     /// <summary>
     /// Tag names that should be emitted as raw HTML without converting their children.
     /// </summary>
-    public ISet<string> PassThroughTags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    public ISet<string> PassThroughTags => _passThroughTags ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string>? _passThroughTags;
 
     /// <summary>
     /// Marks a renderer plugin's HTML-ingestion contract as applied to these options.
     /// </summary>
+    // Read by the converter for every element, without creating the collections.
+    internal bool HasTagAliases => _tagAliases is { Count: > 0 };
+    internal bool HasPassThroughTags => _passThroughTags is { Count: > 0 };
+    internal bool HasElementBlockConverters => _elementBlockConverters is { Count: > 0 };
+    internal bool HasInlineElementConverters => _inlineElementConverters is { Count: > 0 };
+    internal bool HasElementRemovals => _excludeSelectors is { Count: > 0 } || _elementFilters is { Count: > 0 };
+    internal IReadOnlyList<IMarkdownDocumentTransform>? DocumentTransformsIfAny => _documentTransforms;
+
     internal bool TryMarkPluginApplied(string pluginId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
 
-        return _appliedPluginIds.Add(pluginId.Trim());
+        return (_appliedPluginIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(pluginId.Trim());
     }
 
     /// <summary>
@@ -217,7 +233,7 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
     internal bool HasPluginId(string pluginId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
 
-        return _appliedPluginIds.Contains(pluginId.Trim());
+        return _appliedPluginIds?.Contains(pluginId.Trim()) == true;
     }
 
     /// <summary>
@@ -226,7 +242,7 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
     internal bool TryMarkFeaturePackApplied(string featurePackId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(featurePackId);
 
-        return _appliedFeaturePackIds.Add(featurePackId.Trim());
+        return (_appliedFeaturePackIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(featurePackId.Trim());
     }
 
     /// <summary>
@@ -236,7 +252,7 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
     internal bool HasFeaturePackId(string featurePackId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(featurePackId);
 
-        return _appliedFeaturePackIds.Contains(featurePackId.Trim());
+        return _appliedFeaturePackIds?.Contains(featurePackId.Trim()) == true;
     }
 
     /// <summary>
@@ -268,66 +284,62 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
             MaxDefinitionListEntryExpansions = MaxDefinitionListEntryExpansions
         };
 
-        for (var i = 0; i < DocumentTransforms.Count; i++) {
-            var transform = DocumentTransforms[i];
+        for (var i = 0; i < _documentTransforms?.Count; i++) {
+            var transform = _documentTransforms[i];
             if (transform != null) {
                 clone.DocumentTransforms.Add(transform);
             }
         }
 
-        for (var i = 0; i < ElementBlockConverters.Count; i++) {
-            var converter = ElementBlockConverters[i];
+        for (var i = 0; i < _elementBlockConverters?.Count; i++) {
+            var converter = _elementBlockConverters[i];
             if (converter != null) {
                 clone.ElementBlockConverters.Add(converter);
             }
         }
 
-        for (var i = 0; i < InlineElementConverters.Count; i++) {
-            var converter = InlineElementConverters[i];
+        for (var i = 0; i < _inlineElementConverters?.Count; i++) {
+            var converter = _inlineElementConverters[i];
             if (converter != null) {
                 clone.InlineElementConverters.Add(converter);
             }
         }
 
-        for (var i = 0; i < VisualElementRoundTripHints.Count; i++) {
-            var hint = VisualElementRoundTripHints[i];
+        for (var i = 0; i < _visualElementRoundTripHints?.Count; i++) {
+            var hint = _visualElementRoundTripHints[i];
             if (hint != null) {
                 clone.VisualElementRoundTripHints.Add(hint);
             }
         }
 
-        foreach (var selector in ExcludeSelectors) {
+        foreach (var selector in _excludeSelectors ?? []) {
             if (!string.IsNullOrWhiteSpace(selector)) {
                 clone.ExcludeSelectors.Add(selector);
             }
         }
 
-        for (var i = 0; i < ElementFilters.Count; i++) {
-            var filter = ElementFilters[i];
+        for (var i = 0; i < _elementFilters?.Count; i++) {
+            var filter = _elementFilters[i];
             if (filter != null) {
                 clone.ElementFilters.Add(filter);
             }
         }
 
-        foreach (var alias in TagAliases) {
+        foreach (var alias in _tagAliases ?? []) {
             if (!string.IsNullOrWhiteSpace(alias.Key) && !string.IsNullOrWhiteSpace(alias.Value)) {
                 clone.TagAliases[alias.Key] = alias.Value;
             }
         }
 
-        foreach (var tagName in PassThroughTags) {
+        foreach (var tagName in _passThroughTags ?? []) {
             if (!string.IsNullOrWhiteSpace(tagName)) {
                 clone.PassThroughTags.Add(tagName);
             }
         }
 
-        foreach (var pluginId in _appliedPluginIds) {
-            clone._appliedPluginIds.Add(pluginId);
-        }
+        if (_appliedPluginIds != null) clone._appliedPluginIds = new HashSet<string>(_appliedPluginIds, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var featurePackId in _appliedFeaturePackIds) {
-            clone._appliedFeaturePackIds.Add(featurePackId);
-        }
+        if (_appliedFeaturePackIds != null) clone._appliedFeaturePackIds = new HashSet<string>(_appliedFeaturePackIds, StringComparer.OrdinalIgnoreCase);
 
         CopyOutputOptionsTo(clone);
         return clone;
@@ -343,9 +355,9 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
         if (ImageExportMode == OfficeImageExportMode.Files && string.IsNullOrWhiteSpace(ImageDirectory)) {
             throw new ArgumentException("ImageDirectory is required when ImageExportMode is Files.", nameof(ImageDirectory));
         }
-        if (!Enum.IsDefined(typeof(MarkdownHtmlUnknownTagHandling), UnknownBlockHandling)) throw new ArgumentOutOfRangeException(nameof(UnknownBlockHandling));
-        if (!Enum.IsDefined(typeof(MarkdownHtmlUnknownTagHandling), UnknownInlineHandling)) throw new ArgumentOutOfRangeException(nameof(UnknownInlineHandling));
-        if (!Enum.IsDefined(typeof(MarkdownHtmlListingCardMetadataMode), ListingCardMetadataMode)) throw new ArgumentOutOfRangeException(nameof(ListingCardMetadataMode));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(UnknownBlockHandling)) throw new ArgumentOutOfRangeException(nameof(UnknownBlockHandling));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(UnknownInlineHandling)) throw new ArgumentOutOfRangeException(nameof(UnknownInlineHandling));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(ListingCardMetadataMode)) throw new ArgumentOutOfRangeException(nameof(ListingCardMetadataMode));
         if (MaxTableExpandedColumns < 1 || MaxTableExpandedColumns > TableBlock.MaxEffectiveColumnCount) {
             throw new ArgumentOutOfRangeException(nameof(MaxTableExpandedColumns), MaxTableExpandedColumns, "MaxTableExpandedColumns must be between 1 and 4096.");
         }

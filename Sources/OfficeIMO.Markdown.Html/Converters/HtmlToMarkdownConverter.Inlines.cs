@@ -102,7 +102,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 AppendHtmlTagInlineSequence(sequence, ConvertInlineNodesToInlineSequence(element.ChildNodes, context), tag.ToLowerInvariant());
                 return;
             case "CODE":
-                sequence.AddRaw(new CodeSpanInline(element.TextContent ?? string.Empty));
+                sequence.AddRaw(new CodeSpanInline(ReadTextContent(element)));
                 return;
             case "A":
                 AppendInlineAnchor(sequence, element, context);
@@ -131,8 +131,14 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
     }
 
+    // The usual element with one text node returns that text; the DOM property joins every text below through a builder.
+    private static string ReadTextContent(IElement element) =>
+        element.ChildNodes is { Length: 1 } children && children[0] is IText text
+            ? text.Data
+            : element.TextContent ?? string.Empty;
+
     private static bool TryConvertConfiguredInlineElementConverters(InlineSequence sequence, IElement element, ConversionContext? context) {
-        if (sequence == null || element == null || context?.Options?.InlineElementConverters == null || context.Options.InlineElementConverters.Count == 0) {
+        if (sequence == null || element == null || context?.Options.HasInlineElementConverters != true) {
             return false;
         }
 
@@ -222,7 +228,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             case "Q":
                 return ConvertHtmlWrappedInlineElementToMarkdown(element, context, "q");
             case "CODE":
-                return WrapCode(element.TextContent ?? string.Empty);
+                return WrapCode(ReadTextContent(element));
             case "A":
                 return ConvertInlineAnchorToMarkdown(element, context);
             case "IMG":
@@ -250,7 +256,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static string ConvertInlineInputToMarkdown(IElement element, ConversionContext? context) {
-        string? type = element.GetAttribute("type");
+        string? type = element.GetLowerCaseNamedAttribute("type");
         if (string.Equals(type, "checkbox", StringComparison.OrdinalIgnoreCase)) {
             if (context != null && context.Options.PreservesUnknownInlines) {
                 return NormalizeRawElement(element, context);
@@ -268,8 +274,8 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static string ConvertInlineAnchorToMarkdown(IElement element, ConversionContext? context) {
         string href = context == null
-            ? element.GetAttribute("href") ?? string.Empty
-            : ResolveUrl(element.GetAttribute("href"), context);
+            ? element.GetLowerCaseNamedAttribute("href") ?? string.Empty
+            : ResolveUrl(element.GetLowerCaseNamedAttribute("href"), context);
         string label = ConvertInlineNodesToMarkdown(element.ChildNodes, context).Trim();
         if (label.Length == 0) {
             label = EscapeInlineText(HtmlAccessibilitySemantics.GetAccessibleName(element, includeTextFallback: true));
@@ -283,7 +289,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return EscapeInlineText(plainText);
         }
 
-        string title = element.GetAttribute("title") ?? string.Empty;
+        string title = element.GetLowerCaseNamedAttribute("title") ?? string.Empty;
         string titlePart = title.Length == 0
             ? string.Empty
             : " \"" + title.Replace("\"", "\\\"") + "\"";
@@ -292,8 +298,8 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static void AppendInlineAnchor(InlineSequence sequence, IElement element, ConversionContext? context) {
         string href = context == null
-            ? element.GetAttribute("href") ?? string.Empty
-            : ResolveUrl(element.GetAttribute("href"), context);
+            ? element.GetLowerCaseNamedAttribute("href") ?? string.Empty
+            : ResolveUrl(element.GetLowerCaseNamedAttribute("href"), context);
         var label = ConvertInlineNodesToInlineSequence(element.ChildNodes, context);
         if (label.NodeCount == 0) {
             string accessibleName = HtmlAccessibilitySemantics.GetAccessibleName(element, includeTextFallback: true);
@@ -317,9 +323,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         sequence.AddRaw(new LinkInline(
             label,
             href,
-            element.GetAttribute("title"),
-            element.GetAttribute("target"),
-            element.GetAttribute("rel")));
+            element.GetLowerCaseNamedAttribute("title"),
+            element.GetLowerCaseNamedAttribute("target"),
+            element.GetLowerCaseNamedAttribute("rel")));
     }
 
     private static bool TryConvertSmartHrefToPlainText(string label, string href, out string plainText) {
@@ -404,14 +410,14 @@ internal sealed partial class HtmlToMarkdownConverter {
             && !context.Options.EmbedsImages
             && ResolveImageSourceCandidates(element, context).Any(IsBase64ImageDataUri)) {
             string? accessibleName = GetAccessibleImageName(element);
-            return (string.Empty, accessibleName, element.GetAttribute("title"), accessibleName);
+            return (string.Empty, accessibleName, element.GetLowerCaseNamedAttribute("title"), accessibleName);
         }
 
         string src = context == null
-            ? element.GetAttribute("src") ?? string.Empty
-            : ResolveResourceUrl(element.GetAttribute("src"), context);
+            ? element.GetLowerCaseNamedAttribute("src") ?? string.Empty
+            : ResolveResourceUrl(element.GetLowerCaseNamedAttribute("src"), context);
         string? alt = GetAccessibleImageName(element);
-        return (src, alt, element.GetAttribute("title"), alt);
+        return (src, alt, element.GetLowerCaseNamedAttribute("title"), alt);
     }
 
     private static void AppendWrappedInlineSequence(
@@ -565,7 +571,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static void AppendInlineInput(InlineSequence sequence, IElement element, ConversionContext? context) {
-        string? type = element.GetAttribute("type");
+        string? type = element.GetLowerCaseNamedAttribute("type");
         if (string.Equals(type, "checkbox", StringComparison.OrdinalIgnoreCase)) {
             if (context != null && context.Options.PreservesUnknownInlines) {
                 sequence.AddRaw(new HtmlRawInline(NormalizeRawElement(element, context)));

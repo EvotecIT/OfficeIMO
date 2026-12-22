@@ -4,41 +4,38 @@ namespace OfficeIMO.Markdown;
 /// Ambient render context so nested markdown renderers can honor active markdown write options.
 /// </summary>
 internal static class MarkdownRenderContext {
-    private static readonly System.Threading.AsyncLocal<MarkdownSaveOptions?> s_Options = new();
-    private static readonly System.Threading.AsyncLocal<MarkdownWriteContext?> s_WriteContext = new();
+    // One ambient value holds the options and the context, so entering or reading them is one lookup.
+    private static readonly System.Threading.AsyncLocal<Scope?> s_scope = new();
 
-    internal static MarkdownSaveOptions? Options => s_Options.Value;
-    internal static MarkdownWriteContext? WriteContext => s_WriteContext.Value;
+    internal static MarkdownSaveOptions? Options => s_scope.Value?.Options;
+    internal static MarkdownWriteContext? WriteContext => s_scope.Value?.WriteContext;
     internal static void ThrowIfCancellationRequested() => WriteContext?.CancellationToken.ThrowIfCancellationRequested();
 
-    internal static IDisposable Push(MarkdownSaveOptions options) {
-        var prior = s_Options.Value;
-        var priorContext = s_WriteContext.Value;
-        s_Options.Value = options;
-        s_WriteContext.Value = null;
-        return new Popper(prior, priorContext);
+    internal static IDisposable Push(MarkdownSaveOptions options) => Push(new Scope(options, writeContext: null));
+
+    internal static IDisposable Push(MarkdownWriteContext context) => Push(new Scope(context.Options, context));
+
+    private static Popper Push(Scope scope) {
+        var popper = new Popper(s_scope.Value);
+        s_scope.Value = scope;
+        return popper;
     }
 
-    internal static IDisposable Push(MarkdownWriteContext context) {
-        var prior = s_Options.Value;
-        var priorContext = s_WriteContext.Value;
-        s_Options.Value = context.Options;
-        s_WriteContext.Value = context;
-        return new Popper(prior, priorContext);
+    private sealed class Scope {
+        internal Scope(MarkdownSaveOptions? options, MarkdownWriteContext? writeContext) {
+            Options = options;
+            WriteContext = writeContext;
+        }
+
+        internal MarkdownSaveOptions? Options { get; }
+        internal MarkdownWriteContext? WriteContext { get; }
     }
 
-    private readonly struct Popper : System.IDisposable {
-        private readonly MarkdownSaveOptions? _prior;
-        private readonly MarkdownWriteContext? _priorContext;
+    private sealed class Popper : System.IDisposable {
+        private readonly Scope? _prior;
 
-        public Popper(MarkdownSaveOptions? prior, MarkdownWriteContext? priorContext) {
-            _prior = prior;
-            _priorContext = priorContext;
-        }
+        internal Popper(Scope? prior) => _prior = prior;
 
-        public void Dispose() {
-            s_Options.Value = _prior;
-            s_WriteContext.Value = _priorContext;
-        }
+        public void Dispose() => s_scope.Value = _prior;
     }
 }

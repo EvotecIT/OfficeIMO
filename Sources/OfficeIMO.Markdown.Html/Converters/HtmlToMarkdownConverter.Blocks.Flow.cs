@@ -5,17 +5,16 @@ using OfficeIMO.Markdown;
 namespace OfficeIMO.Markdown.Html;
 
 internal sealed partial class HtmlToMarkdownConverter {
-    private static IEnumerable<IMarkdownBlock> ConvertParagraphElement(IElement element, ConversionContext context) {
+    private static void AppendParagraphElement(List<IMarkdownBlock> blocks, IElement element, ConversionContext context) {
         if (TryConvertParagraphAsStandaloneMediaBlock(element, context, out var mediaBlocks)) {
-            return mediaBlocks;
+            blocks.AddRange(mediaBlocks);
+            return;
         }
 
         var inlineSequence = NormalizeInlineSequenceForBlock(ConvertInlineNodesToInlineSequence(element.ChildNodes, context));
-        if (!HasVisibleInlineContent(inlineSequence)) {
-            return Array.Empty<IMarkdownBlock>();
+        if (HasVisibleInlineContent(inlineSequence)) {
+            blocks.Add(new ParagraphBlock(inlineSequence));
         }
-
-        return new IMarkdownBlock[] { new ParagraphBlock(inlineSequence) };
     }
 
     private static bool TryConvertParagraphAsStandaloneMediaBlock(IElement element, ConversionContext context, out IReadOnlyList<IMarkdownBlock> blocks) {
@@ -25,8 +24,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         IElement? onlyElement = null;
-        foreach (var childNode in element.ChildNodes) {
-            switch (childNode) {
+        var childNodes = element.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            switch (childNodes[i]) {
                 case IComment:
                     continue;
                 case IText textNode when string.IsNullOrWhiteSpace(textNode.Data):
@@ -70,12 +70,12 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static IMarkdownBlock ConvertListElement(IElement element, bool ordered, ConversionContext context) {
         if (ordered) {
             var list = new OrderedListBlock();
-            list.MarkerStyle = ParseOrderedListMarkerStyle(element.GetAttribute("type"));
+            list.MarkerStyle = ParseOrderedListMarkerStyle(element.GetLowerCaseNamedAttribute("type"));
             List<IElement> itemElements = FindListItems(element, context);
             bool reversed = element.HasAttribute("reversed");
             list.Reversed = reversed;
             int currentValue = reversed ? itemElements.Count : 1;
-            if (HtmlIntegerSemantics.TryParseInteger(element.GetAttribute("start"), out int start)) {
+            if (HtmlIntegerSemantics.TryParseInteger(element.GetLowerCaseNamedAttribute("start"), out int start)) {
                 currentValue = start;
             }
             list.Start = currentValue;
@@ -114,28 +114,34 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static ListItem ConvertListItem(IElement element, ConversionContext context) {
-        var filteredNodes = new List<INode>();
+        // Set only for a task item, whose checkbox is not part of the content.
+        List<INode>? filteredNodes = null;
         bool isTask = false;
         bool isChecked = false;
 
-        foreach (var child in element.ChildNodes) {
+        var childNodes = element.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            INode child = childNodes[i];
             if (child is IElement childElement
                 && HasEffectiveTagName(childElement, context, "INPUT")
-                && string.Equals(childElement.GetAttribute("type"), "checkbox", StringComparison.OrdinalIgnoreCase)) {
+                && string.Equals(childElement.GetLowerCaseNamedAttribute("type"), "checkbox", StringComparison.OrdinalIgnoreCase)) {
                 isTask = true;
                 isChecked = childElement.HasAttribute("checked");
+                filteredNodes ??= childNodes.Take(i).ToList();
                 continue;
             }
 
-            filteredNodes.Add(child);
+            filteredNodes?.Add(child);
         }
 
-        var blocks = ConvertNodesToBlocks(filteredNodes, context);
-        InlineSequence firstParagraph = new InlineSequence();
+        var blocks = ConvertNodesToBlocks(filteredNodes ?? (IEnumerable<INode>)childNodes, context);
+        InlineSequence firstParagraph;
         int index = 0;
         if (blocks.Count > 0 && blocks[0] is ParagraphBlock first) {
             firstParagraph = first.Inlines;
             index = 1;
+        } else {
+            firstParagraph = new InlineSequence();
         }
 
         var item = isTask ? ListItem.TaskInlines(firstParagraph, isChecked) : new ListItem(firstParagraph);
@@ -162,9 +168,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         var quote = new QuoteBlock();
-        foreach (var block in ConvertNodesToBlocks(element.ChildNodes, context)) {
-            quote.AddChildBlock(block);
-        }
+        // The parents are set when the finished document binds its tree.
+        AppendNodesAsBlocks(quote.ChildBlockList, element.ChildNodes, context);
 
         if (quote.ChildBlocks.Count == 0) {
             string text = NormalizeBlockText(element.TextContent);
@@ -178,7 +183,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static bool TryConvertCalloutElement(IElement element, ConversionContext context, out CalloutBlock callout) {
         callout = null!;
-        if (!element.ClassList.Contains("callout")) {
+        if (!element.HasClass("callout")) {
             return false;
         }
 
@@ -214,7 +219,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static bool IsCalloutTitleExplicit(IElement element) {
-        string? explicitAttribute = element.GetAttribute("data-omd-callout-title-explicit");
+        string? explicitAttribute = element.GetLowerCaseNamedAttribute("data-omd-callout-title-explicit");
         if (string.IsNullOrWhiteSpace(explicitAttribute)) {
             return true;
         }
@@ -266,9 +271,9 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static CodeBlock ConvertPreElement(IElement element) {
         var codeElement = element.QuerySelector("code");
-        string language = ExtractCodeLanguage(codeElement?.GetAttribute("class"));
+        string language = ExtractCodeLanguage(codeElement?.GetLowerCaseNamedAttribute("class"));
         if (language.Length == 0) language = ReadCodeLanguageAttribute(codeElement);
-        if (language.Length == 0) language = ExtractCodeLanguage(element.GetAttribute("class"));
+        if (language.Length == 0) language = ExtractCodeLanguage(element.GetLowerCaseNamedAttribute("class"));
         if (language.Length == 0) language = ReadCodeLanguageAttribute(element);
         language = NormalizeCodeLanguage(language);
 

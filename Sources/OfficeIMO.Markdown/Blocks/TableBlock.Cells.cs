@@ -213,6 +213,18 @@ public sealed partial class TableBlock {
         return builder?.ToString() ?? value;
     }
 
+    // Escapes the cell text at the end of the builder. Most cells hold nothing to escape and stay where they are.
+    private static void EscapeAppendedMarkdownCell(StringBuilder builder, int start, bool preserveMarkdownEscapes) {
+        for (int i = start; i < builder.Length; i++) {
+            if (builder[i] is '\r' or '\n' or '\\' or '|') {
+                string cell = builder.ToString(start, builder.Length - start);
+                builder.Length = start;
+                builder.Append(EscapeMarkdownCell(cell, preserveMarkdownEscapes));
+                return;
+            }
+        }
+    }
+
     internal static string NormalizeBreakMarkers(string cell) => MarkdownReader.NormalizeTableCellBreaks(cell);
 
     private static StringBuilder AllocateCellBuilder(string seed, int copyLength) {

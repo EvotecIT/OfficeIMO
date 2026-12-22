@@ -251,8 +251,8 @@ internal static class MarkdownBlockRenderDispatcher {
     }
 
     private static string? TryRenderSyntaxBlockMarkdownOverride(IMarkdownBlock block, MarkdownWriteContext context) {
-        var extensions = context.Options.SyntaxBlockRenderExtensions;
-        if (extensions.Count == 0) {
+        var extensions = context.Options.SyntaxBlockRenderExtensionsIfAny;
+        if (extensions == null || extensions.Count == 0) {
             return null;
         }
 
@@ -279,8 +279,8 @@ internal static class MarkdownBlockRenderDispatcher {
     }
 
     private static string? TryRenderBlockMarkdownOverride(IMarkdownBlock block, MarkdownWriteContext context) {
-        var extensions = context.Options.BlockRenderExtensions;
-        if (extensions.Count == 0) {
+        var extensions = context.Options.BlockRenderExtensionsIfAny;
+        if (extensions == null || extensions.Count == 0) {
             return null;
         }
 
