@@ -38,6 +38,14 @@ public sealed class PdfVariationSequenceFallbackTests {
     }
 
     [Fact]
+    public void UncoveredMathematicalLettersAreReportedAtTheirPositions() {
+        IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
+            new[] { new PdfTextRun("x\U0001D6C2\U0001D6C3") }, new PdfCreateOptions { EmbedDefaultFonts = false }, PdfStandardFont.Helvetica);
+
+        Assert.Equal(new[] { ("U+03B1", 1), ("U+03B2", 3) }, diagnostics.Select(item => (item.CodePoint, item.Index)));
+    }
+
+    [Fact]
     public void ShapingWarningAfterASequenceNamesItsPositionInTheRun() {
         var fallbacks = new PdfEmbeddedFontFallbackSet(new[] {
             new PdfEmbeddedFontFallbackCandidate("Symbols", ManagedTextShapingTestAssets.CreateFont(0x26D4, 'x', 0x0301))
