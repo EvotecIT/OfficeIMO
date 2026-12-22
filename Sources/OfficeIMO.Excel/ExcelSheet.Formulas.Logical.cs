@@ -330,9 +330,16 @@ namespace OfficeIMO.Excel {
                 // A referenced empty or text cell is ignored, as it is inside a range.
                 if (value.SourceCellKind == ExcelCellDataKind.Text
                     || !value.HasValue && value.SourceCellKind == ExcelCellDataKind.Blank) continue;
-                if (!value.Number.HasValue) return false;
+                double? number = value.Number;
+                if (!number.HasValue) {
+                    if (value.Text == null) return false;
+                    // Text written or calculated in the argument has to read as a logical value.
+                    if (value.Text.Equals("TRUE", StringComparison.OrdinalIgnoreCase)) number = 1d;
+                    else if (value.Text.Equals("FALSE", StringComparison.OrdinalIgnoreCase)) number = 0d;
+                    else { _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!"); return true; }
+                }
                 hasLogical = true;
-                if (value.Number.Value != 0d != useAnd) result = !useAnd;
+                if (number.Value != 0d != useAnd) result = !useAnd;
             }
 
             if (!hasLogical) _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!");

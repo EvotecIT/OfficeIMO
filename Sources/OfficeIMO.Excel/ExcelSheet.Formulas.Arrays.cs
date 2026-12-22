@@ -283,7 +283,7 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
                 if (!spillError.IsError) return false;
-                array = new FormulaArrayValue(1, 1, new[] { spillError });
+                array = new FormulaArrayValue(1, 1, new[] { spillError }, isScalarArgument: true);
                 return true;
             }
             if (_formulaLexicalScope != null && TryGetLexicalValue(expression, out FormulaLexicalValue lexical)
