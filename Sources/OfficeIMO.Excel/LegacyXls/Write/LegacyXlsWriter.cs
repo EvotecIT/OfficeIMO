@@ -611,8 +611,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         break;
                     case LegacyXlsCellKind.FormulaText:
                         WriteRecord(stream, 0x0006, BuildFormulaStringPayload(cell.Row, cell.Column, cell.StyleIndex, cell.FormulaTokens, cell.FormulaExtraData));
-                        WriteFormulaCachedStringRecords(stream, cell.TextValue ?? string.Empty);
+                        // [MS-XLS] 2.1.7.20.6 puts Array, Table and ShrFmla between the Formula record and its String record.
                         WriteFormulaFollowUpRecords(stream, cell);
+                        WriteFormulaCachedStringRecords(stream, cell.TextValue ?? string.Empty);
                         break;
                     case LegacyXlsCellKind.FormulaError:
                         WriteRecord(stream, 0x0006, BuildFormulaErrorPayload(cell.Row, cell.Column, cell.ErrorValue, cell.StyleIndex, cell.FormulaTokens, cell.FormulaExtraData));

@@ -773,18 +773,18 @@ namespace OfficeIMO.Tests {
                 AssertFunctionToken(result.Workbook, "NUMBERSTRING", 0x0161);
                 AssertFunctionToken(result.Workbook, "ROMAN", 0x0162);
                 AssertVariableFunctionToken(result.Workbook, "SCENARIO.GET", 0x015c, 1);
-                AssertFunctionToken(result.Workbook, "OPTIONS.LISTS.GET", 0x015d);
+                AssertFixedFunctionToken(result.Workbook, "OPTIONS.LISTS.GET", 0x015d);
                 AssertVariableFunctionToken(result.Workbook, "OPEN.DIALOG", 0x0163, 0);
                 AssertVariableFunctionToken(result.Workbook, "SAVE.DIALOG", 0x0164, 1);
                 AssertVariableFunctionToken(result.Workbook, "VIEW.GET", 0x0165, 1);
                 AssertVariableFunctionToken(result.Workbook, "GET.CELL", 0x00b9, 2);
-                AssertFunctionToken(result.Workbook, "GET.WORKSPACE", 0x00ba);
+                AssertFixedFunctionToken(result.Workbook, "GET.WORKSPACE", 0x00ba);
                 AssertVariableFunctionToken(result.Workbook, "GET.WINDOW", 0x00bb, 1);
                 AssertVariableFunctionToken(result.Workbook, "GET.DOCUMENT", 0x00bc, 1);
                 AssertVariableFunctionToken(result.Workbook, "GET.NOTE", 0x00bf, 0);
                 AssertVariableFunctionToken(result.Workbook, "GET.WORKBOOK", 0x010c, 1);
                 AssertVariableFunctionToken(result.Workbook, "LINKS", 0x0067, 0);
-                AssertFunctionToken(result.Workbook, "GET.FORMULA", 0x006a);
+                AssertFixedFunctionToken(result.Workbook, "GET.FORMULA", 0x006a);
                 AssertVariableFunctionToken(result.Workbook, "GET.NAME", 0x006b, 1);
                 AssertVariableFunctionToken(result.Workbook, "NAMES", 0x007a, 0);
                 AssertVariableFunctionToken(result.Workbook, "DIRECTORY", 0x007b, 0);
@@ -793,15 +793,15 @@ namespace OfficeIMO.Tests {
                 AssertVariableFunctionToken(result.Workbook, "GET.LINK.INFO", 0x00f2, 3);
                 AssertVariableFunctionToken(result.Workbook, "GET.TOOLBAR", 0x0102, 1);
                 AssertVariableFunctionToken(result.Workbook, "GET.TOOL", 0x0103, 1);
-                AssertFunctionToken(result.Workbook, "ABSREF", 0x004f);
-                AssertFunctionToken(result.Workbook, "RELREF", 0x0050);
+                AssertFixedFunctionToken(result.Workbook, "ABSREF", 0x004f);
+                AssertFixedFunctionToken(result.Workbook, "RELREF", 0x0050);
                 AssertVariableFunctionToken(result.Workbook, "ARGUMENT", 0x0051, 0);
-                AssertFunctionToken(result.Workbook, "CALLER", 0x0059);
-                AssertFunctionToken(result.Workbook, "DEREF", 0x005a);
+                AssertFixedFunctionToken(result.Workbook, "CALLER", 0x0059);
+                AssertFixedFunctionToken(result.Workbook, "DEREF", 0x005a);
                 AssertVariableFunctionToken(result.Workbook, "WINDOWS", 0x005b, 0);
                 AssertVariableFunctionToken(result.Workbook, "DOCUMENTS", 0x005d, 0);
-                AssertFunctionToken(result.Workbook, "ACTIVE.CELL", 0x005e);
-                AssertFunctionToken(result.Workbook, "SELECTION", 0x005f);
+                AssertFixedFunctionToken(result.Workbook, "ACTIVE.CELL", 0x005e);
+                AssertFixedFunctionToken(result.Workbook, "SELECTION", 0x005f);
                 AssertVariableFunctionToken(result.Workbook, "RESULT", 0x0060, 0);
                 AssertVariableFunctionToken(result.Workbook, "GET.DEF", 0x0091, 1);
                 AssertVariableFunctionToken(result.Workbook, "REFTEXT", 0x0092, 1);
@@ -973,6 +973,13 @@ namespace OfficeIMO.Tests {
         private static void AssertFunctionToken(LegacyXlsWorkbook workbook, string functionName, ushort functionId) {
             Assert.Contains(workbook.FormulaTokenRecords, record =>
                 string.Equals(record.FunctionName, functionName, StringComparison.Ordinal)
+                && record.FunctionId == functionId);
+        }
+
+        private static void AssertFixedFunctionToken(LegacyXlsWorkbook workbook, string functionName, ushort functionId) {
+            Assert.Contains(workbook.FormulaTokenRecords, record =>
+                record.TokenName == "PtgFunc"
+                && string.Equals(record.FunctionName, functionName, StringComparison.Ordinal)
                 && record.FunctionId == functionId);
         }
 

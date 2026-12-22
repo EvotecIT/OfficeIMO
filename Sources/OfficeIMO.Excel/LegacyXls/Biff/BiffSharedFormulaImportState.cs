@@ -132,11 +132,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
-        private static string? ReadInputCell(byte[] payload, int offset, bool deleted) {
+        private string? ReadInputCell(byte[] payload, int offset, bool deleted) {
             ushort row = BiffRecordReader.ReadUInt16(payload, offset);
             ushort column = BiffRecordReader.ReadUInt16(payload, offset + 2);
-            // Excel 5.0/95 has no deleted flags and marks a deleted input cell with row -1.
-            return deleted || row == ushort.MaxValue || column > byte.MaxValue ? null : ExcelA1.CellReference(row + 1, column + 1);
+            // Excel 5.0/95 has no deleted flags and marks a deleted input cell with row -1. In BIFF8 that value is row 65536.
+            return deleted || (_biff5 != null && row == ushort.MaxValue) || column > byte.MaxValue ? null : ExcelA1.CellReference(row + 1, column + 1);
         }
 
         internal bool TryReadDefinition(byte[] payload, int recordOffset) {

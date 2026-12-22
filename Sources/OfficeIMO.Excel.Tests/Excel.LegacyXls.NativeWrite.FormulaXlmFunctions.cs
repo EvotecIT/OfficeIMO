@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                 AssertVariableFunctionToken(result.Workbook, "GET.CHART.ITEM", 0x00a0, 1);
                 AssertVariableFunctionToken(result.Workbook, "GET.OBJECT", 0x00f6, 1);
                 AssertVariableFunctionToken(result.Workbook, "TEXT.BOX", 0x00f3, 1);
-                AssertFunctionToken(result.Workbook, "EVALUATE", 0x0101);
+                AssertFixedFunctionToken(result.Workbook, "EVALUATE", 0x0101);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
