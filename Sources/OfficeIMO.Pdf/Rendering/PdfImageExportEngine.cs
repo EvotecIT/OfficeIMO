@@ -443,6 +443,7 @@ internal static class PdfImageExportEngine {
                 bytes = Array.Empty<byte>();
             } else {
                 bytes = OfficeRasterImageEncoder.Encode(raster, format, plan.CreateEncodingOptions(), encodingBudget, cancellationToken);
+                raster.ReleaseTransientPixels();
                 raster = null;
             }
         }

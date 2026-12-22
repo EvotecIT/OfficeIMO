@@ -52,6 +52,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(255)]
+        [InlineData(128)]
+        public void PngKeepsRowsThatRepeatTheRowAbove(byte alpha) {
+            const int width = 97;
+            // Runs of equal rows between rows that differ in one pixel, in every pixel, and not at all from blank.
+            int[] rows = { 0, 0, 0, 1, 1, 2, 2, 2, 3, 0, 0, 3, 3 };
+            var image = new OfficeRasterImage(width, rows.Length);
+            for (int y = 0; y < rows.Length; y++) {
+                for (int x = 0; x < width; x++) {
+                    OfficeColor color = rows[y] switch {
+                        0 => OfficeColor.FromRgba(255, 255, 255, alpha),
+                        1 => OfficeColor.FromRgba((byte)(x * 37), (byte)(x * x), (byte)(x ^ 91), alpha),
+                        2 => OfficeColor.FromRgba((byte)(x * 37), (byte)(x * x), (byte)(x == width - 1 ? 1 : x ^ 91), alpha),
+                        _ => OfficeColor.FromRgba((byte)(x * 11), (byte)(255 - x), 7, alpha)
+                    };
+                    image.SetPixel(x, y, color);
+                }
+            }
+
+            Assert.True(OfficePngReader.TryDecode(OfficePngWriter.Encode(image, OfficePngCompression.Optimal), out OfficeRasterImage? decoded));
+            Assert.Equal(image.GetPixels(), decoded!.GetPixels());
+        }
+
+        [Theory]
         [InlineData(1)]
         [InlineData(5)]
         [InlineData(6)]

@@ -29,8 +29,19 @@ internal static partial class OfficePngWriter {
         CompressionLevel optimal = CompressionLevel.Optimal;
 #endif
         using (var deflate = new DeflateStream(destination, level ?? optimal, leaveOpen: true)) {
+            // Page margins, line gaps and table bodies repeat whole pixel rows. A row equal to the one above needs no
+            // conversion or full scoring, and a further equal row filters to the same bytes again.
+            bool selectedRepeats = false;
             for (int y = 0; y < height; y++) {
                 observer?.Invoke(OfficeRasterEncodingCheckpoint.PngCompressionRow); token.ThrowIfCancellationRequested();
+                if (y > 0 && rgba != null && observer == null && RepeatsRowAbove(rgba, width * 4, y)) {
+                    if (!selectedRepeats) SelectRepeatedRowFilter(previous, selected, stride, bpp, adaptive, sampledFilters, token);
+                    selectedRepeats = true;
+                    deflate.Write(selected, 0, stride + 1);
+                    UpdateAdler32(selected, 0, stride + 1, ref adlerA, ref adlerB, token, observer);
+                    continue;
+                }
+                selectedRepeats = false;
                 FillColorRow(current, width, y, rgba, rgba64, layout, token, observer);
                 SelectRowFilter(current, previous, selected, stride, bpp, adaptive, sampledFilters, token, observer);
                 deflate.Write(selected, 0, stride + 1);
@@ -39,6 +50,30 @@ internal static partial class OfficePngWriter {
             }
         }
         WriteAdler32(destination, (adlerB << 16) | adlerA);
+    }
+
+    private static bool RepeatsRowAbove(byte[] rgba, int rowLength, int y) {
+        int start = y * rowLength;
+        return rgba.AsSpan(start, rowLength).SequenceEqual(rgba.AsSpan(start - rowLength, rowLength));
+    }
+
+    // SelectRowFilter for a row equal to the one above: Up scores zero, so it wins unless None or Sub, which are
+    // preferred on a tie, score zero as well.
+    private static void SelectRepeatedRowFilter(byte[] row, byte[] selected, int stride, int bpp, bool adaptive,
+        bool sampledFilters, CancellationToken token) {
+        if (adaptive) {
+            bool none = false, sub = false;
+            for (int i = 0, step = sampledFilters ? Math.Max(1, stride / 128) : 1; i < stride && !(none && sub); i += step) {
+                none |= row[i] != 0;
+                sub |= row[i] != (i >= bpp ? row[i - bpp] : 0);
+            }
+            if (none && sub) {
+                Array.Clear(selected, 0, stride + 1);
+                selected[0] = 2;
+                return;
+            }
+        }
+        SelectRowFilter(row, row, selected, stride, bpp, adaptive, sampledFilters, token, null);
     }
 
     // Writes the filter-type byte and the filtered row into selected[0..stride].
@@ -50,8 +85,8 @@ internal static partial class OfficePngWriter {
         // Score all predictors in one scan. Replaying just the winning
         // filter avoids four candidate rows and repeated source walks.
         for (int i = 0, step = sampledFilters ? Math.Max(1, stride / 128) : 1; i < stride; i += step) {
-            if (sampledFilters) token.ThrowIfCancellationRequested();
-            else CheckColorBlock(i, token, observer);
+            // A sampled scan reads about 128 positions, and the caller checks the token for every row.
+            if (!sampledFilters) CheckColorBlock(i, token, observer);
             int value = current[i], left = i >= bpp ? current[i - bpp] : 0;
             int up = previous[i], upperLeft = i >= bpp ? previous[i - bpp] : 0;
             none += SignedMagnitude(value);

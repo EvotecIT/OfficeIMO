@@ -81,7 +81,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         // A region gives its exact size; dividing it by the scale and rounding up again could add a pixel.
         int width = plan?.Limit.PixelWidth ?? pixelWidth;
         int height = plan?.Limit.PixelHeight ?? pixelHeight;
-        OfficeRasterImage image = new OfficeRasterImage(width, height, options.Background);
+        OfficeRasterImage image = OfficeRasterImage.CreateTransient(width, height, options.Background);
         OfficeRasterCanvas canvas = new OfficeRasterCanvas(
             image,
             font: null,
