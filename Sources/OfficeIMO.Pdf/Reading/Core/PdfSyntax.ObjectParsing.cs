@@ -196,6 +196,13 @@ internal static partial class PdfSyntax {
             throw PdfReadLimit.Exceeded(nameof(effectiveLimits.MaxObjectCharacters), effectiveLimits.MaxObjectCharacters, length);
         }
 
+        if (start < 0 || length < 0 || start > source.Length - length) throw new ArgumentOutOfRangeException(nameof(start));
+        bool trackOffsets = typeof(TText) == typeof(PdfByteContentText);
+        PdfDictionary? complete = trackOffsets && ((PdfByteContentText)(object)source).TryGetWholeArray(out byte[]? array)
+            ? TryParseCompleteDictionary(new PdfByteArrayContentText(array!), start, length, effectiveLimits, trackEncodedStringSourceSpans, trackOffsets, cancellationToken)
+            : TryParseCompleteDictionary(source, start, length, effectiveLimits, trackEncodedStringSourceSpans, trackOffsets, cancellationToken);
+        if (complete is not null) return complete;
+
         using var tokens = Tokenize(source, start, length, effectiveLimits, trackEncodedStringSourceSpans, cancellationToken);
         // Object bodies usually arrive without their opening delimiter. Size them like a nested dictionary.
         var d = new PdfDictionary(EstimateDictionaryKeyCount(tokens,
@@ -461,7 +468,7 @@ internal static partial class PdfSyntax {
                     i - tokenStart,
                     isString: true,
                     isTerminated,
-                    isTerminated && trackEncodedStringSourceSpans ? i - tokenStart : null));
+                    isTerminated && trackEncodedStringSourceSpans));
                 continue;
             }
             if (c == '(') {
@@ -485,7 +492,7 @@ internal static partial class PdfSyntax {
                     i - tokenStart,
                     isString: true,
                     isTerminated,
-                    isTerminated && trackEncodedStringSourceSpans ? i - tokenStart : null));
+                    isTerminated && trackEncodedStringSourceSpans));
                 continue;
             }
             // name, number, keyword
@@ -649,18 +656,19 @@ internal static partial class PdfSyntax {
         private readonly string? _text;
         private readonly int _sourceStart;
         private readonly int _length;
+        private readonly bool _hasEncodedLength;
 
         internal PdfToken(
             string text,
             bool isString = false,
             bool isTerminated = false,
-            int? encodedLength = null) {
+            bool hasEncodedLength = false) {
             _text = text ?? string.Empty;
             _sourceStart = -1;
             _length = _text.Length;
             IsString = isString;
             IsTerminated = isTerminated;
-            EncodedLength = encodedLength;
+            _hasEncodedLength = hasEncodedLength;
         }
 
         internal PdfToken(
@@ -668,13 +676,13 @@ internal static partial class PdfSyntax {
             int length,
             bool isString = false,
             bool isTerminated = false,
-            int? encodedLength = null) {
+            bool hasEncodedLength = false) {
             _text = null;
             _sourceStart = sourceStart;
             _length = length;
             IsString = isString;
             IsTerminated = isTerminated;
-            EncodedLength = encodedLength;
+            _hasEncodedLength = hasEncodedLength;
         }
 
         internal int Length => _length;
@@ -682,7 +690,7 @@ internal static partial class PdfSyntax {
         internal string? MaterializedText => _text;
         internal bool IsString { get; }
         internal bool IsTerminated { get; }
-        internal int? EncodedLength { get; }
+        internal int? EncodedLength => _hasEncodedLength ? _length : null;
 
         internal char GetCharacter<TText>(TText source, int index) where TText : struct, IPdfContentText {
             if ((uint)index >= (uint)_length) throw new ArgumentOutOfRangeException(nameof(index));
