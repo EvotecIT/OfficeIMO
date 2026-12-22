@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1d);
             sheet.Cell(3, 1).Value(3d);
             document.SetNamedRange("EmptyCell", "'References'!$A$2");
-            document.SetNamedFormula("EmptyLookup", "XLOOKUP(2,{1;2;3},'References'!A1:A3)", save: false);
+            document.SetNamedFormula("EmptyLookup", "XLOOKUP(2,{1;2;3},'References'!$A$1:$A$3)", save: false);
             (string Formula, string Expected)[] cases = {
                 (reference, "0"),
                 ($"ISBLANK({reference})", "1"),

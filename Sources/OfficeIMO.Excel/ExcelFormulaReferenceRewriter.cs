@@ -219,6 +219,26 @@ namespace OfficeIMO.Excel {
             return references;
         }
 
+        /// <summary>
+        /// Carries the relative references of a defined name between grids of different sizes. They are stored as seen from A1,
+        /// so a reference to the row above is the last row of the grid.
+        /// </summary>
+        internal static string ResizeRelativeWrap(string formula, int fromRows, int fromColumns, int toRows, int toColumns) =>
+            RewriteReferences(formula, match => {
+                if (match.Reference.Kind is not (ExcelReferenceKind.Cell or ExcelReferenceKind.Range)) return match.Text;
+                string qualifier = match.Reference.IsQualified ? match.Reference.Qualifier + "!" : string.Empty;
+                string start = Resize(match.Reference.Start);
+                return qualifier + start + (match.Reference.Kind == ExcelReferenceKind.Range ? ":" + Resize(match.Reference.End) : string.Empty)
+                    + (match.HasSpill ? "#" : string.Empty);
+
+                string Resize(ExcelReferencePoint point) {
+                    int row = !point.RowAbsolute && point.Row > fromRows / 2 ? point.Row - fromRows + toRows : point.Row;
+                    int column = !point.ColumnAbsolute && point.Column > fromColumns / 2 ? point.Column - fromColumns + toColumns : point.Column;
+                    return (point.ColumnAbsolute ? "$" : string.Empty) + ExcelA1.ColumnIndexToLetters(column)
+                        + (point.RowAbsolute ? "$" : string.Empty) + row.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+            });
+
         /// <summary>Rewrites complete syntax-validated references while preserving every other token verbatim.</summary>
         internal static string RewriteReferences(
             string formula,

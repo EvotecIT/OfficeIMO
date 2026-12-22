@@ -258,6 +258,7 @@ namespace OfficeIMO.Excel {
                 var previousStack = _formulaEvaluationStack;
                 var previousDepthFrames = _formulaEvaluationDepthFrames;
                 var previousGuardState = _formulaEvaluationGuardState;
+                string? previousCellReference = _formulaEvaluationCellReference;
                 var previousSharedDefinitions = _formulaEvaluationSharedDefinitions;
                 var previousSharedDefinitionsBySheet = _formulaEvaluationSharedDefinitionsBySheet;
                 _formulaEvaluationCache = context.Cache;
@@ -278,6 +279,7 @@ namespace OfficeIMO.Excel {
                         string formula = ResolveCellFormulaText(cell, sharedFormulaDefinitions);
                         string cellReference = cell.Reference ?? string.Empty;
                         bool supported = !evaluateSupport || TryEvaluateFormulaCellValue(cell, out _, sharedFormulaDefinitions);
+                        _formulaEvaluationCellReference = cell.Reference;
                         IReadOnlyList<string> dependencies = GetFormulaDependencies(cell.Reference, formula, dependencyAliases, dependencyTables);
                         IReadOnlyList<string> dependencyIssues = evaluateSupport
                             ? GetFormulaDependencyIssues(cell.Reference, dependencies, dependencyInspectionContext)
@@ -304,6 +306,7 @@ namespace OfficeIMO.Excel {
                     _formulaEvaluationStack = previousStack;
                     _formulaEvaluationDepthFrames = previousDepthFrames;
                     _formulaEvaluationGuardState = previousGuardState;
+                    _formulaEvaluationCellReference = previousCellReference;
                     _formulaEvaluationSharedDefinitions = previousSharedDefinitions;
                     _formulaEvaluationSharedDefinitionsBySheet = previousSharedDefinitionsBySheet;
                 }

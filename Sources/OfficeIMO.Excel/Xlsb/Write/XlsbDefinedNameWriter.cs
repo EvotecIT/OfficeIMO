@@ -98,7 +98,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     localSheetIndex,
                     sheets,
                     out byte[]? formulaTokens,
-                    out string? reason)
+                    out string? reason,
+                    keepRelative: !openXmlName.StartsWith("_", StringComparison.Ordinal))
                     && !TryEncodeExpressionFormula(formulaText, localSheetIndex, sheets, formulas, out formulaTokens, out formulaExtra, ref reason)) {
                     throw new NotSupportedException($"Native XLSB generation cannot write defined name '{openXmlName}': {reason}.");
                 }
@@ -208,7 +209,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             uint localSheetIndex,
             IReadOnlyList<ExcelSheet> sheets,
             out byte[]? formulaTokens,
-            out string? reason) {
+            out string? reason,
+            bool keepRelative = false) {
             formulaTokens = null;
             reason = null;
             string normalized = formulaText.Trim();
@@ -233,7 +235,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
 
                 ushort externalSheetIndex = checked((ushort)(sheetIndex + 2));
-                WriteReferenceToken(output, externalSheetIndex, bounds);
+                (int first, int last) = keepRelative && ExcelReference.TryParse(references[index], out ExcelReference? parsed)
+                    ? (RelativeBits(parsed!.Start), RelativeBits(parsed.End)) : (0, 0);
+                WriteReferenceToken(output, externalSheetIndex, bounds, first, last);
                 if (index > 0) output.WriteByte(0x10); // PtgUnion
             }
             if (output.Length == 0 || output.Length > 16_384) {
@@ -361,12 +365,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private static void WriteReferenceToken(Stream output, ushort externalSheetIndex, ReferenceBounds bounds) {
+        private static int RelativeBits(ExcelReferencePoint point) => (point.ColumnAbsolute ? 0 : 0x4000) | (point.RowAbsolute ? 0 : 0x8000);
+
+        private static void WriteReferenceToken(Stream output, ushort externalSheetIndex, ReferenceBounds bounds, int firstRelative, int lastRelative) {
             if (bounds.IsSingleCell) {
                 output.WriteByte(0x3A); // PtgRef3dV
                 WriteUInt16(output, externalSheetIndex);
                 WriteUInt32(output, checked((uint)bounds.FirstRow));
-                WriteUInt16(output, checked((ushort)bounds.FirstColumn));
+                WriteUInt16(output, checked((ushort)(bounds.FirstColumn | firstRelative)));
                 return;
             }
 
@@ -374,8 +380,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt16(output, externalSheetIndex);
             WriteUInt32(output, checked((uint)bounds.FirstRow));
             WriteUInt32(output, checked((uint)bounds.LastRow));
-            WriteUInt16(output, checked((ushort)bounds.FirstColumn));
-            WriteUInt16(output, checked((ushort)bounds.LastColumn));
+            WriteUInt16(output, checked((ushort)(bounds.FirstColumn | firstRelative)));
+            WriteUInt16(output, checked((ushort)(bounds.LastColumn | lastRelative)));
         }
 
         private static byte[] CreateNamePayload(XlsbDefinedNameRecord record) {

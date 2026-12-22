@@ -33,6 +33,42 @@ namespace OfficeIMO.Tests {
             Assert.True(Assert.Single(report.InspectFormulas().Formulas).IsSupportedByOfficeIMO, caseId);
         }
 
+        /// <summary>Excel stores a relative reference in a name as seen from A1 and reads it from the cell that uses the name.</summary>
+        [Theory]
+        [InlineData(".xlsx")]
+        [InlineData(".xlsb")]
+        [InlineData(".xls")]
+        public void FormulaEvaluator_RelativeNamesFollowTheCellThatUsesThem(string extension) {
+            string path = Path.Combine(_directoryWithFiles, "ExcelFormulaEvaluator.RelativeNames" + extension);
+            using (var document = ExcelDocument.Create()) {
+                var data = document.AddSheet("Data");
+                for (int row = 1; row <= 3; row++) data.Cell(row, 1).Value(row * 10d);
+                AddFormulaName(document, "SameRow", "Data!$A1");
+                AddFormulaName(document, "RowAbove", "Data!$A1048576");
+                AddFormulaName(document, "SoFar", "SUM(Data!$A$1:$A1)");
+                for (int row = 1; row <= 3; row++) {
+                    data.Cell(row, 3).Formula("SameRow*2");
+                    data.Cell(row, 5).Formula("SoFar");
+                }
+                data.Cell(3, 4).Formula("RowAbove");
+                document.Calculate();
+                document.Save(path);
+            }
+
+            using (var document = ExcelDocument.Load(path)) {
+                var data = document["Data"];
+                data.Cell(2, 1).Value(21d);
+                document.Calculate();
+                AssertFormulaCache(data, 1, 3, "20");
+                AssertFormulaCache(data, 2, 3, "42");
+                AssertFormulaCache(data, 3, 3, "60");
+                AssertFormulaCache(data, 3, 4, "21");
+                AssertFormulaCache(data, 2, 5, "31");
+                AssertFormulaCache(data, 3, 5, "61");
+                Assert.Contains("Data!A2", Assert.Single(data.InspectFormulas().Formulas, cell => cell.CellReference == "C2").Dependencies);
+            }
+        }
+
         [Fact]
         public void FormulaEvaluator_NamedExpressionsRefreshAndPreserveSavedCaches() {
             using var document = ExcelDocument.Create();
@@ -124,7 +160,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value(2d);
-            document.SetNamedFormula("Series", "SEQUENCE(Data!A1,2)", save: false);
+            document.SetNamedFormula("Series", "SEQUENCE(Data!$A$1,2)", save: false);
             sheet.Cell(1, 3).Formula("SUM(Series)");
             sheet.SetDynamicArrayFormula("D1", "Series");
             Assert.Equal(2, document.Calculate());

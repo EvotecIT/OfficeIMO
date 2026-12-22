@@ -320,6 +320,12 @@ namespace OfficeIMO.Excel {
                 defaultSheet = CreateDefinedNameResolutionSheet(scopedSheet);
             }
 
+            // Excel keeps the relative references of a name as seen from A1 and moves them to the cell that uses it.
+            if (_formulaEvaluationCellReference != null && definedName.HasRelativeReferences
+                && TryParseCellReference(_formulaEvaluationCellReference, out int row, out int column)) {
+                reference = TranslateSharedFormula(reference, row - 1, column - 1, wrap: true);
+            }
+
             return true;
         }
 

@@ -1279,7 +1279,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 // SetNamedRange would read the error in #REF!$A$1 as the name of a sheet.
                 bool refersToDeletedSheet = definedName.Reference.StartsWith("#REF!", StringComparison.Ordinal);
-                if (refersToDeletedSheet || !TrySetNamedRange(document, definedName, scope)) {
+                // It would also make a reference that depends on the cell using the name absolute.
+                if (refersToDeletedSheet || ExcelFormulaDefinedName.ContainsRelativeReferences(definedName.Reference)
+                    || !TrySetNamedRange(document, definedName, scope)) {
                     AppendRawDefinedName(document, definedName);
                 }
             }
@@ -1318,7 +1320,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 openXmlName.SetBooleanAttribute("hidden", true);
             }
 
-            openXmlName.SetInnerText(definedName.Reference);
+            openXmlName.SetInnerText(ExcelFormulaReferenceRewriter.ResizeRelativeWrap(
+                definedName.Reference, 65536, 256, ExcelA1.MaxRows, ExcelA1.MaxColumns));
             definedNames.Append(openXmlName);
         }
 
