@@ -153,17 +153,6 @@ public sealed partial class TableBlock {
         IReadOnlyList<string>? fallbackRow,
         int expectedCount,
         bool preserveMarkdownEscapes) {
-        if (structuredRow != null
-            && structuredRow.Count == expectedCount
-            && HasOnlySingleColumnCells(structuredRow)) {
-            var escaped = new string[structuredRow.Count];
-            for (int i = 0; i < structuredRow.Count; i++) {
-                string markdown = structuredRow[i]?.Markdown ?? string.Empty;
-                escaped[i] = EscapeMarkdownCell(markdown, preserveMarkdownEscapes);
-            }
-            return escaped;
-        }
-
         IReadOnlyList<string> source = structuredRow == null
             ? PrepareRowCells(fallbackRow, expectedCount)
             : PrepareStructuredRowMarkdown(structuredRow, fallbackRow, expectedCount);

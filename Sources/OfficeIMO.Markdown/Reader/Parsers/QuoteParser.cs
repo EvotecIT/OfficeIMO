@@ -176,7 +176,7 @@ internal static partial class MarkdownReader {
                     || IsCodeFenceOpen(line, out _, out _, out _)
                     || LooksLikeHr(line)
                     || IsUnorderedListLine(line)
-                    || IsOrderedListLine(line, options, out _, out _)
+                    || IsOrderedListLine(line, options)
                     || HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(line, options)
                     || TryGetSetextHeadingUnderlineLevel(line, out _)
                     || LooksLikeReferenceDefinition(line)
@@ -349,7 +349,7 @@ internal static partial class MarkdownReader {
 
         var previous = previousLine!;
         if (!IsUnorderedListLine(previous) &&
-            !IsOrderedListLine(previous, options, out _, out _, out _, out _)) {
+            !IsOrderedListLine(previous, options)) {
             return false;
         }
 
@@ -364,7 +364,7 @@ internal static partial class MarkdownReader {
 
         var previous = previousLine!;
         if (!IsUnorderedListLine(previous) &&
-            !IsOrderedListLine(previous, options, out _, out _, out _, out _)) {
+            !IsOrderedListLine(previous, options)) {
             return false;
         }
 
@@ -407,7 +407,7 @@ internal static partial class MarkdownReader {
 
         var previous = previousLine!;
         if (IsUnorderedListLine(previous) ||
-            IsOrderedListLine(previous, options, out _, out _, out _, out _)) {
+            IsOrderedListLine(previous, options)) {
             return false;
         }
 

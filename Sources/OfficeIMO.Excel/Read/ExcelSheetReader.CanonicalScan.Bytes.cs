@@ -7,9 +7,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Answers <see cref="MeasureCanonicalWorksheet"/> from buffered UTF-8 bytes for a strict XML shape.
-        /// True means the scan would return this extent for an unprefixed root; false means only that the
+        /// True means the scan would return this extent; false means only that the
         /// bytes did not decide it, and the caller runs the scan. Comments, processing instructions, CDATA,
-        /// DOCTYPE, a prefixed root, non-ASCII names, inner namespace subtleties, references the text proof
+        /// DOCTYPE, non-ASCII names, inner namespace subtleties, references the text proof
         /// does not cover, and every cell the scan would send to the general projection are left to the scan.
         /// Large parts may walk their rows on helper threads under the read's execution policy.
         /// </summary>
@@ -63,6 +63,9 @@ namespace OfficeIMO.Excel {
             private int _bindingCount;
             private int _attributeCount;
             private bool _hasNamespaceWork;
+            // The root's prefix with its colon, such as "x:"; empty for a root in the default namespace.
+            private int _rootPrefixStart;
+            private int _rootPrefixLength;
 
             // Walk state. A row chunk starts inside sheetData at _baseDepth and may not close it.
             private int _baseDepth;
@@ -111,14 +114,15 @@ namespace OfficeIMO.Excel {
             /// markup, closes sheetData or ends inside a row fails its own walk.
             /// </summary>
             private int TryWalkRowsInParallel(int bodyStart, int helpers, CancellationToken cancellationToken) {
-                int close = _buffer.AsSpan(bodyStart, _length - bodyStart).LastIndexOf("</sheetData"u8);
+                int close = _buffer.AsSpan(bodyStart, _length - bodyStart).LastIndexOf(WithRootPrefix("</"u8, "sheetData"u8));
                 if (close < 0) return bodyStart;
                 close += bodyStart;
                 int chunks = helpers + 1;
+                byte[] rowTag = WithRootPrefix("<"u8, "row"u8);
                 var starts = new List<int>(chunks + 1) { bodyStart };
                 for (int index = 1; index < chunks; index++) {
                     int from = Math.Max(starts[starts.Count - 1] + 1, bodyStart + (int)((long)(close - bodyStart) * index / chunks));
-                    int split = IndexOfRowTag(from, close);
+                    int split = IndexOfRowTag(rowTag, from, close);
                     if (split < 0) break;
                     starts.Add(split);
                 }
@@ -173,15 +177,24 @@ namespace OfficeIMO.Excel {
             private bool WalkRowChunk(int start, int end, CancellationToken cancellationToken) =>
                 Walk(start, end, stopAtSheetData: false, cancellationToken, out _, out _) && _depth == _baseDepth;
 
-            private int IndexOfRowTag(int from, int end) {
+            private byte[] WithRootPrefix(ReadOnlySpan<byte> opening, ReadOnlySpan<byte> localName) {
+                var tag = new byte[opening.Length + _rootPrefixLength + localName.Length];
+                opening.CopyTo(tag);
+                _buffer.AsSpan(_rootPrefixStart, _rootPrefixLength).CopyTo(tag.AsSpan(opening.Length));
+                localName.CopyTo(tag.AsSpan(opening.Length + _rootPrefixLength));
+                return tag;
+            }
+
+            private int IndexOfRowTag(byte[] rowTag, int from, int end) {
                 while (from < end) {
-                    int relative = _buffer.AsSpan(from, end - from).IndexOf("<row"u8);
+                    int relative = _buffer.AsSpan(from, end - from).IndexOf(rowTag);
                     if (relative < 0) return -1;
                     int match = from + relative;
-                    if (match + 4 < end && (_buffer[match + 4] is (byte)'>' or (byte)'/' || IsWhitespace(_buffer[match + 4]))) {
+                    int next = match + rowTag.Length;
+                    if (next < end && (_buffer[next] is (byte)'>' or (byte)'/' || IsWhitespace(_buffer[next]))) {
                         return match;
                     }
-                    from = match + 4;
+                    from = next;
                 }
                 return -1;
             }
@@ -228,8 +241,12 @@ namespace OfficeIMO.Excel {
                     if (!TryReadName(nameStart, out int elementNameEnd, out int elementColon)
                         || !TryReadAttributes(elementNameEnd, out int tagEnd, out bool selfClosing)
                         || _hasNamespaceWork && !TryBindNamespaces(_depth)
-                        || elementColon >= 0 && (!_rootSeen || !IsBoundPrefix(nameStart, elementColon))) {
+                        || elementColon >= 0 && !IsBoundPrefix(nameStart, elementColon)) {
                         return false;
+                    }
+                    if (!_rootSeen && elementColon >= 0) {
+                        _rootPrefixStart = nameStart;
+                        _rootPrefixLength = elementColon + 1 - nameStart;
                     }
                     _rootSeen = true;
 
@@ -271,7 +288,8 @@ namespace OfficeIMO.Excel {
                         _elementStarts[_depth] = nameStart;
                         _elementLengths[_depth] = elementNameEnd - nameStart;
                         _depth++;
-                        if (stopAtSheetData && _depth == 2 && elementColon < 0
+                        if (stopAtSheetData && _depth == 2
+                            && BytesEqual(nameStart, localStart - nameStart, _rootPrefixStart, _rootPrefixLength)
                             && localLength == 9 && Matches(localStart, "sheetData")) {
                             stopped = tagEnd + 1;
                             atSheetData = true;

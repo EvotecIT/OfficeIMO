@@ -52,11 +52,13 @@ internal static partial class OfficeWebpCodec {
     /// </summary>
     private static bool ShouldSubtractVp8lGreen(uint[] pixels, int width, int height, CancellationToken cancellationToken) {
         var counts = new int[4 * 256];
+        var residuals = new uint[width];
         int step = Math.Max(1, height / 64), samples = 0;
         for (int y = 1; y < height; y += step) {
             cancellationToken.ThrowIfCancellationRequested();
+            WriteVp8lResiduals(pixels, width, y, 1, width, 11, false, residuals, 1);
             for (int x = 1; x < width; x++) {
-                uint residual = SubtractArgb(pixels[y * width + x], PredictVp8lPixel(pixels, width, x, y, 11));
+                uint residual = residuals[x];
                 int red = (int)(residual >> 16) & 255, green = (int)(residual >> 8) & 255, blue = (int)residual & 255;
                 counts[red]++;
                 counts[256 + blue]++;
@@ -84,25 +86,37 @@ internal static partial class OfficeWebpCodec {
         int accumulatedCount = 0;
         UpdateVp8lResidualCosts(accumulated, accumulatedCount, costs);
         var tileResiduals = new uint[size];
+        // No residuals of this many pixels can score less: float sums never shrink when a term grows.
+        var floors = new float[size * size + 1];
         for (int tileY = 0; tileY < rows; tileY++) {
             cancellationToken.ThrowIfCancellationRequested();
             int startY = tileY * size, endY = Math.Min(startY + size, height);
+            FillVp8lScoreFloors(costs, floors);
             for (int tileX = 0; tileX < columns; tileX++) {
                 int startX = tileX * size, endX = Math.Min(startX + size, width);
-                int best = modes[0];
+                float floor = floors[Math.Max(0, endX - Math.Max(1, startX)) * Math.Max(0, endY - Math.Max(1, startY))] * 0.99f;
                 // Keeping the neighbours' mode makes the predictor map cheaper; it wins small ties.
-                uint leftMode = tileX > 0 ? (map[tileY * columns + tileX - 1] >> 8) & 255U : uint.MaxValue;
-                uint topMode = tileY > 0 ? (map[(tileY - 1) * columns + tileX] >> 8) & 255U : uint.MaxValue;
+                int leftOrder = tileX > 0 ? Array.IndexOf(modes, (int)(map[tileY * columns + tileX - 1] >> 8) & 255) : -1;
+                int topOrder = tileY > 0 ? Array.IndexOf(modes, (int)(map[(tileY - 1) * columns + tileX] >> 8) & 255) : -1;
                 float bestScore = float.MaxValue;
-                foreach (int mode in modes) {
-                    float weight = mode == leftMode || mode == topMode ? 0.99f : 1f;
+                int bestOrder = modes.Length;
+                // A neighbour's mode usually wins, and with a low score known first the others give up after a row
+                // or two. The order changes nothing else: among equal scores the mode listed first is kept.
+                for (int turn = -2; turn < modes.Length; turn++) {
+                    int order = turn == -2 ? leftOrder : turn == -1 ? topOrder : turn;
+                    if (order < 0 || turn == -1 && order == leftOrder || turn >= 0 && (order == leftOrder || order == topOrder)) continue;
+                    int mode = modes[order];
+                    float weight = order == leftOrder || order == topOrder ? 0.99f : 1f;
                     float score = ScoreVp8lPredictor(pixels, width, startX, endX, startY, endY, mode, subtractGreen, costs,
                         tileResiduals, weight, bestScore);
-                    if (score < bestScore) {
+                    if (score < bestScore || score == bestScore && order < bestOrder) {
                         bestScore = score;
-                        best = mode;
+                        bestOrder = order;
+                        // Only a mode listed earlier could still tie with the lowest score there is.
+                        if (bestScore <= floor && order == 0) break;
                     }
                 }
+                int best = modes[bestOrder];
                 map[tileY * columns + tileX] = 0xFF000000U | (uint)best << 8;
                 for (int y = startY; y < endY; y++) {
                     int row = y * width;
@@ -122,9 +136,20 @@ internal static partial class OfficeWebpCodec {
         return map;
     }
 
+    // The least each pixel count can score, summed exactly as ScoreVp8lPredictor sums residuals.
+    private static void FillVp8lScoreFloors(float[] costs, float[] floors) {
+        var lowest = new float[4];
+        for (int channel = 0; channel < 4; channel++) {
+            lowest[channel] = float.MaxValue;
+            for (int value = 0; value < 256; value++) lowest[channel] = Math.Min(lowest[channel], costs[channel * 256 + value]);
+        }
+        float pixel = lowest[0] + lowest[1] + lowest[2] + lowest[3];
+        for (int count = 1; count < floors.Length; count++) floors[count] = floors[count - 1] + pixel;
+    }
+
     // Bits of one tile's residuals under one mode. Rows and columns zero are predicted the same way by
     // every mode, so they are left out. Costs are never negative, so a mode is dropped after the row that
-    // takes its weighted score to the limit.
+    // takes its weighted score past the limit.
     private static float ScoreVp8lPredictor(uint[] pixels, int width, int startX, int endX, int startY, int endY, int mode,
         bool subtractGreen, float[] costs, uint[] residuals, float weight, float limit) {
         float score = 0;
@@ -136,7 +161,7 @@ internal static partial class OfficeWebpCodec {
                 score += costs[residual & 255] + costs[256 + ((residual >> 8) & 255)] +
                     costs[512 + ((residual >> 16) & 255)] + costs[768 + (residual >> 24)];
             }
-            if (score * weight >= limit) break;
+            if (score * weight > limit) break;
         }
         return score * weight;
     }
@@ -176,31 +201,31 @@ internal static partial class OfficeWebpCodec {
         int columns = DivideRoundUp(width, size), rows = DivideRoundUp(height, size);
         var map = new uint[columns * rows];
         var counts = new int[256];
-        var samples = new uint[Math.Min(size, width) * Math.Min(size, height)];
+        var samples = new Vp8lColorSamples(Math.Min(size, width) * Math.Min(size, height), sampleStep);
         double savings = 0;
         for (int tileY = 0; tileY < rows; tileY++) {
             cancellationToken.ThrowIfCancellationRequested();
             int startY = tileY * size, endY = Math.Min(startY + size, height);
             for (int tileX = 0; tileX < columns; tileX++) {
                 int startX = tileX * size, endX = Math.Min(startX + size, width);
-                int sampleCount = 0;
+                samples.Clear();
                 for (int y = startY; y < endY; y += sampleStep) {
-                    for (int x = startX; x < endX; x += sampleStep) samples[sampleCount++] = residuals[y * width + x];
+                    for (int x = startX; x < endX; x += sampleStep) samples.Add(residuals[y * width + x]);
                 }
                 uint left = tileX > 0 ? map[tileY * columns + tileX - 1] : 0U;
                 uint top = tileY > 0 ? map[(tileY - 1) * columns + tileX] : 0U;
-                int greenToRed = SearchVp8lMultiplier(samples, sampleCount, counts, Vp8lColorTarget.Red, 0,
+                int greenToRed = SearchVp8lMultiplier(samples, counts, Vp8lColorTarget.Red, 0,
                     (sbyte)left, (sbyte)top);
-                int greenToBlue = SearchVp8lMultiplier(samples, sampleCount, counts, Vp8lColorTarget.BlueFromGreen, 0,
+                int greenToBlue = SearchVp8lMultiplier(samples, counts, Vp8lColorTarget.BlueFromGreen, 0,
                     (sbyte)(left >> 8), (sbyte)(top >> 8));
-                int redToBlue = SearchVp8lMultiplier(samples, sampleCount, counts, Vp8lColorTarget.BlueFromRed, greenToBlue,
+                int redToBlue = SearchVp8lMultiplier(samples, counts, Vp8lColorTarget.BlueFromRed, greenToBlue,
                     (sbyte)(left >> 16), (sbyte)(top >> 16));
-                greenToBlue = SearchVp8lMultiplier(samples, sampleCount, counts, Vp8lColorTarget.BlueFromGreen, redToBlue,
+                greenToBlue = SearchVp8lMultiplier(samples, counts, Vp8lColorTarget.BlueFromGreen, redToBlue,
                     greenToBlue, greenToBlue);
-                double original = Vp8lColorCost(samples, sampleCount, counts, Vp8lColorTarget.Red, 0, 0) +
-                    Vp8lColorCost(samples, sampleCount, counts, Vp8lColorTarget.BlueFromGreen, 0, 0);
-                double transformed = Vp8lColorCost(samples, sampleCount, counts, Vp8lColorTarget.Red, greenToRed, 0) +
-                    Vp8lColorCost(samples, sampleCount, counts, Vp8lColorTarget.BlueFromGreen, greenToBlue, redToBlue);
+                double original = Vp8lColorCost(samples, counts, Vp8lColorTarget.Red, 0, 0) +
+                    Vp8lColorCost(samples, counts, Vp8lColorTarget.BlueFromGreen, 0, 0);
+                double transformed = Vp8lColorCost(samples, counts, Vp8lColorTarget.Red, greenToRed, 0) +
+                    Vp8lColorCost(samples, counts, Vp8lColorTarget.BlueFromGreen, greenToBlue, redToBlue);
                 savings += (original - transformed) * sampleStep * sampleStep;
                 map[tileY * columns + tileX] = 0xFF000000U | (uint)(redToBlue & 255) << 16 |
                     (uint)(greenToBlue & 255) << 8 | (uint)(greenToRed & 255);
@@ -226,13 +251,47 @@ internal static partial class OfficeWebpCodec {
         return (color & 0xFF00FF00U) | (uint)(newRed << 16 | newBlue);
     }
 
+    /// <summary>
+    /// The sampled residuals of one tile with how often each occurs. A search weighs dozens of multipliers against
+    /// the same samples, and drawings repeat a few residuals many times. A color may be listed more than once.
+    /// </summary>
+    private sealed class Vp8lColorSamples {
+        private const int SlotBits = 10;
+        private readonly int[] _slots = new int[1 << SlotBits];
+
+        internal Vp8lColorSamples(int pixels, int step) {
+            int capacity = step == 1 ? pixels : pixels / 2 + 1;
+            Colors = new uint[capacity];
+            Weights = new int[capacity];
+        }
+
+        internal uint[] Colors { get; }
+        internal int[] Weights { get; }
+        internal int Count { get; private set; }
+
+        internal void Clear() => Count = 0;
+
+        internal void Add(uint residual) {
+            uint color = residual & 0xFFFFFFU;
+            // A slot may be left from an earlier tile, so it counts only when it names a listed color.
+            ref int slot = ref _slots[(int)((0x1E35A7BDU * color) >> (32 - SlotBits))];
+            if (slot < Count && Colors[slot] == color) {
+                Weights[slot]++;
+                return;
+            }
+            slot = Count;
+            Colors[Count] = color;
+            Weights[Count++] = 1;
+        }
+    }
+
     private enum Vp8lColorTarget {
         Red,
         BlueFromGreen,
         BlueFromRed
     }
 
-    private static int SearchVp8lMultiplier(uint[] samples, int count, int[] counts, Vp8lColorTarget target,
+    private static int SearchVp8lMultiplier(Vp8lColorSamples samples, int[] counts, Vp8lColorTarget target,
         int other, int left, int top) {
         int best = 0;
         double bestCost = Cost(0);
@@ -257,27 +316,30 @@ internal static partial class OfficeWebpCodec {
         }
 
         double Cost(int value) => target switch {
-            Vp8lColorTarget.Red => Vp8lColorCost(samples, count, counts, target, value, 0),
-            Vp8lColorTarget.BlueFromGreen => Vp8lColorCost(samples, count, counts, target, value, other),
-            _ => Vp8lColorCost(samples, count, counts, target, other, value)
+            Vp8lColorTarget.Red => Vp8lColorCost(samples, counts, target, value, 0),
+            Vp8lColorTarget.BlueFromGreen => Vp8lColorCost(samples, counts, target, value, other),
+            _ => Vp8lColorCost(samples, counts, target, other, value)
         };
     }
 
     // Shannon bits of the transformed red or blue channel over the tile sample.
-    private static double Vp8lColorCost(uint[] samples, int count, int[] counts, Vp8lColorTarget target,
+    private static double Vp8lColorCost(Vp8lColorSamples samples, int[] counts, Vp8lColorTarget target,
         int greenMultiplier, int redMultiplier) {
         Array.Clear(counts, 0, counts.Length);
+        uint[] colors = samples.Colors;
+        int[] weights = samples.Weights;
+        int count = Math.Min(samples.Count, Math.Min(colors.Length, weights.Length));
         if (target == Vp8lColorTarget.Red) {
             for (int index = 0; index < count; index++) {
-                uint color = samples[index];
+                uint color = colors[index];
                 int red = (int)(color >> 16) & 255, green = (int)(color >> 8) & 255;
-                counts[(red - ColorTransformDelta(greenMultiplier, green)) & 255]++;
+                counts[(red - ColorTransformDelta(greenMultiplier, green)) & 255] += weights[index];
             }
         } else {
             for (int index = 0; index < count; index++) {
-                uint color = samples[index];
+                uint color = colors[index];
                 int red = (int)(color >> 16) & 255, green = (int)(color >> 8) & 255, blue = (int)color & 255;
-                counts[(blue - ColorTransformDelta(greenMultiplier, green) - ColorTransformDelta(redMultiplier, red)) & 255]++;
+                counts[(blue - ColorTransformDelta(greenMultiplier, green) - ColorTransformDelta(redMultiplier, red)) & 255] += weights[index];
             }
         }
         return Vp8lShannonBits(counts, 0, 256);

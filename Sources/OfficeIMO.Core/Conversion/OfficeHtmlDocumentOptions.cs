@@ -45,8 +45,8 @@ public sealed class OfficeHtmlDocumentOptions {
 
     /// <summary>Throws for the first invalid setting.</summary>
     public void Validate() {
-        if (!Enum.IsDefined(typeof(OfficeHtmlShell), Shell)) throw new ArgumentOutOfRangeException(nameof(Shell));
-        if (!Enum.IsDefined(typeof(OfficeHtmlStyleDelivery), DefaultStyles)) throw new ArgumentOutOfRangeException(nameof(DefaultStyles));
+        if (!Internal.OfficeRuntimeCompatibility.IsDefined(Shell)) throw new ArgumentOutOfRangeException(nameof(Shell));
+        if (!Internal.OfficeRuntimeCompatibility.IsDefined(DefaultStyles)) throw new ArgumentOutOfRangeException(nameof(DefaultStyles));
         if (DefaultStyles == OfficeHtmlStyleDelivery.Link && string.IsNullOrWhiteSpace(StylesheetHref))
             throw new ArgumentException("A linked stylesheet needs an address in StylesheetHref.", nameof(StylesheetHref));
         if (DefaultStyles == OfficeHtmlStyleDelivery.ExternalFile && Shell == OfficeHtmlShell.Fragment)

@@ -90,7 +90,7 @@ internal static partial class OfficeWebpCodec {
             }
             return new Vp8lPrediction(layout, residuals, Array.Empty<uint>(), rawGreen);
         }
-        bool subtractGreen = ShouldSubtractVp8lGreen(pixels, width, height, cancellationToken);
+        bool subtractGreen = workspace.ShouldSubtractGreen(pixels, width, height, cancellationToken);
         uint[] map = layout == Vp8lLayout.PerTile
             ? SelectVp8lPredictors(pixels, residuals, width, height, Vp8lPerTileBits, Vp8lPredictorModes,
                 subtractGreen, cancellationToken)
@@ -104,10 +104,10 @@ internal static partial class OfficeWebpCodec {
     private static double EstimateVp8lLayoutBits(uint[] residuals, int width, int attempts, int maximumCacheBits,
         bool costedParse, Vp8lWorkspace workspace, CancellationToken cancellationToken) {
         Vp8lTokens tokens = CreateVp8lTokens(residuals, width, attempts, workspace, cancellationToken);
-        SelectVp8lCacheBits(tokens, residuals, maximumCacheBits, cancellationToken, out double parsedBits, onlyLargest: true);
+        SelectVp8lCacheBits(tokens, residuals, maximumCacheBits, workspace, cancellationToken, out double parsedBits, onlyLargest: true);
         workspace.Return(tokens);
-        if (!costedParse) return parsedBits;
-        SelectVp8lCacheBits(null, residuals, maximumCacheBits, cancellationToken, out double literalBits, onlyLargest: true);
+        if (!costedParse || LiteralsTakeAtLeast(parsedBits, residuals)) return parsedBits;
+        SelectVp8lCacheBits(null, residuals, maximumCacheBits, workspace, cancellationToken, out double literalBits, onlyLargest: true);
         return Math.Min(parsedBits, literalBits);
     }
 
@@ -193,7 +193,7 @@ internal static partial class OfficeWebpCodec {
             }
         }
         uint[] residuals = workspace.TakeResiduals(sample.Length);
-        bool subtractGreen = ShouldSubtractVp8lGreen(sample, width, sampleRows, cancellationToken);
+        bool subtractGreen = workspace.ShouldSubtractGreen(sample, width, sampleRows, cancellationToken);
         Vp8lLayout best = Vp8lSampleLayouts[0];
         double bestBits = double.MaxValue;
         foreach (Vp8lLayout layout in Vp8lSampleLayouts) {
@@ -237,7 +237,7 @@ internal static partial class OfficeWebpCodec {
                 if (!FitsWorkingSet(settings)) return null;
             }
 
-            var workspace = new Vp8lWorkspace(pixelCount);
+            using var workspace = new Vp8lWorkspace(pixelCount);
             var pixels = new uint[pixelCount];
             FillVp8lSourcePixels(rgba, pixels, cancellationToken, checkpointObserver);
             byte[]? best = EncodeVp8lEffort(pixels, width, height, hasAlpha, settings,
@@ -325,7 +325,7 @@ internal static partial class OfficeWebpCodec {
                 settings.ParsePasses, settings.TryBothParseStarts, workspace, cancellationToken, out cacheBits);
         } else {
             tokens = CreateVp8lTokens(residuals, width, settings.MatchAttempts, workspace, cancellationToken);
-            cacheBits = SelectVp8lCacheBits(tokens, residuals, settings.MaximumCacheBits, cancellationToken, out _,
+            cacheBits = SelectVp8lCacheBits(tokens, residuals, settings.MaximumCacheBits, workspace, cancellationToken, out _,
                 settings.QuickCacheChoice);
         }
 
@@ -398,8 +398,9 @@ internal static partial class OfficeWebpCodec {
 
     // Transform maps are small images in their own right: one group, a short parse and a cache if it pays.
     private static void WriteVp8lSubImage(ILsbBitWriter writer, uint[] pixels, int width, CancellationToken cancellationToken) {
-        Vp8lTokens tokens = CreateVp8lTokens(pixels, width, 16, new Vp8lWorkspace(pixels.Length), cancellationToken);
-        int cacheBits = SelectVp8lCacheBits(tokens, pixels, 6, cancellationToken, out _);
+        using var workspace = new Vp8lWorkspace(pixels.Length);
+        Vp8lTokens tokens = CreateVp8lTokens(pixels, width, 16, workspace, cancellationToken);
+        int cacheBits = SelectVp8lCacheBits(tokens, pixels, 6, workspace, cancellationToken, out _);
         Vp8lEntropyPlan plan = CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
         WriteVp8lImage(writer, pixels, width, tokens, cacheBits, plan, mainImage: false, cancellationToken);
     }

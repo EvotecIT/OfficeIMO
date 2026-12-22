@@ -232,6 +232,14 @@ namespace OfficeIMO.Excel {
             return (long)OfficeDecimalConversion.ChangeType(value, typeof(long), culture)!;
         }
 
+        private static short ConvertDataReaderInt16(double value, CultureInfo culture) {
+            if (value >= short.MinValue && value <= short.MaxValue) {
+                short whole = (short)value;
+                if (whole == value) return whole;
+            }
+            return ConvertDataReaderInt16((object)value, culture);
+        }
+
         private static short ConvertDataReaderInt16(object value, CultureInfo culture) =>
             (short)OfficeDecimalConversion.ChangeType(value, typeof(short), culture)!;
 

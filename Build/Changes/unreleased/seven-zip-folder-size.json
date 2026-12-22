@@ -1,8 +1,0 @@
-{
-  "kind": "changed",
-  "pr": 4602,
-  "packages": [
-    "OfficeIMO.Archives"
-  ],
-  "description": "7z folders and members larger than 256 MiB can be read and written. The reader's limits and the writer's `MaxOutputBytes` bound their size, and reading one member no longer holds its whole folder in memory."
-}

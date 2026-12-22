@@ -12,6 +12,20 @@ namespace OfficeIMO.Tests {
     public partial class Html {
 
         [Fact]
+        public void EditingTheSchemesOfAUrlPolicyLeavesItsCopiesAndNewProfilesAlone() {
+            HtmlUrlPolicy policy = HtmlUrlPolicy.CreateHyperlinkProfile();
+            HtmlUrlPolicy copy = policy.Clone();
+            policy.AllowedUrlSchemes.Add("ftp");
+            copy.AllowedUrlSchemes.Remove("mailto");
+
+            Assert.True(HtmlUrlPolicyEvaluator.IsAllowed("ftp://example.org/file", policy));
+            Assert.True(HtmlUrlPolicyEvaluator.IsAllowed("MAILTO:a@example.org", policy));
+            Assert.False(HtmlUrlPolicyEvaluator.IsAllowed("ftp://example.org/file", copy));
+            Assert.False(HtmlUrlPolicyEvaluator.IsAllowed("mailto:a@example.org", copy));
+            Assert.Equal(new[] { "http", "https", "mailto", "tel" }, HtmlUrlPolicy.CreateHyperlinkProfile().AllowedUrlSchemes);
+        }
+
+        [Fact]
 
         public void NamedHyperlinkTargetsSurviveWordConversion() {
             using var doc = HtmlConversionDocument.Parse("<p><a href=\"https://example.org\" target=\"ReportPane\">Report</a></p>").ToWord();

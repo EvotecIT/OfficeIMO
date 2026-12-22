@@ -20,49 +20,38 @@ internal static partial class OfficeWebpCodec {
     }
 
     /// <summary>
-    /// Restores a run predicted by the closer of the left and top neighbors. The previous pixel stays in a
-    /// vector register, because every pixel depends on it.
+    /// Skips groups of four pixels that all equal the pixel before them; the last pixel before
+    /// <paramref name="end"/> is never skipped.
     /// </summary>
-    private static void SelectVp8lRunArm(Span<uint> p, int start, int end, int width) {
-        // One slice covers the row above and the run, so every index below is inside it.
-        Span<uint> window = p.Slice(start - width - 1, end - start + width + 1);
-        ref uint above = ref MemoryMarshal.GetReference(window);
-        ref uint current = ref Unsafe.Add(ref above, width + 1);
-        Vector64<byte> left = Vector64.CreateScalar(Unsafe.Subtract(ref current, 1)).AsByte();
-        Vector64<byte> topLeft = Vector64.CreateScalar(above).AsByte();
-        for (int index = 0; index < end - start; index++) {
-            Vector64<byte> top = Vector64.CreateScalar(Unsafe.Add(ref above, index + 1)).AsByte();
-            // The upper four bytes are zero, so each sum covers exactly the four channels.
-            Vector64<uint> leftDistance = AdvSimd.Arm64.AddAcrossWidening(AdvSimd.AbsoluteDifference(top, topLeft)).AsUInt32();
-            Vector64<uint> topDistance = AdvSimd.Arm64.AddAcrossWidening(AdvSimd.AbsoluteDifference(left, topLeft)).AsUInt32();
-            Vector64<byte> useLeft = AdvSimd.CompareLessThan(leftDistance, topDistance).AsByte();
-            left = AdvSimd.Add(Vector64.CreateScalar(Unsafe.Add(ref current, index)).AsByte(),
-                AdvSimd.BitwiseSelect(useLeft, left, top));
-            Unsafe.Add(ref current, index) = left.AsUInt32().ToScalar();
-            topLeft = top;
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int SkipVp8lRepeats(Span<uint> pixels, int index, int end) {
+        if (!Vector128.IsHardwareAccelerated) return index;
+        ref uint origin = ref MemoryMarshal.GetReference(pixels.Slice(0, end));
+        while (index < end - 4 &&
+            Vector128.LoadUnsafe(ref origin, (nuint)index) == Vector128.LoadUnsafe(ref origin, (nuint)index - 1)) index += 4;
+        return index;
     }
 
     /// <summary>Inverts the color transform four pixels at a time; returns the first unprocessed index.</summary>
+    /// <remarks>Each pixel is two 16-bit lanes: blue below green, and red below alpha. Every delta fits its lane.</remarks>
     private static int ApplyVp8lColorTransformVector(Span<uint> pixels, int start, int end,
         int greenToRed, int greenToBlue, int redToBlue) {
         int index = start;
         if (!Vector128.IsHardwareAccelerated) return index;
-        ref uint origin = ref MemoryMarshal.GetReference(pixels);
-        Vector128<int> greenToRedVector = Vector128.Create(greenToRed);
-        Vector128<int> greenToBlueVector = Vector128.Create(greenToBlue);
-        Vector128<int> redToBlueVector = Vector128.Create(redToBlue);
-        Vector128<int> channel = Vector128.Create(255);
-        Vector128<int> retained = Vector128.Create(unchecked((int)0xFF00FF00U));
+        ref uint origin = ref MemoryMarshal.GetReference(pixels.Slice(0, end));
+        Vector128<short> fromGreen = Vector128.Create((uint)(ushort)greenToBlue | (uint)greenToRed << 16).AsInt16();
+        Vector128<short> fromRed = Vector128.Create((uint)(ushort)redToBlue).AsInt16();
+        Vector128<uint> lowByte = Vector128.Create(0x00FF00FFU);
         for (; index <= end - 4; index += 4) {
-            Vector128<int> color = Vector128.LoadUnsafe(ref origin, (nuint)index).AsInt32();
+            Vector128<uint> color = Vector128.LoadUnsafe(ref origin, (nuint)index);
             // Shifting a channel to the top byte and back arithmetically sign-extends it.
-            Vector128<int> green = Vector128.ShiftRightArithmetic(color << 16, 24);
-            Vector128<int> red = (color >> 16) + Vector128.ShiftRightArithmetic(greenToRedVector * green, 5);
-            Vector128<int> signedRed = Vector128.ShiftRightArithmetic(red << 24, 24);
-            Vector128<int> blue = color + Vector128.ShiftRightArithmetic(greenToBlueVector * green, 5) +
-                Vector128.ShiftRightArithmetic(redToBlueVector * signedRed, 5);
-            ((color & retained) | ((red & channel) << 16) | (blue & channel)).AsUInt32().StoreUnsafe(ref origin, (nuint)index);
+            Vector128<uint> blueLane = color & Vector128.Create(0xFF00U);
+            Vector128<short> green = Vector128.ShiftRightArithmetic((blueLane | blueLane << 16).AsInt16(), 8);
+            Vector128<short> sum = color.AsInt16() + Vector128.ShiftRightArithmetic(green * fromGreen, 5);
+            // The restored red moves to the blue lane; the red lane multiplies by zero.
+            Vector128<short> red = Vector128.ShiftRightArithmetic((sum.AsUInt32() >> 8).AsInt16() & Vector128.Create(0xFF00U).AsInt16(), 8);
+            sum += Vector128.ShiftRightArithmetic(red * fromRed, 5);
+            Vector128.ConditionalSelect(lowByte, sum.AsUInt32(), color).StoreUnsafe(ref origin, (nuint)index);
         }
         return index;
     }
@@ -86,14 +75,21 @@ internal static partial class OfficeWebpCodec {
         return index;
     }
 
-    /// <summary>Writes ARGB words as RGBA bytes four pixels at a time; returns the first unprocessed index.</summary>
-    private static int WriteVp8lRgbaVector(ReadOnlySpan<uint> argb, int start, int end, byte[] rgba) {
+    /// <summary>Writes ARGB words as RGBA bytes four pixels at a time, adding green back first on request; returns the first unprocessed index.</summary>
+    private static int WriteVp8lRgbaVector(ReadOnlySpan<uint> argb, int start, int end, bool addGreen, byte[] rgba) {
         int index = start;
         if (!Vector128.IsHardwareAccelerated) return index;
         // Little-endian ARGB words hold B, G, R, A bytes; swap B and R.
         var order = Vector128.Create((byte)2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15);
         ref byte source = ref Unsafe.As<uint, byte>(ref MemoryMarshal.GetReference(argb));
         ref byte target = ref rgba[0];
+        // The green byte of each pixel over its blue and red bytes, zero over the other two.
+        var greens = Vector128.Create((byte)1, 16, 1, 16, 5, 16, 5, 16, 9, 16, 9, 16, 13, 16, 13, 16);
+        for (; addGreen && index <= end - 4; index += 4) {
+            Vector128<byte> bytes = Vector128.LoadUnsafe(ref source, (nuint)index * 4);
+            bytes += Vector128.Shuffle(bytes, greens);
+            Vector128.Shuffle(bytes, order).StoreUnsafe(ref target, (nuint)index * 4);
+        }
         for (; index <= end - 4; index += 4) {
             Vector128<byte> bytes = Vector128.LoadUnsafe(ref source, (nuint)index * 4);
             Vector128.Shuffle(bytes, order).StoreUnsafe(ref target, (nuint)index * 4);

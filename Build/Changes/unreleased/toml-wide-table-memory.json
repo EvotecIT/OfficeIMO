@@ -1,6 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4631,
-  "packages": ["OfficeIMO.Toml"],
-  "description": "Loading TOML files with wide tables, such as a workspace `Cargo.toml`, allocates less memory."
-}

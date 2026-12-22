@@ -70,7 +70,7 @@ internal static partial class HtmlConversionInputGuard {
 
     // The unvisited rest of each ancestor's child list, innermost last.
     private sealed class PendingNodes {
-        private Level[] _levels = new Level[16];
+        private Level[] _levels = new Level[8];
 
         internal int Count { get; private set; }
 

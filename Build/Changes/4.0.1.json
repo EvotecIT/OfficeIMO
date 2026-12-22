@@ -1,0 +1,574 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "4.0.1",
+  "date": "2026-12-22",
+  "tag": "OfficeIMO-v4.0.1",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Access"
+      ],
+      "description": "Reading an Access database with forms or reports no longer ends the process in NativeAOT applications on Arm64.",
+      "pr": 4611
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Archives",
+        "OfficeIMO.Tool",
+        "PSWriteOffice"
+      ],
+      "description": "`ArchiveExtractionOptions.UnsupportedMembers` can skip or rename members whose names clash or are not allowed on the platform, and leaves out device records. `ArchiveExtractionResult.AdjustedMembers` reports each one. `officeimo archive extract` has the same choice as `--unsupported-members`.",
+      "pr": 4602
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Writing objects and data readers to CSV takes about a tenth less time when most text values are short.",
+      "pr": 4648
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Email",
+        "PSWriteOffice"
+      ],
+      "description": "`EmailDocument.Load` and `EmailMailbox.Load` keep a message with a damaged part and report the damage through `OnReport`, so one bad attachment no longer rejects the message and one bad message no longer rejects the mailbox. An unchanged attachment or attached message that could not be decoded is saved to EML and mbox exactly as it was sent; saving it to MSG is blocked unless the loss policy allows it, and PST writes report a warning. Loads still throw when no message can be read or a limit is exceeded. `Open-OfficeEmail` and `Open-OfficeEmailMailbox` write a warning for each damaged part.",
+      "pr": 4603
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "A calendar invitation keeps the subject of its message. The event summary is used only when the message has no subject.",
+      "pr": 4603
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Email",
+        "OfficeIMO.Core"
+      ],
+      "description": "Reading small MSG files takes about half the time, writing them about a quarter less, and small EML messages read about a tenth faster. Reading messages from a PST store takes about a third less memory.",
+      "pr": 4648
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Email reading handles dates with zones such as `GMT+0200` or `+02:00` and reports a zone it does not know, plain footers after base64 content, `x-uuencode` parts, and malformed address lists such as `Doe, Jane <jane@example.com>`. A date that cannot be read keeps its original header and is no longer saved to MSG as 1970.",
+      "pr": 4603
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Reading an email decodes an RFC 2231 parameter whose charset is left blank, such as `filename*=''plain%20name.bin`, instead of keeping the `''` prefix and the percent-encoding in the attachment name.",
+      "pr": 4609
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Reading an email now understands RFC 5322 dates with a trailing comment such as `(PST)`, a named zone such as `UT`, `GMT` or `EST`, a two- or three-digit year, or a weekday that does not match the date, which were reported as invalid and left `Date` and `ReceivedDate` empty. A date that names no zone is read as UTC instead of in the local time of the machine reading it.",
+      "pr": 4607
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "PST stores with many small messages are written far faster and with about a tenth of the memory, because the writer keeps its indexes in memory until they grow or a checkpoint needs them on disk. Writing and reading small MSG files also takes less time and memory.",
+      "pr": 4630
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "`GetFormattedText()` shows a logical cell value as `TRUE` or `FALSE`, as Excel and image export do, instead of `True` or `False`.",
+      "pr": 4613
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Formulas with a deleted reference that keeps its sheet or address, such as `Sheet1!#REF!` or `#REF!A1`, calculate to `#REF!` as in Excel instead of staying uncalculated.",
+      "pr": 4645
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Editing, inserting columns, recalculating and styling Excel workbooks take less time and memory: numbers are kept as numbers instead of text, whole worksheet parts are decoded in one pass, and repeated formulas, fills, fonts and borders reuse what was already worked out.",
+      "pr": 4647
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reading cells, formatting ranges, inserting rows and writing a column in a second pass are several times faster on large new workbooks, because the written cells no longer have to be rebuilt first. Saving a recalculated workbook and reading rich shared strings are faster too.",
+      "pr": 4608
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reading a cell in a row of formulas, or anywhere in a sheet with inline strings, row outline levels or other less common row and cell attributes, finds the cell by binary search instead of walking the row from its first cell. Reading the text of every cell of a 50 by 4,000 sheet of formulas takes under half a second instead of over five.",
+      "pr": 4626
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Excel calculation returns values for whole-column, whole-row and very long ranges, array expressions inside `SUMPRODUCT` and array formulas, and dependency chains of any length. Ordinary formulas take the cell beside them where a range stands for one value. `TEXT` keeps the padding, sign and exponent of its format, elapsed time and 12-hour clocks as Excel does, `5=\"5\"` and `FALSE=0` are `FALSE`, `SUBTOTAL` leaves out subtotals inside its range, and a formula that can't be calculated keeps its cached value. `MaxDependencyDepth` no longer limits chains to 256 cells by default.",
+      "pr": 4604
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reading a cell's rich text or style, and rendering a sheet or range to an image, no longer changes how the sheet holds its cells in memory, so later reads stay fast. On a 25 by 4,000 sheet, `ToImage` is about three times faster, and reading every cell's text after it takes milliseconds instead of seconds.",
+      "pr": 4625
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Reader.Excel"
+      ],
+      "description": "Cancelling `ReadDocument` on an Excel workbook now also stops the read while the reader opens the workbook and finds each worksheet's used range, instead of only once rows are being read.",
+      "pr": 4599
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reading a cell's rich text from the shared string table, which image export does for every rendered cell, looks the item up by index instead of walking the table from the start. Rendering a sheet of 100,000 distinct shared strings takes seconds instead of over a minute.",
+      "pr": 4621
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reading a cell's formatted text or style, and rendering a sheet to an image, look up cell formats, fonts, fills, borders and number format codes by index instead of walking the stylesheet for every cell. A 10,000-cell sheet whose cells use the last of 60,000 cell formats formats in under half a second instead of 14 seconds, and renders in about a second instead of 17.",
+      "pr": 4624
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Opening an `.xls` workbook keeps formulas that used to load as their saved values: formulas in Excel 5.0/95 workbooks, `ROW`, `COLUMN`, `TRUNC`, `FIXED`, `DOLLAR`, `STDEVP`, `VARP`, `SUMXMY2`, `SUMX2MY2` and `SUMX2PY2`, references to deleted sheets, and what-if data tables, which are also written back to `.xls`. Sheet names keep outer spaces, so references to them resolve. Saving to `.xls` applies a minus or percent sign inside a function argument to its own operand, so `IF(A1<=100%,1,0)` is no longer written as `IF((A1<=100)%,1,0)`. An `.xls` page break outside the sheet and an `.xlsx` or `.xlsm` sheet entry without a part no longer stop the load.",
+      "pr": 4633
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Many more legacy `.xls` workbooks can be edited and saved back to `.xls`: files whose column formats end one past column IV, files without `Index` or `Dimensions` records, files padded with zeros, and files with add-in functions no longer stop the save. Empty rows, column widths and invisible formatting outside the 65,536 rows and 256 columns of `.xls` no longer do either; values and formulas there still do, and fills and borders follow the loss policy. Edits to linked cells, and to files that also hold an Excel 95 copy of the workbook, are kept, and pattern fills keep an automatic color.",
+      "pr": 4645
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Legacy `.xls` workbooks written by Excel 2007 and later load with their dark and light theme colors the right way round and with the Office 2007 theme they name.",
+      "pr": 4645
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Core"
+      ],
+      "description": "Image work takes less time and memory with the same pixels and file sizes: PNG images decode in about half the time and half the memory, TIFF images with LZW compression decode in about a fifth of the time and encode in about a third, bilinear resizing takes about half the time, and lossless WebP encoding takes about a third less time and under half the memory.",
+      "pr": 4636
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Html.Pdf",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Converting HTML to PDF allocates less memory: about a sixth less for a document that is mostly one table, and about a quarter less for a long report that repeats images and tables and embeds its fonts. Table cells with the same style share one resolved style, a :first-child or :last-child rule no longer turns off style reuse for the rest of the document, and pages with images stay in bytes until they are written. The PDFs are unchanged.",
+      "pr": 4651
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Html.Pdf",
+        "OfficeIMO.Core",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Converting HTML that embeds its fonts or images as data URIs takes much less time, down to about a third of the previous processor time for a short document, because stylesheet scans step over the encoded files instead of reading them one character at a time. Long text in an installed font takes about a quarter less work, because each font remembers the glyphs it has already looked up. Other conversions do slightly less work. The PDFs are unchanged.",
+      "pr": 4637
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Adf",
+        "OfficeIMO.Html",
+        "OfficeIMO.Html.AngleSharp",
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Markdown.Html"
+      ],
+      "description": "Loading ADF, converting HTML to Markdown and reading long Markdown paragraphs and tables take less processor time and memory.",
+      "pr": 4643
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Workflows"
+      ],
+      "description": "Converting a password-protected OpenDocument drawing (.odg) to PDF uses the password given for it.",
+      "pr": 4611
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "A hyphen that hyphenation adds at the end of a line is a soft hyphen in the text of a created PDF, so searching finds the whole word. Hyphens in the source text stay as they are.",
+      "pr": 4632
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Core",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "PDF files open when an update's `/Prev` points into the padding before the earlier cross-reference section, continues a cross-reference stream from a table, or leads nowhere. In the last case the lost objects are recovered by scanning and the repair report lists `broken-xref-chain`; strict parsing rejects the file. An incremental update of such a file adds a rebuilt index, so the result opens without recovery. Files with more than 64 incremental updates are read completely, up to `MaxRevisions`. Streams whose `/Length` object is missing or unreadable keep their data instead of becoming empty.",
+      "pr": 4605
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reading a PDF understands dates that follow `Z` with an offset, such as `D:20240115103000Z00'00'`, and offsets written without apostrophes, such as `+0100`. These were read as no date at all, so `Properties.Created` and `Modified` were empty, and PDF/A conversion removed them.",
+      "pr": 4610
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "PDF/A conversion gives button fields the appearance state dictionary PDF/A requires, files embedded font programs under the entry for their format, removes PFB headers, and gives symbolic TrueType fonts and nonstandard glyph names compliant encodings. It now refuses sources it used to report as converted when a font program is empty, unreadable or of a format the font cannot use, when drawn codes have no glyph, or when a button has no usable appearance. Fonts selected through a graphics state are checked too.",
+      "pr": 4605
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Core",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Rendering PDF pages to images allocates 47 to 88 percent less memory on the measured files, and pages with large areas of one colour or outlined text render faster. Reading text from PDFs that place every letter separately also uses less memory. The images and text are unchanged.",
+      "pr": 4646
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "PDF pages rendered to PNG or SVG clip paths, images, shadings and forms to the glyphs of text drawn in rendering modes 4 to 7, instead of painting the whole area. When glyph outlines are unavailable, the paint is clipped to the text's frame and `render.text.clip-simplified` is reported.",
+      "pr": 4605
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Saving a presentation describes a custom or paper slide size as `Custom` in `PresentationFormat`, instead of `Widescreen`. Only the 16:9 and 16:10 presets, and PowerPoint's own 13.333 by 7.5 inch size, are `Widescreen`.",
+      "pr": 4618
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Saving a presentation keeps a `PresentationFormat` set through `ApplicationProperties`, instead of replacing it with a description of the slide size such as `Widescreen`.",
+      "pr": 4614
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "`SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` sets the slide to exactly 13 1/3 by 7.5 inches (960 by 540 points), the size of a new presentation and of PowerPoint's widescreen slide, instead of 305 EMU narrower.",
+      "pr": 4620
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Core"
+      ],
+      "description": "Image export shortens drawing text that overflows its box by searching for the longest part that fits with an ellipsis, instead of removing one character at a time. An 8,000-character label in a narrow box renders in milliseconds instead of seconds, and inspecting its ink no longer hits the ellipsis work limit.",
+      "pr": 4606
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Reader.Word",
+        "OfficeIMO.Reader.Core",
+        "OfficeIMO.Reader.PowerPoint",
+        "OfficeIMO.Word"
+      ],
+      "description": "Reading Word documents through OfficeIMO.Reader uses far less memory and time: a 10,000-paragraph document read with the text and metadata projection now allocates about 13 MB instead of 73 MB, and the text projection about 8 MB instead of 14 MB. Full reads allocate less too, and `GetText` joins the text of any format without extra copies.",
+      "pr": 4634
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "7z folders and members larger than 256 MiB can be read and written. The reader's limits and the writer's `MaxOutputBytes` bound their size, and reading one member no longer holds its whole folder in memory.",
+      "pr": 4602
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "7z archives written without `Solid` now open in libarchive tools such as macOS `tar`, and in SharpCompress. Their header left out an optional block that these readers require. A 7z archive with no entries now opens in libarchive tools as well.",
+      "pr": 4635
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Convert in Studio for Mac, iPad and iPhone offers every format the engine converts a document to, such as Word, Excel, PowerPoint, HTML, Markdown and EPUB as well as PDF, and takes Pages, Numbers and Keynote files, e-books and email. It shows each step, can be cancelled, asks for the password of a protected document and, for files other than PDF, lists what the result shows differently.",
+      "pr": 4611
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Studio for iPhone and iPad starts with Open, Scan, Convert, Combine, Sign and All Tools above the recent files. All Tools, also in the Mac start window, lists every tool by what it does with search, and asks for a PDF first when a tool needs one.",
+      "pr": 4600
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Convert in Studio for Windows and Linux starts with your files instead of a list of routes. Add files, choose what each one or all of them become, and press Convert. A PDF asks which format you want. Protected documents ask for their password in place, and technical details stay out of the way until you open them."
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Core",
+        "OfficeIMO.PowerPoint.Html"
+      ],
+      "description": "SVG export, and the HTML exports that inline its SVG, embed only the font faces the drawing's text selects, instead of every face of each family the text names. A slide of regular Calibri text exported to HTML with the regular, bold, italic and bold italic Calibri faces drops from 7.5 MB to 2.2 MB, because the three faces no text uses are left out.",
+      "pr": 4641
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "TAR archives with binary extended attributes, as macOS and container tools write them, open again. `ArchiveEditor.Update` and `ArchiveRecovery` keep those attributes. Old GNU sparse members are read too.",
+      "pr": 4602
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Archives",
+        "OfficeIMO.Reader.Archives"
+      ],
+      "description": "`TarLegacyCodePage` opens TAR archives whose names are not UTF-8, such as Latin-1 archives from older systems.",
+      "pr": 4602
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Toml"
+      ],
+      "description": "Loading TOML files with wide tables, such as a workspace `Cargo.toml`, allocates less memory.",
+      "pr": 4631
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Saving a loaded Visio drawing no longer writes the line and fill values that shapes and connectors inherit from their master or style as local cells, which replaced theme formatting with plain white fill and black lines. Line and fill values set through the API are still saved.",
+      "pr": 4622
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Saving a loaded Visio drawing keeps the formulas and extra cells (such as `Type`, `AutoGen` and `Prompt`) of shape connection points, and the formulas and units of position and text-block cells such as `LocPinX` and `TxtPinX`. Connection points, pins and text blocks now still follow the shape when it is resized in Visio; a value changed through the API replaces that cell's formula.",
+      "pr": 4616
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Saving a loaded Visio drawing now writes the cells a shape or connector did not have before its sections, text and child shapes, as the VSDX schema requires, instead of after them.",
+      "pr": 4623
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Reading a Word equation array as an expression keeps the text of runs that are marked for alignment. That text was dropped.",
+      "pr": 4632
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "An n-ary equation that stores no operator character is read as an integral, the default in the file format, instead of a sum.",
+      "pr": 4632
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Phantoms written to Word equations are hidden in Word. Word showed their content, because the setting that hides it was missing.",
+      "pr": 4632
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word.Pdf",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Word to PDF sets equations as mathematics, inline or as display equations, instead of writing them as linear text. Their text can be extracted, with variables as mathematical italic characters, and tagged output gives each one alternative text.",
+      "pr": 4632
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word.Pdf"
+      ],
+      "description": "Word to PDF hyphenates text when the document asks for automatic hyphenation, by run language and within the limits the document sets. US English and German have patterns; other languages are reported.",
+      "pr": 4632
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Word.Pdf"
+      ],
+      "description": "Saving a Word document as PDF no longer slows down sharply when one paragraph holds many content controls. Each control made the converter read through its whole paragraph again, so 4,000 date pickers in one paragraph took close to 20 seconds; they now take about a second.",
+      "pr": 4642
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word.Pdf"
+      ],
+      "description": "Word to PDF with the All Markup view draws the \"Commented\" and \"Deleted Cells\" balloon labels in the family the PDF settings register or substitute for Times New Roman, or in the embedded body font when Times has no font file, instead of always using an unembedded Times-Bold. With such a font registered, comments no longer leave an unembedded font in portable output or make a PDF/A conversion fail.",
+      "pr": 4640
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word.Pdf"
+      ],
+      "description": "Word to PDF draws page borders and line numbers. Art and compound borders are drawn as plain lines and reported.",
+      "pr": 4632
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word.Pdf"
+      ],
+      "description": "Word to PDF follows center, bottom and justified vertical section alignment.",
+      "pr": 4632
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Creating a small Word document costs less, because new documents copy the default parts already read instead of parsing them again. Adding images and saving copies each image fewer times, and repeated `ReplaceAll` calls that fill a template read the text once.",
+      "pr": 4612
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "`WordTable.Rows` keeps its row list while cell text, formatting and the rest of the document change, and reads the rows again only when rows are added, removed or moved. Loops that index `table.Rows[r]` while editing cells, and table conditional formatting, now take milliseconds instead of seconds on tables with thousands of rows.",
+      "pr": 4619
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Refreshing a table of contents, index or caption list writes the same document every time it runs on the same input. The glossary placeholder that keeps the text for an empty table is named `OfficeIMO_TocPlaceholder_1`, `_2` and so on, the first name the glossary doesn't use, instead of a new random name on every refresh, and a glossary part added for it takes the next free relationship id instead of a random one. A table of contents appended from another document keeps its own text for an empty table.",
+      "pr": 4639
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Refreshed tables of contents, indexes and caption lists, and `PAGE`, `NUMPAGES` and `PAGEREF` results estimated without layout, count a section break as a new page when the section after it starts on one. They read the type of the section the break ends instead, so a heading at the start of a next-page section that followed a continuous section was given the previous page, and a heading in a continuous section the next one.",
+      "pr": 4638
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Workflows"
+      ],
+      "description": "Excel to CSV conversion works in Studio, the command line and workflows instead of failing with a missing output validator, and reports when a workbook has worksheets the CSV leaves out.",
+      "pr": 4611
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Reading and loading YAML takes about half the time for typical files, and walking a loaded document allocates less.",
+      "pr": 4631
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Reading YAML with a NUL character in a `%` directive now fails with a syntax error instead of never returning.",
+      "pr": 4631
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Reading multi-document YAML streams event by event takes about a fifth less time, and serializing objects to YAML takes about a sixth less.",
+      "pr": 4648
+    }
+  ]
+}

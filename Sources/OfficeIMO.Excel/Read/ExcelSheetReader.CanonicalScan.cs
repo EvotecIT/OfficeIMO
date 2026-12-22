@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
             while (reader.Read()) {
                 if ((++nodes & 16383) == 0) cancellationToken.ThrowIfCancellationRequested();
                 // Unprefixed canonical XML already has a cheap byte-level proof. Prefixed
-                // XML otherwise needs another full XmlReader walk after indexing.
+                // XML that is not in compact form otherwise needs another full XmlReader walk after indexing.
                 if (!sawRoot && reader.NodeType == XmlNodeType.Element) {
                     sawRoot = true;
                     if (reader.Prefix.Length != 0) {

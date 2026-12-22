@@ -6,7 +6,7 @@ namespace OfficeIMO.Markdown.Html;
 internal sealed partial class HtmlToMarkdownConverter {
     private static string GetEffectiveTagName(IElement element, ConversionContext? context) {
         string tagName = element?.TagName ?? string.Empty;
-        if (context?.Options.TagAliases == null || context.Options.TagAliases.Count == 0) {
+        if (context?.Options.HasTagAliases != true) {
             return tagName;
         }
 
@@ -43,8 +43,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             return null;
         }
 
-        foreach (var child in element.Children) {
-            if (HasEffectiveTagName(child, context, tagName)) {
+        var childNodes = element.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            if (childNodes[i] is IElement child && HasEffectiveTagName(child, context, tagName)) {
                 return child;
             }
         }
@@ -53,7 +54,7 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static bool IsPassThroughTag(IElement element, ConversionContext? context) {
-        if (element == null || context?.Options.PassThroughTags == null || context.Options.PassThroughTags.Count == 0) {
+        if (element == null || context?.Options.HasPassThroughTags != true) {
             return false;
         }
 

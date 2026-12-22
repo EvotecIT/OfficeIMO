@@ -464,11 +464,11 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Markdown to HTML");
         if (Progress != null) throw new ArgumentException("Markdown to HTML reports no progress, so Progress must stay null.", nameof(Progress));
-        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
-        if (!Enum.IsDefined(typeof(MarkdownAssetMode), AssetMode)) throw new ArgumentOutOfRangeException(nameof(AssetMode));
-        if (!Enum.IsDefined(typeof(MarkdownAssetOutputMode), AssetOutputMode)) throw new ArgumentOutOfRangeException(nameof(AssetOutputMode));
-        if (!Enum.IsDefined(typeof(MarkdownHeadingIdentifierStyle), HeadingIdentifierStyle)) throw new ArgumentOutOfRangeException(nameof(HeadingIdentifierStyle));
-        if (!Enum.IsDefined(typeof(MarkdownRawHtmlHandling), RawHtmlHandling)) throw new ArgumentOutOfRangeException(nameof(RawHtmlHandling));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(AssetMode)) throw new ArgumentOutOfRangeException(nameof(AssetMode));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(AssetOutputMode)) throw new ArgumentOutOfRangeException(nameof(AssetOutputMode));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(HeadingIdentifierStyle)) throw new ArgumentOutOfRangeException(nameof(HeadingIdentifierStyle));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(RawHtmlHandling)) throw new ArgumentOutOfRangeException(nameof(RawHtmlHandling));
         if (BackToTopMinLevel < 1) throw new ArgumentOutOfRangeException(nameof(BackToTopMinLevel), "The back-to-top heading level must be positive.");
         _documentOutput.Validate();
     }

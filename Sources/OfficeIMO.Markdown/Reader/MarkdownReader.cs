@@ -302,6 +302,8 @@ internal static partial class MarkdownReader {
                 }
                 lines = MarkdownSourceLines.FromText(text);
             }
+            // Blocks usually alternate with blank lines.
+            doc.ReserveBlocks(Math.Min((lines.Length + 1) / 2, 32));
             int i = 0;
 
             // Parsing with syntax capture binds the complete object and source trees together

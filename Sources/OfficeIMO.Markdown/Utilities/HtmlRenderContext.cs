@@ -5,28 +5,20 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 /// <remarks>The pushes return the disposer structs themselves, so a <c>using</c> does not box them.</remarks>
 internal static class HtmlRenderContext {
-    private static readonly System.Threading.AsyncLocal<MarkdownHtmlExportOptions?> s_Options = new();
-    private static readonly System.Threading.AsyncLocal<HtmlFootnoteRenderState?> s_Footnotes = new();
-    private static readonly System.Threading.AsyncLocal<MarkdownBodyRenderContext?> s_BodyContext = new();
+    // One immutable scope holds everything a render sets, because each flowing value costs a new execution context.
+    private static readonly System.Threading.AsyncLocal<Scope?> s_scope = new();
     private static readonly System.Threading.AsyncLocal<int> s_RenderListItemAttributesDepth = new();
 
-    internal static MarkdownHtmlExportOptions? Options => s_Options.Value;
-    internal static HtmlFootnoteRenderState? Footnotes => s_Footnotes.Value;
-    internal static MarkdownBodyRenderContext? BodyContext => s_BodyContext.Value;
+    internal static MarkdownHtmlExportOptions? Options => s_scope.Value?.Options;
+    internal static HtmlFootnoteRenderState? Footnotes => s_scope.Value?.Footnotes;
+    internal static MarkdownBodyRenderContext? BodyContext => s_scope.Value?.BodyContext;
     internal static bool RenderListItemAttributes => s_RenderListItemAttributesDepth.Value > 0;
 
-    internal static Popper Push(MarkdownHtmlExportOptions options, HtmlFootnoteRenderState? footnotes = null) {
-        var prior = s_Options.Value;
-        var priorFootnotes = s_Footnotes.Value;
-        s_Options.Value = options;
-        s_Footnotes.Value = footnotes;
-        return new Popper(prior, priorFootnotes);
-    }
-
-    internal static BodyContextPopper PushBodyContext(MarkdownBodyRenderContext context) {
-        var prior = s_BodyContext.Value;
-        s_BodyContext.Value = context;
-        return new BodyContextPopper(prior);
+    /// <summary>Starts a render scope. Without <paramref name="bodyContext"/> the one of the surrounding scope stays in use.</summary>
+    internal static Popper Push(MarkdownHtmlExportOptions options, HtmlFootnoteRenderState? footnotes = null, MarkdownBodyRenderContext? bodyContext = null) {
+        var prior = s_scope.Value;
+        s_scope.Value = new Scope(options, footnotes, bodyContext ?? prior?.BodyContext);
+        return new Popper(prior);
     }
 
     internal static RenderListItemAttributesPopper PushRenderListItemAttributes() {
@@ -34,30 +26,27 @@ internal static class HtmlRenderContext {
         return new RenderListItemAttributesPopper();
     }
 
-    internal readonly struct Popper : IDisposable {
-        private readonly MarkdownHtmlExportOptions? _prior;
-        private readonly HtmlFootnoteRenderState? _priorFootnotes;
+    internal sealed class Scope {
+        internal readonly MarkdownHtmlExportOptions Options;
+        internal readonly HtmlFootnoteRenderState? Footnotes;
+        internal readonly MarkdownBodyRenderContext? BodyContext;
 
-        public Popper(MarkdownHtmlExportOptions? prior, HtmlFootnoteRenderState? priorFootnotes) {
-            _prior = prior;
-            _priorFootnotes = priorFootnotes;
-        }
-
-        public void Dispose() {
-            s_Options.Value = _prior;
-            s_Footnotes.Value = _priorFootnotes;
+        internal Scope(MarkdownHtmlExportOptions options, HtmlFootnoteRenderState? footnotes, MarkdownBodyRenderContext? bodyContext) {
+            Options = options;
+            Footnotes = footnotes;
+            BodyContext = bodyContext;
         }
     }
 
-    internal readonly struct BodyContextPopper : IDisposable {
-        private readonly MarkdownBodyRenderContext? _prior;
+    internal readonly struct Popper : IDisposable {
+        private readonly Scope? _prior;
 
-        public BodyContextPopper(MarkdownBodyRenderContext? prior) {
+        public Popper(Scope? prior) {
             _prior = prior;
         }
 
         public void Dispose() {
-            s_BodyContext.Value = _prior;
+            s_scope.Value = _prior;
         }
     }
 

@@ -105,6 +105,14 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
         return sb.ToString();
     }
 
+    internal void AppendMarkdown(StringBuilder sb) {
+        if (ChildBlocks.Count == 1 && ChildBlocks[0] is ParagraphBlock paragraph) {
+            paragraph.Inlines.AppendMarkdown(sb);
+        } else {
+            sb.Append(RenderMarkdown());
+        }
+    }
+
     internal string RenderHtml() {
         if (ChildBlocks.Count == 0) {
             return string.Empty;

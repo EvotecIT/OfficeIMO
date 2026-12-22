@@ -125,8 +125,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         result.Alignment = ParseAlignment(cell);
-        result.RowSpan = ParseCellSpan(cell.GetAttribute("rowspan"));
-        string? style = cell.GetAttribute("style");
+        result.RowSpan = ParseCellSpan(cell.GetLowerCaseNamedAttribute("rowspan"));
+        string? style = cell.GetLowerCaseNamedAttribute("style");
         if (string.IsNullOrWhiteSpace(style)) {
             return result;
         }
@@ -386,17 +386,17 @@ internal sealed partial class HtmlToMarkdownConverter {
             return null;
         }
 
-        var alignment = ParseAlignmentValue(cell.GetAttribute("align"));
+        var alignment = ParseAlignmentValue(cell.GetLowerCaseNamedAttribute("align"));
         if (alignment != null) {
             return alignment;
         }
 
-        alignment = ParseAlignmentValue(TryGetStyleDeclarationValue(cell.GetAttribute("style"), "text-align"));
+        alignment = ParseAlignmentValue(TryGetStyleDeclarationValue(cell.GetLowerCaseNamedAttribute("style"), "text-align"));
         if (alignment != null) {
             return alignment;
         }
 
-        return ParseAlignmentClassTokens(cell.GetAttribute("class"));
+        return ParseAlignmentClassTokens(cell.GetLowerCaseNamedAttribute("class"));
     }
 
     private static ColumnWidthHint ParseColumnWidth(IElement element) {
@@ -404,12 +404,12 @@ internal sealed partial class HtmlToMarkdownConverter {
             return ColumnWidthHint.None;
         }
 
-        ColumnWidthHint width = ParseColumnWidthValue(element.GetAttribute("width"));
+        ColumnWidthHint width = ParseColumnWidthValue(element.GetLowerCaseNamedAttribute("width"));
         if (width.HasValue) {
             return width;
         }
 
-        return ParseColumnWidthValue(TryGetStyleDeclarationValue(element.GetAttribute("style"), "width"));
+        return ParseColumnWidthValue(TryGetStyleDeclarationValue(element.GetLowerCaseNamedAttribute("style"), "width"));
     }
 
     private static string? ParseBackgroundColor(string? style) {

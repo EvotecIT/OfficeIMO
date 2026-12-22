@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4632,
-  "packages": [
-    "OfficeIMO.Word"
-  ],
-  "description": "Reading a Word equation array as an expression keeps the text of runs that are marked for alignment. That text was dropped."
-}

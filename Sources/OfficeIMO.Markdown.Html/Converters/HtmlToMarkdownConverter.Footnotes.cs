@@ -36,7 +36,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             while (elements.Next() is { } element) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (LooksLikeFootnoteReference(element)) {
-                    string? targetId = GetLocalFragmentId(element.GetAttribute("href"));
+                    string? targetId = GetLocalFragmentId(element.GetLowerCaseNamedAttribute("href"));
                     if (!string.IsNullOrWhiteSpace(targetId)) referencedIds.Add(targetId!);
                 }
 
@@ -80,7 +80,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         internal bool TryGetReferenceLabel(IElement element, out string label) {
             label = string.Empty;
             if (!LooksLikeFootnoteReference(element)) return false;
-            string? targetId = GetLocalFragmentId(element.GetAttribute("href"));
+            string? targetId = GetLocalFragmentId(element.GetLowerCaseNamedAttribute("href"));
             return targetId != null && _labelsByTargetId.TryGetValue(targetId, out label!);
         }
 
@@ -108,7 +108,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 return true;
             }
 
-            string? href = element.GetAttribute("href");
+            string? href = element.GetLowerCaseNamedAttribute("href");
             if (string.IsNullOrWhiteSpace(href)
                 || (!href!.StartsWith("#fnref:", StringComparison.OrdinalIgnoreCase)
                     && !href.StartsWith("#fnref-", StringComparison.OrdinalIgnoreCase))) {
