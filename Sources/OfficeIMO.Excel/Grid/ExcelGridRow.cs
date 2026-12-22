@@ -323,9 +323,10 @@ namespace OfficeIMO.Excel {
             if (MarkupCellsInColumnOrder() && TrySearchMarkupCells(column, following, out ExcelGridCell? found)) return found;
             int nextImplicit = 1;
             int visitedCompact = 0;
-            // Indexed, as another reader can add a cell meanwhile; FindMarkupCell then repeats the search.
+            // Indexed, as another reader can add a cell meanwhile; FindMarkupCell then repeats the search. A list that
+            // grows holds no cell at the new place until it is filled, here and in the searches below.
             for (int index = 0; index < _markupCells.Count; index++) {
-                ExcelGridCell cell = _markupCells[index];
+                if (_markupCells[index] is not { } cell) continue;
                 if (!HasOrderedCells && cell.CompactBefore > visitedCompact) {
                     visitedCompact = Math.Min(cell.CompactBefore, CompactCount);
                     if (visitedCompact != 0) nextImplicit = _compact[visitedCompact - 1].Column + 1;
@@ -352,7 +353,7 @@ namespace OfficeIMO.Excel {
             bool ordered = true;
             int previous = 0;
             for (int index = 0; index < cells.Count && ordered; index++) {
-                int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cells[index].Reference);
+                int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cells[index]?.Reference);
                 ordered = column > 0 && column >= previous;
                 previous = column;
             }
@@ -363,7 +364,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Finds what the walk in <see cref="FindMarkupCell(int, bool)"/> finds, by binary search over cells in column
         /// order, returning the first of cells that share a column as the walk does. Returns false when a cell it
-        /// reads has no column of its own, should the cells change while it reads them.
+        /// reads has no column of its own, as while another reader adds a cell.
         /// </summary>
         private bool TrySearchMarkupCells(int column, bool following, out ExcelGridCell? found) {
             List<ExcelGridCell> cells = _markupCells!;
@@ -372,7 +373,7 @@ namespace OfficeIMO.Excel {
             while (low < high) {
                 int middle = low + ((high - low) >> 1);
                 ExcelGridCell cell = cells[middle];
-                int candidate = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference);
+                int candidate = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell?.Reference);
                 if (candidate <= 0) {
                     found = null;
                     return false;
