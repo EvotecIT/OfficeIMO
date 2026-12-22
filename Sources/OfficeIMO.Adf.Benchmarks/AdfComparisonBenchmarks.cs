@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Configs;
 
 namespace OfficeIMO.Adf.Benchmarks;
 
@@ -61,6 +62,8 @@ public class AdfRoundTripBenchmarks {
 /// work of <see cref="AdfParseBenchmarks"/>, whose documents carry them.
 /// </summary>
 [MemoryDiagnoser]
+[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory, BenchmarkLogicalGroupRule.ByParams)]
+[CategoriesColumn]
 public class AdfSchemaDocumentBenchmarks {
     private string _json = string.Empty;
 
@@ -76,15 +79,15 @@ public class AdfSchemaDocumentBenchmarks {
         AdfComparisonValidation.RequireSameTree(_json, MeziantouRoundTrip(), "Meziantou.Framework round trip");
     }
 
-    [Benchmark(Baseline = true)]
+    [Benchmark(Baseline = true), BenchmarkCategory("Parse")]
     public AdfDocument OfficeIMOParse() => AdfComparisonWorkflows.ParseOfficeIMO(_json);
 
-    [Benchmark]
+    [Benchmark, BenchmarkCategory("Parse")]
     public Meziantou.Framework.AtlassianDataFormat.AdfDocument MeziantouParse() => AdfComparisonWorkflows.ParseMeziantou(_json);
 
-    [Benchmark]
+    [Benchmark(Baseline = true), BenchmarkCategory("RoundTrip")]
     public string OfficeIMORoundTrip() => AdfComparisonWorkflows.RoundTripOfficeIMO(_json);
 
-    [Benchmark]
+    [Benchmark, BenchmarkCategory("RoundTrip")]
     public string MeziantouRoundTrip() => AdfComparisonWorkflows.RoundTripMeziantou(_json);
 }
