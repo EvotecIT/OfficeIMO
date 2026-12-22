@@ -10,9 +10,12 @@ public partial class MarkdownDocument {
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
         // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
         return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
-            ? OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => RenderHtml(effective, out report))
+            ? RenderReportedHtml(effective)
             : OfficeOutputBytes.Check(HtmlRenderer.Render(this, effective), null, effective);
     }
+
+    private string RenderReportedHtml(MarkdownHtmlExportOptions effective) =>
+        OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => RenderHtml(effective, out report));
 
     /// <summary>Converts Markdown to HTML text and returns its fidelity report.</summary>
     internal string ToHtml(MarkdownHtmlExportOptions? options, out OfficeConversionReport report) =>

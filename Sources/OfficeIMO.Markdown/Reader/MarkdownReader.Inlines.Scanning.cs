@@ -123,12 +123,38 @@ internal static partial class MarkdownReader {
         return false;
     }
 
+    // The next character that can matter to ContainsPotentialInlineSyntax, or the text length. Plain text, the
+    // usual case, is passed over many characters at a time where the platform can.
+    private static int NextPotentialInlineSyntax(string text, int start) {
+#if NET8_0_OR_GREATER
+        int offset = text.AsSpan(start).IndexOfAny(PotentialInlineSyntaxValues);
+        return offset < 0 ? text.Length : start + offset;
+#else
+        return start;
+#endif
+    }
+
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> PotentialInlineSyntaxValues = CreatePotentialInlineSyntaxValues();
+
+    private static System.Buffers.SearchValues<char> CreatePotentialInlineSyntaxValues() {
+        var characters = new List<char> { '\\', '&', '\n', '<', '$' };
+        for (int i = 0; i < PotentialInlineStartLookup.Length; i++) {
+            if (PotentialInlineStartLookup[i]) {
+                characters.Add((char)i);
+            }
+        }
+
+        return System.Buffers.SearchValues.Create(characters.ToArray());
+    }
+#endif
+
     private static bool ContainsPotentialInlineSyntax(
         string text,
         MarkdownLoadOptions options,
         bool allowLinks,
         bool allowImages) {
-        for (int i = 0; i < text.Length; i++) {
+        for (int i = NextPotentialInlineSyntax(text, 0); i < text.Length; i = NextPotentialInlineSyntax(text, i + 1)) {
             char value = text[i];
             if (value == '\\' || value == '&' || value == '\n' ||
                 IsPotentialInlineStart(value, options.InlineHtml, allowLinks, allowImages)) {

@@ -19,6 +19,11 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static List<IMarkdownBlock> ConvertNodesToBlocks(IEnumerable<INode> nodes, ConversionContext context) {
         var blocks = new List<IMarkdownBlock>();
+        AppendNodesAsBlocks(blocks, nodes, context);
+        return blocks;
+    }
+
+    private static void AppendNodesAsBlocks(List<IMarkdownBlock> blocks, IEnumerable<INode> nodes, ConversionContext context) {
         List<INode>? inlineBuffer = null;
         if (nodes is INodeList nodeList) {
             for (int i = 0; i < nodeList.Length; i++) {
@@ -31,7 +36,6 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         FlushInlineParagraph(blocks, inlineBuffer, context);
-        return blocks;
     }
 
     private static void AppendNodeAsBlocks(List<IMarkdownBlock> blocks, ref List<INode>? inlineBuffer, INode node, ConversionContext context) {
@@ -142,7 +146,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
-        foreach (var sibling in element.ParentElement.ChildNodes) {
+        var siblings = element.ParentElement.ChildNodes;
+        for (int i = 0; i < siblings.Length; i++) {
+            var sibling = siblings[i];
             if (ReferenceEquals(sibling, element)) {
                 continue;
             }
@@ -177,7 +183,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
-        string href = ResolveUrl(element.GetAttribute("href"), context);
+        string href = ResolveUrl(element.GetLowerCaseNamedAttribute("href"), context);
         if (string.IsNullOrWhiteSpace(href)) {
             return false;
         }
@@ -200,6 +206,11 @@ internal sealed partial class HtmlToMarkdownConverter {
         var cache = context.BlockDescendantCache;
         if (cache.TryGetValue(element, out bool cached)) {
             return cached;
+        }
+
+        if (TryFindBlockChildWithoutSearch(element, context, out bool hasBlockChild)) {
+            cache[element] = hasBlockChild;
+            return hasBlockChild;
         }
 
         var pending = context.PendingBlockDescendants;
@@ -247,6 +258,28 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         return cache.TryGetValue(element, out bool result) && result;
+    }
+
+    // Most containers hold a block, and most paragraphs, headings and cells only text, links and formatting.
+    // Both are decided here; anything else needs a search of the descendants.
+    private static bool TryFindBlockChildWithoutSearch(IElement element, ConversionContext context, out bool hasBlockChild) {
+        hasBlockChild = false;
+        bool decided = true;
+        var childNodes = element.ChildNodes;
+        for (int i = 0; i < childNodes.Length; i++) {
+            if (childNodes[i] is not IElement child) {
+                continue;
+            }
+
+            if (ShouldTreatAsIntrinsicBlockElement(child, context)) {
+                hasBlockChild = true;
+                return true;
+            }
+
+            decided = decided && IsInlineElement(child, context) && !HasElementChild(child);
+        }
+
+        return decided;
     }
 
     private static bool HasElementChild(IElement element) {
@@ -306,7 +339,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         string tag = GetEffectiveTagName(element, context);
         switch (tag) {
             case "P":
-                blocks.AddRange(ConvertParagraphElement(element, context));
+                AppendParagraphElement(blocks, element, context);
                 return;
             case "H1":
             case "H2":
@@ -314,7 +347,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             case "H4":
             case "H5":
             case "H6":
-                blocks.Add(ConvertHeadingElement(element, int.Parse(tag.Substring(1), System.Globalization.CultureInfo.InvariantCulture), context));
+                blocks.Add(ConvertHeadingElement(element, tag[1] - '0', context));
                 return;
             case "UL":
                 blocks.Add(ConvertListElement(element, ordered: false, context));
@@ -370,7 +403,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 }
 
                 if (HasRejectedHref(element, context)) {
-                    blocks.AddRange(ConvertNodesToBlocks(element.ChildNodes, context));
+                    AppendNodesAsBlocks(blocks, element.ChildNodes, context);
                     return;
                 }
 
@@ -409,7 +442,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             case "ADDRESS":
             case "BODY":
                 if (HasDirectBlockChildren(element, context)) {
-                    blocks.AddRange(ConvertNodesToBlocks(element.ChildNodes, context));
+                    AppendNodesAsBlocks(blocks, element.ChildNodes, context);
                     return;
                 }
 
@@ -431,7 +464,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
-        string? href = element.GetAttribute("href");
+        string? href = element.GetLowerCaseNamedAttribute("href");
         return !string.IsNullOrWhiteSpace(href) && string.IsNullOrWhiteSpace(ResolveUrl(href, context));
     }
 
@@ -455,7 +488,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static bool TryConvertConfiguredElementConverters(IElement element, ConversionContext context, out IReadOnlyList<IMarkdownBlock> blocks) {
         blocks = Array.Empty<IMarkdownBlock>();
-        if (element == null || context == null || context.Options.ElementBlockConverters.Count == 0) {
+        if (element == null || context == null || !context.Options.HasElementBlockConverters) {
             return false;
         }
 

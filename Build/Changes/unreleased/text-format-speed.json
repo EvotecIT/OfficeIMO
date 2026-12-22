@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4660,
+  "packages": ["OfficeIMO.Markdown", "OfficeIMO.Markdown.Html", "OfficeIMO.Html", "OfficeIMO.Toml"],
+  "description": "Rendering short Markdown documents to HTML takes about a fifth less time, converting short HTML articles to Markdown takes about a fifth less time and a quarter less memory, and loading TOML from bytes or a stream needs 15 to 30 percent less memory."
+}

@@ -13,7 +13,7 @@ internal static partial class MarkdownReader {
                 StartsTable(lines, i, options, state) ||
                 IsParagraphInterruptingThematicBreakLine(lines[i]) ||
                 IsParagraphInterruptingUnorderedListLine(lines[i]) ||
-                IsOrderedListLine(lines[i], options, out _, out _) ||
+                IsOrderedListLine(lines[i], options) ||
                 IsCustomContainerOpeningLine(lines[i], options) ||
                 (options.Callouts && IsCalloutHeader(lines[i], options, out _, out _)) ||
                 IsQuoteStarter(lines[i]) ||

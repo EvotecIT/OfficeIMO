@@ -9,7 +9,7 @@ internal static partial class MarkdownReader {
         var trimmed = line.TrimStart();
         if (IsAtxHeading(trimmed, out _, out _)) return false; // headings take priority over definition lists
         if (IsUnorderedListLine(trimmed)) return false; // list items with ":" are not definition terms
-        if (IsOrderedListLine(trimmed, out _, out _)) return false; // numbered list items with ":" are not definition terms
+        if (IsOrderedListLine(trimmed, options: null)) return false; // numbered list items with ":" are not definition terms
         if (StartsWithReferenceDefinitionLikeLabel(trimmed)) return false; // malformed or valid link ref definitions should not become <dl>
         return TryGetDefinitionSeparator(line, out _);
     }

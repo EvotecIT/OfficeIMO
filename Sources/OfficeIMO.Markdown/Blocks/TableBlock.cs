@@ -256,15 +256,15 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         bool useStructuredCells = StructuredContentSignature.HasValue && StructuredContentSignature.Value == ComputeContentSignature();
         bool preserveMarkdownEscapes = useStructuredCells || CellsContainRenderedMarkdown;
 
+        var sb = MarkdownStringBuilderCache.Acquire();
         if (Headers.Count > 0) {
-            var sb = new StringBuilder();
-            var escapedHeaders = PrepareEscapedMarkdownRow(
+            AppendMarkdownRow(
+                sb,
                 useStructuredCells ? StructuredHeaders : null,
                 HeaderList.AsReadOnlyList(),
                 columnCount,
-                preserveMarkdownEscapes);
-            AppendTableAttributesToFirstCell(escapedHeaders);
-            AppendRow(sb, escapedHeaders);
+                preserveMarkdownEscapes,
+                withTableAttributes: true);
 
             var alignRow = new string[columnCount];
             for (int i = 0; i < columnCount; i++) {
@@ -273,49 +273,60 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             }
             AppendRow(sb, alignRow);
 
-            for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
-                var escapedRow = PrepareEscapedMarkdownRow(
-                    useStructuredCells && StructuredRows != null && rowIndex < StructuredRows.Count
-                        ? StructuredRows[rowIndex]
-                        : null,
-                    Rows[rowIndex],
-                    columnCount,
-                    preserveMarkdownEscapes);
-                AppendRow(sb, escapedRow);
-            }
-
-            return ToStringWithoutTrailingNewlines(sb);
-        }
-
-        var sbNoHeaders = new StringBuilder();
-        if (PreserveHeaderlessSingleRowTable && Rows.Count == 1) {
-            sbNoHeaders.Append(HeaderlessSingleRowTableMarker).Append('\n');
+        } else if (PreserveHeaderlessSingleRowTable && Rows.Count == 1) {
+            sb.Append(HeaderlessSingleRowTableMarker).Append('\n');
         }
 
         for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
-            var escapedRow = PrepareEscapedMarkdownRow(
+            AppendMarkdownRow(
+                sb,
                 useStructuredCells && StructuredRows != null && rowIndex < StructuredRows.Count
                     ? StructuredRows[rowIndex]
                     : null,
                 Rows[rowIndex],
                 columnCount,
-                preserveMarkdownEscapes);
-            if (rowIndex == 0) {
-                AppendTableAttributesToFirstCell(escapedRow);
-            }
-            AppendRow(sbNoHeaders, escapedRow);
+                preserveMarkdownEscapes,
+                withTableAttributes: rowIndex == 0 && Headers.Count == 0);
         }
-        return ToStringWithoutTrailingNewlines(sbNoHeaders);
+
+        while (sb.Length > 0 && sb[sb.Length - 1] == '\n') {
+            sb.Length--;
+        }
+
+        return MarkdownStringBuilderCache.GetStringAndRelease(sb);
     }
 
-    // Same result as ToString().TrimEnd('\n') without the untrimmed copy.
-    private static string ToStringWithoutTrailingNewlines(StringBuilder builder) {
-        int length = builder.Length;
-        while (length > 0 && builder[length - 1] == '\n') {
-            length--;
+    private void AppendMarkdownRow(
+        StringBuilder sb,
+        IReadOnlyList<TableCell>? structuredRow,
+        IReadOnlyList<string>? fallbackRow,
+        int columnCount,
+        bool preserveMarkdownEscapes,
+        bool withTableAttributes) {
+        IReadOnlyList<TableCell>? cells = structuredRow != null && structuredRow.Count == columnCount && HasOnlySingleColumnCells(structuredRow)
+            ? structuredRow
+            : null;
+        string[]? texts = cells == null
+            ? PrepareEscapedMarkdownRow(structuredRow, fallbackRow, columnCount, preserveMarkdownEscapes)
+            : null;
+        int count = cells?.Count ?? texts!.Length;
+        sb.Append("| ");
+        for (int i = 0; i < count; i++) {
+            if (i > 0) sb.Append(" | ");
+            if (texts != null) {
+                sb.Append(texts[i]);
+            } else {
+                int start = sb.Length;
+                cells![i]?.AppendMarkdown(sb);
+                EscapeAppendedMarkdownCell(sb, start, preserveMarkdownEscapes);
+            }
+
+            if (i == 0 && withTableAttributes && !Attributes.IsEmpty) {
+                sb.Append(EscapeRenderedMarkdownCell(MarkdownAttributeBlockRenderer.RenderTrailing(Attributes)));
+            }
         }
 
-        return builder.ToString(0, length);
+        sb.Append(" |\n");
     }
 
     /// <inheritdoc />
@@ -458,14 +469,6 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         }
 
         return false;
-    }
-
-    private void AppendTableAttributesToFirstCell(IList<string> cells) {
-        if (Attributes.IsEmpty || cells == null || cells.Count == 0) {
-            return;
-        }
-
-        cells[0] = (cells[0] ?? string.Empty) + EscapeRenderedMarkdownCell(MarkdownAttributeBlockRenderer.RenderTrailing(Attributes));
     }
 
     IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks;

@@ -90,10 +90,9 @@ public static partial class HtmlMarkdownConverterExtensions {
         HtmlConversionDocument document,
         HtmlMarkdownExportOptions operation) =>
         document.ProfileContract.Profile != HtmlConversionProfile.HighFidelityPrint
-        && operation.ExcludeSelectors.Count == 0
-        && operation.ElementFilters.Count == 0
-        && operation.ElementBlockConverters.Count == 0
-        && operation.InlineElementConverters.Count == 0
+        && !operation.HasElementRemovals
+        && !operation.HasElementBlockConverters
+        && !operation.HasInlineElementConverters
         && document.SourceHtml.IndexOf("<picture", StringComparison.OrdinalIgnoreCase) < 0;
 
 

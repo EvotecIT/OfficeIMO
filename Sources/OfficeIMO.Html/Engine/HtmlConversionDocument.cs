@@ -16,17 +16,11 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     private readonly Lazy<Dom.HtmlDocument> _document;
     private readonly HtmlLoadOptions _options;
     private readonly HtmlCssMediaContext _mediaContext;
-    private readonly Lazy<IHtmlDocument> _adapterDocument;
-    private readonly Lazy<HtmlLogicalDocument> _logicalDocument;
-    private readonly Lazy<HtmlSemanticDocument> _semanticDocument;
-    private readonly Lazy<HtmlComputedStyleSummary> _styleSummary;
-    private readonly Lazy<HtmlResourceManifest> _resourceManifest;
-    private readonly Lazy<HtmlResourceDependencyPlan> _resourcePlan;
-    private readonly Lazy<string> _normalizedHtml;
+    private AnalysisViews? _views;
     private readonly HtmlDiagnosticReport _diagnostics = new HtmlDiagnosticReport();
     private readonly object _diagnosticSync = new object();
     private readonly object _analysisSync = new object();
-    private readonly Dictionary<HtmlConversionTarget, HtmlConversionPreflight> _preflight = new Dictionary<HtmlConversionTarget, HtmlConversionPreflight>();
+    private Dictionary<HtmlConversionTarget, HtmlConversionPreflight>? _preflight;
 
     internal HtmlConversionDocument(
         string sourceHtml,
@@ -71,30 +65,54 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
         Trust = _options.Trust;
         BaseUri = baseUri;
         FallbackBaseUri = _options.BaseUri;
-        _adapterDocument = new Lazy<IHtmlDocument>(BuildAdapterDocument, LazyThreadSafetyMode.ExecutionAndPublication);
-        _logicalDocument = new Lazy<HtmlLogicalDocument>(
-            () => AnalyzeSource(source => HtmlLogicalDocumentBuilder.FromDocument(source, _options.BodyContentsOnly)),
-            LazyThreadSafetyMode.ExecutionAndPublication);
-        _semanticDocument = new Lazy<HtmlSemanticDocument>(
-            () => AnalyzeSource(() => HtmlSemanticDocumentBuilder.FromDocument(
-                _adapterDocument.Value,
-                _mediaContext,
-                _options.Limits)),
-            LazyThreadSafetyMode.ExecutionAndPublication);
-        _styleSummary = new Lazy<HtmlComputedStyleSummary>(
-            () => AnalyzeSource(source => HtmlComputedStyleEngine.Summarize(HtmlComputedStyleEngine.Compute(source, _mediaContext, _options.Limits))),
-            LazyThreadSafetyMode.ExecutionAndPublication);
-        _resourceManifest = new Lazy<HtmlResourceManifest>(
-            () => AnalyzeSource(source => HtmlResourcePipeline.BuildManifest(source, _options.ToResourcePipelineOptions())),
-            LazyThreadSafetyMode.ExecutionAndPublication);
-        _resourcePlan = new Lazy<HtmlResourceDependencyPlan>(
-            () => HtmlResourceDependencyPlanner.Create(_resourceManifest.Value),
-            LazyThreadSafetyMode.ExecutionAndPublication);
-        _normalizedHtml = new Lazy<string>(
-            () => _options.IncludeNormalizedHtml
-                ? AnalyzeSource(source => HtmlNormalizer.Normalize(source, ConfigureNormalization(source, _options)))
-                : string.Empty,
-            LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    // Many conversions read only the source document, so the other views are set up on first use.
+    private AnalysisViews Views {
+        get {
+            AnalysisViews? views = Volatile.Read(ref _views);
+            if (views != null) return views;
+            views = new AnalysisViews(this);
+            return Interlocked.CompareExchange(ref _views, views, null) ?? views;
+        }
+    }
+
+    private sealed class AnalysisViews {
+        internal AnalysisViews(HtmlConversionDocument owner) {
+            HtmlLoadOptions options = owner._options;
+            AdapterDocument = new Lazy<IHtmlDocument>(owner.BuildAdapterDocument, LazyThreadSafetyMode.ExecutionAndPublication);
+            LogicalDocument = new Lazy<HtmlLogicalDocument>(
+                () => owner.AnalyzeSource(source => HtmlLogicalDocumentBuilder.FromDocument(source, options.BodyContentsOnly)),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+            SemanticDocument = new Lazy<HtmlSemanticDocument>(
+                () => owner.AnalyzeSource(() => HtmlSemanticDocumentBuilder.FromDocument(
+                    AdapterDocument.Value,
+                    owner._mediaContext,
+                    options.Limits)),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+            StyleSummary = new Lazy<HtmlComputedStyleSummary>(
+                () => owner.AnalyzeSource(source => HtmlComputedStyleEngine.Summarize(HtmlComputedStyleEngine.Compute(source, owner._mediaContext, options.Limits))),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+            ResourceManifest = new Lazy<HtmlResourceManifest>(
+                () => owner.AnalyzeSource(source => HtmlResourcePipeline.BuildManifest(source, options.ToResourcePipelineOptions())),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+            ResourcePlan = new Lazy<HtmlResourceDependencyPlan>(
+                () => HtmlResourceDependencyPlanner.Create(ResourceManifest.Value),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+            NormalizedHtml = new Lazy<string>(
+                () => options.IncludeNormalizedHtml
+                    ? owner.AnalyzeSource(source => HtmlNormalizer.Normalize(source, ConfigureNormalization(source, options)))
+                    : string.Empty,
+                LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        internal Lazy<IHtmlDocument> AdapterDocument { get; }
+        internal Lazy<HtmlLogicalDocument> LogicalDocument { get; }
+        internal Lazy<HtmlSemanticDocument> SemanticDocument { get; }
+        internal Lazy<HtmlComputedStyleSummary> StyleSummary { get; }
+        internal Lazy<HtmlResourceManifest> ResourceManifest { get; }
+        internal Lazy<HtmlResourceDependencyPlan> ResourcePlan { get; }
+        internal Lazy<string> NormalizedHtml { get; }
     }
 
     /// <summary>Original HTML supplied by the caller.</summary>
@@ -141,8 +159,8 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlCssMediaContext effectiveMedia = mediaContext ?? _mediaContext;
         // A cancelled per-operation factory must not poison the shared Lazy with a cached exception.
-        IHtmlDocument canonical = !cancellationToken.CanBeCanceled || _adapterDocument.IsValueCreated
-            ? _adapterDocument.Value : BuildAdapterDocument(cancellationToken);
+        IHtmlDocument canonical = !cancellationToken.CanBeCanceled || Views.AdapterDocument.IsValueCreated
+            ? Views.AdapterDocument.Value : BuildAdapterDocument(cancellationToken);
         IHtmlDocument document;
         lock (_analysisSync) document = HtmlDocumentParser.CloneDocument(canonical, cancellationToken);
         var diagnostics = new HtmlDiagnosticReport();
@@ -159,7 +177,7 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     /// </summary>
     internal HtmlSemanticDocument CreateSemanticDocumentForConversion(HtmlCssMediaContext mediaContext) {
         if (!Enum.IsDefined(typeof(HtmlCssMediaContext), mediaContext)) throw new ArgumentOutOfRangeException(nameof(mediaContext));
-        if (mediaContext == _mediaContext) return _semanticDocument.Value;
+        if (mediaContext == _mediaContext) return Views.SemanticDocument.Value;
         IHtmlDocument document = CreateNativeDocumentForConversion(mediaContext);
         return AnalyzeSource(() => HtmlSemanticDocumentBuilder.FromDocument(document, mediaContext, _options.Limits));
     }
@@ -194,7 +212,7 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     /// and URL decisions.
     /// </summary>
     internal IHtmlDocument CreatePolicyNormalizedDocumentForConversion() {
-        IHtmlDocument canonical = _adapterDocument.Value;
+        IHtmlDocument canonical = Views.AdapterDocument.Value;
         lock (_analysisSync) return HtmlDocumentParser.CloneDocument(canonical);
     }
 
@@ -245,10 +263,10 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     public HtmlInputTrust Trust { get; }
 
     /// <summary>Normalized logical structure used for semantic scoring and adapter planning.</summary>
-    public HtmlLogicalDocument LogicalDocument => _logicalDocument.Value;
+    public HtmlLogicalDocument LogicalDocument => Views.LogicalDocument.Value;
 
     /// <summary>Typed semantic structure interpreted once for generic native target adapters.</summary>
-    public HtmlSemanticDocument SemanticDocument => _semanticDocument.Value;
+    public HtmlSemanticDocument SemanticDocument => Views.SemanticDocument.Value;
 
     /// <summary>
     /// Predicts supported, approximated, and omitted source features for a target before artifact creation.
@@ -257,6 +275,7 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     public HtmlConversionPreflight AnalyzeFor(HtmlConversionTarget target) {
         if (!Enum.IsDefined(typeof(HtmlConversionTarget), target)) throw new ArgumentOutOfRangeException(nameof(target));
         lock (_analysisSync) {
+            _preflight ??= new Dictionary<HtmlConversionTarget, HtmlConversionPreflight>();
             if (_preflight.TryGetValue(target, out HtmlConversionPreflight? result)) return result;
             result = HtmlConversionPreflightAnalyzer.Analyze(this, target);
             _preflight[target] = result;
@@ -265,13 +284,13 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     }
 
     /// <summary>Compact computed-style capability summary.</summary>
-    public HtmlComputedStyleSummary StyleSummary => _styleSummary.Value;
+    public HtmlComputedStyleSummary StyleSummary => Views.StyleSummary.Value;
 
     /// <summary>Raw resource manifest discovered in document order.</summary>
-    public HtmlResourceManifest ResourceManifest => _resourceManifest.Value;
+    public HtmlResourceManifest ResourceManifest => Views.ResourceManifest.Value;
 
     /// <summary>Resource dependency plan grouped for adapters, reports, and gallery manifests.</summary>
-    public HtmlResourceDependencyPlan ResourcePlan => _resourcePlan.Value;
+    public HtmlResourceDependencyPlan ResourcePlan => Views.ResourcePlan.Value;
 
     /// <summary>Effective base URI used to resolve relative resources, including a document <c>base</c> element when present.</summary>
     public Uri? BaseUri { get; }
@@ -284,7 +303,7 @@ public sealed partial class HtmlConversionDocument : IOfficeDocument {
     internal Uri? LocalResourceBoundaryUri => _options.SourceFileUri ?? FallbackBaseUri;
 
     /// <summary>Policy-aware normalized HTML, or an empty string when normalization was disabled.</summary>
-    public string NormalizedHtml => _normalizedHtml.Value;
+    public string NormalizedHtml => Views.NormalizedHtml.Value;
 
     /// <summary>Diagnostics emitted while lazily preparing shared conversion views.</summary>
     public IReadOnlyList<HtmlDiagnostic> Diagnostics {

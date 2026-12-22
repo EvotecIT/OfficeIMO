@@ -1,13 +1,23 @@
 namespace OfficeIMO.Toml;
 
-/// <summary>A run of output text: a range of a string, usually of the retained source.</summary>
+/// <summary>A run of output text: a range of a string, usually of the retained source, or a whole ASCII source chunk.</summary>
 internal readonly struct TomlTextSegment {
     public TomlTextSegment(string text, int start, int length) {
         Text = text;
         Start = start;
         Length = length;
+        Ascii = null;
     }
 
+    public TomlTextSegment(byte[] ascii) {
+        Text = string.Empty;
+        Start = 0;
+        Length = ascii.Length;
+        Ascii = ascii;
+    }
+
+    /// <summary>Set only for an unchanged document, whose bytes are written as they were read.</summary>
+    public byte[]? Ascii { get; }
     public string Text { get; }
     public int Start { get; }
     public int Length { get; }

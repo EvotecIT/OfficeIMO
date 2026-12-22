@@ -4,8 +4,8 @@ using System.Text;
 namespace OfficeIMO.Markdown;
 
 internal static partial class MarkdownReader {
-    private static int CountLeadingSpaces(string line) {
-        if (string.IsNullOrEmpty(line)) return 0;
+    private static int CountLeadingSpaces(ReadOnlySpan<char> line) {
+        if (line.IsEmpty) return 0;
         int i = 0;
         while (i < line.Length && line[i] == ' ') i++;
         return i;
@@ -33,8 +33,8 @@ internal static partial class MarkdownReader {
         return '\0';
     }
 
-    private static int CountLeadingIndentColumns(string line) {
-        if (string.IsNullOrEmpty(line)) return 0;
+    private static int CountLeadingIndentColumns(ReadOnlySpan<char> line) {
+        if (line.IsEmpty) return 0;
 
         int columns = 0;
         for (int i = 0; i < line.Length; i++) {

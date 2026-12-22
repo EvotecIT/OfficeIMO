@@ -179,6 +179,12 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
     internal string RenderMarkdown() {
         StringBuilder sb = MarkdownStringBuilderCache.Acquire();
         AppendMarkdown(sb);
+        // Plain text that needed no escaping is the text the sequence already holds.
+        if (NodeCount == 1 && NodeAt(0) is MarkdownTextRun { Text: { } text } && MarkdownStringBuilderCache.HoldsText(sb, text)) {
+            MarkdownStringBuilderCache.Release(sb);
+            return text;
+        }
+
         return MarkdownStringBuilderCache.GetStringAndRelease(sb);
     }
 
@@ -216,7 +222,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
     private static MarkdownInlineMarkdownRenderContext? CreateMarkdownRenderContext() {
         var options = MarkdownRenderContext.Options;
         return options == null
-            || ((options.InlineRenderExtensions?.Count ?? 0) == 0 && (options.SyntaxInlineRenderExtensions?.Count ?? 0) == 0)
+            || (options.InlineRenderExtensionsIfAny == null && options.SyntaxInlineRenderExtensionsIfAny == null)
             ? null
             : new MarkdownInlineMarkdownRenderContext(options, MarkdownRenderContext.WriteContext);
     }
@@ -381,7 +387,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
             return null;
         }
 
-        var extensions = context.Options.SyntaxInlineRenderExtensions;
+        var extensions = context.Options.SyntaxInlineRenderExtensionsIfAny;
         if (extensions == null || extensions.Count == 0) {
             return null;
         }
@@ -413,7 +419,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
             return null;
         }
 
-        var extensions = context.Options.InlineRenderExtensions;
+        var extensions = context.Options.InlineRenderExtensionsIfAny;
         if (extensions == null || extensions.Count == 0) {
             return null;
         }

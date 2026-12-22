@@ -27,6 +27,23 @@ internal static class MarkdownStringBuilderCache {
         return value;
     }
 
+    /// <summary>Same result as <see cref="GetStringAndRelease"/> followed by <c>TrimEnd()</c>, without the untrimmed copy.</summary>
+    internal static string GetTrimmedStringAndRelease(StringBuilder builder) {
+        int length = builder.Length;
+        while (length > 0 && char.IsWhiteSpace(builder[length - 1])) length--;
+        builder.Length = length;
+        return GetStringAndRelease(builder);
+    }
+
+    internal static bool HoldsText(StringBuilder builder, string text) {
+        if (builder.Length != text.Length) return false;
+        for (int i = 0; i < text.Length; i++) {
+            if (builder[i] != text[i]) return false;
+        }
+
+        return true;
+    }
+
     internal static void Release(StringBuilder builder) {
         if (builder.Capacity <= MaxRetainedCapacity) {
             t_cached = builder;

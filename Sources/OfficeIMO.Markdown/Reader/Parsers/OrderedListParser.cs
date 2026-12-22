@@ -18,8 +18,9 @@ internal static partial class MarkdownReader {
 
         public override bool TryParse(MarkdownSourceLines lines, ref int i, MarkdownLoadOptions options, MarkdownDocument doc, MarkdownReaderState state) {
             if (!options.OrderedLists) return false;
-            if (!IsOrderedListLine(lines[i], options, out int lvl0Abs, out int startNum, out var firstContent, out var firstMarkerStyle)) return false;
-            if (!TryGetOrderedListMarkerInfo(lines[i], options, out int firstMarkerIndent, out _, out _, out char firstDelimiter, out _)) return false;
+            var firstLine = lines.GetSpan(i);
+            if (!IsOrderedListLine(firstLine, options, out int lvl0Abs, out int startNum, out var firstContent, out var firstMarkerStyle)) return false;
+            if (!TryGetOrderedListMarkerInfo(firstLine, options, out int firstMarkerIndent, out _, out _, out char firstDelimiter, out _)) return false;
             if (options.StrictListIndentation && firstMarkerIndent - state.ListMarkerIndentOffset > 3) return false;
             using var headingAttributeScope = SuppressHeadingGenericAttributesInListItems(state);
             var ol = new OrderedListBlock {
@@ -28,36 +29,44 @@ internal static partial class MarkdownReader {
                 MarkerDelimiter = firstDelimiter
             };
             var continuationIndentsByLevel = options.StrictListIndentation ? new List<int>() : null;
-            int firstContinuationIndent = GetListContinuationIndent(lines[i], options);
+            int firstContinuationIndent = GetListContinuationIndent(firstLine, options);
             int firstStartColumn;
 
             int j = i + 1;
             bool firstIsTask = TryStripTaskMarker(firstContent, options, out _, out bool firstDone, out var strippedFirst);
-            if (!firstIsTask && TryGetIndentedCodeListLead(lines[i], options, out int codeLeadIndent, out string codeLeadContent, out int codeLeadStartColumn)) {
+            if (!firstIsTask && TryGetIndentedCodeListLead(firstLine, options, out int codeLeadIndent, out string codeLeadContent, out int codeLeadStartColumn)) {
                 firstContinuationIndent = codeLeadIndent;
                 strippedFirst = codeLeadContent;
                 firstStartColumn = codeLeadStartColumn;
             } else {
-                firstStartColumn = GetListLeadContentStartColumn(lines[i], options, firstIsTask);
+                firstStartColumn = GetListLeadContentStartColumn(firstLine, options, firstIsTask);
             }
             List<MarkdownSourceLineSlice>? firstSourceLines = state.IsListBoundaryProbe || !state.CaptureSyntaxTree
                 ? null
                 : new List<MarkdownSourceLineSlice>();
-            var firstLines = ConsumeListLeadLines(
-                lines,
-                ref j,
-                firstContinuationIndent,
-                strippedFirst,
-                options,
-                breakOnAnyOrderedListLine: true,
-                ref firstSourceLines,
-                initialLineIndex: i,
-                initialStartColumn: firstStartColumn,
-                state);
-            var first = CreateListItemFromLeadLines(firstLines, firstIsTask, firstDone, options, state, i, firstSourceLines);
+            List<string> firstLines = null!;
+            ListItem first;
+            if (!state.CaptureSyntaxTree
+                && IsImmediateListLeadBoundary(lines, j, firstContinuationIndent, options, breakOnAnyOrderedListLine: true, state)
+                && TryCreateSingleLineListItem(strippedFirst, firstIsTask, firstDone, options, state, state.SourceLineOffset + i + 1, firstStartColumn, out var singleFirst)) {
+                first = singleFirst;
+            } else {
+                firstLines = ConsumeListLeadLines(
+                    lines,
+                    ref j,
+                    firstContinuationIndent,
+                    strippedFirst,
+                    options,
+                    breakOnAnyOrderedListLine: true,
+                    ref firstSourceLines,
+                    initialLineIndex: i,
+                    initialStartColumn: firstStartColumn,
+                    state);
+                first = CreateListItemFromLeadLines(firstLines, firstIsTask, firstDone, options, state, i, firstSourceLines);
+            }
             first.Level = 0;
             if (!state.IsListBoundaryProbe) {
-                SetListItemMarkerSourceSpans(first, lines[i], i, firstIsTask, options, state);
+                SetListItemMarkerSourceSpans(first, firstLine, i, firstIsTask, options, state);
             }
             if (continuationIndentsByLevel != null) {
                 TrackListItemContinuationIndent(continuationIndentsByLevel, first.Level, firstContinuationIndent);
@@ -78,10 +87,14 @@ internal static partial class MarkdownReader {
                 }
 
                 if (itemStart >= lines.Length
-                    || !lines.MayStartListItem(itemStart)
-                    || !IsOrderedListLine(lines[itemStart], options, out var lvlAbs, out _, out var content, out var markerStyle)
+                    || !lines.MayStartListItem(itemStart)) {
+                    break;
+                }
+
+                var line = lines.GetSpan(itemStart);
+                if (!IsOrderedListLine(line, options, out var lvlAbs, out _, out var content, out var markerStyle)
                     || lvlAbs < lvl0Abs
-                    || !TryGetOrderedListMarkerInfo(lines[itemStart], options, out int markerIndent, out _, out _, out char delimiter, out _)
+                    || !TryGetOrderedListMarkerInfo(line, options, out int markerIndent, out _, out _, out char delimiter, out _)
                     || (options.StrictListIndentation && markerIndent - firstMarkerIndent > 3)
                     || delimiter != firstDelimiter
                     || markerStyle != firstMarkerStyle) {
@@ -92,37 +105,45 @@ internal static partial class MarkdownReader {
                     first.ForceLoose = true;
                 }
 
-                int continuationIndent = GetListContinuationIndent(lines[itemStart], options);
+                int continuationIndent = GetListContinuationIndent(line, options);
                 int next = itemStart + 1;
                 bool isTask = TryStripTaskMarker(content, options, out _, out bool done, out var stripped);
                 int startColumn;
-                if (!isTask && TryGetIndentedCodeListLead(lines[itemStart], options, out int itemCodeLeadIndent, out string itemCodeLeadContent, out int itemCodeLeadStartColumn)) {
+                if (!isTask && TryGetIndentedCodeListLead(line, options, out int itemCodeLeadIndent, out string itemCodeLeadContent, out int itemCodeLeadStartColumn)) {
                     continuationIndent = itemCodeLeadIndent;
                     stripped = itemCodeLeadContent;
                     startColumn = itemCodeLeadStartColumn;
                 } else {
-                    startColumn = GetListLeadContentStartColumn(lines[itemStart], options, isTask);
+                    startColumn = GetListLeadContentStartColumn(line, options, isTask);
                 }
                 List<MarkdownSourceLineSlice>? itemSourceLines = state.IsListBoundaryProbe || !state.CaptureSyntaxTree
                     ? null
                     : new List<MarkdownSourceLineSlice>();
-                var itemLines = ConsumeListLeadLines(
-                    lines,
-                    ref next,
-                    continuationIndent,
-                    stripped,
-                    options,
-                    breakOnAnyOrderedListLine: true,
-                    ref itemSourceLines,
-                    initialLineIndex: itemStart,
-                    initialStartColumn: startColumn,
-                    state);
-                var li = CreateListItemFromLeadLines(itemLines, isTask, done, options, state, itemStart, itemSourceLines);
+                List<string> itemLines = null!;
+                ListItem li;
+                if (!state.CaptureSyntaxTree
+                    && IsImmediateListLeadBoundary(lines, next, continuationIndent, options, breakOnAnyOrderedListLine: true, state)
+                    && TryCreateSingleLineListItem(stripped, isTask, done, options, state, state.SourceLineOffset + itemStart + 1, startColumn, out var singleItem)) {
+                    li = singleItem;
+                } else {
+                    itemLines = ConsumeListLeadLines(
+                        lines,
+                        ref next,
+                        continuationIndent,
+                        stripped,
+                        options,
+                        breakOnAnyOrderedListLine: true,
+                        ref itemSourceLines,
+                        initialLineIndex: itemStart,
+                        initialStartColumn: startColumn,
+                        state);
+                    li = CreateListItemFromLeadLines(itemLines, isTask, done, options, state, itemStart, itemSourceLines);
+                }
                 li.Level = continuationIndentsByLevel != null
-                    ? GetRelativeListItemLevel(continuationIndentsByLevel, lines[itemStart])
+                    ? GetRelativeListItemLevel(continuationIndentsByLevel, line)
                     : lvlAbs - lvl0Abs;
                 if (!state.IsListBoundaryProbe) {
-                    SetListItemMarkerSourceSpans(li, lines[itemStart], itemStart, isTask, options, state);
+                    SetListItemMarkerSourceSpans(li, line, itemStart, isTask, options, state);
                 }
                 if (separatedByBlankLine) {
                     li.ForceLoose = true;

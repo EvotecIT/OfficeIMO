@@ -8,7 +8,7 @@ internal static class MarkdownListRendering {
         MarkdownAttributeSet? attributes,
         IReadOnlyList<ListItem> items,
         Func<ListItem, int, string> markerFactory) {
-        var sb = new System.Text.StringBuilder();
+        var sb = MarkdownStringBuilderCache.Acquire();
         var attributeBlock = MarkdownAttributeBlockRenderer.RenderInlineTrailing(attributes);
         if (!string.IsNullOrEmpty(attributeBlock)) {
             sb.Append(attributeBlock).AppendLine();
@@ -31,7 +31,7 @@ internal static class MarkdownListRendering {
             AppendChildrenMarkdown(sb, item, baseIndent, contPrefix);
         }
 
-        return sb.ToString().TrimEnd();
+        return MarkdownStringBuilderCache.GetTrimmedStringAndRelease(sb);
     }
 
     internal static string RenderHtml(

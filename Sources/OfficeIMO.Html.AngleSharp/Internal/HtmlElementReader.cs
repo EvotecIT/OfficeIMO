@@ -32,7 +32,7 @@ internal struct HtmlElementWalk {
     private int _depth;
 
     internal HtmlElementWalk(INode root) {
-        _ancestors = new (INodeList Children, int Index)[16];
+        _ancestors = new (INodeList Children, int Index)[8];
         _ancestors[0] = (root.ChildNodes, 0);
         _depth = 1;
     }
