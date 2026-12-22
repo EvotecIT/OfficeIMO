@@ -14,7 +14,6 @@ public sealed class StudioConversionLossNoticeTests {
             File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Publisher", "Sample.pub"), source);
             IReadOnlyList<string> files = [source];
             using var model = new ConversionWorkbenchViewModel(_ => Task.FromResult(files), _ => Task.FromResult<string?>(root), new OfficeWorkflowRunner());
-            model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "publisher-pdf");
             await model.AddFilesCommand.ExecuteAsync(null);
             Assert.False(model.HasLossNotice);
 
@@ -37,7 +36,6 @@ public sealed class StudioConversionLossNoticeTests {
             string notes = Path.Combine(root, "notes.txt");
             File.WriteAllText(notes, "Plain notes");
             files = [notes];
-            model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "txt-pdf");
             await model.AddFilesCommand.ExecuteAsync(null);
             await model.RunQueueCommand.ExecuteAsync(null);
             Assert.True(model.HasLossNotice);

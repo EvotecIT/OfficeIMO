@@ -32,7 +32,8 @@ public sealed class PdfBatchExportVisualTests {
             try {
                 window.Show();
                 var archive = model.ConversionWorkbench.BatchExport;
-                var panel = view.FindControl<Expander>("BatchExportPanel")!; panel.IsExpanded = true;
+                model.ConversionWorkbench.IsFolderJobReviewVisible = true;
+                var panel = view.FindControl<StackPanel>("BatchExportPanel")!;
                 foreach (string target in checkpointed ? new[] { "input", "output", "state" } : new[] { "input", "output" }) await archive.ChooseFolderCommand.ExecuteAsync(target);
                 Assert.Equal(input, archive.InputDirectory); Assert.Equal(output, archive.OutputDirectory);
                 Assert.Equal(checkpointed ? state : string.Empty, archive.CheckpointDirectory);

@@ -15,35 +15,14 @@
   <data name="ConversionWorkbench.AddFiles" xml:space="preserve">
     <value>Ajouter des fichiers</value>
   </data>
-  <data name="ConversionWorkbench.AddFilesToSeeRouteFidelityEngineDetailsDiagnosticsAnd" xml:space="preserve">
-    <value>Ajoutez des fichiers pour consulter la fidélité de la conversion, les détails du moteur, les diagnostics et le résultat publié.</value>
-  </data>
-  <data name="ConversionWorkbench.AddOneOrMoreMatchingFilesTheSelectedRouteProfile" xml:space="preserve">
-    <value>Ajoutez des fichiers ou déposez-les ici. Chaque fichier reçoit la conversion prise en charge par son format ; choisissez un résultat uniquement lorsqu'un format en propose plusieurs.</value>
-  </data>
-  <data name="ConversionWorkbench.BuildYourConversionQueue" xml:space="preserve">
-    <value>Préparer la file de conversion</value>
-  </data>
   <data name="ConversionWorkbench.Cancel" xml:space="preserve">
     <value>Annuler</value>
   </data>
   <data name="ConversionWorkbench.ChooseFolder" xml:space="preserve">
     <value>Choisir un dossier</value>
   </data>
-  <data name="ConversionWorkbench.ChooseTheResult" xml:space="preserve">
-    <value>Paramètres de conversion par défaut</value>
-  </data>
   <data name="ConversionWorkbench.Clear" xml:space="preserve">
     <value>Effacer</value>
-  </data>
-  <data name="ConversionWorkbench.ConversionQueue" xml:space="preserve">
-    <value>File de conversion</value>
-  </data>
-  <data name="ConversionWorkbench.CONVERSIONSETUP" xml:space="preserve">
-    <value>PARAMÈTRES DE CONVERSION</value>
-  </data>
-  <data name="ConversionWorkbench.DetailsAndFidelity" xml:space="preserve">
-    <value>Détails et fidélité</value>
   </data>
   <data name="ConversionWorkbench.Engine" xml:space="preserve">
     <value>Moteur</value>
@@ -57,14 +36,8 @@
   <data name="ConversionWorkbench.KnownLimitations" xml:space="preserve">
     <value>Limites connues</value>
   </data>
-  <data name="ConversionWorkbench.NoJobSelected" xml:space="preserve">
-    <value>Aucune tâche sélectionnée</value>
-  </data>
-  <data name="ConversionWorkbench.OutputFolder" xml:space="preserve">
-    <value>Dossier de sortie</value>
-  </data>
   <data name="ConversionWorkbench.OutputProfile" xml:space="preserve">
-    <value>Profil de sortie</value>
+    <value>Style du résultat</value>
   </data>
   <data name="ConversionWorkbench.PROGRESS" xml:space="preserve">
     <value>Progression</value>
@@ -74,9 +47,6 @@
   </data>
   <data name="ConversionWorkbench.Result" xml:space="preserve">
     <value>Résultat</value>
-  </data>
-  <data name="ConversionWorkbench.Route" xml:space="preserve">
-    <value>Voie de conversion</value>
   </data>
   <data name="Jobs.Title" xml:space="preserve">
     <value>Tâches</value>
@@ -195,23 +165,14 @@
   <data name="Jobs.OpenOutput" xml:space="preserve">
     <value>Ouvrir le résultat</value>
   </data>
-  <data name="ConversionWorkbench.RunPending" xml:space="preserve">
-    <value>Exécuter les tâches en attente</value>
-  </data>
   <data name="ConversionWorkbench.RetryFailed" xml:space="preserve">
     <value>Réessayer les tâches échouées / annulées</value>
-  </data>
-  <data name="ConversionWorkbench.RunQueue" xml:space="preserve">
-    <value>Exécuter la file</value>
-  </data>
-  <data name="ConversionWorkbench.SELECTEDJOB" xml:space="preserve">
-    <value>TÂCHE SÉLECTIONNÉE</value>
   </data>
   <data name="ConversionWorkbench.STATUS" xml:space="preserve">
     <value>État</value>
   </data>
   <data name="ConversionWorkbench.UseEachSourceFolder" xml:space="preserve">
-    <value>Utiliser chaque dossier source</value>
+    <value>Même dossier que l’original</value>
   </data>
   <data name="DocumentHealth.ADamagedFileCanContainContentThatCannotBeRecovered" xml:space="preserve">
     <value>Un fichier endommagé peut contenir des données impossibles à récupérer exactement. OfficeIMO signale chaque récupération seulement détectée ou non prise en charge au lieu d'annoncer un succès sans réserve.</value>
@@ -3559,7 +3520,7 @@
     <value>Un élément de la file n'a pas pu être inspecté. Retirez-le ou restaurez-le avant d'ajouter des fichiers : {0}</value>
   </data>
   <data name="Conversion.Add.NoNewFiles" xml:space="preserve">
-    <value>Aucun fichier correspondant à {0} n'a pu être ajouté ; les fichiers déjà présents pour cette voie de conversion ont été ignorés.</value>
+    <value>Ces fichiers sont déjà dans la liste.</value>
   </data>
   <data name="Conversion.Add.SkippedInputs" xml:space="preserve">
     <value>Ajoutés : {0:N0} ; ignorés car dupliqués, non pris en charge ou impossibles à inspecter : {1:N0}.</value>
@@ -3568,22 +3529,19 @@
     <value>Ajoutés : {0:N0} {1}.</value>
   </data>
   <data name="Conversion.Job.Queued" xml:space="preserve">
-    <value>En file</value>
+    <value>Prêt</value>
   </data>
   <data name="Conversion.Job.Running" xml:space="preserve">
     <value>En cours · {0}</value>
   </data>
   <data name="Conversion.Queue.Count" xml:space="preserve">
-    <value>Tâches en file : {0:N0}</value>
+    <value>Fichiers : {0:N0}</value>
   </data>
   <data name="Conversion.Queue.Failed" xml:space="preserve">
     <value>La file de conversion n'a pas pu se terminer : {0}</value>
   </data>
   <data name="Conversion.Queue.Limit" xml:space="preserve">
     <value>La file est limitée à {0:N0} tâches ; fichiers supplémentaires non ajoutés : {1:N0}.</value>
-  </data>
-  <data name="Conversion.Queue.Outcomes" xml:space="preserve">
-    <value>Terminées : {0:N0} · Échouées : {1:N0} · Annulées : {2:N0} · À vérifier : {3:N0}</value>
   </data>
   <data name="FormField.MaximumLength" xml:space="preserve">
     <value>Jusqu'à {0} caractères</value>
@@ -3716,11 +3674,8 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
   <data name="Ocr.Status.SourceSelected" xml:space="preserve">
     <value>Source sélectionnée. Vérifiez la langue et la destination, puis reconnaissez et examinez le texte.</value>
   </data>
-  <data name="Conversion.Intake.Mismatch" xml:space="preserve">
-    <value>Fichiers sélectionnés incompatibles avec {1} : {0:N0}. Choisissez une conversion ci-dessous pour les ajouter ou abandonnez cette sélection.</value>
-  </data>
   <data name="Conversion.Intake.Unsupported" xml:space="preserve">
-    <value>Aucune conversion disponible n'accepte ces types de fichiers. Ajoutez un document pris en charge ou abandonnez cette sélection.</value>
+    <value>Studio ne convertit pas ce type de fichier : {0}</value>
   </data>
   <data name="Watermark.Title" xml:space="preserve">
     <value>Filigranes</value>
@@ -4422,7 +4377,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>La conversion utilise le fichier enregistré. Enregistrez d'abord pour inclure vos dernières modifications.</value>
   </data>
   <data name="Conversion.Status.FilesFirst" xml:space="preserve">
-    <value>Ajoutez des fichiers ou déposez-les ici. Studio indique les conversions disponibles.</value>
+    <value>Ajoutez des fichiers ou déposez-les ici.</value>
   </data>
   <data name="Organizer.SplitAtBookmarks" xml:space="preserve">
     <value>Créer un nouveau fichier à chaque signet de premier niveau</value>
@@ -4920,7 +4875,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>Lot annulé. Les fichiers terminés restent disponibles.</value>
   </data>
   <data name="ConversionWorkbench.AddPackage" xml:space="preserve">
-    <value>Ajouter un paquet</value>
+    <value>Ajouter un paquet Pages, Numbers ou Keynote</value>
   </data>
   <data name="Apple.ToggleSidebar" xml:space="preserve">
     <value>Afficher ou masquer la barre latérale</value>
@@ -5736,46 +5691,46 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>Fidèle</value>
   </data>
   <data name="Conversion.Profile.Faithful.Description" xml:space="preserve">
-    <value>Préserver le contenu créé et les caractéristiques visuelles lorsque le composant responsable du format les prend en charge.</value>
+    <value>Conserve le contenu et l’apparence au plus près de l’original.</value>
   </data>
   <data name="Conversion.Profile.Lightweight.Label" xml:space="preserve">
     <value>Léger</value>
   </data>
   <data name="Conversion.Profile.Lightweight.Description" xml:space="preserve">
-    <value>Privilégier une sortie plus petite et plus simple tout en conservant une structure utile.</value>
+    <value>Crée un fichier plus petit et plus simple.</value>
   </data>
   <data name="Conversion.Profile.PrintReady.Label" xml:space="preserve">
     <value>Prêt à imprimer</value>
   </data>
   <data name="Conversion.Profile.PrintReady.Description" xml:space="preserve">
-    <value>Privilégier la pagination et les paramètres du document destinés à l'impression.</value>
+    <value>Prépare les pages pour l’impression.</value>
   </data>
   <data name="Conversion.Profile.TextOnly.Label" xml:space="preserve">
     <value>Axé sur le texte</value>
   </data>
   <data name="Conversion.Profile.TextOnly.Description" xml:space="preserve">
-    <value>Privilégier le texte et les tableaux plutôt que les éléments visuels décoratifs.</value>
+    <value>Conserve le texte et les tableaux. Les images, graphiques et autres éléments visuels peuvent être omis.</value>
   </data>
   <data name="Conversion.Conflict.Rename.Label" xml:space="preserve">
-    <value>Créer une copie numérotée</value>
+    <value>Conserver les deux fichiers</value>
   </data>
   <data name="Conversion.Conflict.Rename.Description" xml:space="preserve">
-    <value>Conserver le fichier existant et ajouter un suffixe numéroté.</value>
+    <value>Le nouveau fichier reçoit un numéro dans son nom.</value>
   </data>
   <data name="Conversion.Conflict.Fail.Label" xml:space="preserve">
-    <value>Arrêter cette tâche</value>
+    <value>Ignorer ce fichier</value>
   </data>
   <data name="Conversion.Conflict.Fail.Description" xml:space="preserve">
-    <value>Signaler le conflit de nom sans modifier le fichier existant.</value>
+    <value>Le fichier existant reste inchangé et cette conversion est signalée comme ayant échoué.</value>
   </data>
   <data name="Conversion.Conflict.Replace.Label" xml:space="preserve">
-    <value>Remplacer après validation</value>
+    <value>Remplacer l’ancien fichier</value>
   </data>
   <data name="Conversion.Conflict.Replace.Description" xml:space="preserve">
-    <value>Remplacer uniquement après que le nouveau fichier a réussi la validation lors de sa réouverture.</value>
+    <value>L’ancien fichier n’est remplacé qu’après vérification du nouveau.</value>
   </data>
   <data name="Conversion.Queue.Empty" xml:space="preserve">
-    <value>Aucune tâche</value>
+    <value>Aucun fichier</value>
   </data>
   <data name="Conversion.Package.Unsupported" xml:space="preserve">
     <value>Choisissez un paquet de dossier Pages, Numbers ou Keynote.</value>
@@ -5787,7 +5742,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
     <value>fichiers</value>
   </data>
   <data name="Conversion.Queue.Cleared" xml:space="preserve">
-    <value>File d’attente vidée.</value>
+    <value>La liste est vide.</value>
   </data>
   <data name="Conversion.Output.ProviderFolderRequired" xml:space="preserve">
     <value>Choisissez un dossier de sortie avant de convertir les documents d'un fournisseur de stockage.</value>
@@ -6376,9 +6331,6 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
   </data>
   <data name="Settings.ShowRecentPreviewsDescription" xml:space="preserve">
     <value>L'accueil affiche la première page des documents locaux récents, rendue uniquement en mémoire. Désactivez cette option avant de travailler sur des documents privés afin que leurs pages n'apparaissent jamais sur l'accueil.</value>
-  </data>
-  <data name="Conversion.DefaultsHint" xml:space="preserve">
-    <value>Utilisés pour les fichiers dont le format propose plusieurs résultats, et comme options de départ de chaque nouvelle tâche.</value>
   </data>
   <data name="Commands.ImportPages.Title" xml:space="preserve">
     <value>Ajouter des pages depuis des PDF</value>
@@ -7236,9 +7188,6 @@ Option 2</value>
   <data name="Output.VerificationChanged" xml:space="preserve">
     <value>Le fichier enregistré a changé pendant la vérification. Vérifiez-le avant de réessayer.</value>
   </data>
-  <data name="Conversion.SavedJob.OpenSection" xml:space="preserve">
-    <value>Tâches de dossier enregistrées</value>
-  </data>
   <data name="Conversion.SavedJob.Title" xml:space="preserve">
     <value>Enregistrer et répéter une tâche de dossier</value>
   </data>
@@ -7601,5 +7550,92 @@ Option 2</value>
   </data>
   <data name="Report.Bindings" xml:space="preserve">
     <value>Jeux de données: {0}  ·  Paramètres: {1}</value>
+  </data>
+  <data name="Conversion.Title" xml:space="preserve">
+    <value>Convertir des fichiers</value>
+  </data>
+  <data name="Conversion.Invitation.Title" xml:space="preserve">
+    <value>Que voulez-vous convertir ?</value>
+  </data>
+  <data name="Conversion.Invitation.Hint" xml:space="preserve">
+    <value>Ajoutez des fichiers ou déposez-les ici, puis choisissez leur nouveau format.</value>
+  </data>
+  <data name="Conversion.ConvertTo" xml:space="preserve">
+    <value>Convertir en</value>
+  </data>
+  <data name="Conversion.ConvertAllTo" xml:space="preserve">
+    <value>Tout convertir en</value>
+  </data>
+  <data name="Conversion.DifferentFormats" xml:space="preserve">
+    <value>Formats différents</value>
+  </data>
+  <data name="Conversion.SaveTo" xml:space="preserve">
+    <value>Enregistrer dans</value>
+  </data>
+  <data name="Conversion.Password" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
+  <data name="Conversion.Target.Text" xml:space="preserve">
+    <value>Texte brut</value>
+  </data>
+  <data name="Conversion.Folder.Open" xml:space="preserve">
+    <value>Convertir un dossier en PDF</value>
+  </data>
+  <data name="Conversion.Folder.Back" xml:space="preserve">
+    <value>Retour aux fichiers</value>
+  </data>
+  <data name="Conversion.CompactFiles" xml:space="preserve">
+    <value>Fichiers</value>
+  </data>
+  <data name="Conversion.Run.One" xml:space="preserve">
+    <value>Convertir</value>
+  </data>
+  <data name="Conversion.Run.Many" xml:space="preserve">
+    <value>Convertir {0:N0} fichiers</value>
+  </data>
+  <data name="Conversion.Intake.ConvertOne" xml:space="preserve">
+    <value>Convertir « {0} » en</value>
+  </data>
+  <data name="Conversion.Intake.ConvertMany" xml:space="preserve">
+    <value>Convertir {0:N0} fichiers en</value>
+  </data>
+  <data name="Conversion.Intake.ChooseFormat" xml:space="preserve">
+    <value>Choisissez le format voulu. Vous pourrez encore le changer avant la conversion.</value>
+  </data>
+  <data name="Conversion.Intake.UnsupportedTitle" xml:space="preserve">
+    <value>Ces fichiers ne peuvent pas être convertis</value>
+  </data>
+  <data name="Conversion.Job.PasswordNeeded" xml:space="preserve">
+    <value>Mot de passe requis</value>
+  </data>
+  <data name="Conversion.Job.PasswordRequired" xml:space="preserve">
+    <value>Ce document est protégé. Saisissez son mot de passe, puis relancez la conversion.</value>
+  </data>
+  <data name="Conversion.Job.PasswordIncorrect" xml:space="preserve">
+    <value>Ce mot de passe ne permet pas de convertir ce document. Réessayez.</value>
+  </data>
+  <data name="Conversion.More" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="Conversion.Job.Done" xml:space="preserve">
+    <value>Converti. Le nouveau fichier s’est ouvert correctement lors de la vérification.</value>
+  </data>
+  <data name="Conversion.Outcome.Completed" xml:space="preserve">
+    <value>{0:N0} convertis</value>
+  </data>
+  <data name="Conversion.Outcome.Failed" xml:space="preserve">
+    <value>{0:N0} en échec</value>
+  </data>
+  <data name="Conversion.Outcome.Cancelled" xml:space="preserve">
+    <value>{0:N0} annulés</value>
+  </data>
+  <data name="Conversion.Outcome.Password" xml:space="preserve">
+    <value>{0:N0} en attente d’un mot de passe</value>
+  </data>
+  <data name="Conversion.Outcome.Unconfirmed" xml:space="preserve">
+    <value>{0:N0} à vérifier</value>
+  </data>
+  <data name="Conversion.Add.Unreadable" xml:space="preserve">
+    <value>Ouverture impossible : {0}. Vérifiez que les fichiers existent toujours et que vous pouvez les lire.</value>
   </data>
 </root>

@@ -21,6 +21,18 @@ public sealed class ConversionRouteChoice {
 
     public OfficeWorkflowRoute Route { get; }
     public string Label => Localize("Label", Route.Label);
+
+    /// <summary>The format this conversion produces, by the name people know it by, such as "Word (.docx)".</summary>
+    public string TargetLabel {
+        get {
+            string name = Route.TargetExtension.ToLowerInvariant() switch {
+                ".docx" => "Word", ".xlsx" => "Excel", ".pptx" => "PowerPoint", ".azw3" => "Kindle",
+                ".txt" => _localizer?.GetOrDefault("Conversion.Target.Text", "Plain text") ?? "Plain text",
+                _ => Route.Target
+            };
+            return string.Equals("." + name, Route.TargetExtension, StringComparison.OrdinalIgnoreCase) ? name : $"{name} ({Route.TargetExtension})";
+        }
+    }
     public string Description => Localize("Description", Route.Description);
     public string Engine => Route.Engine;
     public string Fidelity => Localize("Fidelity", Shared("Conversion.Fidelity." + Route.Fidelity, Route.Fidelity)) + " · " +

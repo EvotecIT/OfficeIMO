@@ -64,7 +64,6 @@ public sealed class ConversionQueueVisualTests {
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null),
                 pickWorkflowFiles: _ => Task.FromResult<IReadOnlyList<string>>([good, missing]), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(route => route.Route.Id == "html-pdf");
             await queue.AddFilesCommand.ExecuteAsync(null);
             var view = new ConversionWorkbenchView { DataContext = model };
             var window = new Window { Width = width, Height = height, Content = view };
@@ -74,12 +73,12 @@ public sealed class ConversionQueueVisualTests {
                 var run = ButtonFor(view, queue.RunQueueCommand);
                 var retry = ButtonFor(view, queue.RetryFailedCommand);
                 CheckBounds(window, run);
-                CheckBounds(window, retry);
                 Assert.True(run.IsEffectivelyEnabled);
-                Assert.False(retry.IsEffectivelyEnabled);
+                Assert.False(retry.IsEffectivelyVisible);
                 await queue.RunQueueCommand.ExecuteAsync(null);
                 Layout(window, width, height);
                 Assert.False(run.IsEffectivelyEnabled);
+                CheckBounds(window, retry);
                 Assert.True(retry.IsEffectivelyEnabled);
                 Assert.Equal(ConversionJobState.Failed, queue.Jobs[1].State);
                 foreach (ProgressBar progress in view.GetVisualDescendants().OfType<ProgressBar>()) {
@@ -94,10 +93,9 @@ public sealed class ConversionQueueVisualTests {
                 await queue.RetryFailedCommand.ExecutionTask!;
                 Layout(window, width, height);
                 Assert.All(queue.Jobs, job => Assert.Equal(ConversionJobState.Completed, job.State));
-                Assert.False(retry.IsEffectivelyEnabled);
+                Assert.False(retry.IsEffectivelyVisible);
                 Assert.Equal(2, Directory.GetFiles(services.Paths.Root, "*.pdf").Length);
                 CheckBounds(window, run);
-                CheckBounds(window, retry);
                 Capture(window, width, dark, "retried");
             } finally { window.Close(); }
             return true;

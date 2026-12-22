@@ -140,7 +140,6 @@ public sealed class ConversionQueueLifecycleTests {
         IOfficeWorkflowRunner? runner = null, IOfficePublicationGuard? guard = null) {
         var model = new ConversionWorkbenchViewModel(_ => Task.FromResult(sources()),
             _ => Task.FromResult<string?>(root), runner, localizer: null, publicationGuard: guard);
-        model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "html-pdf");
         model.OutputFolder = root;
         return model;
     }

@@ -38,7 +38,13 @@ public sealed class StudioIWorkProviderPackageTests {
                 Assert.Equal(1, dialogs.PickCount);
                 Assert.False(Assert.Single(queue.Jobs).AllowPartialEditableReconstruction);
                 window.UpdateLayout();
-                ClickVisibleAction(view, window, queue.AddPackageCommand);
+                // With files listed the same action moves into the More menu.
+                var menu = Assert.IsType<MenuFlyout>(view.FindControl<Button>("MoreActions")!.Flyout);
+                menu.ShowAt(view.FindControl<Button>("MoreActions")!); window.UpdateLayout();
+                var package = Assert.Single(menu.Items.OfType<MenuItem>(), item => ReferenceEquals(item.Command, queue.AddPackageCommand));
+                Assert.True(package.IsEffectivelyEnabled);
+                package.Command!.Execute(null);
+                menu.Hide();
                 Assert.Equal(2, dialogs.PickCount);
                 Assert.Single(queue.Jobs);
                 Capture(window, $"package-queued-{width}.png");
