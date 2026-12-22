@@ -23,8 +23,11 @@ namespace OfficeIMO.Excel {
             }
             if (tokens.Count == 4) return false;
             int budget = MaxResolvedFormulaRangeCells;
-            if (!TryResolveLookupSource(tokens[0], ref budget, out FormulaLookupSource input)
-                || !TrySelectIndexBounds(tokens, input.Rows, input.Columns, out int row, out int column,
+            FormulaLookupSource input;
+            // INDEX takes an array of its own first argument: INDEX((A1:A3="x")*(B1:B3=1),0,1) gives every element.
+            using (new FormulaArrayModeScope(t_formulaArrayMode == FormulaArrayMode.Ordinary ? FormulaArrayMode.ArrayArgument : t_formulaArrayMode))
+                if (!TryResolveLookupSource(tokens[0], ref budget, out input)) return false;
+            if (!TrySelectIndexBounds(tokens, input.Rows, input.Columns, out int row, out int column,
                     out int rows, out int columns, out FormulaArgumentValue error)) return false;
             if (input.Error.IsError) error = input.Error;
             selected = error.IsError ? LookupScalarSource(error) : input.Slice(row, column, rows, columns);

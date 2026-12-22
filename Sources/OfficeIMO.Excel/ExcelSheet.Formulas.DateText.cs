@@ -14,6 +14,12 @@ namespace OfficeIMO.Excel {
             } catch (ArgumentException) {
                 return null;
             }
+            if (dateSystem == ExcelDateSystem.NineteenHundred && serial >= 0d && serial < 61d
+                && SpreadsheetNumberFormatDisplay.RoundToDisplayedTime(date, section).Date > date.Date) {
+                // The displayed time rounds to midnight, so the calendar parts are those of the next day.
+                serial = Math.Floor(serial) + 1d;
+                date = ExcelDateSystemConverter.FromSerial(serial, dateSystem);
+            }
             if (dateSystem == ExcelDateSystem.NineteenHundred && serial >= 0d && serial < 61d)
                 section = SubstituteEarlyCalendar(serial, date, section);
             return SpreadsheetNumberFormatDisplay.FormatDateTimeValue(date, section, serial, CultureInfo.InvariantCulture);
@@ -29,7 +35,9 @@ namespace OfficeIMO.Excel {
             int month = wholeDay == 0d ? 1 : date.Month;
             int day = wholeDay == 0d ? 0 : wholeDay == 60d ? 29 : date.Day;
             var weekday = (DayOfWeek)((wholeDay + 6d) % 7d);
-            DateTimeFormatInfo names = CultureInfo.InvariantCulture.DateTimeFormat;
+            DateTimeFormatInfo names = SpreadsheetNumberFormatDisplay.GetTemporalFormat(section, CultureInfo.InvariantCulture);
+            // These are Gregorian dates, which another calendar's month names do not describe.
+            if (names.Calendar is not GregorianCalendar) names = CultureInfo.InvariantCulture.DateTimeFormat;
             var tokens = SpreadsheetNumberFormatSyntax.Parse(section).Tokens;
             var builder = new StringBuilder(section.Length);
             for (int index = 0; index < tokens.Count; index++) {
@@ -47,7 +55,7 @@ namespace OfficeIMO.Excel {
                     _ => null
                 };
                 if (literal == null || IsMeridiemMarker(tokens, index)) builder.Append(token.Text);
-                else builder.Append('"').Append(literal).Append('"');
+                else foreach (char character in literal) builder.Append('\\').Append(character);
             }
             return builder.ToString();
         }

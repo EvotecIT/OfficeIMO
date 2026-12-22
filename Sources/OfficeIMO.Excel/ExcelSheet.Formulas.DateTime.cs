@@ -56,9 +56,11 @@ namespace OfficeIMO.Excel {
             if (!TryResolveFormulaOrNumericArguments(tokens, out var numbers)) {
                 return false;
             }
+            double lastSerial = _excelDocument.DateSystem == ExcelDateSystem.NineteenFour ? 2957004d : 2958466d;
             if (numbers.Count > 0 && function is "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND"
-                    or "WEEKDAY" or "WEEKNUM" or "ISOWEEKNUM" or "EDATE" or "EOMONTH"
-                && (numbers[0] < 0d || numbers[0] >= (_excelDocument.DateSystem == ExcelDateSystem.NineteenFour ? 2957004d : 2958466d))) {
+                    or "WEEKDAY" or "WEEKNUM" or "ISOWEEKNUM" or "EDATE" or "EOMONTH" or "DAYS"
+                && (numbers[0] < 0d || numbers[0] >= lastSerial
+                    || function == "DAYS" && numbers.Count > 1 && (numbers[1] < 0d || numbers[1] >= lastSerial))) {
                 // No date exists before the workbook's first day or after December 31, 9999.
                 error = FormulaArgumentValue.Error("#NUM!");
                 return false;

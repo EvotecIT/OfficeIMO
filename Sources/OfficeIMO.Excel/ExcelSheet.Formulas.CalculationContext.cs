@@ -127,6 +127,11 @@ namespace OfficeIMO.Excel {
                     evaluated = TryEvaluateScalarExpression(NormalizeSupportedFunctionPrefix(formula), out result);
                 } else {
                     evaluated = TryEvaluateFormulaValueCore(formula, out result);
+                    if (!evaluated && t_formulaArrayMode == FormulaArrayMode.Ordinary
+                        && ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)) {
+                        _formulaReferenceError = default;
+                        evaluated = TryEvaluateIntersectedCall(call!, out result);
+                    }
                 }
                 // A reference error is a result only after the owning expression
                 // qualifies every required input. It must never turn an unsupported

@@ -235,7 +235,7 @@ namespace OfficeIMO.Excel {
                 ? numeric
                 : (double?)null;
 
-            criteria = new FormulaCriteria(op, value, number);
+            criteria = new FormulaCriteria(op, value, number, logical: bool.TryParse(value, out bool logical) ? logical : null);
             return value.Length > 0 || op == "=" || op == "<>";
         }
 
@@ -246,6 +246,20 @@ namespace OfficeIMO.Excel {
             // Error cells are distinct from ordinary text, including a literal "#N/A".
             // They satisfy an ordinary not-equal criterion, but no text/numeric ordering or wildcard.
             if (value.IsError) return criteria.Kind == FormulaCriteriaOperator.NotEqual;
+
+            if (criteria.Logical is bool logical) {
+                bool matches = value.IsBoolean && value.Number != 0 == logical;
+                return criteria.Kind switch {
+                    FormulaCriteriaOperator.NotEqual => !matches,
+                    FormulaCriteriaOperator.Equal => matches,
+                    FormulaCriteriaOperator.GreaterThan => value.IsBoolean && !logical && !matches,
+                    FormulaCriteriaOperator.LessThan => value.IsBoolean && logical && !matches,
+                    FormulaCriteriaOperator.GreaterThanOrEqual => value.IsBoolean && (!logical || matches),
+                    _ => value.IsBoolean && (logical || matches)
+                };
+            }
+            // Numbers and text are never equal to a logical value.
+            if (value.IsBoolean) return criteria.Kind == FormulaCriteriaOperator.NotEqual;
 
             if (criteria.Number.HasValue && value.Number.HasValue) {
                 double left = value.Number.Value;

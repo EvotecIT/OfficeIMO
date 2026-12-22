@@ -102,8 +102,13 @@ namespace OfficeIMO.Excel {
                 int blank = Math.Max(sheet.GetUsedFormulaExtent().Rows, r1 - 1) + 1;
                 if (blank >= r2) return r2;
                 if (!sheet.HasDynamicFormulaArrays) return blank;
-                // A spill that is not calculated yet can add rows. Reading the first blank cell calculates it.
-                ResolveFormulaDependency(sheet, blank, c1);
+                // A spill that is not calculated yet can add rows. Reading a blank cell it can reach calculates it.
+                IReadOnlyList<FixedArrayOwner> owners = sheet.GetFixedArraySheetIndex().DynamicOwners;
+                for (int index = 0; index < owners.Count; index++) {
+                    int column = Math.Max(c1, owners[index].Left);
+                    if (column <= c2 && !sheet.TryGetDynamicArrayPlan(owners[index].Cell, out _)
+                        && CanDynamicOwnerReachCell(owners[index], blank, column)) ResolveFormulaDependency(sheet, blank, column);
+                }
                 if (Math.Max(sheet.GetUsedFormulaExtent().Rows, r1 - 1) + 1 == blank) return blank;
             }
         }

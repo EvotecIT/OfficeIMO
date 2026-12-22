@@ -47,6 +47,8 @@ namespace OfficeIMO.Excel {
                 // resolving the other inputs before publishing its typed error.
                 if (referenceError.IsError) { isReference = true; return true; }
                 string expression = token.Trim();
+                if (t_formulaArrayMode == FormulaArrayMode.Ordinary && TrySelectRangeBranch(expression, out string branch))
+                    return TryResolveFormulaRange(branch, out values, ref remainingCellBudget, out isReference, coerceResultScalars);
                 if (expression.StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(expression) || YieldsArray(expression)) {
                     isReference = true;
                     if (!TryEvaluateArrayValue(expression, 0, out FormulaArrayValue array)

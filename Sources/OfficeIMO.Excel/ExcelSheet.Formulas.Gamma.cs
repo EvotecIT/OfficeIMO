@@ -15,8 +15,7 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateGammaArray(string function, string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            if (tokens.Count != 1 || !TryEvaluateArrayValue(tokens[0], depth + 1, out FormulaArrayValue operand,
-                preserveScalarValue: true)) return false;
+            if (tokens.Count != 1 || !TryEvaluateArrayOperand(tokens[0], depth + 1, out FormulaArrayValue operand)) return false;
             var results = new FormulaArgumentValue[operand.Length];
             for (int i = 0; i < results.Length; i++) results[i] = EvaluateGammaValue(function, operand.Values[i]);
             array = new FormulaArrayValue(operand.Rows, operand.Columns, results, isScalarArgument: operand.IsScalarArgument);

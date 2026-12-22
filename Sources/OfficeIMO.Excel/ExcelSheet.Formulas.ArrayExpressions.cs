@@ -48,17 +48,24 @@ namespace OfficeIMO.Excel {
             return GetArrayPlan(expression) is ScalarExpressionNode plan && YieldsArray(plan, depth);
         }
 
-        private bool YieldsArray(ScalarExpressionNode node, int depth) {
-            if (node.Kind == ScalarExpressionNodeKind.Atom) return AtomYieldsArray(node.Text!, depth + 1);
-            if (node.Left != null && YieldsArray(node.Left, depth)) return true;
+        private bool YieldsArray(ScalarExpressionNode node, int depth, bool isOperand = false) {
+            if (node.Kind == ScalarExpressionNodeKind.Atom) return AtomYieldsArray(node.Text!, depth + 1, isOperand);
+            isOperand |= node.Kind != ScalarExpressionNodeKind.Parentheses;
+            if (node.Left != null && YieldsArray(node.Left, depth, isOperand)) return true;
             if (node.Steps == null) return false;
             foreach (ScalarExpressionStep step in node.Steps)
-                if (step.Right != null && YieldsArray(step.Right, depth)) return true;
+                if (step.Right != null && YieldsArray(step.Right, depth, isOperand)) return true;
             return false;
         }
 
-        private bool AtomYieldsArray(string text, int depth) {
+        /// <summary>Whether an operand that takes one value gives an array: in an ordinary formula a range there gives one cell.</summary>
+        private bool OperandYieldsArray(string expression, int depth) =>
+            depth < 32 && expression.Length != 0 && GetArrayPlan(expression) is ScalarExpressionNode plan
+                && YieldsArray(plan, depth, isOperand: true);
+
+        private bool AtomYieldsArray(string text, int depth, bool isOperand) {
             if (text.Length == 0) return false;
+            if (isOperand && t_formulaArrayMode == FormulaArrayMode.Ordinary && IsRangeOperand(text)) return false;
             if (text[0] == '{') return true;
             if (_formulaLexicalScope != null && TryGetLexicalValue(text, out FormulaLexicalValue lexical))
                 return lexical.Reference is { } bounds
@@ -69,10 +76,14 @@ namespace OfficeIMO.Excel {
                 string name = GetArrayFunctionName(call!.Name);
                 if (name is "INDEX" or "OFFSET" or "INDIRECT" or "XLOOKUP" || ExcelFormulaCapabilities.IsArrayFunction(name)
                     || IsTrimRangeFunction(name)) return true;
+                bool ordinary = t_formulaArrayMode == FormulaArrayMode.Ordinary;
+                if (ordinary && name is "ROW" or "COLUMN") return false;
                 bool anyArgument = name is "IF" or "ROW" or "COLUMN" || IsSupportedArrayCall(text);
+                bool wholeRanges = IsInformationProjection(name);
                 IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
                 for (int index = 0; index < tokens.Count; index++)
-                    if ((anyArgument || IsElementwiseArgument(name, index)) && YieldsArray(tokens[index], depth)) return true;
+                    if ((anyArgument || IsElementwiseArgument(name, index))
+                        && (wholeRanges ? YieldsArray(tokens[index], depth) : OperandYieldsArray(tokens[index], depth))) return true;
                 return false;
             }
             if (text.IndexOf('(') >= 0) return false;
@@ -95,10 +106,21 @@ namespace OfficeIMO.Excel {
                 && DefinedNameYieldsArray(text, depth);
         }
 
+        /// <summary>Whether a name, range or spill in an ordinary formula stands for cells rather than an array of values.</summary>
+        private bool IsRangeOperand(string text) {
+            if (text[0] == '{') return false;
+            if (_formulaLexicalScope != null && TryGetLexicalValue(text, out FormulaLexicalValue lexical)) return lexical.Reference.HasValue;
+            FormulaReferenceSyntax syntax = GetFormulaReferenceSyntax(text);
+            if (syntax.IsRange || syntax.CellRow > 0) return true;
+            return MayBeRange(text) && TryResolveFormulaRangeReferenceWithError(text, out _, out _, out _, out _, out _, out _);
+        }
+
         private bool DefinedNameYieldsArray(string token, int depth) {
             if (!TryGetDefinedNameReference(GetFormulaDefinedNameCatalog(), token, out ExcelSheet sheet, out string definition, out _)) return false;
             FormulaLexicalScope? previous = sheet._formulaLexicalScope;
             sheet._formulaLexicalScope = null;
+            // Excel evaluates the formula of a name as an array formula.
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             try { return sheet.YieldsArray(definition, depth); }
             finally { sheet._formulaLexicalScope = previous; }
         }
@@ -120,7 +142,7 @@ namespace OfficeIMO.Excel {
             for (int index = 0; index < arguments.Length; index++) {
                 arguments[index] = tokens[index];
                 if (!IsElementwiseArgument(function, index) || !YieldsArray(tokens[index])) continue;
-                if (!TryEvaluateArrayValue(tokens[index], depth + 1, out FormulaArrayValue input, preserveScalarValue: true)
+                if (!TryEvaluateArrayOperand(tokens[index], depth + 1, out FormulaArrayValue input)
                     || input.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
                 scalar &= input.IsScalarArgument;
                 rows = Math.Max(rows, input.Rows);
@@ -128,6 +150,9 @@ namespace OfficeIMO.Excel {
                 arguments[index] = ElementNamePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 inputs.Add((arguments[index], input));
             }
+            // SUMPRODUCT(IFERROR(A1:A3,0)) needs an array formula in Excel.
+            if (!scalar && t_formulaArrayMode == FormulaArrayMode.ArrayArgument && function is "IFERROR" or "IFNA"
+                && HasUnsettledCondition(tokens[0])) return false;
             if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out _)) return false;
 
             int storedRows = 1;

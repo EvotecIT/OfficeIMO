@@ -18,9 +18,9 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateIf(string args, out double result) {
             result = 0;
-            if (!TryEvaluateIfValue(args, out FormulaArgumentValue value) || !value.Number.HasValue) {
-                return false;
-            }
+            if (!TryEvaluateIfValue(args, out FormulaArgumentValue value)) return false;
+            value = NormalizeLookupResult(value);
+            if (!value.Number.HasValue) return false;
 
             result = value.Number.Value;
             return true;
@@ -66,7 +66,8 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryResolveFormulaBranchArgument(string token, out FormulaArgumentValue result) {
-            if (string.IsNullOrWhiteSpace(token)) { result = new FormulaArgumentValue(0d, "0"); return true; }
+            // An omitted branch is an empty value: zero as a number and nothing as text.
+            if (string.IsNullOrWhiteSpace(token)) { result = default(FormulaArgumentValue).AsReferencedValue(); return true; }
             return TryResolveFormulaArgument(token, out result) && !result.IsUnresolvedFormula;
         }
 
@@ -156,8 +157,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (tokens[index].Length == 0) { result = new FormulaArgumentValue(0d, "0"); return true; }
-            return TryResolveFormulaArgument(tokens[index], out result) && !result.IsUnresolvedFormula;
+            return TryResolveFormulaBranchArgument(tokens[index], out result);
         }
 
         private bool TryEvaluateInfoFunction(string function, string args, out FormulaArgumentValue result) {
@@ -302,49 +302,48 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>
+        /// Calculates AND or OR. Unlike IF and IFS these read every argument, so an error in any of them is the result.
+        /// </summary>
         private bool TryEvaluateLogical(string args, bool useAnd, out bool result) {
             result = useAnd;
-            var tokens = SplitFormulaArguments(args);
-            if (tokens.Count == 0) {
+            var tokens = SplitFormulaArguments(args, preserveEmpty: true);
+            if (tokens.Count == 0 || tokens.Count == 1 && string.IsNullOrWhiteSpace(tokens[0])) {
                 return false;
             }
 
             bool hasLogical = false;
             foreach (string token in tokens) {
-                if (YieldsArray(token)) {
-                    if (!TryEvaluateLogicalValues(token, useAnd, ref hasLogical, out bool decided)) return false;
-                    if (_formulaReferenceError.IsError) return true;
-                    if (decided) { result = !useAnd; return true; }
+                if (string.IsNullOrWhiteSpace(token)) {
+                    // An omitted argument is FALSE.
+                    hasLogical = true;
+                    if (useAnd) result = false;
                     continue;
                 }
-                if (!TryEvaluateCondition(token, out bool condition, out FormulaArgumentValue error)) {
-                    return false;
+                if (YieldsArray(token)) {
+                    if (!TryEvaluateLogicalValues(token, useAnd, ref hasLogical, ref result)) return false;
+                    if (_formulaReferenceError.IsError) return true;
+                    continue;
                 }
-                if (error.IsError) { _formulaReferenceError = error; return true; }
+                if (!TryResolveFormulaArgument(token, out FormulaArgumentValue value) || value.IsUnresolvedFormula) return false;
+                if (value.IsError) { _formulaReferenceError = value; return true; }
+                // A referenced empty or text cell is ignored, as it is inside a range.
+                if (value.SourceCellKind == ExcelCellDataKind.Text
+                    || !value.HasValue && value.SourceCellKind == ExcelCellDataKind.Blank) continue;
+                if (!value.Number.HasValue) return false;
                 hasLogical = true;
-
-                if (useAnd && !condition) {
-                    result = false;
-                    return true;
-                }
-
-                if (!useAnd && condition) {
-                    result = true;
-                    return true;
-                }
+                if (value.Number.Value != 0d != useAnd) result = !useAnd;
             }
 
             if (!hasLogical) _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!");
-            result = useAnd;
             return true;
         }
 
         /// <summary>
         /// Reads AND or OR's array argument. Text and blank elements are ignored; <paramref name="hasLogical"/> is set when
-        /// a logical or numeric one remains. <paramref name="decided"/> tells whether an element settles the result.
+        /// a logical or numeric one remains, and <paramref name="result"/> changes when one of them settles it.
         /// </summary>
-        private bool TryEvaluateLogicalValues(string token, bool useAnd, ref bool hasLogical, out bool decided) {
-            decided = false;
+        private bool TryEvaluateLogicalValues(string token, bool useAnd, ref bool hasLogical, ref bool result) {
             if (!TryResolveFormulaRange(token, out IReadOnlyList<FormulaArgumentValue> values)) return false;
             if (_formulaReferenceError.IsError) return true;
             foreach (FormulaArgumentValue value in GetStoredValues(values)) {
@@ -352,7 +351,7 @@ namespace OfficeIMO.Excel {
                 if (value.IsError) { _formulaReferenceError = value; return true; }
                 if (value.Number is not double number || !value.IsBoolean && !value.IsNumericAggregateValue) continue;
                 hasLogical = true;
-                if (number != 0 != useAnd) decided = true;
+                if (number != 0 != useAnd) result = !useAnd;
             }
             return true;
         }
@@ -390,6 +389,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
+            bool ignoreHidden = functionCode > 100;
             functionCode %= 100;
             if (functionCode != 1 && functionCode != 2 && functionCode != 3 && functionCode != 4 && functionCode != 5 && functionCode != 9) {
                 return false;
@@ -402,7 +402,18 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                values.AddRange(GetAggregateValues(rangeValues));
+                IReadOnlyList<FormulaArgumentValue> stored = GetAggregateValues(rangeValues);
+                if (!TryResolveFormulaRangeReferenceWithError(tokens[index], out ExcelSheet sheet, out int top, out int left, out _, out int right, out _)) {
+                    values.AddRange(stored);
+                    continue;
+                }
+                int columns = right - left + 1;
+                for (int cell = 0; cell < stored.Count; cell++) {
+                    // Subtotals inside the range are already part of the values they add up.
+                    if (stored[cell].HasValue && IsNestedAggregate(sheet, top + cell / columns, left + cell % columns)
+                        || ignoreHidden && sheet.TryGetRowElement(top + cell / columns, left)?.Hidden == true) continue;
+                    values.Add(stored[cell]);
+                }
             }
             if (values.Any(value => value.IsUnresolvedFormula)) return false;
             if (_formulaReferenceError.IsError) return true;
@@ -455,7 +466,15 @@ namespace OfficeIMO.Excel {
 
             var aggregateValues = criteriaValues;
             if (tokens.Count == 3) {
-                if (!TryResolveFormulaRange(tokens[2], out aggregateValues, ref remainingCellBudget)) {
+                // The values to add start at the third argument's first cell and take the shape of the tested range.
+                if (TryResolveFormulaRangeReferenceWithError(tokens[0], out _, out int testedTop, out int testedLeft, out int testedBottom, out int testedRight, out _)
+                    && TryResolveFormulaRangeReferenceWithError(tokens[2], out ExcelSheet sheet, out int top, out int left, out int bottom, out int right, out _)
+                    && (bottom - top != testedBottom - testedTop || right - left != testedRight - testedLeft)) {
+                    bottom = top + testedBottom - testedTop;
+                    right = left + testedRight - testedLeft;
+                    if (bottom > ExcelA1.MaxRows || right > ExcelA1.MaxColumns
+                        || !TryReadFormulaRangeValues(sheet, top, left, bottom, right, out aggregateValues, ref remainingCellBudget)) return false;
+                } else if (!TryResolveFormulaRange(tokens[2], out aggregateValues, ref remainingCellBudget)) {
                     return false;
                 }
             } else if (function == "AVERAGEIF") {

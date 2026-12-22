@@ -19,6 +19,8 @@ namespace OfficeIMO.Excel {
                     text = text.Substring(0, text.Length - 1);
                 }
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {
+                    // Excel also reads currency, grouped, date and other number texts, whose values are not known here.
+                    if (MayBeNumberText(text)) return false;
                     error = FormulaArgumentValue.Error("#VALUE!"); return true;
                 }
                 if (percent) number /= 100d;
@@ -26,6 +28,10 @@ namespace OfficeIMO.Excel {
             if (!IsFinite(number)) error = FormulaArgumentValue.Error("#NUM!");
             return true;
         }
+
+        private static bool MayBeNumberText(string? text) =>
+            text != null && text.Any(char.IsDigit)
+            && (!text.Any(char.IsLetter) || DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
 
         private bool TryResolveFinancialSeries(string token, ref int budget, out List<FormulaArgumentValue> values) {
             if (TryResolveFormulaRange(token, out IReadOnlyList<FormulaArgumentValue> range, ref budget, out bool isReference)) {

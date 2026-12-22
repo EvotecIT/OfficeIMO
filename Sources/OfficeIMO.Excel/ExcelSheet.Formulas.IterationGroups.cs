@@ -160,6 +160,7 @@ namespace OfficeIMO.Excel {
             context.DepthFrames.Push(frame);
             _formulaEvaluationCellReference = step.Reference;
             _formulaShapeRow = _formulaShapeColumn = _scalarFormulaEvaluationDepth = 0;
+            using var ordinary = new FormulaArrayModeScope(FormulaArrayMode.Ordinary);
             try {
                 return TryEvaluateFormulaValue(step.Formula, out value)
                     && value.Number is double number && IsFinite(number) && !value.IsBoolean && !value.IsError

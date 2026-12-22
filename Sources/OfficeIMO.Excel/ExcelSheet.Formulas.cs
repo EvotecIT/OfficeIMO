@@ -247,6 +247,8 @@ namespace OfficeIMO.Excel {
             if (previousLexicalScope != null) _formulaLexicalScope = null;
             int previousShapeRow = _formulaShapeRow;
             int previousShapeColumn = _formulaShapeColumn;
+            using var arrayMode = new FormulaArrayModeScope(cell.FormulaKind == ExcelFormulaKind.Array
+                ? FormulaArrayMode.ArrayFormula : FormulaArrayMode.Ordinary);
             _formulaEvaluationCellReference = reference;
             _scalarFormulaEvaluationDepth = 0;
             _formulaShapeRow = _formulaShapeColumn = 0;
@@ -259,7 +261,7 @@ namespace OfficeIMO.Excel {
                     || _formulaEvaluationGuardState == null) {
                     bool supported = cell.FormulaKind == ExcelFormulaKind.Array
                         ? TryEvaluateAuthoredFormulaCell(cell, formula, out result)
-                        : TryEvaluateFormulaValue(formula, out result);
+                        : TryEvaluateOrdinaryFormula(formula, out result);
                     if (supported) result = NormalizeLookupResult(result);
                     return supported;
                 }
@@ -321,7 +323,7 @@ namespace OfficeIMO.Excel {
                 try {
                     if (!(cell.FormulaKind == ExcelFormulaKind.Array
                         ? TryEvaluateAuthoredFormulaCell(cell, formula, out result)
-                        : TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result))) {
+                        : TryEvaluateOrdinaryFormula(GetFormulaShape(cell, formula, reference), out result))) {
                         return false;
                     }
                     if (depthFrame.DependencyGuardBlocked || guard.Suspended != null) {
@@ -332,7 +334,7 @@ namespace OfficeIMO.Excel {
                             || !TryMeasureIterationDependents(iteration, cacheKey, result, out double dependentChange)) return false;
                         while (iteration.Advance(result, dependentChange)) {
                             _formulaCalculationContext!.ForgetRanges();
-                            if (!TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result)
+                            if (!TryEvaluateOrdinaryFormula(GetFormulaShape(cell, formula, reference), out result)
                                 || depthFrame.DependencyGuardBlocked || depthFrame.UsedUnevaluatedFormulaCache
                                 || !TryMeasureIterationDependents(iteration, cacheKey, result, out dependentChange)) return false;
                         }
@@ -469,6 +471,13 @@ namespace OfficeIMO.Excel {
             if (functionCall != null) {
                     string function = functionCall.UpperName;
                     string args = functionCall.Arguments;
+                    if (t_formulaArrayMode == FormulaArrayMode.Ordinary) {
+                        if (GetArgumentArrayMode(function) is FormulaArrayMode argumentMode and not FormulaArrayMode.Ordinary) {
+                            using var argumentScope = new FormulaArrayModeScope(argumentMode);
+                            return TryEvaluateFormulaValueCore(formula, out result);
+                        }
+                    }
+                    if (HasUnsettledArrayArgument(function, args)) return false;
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
                     if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
@@ -900,6 +909,9 @@ namespace OfficeIMO.Excel {
                         if (value.IsUnresolvedFormula) return false;
                     }
                     if (_formulaReferenceError.IsError) { error = _formulaReferenceError; return false; }
+                    // A range where one value belongs gives the cell beside the formula, not the error of another cell.
+                    if (t_formulaArrayMode == FormulaArrayMode.Ordinary && IsElementwiseArgument(function, 0)
+                        && values.Count > SplitFormulaArguments(args).Count) return false;
 
                     if (function == "COUNTA") {
                         result = values.Count(v => v.HasValue || !string.IsNullOrEmpty(v.Text));

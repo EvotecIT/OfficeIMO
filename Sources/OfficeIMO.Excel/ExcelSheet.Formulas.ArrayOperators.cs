@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel {
                     constant = FormulaArgumentValue.Error(node.Text!);
                     break;
                 default:
-                    if (!TryEvaluateArrayValue(node.Text!, depth, out value, preserveScalarValue: true)
+                    if (!TryEvaluateArrayOperand(node.Text!, depth, out value)
                         || value.StoredValues.Length > budget) return false;
                     budget -= value.StoredValues.Length;
                     return true;

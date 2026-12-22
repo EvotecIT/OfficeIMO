@@ -78,6 +78,7 @@ namespace OfficeIMO.Excel {
         }
 
         private FixedArraySheetIndex BuildFixedArraySheetIndex(List<ExcelFormulaCell>? formulaCells = null) {
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             var index = new FixedArraySheetIndex();
             object? metadata = null;
             if (formulaCells != null) index.FormulaCells = formulaCells;
@@ -297,14 +298,20 @@ namespace OfficeIMO.Excel {
                 if (TryResolveFormulaArrayConstant(expression, ref budget, out array)) return true;
             }
             if (ExcelFormulaExpressionParser.TryParseComparison(expression, out ExcelFormulaBinaryExpressionSyntax? comparison)) {
-                if (!TryEvaluateArrayValue(comparison!.Left, depth + 1, out FormulaArrayValue left, preserveScalarValue: true)
-                    || !TryEvaluateArrayValue(comparison.Right, depth + 1, out FormulaArrayValue right, preserveScalarValue: true)) return false;
+                if (!TryEvaluateArrayOperand(comparison!.Left, depth + 1, out FormulaArrayValue left)
+                    || !TryEvaluateArrayOperand(comparison.Right, depth + 1, out FormulaArrayValue right)) return false;
                 int budget = MaxResolvedFormulaRangeCells, textBudget = 0;
                 return TryApplyArrayBinary(left, comparison.Operator, right, ref budget, ref textBudget, out array,
                     collapseAdditionNoise: false, allowScalarTextTruncation: false);
             }
             ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call);
             string function = call == null ? string.Empty : GetArrayFunctionName(call.Name);
+            if (call != null && t_formulaArrayMode == FormulaArrayMode.Ordinary
+                && GetArgumentArrayMode(function) is FormulaArrayMode argumentMode and not FormulaArrayMode.Ordinary) {
+                using var argumentScope = new FormulaArrayModeScope(argumentMode);
+                return TryEvaluateArrayValue(expression, depth, out array, preserveScalarValue, preserveTransposeBlanks);
+            }
+            if (call != null && HasUnsettledArrayArgument(function, call.Arguments)) return false;
             if (function == "LET") return TryEvaluateLetArray(call!.Arguments, depth, out array, preserveScalarValue);
             if (IsLambdaArrayFunction(function)) return TryEvaluateLambdaArrayFunction(function, call!.Arguments, depth, out array);
             if (IsGroupAggregationFunction(function)) return TryEvaluateGroupAggregation(function, call!.Arguments, depth, out array);
@@ -330,10 +337,17 @@ namespace OfficeIMO.Excel {
             if (function is "XLOOKUP" or "XMATCH") {
                 IReadOnlyList<string> searchArgs = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
                 if (TryEvaluateRegexLookupArray(function, call.Arguments, searchArgs, depth, out array)) return true;
-                if (function == "XLOOKUP" && HasElementwiseArray(function, searchArgs))
-                    return TryEvaluateElementwiseCall(call.Name, function, searchArgs, depth, out array);
-                if (function == "XLOOKUP") return TrySelectXLookupSource(searchArgs, out FormulaLookupSource selected)
-                    && TryMaterializeLookupArray(selected, out array);
+                if (function == "XLOOKUP") {
+                    FormulaArgumentValue? lookup = null;
+                    if (HasElementwiseArray(function, searchArgs)) {
+                        if (!TryEvaluateArrayOperand(searchArgs[0], depth + 1, out FormulaArrayValue lookups)) return false;
+                        if (lookups.Length != 1) return TryEvaluateElementwiseCall(call.Name, function, searchArgs, depth, out array);
+                        // One lookup value, such as INDEX gives, returns its whole row or column.
+                        lookup = lookups.First;
+                    }
+                    return TrySelectXLookupSource(searchArgs, out FormulaLookupSource selected, lookup)
+                        && TryMaterializeLookupArray(selected, out array);
+                }
             }
             if (TryResolveFormulaRangeReference(expression, out ExcelSheet sheet,
                 out int r1, out int c1, out int r2, out int c2)) {
@@ -433,8 +447,9 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        // A calculation that failed as a whole is one error value, not an array holding an error.
         private static FormulaArrayValue ArrayError(string error) =>
-            new FormulaArrayValue(1, 1, new[] { FormulaArgumentValue.Error(error) });
+            new FormulaArrayValue(1, 1, new[] { FormulaArgumentValue.Error(error) }, isScalarArgument: true);
 
         private bool TryEvaluateArrayFilter(IReadOnlyList<string> args, FormulaArrayValue input,
             int depth, out FormulaArrayValue array) {

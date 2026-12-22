@@ -22,6 +22,8 @@ namespace OfficeIMO.Excel {
             }
 
             if (function == "CONCAT" || function == "CONCATENATE") {
+                // Only CONCAT joins every cell of a range.
+                if (function == "CONCATENATE" && t_formulaArrayMode == FormulaArrayMode.Ordinary && tokens.Any(token => YieldsArray(token))) return false;
                 if (tokens.Count == 0 || !TryResolveTextArgumentValues(tokens, out var parts, out string? error)) return false;
                 result = error != null ? FormulaArgumentValue.Error(error) : CombineFormulaText(parts, string.Empty);
                 return true;
@@ -217,9 +219,12 @@ namespace OfficeIMO.Excel {
             if (function == "REPT") {
                 if (tokens.Count != 2
                     || !TryResolveTextArgument(tokens[0], out string text)
-                    || !TryGetTextWholeNumberArgument(tokens[1], out int count)) {
+                    || !TryResolveFormulaValueArgument(tokens[1], out FormulaArgumentValue repeats)) {
                     return false;
                 }
+                if (repeats.IsError) { result = repeats; return true; }
+                if (!IsFiniteFormulaNumber(repeats)) return false;
+                double count = Math.Truncate(repeats.Number!.Value);
 
                 if (count < 0) {
                     result = FormulaArgumentValue.Error("#VALUE!");
@@ -233,7 +238,7 @@ namespace OfficeIMO.Excel {
                     result = FormulaArgumentValue.Error("#VALUE!");
                     return true;
                 }
-                result = new FormulaArgumentValue(null, string.Concat(Enumerable.Repeat(text, count)));
+                result = new FormulaArgumentValue(null, string.Concat(Enumerable.Repeat(text, (int)count)));
                 return true;
             }
 
@@ -394,7 +399,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateMatchValue(string function, string args, out FormulaArgumentValue result,
-            FormulaArgumentValue? suppliedLookup = null) {
+            FormulaArgumentValue? suppliedLookup = null, FormulaLookupSource? lookupSource = null) {
             result = default;
             var tokens = SplitFormulaArguments(args, preserveEmpty: true);
             FormulaArgumentValue lookupValue = suppliedLookup.GetValueOrDefault();
@@ -421,7 +426,8 @@ namespace OfficeIMO.Excel {
                 && !TryGetModernLookupMode(tokens[3], search: true, out searchMode, out modeError)) return false;
 
             int budget = MaxResolvedFormulaRangeCells;
-            if (!TryResolveLookupSource(tokens[1], ref budget, out FormulaLookupSource lookupValues)) return false;
+            FormulaLookupSource lookupValues = lookupSource!;
+            if (lookupSource == null && !TryResolveLookupSource(tokens[1], ref budget, out lookupValues)) return false;
             if (_formulaReferenceError.IsError) return true;
             if (lookupValues.Columns != 1 && lookupValues.Rows != 1) {
                 result = FormulaArgumentValue.Error("#N/A");
@@ -450,9 +456,11 @@ namespace OfficeIMO.Excel {
         private bool TryFormatTextFunctionValue(FormulaArgumentValue value, string format, out FormulaArgumentValue result) {
             result = default;
             if (format.Length > 0 && !SpreadsheetNumberFormatSyntax.Parse(format).IsValid) return false;
+            format = SpreadsheetNumberFormatDisplay.JoinAdjacentQuotes(format);
             double number;
             if (value.IsBoolean) {
-                result = new FormulaArgumentValue(null, FormulaValueToText(value));
+                // A logical is text to a number format, so the text section applies to it.
+                result = new FormulaArgumentValue(null, SpreadsheetNumberFormatDisplay.FormatTextValue(FormulaValueToText(value), format));
                 return true;
             }
             if (value.Number.HasValue && value.SourceCellKind != ExcelCellDataKind.Text) {
@@ -490,7 +498,7 @@ namespace OfficeIMO.Excel {
                         formatted = FormatWorksheetDateText(number, section, _excelDocument.DateSystem);
                     }
                 } else {
-                    formatted = SpreadsheetNumberFormatDisplay.FormatNumericValue(number, format, CultureInfo.InvariantCulture);
+                    formatted = format == "@" ? FormulaValueToText(value) : SpreadsheetNumberFormatDisplay.FormatFunctionText(number, format);
                 }
             }
             if (formatted == null) return false;

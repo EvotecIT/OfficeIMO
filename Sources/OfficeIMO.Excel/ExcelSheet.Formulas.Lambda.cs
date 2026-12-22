@@ -159,6 +159,7 @@ namespace OfficeIMO.Excel {
             sheet._scalarFormulaEvaluationDepth = 0;
             sheet._formulaEvaluationGuardState = guard;
             guard.LambdaDepth++;
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             try {
                 return sheet.TryEvaluateLambdaResult(lambda.Calculation, arrayContext, 0, out value);
             } finally {

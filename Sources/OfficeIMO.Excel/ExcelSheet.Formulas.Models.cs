@@ -112,7 +112,8 @@ namespace OfficeIMO.Excel {
         }
 
         private readonly struct FormulaCriteria {
-            internal FormulaCriteria(string op, string text, double? number, string? errorCode = null) {
+            internal FormulaCriteria(string op, string text, double? number, string? errorCode = null, bool? logical = null) {
+                Logical = logical;
                 Operator = op;
                 Text = text;
                 Number = number;
@@ -135,6 +136,8 @@ namespace OfficeIMO.Excel {
             internal bool IsTextPattern { get; }
             internal string Text { get; }
             internal double? Number { get; }
+            /// <summary>The logical value the criterion names, which only logical cells equal.</summary>
+            internal bool? Logical { get; }
             internal string? ErrorCode { get; }
         }
     }

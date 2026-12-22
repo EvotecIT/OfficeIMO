@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateIfArray(string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            if (tokens.Count < 2 || tokens.Count > 3 || !TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue condition)) return false;
+            if (tokens.Count < 2 || tokens.Count > 3 || HasUnsettledCondition(tokens[0])
+                || !TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue condition, isCondition: true)) return false;
             return TryEvaluateIfArray(tokens, condition, depth, out array);
         }
 
@@ -80,11 +81,13 @@ namespace OfficeIMO.Excel {
             return (1, 1);
         }
 
-        private bool TryReadConditionalArrayOperand(string token, int depth, out FormulaArrayValue array) {
+        private bool TryReadConditionalArrayOperand(string token, int depth, out FormulaArrayValue array,
+            bool isCondition = false) {
             FormulaArgumentValue previous = _formulaReferenceError;
             _formulaReferenceError = default;
             try {
-                if (!TryEvaluateArrayValue(token, depth + 1, out array, preserveScalarValue: true)
+                if (!(isCondition ? TryEvaluateArrayOperand(token, depth + 1, out array)
+                        : TryEvaluateArrayValue(token, depth + 1, out array, preserveScalarValue: true))
                     || array.StoredValues.Any(value => value.IsUnresolvedFormula)) return false;
                 if (_formulaReferenceError.IsError) array = ConditionalScalar(_formulaReferenceError);
                 return true;

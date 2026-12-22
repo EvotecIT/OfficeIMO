@@ -21,6 +21,11 @@ namespace OfficeIMO.Excel {
             if (context.DynamicOwnersPlanned) return;
             context.PlanningDynamicOwners = true;
             FormulaEvaluationGuardState guard = _formulaEvaluationGuardState!;
+            // A chain that unwinds while an owner is planned must not mark the formula that asked for the plan as blocked:
+            // reading the spill afterwards tells that formula whether its owner could be calculated.
+            var frames = _formulaEvaluationDepthFrames;
+            var boundary = FormulaEvaluationDepthFrame.Rent();
+            frames?.Push(boundary);
             var previousEvaluation = guard.BeginIndependentEvaluation();
             try {
                 IReadOnlyList<FixedArrayOwner> pending = context.DynamicOwners;
@@ -39,6 +44,11 @@ namespace OfficeIMO.Excel {
                 context.DynamicOwnersPlanned = true;
             } finally {
                 guard.EndIndependentEvaluation(previousEvaluation);
+                if (frames != null) {
+                    frames.Pop();
+                    if (frames.Count > 0) frames.Peek().IncludeChild(boundary.MaximumChildDepth);
+                }
+                FormulaEvaluationDepthFrame.Return(boundary);
                 context.PlanningDynamicOwners = false;
                 context.DynamicOwnerProbePending = false;
             }

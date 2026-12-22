@@ -164,12 +164,14 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryResolveFormulaArguments(string args, out List<FormulaArgumentValue> values,
-            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool allowThreeDimensionalRanges = false) =>
-            TryResolveFormulaArguments(args, out values, out _, allowThreeDimensionalRanges, skipBlankScalarReferences, coerceScalarValues);
+            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool allowThreeDimensionalRanges = false,
+            bool keepBlankPositions = false) =>
+            TryResolveFormulaArguments(args, out values, out _, allowThreeDimensionalRanges, skipBlankScalarReferences, coerceScalarValues,
+                keepBlankPositions);
 
         private bool TryResolveFormulaArguments(string args, out List<FormulaArgumentValue> values,
             out bool usedThreeDimensionalRange, bool allowThreeDimensionalRanges,
-            bool skipBlankScalarReferences = false, bool coerceScalarValues = true) {
+            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool keepBlankPositions = false) {
             usedThreeDimensionalRange = false;
             IReadOnlyList<string> tokens = SplitFormulaArguments(args);
             values = new List<FormulaArgumentValue>(tokens.Count);
@@ -194,7 +196,14 @@ namespace OfficeIMO.Excel {
                         && !rangeValues[0].HasValue && !rangeValues[0].IsUnresolvedFormula
                         && !rangeValues[0].IsUnevaluatedFormulaCache
                         && TryParseQualifiedFormulaCellReference(trimmed, out _, out _, out _)) continue;
-                    values.AddRange(GetAggregateValues(rangeValues));
+                    if (keepBlankPositions) {
+                        // The caller counts positions, so the blank rows an aggregate skips stay in the list.
+                        long positions = rangeValues is FormulaSparseRange sparse ? (long)sparse.Rows * sparse.Columns : rangeValues.Count;
+                        if (values.Count + positions > MaxResolvedFormulaRangeCells) { values.Clear(); return false; }
+                        values.AddRange(rangeValues);
+                    } else {
+                        values.AddRange(GetAggregateValues(rangeValues));
+                    }
                     continue;
                 }
                 // A recognized reference that exceeds the shared budget must

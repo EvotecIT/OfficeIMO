@@ -104,6 +104,15 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return provider;
     }
 
+    /// <summary>The month and day names a date section shows: those of its own locale, otherwise the caller's.</summary>
+    internal static DateTimeFormatInfo GetTemporalFormat(string section, IFormatProvider provider) =>
+        DateTimeFormatInfo.GetInstance(ResolveTemporalProvider(SpreadsheetNumberFormatSyntax.Parse(section), provider));
+
+    /// <summary>Rounds a date to the fractional seconds a section shows, which can carry into the next day.</summary>
+    internal static DateTime RoundToDisplayedTime(DateTime date, string section) =>
+        TryRoundTemporalTicks(date.Ticks, SpreadsheetNumberFormatSyntax.Parse(section).Tokens, out long ticks)
+            && ticks <= DateTime.MaxValue.Ticks ? new DateTime(ticks, date.Kind) : date;
+
     /// <summary>Recognizes actual elapsed directives, excluding quoted or escaped bracket text.</summary>
     internal static bool HasElapsedTimeToken(string formatCode) {
         var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode);
@@ -143,8 +152,11 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                     "D" + token.Value.Length.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture));
             } else if (token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol) {
                 char unit = char.ToLowerInvariant(token.Text[0]);
-                int component;
-                if (unit == 'h' && token.Text.Length <= 2) component = duration.Hours;
+                long component;
+                long unitTicks = unit == 'h' ? TimeSpan.TicksPerHour : unit == 'm' ? TimeSpan.TicksPerMinute : TimeSpan.TicksPerSecond;
+                // A unit the section counts in full, as in [h]:mm "of" h, shows its whole count wherever it appears.
+                if (token.Text.Length <= 2 && syntax.Tokens.Any(other => ElapsedUnit(other) == unit)) component = duration.Ticks / unitTicks;
+                else if (unit == 'h' && token.Text.Length <= 2) component = duration.Hours;
                 else if (unit == 'm' && token.Text.Length <= 2 && IsTemporalMinute(syntax.Tokens, index)) component = duration.Minutes;
                 else if (unit == 's' && token.Text.Length <= 2) component = duration.Seconds;
                 else return false;
@@ -240,7 +252,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 if (token.Kind is not SpreadsheetNumberFormatTokenKind.Other and not SpreadsheetNumberFormatTokenKind.DateTimeSymbol
                     || token.Position + token.Text.Length > end) break;
                 if (token.Position + token.Text.Length == end) {
-                    marker = syntax.Text.Substring(start.Position, candidate.Length);
+                    // AM/PM prints in capitals in either case, while A/P prints as written.
+                    marker = candidate.Length == 5 ? candidate : syntax.Text.Substring(start.Position, candidate.Length);
                     lastIndex = next;
                     return true;
                 }

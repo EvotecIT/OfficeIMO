@@ -65,14 +65,15 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TrySelectXLookupSource(IReadOnlyList<string> tokens, out FormulaLookupSource selected,
-            FormulaArgumentValue? suppliedLookup = null) {
+            FormulaArgumentValue? suppliedLookup = null, FormulaLookupSource? lookupSource = null, FormulaLookupSource? returnSource = null) {
             selected = null!;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             FormulaArgumentValue lookupValue = suppliedLookup.GetValueOrDefault();
+            FormulaLookupSource lookupValues = lookupSource!, returnValues = returnSource!;
             if (tokens.Count < 3 || tokens.Count > 6
                 || (!suppliedLookup.HasValue && !TryResolveLookupArgument(tokens[0], out lookupValue))
-                || !TryResolveLookupSource(tokens[1], ref remainingCellBudget, out FormulaLookupSource lookupValues)
-                || !TryResolveLookupSource(tokens[2], ref remainingCellBudget, out FormulaLookupSource returnValues)) {
+                || lookupSource == null && !TryResolveLookupSource(tokens[1], ref remainingCellBudget, out lookupValues)
+                || returnSource == null && !TryResolveLookupSource(tokens[2], ref remainingCellBudget, out returnValues)) {
                 return false;
             }
 
@@ -219,13 +220,14 @@ namespace OfficeIMO.Excel {
             double sum = 0;
             int storedRows = factors.Max(source => source.StoredRows);
             for (int index = 0; index < storedRows * columns; index++) {
-                // Rows after the last stored one repeat it.
-                double product = index < (storedRows - 1) * columns ? 1d : rows - storedRows + 1;
+                double product = 1d;
                 foreach (FormulaLookupSource source in factors) {
                     FormulaArgumentValue value = source[index];
                     product *= value.IsBoolean || !value.IsNumericAggregateValue ? 0d : value.Number!.Value;
                 }
 
+                // Rows after the last stored one repeat it.
+                if (index >= (storedRows - 1) * columns) product *= rows - storedRows + 1;
                 sum += product;
             }
             result = IsFinite(sum) ? new FormulaArgumentValue(sum, InvariantNumberText.Get(sum)) : FormulaArgumentValue.Error("#NUM!");

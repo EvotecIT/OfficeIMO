@@ -2129,7 +2129,8 @@ support typed guards and error fallbacks. `SEARCH` and text criteria recognize
 `TEXT` formats values as `GetFormattedText` does, with English month and day names. This
 covers elapsed time such as `[h]:mm`, 12-hour clocks, fractions, conditions and sections.
 Locale prefixes such as `[$-409]` and `[$-en-US]` are accepted.
-Date functions return `#NUM!` for a serial number below zero or after the year 9999.
+`YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `WEEKNUM`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`
+and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
 
 Array calculation uses the range owned by `SetArrayFormula`, or the existing
 array reference in an imported workbook. A fixed range must match the result
@@ -2145,13 +2146,15 @@ document.Save();
 
 A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. A scalar outer call such as `SUM(UNIQUE(A1:A5))` stays scalar.
 
-Array expressions work inside functions that return one value, for example
-`SUMPRODUCT((C1:C5="apple")*A1:A5)`, `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and
-`SUM(COUNTIF(C1:C5,E1:E2))`. A function that takes a single value is calculated once
-for every element of an array argument. Excel applies these rules to array formulas; it can
-reduce a range to one cell when it recalculates `SUM(IF(...))` or `SUM(LEN(...))` stored as an
-ordinary formula. Write such formulas with `SetArrayFormula` or `SetDynamicArrayFormula` to get
-the same result in Excel. `SUMPRODUCT` needs neither.
+Array formulas calculate every element of a range inside functions that return one value,
+for example `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and `SUM(COUNTIF(C1:C5,E1:E2))`.
+Write them with `SetArrayFormula` or `SetDynamicArrayFormula`. In an ordinary formula Excel
+takes one cell where a function or operator expects one value: `SUM(LEN(C1:C5))` in row 2
+measures `C2`, and a formula outside rows 1 to 5 gives `#VALUE!`. `Calculate` follows the same
+rule. `SUMPRODUCT((C1:C5="apple")*A1:A5)` and the other functions that take arrays, such as
+`MMULT`, `FREQUENCY`, `CORREL` and `LOOKUP`, calculate every element in an ordinary formula
+too, unless an `IF` stands in between. Ordinary formulas whose result depends on finer rules,
+such as `SUMPRODUCT(IF(A1:A5>2,A1:A5))` and `MATCH(1,(A1:A5>2)*(C1:C5="fig"),0)`, stay uncalculated.
 
 Use `SetDynamicArrayFormula` to specify a dynamic result explicitly, including for expressions whose outer function can return either a scalar or an array.
 
