@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4646,
   "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf"],
-  "description": "Rendering PDF pages to images allocates about half to a fifth of the memory it did, and pages with large areas of one colour or outlined text render faster. Reading text from PDFs that place every letter separately also uses less memory. The images and text are unchanged."
+  "description": "Rendering PDF pages to images allocates 47 to 88 percent less memory on the measured files, and pages with large areas of one colour or outlined text render faster. Reading text from PDFs that place every letter separately also uses less memory. The images and text are unchanged."
 }
