@@ -145,7 +145,8 @@ public sealed class VisioLoadedCellFormulaTests {
         string path = Template("DrawingWithShapes.vsdx");
         VisioShape rectangle = VisioDocument.Load(path).Pages[0].Shapes.Single(_ => _.Id == "1");
         using MemoryStream package = new();
-        package.Write(File.ReadAllBytes(path));
+        byte[] template = File.ReadAllBytes(path);
+        package.Write(template, 0, template.Length);
         using (ZipArchive archive = new(package, ZipArchiveMode.Update, leaveOpen: true)) {
             using Stream stream = archive.GetEntry("visio/pages/page1.xml")!.Open();
             XDocument page = XDocument.Load(stream);
