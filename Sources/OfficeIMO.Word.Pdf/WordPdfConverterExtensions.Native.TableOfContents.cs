@@ -167,8 +167,11 @@ namespace OfficeIMO.Word.Pdf {
         private static void RenderNativeTableOfContents(INativePdfFlow pdf, WordTableOfContents tableOfContent, IReadOnlyList<NativeTableOfContentsEntry> entries, double? contentWidth,
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             var levelStyles = new Dictionary<int, (PdfCore.PdfParagraphStyle? Style, bool ContextualSpacing)>();
+            // Each level read goes through the whole table of contents field, so it is read once rather than for each entry.
+            int minLevel = tableOfContent.MinLevel;
+            int maxLevel = tableOfContent.MaxLevel;
             PdfCore.PdfTableOfContentsEntry[] navigation = entries
-                .Where(entry => entry.Level >= tableOfContent.MinLevel && entry.Level <= tableOfContent.MaxLevel && !string.IsNullOrEmpty(entry.DestinationName))
+                .Where(_ => _.Level >= minLevel && _.Level <= maxLevel && !string.IsNullOrEmpty(_.DestinationName))
                 .Select(entry => {
                     if (!levelStyles.TryGetValue(entry.Level, out var levelStyle)) {
                         levelStyle = CreateNativeTableOfContentsEntryStyle(tableOfContent.Document, entry.Level, nativeDefaults, nativeFontMap);
@@ -198,8 +201,8 @@ namespace OfficeIMO.Word.Pdf {
             if (navigation.Length > 0) {
                 pdf.TableOfContents(new PdfCore.PdfTableOfContentsOptions {
                     Title = null,
-                    MinLevel = tableOfContent.MinLevel,
-                    MaxLevel = tableOfContent.MaxLevel,
+                    MinLevel = minLevel,
+                    MaxLevel = maxLevel,
                     IndentPerLevel = global::OfficeIMO.OfficeLength.Points(22D),
                     Entries = navigation
                 });

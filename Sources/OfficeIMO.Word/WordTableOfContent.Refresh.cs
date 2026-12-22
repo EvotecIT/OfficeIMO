@@ -78,8 +78,10 @@ namespace OfficeIMO.Word {
             IReadOnlyDictionary<string, int> customStyleLevels = GetTocCustomStyleLevels(instruction);
             TocSourceOptions sourceOptions = GetTocSourceOptions(instruction, customStyleLevels);
             var headings = CollectHeadingEntries(tcEntryTypeFilter, customStyleLevels, bookmarkScope, sourceOptions).ToArray();
+            // Reading the levels goes through the whole table of contents, so it is read once rather than for each heading.
+            (int minLevel, int maxLevel) = GetConfiguredLevels();
             var included = headings
-                .Where(heading => !heading.ApplyLevelRange || (heading.Level >= MinLevel && heading.Level <= MaxLevel))
+                .Where(_ => !_.ApplyLevelRange || (_.Level >= minLevel && _.Level <= maxLevel))
                 .ToArray();
             skipped = headings.Length - included.Length;
             return included;
