@@ -49,9 +49,9 @@ internal static class Iso9660BootCatalog {
         string folder = "[BOOT]";
         var paths = new HashSet<string>(index.Entries.Select(item => item.Path.TrimEnd('/')), StringComparer.OrdinalIgnoreCase);
         for (int suffix = 1; paths.Contains(folder); suffix++) folder = "[BOOT]~" + suffix;
-        index.AddIsoMember(Entry(index.Entries.Count, folder + "/", ArchiveEntryKind.Directory, 0), Array.Empty<(long, long)>());
+        index.AddMember(Entry(index.Entries.Count, folder + "/", ArchiveEntryKind.Directory, 0), Array.Empty<(long, long)>());
         foreach (var (name, offset, length) in images) {
-            index.AddIsoMember(Entry(index.Entries.Count, folder + "/" + name, ArchiveEntryKind.File, length),
+            index.AddMember(Entry(index.Entries.Count, folder + "/" + name, ArchiveEntryKind.File, length),
                 length == 0 ? Array.Empty<(long, long)>() : new[] { (offset, length) });
         }
     }

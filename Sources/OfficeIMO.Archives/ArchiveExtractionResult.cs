@@ -52,6 +52,8 @@ internal enum ArchiveFormatKind {
     UnixCompress,
     /// <summary>An ISO 9660 optical-disc image.</summary>
     Iso9660,
+    /// <summary>A Windows Imaging file (.wim) or split set (.swm).</summary>
+    Wim,
     /// <summary>A single file compressed with Brotli (.br).</summary>
     Brotli,
     /// <summary>A Brotli-compressed TAR archive (.tar.br).</summary>

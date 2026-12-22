@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveReader {
     /// <summary>Verifies and extracts the selected files of an archive into a new or empty directory without executing anything.
-    /// ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 and TAR archives are supported, as are gzip,
+    /// ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660, WIM and TAR archives are supported, as are gzip,
     /// Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli streams, which extract to one file under their
     /// stored name or the archive name without its compression suffix. TAR and cpio links and device records are never
     /// created; selecting one fails the extraction. Files are staged beside the destination and published together.</summary>

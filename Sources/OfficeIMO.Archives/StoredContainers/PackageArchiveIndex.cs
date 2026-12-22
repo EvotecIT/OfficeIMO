@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Indexes stored members in one stored container. The caller owns the seekable source.</summary>
+/// <summary>Indexes the independent members of one container: stored byte ranges, or WIM resources. The caller owns the seekable source.</summary>
 internal sealed class PackageArchiveIndex {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly Stream _source;
@@ -11,6 +11,8 @@ internal sealed class PackageArchiveIndex {
     private readonly List<ArchiveEntry> _entries = new();
     private readonly List<(long Offset, uint? Checksum)> _payloads = new();
     private readonly Dictionary<int, IReadOnlyList<(long Offset, long Length)>> _splitPayloads = new();
+    private WimResourceReader? _wim;
+    private IReadOnlyList<WimResource?> _wimPayloads = Array.Empty<WimResource?>();
     private long _metadataBytes;
     private long _declaredBytes;
 
@@ -30,6 +32,7 @@ internal sealed class PackageArchiveIndex {
         source.Position = 0;
         if (format == ArchiveFormatKind.Ar) ArArchiveDirectory.Read(index, token);
         else if (format == ArchiveFormatKind.Cpio) CpioArchiveDirectory.Read(index, token);
+        else if (format == ArchiveFormatKind.Wim) (index._wim, index._wimPayloads) = WimArchiveDirectory.Read(index, token);
         else Iso9660ArchiveDirectory.Read(index, token);
         if (boundDeclaredMembers) {
             foreach (ArchiveEntry entry in index.Entries) {
@@ -48,13 +51,13 @@ internal sealed class PackageArchiveIndex {
     internal int PathDepth => _limits.Depth;
     internal int EntryLimit => _limits.Entries;
 
-    internal void AddIsoMember(ArchiveEntry entry, IReadOnlyList<(long Offset, long Length)> extents) {
+    internal void AddMember(ArchiveEntry entry, IReadOnlyList<(long Offset, long Length)>? extents = null) {
         ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
         ChargeMetadata(256 + 2L * (entry.RawName.Length + (entry.LinkTarget?.Length ?? 0)));
         _limits.Operation.AdmitEntries(1);
         _entries.Add(entry);
-        _payloads.Add((extents.Count == 0 ? 0 : extents[0].Offset, null));
-        if (extents.Count > 1) _splitPayloads.Add(entry.Ordinal, extents);
+        _payloads.Add((extents is { Count: > 0 } ? extents[0].Offset : 0, null));
+        if (extents is { Count: > 1 }) _splitPayloads.Add(entry.Ordinal, extents);
     }
 
     internal void ChargeMetadata(long bytes) =>
@@ -97,7 +100,7 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal long WorkFor(int ordinal) => Entries[ordinal].Length;
-    internal bool HasChecksum(int ordinal) => _payloads[ordinal].Checksum.HasValue;
+    internal bool HasChecksum(int ordinal) => _wim != null ? _wimPayloads[ordinal]?.Hash != null : _payloads[ordinal].Checksum.HasValue;
 
     internal void ReservePayload(int ordinal, CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -110,7 +113,9 @@ internal sealed class PackageArchiveIndex {
 
     /// <summary>Copies one pre-admitted member into a private sink. Callers publish the sink only after verification succeeds.</summary>
     internal void CopyPayload(int ordinal, Stream destination, byte[] buffer, CancellationToken token) {
-        if (_splitPayloads.TryGetValue(ordinal, out var extents)) {
+        if (_wim != null) {
+            if (_wimPayloads[ordinal] is { } resource) _wim.Copy(resource, destination, token);
+        } else if (_splitPayloads.TryGetValue(ordinal, out var extents)) {
             foreach (var extent in extents) CopyExtent(extent.Offset, extent.Length, null, destination, buffer, token);
         } else {
             var (offset, expected) = _payloads[ordinal];
@@ -192,5 +197,5 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
-    private string FormatName => _format switch { ArchiveFormatKind.Ar => "ar", ArchiveFormatKind.Cpio => "cpio", _ => "ISO 9660" };
+    private string FormatName => _format switch { ArchiveFormatKind.Ar => "ar", ArchiveFormatKind.Cpio => "cpio", ArchiveFormatKind.Wim => WimArchiveDirectory.FormatName, _ => "ISO 9660" };
 }

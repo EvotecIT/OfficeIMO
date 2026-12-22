@@ -32,6 +32,7 @@ OfficeIMO.Archives.ArchiveCompression.Shrink = 20 -> OfficeIMO.Archives.ArchiveC
 OfficeIMO.Archives.ArchiveCompression.Stored = 0 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.UnixCompress = 11 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Unknown = 18 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Xpress = 24 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Xz = 6 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Zstandard = 7 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompressionLevel
@@ -70,6 +71,7 @@ OfficeIMO.Archives.ArchiveContainer.Rar5 = 4 -> OfficeIMO.Archives.ArchiveContai
 OfficeIMO.Archives.ArchiveContainer.RarLegacy = 5 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.SevenZip = 3 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Tar = 2 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Wim = 13 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Zip = 1 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveDecompressionOptions
 OfficeIMO.Archives.ArchiveDecompressionOptions.ArchiveDecompressionOptions() -> void
@@ -664,6 +666,7 @@ static OfficeIMO.Archives.ArchiveFormat.TarUnixCompress.get -> OfficeIMO.Archive
 static OfficeIMO.Archives.ArchiveFormat.TarXz.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.TarZstandard.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.UnixCompress.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Wim.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Xz.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Zip.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Zstandard.get -> OfficeIMO.Archives.ArchiveFormat

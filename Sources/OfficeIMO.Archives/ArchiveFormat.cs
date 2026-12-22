@@ -23,7 +23,9 @@ public enum ArchiveContainer {
     /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
     Cpio,
     /// <summary>An ISO 9660 optical-disc image.</summary>
-    Iso9660
+    Iso9660,
+    /// <summary>A Windows Imaging file (.wim) or split set (.swm).</summary>
+    Wim = 13
 }
 
 /// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
@@ -74,7 +76,9 @@ public enum ArchiveCompression {
     /// <summary>ZIP Reduce (methods 2 through 5). RawCompression identifies the factor.</summary>
     Reduce,
     /// <summary>ZIP Implode (method 6).</summary>
-    Implode
+    Implode,
+    /// <summary>XPRESS with Huffman coding, as used by WIM.</summary>
+    Xpress = 24
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.
@@ -109,6 +113,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Cpio => new(ArchiveContainer.Cpio, ArchiveCompression.Stored);
     /// <summary>An ISO 9660 optical-disc image.</summary>
     public static ArchiveFormat Iso9660 => new(ArchiveContainer.Iso9660, ArchiveCompression.Stored);
+    /// <summary>A Windows Imaging file.</summary>
+    public static ArchiveFormat Wim => new(ArchiveContainer.Wim, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
     /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
@@ -166,7 +172,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         (".tar.xz", TarXz), (".txz", TarXz), (".tar.zst", TarZstandard), (".tzst", TarZstandard), (".tar.lz4", TarLz4),
         (".tar.lz", TarLzip), (".tar.Z", TarUnixCompress), (".taz", TarUnixCompress), (".tar.br", TarBrotli),
         (".tar", Tar), (".zip", Zip), (".7z", SevenZip), (".rar", Rar5), (".cab", Cab), (".msi", Msi), (".a", Ar),
-        (".ar", Ar), (".deb", Ar), (".cpio", Cpio), (".iso", Iso9660), (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
+        (".ar", Ar), (".deb", Ar), (".cpio", Cpio), (".iso", Iso9660), (".wim", Wim), (".swm", Wim), (".esd", Wim),
+        (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
         (".zst", Zstandard), (".lz4", Lz4), (".lz", Lzip), (".lzma", LzmaAlone), (".Z", UnixCompress), (".br", Brotli)
     };
 
@@ -204,7 +211,7 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.Ar => Ar, ArchiveFormatKind.Cpio => Cpio, ArchiveFormatKind.TarBZip2 => TarBZip2,
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
-        ArchiveFormatKind.Iso9660 => Iso9660,
+        ArchiveFormatKind.Iso9660 => Iso9660, ArchiveFormatKind.Wim => Wim,
         ArchiveFormatKind.Brotli => Brotli, ArchiveFormatKind.TarBrotli => TarBrotli,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };

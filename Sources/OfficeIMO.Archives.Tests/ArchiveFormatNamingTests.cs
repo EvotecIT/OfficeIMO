@@ -8,6 +8,7 @@ public sealed class ArchiveFormatNamingTests {
     [InlineData("data.Z", "UnixCompress")]
     [InlineData("backup.7z", "SevenZip")]
     [InlineData("image.iso", "Iso9660")]
+    [InlineData("install.wim", "Wim")]
     [InlineData("notes.lzma", "LzmaAlone")]
     public void FileNamesMapToTheFormatTheirExtensionNames(string fileName, string expected) =>
         Assert.Equal(ArchiveFormat.Parse(expected), ArchiveFormat.FromFileName(fileName));

@@ -81,7 +81,7 @@ public class ArchiveReaderOptions {
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, ISO 9660 descriptors, path tables, directories and SUSP data, and the directory and local
+    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, ISO 9660 descriptors, path tables, directories and SUSP data, WIM lookup tables and directory trees, and the directory and local
     /// records examined across candidates when scanning explicit ZIP volumes or opt-in ZIP prefixes.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rows per MSI metadata table.</summary>
@@ -93,9 +93,9 @@ public class ArchiveReaderOptions {
     public int MaxDirectoryRecords { get; set; } = DefaultMaxDirectoryRecords;
 
     internal const int DefaultMaxDirectoryRecords = 1000000;
-    /// <summary>Maximum structural path depth for MSI and ISO 9660.</summary>
+    /// <summary>Maximum structural path depth for MSI, ISO 9660 and WIM.</summary>
     public int MaxPathDepth { get; set; } = 64;
-    /// <summary>Maximum characters in an assembled MSI or ISO 9660 member path.</summary>
+    /// <summary>Maximum characters in an assembled MSI, ISO 9660 or WIM member path.</summary>
     public int MaxPathLength { get; set; } = 1024;
 
     /// <summary>The largest decoder window an array can hold, used by <see cref="UseTrustedInputLimits"/>.</summary>

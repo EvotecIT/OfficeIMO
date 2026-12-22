@@ -93,7 +93,7 @@ public sealed partial class ArchiveReader : IDisposable {
             } else if (format == ArchiveFormatKind.RarLegacy) {
                 _rarLegacy = RarLegacyArchive.Open(new[] { snapshot }, limits, token, validatePaths: false);
                 Entries = ReadRarLegacyInventory(_rarLegacy, token);
-            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660) {
+            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660 or ArchiveFormatKind.Wim) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
             } else {

@@ -176,6 +176,21 @@ public sealed class ArchiveToolInteropTests {
     }
 
     [SevenZipToolInteropFact]
+    public void SevenZipReadsTheGeneratedCompressedWims() {
+        // The WIM generator stands in for Microsoft's writer, so its XPRESS and LZX output needs a second reader.
+        using var fixture = new ArchiveFixtures();
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        foreach (string profile in WimTests.Profiles.Select<object[], string>(row => (string)row[0])) {
+            WimBuilder builder = WimTests.Builder(profile);
+            builder.Images.Add(WimTests.Files().Select(file => new WimNode(file.Key, file.Value)).ToArray());
+            string archive = Path.Combine(fixture.Root, profile + ".wim"), destination = Path.Combine(fixture.Root, profile);
+            File.WriteAllBytes(archive, builder.Build());
+            Run(tool, "x", "-y", "-o" + destination, archive);
+            Assert.All(WimTests.Files(), file => Assert.Equal(file.Value, File.ReadAllBytes(Path.Combine(destination, file.Key))));
+        }
+    }
+
+    [SevenZipToolInteropFact]
     public void SevenZipAcceptsWrittenCopyAndLzma2Members() {
         using var fixture = new ArchiveFixtures();
         const string prefixName = "docs/prefix.txt";

@@ -30,7 +30,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
         // this reader does not support leaves a hybrid image on its ISO 9660 tree.
         if (UdfArchiveDirectory.Recognizes(_index, iso ? _descriptorEnd : FirstDescriptor, _token)) {
             try {
-                foreach (var (entry, extents) in UdfArchiveDirectory.Read(_index, _token)) _index.AddIsoMember(entry, extents);
+                foreach (var (entry, extents) in UdfArchiveDirectory.Read(_index, _token)) _index.AddMember(entry, extents);
                 descriptors = null;
             } catch (NotSupportedException) when (iso) {
             }
