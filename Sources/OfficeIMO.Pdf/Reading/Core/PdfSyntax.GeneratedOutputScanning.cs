@@ -105,6 +105,8 @@ internal static partial class PdfSyntax {
         }
 
         ThrowIfParsingTimeExceeded(parseTimer, limits);
+        // The scan sees members only in their compressed stream, and their limits apply to what they decode to.
+        if (objectStreams > 0) maximumObjectCharacters = Math.Max(maximumObjectCharacters, PdfObjectStreamPack.MaximumMemberBytes);
         return new PdfStructuralMarkerCounts(count, startXrefMarkers, maximumObjectCharacters, maximumRawStreamBytes, objectStreams, crossReferenceStreams, objectStreamMembers);
     }
 

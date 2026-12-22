@@ -128,6 +128,8 @@ public sealed class PdfRewriteFileFormTests {
     [InlineData(nameof(PdfReadLimits.MaxTotalDecodedStreamBytes))]
     [InlineData(nameof(PdfReadLimits.MaxRawStreamBytes))]
     [InlineData(nameof(PdfReadLimits.MaxIndirectObjects))]
+    [InlineData(nameof(PdfReadLimits.MaxObjectCharacters))]
+    [InlineData(nameof(PdfReadLimits.MaxTokensPerObject))]
     public void EditsAllowForTheObjectStreamsTheyWriteUnderTightReadLimits(string limitName) {
         byte[] source = HtmlConversionDocument.Parse("<h1>Plan</h1><p>Closing</p>")
             .ToPdf(new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.None } })
@@ -156,6 +158,8 @@ public sealed class PdfRewriteFileFormTests {
             nameof(PdfReadLimits.MaxDecodedStreamBytes) => new PdfReadLimits { MaxDecodedStreamBytes = limit },
             nameof(PdfReadLimits.MaxTotalDecodedStreamBytes) => new PdfReadLimits { MaxTotalDecodedStreamBytes = limit },
             nameof(PdfReadLimits.MaxRawStreamBytes) => new PdfReadLimits { MaxRawStreamBytes = limit },
+            nameof(PdfReadLimits.MaxObjectCharacters) => new PdfReadLimits { MaxObjectCharacters = limit },
+            nameof(PdfReadLimits.MaxTokensPerObject) => new PdfReadLimits { MaxTokensPerObject = limit },
             _ => new PdfReadLimits { MaxIndirectObjects = limit }
         };
 

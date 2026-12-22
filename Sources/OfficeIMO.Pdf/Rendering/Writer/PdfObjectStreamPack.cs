@@ -8,12 +8,12 @@ namespace OfficeIMO.Pdf;
 /// <summary>The members of one object stream, collected in file order and written as one compressed stream object.</summary>
 internal sealed class PdfObjectStreamPack {
     private const int MaximumMembers = 100;
-    private const long MaximumMemberBytes = 1024L * 1024L;
+    internal const int MaximumMemberBytes = 1024 * 1024;
 
     /// <summary>
     /// The largest decoded size of a stream written here: members below the limit, the member that reaches it and the header.
     /// </summary>
-    internal const int DecodedBytesAllowance = (int)(2L * MaximumMemberBytes) + 4096;
+    internal const int DecodedBytesAllowance = 2 * MaximumMemberBytes + 4096;
     private const byte Separator = (byte)'\n';
 
     private readonly List<(int ObjectNumber, byte[] Serialized)> _members = new();
