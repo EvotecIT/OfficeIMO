@@ -42,8 +42,10 @@ internal sealed class PstWriterOutputFile : IDisposable {
 
     internal void Write(long offset, byte[] bytes, int count) {
         long end = checked(offset + count);
-        if (offset >= _bufferOffset + _bufferCount) {
-            if (end - _bufferOffset > BufferSize) WriteBuffer();
+        long bufferEnd = _bufferOffset + _bufferCount;
+        if (offset >= bufferEnd) {
+            // A gap is filled with zeros, so it must not lie over bytes the file already has.
+            if (end - _bufferOffset > BufferSize || offset > bufferEnd && bufferEnd < _fileLength) WriteBuffer();
             // An empty buffer starts at the write; the space before it stays unwritten.
             if (_bufferCount == 0) _bufferOffset = offset;
             int start = (int)(offset - _bufferOffset);
