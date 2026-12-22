@@ -2957,6 +2957,10 @@ function ordered(values) {
     }
 }
 /** @internal Compile bounded metadata once, outside the row hot path. */
+/** A relative row counts from the first cell of its block, so such a formula cannot continue in another one.
+ * Names that only look like a reference count too: a clear limit is better than a rule that reads the wrong rows. */
+const relativeRow = (value) => /(?:^|[^$\w.])(?:\$?[A-Z]{1,3}\d+(?![\w(])|\d+:\$?\d)|:\d/i.test(value.replace(/"[^"]*"/g, '""'));
+const relativeThreshold = (value) => value.type === "formula" && relativeRow(value.value);
 function prepareConditionalFormats(rules, columns, policy) {
     if (rules === undefined)
         return [];
@@ -2978,6 +2982,8 @@ function prepareConditionalFormats(rules, columns, policy) {
                     ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
             if (rule.stopIfTrue !== undefined)
                 attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
+            if (rule.type === "expression")
+                whole = relativeRow(rule.formula);
             if (rule.type === "expression")
                 body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
             else {
@@ -3010,7 +3016,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
             }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
             ordered(thresholds);
-            whole = thresholds.some(rangeThreshold);
+            whole = thresholds.some(value => rangeThreshold(value) || relativeThreshold(value));
         }
         else if (rule.type === "dataBar") {
             optionalBoolean(rule.showValue, "showValue");
@@ -3021,9 +3027,10 @@ function prepareConditionalFormats(rules, columns, policy) {
             if (longest <= shortest)
                 throw new RangeError("Data bar maximumLength must exceed minimumLength.");
             const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
-            body = '<dataBar' + lengths + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+            // Excel pairs a full-width extended bar with a plain one at the default lengths.
+            body = '<dataBar' + (shortest === 0 && longest === 100 ? "" : lengths) + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
             ordered([lower, upper]);
-            whole = rangeThreshold(lower) || rangeThreshold(upper);
+            whole = [lower, upper].some(value => rangeThreshold(value) || relativeThreshold(value));
             if (extended)
                 extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
                     '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';

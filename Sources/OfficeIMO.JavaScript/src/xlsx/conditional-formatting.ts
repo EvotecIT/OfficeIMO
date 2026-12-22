@@ -82,6 +82,10 @@ function ordered(values: readonly ConditionalThreshold[]): void {
   }
 }
 /** @internal Compile bounded metadata once, outside the row hot path. */
+/** A relative row counts from the first cell of its block, so such a formula cannot continue in another one.
+ * Names that only look like a reference count too: a clear limit is better than a rule that reads the wrong rows. */
+const relativeRow = (value: string): boolean => /(?:^|[^$\w.])(?:\$?[A-Z]{1,3}\d+(?![\w(])|\d+:\$?\d)|:\d/i.test(value.replace(/"[^"]*"/g, '""'));
+const relativeThreshold = (value: ConditionalThreshold): boolean => value.type === "formula" && relativeRow(value.value);
 export function prepareConditionalFormats(rules: readonly ConditionalFormat[] | undefined, columns: readonly ProjectionColumn[], policy: InvalidCharacterPolicy): readonly PreparedRule[] {
   if (rules === undefined) return [];
   if (!Array.isArray(rules)) throw new TypeError("conditionalFormats must be an array.");
@@ -97,6 +101,7 @@ export function prepareConditionalFormats(rules: readonly ConditionalFormat[] | 
       if (rule.style !== undefined) style = { ...rule.style, ...(rule.style.font ? { font: { ...rule.style.font } } : {}), ...(rule.style.fill ? { fill: { ...rule.style.fill } } : {}),
         ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
       if (rule.stopIfTrue !== undefined) attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
+      if (rule.type === "expression") whole = relativeRow(rule.formula);
       if (rule.type === "expression") body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
       else {
         const pair = rule.operator === "between" || rule.operator === "notBetween";
@@ -118,7 +123,7 @@ export function prepareConditionalFormats(rules: readonly ConditionalFormat[] | 
         fields(stop, ["threshold", "color"], "color stop"); colors.push(colorArgb(stop.color)); thresholds.push(stop.threshold);
         return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
       }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
-      ordered(thresholds); whole = thresholds.some(rangeThreshold);
+      ordered(thresholds); whole = thresholds.some(value => rangeThreshold(value) || relativeThreshold(value));
     } else if (rule.type === "dataBar") {
       optionalBoolean(rule.showValue, "showValue");
       const lower = rule.minimum === undefined ? { type: "min" as const } : rule.minimum, upper = rule.maximum === undefined ? { type: "max" as const } : rule.maximum;
@@ -127,8 +132,9 @@ export function prepareConditionalFormats(rules: readonly ConditionalFormat[] | 
       const shortest = barLength(rule.minimumLength, 10, "minimumLength"), longest = barLength(rule.maximumLength, 90, "maximumLength");
       if (longest <= shortest) throw new RangeError("Data bar maximumLength must exceed minimumLength.");
       const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
-      body = '<dataBar' + lengths + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
-      ordered([lower, upper]); whole = rangeThreshold(lower) || rangeThreshold(upper);
+      // Excel pairs a full-width extended bar with a plain one at the default lengths.
+      body = '<dataBar' + (shortest === 0 && longest === 100 ? "" : lengths) + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+      ordered([lower, upper]); whole = [lower, upper].some(value => rangeThreshold(value) || relativeThreshold(value));
       if (extended) extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
         '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';
     } else throw new TypeError("Unsupported conditional rule type.");

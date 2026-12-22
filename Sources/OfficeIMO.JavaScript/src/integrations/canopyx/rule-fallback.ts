@@ -35,8 +35,8 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
     const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
     return (index, cell, numberFormat) => {
       const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
-      const fixed = plan.fixedCells.has(index) || unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
-      const scale = format?.scale, from = scale && plan.fixedScales.has(index) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
+      const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
+      const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
       // A bounded number of shades keeps large reports within the workbook's style budget.
       const shade: CellPresentation = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
       if (!fixed) return from ? { ...rowPaint, cell: shade } : rowPaint;

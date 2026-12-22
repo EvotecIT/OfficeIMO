@@ -3270,6 +3270,10 @@ function ordered(values) {
     }
 }
 /** @internal Compile bounded metadata once, outside the row hot path. */
+/** A relative row counts from the first cell of its block, so such a formula cannot continue in another one.
+ * Names that only look like a reference count too: a clear limit is better than a rule that reads the wrong rows. */
+const relativeRow = (value) => /(?:^|[^$\w.])(?:\$?[A-Z]{1,3}\d+(?![\w(])|\d+:\$?\d)|:\d/i.test(value.replace(/"[^"]*"/g, '""'));
+const relativeThreshold = (value) => value.type === "formula" && relativeRow(value.value);
 function prepareConditionalFormats(rules, columns, policy) {
     if (rules === undefined)
         return [];
@@ -3291,6 +3295,8 @@ function prepareConditionalFormats(rules, columns, policy) {
                     ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
             if (rule.stopIfTrue !== undefined)
                 attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
+            if (rule.type === "expression")
+                whole = relativeRow(rule.formula);
             if (rule.type === "expression")
                 body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
             else {
@@ -3323,7 +3329,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
             }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
             ordered(thresholds);
-            whole = thresholds.some(rangeThreshold);
+            whole = thresholds.some(value => rangeThreshold(value) || relativeThreshold(value));
         }
         else if (rule.type === "dataBar") {
             optionalBoolean(rule.showValue, "showValue");
@@ -3334,9 +3340,10 @@ function prepareConditionalFormats(rules, columns, policy) {
             if (longest <= shortest)
                 throw new RangeError("Data bar maximumLength must exceed minimumLength.");
             const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
-            body = '<dataBar' + lengths + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+            // Excel pairs a full-width extended bar with a plain one at the default lengths.
+            body = '<dataBar' + (shortest === 0 && longest === 100 ? "" : lengths) + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
             ordered([lower, upper]);
-            whole = rangeThreshold(lower) || rangeThreshold(upper);
+            whole = [lower, upper].some(value => rangeThreshold(value) || relativeThreshold(value));
             if (extended)
                 extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
                     '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';
@@ -11977,6 +11984,6 @@ const _m0 = (() => {
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m18, opc: _m20, xlsx: _m23, csv: _m52, pdf: _m56, Workbook: _m23.Workbook, Worksheet: _m23.Worksheet, Cell: _m23.Cell, FormulaCell: _m23.FormulaCell, StyleRegistry: _m23.StyleRegistry, NumberFormats: _m23.NumberFormats, writeXlsx: _m23.writeXlsx, writeXlsxTo: _m23.writeXlsxTo, writeCsv: _m52.writeCsv, writeCsvTo: _m52.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, writeGroupedPdf: _m85.writeGroupedPdf, writeGroupedPdfTo: _m85.writeGroupedPdfTo, pdfGroupedTable: _m85.pdfGroupedTable, writePdf: _m56.writePdf, writePdfTo: _m56.writePdfTo, writePdfDocument: _m56.writePdfDocument, writePdfDocumentTo: _m56.writePdfDocumentTo, pdfTable: _m56.pdfTable, PdfFont: _m56.PdfFont, preflightPdfText: _m56.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
 return _exports;
 })();
-const __officeimoModules = Object.freeze({ "81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580": _m52, "9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca": _m23, "1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0": _m8, "c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
+const __officeimoModules = Object.freeze({ "81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580": _m52, "7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65": _m23, "1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0": _m8, "c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
 const { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell } = _m0;
 export { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell, __officeimoModules };

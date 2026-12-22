@@ -179,7 +179,7 @@ test("solid data bars write matching plain and Excel 2010 forms, and a style-les
   await book.addWorksheet("Bars", { columns, table: {}, conditionalFormats: [{ type: "expression", range: { column: "amount" }, formula: "$B3<0", stopIfTrue: true }, bar] }).addRows([["a", 1], ["b", 2]]);
   const xml = (await readZip(await book.toBlob())).get("xl/worksheets/sheet1.xml").content;
   assert.match(xml, /<cfRule type="expression" priority="1" stopIfTrue="1"><formula>\$B3&lt;0<\/formula><\/cfRule>/);
-  const plain = /<cfRule type="dataBar" priority="2"><dataBar minLength="0" maxLength="100" showValue="0">.*?<x14:id>(\{[^}]+\})<\/x14:id>/.exec(xml);
+  const plain = /<cfRule type="dataBar" priority="2"><dataBar showValue="0">.*?<x14:id>(\{[^}]+\})<\/x14:id>/.exec(xml);
   const extended = /<x14:cfRule type="dataBar" id="(\{[^}]+\})"><x14:dataBar minLength="0" maxLength="100" showValue="0" gradient="0" [^>]*>(.*?)<\/x14:dataBar><\/x14:cfRule><xm:sqref>(.*?)<\/xm:sqref>/.exec(xml);
   assert.equal(extended[1], plain[1]); assert.equal(extended[3], "B3:B4");
   assert.match(extended[2], /<xm:f>0<\/xm:f>.*type="formula"><xm:f>MAX\(\$B\$2:\$B\$3\)&amp;&quot;&quot;<\/xm:f>/);
@@ -201,4 +201,10 @@ test("rules over many separate detail runs continue in further blocks unless the
     assert.deepEqual(references.join(" ").split(" "), runs.map(run => "B" + run.firstRow + ":B" + run.lastRow));
   }
   assert.throws(() => write([scale("min", "max")]), { code: "RESOURCE_LIMIT" });
+  // A relative row counts from its block's first cell, so only formulas without one may continue.
+  const expression = formula => ({ type: "expression", range: { column: 2 }, formula, stopIfTrue: true });
+  for (const formula of ["$B3>0", "B3>0", "SUM($B$3:$B3)>9", "SUM(3:4)>1"]) assert.throws(() => write([expression(formula)]), { code: "RESOURCE_LIMIT" }, formula);
+  for (const formula of ["INDEX($B:$B,ROW())>0", "$B$3>LOG10(5)", '"B3"=INDEX($B:$B,ROW())', "B$3>1.5"]) assert.ok(write([expression(formula)]).length > 1, formula);
+  const threshold = { ...scale("number", "number"), stops: [{ threshold: { type: "number", value: 0 }, color: "FFFFFF" }, { threshold: { type: "formula", value: "$B3" }, color: "000000" }] };
+  assert.throws(() => write([threshold]), { code: "RESOURCE_LIMIT" });
 });

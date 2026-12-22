@@ -171,8 +171,8 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
         const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
         const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
         const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-        const paint = paintCell?.(index, cell, spec.column.format);
-        const cellStyle = tone(cell.tone, row.id, spec.id), presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
+        const cellStyle = tone(cell.tone, row.id, spec.id), paint = paintCell?.(index, cell, cellStyle?.numberFormat ?? rowStyle?.numberFormat ?? spec.column.format);
+        const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
           ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
           ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {}) } : undefined;
         // CSV has no presentation or link metadata: emit its selected scalar directly.

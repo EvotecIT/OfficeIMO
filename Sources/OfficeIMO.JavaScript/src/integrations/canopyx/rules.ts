@@ -135,6 +135,8 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
     if (stops.length < 2) return undefined;
     // CanopyX orders the resolved bounds; the range's own ends come first and last.
     const rank = ({ threshold }: ConditionalColorStop): number => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : (threshold as { value: number }).value;
+    // Numbers and percentages have no common order until the range is known.
+    if (new Set(stops.flatMap(({ threshold: { type } }) => type === "min" || type === "max" ? [] : [type])).size > 1) return unsupported("UNSUPPORTED_SCALE_STOPS");
     stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
     if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max")) return unsupported("UNSUPPORTED_SCALE_STOPS");
     return { type: "colorScale", range: { column: id }, stops: stops as [ConditionalColorStop, ConditionalColorStop] };
@@ -156,7 +158,8 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
           if (drawn.has(kind)) return unsupported("UNSUPPORTED_RULE_SEQUENCE");
           const conditions = [...condition ? [condition] : [], ...before as RuleCondition[]];
           if (!conditions.length) return { format };
-          const shown = and([...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop!.formula).join(",") + "))"] : []]);
+          const guards = before.length || condition?.coerced ? operandGuards(operands(conditions), context.reference) : [];
+          const shown = and([...guards, ...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop!.formula).join(",") + "))"] : []]);
           const formula = checkFormula("NOT(" + shown + ")");
           if (gate !== undefined && gate !== formula) return unsupported("UNSUPPORTED_RULE_SEQUENCE");
           return { format, formula, conditions };
@@ -203,9 +206,9 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
   const emit = (nodes: readonly Node[], reads: Operands, add: (order: number, formula: string, paint: RulePaint) => void): string | undefined => {
     const leaves = combinations(nodes);
     if (!leaves) return "RULE_COMBINATION_LIMIT";
-    const negated = nodes.some(node => node.condition?.negated), guards = operandGuards(reads, context.reference);
+    const coerced = nodes.some(node => node.condition?.coerced), guards = operandGuards(reads, context.reference);
     const result = attempt(() => leaves.map(leaf => {
-      const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(negated || leaf.unmatched.length ? guards : [])];
+      const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(coerced || leaf.unmatched.length ? guards : [])];
       return checkFormula(terms.length ? and(terms) : "TRUE");
     }));
     if (typeof result === "string") return result;
@@ -214,6 +217,7 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
   };
   const conditions = (nodes: readonly Node[]): readonly (RuleCondition | undefined)[] => nodes.map(node => node.condition);
 
+  const toneFormats = Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
   columns.forEach((column, index) => {
     const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
     const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
@@ -221,7 +225,7 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
     if (!nodes) return fix();
     if (!nodes.length) return;
     const visuals = nodes.flatMap(node => node.outcomes.some(outcome => outcome.guard) ? [numericColumn(node.rule.column!)] : []), reads = operands(conditions(nodes), visuals);
-    let undrawn = false;
+    let undrawn = false, replaced = false;
     const own: typeof cells = [];
     const failure = emit(nodes, reads, (order, formula, paint) => {
       const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
@@ -229,10 +233,12 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       const look: CellPresentation = { ...row, ...cell };
       const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
       if (numberFormat === undefined && (text.before || text.after)) undrawn = true;
+      if ((text.before || text.after) && look.numberFormat === undefined && toneFormats) replaced = true;
       const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
       if (style) own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
     });
-    if (failure) return fix(failure);
+    // One rule has one number format, which would replace the format a tone gives some of the cells.
+    if (failure || replaced) return fix(failure ?? "RULE_CUE_OVER_TONE_FORMAT");
     if (undrawn) reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
     cells.push(...own);
     cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, { operands: reads }]));

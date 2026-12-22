@@ -179,6 +179,51 @@ test("Canopy host tones derive readable document colours", async () => {
   assert.deepEqual((await view(capture(columns, [row("a", { brand: 1, pale: 2 })], rules))).codes, ["UNMAPPED_RULE_TONE:brand:brand", "UNMAPPED_RULE_TONE:pale:pale"]);
 });
 
+test("Canopy rules never match a cell whose raw type the grid reads differently", async () => {
+  const danger = { tone: "danger", icon: "none" }, fills = async (kind, values, when, request) => {
+    const { view: cells, codes } = await view(capture([column("c", kind), column("other", "number")], values.map((value, index) => row("r" + index, { c: value, other: 1 })), [rule("only", "other", when, danger)], request));
+    return { filled: values.map((_, index) => index).filter(index => cells.get("B" + (index + 2)).fill === "FFC7CE"), codes };
+  };
+  const text = { ...where("c", "ne", "true"), type: "text" };
+  assert.deepEqual(await fills("text", [true, "other"], all(text)), { filled: [1], codes: ["UNSUPPORTED_NATIVE_RULE_CELL_TYPE:text"] });
+  assert.deepEqual((await fills("text", ["x".repeat(4096) + "a", "a"], all(where("c", "like", "*a*")))).filled, [1]);
+  // Epoch milliseconds, before and after 1970, are not Excel day numbers.
+  for (const operator of ["gt", "lt"]) assert.deepEqual((await fills("datetime", [1735689600000, -86400000], all(where("c", operator, "2026-02-01")))).filled, []);
+  assert.deepEqual((await fills("datetime", ["1900-01-01T06:00:00Z"], all(where("c", "olderThan", 1)), { formatContext: { now: Date.UTC(1900, 0, 2, 12) } })).filled, [0]);
+  const local = await fills("datetime", ["2026-03-01T00:00:00Z"], all({ ...where("c", "eq"), valueColumn: "c" }), { timeZone: "local" });
+  assert.deepEqual(local.codes, ["UNSUPPORTED_RULE_COLUMN_COMPARISON:only"]);
+});
+
+test("Canopy local date rules stay native except beside a clock change", async () => {
+  const offset = Date.prototype.getTimezoneOffset, change = Date.UTC(2026, 10, 1, 6);
+  Date.prototype.getTimezoneOffset = function () { return this.getTime() < change ? 240 : 300; };
+  try {
+    for (const [value, codes] of [["2026-11-01T06:15:00Z", ["LOCAL_DATETIME_RULE_AT_CLOCK_CHANGE:only"]], ["2026-07-01T00:00:00Z", []]])
+      assert.deepEqual((await view(capture([column("c", "datetime"), column("other", "number")], [], [rule("only", "other", all(where("c", "lt", value)), { tone: "danger" })], { timeZone: "local" }))).codes, codes);
+  } finally { Date.prototype.getTimezoneOffset = offset; }
+});
+
+test("Canopy bars and scales leave unreadable rows to the captured result", async () => {
+  const columns = [column("due", "datetime"), column("load", "number")], format = { scale: { from: "success", to: "danger", fraction: 1 } };
+  const scale = { scale: { stops: [{ type: "number", value: 0, tone: "success" }, { type: "number", value: 100, tone: "danger" }] } };
+  const rows = [row("a", { due: "2026-01-01T00:00:00.1234Z", load: { value: 50, text: "50" } }), row("b", { due: "2026-03-01T00:00:00Z", load: { value: 50, text: "50" } })];
+  const hidden = { operator: "none", filters: [where("due", "lt", "2026-02-01")] };
+  const excluded = await view(capture(columns, rows, [rule("shade", "load", hidden, scale)]));
+  assert.equal(excluded.view.get("B2").scale, undefined); assert.equal(excluded.view.get("B2").fill, undefined); assert.ok(excluded.view.get("B3").scale);
+  assert.equal((await view(capture(columns, rows, [rule("bar", "load", hidden, { bar: { minimum: 0, maximum: 100 } })]))).view.get("B2").bar, undefined);
+  rows[0] = row("a", { due: "2026-03-01T00:00:00.1234Z", load: { value: 50, text: "50", format } });
+  const shaded = (await view(capture(columns, rows, [rule("shade", "load", all(where("due", "gt", "2026-02-01")), scale)]))).view.get("B2");
+  assert.match(shaded.fill, /^\w{6}$/); assert.equal(shaded.scale, undefined);
+  const mixed = { scale: { stops: [{ type: "number", value: 200, tone: "success" }, { type: "percent", value: 50, tone: "warning" }, { type: "max", tone: "danger" }] } };
+  assert.deepEqual((await view(capture(columns, rows, [{ id: "mixed", column: "load", style: mixed }]))).codes.filter(code => code.includes("mixed")), ["UNSUPPORTED_SCALE_STOPS:mixed"]);
+});
+
+test("Canopy cues keep the number format a cell's tone supplies", async () => {
+  const input = capture([column("name"), column("cost", "number")], [row("a", { name: "a", cost: { value: 1.2345, text: "1.2345", tone: "money", format: { icon: "↑" } } })], [{ id: "up", column: "cost", style: { icon: "up" } }]);
+  const { view: cells, codes } = await view(input, { tones: { money: { numberFormat: '"$"0.00' } } });
+  assert.deepEqual(codes, ["RULE_CUE_OVER_TONE_FORMAT"]); assert.ok(cells.get("B2").format.startsWith('"↑ ""$"0.00'), cells.get("B2").format);
+});
+
 test("Cancelling a Canopy export with rules stops reading records and writes nothing", async () => {
   const controller = new AbortController(); let read = 0;
   const input = capture([column("load", "number")], [], [rule("hot", "load", all(where("load", "matches", "1")), { tone: "danger" })], { recordCount: null });

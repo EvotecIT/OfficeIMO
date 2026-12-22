@@ -3216,7 +3216,7 @@ _modules.set("be3105f0f4fe3831d1ecd8b9fe13a805836bfd580900967c91a9484f4f262bdd",
 return _exports;
 })();
 
-const _m39 = _modules.get("842939e1a682b6facf800f6fa49eb868280f7454023ecab7c58df0b9c8a64000") ?? (() => {
+const _m39 = _modules.get("0daef43e2f96be0343188fac0fd830d4ce2b87f9bde7eb6fb1ba7b2d8621e92c") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m18;
 
 const { cellPosition } = _m34;
@@ -3313,6 +3313,10 @@ function ordered(values) {
     }
 }
 /** @internal Compile bounded metadata once, outside the row hot path. */
+/** A relative row counts from the first cell of its block, so such a formula cannot continue in another one.
+ * Names that only look like a reference count too: a clear limit is better than a rule that reads the wrong rows. */
+const relativeRow = (value) => /(?:^|[^$\w.])(?:\$?[A-Z]{1,3}\d+(?![\w(])|\d+:\$?\d)|:\d/i.test(value.replace(/"[^"]*"/g, '""'));
+const relativeThreshold = (value) => value.type === "formula" && relativeRow(value.value);
 function prepareConditionalFormats(rules, columns, policy) {
     if (rules === undefined)
         return [];
@@ -3334,6 +3338,8 @@ function prepareConditionalFormats(rules, columns, policy) {
                     ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
             if (rule.stopIfTrue !== undefined)
                 attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
+            if (rule.type === "expression")
+                whole = relativeRow(rule.formula);
             if (rule.type === "expression")
                 body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
             else {
@@ -3366,7 +3372,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
             }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
             ordered(thresholds);
-            whole = thresholds.some(rangeThreshold);
+            whole = thresholds.some(value => rangeThreshold(value) || relativeThreshold(value));
         }
         else if (rule.type === "dataBar") {
             optionalBoolean(rule.showValue, "showValue");
@@ -3377,9 +3383,10 @@ function prepareConditionalFormats(rules, columns, policy) {
             if (longest <= shortest)
                 throw new RangeError("Data bar maximumLength must exceed minimumLength.");
             const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
-            body = '<dataBar' + lengths + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+            // Excel pairs a full-width extended bar with a plain one at the default lengths.
+            body = '<dataBar' + (shortest === 0 && longest === 100 ? "" : lengths) + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
             ordered([lower, upper]);
-            whole = rangeThreshold(lower) || rangeThreshold(upper);
+            whole = [lower, upper].some(value => rangeThreshold(value) || relativeThreshold(value));
             if (extended)
                 extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
                     '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';
@@ -3437,7 +3444,7 @@ class ConditionalFormats {
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
-_modules.set("842939e1a682b6facf800f6fa49eb868280f7454023ecab7c58df0b9c8a64000", _exports);
+_modules.set("0daef43e2f96be0343188fac0fd830d4ce2b87f9bde7eb6fb1ba7b2d8621e92c", _exports);
 return _exports;
 })();
 
@@ -3545,7 +3552,7 @@ _modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e",
 return _exports;
 })();
 
-const _m33 = _modules.get("606779a1b889f04b8f2d56d538fd36e749179d3caa5b462dbc5bff916d93d9ea") ?? (() => {
+const _m33 = _modules.get("8e6b89820b66678d94b20a8be7ea23f21ac3e7490830bcbbc4475d727cde3b47") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -4338,7 +4345,7 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("606779a1b889f04b8f2d56d538fd36e749179d3caa5b462dbc5bff916d93d9ea", _exports);
+_modules.set("8e6b89820b66678d94b20a8be7ea23f21ac3e7490830bcbbc4475d727cde3b47", _exports);
 return _exports;
 })();
 
@@ -4783,7 +4790,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m24 = _modules.get("7537421f5d3c30c500a4ced809674d93b25bf7aa202b779b4b6f3850500a23b3") ?? (() => {
+const _m24 = _modules.get("f8d3b109b317141b62f11bbd3d4c932d022a2fab06358ce2b1cacfb0e11910b7") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5281,7 +5288,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("7537421f5d3c30c500a4ced809674d93b25bf7aa202b779b4b6f3850500a23b3", _exports);
+_modules.set("f8d3b109b317141b62f11bbd3d4c932d022a2fab06358ce2b1cacfb0e11910b7", _exports);
 return _exports;
 })();
 
@@ -5338,7 +5345,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m48 = _modules.get("8cda1a433ff576563dd6d894bd479e93e24b62ca368975c470e93dc157d65bd7") ?? (() => {
+const _m48 = _modules.get("3c4a7c56535b2ccda308fc1011e7b56558eafecacec35f95fbb807c1a18ca4ce") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
@@ -5393,7 +5400,7 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("8cda1a433ff576563dd6d894bd479e93e24b62ca368975c470e93dc157d65bd7", _exports);
+_modules.set("3c4a7c56535b2ccda308fc1011e7b56558eafecacec35f95fbb807c1a18ca4ce", _exports);
 return _exports;
 })();
 
@@ -5490,7 +5497,7 @@ _modules.set("7c5979812d1ac8b77c54515f1ef7231bb826ba4ccb58c050c8861d542ff1a170",
 return _exports;
 })();
 
-const _m50 = _modules.get("25f884e2dc7d47db9914bf6dab224b80e639a888b90a49f73324a1d4202ed060") ?? (() => {
+const _m50 = _modules.get("f0865736df04dc0a99505da74efe78c97841c4ba4a0fd2d07adf557cb04fb17c") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5663,14 +5670,14 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("25f884e2dc7d47db9914bf6dab224b80e639a888b90a49f73324a1d4202ed060", _exports);
+_modules.set("f0865736df04dc0a99505da74efe78c97841c4ba4a0fd2d07adf557cb04fb17c", _exports);
 return _exports;
 })();
 
-const _m23 = _modules.get("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca") ?? (() => {
+const _m23 = _modules.get("7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m24.Workbook, writeXlsx: _m48.writeXlsx, writeXlsxTo: _m48.writeXlsxTo, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m33.Worksheet, Cell: _m29.Cell, FormulaCell: _m30.FormulaCell, StyleRegistry: _m26.StyleRegistry, NumberFormats: _m26.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca", _exports);
+_modules.set("7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65", _exports);
 return _exports;
 })();
 
@@ -12073,10 +12080,10 @@ _modules.set("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038",
 return _exports;
 })();
 
-const _m0 = _modules.get("b7d125e41623ef17371b7c3ec6cf4274573135caeccf683a45207ad9f7d6c729") ?? (() => {
+const _m0 = _modules.get("f20a0e30d7c596a00767d5f38883857d5f13768bd854202d763bd75a6347e972") ?? (() => {
 
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m18, opc: _m20, xlsx: _m23, csv: _m52, pdf: _m56, Workbook: _m23.Workbook, Worksheet: _m23.Worksheet, Cell: _m23.Cell, FormulaCell: _m23.FormulaCell, StyleRegistry: _m23.StyleRegistry, NumberFormats: _m23.NumberFormats, writeXlsx: _m23.writeXlsx, writeXlsxTo: _m23.writeXlsxTo, writeCsv: _m52.writeCsv, writeCsvTo: _m52.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, writeGroupedPdf: _m85.writeGroupedPdf, writeGroupedPdfTo: _m85.writeGroupedPdfTo, pdfGroupedTable: _m85.pdfGroupedTable, writePdf: _m56.writePdf, writePdfTo: _m56.writePdfTo, writePdfDocument: _m56.writePdfDocument, writePdfDocumentTo: _m56.writePdfDocumentTo, pdfTable: _m56.pdfTable, PdfFont: _m56.PdfFont, preflightPdfText: _m56.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
-_modules.set("b7d125e41623ef17371b7c3ec6cf4274573135caeccf683a45207ad9f7d6c729", _exports);
+_modules.set("f20a0e30d7c596a00767d5f38883857d5f13768bd854202d763bd75a6347e972", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

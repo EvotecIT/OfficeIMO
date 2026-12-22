@@ -3643,7 +3643,7 @@ _modules.set("be3105f0f4fe3831d1ecd8b9fe13a805836bfd580900967c91a9484f4f262bdd",
 return _exports;
 })();
 
-const _m46 = _modules.get("842939e1a682b6facf800f6fa49eb868280f7454023ecab7c58df0b9c8a64000") ?? (() => {
+const _m46 = _modules.get("0daef43e2f96be0343188fac0fd830d4ce2b87f9bde7eb6fb1ba7b2d8621e92c") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m28;
 
 const { cellPosition } = _m41;
@@ -3740,6 +3740,10 @@ function ordered(values) {
     }
 }
 /** @internal Compile bounded metadata once, outside the row hot path. */
+/** A relative row counts from the first cell of its block, so such a formula cannot continue in another one.
+ * Names that only look like a reference count too: a clear limit is better than a rule that reads the wrong rows. */
+const relativeRow = (value) => /(?:^|[^$\w.])(?:\$?[A-Z]{1,3}\d+(?![\w(])|\d+:\$?\d)|:\d/i.test(value.replace(/"[^"]*"/g, '""'));
+const relativeThreshold = (value) => value.type === "formula" && relativeRow(value.value);
 function prepareConditionalFormats(rules, columns, policy) {
     if (rules === undefined)
         return [];
@@ -3761,6 +3765,8 @@ function prepareConditionalFormats(rules, columns, policy) {
                     ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
             if (rule.stopIfTrue !== undefined)
                 attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
+            if (rule.type === "expression")
+                whole = relativeRow(rule.formula);
             if (rule.type === "expression")
                 body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
             else {
@@ -3793,7 +3799,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
             }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
             ordered(thresholds);
-            whole = thresholds.some(rangeThreshold);
+            whole = thresholds.some(value => rangeThreshold(value) || relativeThreshold(value));
         }
         else if (rule.type === "dataBar") {
             optionalBoolean(rule.showValue, "showValue");
@@ -3804,9 +3810,10 @@ function prepareConditionalFormats(rules, columns, policy) {
             if (longest <= shortest)
                 throw new RangeError("Data bar maximumLength must exceed minimumLength.");
             const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
-            body = '<dataBar' + lengths + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+            // Excel pairs a full-width extended bar with a plain one at the default lengths.
+            body = '<dataBar' + (shortest === 0 && longest === 100 ? "" : lengths) + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
             ordered([lower, upper]);
-            whole = rangeThreshold(lower) || rangeThreshold(upper);
+            whole = [lower, upper].some(value => rangeThreshold(value) || relativeThreshold(value));
             if (extended)
                 extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
                     '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';
@@ -3864,7 +3871,7 @@ class ConditionalFormats {
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
-_modules.set("842939e1a682b6facf800f6fa49eb868280f7454023ecab7c58df0b9c8a64000", _exports);
+_modules.set("0daef43e2f96be0343188fac0fd830d4ce2b87f9bde7eb6fb1ba7b2d8621e92c", _exports);
 return _exports;
 })();
 
@@ -3972,7 +3979,7 @@ _modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e",
 return _exports;
 })();
 
-const _m40 = _modules.get("606779a1b889f04b8f2d56d538fd36e749179d3caa5b462dbc5bff916d93d9ea") ?? (() => {
+const _m40 = _modules.get("8e6b89820b66678d94b20a8be7ea23f21ac3e7490830bcbbc4475d727cde3b47") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -4765,7 +4772,7 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("606779a1b889f04b8f2d56d538fd36e749179d3caa5b462dbc5bff916d93d9ea", _exports);
+_modules.set("8e6b89820b66678d94b20a8be7ea23f21ac3e7490830bcbbc4475d727cde3b47", _exports);
 return _exports;
 })();
 
@@ -5187,7 +5194,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m24 = _modules.get("7537421f5d3c30c500a4ced809674d93b25bf7aa202b779b4b6f3850500a23b3") ?? (() => {
+const _m24 = _modules.get("f8d3b109b317141b62f11bbd3d4c932d022a2fab06358ce2b1cacfb0e11910b7") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5685,7 +5692,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("7537421f5d3c30c500a4ced809674d93b25bf7aa202b779b4b6f3850500a23b3", _exports);
+_modules.set("f8d3b109b317141b62f11bbd3d4c932d022a2fab06358ce2b1cacfb0e11910b7", _exports);
 return _exports;
 })();
 
@@ -5742,7 +5749,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m54 = _modules.get("8cda1a433ff576563dd6d894bd479e93e24b62ca368975c470e93dc157d65bd7") ?? (() => {
+const _m54 = _modules.get("3c4a7c56535b2ccda308fc1011e7b56558eafecacec35f95fbb807c1a18ca4ce") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
@@ -5797,7 +5804,7 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("8cda1a433ff576563dd6d894bd479e93e24b62ca368975c470e93dc157d65bd7", _exports);
+_modules.set("3c4a7c56535b2ccda308fc1011e7b56558eafecacec35f95fbb807c1a18ca4ce", _exports);
 return _exports;
 })();
 
@@ -5894,7 +5901,7 @@ _modules.set("7c5979812d1ac8b77c54515f1ef7231bb826ba4ccb58c050c8861d542ff1a170",
 return _exports;
 })();
 
-const _m56 = _modules.get("25f884e2dc7d47db9914bf6dab224b80e639a888b90a49f73324a1d4202ed060") ?? (() => {
+const _m56 = _modules.get("f0865736df04dc0a99505da74efe78c97841c4ba4a0fd2d07adf557cb04fb17c") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -6067,14 +6074,14 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("25f884e2dc7d47db9914bf6dab224b80e639a888b90a49f73324a1d4202ed060", _exports);
+_modules.set("f0865736df04dc0a99505da74efe78c97841c4ba4a0fd2d07adf557cb04fb17c", _exports);
 return _exports;
 })();
 
-const _m23 = _modules.get("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca") ?? (() => {
+const _m23 = _modules.get("7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m24.Workbook, writeXlsx: _m54.writeXlsx, writeXlsxTo: _m54.writeXlsxTo, writeGroupedXlsx: _m56.writeGroupedXlsx, writeGroupedXlsxTo: _m56.writeGroupedXlsxTo, addGroupedXlsx: _m56.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m40.Worksheet, Cell: _m37.Cell, FormulaCell: _m38.FormulaCell, StyleRegistry: _m34.StyleRegistry, NumberFormats: _m34.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca", _exports);
+_modules.set("7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65", _exports);
 return _exports;
 })();
 
@@ -12393,7 +12400,7 @@ _modules.set("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83",
 return _exports;
 })();
 
-const _m98 = _modules.get("b1dfe5842799e0b18c9d09ff070af7ef4a82b6efa2be4c36d0db61df7ddd6965") ?? (() => {
+const _m98 = _modules.get("5ecfe1fdf0d3ab9bad32d74dc4dd38296858c20f231932e327aee1b95121b6ab") ?? (() => {
 const { ExportCell, checkAbort, inputRows } = _m1;
 
 const { canopyPivot, pivotNumberFormat } = _m99;
@@ -12579,8 +12586,8 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-                    const paint = paintCell?.(index, cell, spec.column.format);
-                    const cellStyle = tone(cell.tone, row.id, spec.id), presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
+                    const cellStyle = tone(cell.tone, row.id, spec.id), paint = paintCell?.(index, cell, cellStyle?.numberFormat ?? rowStyle?.numberFormat ?? spec.column.format);
+                    const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
                         ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
                         ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {})
                     } : undefined;
@@ -12609,7 +12616,7 @@ function prepareCanopyExport(capture, format, options = {}) {
     return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }
 const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdentityValue: canopyIdentityValue, createCanopyExport: createCanopyExport, prepareCanopyExport: prepareCanopyExport });
-_modules.set("b1dfe5842799e0b18c9d09ff070af7ef4a82b6efa2be4c36d0db61df7ddd6965", _exports);
+_modules.set("5ecfe1fdf0d3ab9bad32d74dc4dd38296858c20f231932e327aee1b95121b6ab", _exports);
 return _exports;
 })();
 
@@ -12674,7 +12681,7 @@ _modules.set("e5b64ba051f2a30c3fd924df19038c93ed88e4c86e84efee9b67a123e6c1586a",
 return _exports;
 })();
 
-const _m105 = _modules.get("ca4695a940e0cd48ef4b8b2f1b9b77b750313544f2d8be0978b03af2b2487be0") ?? (() => {
+const _m105 = _modules.get("7617c8f39d91422d13e030068dc3dbd3b00332c15c51a91b04f26dedf71e51df") ?? (() => {
 const { columnName, excelDate } = _m37;
 
 const { captureFields } = _m10;
@@ -12686,6 +12693,8 @@ class UnsupportedRule extends Error {
 const unsupported = (code) => { throw new UnsupportedRule(code); };
 /** Rule and pattern text beyond this length is compared only by CanopyX. */
 const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit = 255, argumentLimit = 250;
+/** Excel's day numbers run from 0 to the end of the year 9999. Raw epoch milliseconds in a date column lie outside them. */
+const isDate = (cell) => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
 function ruleReference(grouped) {
     return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
 }
@@ -12693,11 +12702,11 @@ function ruleOperandMatches(value, kind) {
     return value == null || (kind === "number" ? typeof value === "number" && Number.isFinite(value)
         : kind === "date" ? value instanceof Date && Number.isFinite(value.getTime()) : typeof value === "string" && value.length <= maximumRuleText);
 }
-/** Keep a negated condition false for a cell it cannot read; the export paints such cells itself. */
+/** Keep a condition false for a cell it cannot read; the export paints such cells itself. */
 function operandGuards(operands, reference) {
     return [...operands].flatMap(([column, kind]) => {
         const cell = reference(column);
-        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : "ISNUMBER(" + cell + ")") + ")"];
+        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : kind === "date" ? "AND(" + isDate(cell) + ")" : "ISNUMBER(" + cell + ")") + ")"];
     });
 }
 /** A column whose exported cell holds the raw value the grid's rules read. */
@@ -12745,11 +12754,18 @@ function textLiteral(text) {
 /** Compile only comparisons whose raw types and native encodings have a faithful bounded mapping. */
 function canopyPredicate(context, root) {
     const { request, options, reference } = context, operands = new Map();
-    let groups = 0, predicates = 0, negated = false;
+    let groups = 0, predicates = 0, coerced = false;
     const clock = options.xlsx?.dateMode ?? request.timeZone;
-    const operand = (index, kind) => { if (kind !== undefined || !operands.has(index))
-        operands.set(index, kind); };
+    const operand = (index, kind) => {
+        if (kind !== undefined || !operands.has(index))
+            operands.set(index, kind);
+        if (kind === "text")
+            coerced = true;
+    };
     const instant = (time) => {
+        // Local cells hold wall times, which repeat when the clock goes back; around a change they no longer order as instants do.
+        if (clock === "local" && [-day, day].some(step => new Date(time + step).getTimezoneOffset() !== new Date(time).getTimezoneOffset()))
+            return unsupported("LOCAL_DATETIME_RULE_AT_CLOCK_CHANGE");
         try {
             return excelDate(new Date(time), clock) ?? unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
         }
@@ -12833,27 +12849,27 @@ function canopyPredicate(context, root) {
             if (!Number.isFinite(now) || typeof days !== "number" || !(days >= 0))
                 throw new TypeError("Canopy relative dates need a captured instant and a number of days.");
             // Dates have whole milliseconds, so rounding the boundary up keeps both comparisons exact.
-            const start = Math.ceil(now - days * day), bound = String(start < Date.UTC(1900, 0, 2) ? 0 : instant(start));
-            return "AND(" + present + ",ISNUMBER(" + cell + ")," + (operator === "olderThan" ? cell + "<" + bound : cell + ">=" + bound + "," + cell + "<=" + String(instant(Math.floor(now)))) + ")";
+            const start = Math.ceil(now - days * day), bound = String((clock === "utc" ? new Date(start).getUTCFullYear() : new Date(start).getFullYear()) < 1900 ? 0 : instant(start));
+            return "AND(" + present + "," + isDate(cell) + "," + (operator === "olderThan" ? cell + "<" + bound : cell + ">=" + bound + "," + cell + "<=" + String(instant(Math.floor(now)))) + ")";
         }
         if (filter.valueColumn !== undefined) {
             expect(0);
             const other = ruleColumn(context, filter.valueColumn), right = reference(other), otherKind = kindOf(other, filter.type);
-            if (kind !== otherKind)
+            if (kind !== otherKind || kind === "date" && clock === "local")
                 return unsupported("UNSUPPORTED_RULE_COLUMN_COMPARISON");
             operand(other, typed ? otherKind : "text");
             if (!typed)
                 operand(index, "text");
             if (typed) {
                 const operation = comparisons[operator];
-                return operation ? "AND(ISNUMBER(" + cell + "),ISNUMBER(" + right + ")," + cell + operation + right + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+                return operation ? "AND(" + (kind === "date" ? isDate(cell) + "," + isDate(right) : "ISNUMBER(" + cell + "),ISNUMBER(" + right + ")") + "," + cell + operation + right + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
             }
             const test = textTest(operator, folded(cell), folded(right), "LEN(" + right + ")");
             return test ? "AND(ISTEXT(" + cell + "),ISTEXT(" + right + ")," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
         }
         if (typed) {
             const compare = (operation, value) => cell + operation + String(scalar(value));
-            const guarded = (test) => "AND(" + present + ",ISNUMBER(" + cell + ")," + test + ")";
+            const guarded = (test) => "AND(" + present + "," + (kind === "date" ? isDate(cell) : "ISNUMBER(" + cell + ")") + "," + test + ")";
             if (operator === "between" || operator === "betweenExclusive") {
                 expect(2);
                 const strict = operator === "betweenExclusive";
@@ -12925,17 +12941,17 @@ function canopyPredicate(context, root) {
         if (!terms.length)
             return unsupported("EMPTY_RULE_PREDICATE");
         if (captured.operator === "none") {
-            negated = true;
+            coerced = true;
             return { formula: "NOT(OR(" + terms.join(",") + "))", numbers: new Set() };
         }
         return { formula: captured.operator.toUpperCase() + "(" + terms.join(",") + ")",
             numbers: new Set(captured.operator === "and" || tests.length === 1 ? tests.flatMap(test => [...test.numbers]) : []) };
     };
     const { formula, numbers } = visit(root, 1);
-    return { formula: checkFormula(formula), operands, numbers, negated };
+    return { formula: checkFormula(formula), operands, numbers, coerced };
 }
 const _exports = Object.freeze({ UnsupportedRule: UnsupportedRule, unsupported: unsupported, ruleReference: ruleReference, ruleOperandMatches: ruleOperandMatches, operandGuards: operandGuards, ruleColumn: ruleColumn, joinTerms: joinTerms, checkFormula: checkFormula, canopyPredicate: canopyPredicate });
-_modules.set("ca4695a940e0cd48ef4b8b2f1b9b77b750313544f2d8be0978b03af2b2487be0", _exports);
+_modules.set("7617c8f39d91422d13e030068dc3dbd3b00332c15c51a91b04f26dedf71e51df", _exports);
 return _exports;
 })();
 
@@ -13016,7 +13032,7 @@ _modules.set("0cd237467b43dbb630219f5637e1bf60274404f1be5ebe8424de1fd990d88f1d",
 return _exports;
 })();
 
-const _m103 = _modules.get("bf97b086fecee304da3917dfe7fe13bd777f6d1437e7e51c6f456090aafbbec8") ?? (() => {
+const _m103 = _modules.get("3824447ab2cff554770048ba5c6196c92366a580247829b8ac1e3491c50e393d") ?? (() => {
 const { captureRules } = _m104;
 
 const { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } = _m105;
@@ -13159,6 +13175,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             return undefined;
         // CanopyX orders the resolved bounds; the range's own ends come first and last.
         const rank = ({ threshold }) => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : threshold.value;
+        // Numbers and percentages have no common order until the range is known.
+        if (new Set(stops.flatMap(({ threshold: { type } }) => type === "min" || type === "max" ? [] : [type])).size > 1)
+            return unsupported("UNSUPPORTED_SCALE_STOPS");
         stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
         if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max"))
             return unsupported("UNSUPPORTED_SCALE_STOPS");
@@ -13188,7 +13207,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
                     const conditions = [...condition ? [condition] : [], ...before];
                     if (!conditions.length)
                         return { format };
-                    const shown = and([...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop.formula).join(",") + "))"] : []]);
+                    const guards = before.length || condition?.coerced ? operandGuards(operands(conditions), context.reference) : [];
+                    const shown = and([...guards, ...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop.formula).join(",") + "))"] : []]);
                     const formula = checkFormula("NOT(" + shown + ")");
                     if (gate !== undefined && gate !== formula)
                         return unsupported("UNSUPPORTED_RULE_SEQUENCE");
@@ -13257,9 +13277,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         const leaves = combinations(nodes);
         if (!leaves)
             return "RULE_COMBINATION_LIMIT";
-        const negated = nodes.some(node => node.condition?.negated), guards = operandGuards(reads, context.reference);
+        const coerced = nodes.some(node => node.condition?.coerced), guards = operandGuards(reads, context.reference);
         const result = attempt(() => leaves.map(leaf => {
-            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(negated || leaf.unmatched.length ? guards : [])];
+            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(coerced || leaf.unmatched.length ? guards : [])];
             return checkFormula(terms.length ? and(terms) : "TRUE");
         }));
         if (typeof result === "string")
@@ -13268,6 +13288,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         return undefined;
     };
     const conditions = (nodes) => nodes.map(node => node.condition);
+    const toneFormats = Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
     columns.forEach((column, index) => {
         const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
         const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
@@ -13278,7 +13299,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         if (!nodes.length)
             return;
         const visuals = nodes.flatMap(node => node.outcomes.some(outcome => outcome.guard) ? [numericColumn(node.rule.column)] : []), reads = operands(conditions(nodes), visuals);
-        let undrawn = false;
+        let undrawn = false, replaced = false;
         const own = [];
         const failure = emit(nodes, reads, (order, formula, paint) => {
             const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
@@ -13287,12 +13308,15 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
             if (numberFormat === undefined && (text.before || text.after))
                 undrawn = true;
+            if ((text.before || text.after) && look.numberFormat === undefined && toneFormats)
+                replaced = true;
             const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
             if (style)
                 own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
         });
-        if (failure)
-            return fix(failure);
+        // One rule has one number format, which would replace the format a tone gives some of the cells.
+        if (failure || replaced)
+            return fix(failure ?? "RULE_CUE_OVER_TONE_FORMAT");
         if (undrawn)
             reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
         cells.push(...own);
@@ -13359,11 +13383,11 @@ function cellOutcomes({ style, column }, context, numericColumn) {
     });
 }
 const _exports = Object.freeze({ canopyRules: canopyRules });
-_modules.set("bf97b086fecee304da3917dfe7fe13bd777f6d1437e7e51c6f456090aafbbec8", _exports);
+_modules.set("3824447ab2cff554770048ba5c6196c92366a580247829b8ac1e3491c50e393d", _exports);
 return _exports;
 })();
 
-const _m107 = _modules.get("61fb3663e9f491e5793a58fa5b7dae5b3db6beaa68dafd86f81d62f5151d7c02") ?? (() => {
+const _m107 = _modules.get("d38835b17a23663ff64f3aa5f19e9a024cae0172e92686bf804d462b14ae39f9") ?? (() => {
 const { datetime } = _m100;
 
 const { ruleOperandMatches } = _m105;
@@ -13399,8 +13423,8 @@ function canopyRulePainter(plan, request, tones, options, report) {
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
         return (index, cell, numberFormat) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
-            const fixed = plan.fixedCells.has(index) || unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
-            const scale = format?.scale, from = scale && plan.fixedScales.has(index) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
+            const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
+            const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
             if (!fixed)
@@ -13416,11 +13440,11 @@ function canopyRulePainter(plan, request, tones, options, report) {
     };
 }
 const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
-_modules.set("61fb3663e9f491e5793a58fa5b7dae5b3db6beaa68dafd86f81d62f5151d7c02", _exports);
+_modules.set("d38835b17a23663ff64f3aa5f19e9a024cae0172e92686bf804d462b14ae39f9", _exports);
 return _exports;
 })();
 
-const _m108 = _modules.get("7898a691ba954d02a5f5beb2d3aa19a953ffc6b6af1f539f4771d5d79fd3b9f9") ?? (() => {
+const _m108 = _modules.get("0252313a4d4ac446fac814413c443aa0845e0ddb5e3f5b2c3f0f86efdc846217") ?? (() => {
 const { createGroupedReport } = _m8;
 
 const { checkAbort } = _m4;
@@ -13654,7 +13678,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
         } };
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("7898a691ba954d02a5f5beb2d3aa19a953ffc6b6af1f539f4771d5d79fd3b9f9", _exports);
+_modules.set("0252313a4d4ac446fac814413c443aa0845e0ddb5e3f5b2c3f0f86efdc846217", _exports);
 return _exports;
 })();
 
@@ -13717,7 +13741,7 @@ _modules.set("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6",
 return _exports;
 })();
 
-const _m110 = _modules.get("5df59ff294c0dc0b822aac4cb1ce41f7a35d85277cda8c08e7d7307e026f389d") ?? (() => {
+const _m110 = _modules.get("3d69d3f08cdb08e6549a59d2a201ecdfc9169d38d70c2f58061bce5a4c0c4c9c") ?? (() => {
 const { Workbook, addGroupedXlsx } = _m23;
 
 const { portableWorkbook } = _m55;
@@ -13774,11 +13798,11 @@ async function writeCanopyWorkbook(source, grouped, destination, options, labels
     });
 }
 const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
-_modules.set("5df59ff294c0dc0b822aac4cb1ce41f7a35d85277cda8c08e7d7307e026f389d", _exports);
+_modules.set("3d69d3f08cdb08e6549a59d2a201ecdfc9169d38d70c2f58061bce5a4c0c4c9c", _exports);
 return _exports;
 })();
 
-const _m112 = _modules.get("d72f73978391f801a70015ae26f28e961d70c56d4942c595a04249315deee972") ?? (() => {
+const _m112 = _modules.get("d1cbce0b147551f0ce42b8ab205ab40da0aae70d2d26f9ed4bd0364f9fe12280") ?? (() => {
 const { ExportCell } = _m1;
 
 const { canopyBadgeSplit } = _m98;
@@ -13903,11 +13927,11 @@ function canopyPdfNumbers(sample, columns) {
     });
 }
 const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
-_modules.set("d72f73978391f801a70015ae26f28e961d70c56d4942c595a04249315deee972", _exports);
+_modules.set("d1cbce0b147551f0ce42b8ab205ab40da0aae70d2d26f9ed4bd0364f9fe12280", _exports);
 return _exports;
 })();
 
-const _m111 = _modules.get("a99e98cc3ac0e9eb7624cb7ba9d064c208f03a566e4adc9632eef9a428b67e05") ?? (() => {
+const _m111 = _modules.get("5b39931c4e5a1f68c0029eec94c80468ad2120232a0b547984f191b426376bf3") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _m1;
 
 const { inputRows, checkAbort, pause, taskYieldDue } = _m4;
@@ -14012,11 +14036,11 @@ async function withCanopyPdfLayout(source, captured, options, write) {
     }
 }
 const _exports = Object.freeze({ withCanopyPdfLayout: withCanopyPdfLayout });
-_modules.set("a99e98cc3ac0e9eb7624cb7ba9d064c208f03a566e4adc9632eef9a428b67e05", _exports);
+_modules.set("5b39931c4e5a1f68c0029eec94c80468ad2120232a0b547984f191b426376bf3", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("2ad81af21cd0b2b1261d4a205659f530d8173fee760c2315e132e123d358e3b3") ?? (() => {
+const _m0 = _modules.get("20a7366ef2dba8e054bbdca895e465cdd17482f7330d11050cda7a0b82ba1b53") ?? (() => {
 const { BlobByteSink } = _m1;
 
 const { notifyProgress, notifySynchronously } = _m14;
@@ -14166,7 +14190,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m98.createCanopyExport, ExportCell: _m5.ExportCell, PdfFont: _m66.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("2ad81af21cd0b2b1261d4a205659f530d8173fee760c2315e132e123d358e3b3", _exports);
+_modules.set("20a7366ef2dba8e054bbdca895e465cdd17482f7330d11050cda7a0b82ba1b53", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

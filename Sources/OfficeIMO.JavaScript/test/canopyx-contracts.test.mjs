@@ -180,7 +180,7 @@ test("a stop masks later columns and gates a later bar with one native stop rule
   const mixed = capture(columns, rows, { formatRules: [stop, { id: "bar-b", column: "b", style: { bar: { minimum: 0, maximum: 10, tone: "info" } } }] });
   const barred = nativeRules((await worksheet(mixed)).xml);
   assert.deepEqual(barred.map(rule => [/type="(\w+)"/.exec(rule.attributes)[1], rule.range]), [["expression", "A2:A2"], ["expression", "B2:B2"], ["dataBar", "B2:B2"]]);
-  assert.equal(barred[1].formula, "NOT(NOT(OR(" + barred[0].formula + ")))");
+  assert.equal(barred[1].formula, "NOT(AND(OR(ISBLANK(INDEX($A:$A,ROW())),ISNUMBER(INDEX($A:$A,ROW()))),NOT(OR(" + barred[0].formula + "))))");
   assert.match(barred[1].attributes, /stopIfTrue="1"/); assert.doesNotMatch(barred[1].attributes, /dxfId/);
 });
 

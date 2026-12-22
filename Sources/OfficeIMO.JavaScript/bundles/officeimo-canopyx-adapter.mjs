@@ -8,7 +8,7 @@ const _c3 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c4 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c5 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c6 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c7 = _core("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca");
+const _c7 = _core("7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65");
 const _c8 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
 const _c9 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c10 = _core("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422");
@@ -524,8 +524,8 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-                    const paint = paintCell?.(index, cell, spec.column.format);
-                    const cellStyle = tone(cell.tone, row.id, spec.id), presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
+                    const cellStyle = tone(cell.tone, row.id, spec.id), paint = paintCell?.(index, cell, cellStyle?.numberFormat ?? rowStyle?.numberFormat ?? spec.column.format);
+                    const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
                         ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
                         ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {})
                     } : undefined;
@@ -629,6 +629,8 @@ class UnsupportedRule extends Error {
 const unsupported = (code) => { throw new UnsupportedRule(code); };
 /** Rule and pattern text beyond this length is compared only by CanopyX. */
 const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit = 255, argumentLimit = 250;
+/** Excel's day numbers run from 0 to the end of the year 9999. Raw epoch milliseconds in a date column lie outside them. */
+const isDate = (cell) => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
 function ruleReference(grouped) {
     return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
 }
@@ -636,11 +638,11 @@ function ruleOperandMatches(value, kind) {
     return value == null || (kind === "number" ? typeof value === "number" && Number.isFinite(value)
         : kind === "date" ? value instanceof Date && Number.isFinite(value.getTime()) : typeof value === "string" && value.length <= maximumRuleText);
 }
-/** Keep a negated condition false for a cell it cannot read; the export paints such cells itself. */
+/** Keep a condition false for a cell it cannot read; the export paints such cells itself. */
 function operandGuards(operands, reference) {
     return [...operands].flatMap(([column, kind]) => {
         const cell = reference(column);
-        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : "ISNUMBER(" + cell + ")") + ")"];
+        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : kind === "date" ? "AND(" + isDate(cell) + ")" : "ISNUMBER(" + cell + ")") + ")"];
     });
 }
 /** A column whose exported cell holds the raw value the grid's rules read. */
@@ -688,11 +690,18 @@ function textLiteral(text) {
 /** Compile only comparisons whose raw types and native encodings have a faithful bounded mapping. */
 function canopyPredicate(context, root) {
     const { request, options, reference } = context, operands = new Map();
-    let groups = 0, predicates = 0, negated = false;
+    let groups = 0, predicates = 0, coerced = false;
     const clock = options.xlsx?.dateMode ?? request.timeZone;
-    const operand = (index, kind) => { if (kind !== undefined || !operands.has(index))
-        operands.set(index, kind); };
+    const operand = (index, kind) => {
+        if (kind !== undefined || !operands.has(index))
+            operands.set(index, kind);
+        if (kind === "text")
+            coerced = true;
+    };
     const instant = (time) => {
+        // Local cells hold wall times, which repeat when the clock goes back; around a change they no longer order as instants do.
+        if (clock === "local" && [-day, day].some(step => new Date(time + step).getTimezoneOffset() !== new Date(time).getTimezoneOffset()))
+            return unsupported("LOCAL_DATETIME_RULE_AT_CLOCK_CHANGE");
         try {
             return excelDate(new Date(time), clock) ?? unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
         }
@@ -776,27 +785,27 @@ function canopyPredicate(context, root) {
             if (!Number.isFinite(now) || typeof days !== "number" || !(days >= 0))
                 throw new TypeError("Canopy relative dates need a captured instant and a number of days.");
             // Dates have whole milliseconds, so rounding the boundary up keeps both comparisons exact.
-            const start = Math.ceil(now - days * day), bound = String(start < Date.UTC(1900, 0, 2) ? 0 : instant(start));
-            return "AND(" + present + ",ISNUMBER(" + cell + ")," + (operator === "olderThan" ? cell + "<" + bound : cell + ">=" + bound + "," + cell + "<=" + String(instant(Math.floor(now)))) + ")";
+            const start = Math.ceil(now - days * day), bound = String((clock === "utc" ? new Date(start).getUTCFullYear() : new Date(start).getFullYear()) < 1900 ? 0 : instant(start));
+            return "AND(" + present + "," + isDate(cell) + "," + (operator === "olderThan" ? cell + "<" + bound : cell + ">=" + bound + "," + cell + "<=" + String(instant(Math.floor(now)))) + ")";
         }
         if (filter.valueColumn !== undefined) {
             expect(0);
             const other = ruleColumn(context, filter.valueColumn), right = reference(other), otherKind = kindOf(other, filter.type);
-            if (kind !== otherKind)
+            if (kind !== otherKind || kind === "date" && clock === "local")
                 return unsupported("UNSUPPORTED_RULE_COLUMN_COMPARISON");
             operand(other, typed ? otherKind : "text");
             if (!typed)
                 operand(index, "text");
             if (typed) {
                 const operation = comparisons[operator];
-                return operation ? "AND(ISNUMBER(" + cell + "),ISNUMBER(" + right + ")," + cell + operation + right + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+                return operation ? "AND(" + (kind === "date" ? isDate(cell) + "," + isDate(right) : "ISNUMBER(" + cell + "),ISNUMBER(" + right + ")") + "," + cell + operation + right + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
             }
             const test = textTest(operator, folded(cell), folded(right), "LEN(" + right + ")");
             return test ? "AND(ISTEXT(" + cell + "),ISTEXT(" + right + ")," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
         }
         if (typed) {
             const compare = (operation, value) => cell + operation + String(scalar(value));
-            const guarded = (test) => "AND(" + present + ",ISNUMBER(" + cell + ")," + test + ")";
+            const guarded = (test) => "AND(" + present + "," + (kind === "date" ? isDate(cell) : "ISNUMBER(" + cell + ")") + "," + test + ")";
             if (operator === "between" || operator === "betweenExclusive") {
                 expect(2);
                 const strict = operator === "betweenExclusive";
@@ -868,14 +877,14 @@ function canopyPredicate(context, root) {
         if (!terms.length)
             return unsupported("EMPTY_RULE_PREDICATE");
         if (captured.operator === "none") {
-            negated = true;
+            coerced = true;
             return { formula: "NOT(OR(" + terms.join(",") + "))", numbers: new Set() };
         }
         return { formula: captured.operator.toUpperCase() + "(" + terms.join(",") + ")",
             numbers: new Set(captured.operator === "and" || tests.length === 1 ? tests.flatMap(test => [...test.numbers]) : []) };
     };
     const { formula, numbers } = visit(root, 1);
-    return { formula: checkFormula(formula), operands, numbers, negated };
+    return { formula: checkFormula(formula), operands, numbers, coerced };
 }
 const _exports = Object.freeze({ UnsupportedRule: UnsupportedRule, unsupported: unsupported, ruleReference: ruleReference, ruleOperandMatches: ruleOperandMatches, operandGuards: operandGuards, ruleColumn: ruleColumn, joinTerms: joinTerms, checkFormula: checkFormula, canopyPredicate: canopyPredicate });
 return _exports;
@@ -1100,6 +1109,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             return undefined;
         // CanopyX orders the resolved bounds; the range's own ends come first and last.
         const rank = ({ threshold }) => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : threshold.value;
+        // Numbers and percentages have no common order until the range is known.
+        if (new Set(stops.flatMap(({ threshold: { type } }) => type === "min" || type === "max" ? [] : [type])).size > 1)
+            return unsupported("UNSUPPORTED_SCALE_STOPS");
         stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
         if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max"))
             return unsupported("UNSUPPORTED_SCALE_STOPS");
@@ -1129,7 +1141,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
                     const conditions = [...condition ? [condition] : [], ...before];
                     if (!conditions.length)
                         return { format };
-                    const shown = and([...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop.formula).join(",") + "))"] : []]);
+                    const guards = before.length || condition?.coerced ? operandGuards(operands(conditions), context.reference) : [];
+                    const shown = and([...guards, ...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop.formula).join(",") + "))"] : []]);
                     const formula = checkFormula("NOT(" + shown + ")");
                     if (gate !== undefined && gate !== formula)
                         return unsupported("UNSUPPORTED_RULE_SEQUENCE");
@@ -1198,9 +1211,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         const leaves = combinations(nodes);
         if (!leaves)
             return "RULE_COMBINATION_LIMIT";
-        const negated = nodes.some(node => node.condition?.negated), guards = operandGuards(reads, context.reference);
+        const coerced = nodes.some(node => node.condition?.coerced), guards = operandGuards(reads, context.reference);
         const result = attempt(() => leaves.map(leaf => {
-            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(negated || leaf.unmatched.length ? guards : [])];
+            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(coerced || leaf.unmatched.length ? guards : [])];
             return checkFormula(terms.length ? and(terms) : "TRUE");
         }));
         if (typeof result === "string")
@@ -1209,6 +1222,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         return undefined;
     };
     const conditions = (nodes) => nodes.map(node => node.condition);
+    const toneFormats = Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
     columns.forEach((column, index) => {
         const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
         const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
@@ -1219,7 +1233,7 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         if (!nodes.length)
             return;
         const visuals = nodes.flatMap(node => node.outcomes.some(outcome => outcome.guard) ? [numericColumn(node.rule.column)] : []), reads = operands(conditions(nodes), visuals);
-        let undrawn = false;
+        let undrawn = false, replaced = false;
         const own = [];
         const failure = emit(nodes, reads, (order, formula, paint) => {
             const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
@@ -1228,12 +1242,15 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
             if (numberFormat === undefined && (text.before || text.after))
                 undrawn = true;
+            if ((text.before || text.after) && look.numberFormat === undefined && toneFormats)
+                replaced = true;
             const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
             if (style)
                 own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
         });
-        if (failure)
-            return fix(failure);
+        // One rule has one number format, which would replace the format a tone gives some of the cells.
+        if (failure || replaced)
+            return fix(failure ?? "RULE_CUE_OVER_TONE_FORMAT");
         if (undrawn)
             reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
         cells.push(...own);
@@ -1339,8 +1356,8 @@ function canopyRulePainter(plan, request, tones, options, report) {
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
         return (index, cell, numberFormat) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
-            const fixed = plan.fixedCells.has(index) || unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
-            const scale = format?.scale, from = scale && plan.fixedScales.has(index) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
+            const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
+            const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
             if (!fixed)
