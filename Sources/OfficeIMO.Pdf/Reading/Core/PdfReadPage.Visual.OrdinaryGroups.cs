@@ -135,7 +135,7 @@ public sealed partial class PdfReadPage {
         foreach (PdfFontResource font in fonts.Fonts.Values) RegisterEmbeddedFont(drawing, font, registeredFonts);
         RegisterEmbeddedFonts(drawing, resources, new HashSet<PdfStream>(), nestingDepth + 1, registeredFonts, cancellationToken: budget.CancellationToken);
         ConfigureDrawingFonts(drawing, registeredFonts, budget);
-        AddPaintedGlyphMappings(drawing, registeredFonts, elements, budget.PaintedGlyphMaps, budget, budget.CancellationToken);
+        AddPaintedGlyphMappings(drawing, registeredFonts, elements, drawingScopes, budget.PaintedGlyphMaps, budget, budget.CancellationToken);
         var masks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
         var activeMasks = budget.ActiveSoftMasks;
         var outputBudget = textOutputBudget ?? CreateTextOutputBudget();

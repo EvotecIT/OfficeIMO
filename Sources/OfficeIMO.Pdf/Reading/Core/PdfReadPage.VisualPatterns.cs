@@ -622,7 +622,7 @@ public sealed partial class PdfReadPage {
         SortGraphicsEffectTransitions(enclosingEffects);
         OverlayDrawingEffects(elements, enclosingEffects);
         SortDrawingElements(elements);
-        AddPaintedGlyphMappings(drawing, registeredFonts, elements,
+        AddPaintedGlyphMappings(drawing, registeredFonts, elements, drawingScopes,
             pageContentBudget.PaintedGlyphMaps,
             pageContentBudget, pageContentBudget.CancellationToken);
         var softMasks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();

@@ -1211,7 +1211,7 @@ public sealed partial class PdfReadPage {
         OverlayDrawingEffects(elements, enclosingEffects);
 
         SortDrawingElements(elements);
-        AddPaintedGlyphMappings(drawing, registeredFonts, elements,
+        AddPaintedGlyphMappings(drawing, registeredFonts, elements, drawingScopes,
             pageContentBudget.PaintedGlyphMaps,
             pageContentBudget, cancellationToken);
         ReplayDrawingElements(drawing, height, elements, drawingScopes, pageContentBudget, (destination, element) =>

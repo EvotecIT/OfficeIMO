@@ -37,6 +37,9 @@ internal static partial class TextContentParser {
 
         /// <summary>The frames of the clipping runs, used when their glyph outlines are unavailable.</summary>
         internal PdfPageClipPath TextFrames { get; }
+
+        /// <summary>Whether the text object has a glyph that is not drawn because no font names it.</summary>
+        internal bool HasUnnamedGlyph { get; set; }
     }
 
     internal sealed partial class MarkedContentState {

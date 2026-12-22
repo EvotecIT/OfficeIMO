@@ -78,6 +78,28 @@ public sealed partial class PdfRendererFidelityTests {
         Assert.InRange(red, 65 * 40, 80 * 60);
     }
 
+    // Both appearances open their clipping text at the same place of their own stream.
+    [Fact]
+    public void AnnotationClipKeepsItsGlyphsWhenAnotherAppearanceDrawsAGlyphNoFontNames() {
+        string Appearance(string text) => "BT 7 Tr 10 30 Td " + text + " ET 1 0 0 rg 0 0 100 100 re f";
+        byte[] Build(string second) => BuildPdf(string.Empty, "<< >>", "0 0 200 100", pageEntries: "/Annots [5 0 R 6 0 R]", objects: new List<(string, byte[])> {
+            ("<< /Type /Annot /Subtype /Stamp /F 4 /Rect [0 0 100 100] /AP << /N 7 0 R >> >>", Array.Empty<byte>()),
+            ("<< /Type /Annot /Subtype /Stamp /F 4 /Rect [100 0 200 100] /AP << /N 8 0 R >> >>", Array.Empty<byte>()),
+            Form(Appearance("/F1 60 Tf (O) Tj")),
+            Form(second)
+        });
+        (string, byte[]) Form(string content) => ("<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << " + TextClipFonts +
+            " >> /Length " + content.Length + " >>", Encoding.ASCII.GetBytes(content));
+
+        OfficeRasterImage expected = Render(Build("0 0 0 0 re f"));
+        OfficeRasterImage actual = Render(Build(Appearance("/F1 60 Tf (O) Tj /F2 60 Tf <0005> Tj")));
+
+        int width = expected.Width / 2;
+        int glyph = CountPixels(expected, 0, 0, width, expected.Height, static color => color.R > 200 && color.G < 50);
+        Assert.InRange(glyph, 300, 2500);
+        Assert.Equal(glyph, CountPixels(actual, 0, 0, width, actual.Height, static color => color.R > 200 && color.G < 50));
+    }
+
     // Image placements describe text clips by their frames.
     [Theory]
     [InlineData("", false)]
