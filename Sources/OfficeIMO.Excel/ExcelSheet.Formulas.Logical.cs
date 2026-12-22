@@ -393,6 +393,30 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private bool IsEvaluatedCellWithin(ExcelSheet sheet, int top, int left, int bottom, int right) =>
+            sheet.FormulaSheetKey == FormulaSheetKey && _formulaEvaluationCellReference != null
+                && TryParseCellReference(_formulaEvaluationCellReference, out int row, out int column)
+                && row >= top && row <= bottom && column >= left && column <= right;
+
+        /// <summary>
+        /// Reads the cells SUMIF adds when its own cell lies in the range to add, as in a summary below the data that
+        /// totals whole columns. SUMIF depends only on the cells it selects, so the others stay blank here.
+        /// </summary>
+        private bool TryReadMatchingCells(ExcelSheet sheet, int top, int left, int bottom, int right,
+            IReadOnlyList<FormulaArgumentValue> criteriaValues, in FormulaCriteria criteria, out IReadOnlyList<FormulaArgumentValue> values, ref int budget) {
+            values = Array.Empty<FormulaArgumentValue>();
+            int rows = bottom - top + 1, columns = right - left + 1;
+            bottom = GetStoredRangeBottom(sheet, top, left, bottom, right);
+            if (ContainsUnresolvedFormula(criteriaValues) || criteriaValues.Count != (long)rows * columns
+                || !TryGetFormulaRangeCellCount(top, left, bottom, right, out int cellCount) || cellCount > budget) return false;
+            budget -= cellCount;
+            var cells = new FormulaArgumentValue[cellCount];
+            for (int index = 0; index < cells.Length; index++)
+                if (MatchesCriteria(criteriaValues[index], criteria)) cells[index] = ResolveFormulaDependency(sheet, top + index / columns, left + index % columns);
+            values = CreateRangeValues(cells, rows, columns);
+            return true;
+        }
+
         private bool TryEvaluateConditionalAggregate(string function, string args, out double result, out FormulaArgumentValue error) {
             result = 0;
             error = default;
@@ -407,13 +431,20 @@ namespace OfficeIMO.Excel {
             var aggregateValues = criteriaValues;
             if (tokens.Count == 3) {
                 // The values to add start at the third argument's first cell and take the shape of the tested range.
-                if (TryResolveFormulaRangeReferenceWithError(tokens[0], out _, out int testedTop, out int testedLeft, out int testedBottom, out int testedRight, out _)
-                    && TryResolveFormulaRangeReferenceWithError(tokens[2], out ExcelSheet sheet, out int top, out int left, out int bottom, out int right, out _)
-                    && (bottom - top != testedBottom - testedTop || right - left != testedRight - testedLeft)) {
+                ExcelSheet sheet = this;
+                int top = 0, left = 0, bottom = 0, right = 0;
+                bool references = TryResolveFormulaRangeReferenceWithError(tokens[0], out _, out int testedTop, out int testedLeft, out int testedBottom, out int testedRight, out _)
+                    && TryResolveFormulaRangeReferenceWithError(tokens[2], out sheet, out top, out left, out bottom, out right, out _);
+                bool sameShape = !references || bottom - top == testedBottom - testedTop && right - left == testedRight - testedLeft;
+                if (references) {
                     bottom = top + testedBottom - testedTop;
                     right = left + testedRight - testedLeft;
-                    if (bottom > ExcelA1.MaxRows || right > ExcelA1.MaxColumns
-                        || !TryReadFormulaRangeValues(sheet, top, left, bottom, right, out aggregateValues, ref remainingCellBudget)) return false;
+                    if (bottom > ExcelA1.MaxRows || right > ExcelA1.MaxColumns) return false;
+                }
+                if (references && function == "SUMIF" && IsEvaluatedCellWithin(sheet, top, left, bottom, right)) {
+                    if (!TryReadMatchingCells(sheet, top, left, bottom, right, criteriaValues, criteria, out aggregateValues, ref remainingCellBudget)) return false;
+                } else if (!sameShape) {
+                    if (!TryReadFormulaRangeValues(sheet, top, left, bottom, right, out aggregateValues, ref remainingCellBudget)) return false;
                 } else if (!TryResolveCriteriaRange(tokens[2], out aggregateValues, ref remainingCellBudget)) {
                     return false;
                 }

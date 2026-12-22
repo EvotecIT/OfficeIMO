@@ -157,6 +157,27 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal(expected, Evaluate(document, formula));
     }
 
+    [Fact]
+    public void SumIf_depends_only_on_the_cells_it_selects() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Ledger");
+        for (int row = 1; row <= 4; row++) {
+            sheet.Cell(row, 1).Value(row % 2 == 0 ? "in" : "out");
+            sheet.Cell(row, 2).Value((double)row);
+        }
+        sheet.Cell(6, 2).Formula("SUMIF(A:A,\"in\",B:B)");
+        sheet.Cell(7, 2).Formula("SUMIF(A:A,\"out\",B:B)");
+        sheet.Cell(8, 1).Value("own");
+        sheet.Cell(8, 2).Formula("SUMIF(A:A,\"own\",B:B)");
+
+        Assert.Equal(2, document.Calculate());
+        Assert.True(sheet.TryGetCachedFormulaValue(6, 2, out string? received));
+        Assert.True(sheet.TryGetCachedFormulaValue(7, 2, out string? sent));
+        Assert.Equal(("6", "4"), (received, sent));
+        // A total that selects its own cell is a circular reference.
+        Assert.False(sheet.TryGetCachedFormulaValue(8, 2, out _));
+    }
+
     [Theory]
     [InlineData("_xlfn.CONCAT(\"_xlfn.\",\"a\")", "=CONCAT(\"_xlfn.\",\"a\")")]
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
