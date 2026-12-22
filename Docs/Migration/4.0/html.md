@@ -399,17 +399,3 @@ Use `BodyContentsOnly` for loading and normalization as well as Markdown export.
 ## Place captions above or below a table
 
 Use `OfficeIMO.Word.WordCaptionPosition` for `HtmlWordExportOptions.TableCaptionPosition` and `WordCaptionOptions.Position`. The values `Above` and `Below` keep their numbers. PowerShell accepts the same names. Native captions now reject undefined values before editing the document.
-
-## HTML to PDF writes PDF 1.7
-
-HTML conversion writes PDF 1.7 with object and cross-reference streams when no version is set; it wrote PDF 1.4 with a classic cross-reference table. MHTML, CHM, EPUB and email conversion to PDF follow. A version you set and the versions of compliance profiles are unchanged, and so is PDF output from other formats. To get the previous form, set `FileVersion` to `PdfFileVersion.Pdf14`. Code that searches the file bytes for dictionaries should open the PDF instead, because most of them are now compressed.
-
-```csharp
-// Before
-document.SaveAsPdf("report.pdf");
-
-// After
-document.SaveAsPdf("report.pdf", new HtmlPdfExportOptions {
-    PdfOptions = new PdfCreateOptions { FileVersion = PdfFileVersion.Pdf14 }
-});
-```

@@ -868,20 +868,6 @@
         "WordCaptionPosition"
       ],
       "replacement": "Use `OfficeIMO.Word.WordCaptionPosition` for `HtmlWordExportOptions.TableCaptionPosition` and `WordCaptionOptions.Position`. The values `Above` and `Below` keep their numbers. PowerShell accepts the same names. Native captions now reject undefined values before editing the document."
-    },
-    {
-      "id": "html-pdf-version-17",
-      "title": "HTML to PDF writes PDF 1.7",
-      "action": "behavior",
-      "new": [
-        "PdfCreateOptions.FileVersion"
-      ],
-      "replacement": "HTML conversion writes PDF 1.7 with object and cross-reference streams when no version is set; it wrote PDF 1.4 with a classic cross-reference table. MHTML, CHM, EPUB and email conversion to PDF follow. A version you set and the versions of compliance profiles are unchanged, and so is PDF output from other formats. To get the previous form, set `FileVersion` to `PdfFileVersion.Pdf14`. Code that searches the file bytes for dictionaries should open the PDF instead, because most of them are now compressed.",
-      "example": {
-        "language": "csharp",
-        "before": "document.SaveAsPdf(\"report.pdf\");",
-        "after": "document.SaveAsPdf(\"report.pdf\", new HtmlPdfExportOptions {\n    PdfOptions = new PdfCreateOptions { FileVersion = PdfFileVersion.Pdf14 }\n});"
-      }
     }
   ]
 }
