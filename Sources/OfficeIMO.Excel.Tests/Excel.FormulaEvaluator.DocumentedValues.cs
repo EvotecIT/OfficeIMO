@@ -147,6 +147,16 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal(expected, Evaluate(document, formula));
     }
 
+    // Excel sorts a space first, then other punctuation, then letters.
+    [Theory]
+    [InlineData("MATCH(\"a b\",Data!A1:A4)", "2")]
+    [InlineData("LOOKUP(\"a_z\",Data!A1:A4,Data!B1:B4)", "30")]
+    [InlineData("MATCH(\"a!\",Data!A1:A4,1)", "2")]
+    public void Approximate_text_lookups_follow_the_sort_order(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(new object?[] { "a", "a b", "a_b", "ab" }, new object?[] { 10d, 20d, 30d, 40d });
+        Assert.Equal(expected, Evaluate(document, formula));
+    }
+
     [Theory]
     [InlineData("_xlfn.CONCAT(\"_xlfn.\",\"a\")", "=CONCAT(\"_xlfn.\",\"a\")")]
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
