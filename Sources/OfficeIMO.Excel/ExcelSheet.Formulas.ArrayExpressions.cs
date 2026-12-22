@@ -115,6 +115,16 @@ namespace OfficeIMO.Excel {
             return MayBeRange(text) && TryResolveFormulaRangeReferenceWithError(text, out _, out _, out _, out _, out _, out _);
         }
 
+        // A range below the used part of its sheet is read as one blank cell, so a blank needs a look at the reference.
+        private bool HasRangeWhereOneValueBelongs(IReadOnlyList<string> tokens, IReadOnlyList<FormulaArgumentValue> values) {
+            if (values.Count > tokens.Count) return true;
+            if (values.All(value => value.HasValue)) return false;
+            foreach (string token in tokens)
+                if (TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
+                    && (top != bottom || left != right)) return true;
+            return false;
+        }
+
         private bool DefinedNameYieldsArray(string token, int depth) {
             if (!TryGetDefinedNameReference(GetFormulaDefinedNameCatalog(), token, out ExcelSheet sheet, out string definition, out _)) return false;
             FormulaLexicalScope? previous = sheet._formulaLexicalScope;
@@ -160,11 +170,24 @@ namespace OfficeIMO.Excel {
             // These read their whole ranges again for every element.
             if (!IsElementwiseArgument(function, 0) || !IsElementwiseArgument(function, 1))
                 if (storedRows * (long)columns > MaxFormulaArrayCells) return false;
+            FormulaLexicalScope? previous = _formulaLexicalScope;
+            var scope = new FormulaLexicalScope(previous);
+            // A calculated argument that is the same for every element, as SUM(B:B) in POWER(A1:A9,SUM(B:B)), is worked out once.
+            if (storedRows * (long)columns > 1) {
+                FormulaArgumentValue previousError = _formulaReferenceError;
+                for (int index = 0; index < arguments.Length; index++) {
+                    if (!ReferenceEquals(arguments[index], tokens[index]) || !IsElementwiseArgument(function, index)
+                        || !ExcelFormulaExpressionParser.TryParseFunctionCall(tokens[index], out _)) continue;
+                    if (TryResolveFormulaArgument(tokens[index], out FormulaArgumentValue constant) && constant.HasValue && !constant.IsUnresolvedFormula) {
+                        arguments[index] = ElementNamePrefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        scope.Bindings[arguments[index]] = new FormulaLexicalValue(constant);
+                    }
+                    _formulaReferenceError = previousError;
+                }
+            }
             int textBudget = ArrayOperatorTextBudget;
             string calculation = name + "(" + string.Join(",", arguments) + ")";
             var results = new FormulaArgumentValue[storedRows * columns];
-            FormulaLexicalScope? previous = _formulaLexicalScope;
-            var scope = new FormulaLexicalScope(previous);
             _formulaLexicalScope = scope;
             try {
                 for (int index = 0; index < results.Length; index++) {

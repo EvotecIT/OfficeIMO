@@ -35,6 +35,7 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("SUM(Data!$A:$B)", "121")]
     [InlineData("SUM(Data!1:2)", "42")]
     [InlineData("AVERAGE(Data!A:A)", "7")]
+    [InlineData("ABS(Data!A6:A5000)", "#VALUE!")]
     [InlineData("COUNTA(Data!C:C)", "3")]
     [InlineData("SUBTOTAL(9,Data!A:A)", "21")]
     [InlineData("LARGE(Data!A:A,2)", "7")]
@@ -107,10 +108,12 @@ public sealed class ExcelOrdinaryFormulaTests {
         for (int row = 1; row <= count; row++) data.Cell(row, 1).Value((double)row);
         ExcelSheet sheet = document.AddSheet("Calc");
         string[] formulas = { "SUM(Data!A:A)", "COUNTIF(Data!A1:A150000,\">149990\")", "MATCH(149999,Data!A:A,0)",
-            "SUMPRODUCT((Data!A1:A150000>149998)*Data!A1:A150000)" };
+            "SUMPRODUCT((Data!A1:A150000>149998)*Data!A1:A150000)",
+            // The second argument is the same for every element and must not be added up again each time.
+            "SUMPRODUCT(ROUND(Data!A1:A100000,MIN(Data!A1:A100000)))" };
         for (int row = 0; row < formulas.Length; row++) sheet.Cell(row + 1, 1).Formula(formulas[row]);
         document.Calculate();
-        Assert.Equal(new[] { "11250075000", "10", "149999", "299999" }, Enumerable.Range(1, formulas.Length).Select(row => {
+        Assert.Equal(new[] { "11250075000", "10", "149999", "299999", "5000050000" }, Enumerable.Range(1, formulas.Length).Select(row => {
             sheet.TryGetCachedFormulaValue(row, 1, out string? value);
             return value;
         }));
@@ -147,6 +150,8 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("AND(TRUE,\"abc\")", "#VALUE!")]
     [InlineData("OR(TRUE,F1&\"x\")", "#VALUE!")]
     [InlineData("AND(\"true\",TRUE)", "1")]
+    [InlineData("AND(TRUE,IFERROR(NA(),))", "0")]
+    [InlineData("SUMPRODUCT(ROUND(A1:A3/COUNT(A1:A2),COUNT(E7)))", "4")]
     [InlineData("ROWS(A1#)", "#REF!")]
     [InlineData("LET(x,A1#,COLUMNS(x))", "#REF!")]
     [InlineData("LET(x,{#N/A},ROWS(x))", "1")]
@@ -414,6 +419,8 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("12", "?,???", "   12")]
     [InlineData("-12.3", "\"a \"$0.00\" profit\"", "-a $12.30 profit")]
     [InlineData("1", "###.##%", "100.%")]
+    [InlineData("-12.34", ".00", "-12.34")]
+    [InlineData("0.5", "$.00", "$.50")]
     [InlineData("1.5", "0.0??|", "1.5  |")]
     [InlineData("0.75", "0 ?/?", "0 3/4")]
     [InlineData("0.75", "#-?/#", null)]
@@ -450,6 +457,17 @@ public sealed class ExcelOrdinaryFormulaTests {
         document.Calculate();
         sheet.TryGetCachedFormulaValue(1, 7, out string? value);
         Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void A_whole_column_ends_with_the_spill_it_calculates() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 2).Formula("SUMPRODUCT(C:C*1)");
+        sheet.SetDynamicArrayFormula("C1", "SEQUENCE(20)");
+        document.Calculate();
+        sheet.TryGetCachedFormulaValue(1, 2, out string? value);
+        Assert.Equal("210", value);
     }
 
     [Fact]

@@ -911,7 +911,7 @@ namespace OfficeIMO.Excel {
                     if (_formulaReferenceError.IsError) { error = _formulaReferenceError; return false; }
                     // A range where one value belongs gives the cell beside the formula, not the error of another cell.
                     if (t_formulaArrayMode == FormulaArrayMode.Ordinary && IsElementwiseArgument(function, 0)
-                        && values.Count > SplitFormulaArguments(args).Count) return false;
+                        && HasRangeWhereOneValueBelongs(SplitFormulaArguments(args), values)) return false;
 
                     if (function == "COUNTA") {
                         result = values.Count(v => v.HasValue || !string.IsNullOrEmpty(v.Text));

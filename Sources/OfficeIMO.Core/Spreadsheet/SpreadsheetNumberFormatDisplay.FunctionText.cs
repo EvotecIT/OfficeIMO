@@ -157,6 +157,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         (string whole, string fraction) = RoundToDigits(magnitude, decimals);
         var text = new StringBuilder();
         AppendIntegerDigits(text, items, 0, integerEnd, whole, grouped, minimumDigits: false);
+        // A format such as .00 has no place for whole digits, but only a zero is left out.
+        if (point >= 0 && !items.Take(integerEnd).Any(item => item.Kind == TextFormatItemKind.Digit)) text.Append(whole.TrimStart('0'));
         AppendFractionDigits(text, items, integerEnd, items.Count, fraction);
         return text.ToString();
     }

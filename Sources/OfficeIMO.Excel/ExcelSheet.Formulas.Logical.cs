@@ -332,9 +332,9 @@ namespace OfficeIMO.Excel {
                     || !value.HasValue && value.SourceCellKind == ExcelCellDataKind.Blank) continue;
                 double? number = value.Number;
                 if (!number.HasValue) {
-                    if (value.Text == null) return false;
-                    // Text written or calculated in the argument has to read as a logical value.
-                    if (value.Text.Equals("TRUE", StringComparison.OrdinalIgnoreCase)) number = 1d;
+                    // An omitted value, as in IFERROR(A1,), is FALSE. Text in the argument has to read as a logical value.
+                    if (value.Text == null) number = 0d;
+                    else if (value.Text.Equals("TRUE", StringComparison.OrdinalIgnoreCase)) number = 1d;
                     else if (value.Text.Equals("FALSE", StringComparison.OrdinalIgnoreCase)) number = 0d;
                     else { _formulaReferenceError = FormulaArgumentValue.Error("#VALUE!"); return true; }
                 }
