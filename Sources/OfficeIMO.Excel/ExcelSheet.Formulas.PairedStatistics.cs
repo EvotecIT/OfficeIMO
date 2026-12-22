@@ -38,6 +38,8 @@ namespace OfficeIMO.Excel {
                 squareDifferences += pairY * pairY - pairX * pairX;
                 count++;
             }
+            // Excel's result for sums without a single pair is not documented, so its stored value is kept.
+            if (count == 0 && function.StartsWith("SUMX", StringComparison.Ordinal)) return false;
             bool covariance = function[0] == 'C' && function != "CORREL";
             int minimum = standardError ? 3 : covariance && function != "COVARIANCE.S" || function.StartsWith("SUMX", StringComparison.Ordinal) ? 1 : 2;
             if (count < minimum) { result = FormulaArgumentValue.Error("#DIV/0!"); return true; }
