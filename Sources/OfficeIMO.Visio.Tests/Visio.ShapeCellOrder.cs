@@ -37,4 +37,22 @@ public class VisioShapeCellOrder {
         Assert.True(shapes > 0);
         Assert.Empty(outOfOrder);
     }
+
+    [Fact]
+    public void AConnectorWithOnlyItsBeginningGetsEachEndpointCellOnce() {
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithShapes.vsdx");
+        VisioConnector connector = VisioDocument.Load(path).Pages[0].Connectors[0];
+        byte[] source = PackageEntries.Rewrite(File.ReadAllBytes(path), "visio/pages/page1.xml", xml => {
+            XDocument page = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
+            Shape(page, connector.Id).Elements(Ns + "Cell").Where(_ => (string?)_.Attribute("N") is "EndX" or "EndY").Remove();
+            return page.ToString(SaveOptions.DisableFormatting);
+        });
+
+        XElement written = Shape(PackageEntries.ReadXml(VisioDocument.Load(new MemoryStream(source)).ToBytes(), "visio/pages/page1.xml"), connector.Id);
+
+        foreach (string name in new[] { "BeginX", "BeginY", "EndX", "EndY" })
+            Assert.Single(written.Elements(Ns + "Cell"), _ => (string?)_.Attribute("N") == name);
+    }
+
+    private static XElement Shape(XDocument page, string id) => page.Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == id);
 }

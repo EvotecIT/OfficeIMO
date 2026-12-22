@@ -161,12 +161,12 @@ namespace OfficeIMO.Visio {
             foreach (string name in ConnectorTransformCells)
                 if (emittedTokens.Add("Cell:" + name)) WriteConnectorTransform(writer, ns, connector, name);
 
-            bool hasEndpointCells = emittedTokens.Contains("Cell:BeginX") &&
-                emittedTokens.Contains("Cell:BeginY") &&
-                emittedTokens.Contains("Cell:EndX") &&
-                emittedTokens.Contains("Cell:EndY");
-            if (!hasEndpointCells && emittedTokens.Add("XForm1D")) {
-                WriteConnectorEndpoints(writer, ns, connector, startX, startY, endX, endY, glue);
+            // An XForm1D element holds all four endpoint cells.
+            if (!emittedTokens.Contains("XForm1D")) {
+                if (emittedTokens.Add("Cell:BeginX")) WriteConnectorEndpointCell(writer, ns, connector, "BeginX", startX, glue.Start);
+                if (emittedTokens.Add("Cell:BeginY")) WriteConnectorEndpointCell(writer, ns, connector, "BeginY", startY, glue.Start);
+                if (emittedTokens.Add("Cell:EndX")) WriteConnectorEndpointCell(writer, ns, connector, "EndX", endX, glue.End);
+                if (emittedTokens.Add("Cell:EndY")) WriteConnectorEndpointCell(writer, ns, connector, "EndY", endY, glue.End);
             }
 
             WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
