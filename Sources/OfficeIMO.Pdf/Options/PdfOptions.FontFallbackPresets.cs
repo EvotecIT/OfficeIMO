@@ -157,6 +157,7 @@ public sealed partial class PdfCreateOptions {
         var candidates = new List<PdfEmbeddedFontFallbackCandidate>();
         var registeredFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(requiredText)) {
+            requiredText = PdfCharacterFallback.AddCharactersBehindSelectors(requiredText!);
             int coveredLength = 0;
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
             foreach (string familyNames in new[] {

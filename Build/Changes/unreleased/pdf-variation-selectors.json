@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4669,
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
+  "description": "A symbol or emoji followed by a variation selector, such as ⛔︎ or 😀️, is drawn in PDFs when the font that has the character does not list the selector. It used to become an empty box. Search and copy still return the original text."
+}
