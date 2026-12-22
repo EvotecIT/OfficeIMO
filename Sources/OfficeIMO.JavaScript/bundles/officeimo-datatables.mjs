@@ -3573,7 +3573,8 @@ class ConditionalFormats {
             ...(rule.extension === undefined ? {} : { extension: rule.extension }), ...(rule.whole ? { whole: true } : {}) }));
     }
     get count() { return this.rules.length; }
-    *xml(headerRows, dataRows, totalRows, ranges) {
+    /** `reserve` takes the blocks written beyond one for each rule, which the workbook has not counted yet. */
+    *xml(headerRows, dataRows, totalRows, ranges, reserve) {
         let priority = 0;
         this.extended.length = 0;
         for (const rule of this.rules) {
@@ -3586,6 +3587,8 @@ class ConditionalFormats {
             // An empty data range still consumes its priority, so the remaining rules keep the numbers their declaration order gives them.
             if (!references.some(Boolean))
                 priority++;
+            if (references.length > 1)
+                reserve?.(references.length - 1);
             for (const range of references) {
                 if (!range)
                     continue;
@@ -4472,7 +4475,7 @@ class Worksheet {
                 if (regions.references.length)
                     await this.buffer.write('<mergeCells count="' + regions.references.length + '">' + regions.references.map(ref => '<mergeCell ref="' + ref + '"/>').join("") + '</mergeCells>');
                 const detailRanges = dataRowRanges(this);
-                for (const xml of this.conditional.xml(this.headerRows, this.count, this.totalRows, detailRanges))
+                for (const xml of this.conditional.xml(this.headerRows, this.count, this.totalRows, detailRanges, blocks => this.book.reserveConditionalFormats(blocks)))
                     await this.buffer.write(xml);
                 for (const xml of dataValidationsXml(this.validations, this.headerRows, this.count, detailRanges))
                     await this.buffer.write(xml);
@@ -5176,6 +5179,8 @@ class Workbook {
     /** @internal Includes generated report merges across all sheets. */
     checkMerges(count) { if (this.mergedRanges + count > (this.settings.limits?.maxMergedRanges ?? 10000))
         throw new OfficeIMOError("RESOURCE_LIMIT", "maxMergedRanges exceeded."); }
+    /** @internal Count rules a worksheet adds while it is written. */
+    reserveConditionalFormats(count) { this.checkConditionalFormats(count); this.conditionalFormats += count; }
     /** @internal */
     checkConditionalFormats(count) { if (this.conditionalFormats + count > (this.settings.limits?.maxConditionalFormats ?? 1000))
         throw new OfficeIMOError("RESOURCE_LIMIT", "maxConditionalFormats exceeded."); }

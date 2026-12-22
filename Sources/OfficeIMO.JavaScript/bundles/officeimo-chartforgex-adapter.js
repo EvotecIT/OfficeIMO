@@ -11,7 +11,7 @@ const _c2 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c6 = _core("7f2422524c99811f2f17f4e1e233f449ea102cb2275727949e7aa386202e8e65");
+const _c6 = _core("d956c5d6f46a4a3184f9de6ce453c7460d500aa8fdcc0bc4f9786feaf2c6f89d");
 const _c7 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
@@ -1911,7 +1911,7 @@ _modules.set("4989c1c341afb2d7a0e05c2105c59a5090c1a9ff1fade7c153d7842272a09bfd",
 return _exports;
 })();
 
-const _m0 = _modules.get("ede5b5e32455fb173460ecbd310bd5673a727eadb1dbcf0606ee3ea50ba124e0") ?? (() => {
+const _m0 = _modules.get("9a31f2b438d3a8b6bd3b601a07963e98bdbcb874d1708163539e5d1599c7e220") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -2012,7 +2012,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("ede5b5e32455fb173460ecbd310bd5673a727eadb1dbcf0606ee3ea50ba124e0", _exports);
+_modules.set("9a31f2b438d3a8b6bd3b601a07963e98bdbcb874d1708163539e5d1599c7e220", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

@@ -155,7 +155,8 @@ export class ConditionalFormats {
       ...(rule.extension === undefined ? {} : { extension: rule.extension }), ...(rule.whole ? { whole: true } : {}) }));
   }
   get count(): number { return this.rules.length; }
-  *xml(headerRows: number, dataRows: number, totalRows: number, ranges?: readonly DataRowRange[]): Iterable<string> {
+  /** `reserve` takes the blocks written beyond one for each rule, which the workbook has not counted yet. */
+  *xml(headerRows: number, dataRows: number, totalRows: number, ranges?: readonly DataRowRange[], reserve?: (blocks: number) => void): Iterable<string> {
     let priority = 0;
     this.extended.length = 0;
     for (const rule of this.rules) {
@@ -166,6 +167,7 @@ export class ConditionalFormats {
         ? [dataRowReference(first, last, headerRows, dataRows, ranges)] : dataRowReferences(first, last, headerRows, dataRows, ranges);
       // An empty data range still consumes its priority, so the remaining rules keep the numbers their declaration order gives them.
       if (!references.some(Boolean)) priority++;
+      if (references.length > 1) reserve?.(references.length - 1);
       for (const range of references) {
         if (!range) continue;
         priority++;
