@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4664,
   "packages": ["OfficeIMO.Excel"],
   "description": "Data readers created from a loaded workbook, and typed row reads, start much faster on worksheets whose XML elements carry a namespace prefix, as ClosedXML writes them. `GetString` on a data reader formats numbers and dates with less memory and returns the same text."
 }
