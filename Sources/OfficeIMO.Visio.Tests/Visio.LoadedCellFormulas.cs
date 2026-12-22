@@ -70,6 +70,18 @@ public sealed class VisioLoadedCellFormulaTests {
     }
 
     [Fact]
+    public void AnInheritedConnectionDirectionSetToZeroIsWritten() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        VisioShape circle = document.Pages[0].Shapes.Single(_ => _.Id == "3");
+        circle.ConnectionPoints[0].DirY = 0;
+
+        XElement[] rows = ConnectionRows(FindShape(ReadPage(document.ToBytes()), "3"));
+
+        AssertCell(rows[0], "DirY", 0, null);
+        Assert.DoesNotContain(rows[1].Elements(V + "Cell"), _ => (string?)_.Attribute("N") == "DirY");
+    }
+
+    [Fact]
     public void ConnectionPointEditAddsAnInheritedCellInRowOrder() {
         VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
         VisioShape circle = document.Pages[0].Shapes.Single(_ => _.Id == "3");

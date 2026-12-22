@@ -62,19 +62,19 @@ public partial class VisioDocument {
     private static void WriteLoadedConnectionRow(XmlWriter writer, VisioConnectionPoint point, int index) {
         XElement row = new(point.SourceRow!);
         row.SetAttributeValue("IX", XmlConvert.ToString(index));
-        UpdateConnectionCell(row, "X", point.XInches);
-        UpdateConnectionCell(row, "Y", point.YInches);
-        UpdateConnectionCell(row, "DirX", point.DirX);
-        UpdateConnectionCell(row, "DirY", point.DirY);
+        UpdateConnectionCell(row, "X", point.XInches, point.IsCellEdited("X"));
+        UpdateConnectionCell(row, "Y", point.YInches, point.IsCellEdited("Y"));
+        UpdateConnectionCell(row, "DirX", point.DirX, point.IsCellEdited("DirX"));
+        UpdateConnectionCell(row, "DirY", point.DirY, point.IsCellEdited("DirY"));
         row.WriteTo(writer);
     }
 
-    private static void UpdateConnectionCell(XElement row, string name, double value) {
+    private static void UpdateConnectionCell(XElement row, string name, double value, bool edited) {
         XName cellName = row.Name.Namespace + "Cell";
         XElement? cell = row.Elements(cellName).LastOrDefault(_ => (string?)_.Attribute("N") == name);
-        // The loader reads a missing cell as zero, which leaves the master's or the default value in place.
+        // The loader reads a missing cell as zero. It stays missing, so the master's value applies, unless the caller set it.
         double loaded = cell == null ? 0 : ParseDouble((string?)cell.Attribute("V"));
-        if (IsSameCellValue(loaded, value)) {
+        if (IsSameCellValue(loaded, value) && !(edited && cell == null)) {
             return;
         }
 
