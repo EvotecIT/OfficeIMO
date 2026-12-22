@@ -40,6 +40,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         public int DefinitionListEntryExpansionCount { get; set; }
         public Dictionary<string, string> SavedBase64ImagesBySource { get; } = new(StringComparer.Ordinal);
         internal Dictionary<IElement, bool> BlockDescendantCache { get; } = new();
+        internal Stack<(IElement Element, bool Expanded)> PendingBlockDescendants { get; } = new();
         internal HtmlFootnoteConversionState Footnotes { get; set; } = HtmlFootnoteConversionState.Empty;
     }
 
@@ -58,7 +59,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         ArgumentNullException.ThrowIfNull(document);
         var effectiveOptions = HtmlMarkdownExportOptions.CreateEffective(options);
         IHtmlDocument filteredDocument = PrepareDocument(document, effectiveOptions, _cancellationToken);
-        return ConvertFilteredDocument(filteredDocument, effectiveOptions);
+        return ConvertFilteredDocument(filteredDocument, effectiveOptions, ReadDocumentFacts(filteredDocument));
     }
 
     /// <summary>
@@ -74,7 +75,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         _cancellationToken.ThrowIfCancellationRequested();
         ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters);
         ApplyHtmlFilters(document.DocumentElement, effectiveOptions, _cancellationToken);
-        return ConvertFilteredDocument(document, effectiveOptions);
+        return ConvertFilteredDocument(document, effectiveOptions, ReadDocumentFacts(document));
     }
 
     /// <summary>
@@ -90,10 +91,11 @@ internal sealed partial class HtmlToMarkdownConverter {
         ValidateInputLength(sourceLength, effectiveOptions.MaxInputCharacters);
         // Native table materialization changes the DOM. Clone only when this
         // read-only projection actually contains an ARIA table candidate.
-        IHtmlDocument conversionDocument = HasRoleTableCandidate(document)
+        DocumentFacts facts = ReadDocumentFacts(document);
+        IHtmlDocument conversionDocument = facts.HasRoleTable
             ? HtmlDocumentParser.CloneDocument(document, _cancellationToken)
             : document;
-        return ConvertFilteredDocument(conversionDocument, effectiveOptions);
+        return ConvertFilteredDocument(conversionDocument, effectiveOptions, facts);
     }
 
     /// <summary>
@@ -111,10 +113,10 @@ internal sealed partial class HtmlToMarkdownConverter {
         return filteredDocument;
     }
 
-    private MarkdownDocument ConvertFilteredDocument(IHtmlDocument document, HtmlMarkdownExportOptions effectiveOptions) {
+    private MarkdownDocument ConvertFilteredDocument(IHtmlDocument document, HtmlMarkdownExportOptions effectiveOptions, DocumentFacts facts) {
         _cancellationToken.ThrowIfCancellationRequested();
         _diagnostics.Clear();
-        if (HasRoleTableCandidate(document)) {
+        if (facts.HasRoleTable) {
             HtmlRoleTableNormalizer.Normalize(
                 document,
                 onUnsupported: table => _diagnostics.Add(new HtmlDiagnostic(
@@ -127,11 +129,16 @@ internal sealed partial class HtmlToMarkdownConverter {
                     lossKind: OfficeConversionLossKind.Approximation)),
                 retainOriginalCellElement: false);
         }
-        effectiveOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, effectiveOptions.BaseUri);
+        if (facts.HasBaseElement) {
+            effectiveOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, effectiveOptions.BaseUri);
+        }
+
         var context = new ConversionContext(effectiveOptions, _cancellationToken, _newlyParsedResourcePolicy);
 
         INode root = HtmlDocumentParser.GetConversionRoot(document, effectiveOptions.BodyContentsOnly);
-        context.Footnotes = HtmlFootnoteConversionState.Create(root, _cancellationToken);
+        if (facts.HasFootnoteDefinitionCandidate) {
+            context.Footnotes = HtmlFootnoteConversionState.Create(root, _cancellationToken);
+        }
 
         var markdown = MarkdownDocument.Create();
         markdown.AddRange(ConvertNodesToBlocks(root.ChildNodes, context));
@@ -145,34 +152,29 @@ internal sealed partial class HtmlToMarkdownConverter {
         return result;
     }
 
-    // Equivalent to testing document.QuerySelectorAll("[role]"): a walk over the element tree avoids building a
-    // selector parser for every converted document. Positions advance by index, as NextSibling searches the parent.
-    private static bool HasRoleTableCandidate(IHtmlDocument document) {
-        var ancestors = new Stack<(INodeList Children, int Index)>();
-        ancestors.Push((document.ChildNodes, 0));
-        while (ancestors.Count > 0) {
-            var (children, index) = ancestors.Pop();
-            if (index >= children.Length) {
+    private struct DocumentFacts {
+        internal bool HasRoleTable;
+        internal bool HasBaseElement;
+        internal bool HasFootnoteDefinitionCandidate;
+    }
+
+    // One walk finds out which special steps the document needs. Each of them depends on an attribute, so
+    // elements without attributes are passed over.
+    private DocumentFacts ReadDocumentFacts(IHtmlDocument document) {
+        var facts = new DocumentFacts();
+        var elements = new HtmlElementWalk(document);
+        while (elements.Next() is { } element) {
+            _cancellationToken.ThrowIfCancellationRequested();
+            if (element.Attributes.Length == 0) {
                 continue;
             }
 
-            ancestors.Push((children, index + 1));
-            if (children[index] is not IElement element) {
-                continue;
-            }
-
-            if (element.HasAttribute("role")
-                && element.LocalName != "table"
-                && HtmlAccessibilitySemantics.HasRole(element, "table")) {
-                return true;
-            }
-
-            if (element.ChildNodes.Length > 0) {
-                ancestors.Push((element.ChildNodes, 0));
-            }
+            facts.HasRoleTable |= element.LocalName != "table" && HtmlAccessibilitySemantics.HasRole(element, "table");
+            facts.HasBaseElement |= element.LocalName.Equals("base", StringComparison.OrdinalIgnoreCase);
+            facts.HasFootnoteDefinitionCandidate |= HtmlFootnoteConversionState.IsDefinitionCandidate(element);
         }
 
-        return false;
+        return facts;
     }
 
     private static bool ShouldIgnoreElement(IElement element, ConversionContext context) {

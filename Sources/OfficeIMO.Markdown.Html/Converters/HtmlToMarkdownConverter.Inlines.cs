@@ -99,7 +99,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             case "SUB":
             case "INS":
             case "Q":
-                AppendWrappedInlineSequence(sequence, ConvertInlineNodesToInlineSequence(element.ChildNodes, context), child => new HtmlTagSequenceInline(tag.ToLowerInvariant(), child));
+                AppendHtmlTagInlineSequence(sequence, ConvertInlineNodesToInlineSequence(element.ChildNodes, context), tag.ToLowerInvariant());
                 return;
             case "CODE":
                 sequence.AddRaw(new CodeSpanInline(element.TextContent ?? string.Empty));
@@ -295,15 +295,15 @@ internal sealed partial class HtmlToMarkdownConverter {
             ? element.GetAttribute("href") ?? string.Empty
             : ResolveUrl(element.GetAttribute("href"), context);
         var label = ConvertInlineNodesToInlineSequence(element.ChildNodes, context);
-        if (label.Nodes.Count == 0) {
+        if (label.NodeCount == 0) {
             string accessibleName = HtmlAccessibilitySemantics.GetAccessibleName(element, includeTextFallback: true);
             if (accessibleName.Length == 0) return;
             label.Text(accessibleName);
         }
 
         if (href.Length == 0) {
-            foreach (var node in label.Nodes) {
-                sequence.AddRaw(node);
+            for (int i = 0; i < label.NodeCount; i++) {
+                sequence.AddRaw(label.NodeAt(i));
             }
             return;
         }
@@ -422,11 +422,17 @@ internal sealed partial class HtmlToMarkdownConverter {
             return;
         }
 
-        if (childSequence.Nodes.Count == 0) {
+        if (childSequence.NodeCount == 0) {
             return;
         }
 
         target.AddRaw(factory(childSequence));
+    }
+
+    private static void AppendHtmlTagInlineSequence(InlineSequence target, InlineSequence childSequence, string tagName) {
+        if (childSequence.NodeCount > 0) {
+            target.AddRaw(new HtmlTagSequenceInline(tagName, childSequence));
+        }
     }
 
     private static void AppendNormalizedText(InlineSequence sequence, string? text, bool trimEnd, ConversionContext? context) {
@@ -439,7 +445,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return;
         }
 
-        bool trimLeading = sequence.Nodes.Count == 0 || sequence.Nodes[sequence.Nodes.Count - 1] is HardBreakInline;
+        bool trimLeading = sequence.NodeCount == 0 || sequence.NodeAt(sequence.NodeCount - 1) is HardBreakInline;
         if (trimLeading) {
             normalized = normalized.TrimStart(' ');
         }
@@ -453,7 +459,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (context?.Options.EscapeMarkdownLineStarts == true) {
-            if (sequence.Nodes.Count > 0 && sequence.Nodes[sequence.Nodes.Count - 1] is LineStartEscapedTextRun previous) {
+            if (sequence.NodeCount > 0 && sequence.NodeAt(sequence.NodeCount - 1) is LineStartEscapedTextRun previous) {
                 var nodes = sequence.Nodes.Take(sequence.Nodes.Count - 1).ToList();
                 nodes.Add(new LineStartEscapedTextRun(previous.Text + normalized));
                 sequence.ReplaceItems(nodes);

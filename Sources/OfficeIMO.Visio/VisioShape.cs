@@ -91,6 +91,25 @@ namespace OfficeIMO.Visio {
 
         internal bool HasExplicitLocPinY { get; set; }
 
+        // Whether the line and fill cells are local to the shape. Setting a value marks it;
+        // loading clears the marks for cells the shape inherits from its master or style,
+        // so saving does not turn those resolved values into local overrides.
+        internal bool HasExplicitLineWeight { get; set; }
+
+        internal bool HasExplicitLinePattern { get; set; }
+
+        internal bool HasExplicitLineColor { get; set; }
+
+        internal bool HasExplicitFillPattern { get; set; }
+
+        internal bool HasExplicitFillColor { get; set; }
+
+        /// <summary>Makes the line and fill the shape shows its own, for when it no longer inherits them.</summary>
+        internal void KeepResolvedLineAndFill() {
+            HasExplicitLineWeight = HasExplicitLinePattern = HasExplicitLineColor = true;
+            HasExplicitFillPattern = HasExplicitFillColor = true;
+        }
+
         /// <summary>
         /// Gets or sets the shape name.
         /// </summary>
@@ -113,6 +132,7 @@ namespace OfficeIMO.Visio {
             get => _master;
             set {
                 if (_master != null && !ReferenceEquals(_master, value)) {
+                    KeepLineAndFillFrom(this, _master);
                     // Loaded cells may inherit from the old master ("Inh"), so they are written from the model instead.
                     NativeFrameCells = null;
                     MasterChanges++;
@@ -122,6 +142,12 @@ namespace OfficeIMO.Visio {
         }
 
         private VisioMaster? _master;
+
+        // A shape keeps its look when it leaves its master, and so do the shapes inside it.
+        private static void KeepLineAndFillFrom(VisioShape shape, VisioMaster master) {
+            shape.KeepResolvedLineAndFill();
+            foreach (VisioShape child in shape.Children) if (ReferenceEquals(child.Master, master)) KeepLineAndFillFrom(child, master);
+        }
 
         // Counts replaced masters. A connection row loaded before the last one is not written back, even after its point
         // was removed and added again.
@@ -163,7 +189,8 @@ namespace OfficeIMO.Visio {
         internal double HeightInches { get; set; }
 
         // Native line weight in inches; the public form is StrokeWidth.
-        internal double LineWeight { get; set; }
+        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; } }
+        private double _lineWeight;
 
         /// <summary>
         /// Gets or sets the X coordinate of the local pin.
@@ -197,22 +224,24 @@ namespace OfficeIMO.Visio {
         public VisioTextStyle? TextStyle { get; set; }
         
         // Native LineColor cell; the public form is StrokeColor.
-        internal Color LineColor { get => _lineColor; set => _lineColor = value.Resolve(OfficeTheme.Default); }
+        internal Color LineColor { get => _lineColor; set { _lineColor = value.Resolve(OfficeTheme.Default); HasExplicitLineColor = true; } }
         private Color _lineColor;
         
         /// <summary>
         /// Fill color of the shape.
         /// </summary>
-        public Color FillColor { get => _fillColor; set => _fillColor = value.Resolve(OfficeTheme.Default); }
+        public Color FillColor { get => _fillColor; set { _fillColor = value.Resolve(OfficeTheme.Default); HasExplicitFillColor = true; } }
         private Color _fillColor;
         
         // Native LinePattern cell (0 = no line); the public forms are StrokeDashStyle and NativeLinePattern.
-        internal int LinePattern { get; set; }
+        internal int LinePattern { get => _linePattern; set { _linePattern = value; HasExplicitLinePattern = true; } }
+        private int _linePattern;
         
         /// <summary>
         /// Fill pattern (0=None, 1=Solid, etc.).
         /// </summary>
-        public int FillPattern { get; set; }
+        public int FillPattern { get => _fillPattern; set { _fillPattern = value; HasExplicitFillPattern = true; } }
+        private int _fillPattern;
 
         /// <summary>
         /// Parent shape when part of a group hierarchy.

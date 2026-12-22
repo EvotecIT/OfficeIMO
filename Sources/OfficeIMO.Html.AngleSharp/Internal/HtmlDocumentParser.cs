@@ -39,7 +39,10 @@ internal static class HtmlDocumentParser {
         HtmlParser parser = CreateParser(parserOptions);
         string normalized = NormalizeSvgHrefAttributeOrder(html, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        IHtmlDocument document = parser.ParseDocumentAsync(normalized, cancellationToken).GetAwaiter().GetResult();
+        // Without a token to observe, the synchronous parser does the same work without its task machinery.
+        IHtmlDocument document = cancellationToken.CanBeCanceled
+            ? parser.ParseDocumentAsync(normalized, cancellationToken).GetAwaiter().GetResult()
+            : parser.ParseDocument(normalized);
         sourceCapture?.Attach(document.ChildNodes);
         return document;
     }
@@ -444,31 +447,15 @@ internal static class HtmlDocumentParser {
     /// <summary>
     /// Resolves the effective base URI from a parsed document and optional caller-provided fallback.
     /// </summary>
-    // The first HTML <base href> in document order, as the base[href] selector finds it, read with a
-    // pre-order walk that keeps one child position per open ancestor. Positions advance by index:
-    // NextSibling searches the parent's child list, which would make wide lists quadratic.
+    // The first HTML <base href> in document order, as the base[href] selector finds it.
     private static IElement? FindFirstHtmlBaseElementWithHref(IHtmlDocument document) {
-        var ancestors = new Stack<(INodeList Children, int Index)>();
-        ancestors.Push((document.ChildNodes, 0));
-        while (ancestors.Count > 0) {
-            var (children, index) = ancestors.Pop();
-            if (index >= children.Length) {
-                continue;
-            }
-
-            ancestors.Push((children, index + 1));
-            if (children[index] is not IElement element) {
-                continue;
-            }
-
-            if (element.LocalName.Equals("base", StringComparison.OrdinalIgnoreCase)
+        var elements = new HtmlElementWalk(document);
+        while (elements.Next() is { } element) {
+            if (element.Attributes.Length > 0
+                && element.LocalName.Equals("base", StringComparison.OrdinalIgnoreCase)
                 && element.HasAttribute("href")
                 && string.Equals(element.NamespaceUri, "http://www.w3.org/1999/xhtml", StringComparison.Ordinal)) {
                 return element;
-            }
-
-            if (element.ChildNodes.Length > 0) {
-                ancestors.Push((element.ChildNodes, 0));
             }
         }
 

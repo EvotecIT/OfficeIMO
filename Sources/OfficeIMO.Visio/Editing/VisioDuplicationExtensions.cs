@@ -296,6 +296,13 @@ namespace OfficeIMO.Visio {
                 LineColor = source.LineColor,
                 LineWeight = source.LineWeight,
                 LinePattern = source.LinePattern,
+                // After the values: their setters mark the cells local.
+                HasExplicitLineWeight = source.HasExplicitLineWeight,
+                HasExplicitLinePattern = source.HasExplicitLinePattern,
+                HasExplicitLineColor = source.HasExplicitLineColor,
+                HasExplicitLineColorTrans = source.HasExplicitLineColorTrans,
+                InheritsLoadedPaint = source.InheritsLoadedPaint,
+                LoadedPaintMaster = source.LoadedPaintMaster,
                 RouteStyle = source.RouteStyle,
                 RouteAppearance = source.RouteAppearance,
                 LineJumpStyle = source.LineJumpStyle,

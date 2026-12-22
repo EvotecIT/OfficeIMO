@@ -8,10 +8,10 @@ namespace OfficeIMO.Excel {
         /// Finds cell markup or a compact value, a stored formula included, without expanding the row: reads share the
         /// read lock, so they leave stored formulas as they are.
         /// </summary>
-        private ExcelGridCell? ProbeCell(int row, int column, out ExcelGridRow? storedRow, out int storedIndex) {
+        private ExcelGridCell? ProbeCell(int row, int column, out ExcelGridRow? storedRow, out ExcelStoredCell stored) {
+            stored = default;
             storedRow = TryGetRowElement(row, column);
-            storedIndex = storedRow?.FindStoredCell(column) ?? -1;
-            if (storedIndex >= 0) return null;
+            if (storedRow?.TryReadStoredCell(column, out stored) == true) return null;
 
             ExcelGridRow? rowElement = storedRow;
             storedRow = null;
@@ -27,10 +27,7 @@ namespace OfficeIMO.Excel {
             value = default;
             if (typeof(T) != typeof(double) && typeof(T) != typeof(string)) return false;
             ExcelGridRow? storedRow = TryGetRowElement(row, column);
-            int index = storedRow?.FindStoredCell(column) ?? -1;
-            if (index < 0) return false;
-            ExcelStoredCell cell = storedRow!.CompactCellAt(index);
-            if (!cell.HasValue) return false;
+            if (storedRow == null || !storedRow.TryReadStoredCell(column, out ExcelStoredCell cell) || !cell.HasValue) return false;
             if (typeof(T) == typeof(double) && cell.TryGetNumber(out double stored)
                 && cell.Type is ExcelStoredCellType.Absent or ExcelStoredCellType.Number) {
                 value = (T)(object)stored;

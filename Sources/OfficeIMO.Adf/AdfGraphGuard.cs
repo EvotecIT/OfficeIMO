@@ -4,9 +4,12 @@ using OfficeIMO.Markdown;
 namespace OfficeIMO.Adf;
 
 internal static class AdfGraphGuard {
-    internal static void Input(string text, AdfProcessingOptions options) {
+    /// <summary>Checks the input size and returns it in UTF-8 bytes.</summary>
+    internal static int Input(string text, AdfProcessingOptions options) {
         options.Check();
-        if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes) throw Limit("MaxInputBytes", options.MaxInputBytes);
+        int length = Encoding.UTF8.GetByteCount(text);
+        if (length > options.MaxInputBytes) throw Limit("MaxInputBytes", options.MaxInputBytes);
+        return length;
     }
 
     internal static void Output(string text, AdfProcessingOptions options) {
