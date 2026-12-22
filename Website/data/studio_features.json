@@ -134,10 +134,13 @@
           "id": "compare",
           "title": "Compare documents",
           "detail": "Side by side with a list of differences",
-          "support": { "windows": "partial", "linux": "partial", "mac": "planned", "ipad": "planned", "iphone": "planned" },
+          "support": { "windows": "partial", "linux": "partial", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
             "windows": "Visual comparison; text edits and moved pages are not detected yet.",
-            "linux": "Visual comparison; text edits and moved pages are not detected yet."
+            "linux": "Visual comparison; text edits and moved pages are not detected yet.",
+            "mac": "Text, images and pages, marked on both documents; no saved report yet.",
+            "ipad": "Text, images and pages, marked on both documents; no saved report yet.",
+            "iphone": "Text, images and pages, marked on one document at a time; no saved report yet."
           },
           "roadmap": "phase-4-advanced-review-and-production"
         }
@@ -472,9 +475,9 @@
           "detail": "Inspect, compare, optimize, repair and sanitize, always into a copy",
           "support": { "windows": "available", "linux": "available", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
-            "mac": "Inspect, optimize, repair and sanitize the open document; no comparison.",
-            "ipad": "Inspect, optimize, repair and sanitize the open document; no comparison.",
-            "iphone": "Inspect, optimize, repair and sanitize the open document; no comparison."
+            "mac": "Inspect, optimize, repair and sanitize the open document; comparing copies is done in Compare Documents.",
+            "ipad": "Inspect, optimize, repair and sanitize the open document; comparing copies is done in Compare Documents.",
+            "iphone": "Inspect, optimize, repair and sanitize the open document; comparing copies is done in Compare Documents."
           }
         },
         {

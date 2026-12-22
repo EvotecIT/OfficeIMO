@@ -5,6 +5,25 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfActualTextBaselineTests {
     [Fact]
+    public void LigatureWithReplacementTextStaysInsideItsWord() {
+        // A font can map one glyph to "fi" and write "ti" as a glyph whose replacement text is the two letters.
+        const string cmap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange " +
+            "1 beginbfrange <20> <7A> <0020> endbfrange 1 beginbfchar <01> <00660069> endbfchar endcmap end end";
+        const string content = "BT /F1 10 Tf 1 0 0 1 20 100 Tm (con\\001den) Tj /Span << /ActualText (ti) >> BDC (n) Tj EMC (ality na) Tj /Span << /ActualText (ti) >> BDC (n) Tj EMC (on ) Tj (ends) Tj ET";
+        string pdf = string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
+            "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
+            "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 180] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", "endobj",
+            "4 0 obj", "<< /Length " + content.Length + " >>", "stream", content, "endstream", "endobj",
+            "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>", "endobj",
+            "6 0 obj", "<< /Length " + cmap.Length + " >>", "stream", cmap, "endstream", "endobj",
+            "trailer", "<< /Root 1 0 R /Size 7 >>", "%%EOF", "");
+
+        PdfLogicalPage page = Assert.Single(PdfDocument.Load(System.Text.Encoding.ASCII.GetBytes(pdf)).Read().Pages);
+
+        Assert.Equal(new[] { "confidentiality", "nation", "ends" }, page.Analysis.Lines.SelectMany(static line => line.Words).Select(static word => word.Text));
+    }
+
+    [Fact]
     public void DefaultMarkedArabicExtractsOneLogicalLineWithoutMovingTheFirstPaintedMarks() {
         const string source = "لَا لَأ السَّلَامُ";
         byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),

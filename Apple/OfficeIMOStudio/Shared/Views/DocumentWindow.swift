@@ -135,6 +135,7 @@ struct DocumentWindow: View {
                 SecuritySheetView(session: session, sheet: sheet)
             }
             .modifier(TextBoxPrompt(session: session))
+            .comparing(session)
             // The Tools menu and the task menu enable their commands from the structure of the revision shown.
             .task(id: "\(session.isReady)-\(session.revision)") { await session.loadStructure() }
             .sheet(item: $session.structureSheet, onDismiss: { session.presentPendingExportedFile() }) { sheet in

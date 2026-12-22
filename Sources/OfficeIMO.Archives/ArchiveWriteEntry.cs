@@ -132,6 +132,9 @@ public sealed class ArchiveWriteEntry {
     internal Stream OpenContent() => _content != null ? new MemoryStream(_content, writable: false)
         : _open!() ?? throw new InvalidOperationException("The entry content factory returned null: " + Path);
 
+    /// <summary>The content when the entry was made from memory; null when it is opened from a stream.</summary>
+    internal byte[]? Content => _content;
+
     internal long? KnownLength => _content?.LongLength;
 
     /// <summary>The same entry with its content replaced, for staging content read ahead of the writer.</summary>

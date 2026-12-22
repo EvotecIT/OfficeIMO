@@ -35,23 +35,9 @@ internal static class PdfReviewComparer {
         var pages = new List<PdfReviewPageComparison>(pairs.Length);
         foreach (PdfPageChange pair in pairs) {
             cancellationToken.ThrowIfCancellationRequested();
-            int expectedNumber = pair.ExpectedPageNumber!.Value;
-            int actualNumber = pair.ActualPageNumber!.Value;
-            PdfVisualPageComparison? visual = pair.Kind == PdfPageChangeKind.ModifiedCandidate
-                ? PdfVisualComparer.ComparePages(expected, expectedNumber, actual, actualNumber, effective.Visual, ref totalPixels, cancellationToken)
-                : null;
-            // Reconstruct one aligned pair at a time. A shared image resource can otherwise
-            // become a separate retained payload for every selected page on both sides.
-            PdfLogicalPage expectedPage = PdfDocumentReadEngine.ReadLogicalPage(expected, expectedNumber,
-                expectedWidgets, cancellationToken);
-            PdfLogicalPage actualPage = PdfDocumentReadEngine.ReadLogicalPage(actual, actualNumber,
-                actualWidgets, cancellationToken);
-            IReadOnlyList<PdfReviewChange> changes = PdfReviewSemanticComparer.Compare(
-                expectedPage, actualPage, expected.Pages[expectedNumber - 1], actual.Pages[actualNumber - 1],
-                visual, pair.UsesIgnoredRegions, effective, cancellationToken);
-            var page = new PdfReviewPageComparison(pair, visual, changes);
+            PdfReviewPageComparison page = ComparePair(expected, actual, pair, expectedWidgets, actualWidgets, effective, ref totalPixels, cancellationToken);
             if (!page.IsMatch) {
-                if (visual is not null) {
+                if (page.Visual is { } visual) {
                     totalOutputBytes = checked(totalOutputBytes + visual.OutputByteLength);
                     if (totalOutputBytes > effective.Visual.MaxTotalOutputBytes) {
                         throw PdfReadLimit.RenderOutputExceeded(nameof(effective.Visual.MaxTotalOutputBytes), effective.Visual.MaxTotalOutputBytes, totalOutputBytes);
@@ -66,4 +52,36 @@ internal static class PdfReviewComparer {
         return new PdfReviewComparisonReport(alignment, pages);
     }
 
+    /// <summary>Reviews two pages the caller matched, such as pages the alignment left unpaired beside an insertion.</summary>
+    internal static PdfReviewPageComparison ComparePages(PdfDocument expectedSource, int expectedNumber, PdfDocument actualSource, int actualNumber,
+        PdfReviewComparisonOptions options, CancellationToken cancellationToken) {
+        options.Validate();
+        PdfReadDocument expected = expectedSource.GetReadSnapshot(cancellationToken: cancellationToken).Document;
+        PdfReadDocument actual = actualSource.GetReadSnapshot(cancellationToken: cancellationToken).Document;
+        long totalPixels = 0;
+        return ComparePair(expected, actual, new PdfPageChange(PdfPageChangeKind.ModifiedCandidate, expectedNumber, actualNumber),
+            PdfDocumentReadResult.IndexFormWidgetsByPageNumber(expected.FormFields), PdfDocumentReadResult.IndexFormWidgetsByPageNumber(actual.FormFields),
+            options, ref totalPixels, cancellationToken);
+    }
+
+    private static PdfReviewPageComparison ComparePair(PdfReadDocument expected, PdfReadDocument actual, PdfPageChange pair,
+        IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>> expectedWidgets,
+        IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>> actualWidgets,
+        PdfReviewComparisonOptions options, ref long totalPixels, CancellationToken cancellationToken) {
+        int expectedNumber = pair.ExpectedPageNumber!.Value;
+        int actualNumber = pair.ActualPageNumber!.Value;
+        PdfVisualPageComparison? visual = pair.Kind == PdfPageChangeKind.ModifiedCandidate
+            ? PdfVisualComparer.ComparePages(expected, expectedNumber, actual, actualNumber, options.Visual, ref totalPixels, cancellationToken)
+            : null;
+        // Reconstruct one aligned pair at a time. A shared image resource can otherwise
+        // become a separate retained payload for every selected page on both sides.
+        PdfLogicalPage expectedPage = PdfDocumentReadEngine.ReadLogicalPage(expected, expectedNumber,
+            expectedWidgets, cancellationToken);
+        PdfLogicalPage actualPage = PdfDocumentReadEngine.ReadLogicalPage(actual, actualNumber,
+            actualWidgets, cancellationToken);
+        IReadOnlyList<PdfReviewChange> changes = PdfReviewSemanticComparer.Compare(
+            expectedPage, actualPage, expected.Pages[expectedNumber - 1], actual.Pages[actualNumber - 1],
+            visual, pair.UsesIgnoredRegions, options, cancellationToken);
+        return new PdfReviewPageComparison(pair, visual, changes);
+    }
 }

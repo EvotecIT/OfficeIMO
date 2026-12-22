@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4666,
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "Writing and reading archives with many small files takes much less memory and is faster for ZIP and TAR. 7z archives written with LZMA or LZMA2 now group files in solid folders of up to 16 MiB and compress the header, so many small files take far less space and the default level writes them faster. A single file of tens of megabytes also writes much faster at the default level but can come out up to about 10% larger; `Best` and `Smallest` search deeper. `SevenZipArchiveWriterOptions.SolidBlockSize` changes the folder size, and `Solid = false` keeps one stream per file."
+}
