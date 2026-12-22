@@ -45,7 +45,9 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
       const rowPaint: CanopyCellPaint = { ...(tint && !format?.scale && (unread || paintsRow(index, unreadable)) ? { row: tint } : {}),
         ...(mapped && cell.tone !== undefined ? { replaced: toneFields.filter(name => look[name] === undefined) } : {}) };
       if (tint && !rowPaint.row && cell.tone !== undefined && format?.tone === undefined && !format?.scale && tones.style(cell.tone)) once("RULE_ROW_TONE_OVER_CELL_TONE", columns[index]!.id);
-      const fixed = plan.fixedCells.has(index) || unread;
+      const fixed = plan.fixedCells.has(index) || unread, own = cell.tone === undefined ? undefined : tones.style(cell.tone);
+      // The cell's style gives up what the rule replaces, so it cannot come back when an edit ends a live rule's match.
+      if (!fixed && own && rowPaint.replaced?.some(name => own[name] !== undefined)) once("RULE_TONE_OVER_CELL_TONE", columns[index]!.id);
       const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
       // A bounded number of shades keeps large reports within the workbook's style budget.
       const shade: CellPresentation = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};

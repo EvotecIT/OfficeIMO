@@ -1449,7 +1449,7 @@ _modules.set("7f1f6a95908e078e23901fe43259fb4bc5e426997072e943eb3ce203674aa58b",
 return _exports;
 })();
 
-const _m28 = _modules.get("f7b57351ed5b99245c2768b29a6700c31651bdbd264bde427b968265b2c7c4a8") ?? (() => {
+const _m28 = _modules.get("dcc8cf4d1249746af7501fe0496a758d4482eab7c9d11f5f51a39c150597e53a") ?? (() => {
 const { datetime } = _m16;
 
 const { ruleOperandMatches } = _m25;
@@ -1492,7 +1492,10 @@ function canopyRulePainter(plan, request, tones, options, report) {
                 ...(mapped && cell.tone !== undefined ? { replaced: toneFields.filter(name => look[name] === undefined) } : {}) };
             if (tint && !rowPaint.row && cell.tone !== undefined && format?.tone === undefined && !format?.scale && tones.style(cell.tone))
                 once("RULE_ROW_TONE_OVER_CELL_TONE", columns[index].id);
-            const fixed = plan.fixedCells.has(index) || unread;
+            const fixed = plan.fixedCells.has(index) || unread, own = cell.tone === undefined ? undefined : tones.style(cell.tone);
+            // The cell's style gives up what the rule replaces, so it cannot come back when an edit ends a live rule's match.
+            if (!fixed && own && rowPaint.replaced?.some(name => own[name] !== undefined))
+                once("RULE_TONE_OVER_CELL_TONE", columns[index].id);
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
@@ -1519,7 +1522,7 @@ function canopyRulePainter(plan, request, tones, options, report) {
     };
 }
 const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
-_modules.set("f7b57351ed5b99245c2768b29a6700c31651bdbd264bde427b968265b2c7c4a8", _exports);
+_modules.set("dcc8cf4d1249746af7501fe0496a758d4482eab7c9d11f5f51a39c150597e53a", _exports);
 return _exports;
 })();
 
@@ -2119,7 +2122,7 @@ _modules.set("dd282f13dddd597a578d81fb10fa05c7976bdfdb8892fed9a7b43cc7b73e258a",
 return _exports;
 })();
 
-const _m0 = _modules.get("d804fd151ed152f07b22b13fb1459a6a6ff6068971c2188442e07b29275036b0") ?? (() => {
+const _m0 = _modules.get("3e3d3efa7651b67e94635962e2ebdac652c35b02c1fa6a900747be1dcb1caecb") ?? (() => {
 const { BlobByteSink } = _c0;
 
 const { notifyProgress, notifySynchronously } = _c1;
@@ -2269,7 +2272,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c22.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("d804fd151ed152f07b22b13fb1459a6a6ff6068971c2188442e07b29275036b0", _exports);
+_modules.set("3e3d3efa7651b67e94635962e2ebdac652c35b02c1fa6a900747be1dcb1caecb", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

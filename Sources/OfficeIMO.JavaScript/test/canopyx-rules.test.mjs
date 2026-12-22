@@ -402,9 +402,11 @@ test("Canopy colour scales give equal stops the colour the grid shows", async ()
 
 test("Canopy rule tones replace the fill a cell has of its own", async () => {
   for (const when of [undefined, all(where("c", "matches", "."))]) for (const [style, expected] of [[{ tone: "muted" }, [undefined, "595959"]], [{ tone: "danger", emphasis: "text" }, [undefined, "9C0006"]], [{ tone: "info" }, ["DDEBF7", "1F4E78"]]]) {
-    const cells = (await view(capture([column("c")], [row("a", { c: { value: "a", text: "a", tone: "success", format: style } }), row("b", { c: { value: null, text: "", tone: "success" } })], [rule("only", "c", when, { ...style, icon: "none" })]))).view;
+    const { view: cells, codes } = (await view(capture([column("c")], [row("a", { c: { value: "a", text: "a", tone: "success", format: style } }), row("b", { c: { value: null, text: "", tone: "success" } })], [rule("only", "c", when, { ...style, icon: "none" })])));
     assert.deepEqual([cells.get("A2").fill, cells.get("A2").color], expected);
     if (when) assert.equal(cells.get("A3").fill, "E2F0D9");
+    // Only a live rule can stop matching later, and then the cell's own fill does not come back.
+    assert.equal(codes.includes("RULE_TONE_OVER_CELL_TONE"), !when && !expected[0]);
   }
 });
 
