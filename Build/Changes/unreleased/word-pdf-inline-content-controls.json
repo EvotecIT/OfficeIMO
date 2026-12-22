@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4642,
   "packages": ["OfficeIMO.Word.Pdf"],
   "description": "Saving a Word document as PDF no longer slows down sharply when one paragraph holds many content controls. Each control made the converter read through its whole paragraph again, so 4,000 date pickers in one paragraph took close to 20 seconds; they now take about a second."
 }
