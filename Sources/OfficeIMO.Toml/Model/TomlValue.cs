@@ -35,14 +35,20 @@ public sealed class TomlValue : TomlNode {
     public object Value {
         get {
             object current = _value;
-            if (current is not TomlDocument source) return current;
-            // Slice the content directly. A quote alone crossing a chunk boundary
-            // should not force the entire scalar into a temporary string.
-            if (_kind == TomlNodeKind.String && (_style == TomlStringStyle.Literal || (_state & TomlNodeState.UnescapedBasic) != 0)) {
-                return _value = TomlStringCache.Get(source.SourceSlice(_start + 1, _end - _start - 2));
-            }
-            return _value = Decode(source.SourceSlice(_start, _end - _start));
+            return current is TomlDocument source ? _value = DecodeSource(source) : current;
         }
+    }
+
+    private object DecodeSource(TomlDocument source) {
+        // Unescaped content is taken without its quotes; a long one becomes a string in one copy.
+        if (_kind == TomlNodeKind.String && (_style == TomlStringStyle.Literal || (_state & TomlNodeState.UnescapedBasic) != 0)) {
+            int length = _end - _start - 2;
+            return length > TomlStringCache.MaxLength
+                ? source.SourceString(_start + 1, length)
+                : TomlStringCache.Get(source.SourceSlice(_start + 1, length, stackalloc char[TomlStringCache.MaxLength]));
+        }
+
+        return Decode(source.SourceSlice(_start, _end - _start, stackalloc char[TomlDocument.SourceScratch]));
     }
 
     private object Decode(ReadOnlySpan<char> raw) {
@@ -94,7 +100,7 @@ public sealed class TomlValue : TomlNode {
     /// <summary>Returns the decoded text of a string, or the TOML spelling of any other value.</summary>
     internal string GetText() {
         if (_kind == TomlNodeKind.String) return (string)Value;
-        if (IsSource && (_state & TomlNodeState.Dirty) == 0) return _document.SourceSlice(_start, _end - _start).ToString();
+        if (IsSource && (_state & TomlNodeState.Dirty) == 0) return _document.SourceString(_start, _end - _start);
         var text = new StringBuilder();
         TomlFormatter.AppendScalar(text, this);
         return text.ToString();

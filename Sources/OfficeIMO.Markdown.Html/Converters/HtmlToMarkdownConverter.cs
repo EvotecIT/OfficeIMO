@@ -35,12 +35,18 @@ internal sealed partial class HtmlToMarkdownConverter {
         public bool ProcessingNewlyParsedMedia { get; set; }
         public HtmlUrlPolicy EffectiveResourcePolicy => ProcessingNewlyParsedMedia && NewlyParsedResourcePolicy != null
             ? NewlyParsedResourcePolicy : Options.ResourceUrlPolicy ?? Options.UrlPolicy;
-        public List<HtmlDiagnostic> Diagnostics { get; } = new();
+        // The collections below serve documents with images, nested markup or findings, so they are created on demand.
+        public List<HtmlDiagnostic> Diagnostics => _diagnosticsList ??= new List<HtmlDiagnostic>();
+        internal bool HasDiagnostics => _diagnosticsList != null;
+        private List<HtmlDiagnostic>? _diagnosticsList;
         public int SavedBase64ImageCount { get; set; }
         public int DefinitionListEntryExpansionCount { get; set; }
-        public Dictionary<string, string> SavedBase64ImagesBySource { get; } = new(StringComparer.Ordinal);
-        internal Dictionary<IElement, bool> BlockDescendantCache { get; } = new();
-        internal Stack<(IElement Element, bool Expanded)> PendingBlockDescendants { get; } = new();
+        public Dictionary<string, string> SavedBase64ImagesBySource => _savedBase64ImagesBySource ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        private Dictionary<string, string>? _savedBase64ImagesBySource;
+        internal Dictionary<IElement, bool> BlockDescendantCache => _blockDescendantCache ??= new Dictionary<IElement, bool>();
+        private Dictionary<IElement, bool>? _blockDescendantCache;
+        internal Stack<(IElement Element, bool Expanded)> PendingBlockDescendants => _pendingBlockDescendants ??= new Stack<(IElement Element, bool Expanded)>();
+        private Stack<(IElement Element, bool Expanded)>? _pendingBlockDescendants;
         internal HtmlFootnoteConversionState Footnotes { get; set; } = HtmlFootnoteConversionState.Empty;
     }
 
@@ -141,12 +147,17 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         var markdown = MarkdownDocument.Create();
-        markdown.AddRange(ConvertNodesToBlocks(root.ChildNodes, context));
-        _diagnostics.AddRange(context.Diagnostics);
+        markdown.AppendBlocks(ConvertNodesToBlocks(root.ChildNodes, context));
+        if (context.HasDiagnostics) _diagnostics.AddRange(context.Diagnostics);
+
+        if (effectiveOptions.DocumentTransformsIfAny == null) {
+            _cancellationToken.ThrowIfCancellationRequested();
+            return markdown;
+        }
 
         MarkdownDocument result = MarkdownDocumentTransformPipeline.Apply(
             markdown,
-            effectiveOptions.DocumentTransforms,
+            effectiveOptions.DocumentTransformsIfAny,
             new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, sourceOptions: effectiveOptions), _cancellationToken);
         _cancellationToken.ThrowIfCancellationRequested();
         return result;
@@ -217,9 +228,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             element.TagName,
             element.Id ?? string.Empty,
             element.ClassName ?? string.Empty,
-            element.GetAttribute("role") ?? string.Empty,
-            element.GetAttribute("data-testid") ?? string.Empty,
-            element.GetAttribute("itemprop") ?? string.Empty).ToLowerInvariant();
+            element.GetLowerCaseNamedAttribute("role") ?? string.Empty,
+            element.GetLowerCaseNamedAttribute("data-testid") ?? string.Empty,
+            element.GetLowerCaseNamedAttribute("itemprop") ?? string.Empty).ToLowerInvariant();
 
         if (signalText.Contains("post-date", StringComparison.Ordinal)
             || signalText.Contains("post-time", StringComparison.Ordinal)

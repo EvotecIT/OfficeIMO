@@ -93,7 +93,7 @@ internal static partial class MarkdownReader {
         var line = lines[lineIndex];
         return (options.FencedCode && IsCodeFenceOpen(line, out _, out _, out _))
             || (options.UnorderedLists && IsUnorderedListLine(line))
-            || (options.OrderedLists && IsOrderedListLine(line, options, out _, out _))
+            || (options.OrderedLists && IsOrderedListLine(line, options))
             || StartsTable(lines, lineIndex, options, state);
     }
 
@@ -226,7 +226,7 @@ internal static partial class MarkdownReader {
             }
 
             if (options.OrderedLists
-                && IsOrderedListLine(lines[i], options, out _, out _)) {
+                && IsOrderedListLine(lines[i], options)) {
                 return true;
             }
 
@@ -277,7 +277,7 @@ internal static partial class MarkdownReader {
                 && !StartsTable(lines, i, options)
                 && !IsParagraphInterruptingThematicBreakLine(lines[i])
                 && !IsParagraphInterruptingUnorderedListLine(lines[i])
-                && !IsOrderedListLine(lines[i], options, out _, out _)
+                && !IsOrderedListLine(lines[i], options)
                 && (!options.Callouts || !IsCalloutHeader(lines[i], options, out _, out _))
                 && !IsQuoteStarter(lines[i])
                 && !HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(lines[i], options)

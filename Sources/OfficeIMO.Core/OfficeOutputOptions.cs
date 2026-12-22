@@ -74,8 +74,8 @@ public abstract class OfficeOutputOptions {
     /// setters never validate.
     /// </summary>
     public void Validate() {
-        if (!Enum.IsDefined(typeof(OfficeLossPolicy), LossPolicy)) throw new ArgumentOutOfRangeException(nameof(LossPolicy));
-        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), FileConflict)) throw new ArgumentOutOfRangeException(nameof(FileConflict));
+        if (!Internal.OfficeRuntimeCompatibility.IsDefined(LossPolicy)) throw new ArgumentOutOfRangeException(nameof(LossPolicy));
+        if (!Internal.OfficeRuntimeCompatibility.IsDefined(FileConflict)) throw new ArgumentOutOfRangeException(nameof(FileConflict));
         if (MaxOutputBytes < 1L) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes), "The output byte limit must be positive.");
         ValidateCore();
     }

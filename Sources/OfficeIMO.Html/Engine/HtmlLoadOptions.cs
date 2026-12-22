@@ -93,7 +93,12 @@ public sealed class HtmlLoadOptions {
     public bool IncludeNormalizedHtml { get; set; } = true;
 
     /// <summary>Options used when producing normalized HTML.</summary>
-    public HtmlNormalizationOptions NormalizationOptions { get; set; } = new HtmlNormalizationOptions();
+    public HtmlNormalizationOptions NormalizationOptions {
+        get => _normalizationOptions ??= new HtmlNormalizationOptions();
+        set => _normalizationOptions = value;
+    }
+
+    private HtmlNormalizationOptions? _normalizationOptions;
 
     /// <summary>Creates a resource-pipeline options snapshot from this conversion-document configuration.</summary>
     public HtmlResourcePipelineOptions ToResourcePipelineOptions() {
@@ -111,7 +116,7 @@ public sealed class HtmlLoadOptions {
 
     /// <summary>Creates an independent options snapshot that can be safely adjusted for one load operation.</summary>
     public HtmlLoadOptions Clone() {
-        HtmlNormalizationOptions normalization = NormalizationOptions ?? new HtmlNormalizationOptions();
+        HtmlNormalizationOptions? normalization = _normalizationOptions;
         var clone = new HtmlLoadOptions {
             OnReport = OnReport,
             ParserProvider = ParserProvider,
@@ -125,7 +130,7 @@ public sealed class HtmlLoadOptions {
             Limits = (Limits ?? ResolveDefaultLimits(Trust)).Clone(),
             BodyContentsOnly = BodyContentsOnly,
             IncludeNormalizedHtml = IncludeNormalizedHtml,
-            NormalizationOptions = new HtmlNormalizationOptions {
+            _normalizationOptions = normalization == null ? null : new HtmlNormalizationOptions {
                 BaseUri = normalization.BaseUri,
                 BaseElementBaseUri = normalization.BaseElementBaseUri,
                 UrlPolicy = (normalization.UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone(),
@@ -154,8 +159,8 @@ public sealed class HtmlLoadOptions {
     internal void Validate() {
         ArgumentNullException.ThrowIfNull(ParserProvider);
         ArgumentNullException.ThrowIfNull(EncodingProvider);
-        if (!Enum.IsDefined(typeof(HtmlInputTrust), Trust)) throw new ArgumentOutOfRangeException(nameof(Trust));
-        if (!Enum.IsDefined(typeof(HtmlConversionProfile), Profile)) throw new ArgumentOutOfRangeException(nameof(Profile));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(Trust)) throw new ArgumentOutOfRangeException(nameof(Trust));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(Profile)) throw new ArgumentOutOfRangeException(nameof(Profile));
         (Limits ?? ResolveDefaultLimits(Trust)).Validate();
     }
 
@@ -177,7 +182,7 @@ public sealed class HtmlLoadOptions {
         // Data URLs are not safe navigation targets, but bounded embedded resources are a core
         // offline conversion path. External HTTP(S) resources still require an explicit resolver.
         resourcePolicy.AllowDataUrls = true;
-        if (resourcePolicy.RestrictUrlSchemes) resourcePolicy.AllowedUrlSchemes.Add("data");
+        if (resourcePolicy.RestrictUrlSchemes) resourcePolicy.AllowScheme("data");
         return resourcePolicy;
     }
 }

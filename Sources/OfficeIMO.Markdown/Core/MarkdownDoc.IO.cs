@@ -27,9 +27,12 @@ public partial class MarkdownDocument : IOfficeDocument {
     /// <param name="cancellationToken">Checked before parsing starts.</param>
     public static MarkdownDocument Parse(string text, MarkdownLoadOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(text, options),
-            (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
+        return options?.OnReport == null ? ParseCore(text, options) : ParseReported(text, options);
     }
+
+    private static MarkdownDocument ParseReported(string text, MarkdownLoadOptions options) =>
+        OfficeReportDelivery.Load(options.OnReport, () => ParseCore(text, options),
+            static (document, elapsed) => CreateLoadReport(document, "Markdown", elapsed), static document => document.Dispose());
 
     private static OfficeConversionReport CreateLoadReport(MarkdownDocument document, string source, TimeSpan elapsed) =>
         new OfficeConversionReport(source, "Markdown", itemsWritten: document.Blocks.Count, elapsed: elapsed);

@@ -258,6 +258,12 @@ internal sealed class MarkdownSourceLines : IReadOnlyList<string> {
         end = GetEnd(index);
     }
 
+    /// <summary>The line without creating a string for it; as <see cref="GetSlice"/>.</summary>
+    public ReadOnlySpan<char> GetSpan(int index) {
+        GetSlice(index, out var text, out int start, out int end);
+        return text.AsSpan(start, end - start);
+    }
+
     // Where line index ends in _text, before its LF, CR or CRLF.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private int GetEnd(int index) {

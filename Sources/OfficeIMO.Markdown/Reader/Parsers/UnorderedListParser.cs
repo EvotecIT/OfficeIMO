@@ -4,25 +4,26 @@ internal static partial class MarkdownReader {
     internal sealed class UnorderedListParser : MarkdownSourceLinesBlockParser {
         public override bool TryParse(MarkdownSourceLines lines, ref int i, MarkdownLoadOptions options, MarkdownDocument doc, MarkdownReaderState state) {
             if (!options.UnorderedLists) return false;
-            if (!IsUnorderedListLine(lines[i], options.TaskLists, out int level0Abs, out var isTask, out var done, out var firstContent)) return false;
-            if (!TryGetUnorderedListMarkerInfo(lines[i], out int firstMarkerIndent, out _, out char firstMarker)) return false;
+            var firstLine = lines.GetSpan(i);
+            if (!IsUnorderedListLine(firstLine, options.TaskLists, out int level0Abs, out var isTask, out var done, out var firstContent)) return false;
+            if (!TryGetUnorderedListMarkerInfo(firstLine, out int firstMarkerIndent, out _, out char firstMarker)) return false;
             if (options.StrictListIndentation && firstMarkerIndent - state.ListMarkerIndentOffset > 3) return false;
             using var headingAttributeScope = SuppressHeadingGenericAttributesInListItems(state);
             if (isTask && !options.TaskLists) {
                 isTask = false;
                 done = false;
-                firstContent = GetUnorderedListItemContent(lines[i]);
+                firstContent = GetUnorderedListItemContent(firstLine);
             }
             var ul = new UnorderedListBlock();
             var continuationIndentsByLevel = options.StrictListIndentation ? new List<int>() : null;
-            int firstContinuationIndent = GetListContinuationIndent(lines[i], options);
+            int firstContinuationIndent = GetListContinuationIndent(firstLine, options);
             int firstStartColumn;
-            if (!isTask && TryGetIndentedCodeListLead(lines[i], options, out int codeLeadIndent, out string codeLeadContent, out int codeLeadStartColumn)) {
+            if (!isTask && TryGetIndentedCodeListLead(firstLine, options, out int codeLeadIndent, out string codeLeadContent, out int codeLeadStartColumn)) {
                 firstContinuationIndent = codeLeadIndent;
                 firstContent = codeLeadContent;
                 firstStartColumn = codeLeadStartColumn;
             } else {
-                firstStartColumn = GetListLeadContentStartColumn(lines[i], options, isTask);
+                firstStartColumn = GetListLeadContentStartColumn(firstLine, options, isTask);
             }
 
             int j = i + 1;
@@ -58,7 +59,7 @@ internal static partial class MarkdownReader {
             }
             first.Level = 0;
             if (!state.IsListBoundaryProbe) {
-                SetListItemMarkerSourceSpans(first, lines[i], i, isTask, options, state);
+                SetListItemMarkerSourceSpans(first, firstLine, i, isTask, options, state);
             }
             if (continuationIndentsByLevel != null) {
                 TrackListItemContinuationIndent(continuationIndentsByLevel, first.Level, firstContinuationIndent);
@@ -81,10 +82,14 @@ internal static partial class MarkdownReader {
 
                 if (itemStart >= lines.Length
                     || LooksLikeHr(lines, itemStart)
-                    || !lines.MayStartListItem(itemStart)
-                    || !IsUnorderedListLine(lines[itemStart], options.TaskLists, out var lvlAbs, out var isTask2, out var done2, out var content2)
+                    || !lines.MayStartListItem(itemStart)) {
+                    break;
+                }
+
+                var line = lines.GetSpan(itemStart);
+                if (!IsUnorderedListLine(line, options.TaskLists, out var lvlAbs, out var isTask2, out var done2, out var content2)
                     || lvlAbs < level0Abs
-                    || !TryGetUnorderedListMarkerInfo(lines[itemStart], out int markerIndent, out _, out char marker)
+                    || !TryGetUnorderedListMarkerInfo(line, out int markerIndent, out _, out char marker)
                     || (options.StrictListIndentation && markerIndent - firstMarkerIndent > 3)
                     || marker != firstMarker) {
                     break;
@@ -97,16 +102,16 @@ internal static partial class MarkdownReader {
                 if (isTask2 && !options.TaskLists) {
                     isTask2 = false;
                     done2 = false;
-                    content2 = GetUnorderedListItemContent(lines[itemStart]);
+                    content2 = GetUnorderedListItemContent(line);
                 }
-                int continuationIndent = GetListContinuationIndent(lines[itemStart], options);
+                int continuationIndent = GetListContinuationIndent(line, options);
                 int startColumn;
-                if (!isTask2 && TryGetIndentedCodeListLead(lines[itemStart], options, out int itemCodeLeadIndent, out string itemCodeLeadContent, out int itemCodeLeadStartColumn)) {
+                if (!isTask2 && TryGetIndentedCodeListLead(line, options, out int itemCodeLeadIndent, out string itemCodeLeadContent, out int itemCodeLeadStartColumn)) {
                     continuationIndent = itemCodeLeadIndent;
                     content2 = itemCodeLeadContent;
                     startColumn = itemCodeLeadStartColumn;
                 } else {
-                    startColumn = GetListLeadContentStartColumn(lines[itemStart], options, isTask2);
+                    startColumn = GetListLeadContentStartColumn(line, options, isTask2);
                 }
                 int next = itemStart + 1;
                 List<MarkdownSourceLineSlice>? itemSourceLines = state.IsListBoundaryProbe || !state.CaptureSyntaxTree
@@ -140,10 +145,10 @@ internal static partial class MarkdownReader {
                     li = CreateListItemFromLeadLines(itemLines, isTask2, done2, options, state, itemStart, itemSourceLines);
                 }
                 li.Level = continuationIndentsByLevel != null
-                    ? GetRelativeListItemLevel(continuationIndentsByLevel, lines[itemStart])
+                    ? GetRelativeListItemLevel(continuationIndentsByLevel, line)
                     : lvlAbs - level0Abs;
                 if (!state.IsListBoundaryProbe) {
-                    SetListItemMarkerSourceSpans(li, lines[itemStart], itemStart, isTask2, options, state);
+                    SetListItemMarkerSourceSpans(li, line, itemStart, isTask2, options, state);
                 }
                 if (separatedByBlankLine) {
                     li.ForceLoose = true;

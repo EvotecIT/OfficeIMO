@@ -30,6 +30,11 @@ public partial class MarkdownDocument : MarkdownObject {
     private IFrontMatterMarkdownBlock? _frontMatter;
     private MarkdownParseInfo? _parseResult;
 
+    /// <summary>Makes room for a parse that expects about <paramref name="count"/> blocks.</summary>
+    internal void ReserveBlocks(int count) {
+        if (_blocks.Capacity < count) _blocks.Capacity = count;
+    }
+
     /// <summary>Creates a new, empty Markdown document.</summary>
     public static MarkdownDocument Create(MarkdownCreateOptions? options = null) {
         MarkdownDocument document = options?.Template == null ? new MarkdownDocument() : Load(options.Template);

@@ -4,12 +4,13 @@ using System.Text;
 namespace OfficeIMO.Markdown;
 
 internal static partial class MarkdownReader {
-    private static bool IsParagraphInterruptingOrderedListLine(string line, MarkdownLoadOptions? options = null) {
-        if (!IsOrderedListLine(line, options, out _, out int number, out string content, out _)) return false;
-        return number == 1 && !string.IsNullOrWhiteSpace(content);
+    private static bool IsParagraphInterruptingOrderedListLine(ReadOnlySpan<char> line, MarkdownLoadOptions? options = null) {
+        return TryGetOrderedListMarkerInfo(line, options, out _, out int number, out int contentStartIndex, out _, out _)
+               && number == 1
+               && !IsWhiteSpaceFrom(line, contentStartIndex);
     }
 
-    private static bool IsParagraphInterruptingUnorderedListLine(string line) {
+    private static bool IsParagraphInterruptingUnorderedListLine(ReadOnlySpan<char> line) {
         return TryGetUnorderedListMarkerInfo(line, out _, out int contentStartIndex)
                && !IsWhiteSpaceFrom(line, contentStartIndex);
     }
@@ -53,8 +54,7 @@ internal static partial class MarkdownReader {
         int k = nextIndex;
 
         while (k < lines.Length) {
-            // Blank lines and lines that cannot start a list item are checked in place; the others
-            // become strings, which the item keeps or the next item reads again.
+            // Only lines the item keeps become strings; the checks read the source in place.
             bool mayStartListItem = lines.MayStartListItem(k);
             bool collectingLeadFencedCode = TryGetOpenLeadFencedCode(collected, out _, out _, out _);
 
@@ -86,14 +86,15 @@ internal static partial class MarkdownReader {
             bool underIndentedMarkerContinuation = options.StrictListIndentation
                 && relativeLineIndentColumns > 3
                 && lineIndentColumns < continuationIndent;
+            var listLine = mayStartListItem ? lines.GetSpan(k) : default;
             bool breakOnOrderedListLine = breakOnAnyOrderedListLine ||
                 (initialLineIndex >= 0 && lineIndentColumns < lines.GetIndentColumns(initialLineIndex)) ||
-                (mayStartListItem && IsMarkdigDefinitionLazyOrderedListBoundary(state, k, lines[k], options));
+                (mayStartListItem && IsMarkdigDefinitionLazyOrderedListBoundary(state, k, listLine, options));
 
             // Stop before the next list item (including nested items).
             if (!underIndentedMarkerContinuation && mayStartListItem &&
-                (IsUnorderedListLine(lines[k]) ||
-                (breakOnOrderedListLine ? IsOrderedListLine(lines[k], options, out _, out _, out _, out _) : IsParagraphInterruptingOrderedListLine(lines[k], options)))) {
+                (IsUnorderedListLine(listLine) ||
+                (breakOnOrderedListLine ? IsOrderedListLine(listLine, options) : IsParagraphInterruptingOrderedListLine(listLine, options)))) {
                 break;
             }
 
@@ -153,11 +154,11 @@ internal static partial class MarkdownReader {
                 int peek = k + 1;
                 if (peek >= lines.Length) break;
                 if (lines.MayStartListItem(peek)) {
-                    var next = lines[peek];
+                    var next = lines.GetSpan(peek);
                     bool nextBreakOnOrderedListLine = breakOnAnyOrderedListLine ||
                         IsMarkdigDefinitionLazyOrderedListBoundary(state, peek, next, options);
                     if (IsUnorderedListLine(next) ||
-                        (nextBreakOnOrderedListLine ? IsOrderedListLine(next, options, out _, out _, out _, out _) : IsParagraphInterruptingOrderedListLine(next, options))) {
+                        (nextBreakOnOrderedListLine ? IsOrderedListLine(next, options) : IsParagraphInterruptingOrderedListLine(next, options))) {
                         break;
                     }
                 }
@@ -228,12 +229,15 @@ internal static partial class MarkdownReader {
             return false;
         }
 
-        // A line that cannot start an item is answered without creating it.
+        if (lines.IsBlank(nextIndex)) {
+            return state?.CaptureSyntaxTree == false && EndsItemAfterBlankLine(lines, nextIndex, continuationIndent, options);
+        }
+
         if (!lines.MayStartListItem(nextIndex)) {
             return false;
         }
 
-        var line = lines[nextIndex];
+        var line = lines.GetSpan(nextIndex);
         if (IsUnorderedListLine(line)) {
             return true;
         }
@@ -241,18 +245,25 @@ internal static partial class MarkdownReader {
         bool breakOnOrderedListLine = breakOnAnyOrderedListLine
             || IsMarkdigDefinitionLazyOrderedListBoundary(state, nextIndex, line, options);
         return breakOnOrderedListLine
-            ? IsOrderedListLine(line, options, out _, out _, out _, out _)
+            ? IsOrderedListLine(line, options)
             : IsParagraphInterruptingOrderedListLine(line, options);
+    }
+
+    // The usual end of a list: one blank line, then a line outside the item. Without fenced code an item
+    // line can still open a fence that keeps the lines after it.
+    private static bool EndsItemAfterBlankLine(MarkdownSourceLines lines, int blankIndex, int continuationIndent, MarkdownLoadOptions options) {
+        int next = blankIndex + 1;
+        return options.FencedCode && (next >= lines.Length || lines.GetIndentColumns(next) < continuationIndent);
     }
 
     private static bool IsMarkdigDefinitionLazyOrderedListBoundary(
         MarkdownReaderState? state,
         int lineIndex,
-        string line,
+        ReadOnlySpan<char> line,
         MarkdownLoadOptions? options = null) {
         return state?.IsMarkdigDefinitionListBody == true &&
             state.LazyQuoteContinuationLines.Contains(lineIndex) &&
-            IsOrderedListLine(line, options, out _, out _, out _, out _);
+            IsOrderedListLine(line, options);
     }
 
     private static bool TryGetOpenLeadFencedCode(
@@ -302,7 +313,7 @@ internal static partial class MarkdownReader {
             return true;
         }
 
-        if (breakOnAnyOrderedListLine ? IsOrderedListLine(trimmed, options, out _, out _, out _, out _) : IsParagraphInterruptingOrderedListLine(trimmed, options)) {
+        if (breakOnAnyOrderedListLine ? IsOrderedListLine(trimmed, options) : IsParagraphInterruptingOrderedListLine(trimmed, options)) {
             if (sourceIndentColumns <= 3) return false;
             normalized = trimmed;
             return true;
@@ -401,7 +412,7 @@ internal static partial class MarkdownReader {
         }
 
         if ((target == NestedStandaloneGenericAttributeTarget.Any || target == NestedStandaloneGenericAttributeTarget.List)
-            && ((options.OrderedLists && IsOrderedListLine(nextSlice, options, out _, out _))
+            && ((options.OrderedLists && IsOrderedListLine(nextSlice, options))
                 || (options.UnorderedLists && IsUnorderedListLine(nextSlice)))) {
             return true;
         }
@@ -556,7 +567,7 @@ internal static partial class MarkdownReader {
         if (CountLeadingIndentColumns(line) < continuationIndent) return false;
 
         if (options.OrderedLists &&
-            IsOrderedListLine(line, options, out int orderedLevelAbs, out _, out _, out _) &&
+            IsOrderedListLine(line, options, out int orderedLevelAbs) &&
             orderedLevelAbs >= itemLevelAbs + 1) {
             return true;
         }

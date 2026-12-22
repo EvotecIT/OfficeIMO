@@ -34,8 +34,17 @@ public partial class MarkdownDocument {
     public IReadOnlyList<IMarkdownBlock> AddRange(IEnumerable<IMarkdownBlock> blocks) {
         ArgumentNullException.ThrowIfNull(blocks);
         IMarkdownBlock[] added = blocks.ToArray();
-        if (added.Any(block => block == null)) throw new ArgumentException("Markdown blocks cannot contain null entries.", nameof(blocks));
-        foreach (IMarkdownBlock block in added) {
+        if (Array.IndexOf(added, null) >= 0) throw new ArgumentException("Markdown blocks cannot contain null entries.", nameof(blocks));
+        AppendBlocks(added);
+        return Array.AsReadOnly(added);
+    }
+
+    /// <summary>Adds blocks a converter created, without the snapshot <see cref="AddRange"/> returns.</summary>
+    internal void AppendBlocks(IReadOnlyList<IMarkdownBlock> added) {
+        // Only the first append sizes the list exactly; doing so for each of many would copy it every time.
+        if (_blocks.Count == 0 && _blocks.Capacity < added.Count) _blocks.Capacity = added.Count;
+        for (int i = 0; i < added.Count; i++) {
+            IMarkdownBlock block = added[i];
             if (block is IFrontMatterMarkdownBlock frontMatter) {
                 _frontMatter = frontMatter;
             } else {
@@ -45,7 +54,6 @@ public partial class MarkdownDocument {
         }
         ClearParseOwnedState();
         MarkdownObjectTreeBinder.BindDocument(this);
-        return Array.AsReadOnly(added);
     }
 
     private MarkdownDocument Append(IMarkdownBlock block) {

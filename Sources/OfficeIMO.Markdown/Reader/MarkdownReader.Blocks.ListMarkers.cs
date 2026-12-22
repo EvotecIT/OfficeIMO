@@ -4,8 +4,8 @@ using System.Text;
 namespace OfficeIMO.Markdown;
 
 internal static partial class MarkdownReader {
-    private static int GetListContinuationIndent(string line, MarkdownLoadOptions? options = null) {
-        if (string.IsNullOrEmpty(line)) return 0;
+    private static int GetListContinuationIndent(ReadOnlySpan<char> line, MarkdownLoadOptions? options = null) {
+        if (line.IsEmpty) return 0;
         if (TryGetOrderedListMarkerInfo(line, options, out int orderedLeadingSpaces, out _, out int orderedContentStartIndex, out _, out _)) {
             if (IsWhiteSpaceFrom(line, orderedContentStartIndex)
                 && TryGetOrderedListMarkerWidth(line, orderedLeadingSpaces, options, out int orderedMarkerWidth)) {
@@ -27,8 +27,8 @@ internal static partial class MarkdownReader {
         return spaces + 2;
     }
 
-    private static bool IsWhiteSpaceFrom(string value, int start) {
-        if (string.IsNullOrEmpty(value) || start >= value.Length) {
+    private static bool IsWhiteSpaceFrom(ReadOnlySpan<char> value, int start) {
+        if (value.IsEmpty || start >= value.Length) {
             return true;
         }
 
@@ -41,8 +41,8 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static int GetRelativeListItemLevel(List<int>? continuationIndentsByLevel, string line) {
-        if (continuationIndentsByLevel == null || continuationIndentsByLevel.Count == 0 || string.IsNullOrEmpty(line)) {
+    private static int GetRelativeListItemLevel(List<int>? continuationIndentsByLevel, ReadOnlySpan<char> line) {
+        if (continuationIndentsByLevel == null || continuationIndentsByLevel.Count == 0 || line.IsEmpty) {
             return 0;
         }
 
@@ -80,7 +80,7 @@ internal static partial class MarkdownReader {
             : 0;
     }
 
-    private static void SetListItemMarkerSourceSpans(ListItem item, string line, int lineIndex, bool isTask, MarkdownLoadOptions options, MarkdownReaderState state) {
+    private static void SetListItemMarkerSourceSpans(ListItem item, ReadOnlySpan<char> line, int lineIndex, bool isTask, MarkdownLoadOptions options, MarkdownReaderState state) {
         if (item == null) {
             return;
         }
@@ -115,8 +115,8 @@ internal static partial class MarkdownReader {
         return markers;
     }
 
-    private static string? TryGetListMarkerText(string line, MarkdownLoadOptions? options = null) {
-        if (string.IsNullOrEmpty(line)) {
+    private static string? TryGetListMarkerText(ReadOnlySpan<char> line, MarkdownLoadOptions? options = null) {
+        if (line.IsEmpty) {
             return null;
         }
 
@@ -135,7 +135,7 @@ internal static partial class MarkdownReader {
                 }
             }
 
-            return line.Substring(orderedLeadingSpaces, delimiterIndex - orderedLeadingSpaces + 1);
+            return line.Slice(orderedLeadingSpaces, delimiterIndex - orderedLeadingSpaces + 1).ToString();
         }
 
         if (!TryGetUnorderedListMarkerInfo(line, out _, out _, out char marker)) {
@@ -150,8 +150,8 @@ internal static partial class MarkdownReader {
         };
     }
 
-    private static string? TryGetTaskMarkerText(string line, MarkdownLoadOptions? options = null) {
-        if (string.IsNullOrEmpty(line)
+    private static string? TryGetTaskMarkerText(ReadOnlySpan<char> line, MarkdownLoadOptions? options = null) {
+        if (line.IsEmpty
             || !TryGetRawListItemContentStartIndex(line, out int contentStart, options)
             || !TryGetTaskListMarkerContentStartIndex(line, contentStart, out _)) {
             return null;
@@ -165,8 +165,8 @@ internal static partial class MarkdownReader {
         };
     }
 
-    private static MarkdownSourceSpan? TryCreateListMarkerSourceSpan(string line, int absoluteLineNumber, MarkdownLoadOptions? options, MarkdownReaderState state) {
-        if (string.IsNullOrEmpty(line)) {
+    private static MarkdownSourceSpan? TryCreateListMarkerSourceSpan(ReadOnlySpan<char> line, int absoluteLineNumber, MarkdownLoadOptions? options, MarkdownReaderState state) {
+        if (line.IsEmpty) {
             return null;
         }
 
@@ -185,8 +185,8 @@ internal static partial class MarkdownReader {
         return null;
     }
 
-    private static MarkdownSourceSpan? TryCreateTaskMarkerSourceSpan(string line, int absoluteLineNumber, MarkdownLoadOptions options, MarkdownReaderState state) {
-        if (string.IsNullOrEmpty(line)) {
+    private static MarkdownSourceSpan? TryCreateTaskMarkerSourceSpan(ReadOnlySpan<char> line, int absoluteLineNumber, MarkdownLoadOptions options, MarkdownReaderState state) {
+        if (line.IsEmpty) {
             return null;
         }
 
@@ -242,9 +242,9 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool TryGetTaskListMarkerContentStartIndex(string content, int start, out int contentStartIndex) {
+    private static bool TryGetTaskListMarkerContentStartIndex(ReadOnlySpan<char> content, int start, out int contentStartIndex) {
         contentStartIndex = start;
-        if (string.IsNullOrEmpty(content) || start < 0 || start + 2 >= content.Length) {
+        if (start < 0 || start + 2 >= content.Length) {
             return false;
         }
 
@@ -276,9 +276,9 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool TryGetRawListItemContentAfterMarker(string line, out string content, MarkdownLoadOptions? options = null) {
+    private static bool TryGetRawListItemContentAfterMarker(ReadOnlySpan<char> line, out string content, MarkdownLoadOptions? options = null) {
         if (TryGetRawListItemContentStartIndex(line, out int contentStart, options)) {
-            content = line.Substring(contentStart);
+            content = line.Slice(contentStart).ToString();
             return true;
         }
 
@@ -286,9 +286,9 @@ internal static partial class MarkdownReader {
         return false;
     }
 
-    private static bool TryGetRawListItemContentStartIndex(string line, out int contentStart, MarkdownLoadOptions? options = null) {
+    private static bool TryGetRawListItemContentStartIndex(ReadOnlySpan<char> line, out int contentStart, MarkdownLoadOptions? options = null) {
         contentStart = 0;
-        if (string.IsNullOrEmpty(line)) return false;
+        if (line.IsEmpty) return false;
         if (options?.OrderedLists != false &&
             TryGetOrderedListMarkerInfo(line, options, out var orderedLeadingSpaces, out _, out int orderedContentStartIndex, out _, out _)) {
             if (options?.StrictListIndentation == true && orderedLeadingSpaces > 3) {
@@ -312,16 +312,16 @@ internal static partial class MarkdownReader {
         return false;
     }
 
-    private static bool TryGetOrderedListMarkerInfo(string line, out int leadingSpaces, out int number, out int contentStartIndex) {
+    private static bool TryGetOrderedListMarkerInfo(ReadOnlySpan<char> line, out int leadingSpaces, out int number, out int contentStartIndex) {
         return TryGetOrderedListMarkerInfo(line, null, out leadingSpaces, out number, out contentStartIndex, out _, out _);
     }
 
-    private static bool TryGetOrderedListMarkerInfo(string line, out int leadingSpaces, out int number, out int contentStartIndex, out char delimiter) {
+    private static bool TryGetOrderedListMarkerInfo(ReadOnlySpan<char> line, out int leadingSpaces, out int number, out int contentStartIndex, out char delimiter) {
         return TryGetOrderedListMarkerInfo(line, null, out leadingSpaces, out number, out contentStartIndex, out delimiter, out _);
     }
 
     private static bool TryGetOrderedListMarkerInfo(
-        string line,
+        ReadOnlySpan<char> line,
         MarkdownLoadOptions? options,
         out int leadingSpaces,
         out int number,
@@ -333,7 +333,7 @@ internal static partial class MarkdownReader {
         contentStartIndex = 0;
         delimiter = '\0';
         markerStyle = MarkdownOrderedListMarkerStyle.Decimal;
-        if (string.IsNullOrEmpty(line)) return false;
+        if (line.IsEmpty) return false;
 
         while (leadingSpaces < line.Length && line[leadingSpaces] == ' ') leadingSpaces++;
 
@@ -358,7 +358,7 @@ internal static partial class MarkdownReader {
         delimiter = line[markerEnd];
         if (!TryGetListContentStartIndex(line, markerEnd, out contentStartIndex)) return false;
 
-        var marker = line.Substring(markerStart, markerEnd - markerStart);
+        var marker = line.Slice(markerStart, markerEnd - markerStart).ToString();
         if (TryParseRomanListExtraMarker(marker, out number, out markerStyle)) {
             return true;
         }
@@ -377,7 +377,7 @@ internal static partial class MarkdownReader {
 
     // At most nine digits, so the value fits; as int.TryParse with invariant integer rules, a
     // marker with a non-ASCII digit counts as 1. Every list line is parsed several times.
-    private static int ParseListMarkerNumber(string line, int start, int end) {
+    private static int ParseListMarkerNumber(ReadOnlySpan<char> line, int start, int end) {
         int value = 0;
         for (int index = start; index < end; index++) {
             char digit = line[index];
@@ -391,7 +391,7 @@ internal static partial class MarkdownReader {
         return value;
     }
 
-    private static int GetOrderedListMarkerDelimiterIndex(string line, int leadingSpaces) {
+    private static int GetOrderedListMarkerDelimiterIndex(ReadOnlySpan<char> line, int leadingSpaces) {
         var delimiterIndex = leadingSpaces;
         while (delimiterIndex < line.Length
                && (char.IsDigit(line[delimiterIndex]) || IsAsciiLetter(line[delimiterIndex]))) {
@@ -448,15 +448,15 @@ internal static partial class MarkdownReader {
         });
     }
 
-    private static bool TryGetUnorderedListMarkerInfo(string line, out int leadingSpaces, out int contentStartIndex) {
+    private static bool TryGetUnorderedListMarkerInfo(ReadOnlySpan<char> line, out int leadingSpaces, out int contentStartIndex) {
         return TryGetUnorderedListMarkerInfo(line, out leadingSpaces, out contentStartIndex, out _);
     }
 
-    private static bool TryGetUnorderedListMarkerInfo(string line, out int leadingSpaces, out int contentStartIndex, out char marker) {
+    private static bool TryGetUnorderedListMarkerInfo(ReadOnlySpan<char> line, out int leadingSpaces, out int contentStartIndex, out char marker) {
         leadingSpaces = 0;
         contentStartIndex = 0;
         marker = '\0';
-        if (string.IsNullOrEmpty(line)) return false;
+        if (line.IsEmpty) return false;
 
         while (leadingSpaces < line.Length && line[leadingSpaces] == ' ') leadingSpaces++;
         if (leadingSpaces >= line.Length) return false;
@@ -466,7 +466,7 @@ internal static partial class MarkdownReader {
         return TryGetListContentStartIndex(line, leadingSpaces, out contentStartIndex);
     }
 
-    private static bool TryGetListContentStartIndex(string line, int markerIndex, out int contentStartIndex) {
+    private static bool TryGetListContentStartIndex(ReadOnlySpan<char> line, int markerIndex, out int contentStartIndex) {
         contentStartIndex = 0;
         int paddingStart = markerIndex + 1;
         if (paddingStart >= line.Length) {
@@ -502,11 +502,11 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool TryGetIndentedCodeListLead(string line, MarkdownLoadOptions? options, out int continuationIndent, out string content, out int startColumn) {
+    private static bool TryGetIndentedCodeListLead(ReadOnlySpan<char> line, MarkdownLoadOptions? options, out int continuationIndent, out string content, out int startColumn) {
         continuationIndent = 0;
         content = string.Empty;
         startColumn = 1;
-        if (string.IsNullOrEmpty(line)) return false;
+        if (line.IsEmpty) return false;
 
         int leadingSpaces = 0;
         while (leadingSpaces < line.Length && line[leadingSpaces] == ' ') leadingSpaces++;
@@ -525,18 +525,18 @@ internal static partial class MarkdownReader {
         continuationIndent = leadingSpaces + markerWidth + 1;
         if (continuationIndent >= line.Length) return false;
 
-        content = ExpandWhitespaceAfterContainerMarker(line, leadingSpaces + markerWidth).Substring(continuationIndent);
+        content = ExpandWhitespaceAfterContainerMarker(line.ToString(), leadingSpaces + markerWidth).Substring(continuationIndent);
         startColumn = continuationIndent + 1;
         return CountLeadingIndentColumns(content) >= 4;
     }
 
-    private static bool TryGetOrderedListMarkerWidth(string line, int leadingSpaces, out int markerWidth) {
+    private static bool TryGetOrderedListMarkerWidth(ReadOnlySpan<char> line, int leadingSpaces, out int markerWidth) {
         return TryGetOrderedListMarkerWidth(line, leadingSpaces, null, out markerWidth);
     }
 
-    private static bool TryGetOrderedListMarkerWidth(string line, int leadingSpaces, MarkdownLoadOptions? options, out int markerWidth) {
+    private static bool TryGetOrderedListMarkerWidth(ReadOnlySpan<char> line, int leadingSpaces, MarkdownLoadOptions? options, out int markerWidth) {
         markerWidth = 0;
-        if (string.IsNullOrEmpty(line) || leadingSpaces >= line.Length) return false;
+        if (line.IsEmpty || leadingSpaces >= line.Length) return false;
 
         if (!TryGetOrderedListMarkerInfo(line, options, out _, out _, out _, out _, out _)) {
             return false;
@@ -547,7 +547,7 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool HasIndentedCodePaddingAfterMarker(string line, int markerEndIndex) {
+    private static bool HasIndentedCodePaddingAfterMarker(ReadOnlySpan<char> line, int markerEndIndex) {
         // Counts the spaces ExpandWhitespaceAfterContainerMarker would leave after the marker
         // without building the expanded line: every list line is checked here.
         int markerEnd = markerEndIndex + 1;
@@ -570,7 +570,7 @@ internal static partial class MarkdownReader {
         return spaces >= 5;
     }
 
-    private static int GetListLeadContentStartColumn(string line, MarkdownLoadOptions? options = null, bool stripTaskMarker = false) {
+    private static int GetListLeadContentStartColumn(ReadOnlySpan<char> line, MarkdownLoadOptions? options = null, bool stripTaskMarker = false) {
         int startColumn = GetListContinuationIndent(line, options) + 1;
         if (!stripTaskMarker) return startColumn;
 

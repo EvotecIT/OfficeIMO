@@ -193,6 +193,10 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     }
 
     internal string RenderMarkdown() {
+        if (AdditionalParagraphCount == 0 && Attributes.IsEmpty) {
+            return Content.RenderMarkdown();
+        }
+
         var parts = Paragraphs().Select(p => p.RenderMarkdown()).ToList();
         if (!Attributes.IsEmpty && parts.Count > 0) {
             var separator = string.IsNullOrEmpty(GenericAttributeConsumedWhitespace)

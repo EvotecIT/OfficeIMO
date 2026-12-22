@@ -133,7 +133,7 @@ public sealed partial class TomlDocument {
     private static TomlDocument FromBytes(ReadOnlyMemory<byte> utf8, TomlLoadOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
 #if NET8_0_OR_GREATER
-        if (utf8.Length >= ChunkedInputThreshold && utf8.Length <= MaxChunkedInput) {
+        if (utf8.Length <= MaxChunkedInput) {
             return BuildChunked(utf8.Span, options, cancellationToken);
         }
 #endif

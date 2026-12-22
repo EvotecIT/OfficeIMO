@@ -4,6 +4,13 @@ namespace OfficeIMO.Html;
 /// Shared URL policy used by OfficeIMO HTML ingestion adapters before links or resource references are materialized.
 /// </summary>
 public sealed class HtmlUrlPolicy {
+    private static readonly string[] DefaultSchemes = { Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto };
+    private static readonly string[] HyperlinkSchemes = { Uri.UriSchemeHttp, Uri.UriSchemeHttps, Uri.UriSchemeMailto, "tel" };
+
+    // The allowed schemes: a list that copies of the policy share and never change, until a caller asks for the
+    // set and may edit it. Policies are copied at every conversion boundary, and most are never edited.
+    private string[] _sharedSchemes = DefaultSchemes;
+    private HashSet<string>? _schemes;
     private Func<string, string?>? _composedResolvedUrlTransform;
     private HtmlUrlPolicy? _resolvedUrlTransformPrefix;
 
@@ -19,7 +26,7 @@ public sealed class HtmlUrlPolicy {
         DisallowFileUrls = true,
         AllowDataUrls = false,
         RestrictUrlSchemes = true,
-        AllowedUrlSchemes = { "tel" }
+        _sharedSchemes = HyperlinkSchemes
     };
 
     /// <summary>
@@ -29,7 +36,7 @@ public sealed class HtmlUrlPolicy {
         DisallowFileUrls = true,
         AllowDataUrls = false,
         RestrictUrlSchemes = true,
-        AllowedUrlSchemes = { "tel" }
+        _sharedSchemes = HyperlinkSchemes
     };
 
     /// <summary>
@@ -106,11 +113,28 @@ public sealed class HtmlUrlPolicy {
     /// <summary>
     /// URL schemes allowed when <see cref="RestrictUrlSchemes"/> is enabled.
     /// </summary>
-    public ISet<string> AllowedUrlSchemes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        Uri.UriSchemeHttp,
-        Uri.UriSchemeHttps,
-        Uri.UriSchemeMailto
-    };
+    public ISet<string> AllowedUrlSchemes => _schemes ??= new HashSet<string>(_sharedSchemes, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether <see cref="AllowedUrlSchemes"/> lists the scheme.</summary>
+    internal bool AllowsScheme(string scheme) {
+        if (_schemes != null) return _schemes.Contains(scheme);
+        foreach (string allowed in _sharedSchemes) {
+            if (string.Equals(allowed, scheme, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Adds a scheme to <see cref="AllowedUrlSchemes"/>.</summary>
+    internal void AllowScheme(string scheme) {
+        if (_schemes != null) {
+            _schemes.Add(scheme);
+        } else if (!AllowsScheme(scheme)) {
+            _sharedSchemes = [.. _sharedSchemes, scheme];
+        }
+    }
+
+    private IEnumerable<string> Schemes => _schemes ?? (IEnumerable<string>)_sharedSchemes;
 
     /// <summary>
     /// Creates a copy of the current policy instance.
@@ -126,11 +150,17 @@ public sealed class HtmlUrlPolicy {
             ResolvedUrlTransform = ResolvedUrlTransform
         };
 
-        clone.AllowedUrlSchemes.Clear();
-        foreach (string scheme in AllowedUrlSchemes) {
-            if (!string.IsNullOrWhiteSpace(scheme)) {
-                clone.AllowedUrlSchemes.Add(scheme.Trim());
+        if (_schemes == null) {
+            clone._sharedSchemes = _sharedSchemes;
+        } else {
+            var schemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string scheme in _schemes) {
+                if (!string.IsNullOrWhiteSpace(scheme)) {
+                    schemes.Add(scheme.Trim());
+                }
             }
+
+            clone._schemes = schemes;
         }
 
         clone._composedResolvedUrlTransform = _composedResolvedUrlTransform;
@@ -153,13 +183,18 @@ public sealed class HtmlUrlPolicy {
             ResolvedUrlTransform = ComposeTransforms(left.ResolvedUrlTransform, right.ResolvedUrlTransform)
         };
 
-        result.AllowedUrlSchemes.Clear();
-        IEnumerable<string> schemes = left.RestrictUrlSchemes && right.RestrictUrlSchemes
-            ? left.AllowedUrlSchemes.Intersect(right.AllowedUrlSchemes, StringComparer.OrdinalIgnoreCase)
-            : left.RestrictUrlSchemes ? left.AllowedUrlSchemes
-            : right.RestrictUrlSchemes ? right.AllowedUrlSchemes
-            : left.AllowedUrlSchemes.Union(right.AllowedUrlSchemes, StringComparer.OrdinalIgnoreCase);
-        foreach (string scheme in schemes) result.AllowedUrlSchemes.Add(scheme);
+        if (left._schemes == null && right._schemes == null && ReferenceEquals(left._sharedSchemes, right._sharedSchemes)) {
+            result._sharedSchemes = left._sharedSchemes;
+        } else if (left.RestrictUrlSchemes != right.RestrictUrlSchemes && (left.RestrictUrlSchemes ? left : right) is { _schemes: null } restricted) {
+            result._sharedSchemes = restricted._sharedSchemes;
+        } else {
+            IEnumerable<string> schemes = left.RestrictUrlSchemes && right.RestrictUrlSchemes
+                ? left.Schemes.Intersect(right.Schemes, StringComparer.OrdinalIgnoreCase)
+                : left.RestrictUrlSchemes ? left.Schemes
+                : right.RestrictUrlSchemes ? right.Schemes
+                : left.Schemes.Union(right.Schemes, StringComparer.OrdinalIgnoreCase);
+            result._schemes = new HashSet<string>(schemes, StringComparer.OrdinalIgnoreCase);
+        }
         if (result.ResolvedUrlTransform != null) {
             result._composedResolvedUrlTransform = result.ResolvedUrlTransform;
             result._resolvedUrlTransformPrefix = (left.ResolvedUrlTransform != null ? left : right).Clone();

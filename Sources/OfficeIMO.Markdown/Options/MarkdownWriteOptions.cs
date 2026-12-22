@@ -126,24 +126,32 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     /// <summary>
     /// Optional markdown block render extensions. Later registrations win when block types overlap.
     /// </summary>
-    public IList<MarkdownBlockMarkdownRenderExtension> BlockRenderExtensions { get; } = new List<MarkdownBlockMarkdownRenderExtension>();
+    public IList<MarkdownBlockMarkdownRenderExtension> BlockRenderExtensions => _blockRenderExtensions ??= new List<MarkdownBlockMarkdownRenderExtension>();
+    private List<MarkdownBlockMarkdownRenderExtension>? _blockRenderExtensions;
+    internal IReadOnlyList<MarkdownBlockMarkdownRenderExtension>? BlockRenderExtensionsIfAny => _blockRenderExtensions is { Count: > 0 } ? _blockRenderExtensions : null;
 
     /// <summary>
     /// Optional markdown inline render extensions. Later registrations win when inline types overlap.
     /// </summary>
-    public IList<MarkdownInlineMarkdownRenderExtension> InlineRenderExtensions { get; } = new List<MarkdownInlineMarkdownRenderExtension>();
+    public IList<MarkdownInlineMarkdownRenderExtension> InlineRenderExtensions => _inlineRenderExtensions ??= new List<MarkdownInlineMarkdownRenderExtension>();
+    private List<MarkdownInlineMarkdownRenderExtension>? _inlineRenderExtensions;
+    internal IReadOnlyList<MarkdownInlineMarkdownRenderExtension>? InlineRenderExtensionsIfAny => _inlineRenderExtensions is { Count: > 0 } ? _inlineRenderExtensions : null;
 
     /// <summary>
     /// Optional markdown block render extensions that match parsed blocks by final syntax kind.
     /// Later registrations win when syntax kinds overlap. These extensions run before type-based block extensions.
     /// </summary>
-    public IList<MarkdownSyntaxBlockMarkdownRenderExtension> SyntaxBlockRenderExtensions { get; } = new List<MarkdownSyntaxBlockMarkdownRenderExtension>();
+    public IList<MarkdownSyntaxBlockMarkdownRenderExtension> SyntaxBlockRenderExtensions => _syntaxBlockRenderExtensions ??= new List<MarkdownSyntaxBlockMarkdownRenderExtension>();
+    private List<MarkdownSyntaxBlockMarkdownRenderExtension>? _syntaxBlockRenderExtensions;
+    internal IReadOnlyList<MarkdownSyntaxBlockMarkdownRenderExtension>? SyntaxBlockRenderExtensionsIfAny => _syntaxBlockRenderExtensions is { Count: > 0 } ? _syntaxBlockRenderExtensions : null;
 
     /// <summary>
     /// Optional markdown inline render extensions that match parsed inlines by final syntax kind.
     /// Later registrations win when syntax kinds overlap. These extensions run before type-based inline extensions.
     /// </summary>
-    public IList<MarkdownSyntaxInlineMarkdownRenderExtension> SyntaxInlineRenderExtensions { get; } = new List<MarkdownSyntaxInlineMarkdownRenderExtension>();
+    public IList<MarkdownSyntaxInlineMarkdownRenderExtension> SyntaxInlineRenderExtensions => _syntaxInlineRenderExtensions ??= new List<MarkdownSyntaxInlineMarkdownRenderExtension>();
+    private List<MarkdownSyntaxInlineMarkdownRenderExtension>? _syntaxInlineRenderExtensions;
+    internal IReadOnlyList<MarkdownSyntaxInlineMarkdownRenderExtension>? SyntaxInlineRenderExtensionsIfAny => _syntaxInlineRenderExtensions is { Count: > 0 } ? _syntaxInlineRenderExtensions : null;
 
     /// <summary>
     /// Creates a shallow clone of the writer options while copying mutable collections.
@@ -161,18 +169,10 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
             NewLine = NewLine,
             UnorderedListMarker = UnorderedListMarker
         };
-        for (int i = 0; i < BlockRenderExtensions.Count; i++) {
-            clone.BlockRenderExtensions.Add(BlockRenderExtensions[i]);
-        }
-        for (int i = 0; i < InlineRenderExtensions.Count; i++) {
-            clone.InlineRenderExtensions.Add(InlineRenderExtensions[i]);
-        }
-        for (int i = 0; i < SyntaxBlockRenderExtensions.Count; i++) {
-            clone.SyntaxBlockRenderExtensions.Add(SyntaxBlockRenderExtensions[i]);
-        }
-        for (int i = 0; i < SyntaxInlineRenderExtensions.Count; i++) {
-            clone.SyntaxInlineRenderExtensions.Add(SyntaxInlineRenderExtensions[i]);
-        }
+        if (_blockRenderExtensions != null) clone._blockRenderExtensions = new List<MarkdownBlockMarkdownRenderExtension>(_blockRenderExtensions);
+        if (_inlineRenderExtensions != null) clone._inlineRenderExtensions = new List<MarkdownInlineMarkdownRenderExtension>(_inlineRenderExtensions);
+        if (_syntaxBlockRenderExtensions != null) clone._syntaxBlockRenderExtensions = new List<MarkdownSyntaxBlockMarkdownRenderExtension>(_syntaxBlockRenderExtensions);
+        if (_syntaxInlineRenderExtensions != null) clone._syntaxInlineRenderExtensions = new List<MarkdownSyntaxInlineMarkdownRenderExtension>(_syntaxInlineRenderExtensions);
 
         CopyOutputOptionsTo(clone);
         return clone;

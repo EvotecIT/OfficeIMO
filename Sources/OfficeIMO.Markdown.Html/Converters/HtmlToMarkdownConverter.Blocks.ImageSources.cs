@@ -102,13 +102,13 @@ internal sealed partial class HtmlToMarkdownConverter {
     }
 
     private static void ApplyImageDimensions(IElement element, ImageBlock image) {
-        if (TryParseImageDimension(element.GetAttribute("width"), out OfficeLength width)
-            || TryParseStyleDimension(element.GetAttribute("style"), "width", out width)) {
+        if (TryParseImageDimension(element.GetLowerCaseNamedAttribute("width"), out OfficeLength width)
+            || TryParseStyleDimension(element.GetLowerCaseNamedAttribute("style"), "width", out width)) {
             image.Width = width;
         }
 
-        if (TryParseImageDimension(element.GetAttribute("height"), out OfficeLength height)
-            || TryParseStyleDimension(element.GetAttribute("style"), "height", out height)) {
+        if (TryParseImageDimension(element.GetLowerCaseNamedAttribute("height"), out OfficeLength height)
+            || TryParseStyleDimension(element.GetLowerCaseNamedAttribute("style"), "height", out height)) {
             image.Height = height;
         }
     }
@@ -376,9 +376,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             resolvedSrcSet = ApplyBase64ImageHandlingToSrcSet(resolvedSrcSet, context);
             sources.Add(new ImagePictureSource(
                 resolved,
-                child.GetAttribute("media"),
-                child.GetAttribute("type"),
-                child.GetAttribute("sizes"),
+                child.GetLowerCaseNamedAttribute("media"),
+                child.GetLowerCaseNamedAttribute("type"),
+                child.GetLowerCaseNamedAttribute("sizes"),
                 resolvedSrcSet));
         }
 
@@ -484,14 +484,14 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     private static void ApplyMissingImageDimensions(IElement element, ImageBlock image) {
         if (image.Width == null
-            && (TryParseImageDimension(element.GetAttribute("width"), out OfficeLength width)
-                || TryParseStyleDimension(element.GetAttribute("style"), "width", out width))) {
+            && (TryParseImageDimension(element.GetLowerCaseNamedAttribute("width"), out OfficeLength width)
+                || TryParseStyleDimension(element.GetLowerCaseNamedAttribute("style"), "width", out width))) {
             image.Width = width;
         }
 
         if (image.Height == null
-            && (TryParseImageDimension(element.GetAttribute("height"), out OfficeLength height)
-                || TryParseStyleDimension(element.GetAttribute("style"), "height", out height))) {
+            && (TryParseImageDimension(element.GetLowerCaseNamedAttribute("height"), out OfficeLength height)
+                || TryParseStyleDimension(element.GetLowerCaseNamedAttribute("style"), "height", out height))) {
             image.Height = height;
         }
     }

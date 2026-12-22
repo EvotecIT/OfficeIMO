@@ -196,6 +196,10 @@ public sealed partial class TomlDocument {
 
     private static int Encode(Encoder encoder, TomlTextSegment segment, int offset, char[] chars, byte[] bytes) {
         int count = Math.Min(EncodeChunk, segment.Length - offset);
+        if (segment.Ascii != null) {
+            Buffer.BlockCopy(segment.Ascii, offset, bytes, 0, count);
+            return count;
+        }
         segment.Text.CopyTo(segment.Start + offset, chars, 0, count);
         return encoder.GetBytes(chars, 0, count, bytes, 0, flush: false);
     }
