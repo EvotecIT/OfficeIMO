@@ -168,6 +168,79 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         [Trait("Category", "ExcelLinks")]
+        public void Excel_AddHyperlink_ReplacesLinksAddedEarlierAndMovedByOtherEdits() {
+            byte[] saved;
+            using (var document = ExcelDocument.Create()) {
+                var sheet = document.AddSheet("Links");
+                for (int row = 1; row <= 300; row++) {
+                    sheet.Cell(row, 1).Value(row);
+                    sheet.AddHyperlink(row, 2, new Uri("https://example.org/" + row), new ExcelHyperlinkOptions { Display = "Item " + row });
+                }
+
+                // A link added a moment ago is replaced.
+                sheet.AddHyperlink("b10", new Uri("https://example.org/replaced"), new ExcelHyperlinkOptions { Display = "Replaced" });
+                // Edits other than adding a link change the references the next link is checked against.
+                Assert.True(sheet.RemoveHyperlink(20, 2));
+                sheet.AddHyperlink(20, 2, new Uri("https://example.org/again"));
+                sheet.InsertRows(5);
+                sheet.AddHyperlink(6, 2, new Uri("https://example.org/moved"), new ExcelHyperlinkOptions { Display = "Moved" });
+                sheet.AddHyperlink(302, 2, new Uri("https://example.org/last"));
+                saved = document.ToBytes();
+            }
+
+            using (var package = SpreadsheetDocument.Open(new MemoryStream(saved), false)) {
+                WorksheetPart worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
+                List<Hyperlink> links = worksheetPart.Worksheet.Descendants<Hyperlink>().ToList();
+                Assert.Equal(301, links.Count);
+                Assert.Equal(links.Count, links.Select(link => link.Reference!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+                Assert.Equal(links.Count, worksheetPart.HyperlinkRelationships.Count());
+            }
+
+            using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+            ExcelSheet linksSheet = reloaded["Links"];
+            IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinks = linksSheet.GetHyperlinks();
+            Assert.Equal("https://example.org/replaced", hyperlinks["B11"].Target);
+            Assert.Equal("https://example.org/again", hyperlinks["B21"].Target);
+            Assert.Equal("https://example.org/moved", hyperlinks["B6"].Target);
+            Assert.Equal("https://example.org/4", hyperlinks["B4"].Target);
+            Assert.Equal("https://example.org/300", hyperlinks["B301"].Target);
+            Assert.Equal("https://example.org/last", hyperlinks["B302"].Target);
+            Assert.False(hyperlinks.ContainsKey("B5"));
+            Assert.Equal("Moved", linksSheet.Cell(6, 2).GetValue<string>());
+            Assert.Empty(reloaded.ValidateDocument());
+        }
+
+#if EXCEL_PERFORMANCE_EVIDENCE
+        [Trait("Category", "Performance")]
+        [Trait("Category", "ExcelPerformanceEvidence")]
+#endif
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_AddHyperlink_OnEveryRowDoesNotReadEveryEarlierLink() {
+#if EXCEL_PERFORMANCE_EVIDENCE
+            const int rows = 40_000;
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+#else
+            const int rows = 500;
+#endif
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Links");
+            for (int row = 1; row <= rows; row++) {
+                sheet.Cell(row, 1).Value("Name " + row);
+                sheet.AddHyperlink(row, 2, new Uri("https://example.org/" + row), new ExcelHyperlinkOptions { Display = "Link " + row });
+            }
+#if EXCEL_PERFORMANCE_EVIDENCE
+            stopwatch.Stop();
+            Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), $"Adding {rows} links took {stopwatch.Elapsed}.");
+#endif
+
+            IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinks = sheet.GetHyperlinks();
+            Assert.Equal(rows, hyperlinks.Count);
+            Assert.Equal("https://example.org/" + rows, hyperlinks["B" + rows].Target);
+        }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
         public void Excel_HyperlinkWithUnparseableTarget_ReadsAndSavesTheStoredText() {
             // An unclosed IPv6 host does not parse as a URI on any runtime.
             const string Malformed = "http://[bad";

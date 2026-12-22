@@ -339,17 +339,61 @@ namespace OfficeIMO.Excel {
                 return worksheet.InsertBefore(worksheet.CreateElement(WorksheetMarkup, "hyperlinks"),
                     worksheet.Child(WorksheetMarkup, "tableParts"));
             }
-            RemoveHyperlinksByReference(hyperlinks, reference);
+            HyperlinkReferences references = GetHyperlinkReferences(hyperlinks);
+            if (references.Remove(reference)) {
+                RemoveHyperlinksByReference(hyperlinks, reference);
+                references.Keep();
+            }
             return hyperlinks;
         }
 
-        private static void AddHyperlinkMarkup(OfficeXmlNode hyperlinks, string reference, string? tooltip,
+        private void AddHyperlinkMarkup(OfficeXmlNode hyperlinks, string reference, string? tooltip,
             string? relationshipId = null, string? location = null) {
+            // The references stay current only while the links added here are the worksheet's only edits.
+            HyperlinkReferences? references = _hyperlinkReferences is { } known && known.IsCurrent(hyperlinks) ? known : null;
             OfficeXmlNode hyperlink = hyperlinks.Append(hyperlinks.CreateElement(WorksheetMarkup, "hyperlink"));
             hyperlink.SetAttribute("ref", reference);
             if (relationshipId != null) hyperlink.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
             if (location != null) hyperlink.SetAttribute("location", location);
             hyperlink.SetAttribute("tooltip", string.IsNullOrWhiteSpace(tooltip) ? string.Empty : tooltip);
+            if (references != null) {
+                references.Add(reference);
+                references.Keep();
+            }
+        }
+
+        // The references of the worksheet's links, kept while the worksheet markup is unchanged but for the links added
+        // here. A new link replaces any link of its cell, and finding one read every link, so linking a cell on each of
+        // n rows took time in proportion to n squared.
+        private HyperlinkReferences? _hyperlinkReferences;
+
+        private HyperlinkReferences GetHyperlinkReferences(OfficeXmlNode hyperlinks) {
+            if (_hyperlinkReferences is { } known && known.IsCurrent(hyperlinks)) return known;
+            var references = new HyperlinkReferences(hyperlinks);
+            foreach (OfficeXmlNode link in SelectedWorksheetMetadataChildren(hyperlinks, "hyperlink")) {
+                if (link.Attribute("ref") is string linked) references.Add(linked);
+            }
+            references.Keep();
+            _hyperlinkReferences = references;
+            return references;
+        }
+
+        private sealed class HyperlinkReferences {
+            private readonly OfficeXmlNode _hyperlinks;
+            private readonly HashSet<string> _references = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            private int _version;
+
+            internal HyperlinkReferences(OfficeXmlNode hyperlinks) => _hyperlinks = hyperlinks;
+
+            /// <summary>Whether these are the references of <paramref name="hyperlinks"/> as its worksheet now stands.</summary>
+            internal bool IsCurrent(OfficeXmlNode hyperlinks) => _hyperlinks == hyperlinks && _version == hyperlinks.Tree!.Version;
+
+            internal void Add(string reference) => _references.Add(reference);
+
+            internal bool Remove(string reference) => _references.Remove(reference);
+
+            /// <summary>Records that the references match the worksheet after an edit they were updated for.</summary>
+            internal void Keep() => _version = _hyperlinks.Tree!.Version;
         }
 
         internal static IEnumerable<OfficeXmlNode> SelectedWorksheetMetadataChildren(OfficeXmlNode parent, string name, int depth = 0) {

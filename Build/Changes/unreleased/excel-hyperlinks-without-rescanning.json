@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4674,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Adding a hyperlink to each of many cells takes time in proportion to the number of links. Each new link read every link the worksheet already had, so linking a cell on each of 40,000 rows took about 20 seconds."
+}
