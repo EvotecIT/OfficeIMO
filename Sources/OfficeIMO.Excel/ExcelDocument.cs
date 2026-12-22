@@ -252,7 +252,10 @@ namespace OfficeIMO.Excel {
             List<ExcelSheet> listExcel = new List<ExcelSheet>(elements.Count);
             ExcelPartRef workbook = OpenWorkbookPartOrNone;
             foreach (OfficeXmlNode s in elements) {
-                if (ReadSheetRelationshipId(s) is not string relationshipId || workbook.IsNone) continue;
+                // Excel writes an empty id for a sheet without a part, such as an Excel 5.0/95 Visual Basic module. The entry
+                // stays in the workbook, because defined names count sheets by position.
+                string? relationshipId = ReadSheetRelationshipId(s);
+                if (string.IsNullOrEmpty(relationshipId) || workbook.IsNone) continue;
                 ExcelPartRef sheetPart = workbook.GetPartById(relationshipId);
                 // A relationship id that resolves to no part fails here, as the workbook is malformed.
                 if (!sheetPart.Exists) {
