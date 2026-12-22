@@ -42,7 +42,6 @@ namespace OfficeIMO.Word {
             (string relationshipId, string? svgRelationshipId) = Helpers.UseSeekableImageStream(imageStream, stream => {
                 if (OfficeImageReader.FromExtension(fileName) != OfficeImageFormat.Svg || vml.Exists) {
                     string id = WithEmbeddableImage(stream, fileName, (content, _, characteristics) => {
-                        content.Position = 0;
                         return owner.AddImagePart(OfficeImageInfo.GetContentType(characteristics.Type), content);
                     });
                     return (id, (string?)null);

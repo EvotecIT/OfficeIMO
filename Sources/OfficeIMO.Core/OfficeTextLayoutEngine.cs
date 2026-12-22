@@ -296,7 +296,7 @@ internal static partial class OfficeTextLayoutEngine {
         return new OfficeTextLine(value, Measure(value, fontSize, measure));
     }
 
-    private static string FindFittingTextElementSlice(
+    internal static string FindFittingTextElementSlice(
         string value,
         double fontSize,
         double width,
