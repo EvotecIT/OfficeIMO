@@ -7636,6 +7636,6 @@ Opcja 2</value>
     <value>Do sprawdzenia: {0:N0}</value>
   </data>
   <data name="Conversion.Add.Unreadable" xml:space="preserve">
-    <value>Nie udało się otworzyć tych plików. Sprawdź, czy nadal istnieją i czy masz do nich dostęp.</value>
+    <value>Nie udało się otworzyć: {0}. Sprawdź, czy pliki nadal istnieją i czy masz do nich dostęp.</value>
   </data>
 </root>

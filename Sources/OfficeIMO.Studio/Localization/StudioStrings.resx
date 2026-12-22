@@ -3750,6 +3750,6 @@ Option 2</value>
     <value>{0:N0} to check</value>
   </data>
   <data name="Conversion.Add.Unreadable" xml:space="preserve">
-    <value>These files couldn’t be opened. Check that they still exist and that you can read them.</value>
+    <value>Couldn’t open: {0}. Check that the files still exist and that you can read them.</value>
   </data>
 </root>

@@ -7636,6 +7636,6 @@ Option 2</value>
     <value>{0:N0} zu prüfen</value>
   </data>
   <data name="Conversion.Add.Unreadable" xml:space="preserve">
-    <value>Diese Dateien konnten nicht geöffnet werden. Prüfen Sie, ob sie noch vorhanden sind und Sie sie lesen dürfen.</value>
+    <value>Konnte nicht geöffnet werden: {0}. Prüfen Sie, ob die Dateien noch vorhanden sind und Sie sie lesen dürfen.</value>
   </data>
 </root>

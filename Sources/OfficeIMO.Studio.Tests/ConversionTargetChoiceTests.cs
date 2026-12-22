@@ -41,7 +41,12 @@ public sealed class ConversionTargetChoiceTests {
             using var queue = new ConversionWorkbenchViewModel(_ => Task.FromResult<IReadOnlyList<string>>([]), _ => Task.FromResult<string?>(null));
             queue.AddDroppedPaths([first]);
             Assert.Empty(queue.Jobs);
-            Assert.Contains("couldn’t be opened", queue.Status);
+            Assert.StartsWith("Couldn’t open: one.docx.", queue.Status);
+            // A file waiting for its format doesn't hide the one that can't be opened.
+            queue.AddDroppedPaths([first, Path.Combine(root, "report.pdf")]);
+            Assert.True(queue.HasUnmatchedInputs);
+            Assert.StartsWith(queue.UnmatchedInputMessage, queue.Status);
+            Assert.Contains("one.docx", queue.Status);
         } finally { Directory.Delete(root, recursive: true); }
     }
 

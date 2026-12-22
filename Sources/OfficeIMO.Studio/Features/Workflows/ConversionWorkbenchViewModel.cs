@@ -225,7 +225,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         int added = 0;
         int skipped = 0;
         int skippedForLimit = 0;
-        bool unreadable = false;
+        var unreadable = new List<string>();
         var identities = new HashSet<(string Route, string Input)>();
         try {
             foreach (ConversionJobViewModel job in Jobs) {
@@ -253,7 +253,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                     continue;
                 }
             } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
-                unreadable = true;
+                unreadable.Add(fileName);
                 skipped++;
                 continue;
             }
@@ -274,13 +274,17 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             ? _localizer.FormatOrDefault("Conversion.Queue.Limit", "The queue is limited to {0:N0} jobs; {1:N0} additional file(s) were not added.", OfficeWorkflowRunner.MaxBatchRequestCount, skippedForLimit)
             : HasUnmatchedInputs
             ? UnmatchedInputMessage
-            : added == 0 && unreadable
-            ? T("Add.Unreadable", "These files couldn’t be opened. Check that they still exist and that you can read them.")
             : added == 0
             ? _localizer.FormatOrDefault("Conversion.Add.NoNewFiles", "These files are already in the list.")
             : skipped == 0
                 ? _localizer.FormatOrDefault("Conversion.Add.Success", "Added {0:N0} {1}.", added, added == 1 ? T("Queue.File", "file") : T("Queue.Files", "files"))
                 : _localizer.FormatOrDefault("Conversion.Add.SkippedInputs", "Added {0:N0}; skipped {1:N0} duplicate, unsupported, or uninspectable file(s).", added, skipped);
+        if (unreadable.Count > 0) {
+            string message = _localizer.FormatOrDefault("Conversion.Add.Unreadable", "Couldn’t open: {0}. Check that the files still exist and that you can read them.",
+                string.Join(", ", unreadable.Take(5)) + (unreadable.Count > 5 ? "…" : string.Empty));
+            // On its own when nothing else happened; otherwise it follows what happened to the other files.
+            Status = unreadable.Count == paths.Count ? message : Status + " " + message;
+        }
     }
 
     [RelayCommand]
