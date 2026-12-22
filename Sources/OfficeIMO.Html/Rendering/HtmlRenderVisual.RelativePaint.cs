@@ -3,7 +3,10 @@ namespace OfficeIMO.Html;
 public abstract partial class HtmlRenderVisual {
     // Only CSS relative positioning sets this value. Glyph placement, shadows and
     // transforms also move paint, so Y - LayoutY cannot identify relative paint.
-    internal double RelativePaintOffsetY { get; private set; }
+    internal double RelativePaintOffsetY {
+        get => _context?.RelativePaintOffsetY ?? 0D;
+        private set { if (!RelativePaintOffsetY.Equals(value)) OwnContext().RelativePaintOffsetY = value; }
+    }
     internal bool IsOutOfFlowPaint { get; private set; }
     // An automatic vertical inset follows its static source point through
     // columns without contributing to its containing box's normal advance.

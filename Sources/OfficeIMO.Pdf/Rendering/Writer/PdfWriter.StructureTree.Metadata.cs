@@ -7,8 +7,14 @@ internal static partial class PdfWriter {
         _ => null
     };
 
+    private static int CountStructureElements(IReadOnlyList<LayoutResult.Page> pages) {
+        int count = 0;
+        foreach (var page in pages) count += page.StructElements.Count;
+        return count;
+    }
+
     private static Dictionary<PageStructElement, PageStructElement?> BuildStructureParents(IReadOnlyList<LayoutResult.Page> pages) {
-        var parents = new Dictionary<PageStructElement, PageStructElement?>();
+        var parents = new Dictionary<PageStructElement, PageStructElement?>(CountStructureElements(pages));
         foreach (var page in pages) {
             foreach (var element in page.StructElements) {
                 var parent = element.ParentElement;
@@ -29,7 +35,8 @@ internal static partial class PdfWriter {
     }
 
     private static Dictionary<PageStructElement, IReadOnlyList<string>> BuildTableHeaderAssociations(IReadOnlyList<LayoutResult.Page> pages, IReadOnlyDictionary<PageStructElement, PageStructElement?> parents) {
-        var all = pages.SelectMany(page => page.StructElements).ToArray();
+        var all = new List<PageStructElement>(parents.Count);
+        foreach (var page in pages) all.AddRange(page.StructElements);
         // Only header cells produce associations; documents without them need no child index.
         if (!all.Any(element => element.StructureType == "TH")) return new Dictionary<PageStructElement, IReadOnlyList<string>>();
         var children = new Dictionary<PageStructElement, List<PageStructElement>>();

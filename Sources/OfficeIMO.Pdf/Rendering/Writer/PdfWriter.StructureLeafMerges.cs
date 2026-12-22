@@ -8,10 +8,13 @@ internal static partial class PdfWriter {
     /// cell's content. Merged leaves write no object; their object number resolves to the element that owns the content.
     /// </summary>
     private sealed class StructureLeafMerges {
-        private readonly Dictionary<PageStructElement, PageStructElement> _mergedInto = new();
-        private readonly Dictionary<PageStructElement, PageStructElement> _contentOwner = new();
+        private readonly Dictionary<PageStructElement, PageStructElement> _mergedInto;
+        private readonly Dictionary<PageStructElement, PageStructElement> _contentOwner;
 
-        private StructureLeafMerges() { }
+        private StructureLeafMerges(int capacity) {
+            _mergedInto = new(capacity);
+            _contentOwner = new(capacity);
+        }
 
         internal bool IsMerged(PageStructElement element) => _mergedInto.ContainsKey(element);
 
@@ -28,21 +31,18 @@ internal static partial class PdfWriter {
         }
 
         internal static StructureLeafMerges? Plan(IReadOnlyList<LayoutResult.Page> pages) {
-            bool hasCandidate = false;
+            int candidates = 0;
             foreach (LayoutResult.Page page in pages) {
                 foreach (PageStructElement element in page.StructElements) {
-                    if (element.IsPlainCanvasTextSpan || element.IsAnonymousBlock) {
-                        hasCandidate = true;
-                        break;
-                    }
+                    if (element.IsPlainCanvasTextSpan || element.IsAnonymousBlock) candidates++;
                 }
-                if (hasCandidate) break;
             }
-            if (!hasCandidate) return null;
+            if (candidates == 0) return null;
+            int elementCount = CountStructureElements(pages);
 
             var children = new Dictionary<PageStructElement, List<PageStructElement>>();
-            var parents = new Dictionary<PageStructElement, PageStructElement?>();
-            var pageOf = new Dictionary<PageStructElement, LayoutResult.Page>();
+            var parents = new Dictionary<PageStructElement, PageStructElement?>(elementCount);
+            var pageOf = new Dictionary<PageStructElement, LayoutResult.Page>(elementCount);
             var multiPage = new HashSet<PageStructElement>();
             foreach (LayoutResult.Page page in pages) {
                 foreach (PageStructElement child in page.StructElements) {
@@ -58,7 +58,7 @@ internal static partial class PdfWriter {
                 }
             }
 
-            var plan = new StructureLeafMerges();
+            var plan = new StructureLeafMerges(candidates);
             foreach (LayoutResult.Page page in pages) {
                 foreach (PageStructElement leaf in page.StructElements) {
                     if (!leaf.IsPlainCanvasTextSpan || leaf.StructureType != "Span" || !leaf.MarkedContentId.HasValue

@@ -130,7 +130,8 @@ public static partial class HtmlComputedStyleEngine {
         }
         if (payloads == null) return css;
         payloads.Sort((left, right) => left.Start.CompareTo(right.Start));
-        var builder = new System.Text.StringBuilder(css.Length);
+        // Sized for the text that remains; the payloads can be nearly all of the stylesheet.
+        var builder = new System.Text.StringBuilder(Math.Max(16, css.Length - payloads.Sum(static payload => payload.End - payload.Start)));
         int cursor = 0;
         foreach ((int start, int end) in payloads) {
             // Malformed nested @font-face blocks can report the same payload twice.
