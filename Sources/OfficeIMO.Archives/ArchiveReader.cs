@@ -257,6 +257,7 @@ public sealed partial class ArchiveReader : IDisposable {
             _rarLegacySnapshots?.Dispose();
             _rarLegacySnapshots = null;
             _package = null;
+            ForgetKeptFolder();
             _sevenZip?.Dispose();
             _sevenZip = null; _rar5 = null;
             _rar5VolumeSnapshots?.Dispose(); _rar5VolumeSnapshots = null;

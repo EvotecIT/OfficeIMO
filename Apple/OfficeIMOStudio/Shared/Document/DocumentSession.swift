@@ -126,6 +126,8 @@ final class DocumentSession {
     var sidebarMode = SidebarMode.thumbnails
     /// The page production or output sheet shown.
     var structureSheet: StructureSheet?
+    /// Whether the comparison with another PDF is shown.
+    var isComparing = false
     /// Whether the panel for choosing a file to attach is shown.
     var isChoosingAttachment = false
     /// Files an output wrote, waiting for the user to choose where to save them.
