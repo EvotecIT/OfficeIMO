@@ -371,8 +371,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool swapColumns = start.Column > end.Column, swapRows = start.Row > end.Row;
             return (Bits(swapColumns ? end : start, swapRows ? end : start), Bits(swapColumns ? start : end, swapRows ? start : end));
 
-            static int Bits(ExcelReferencePoint column, ExcelReferencePoint row) =>
-                (column.ColumnAbsolute ? 0 : 0x4000) | (row.RowAbsolute ? 0 : 0x8000);
+            // Whole columns have no row to be relative, and whole rows no column.
+            int Bits(ExcelReferencePoint column, ExcelReferencePoint row) =>
+                (column.ColumnAbsolute || reference.Kind == ExcelReferenceKind.WholeRow ? 0 : 0x4000)
+                | (row.RowAbsolute || reference.Kind == ExcelReferenceKind.WholeColumn ? 0 : 0x8000);
         }
 
         private static void WriteReferenceToken(Stream output, ushort externalSheetIndex, ReferenceBounds bounds, int firstRelative, int lastRelative) {
