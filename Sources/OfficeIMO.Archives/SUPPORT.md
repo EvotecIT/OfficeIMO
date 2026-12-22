@@ -271,8 +271,8 @@ production and authored ZIP64 framing at small actual sizes.
 
 ZIP method 98 uses PPMd variant I revision 1 with orders 2 to 16 and 1 to 256 MiB of
 model memory. The model can restart or be cut back when its memory is full. The third
-documented choice, freezing the model, raises `NotSupportedException`. The end mark
-that 7-Zip writes is required, and the stream must finish with it. The declared
+documented choice, freezing the model, raises `NotSupportedException`. The stream
+must finish cleanly at the declared length, with or without the end mark that 7-Zip writes. The declared
 model memory must fit within `MaxWindowBytes` (64 MiB by default).
 
 7z folders use variant H with orders 2 to 64 and at least 2 KiB of model memory. A

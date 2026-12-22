@@ -86,8 +86,8 @@ internal sealed partial class PpmdDecoder {
             emit(output, 0, count);
             length -= count;
         }
-        // ZIP members close with an end mark. 7z folders normally rely on the declared length alone.
-        if ((_variantI || !Finished) && (DecodeSymbol() != EndMark || !Finished))
+        // 7-Zip closes ZIP members with an end mark and lets 7z folders rely on the declared length. Either is accepted in both.
+        if (!Finished && (DecodeSymbol() != EndMark || !Finished))
             throw ArchiveCorruption.Create("The PPMd stream does not finish at its declared length.");
         _token.ThrowIfCancellationRequested();
     }
