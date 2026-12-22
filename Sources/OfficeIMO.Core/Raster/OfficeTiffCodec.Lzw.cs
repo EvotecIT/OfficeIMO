@@ -1,5 +1,9 @@
 #if NET8_0_OR_GREATER
 using System.Buffers;
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 #endif
 
 namespace OfficeIMO.Drawing;
@@ -10,48 +14,78 @@ internal static partial class OfficeTiffCodec {
     private const int LzwFirstCode = 258;
     private const int LzwMaximumCode = 4095;
 
-    private static byte[] EncodeLzw(
+    // The encoder's dictionary is an open-addressed table of (20-bit string key, 12-bit code) entries.
+    // Codes start at 258, so zero marks a free slot, and at most 3,838 of the slots are ever used.
+    private const int LzwTableBits = 14;
+
+    private static TiffLzwBitWriter EncodeLzw(
         byte[] input,
         int inputCount,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentOutOfRangeException.ThrowIfNegative(inputCount);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(inputCount, input.Length);
-        using var writer = new TiffLzwBitWriter(Math.Max(32, inputCount));
+#if NET8_0_OR_GREATER
+        uint[] table = ArrayPool<uint>.Shared.Rent(1 << LzwTableBits);
+        Array.Clear(table, 0, 1 << LzwTableBits);
+#else
+        var table = new uint[1 << LzwTableBits];
+#endif
+        // LZW rarely expands; the writer grows when it does.
+        var writer = new TiffLzwBitWriter(Math.Max(32, inputCount));
+        try {
+            WriteLzw(input, inputCount, table, writer, cancellationToken);
+            return writer;
+        } catch {
+            writer.Dispose();
+            throw;
+        } finally {
+#if NET8_0_OR_GREATER
+            ArrayPool<uint>.Shared.Return(table);
+#endif
+        }
+    }
+
+    private static void WriteLzw(byte[] input, int inputCount, uint[] table, TiffLzwBitWriter writer,
+        CancellationToken cancellationToken) {
         writer.Write(LzwClearCode, 9);
         if (inputCount == 0) {
             writer.Write(LzwEndCode, 9);
-            return writer.Finish();
+            writer.Finish();
+            return;
         }
 
-        var dictionary = new Dictionary<int, int>(Math.Min(4096, inputCount));
+        const int tableMask = (1 << LzwTableBits) - 1;
         int codeSize = 9;
         int nextCode = LzwFirstCode;
-        int prefix = input[0];
+        uint prefix = input[0];
         for (int index = 1; index < inputCount; index++) {
             if ((index & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-            byte suffix = input[index];
-            int key = (prefix << 8) | suffix;
-            if (dictionary.TryGetValue(key, out int combined)) {
-                prefix = combined;
+            uint suffix = input[index];
+            uint key = (prefix << 8) | suffix;
+            int slot = (int)(unchecked(key * 0x9E3779B1U) >> (32 - LzwTableBits));
+            uint entry;
+            while ((entry = table[slot & tableMask]) != 0 && entry >> 12 != key) slot++;
+            if (entry != 0) {
+                prefix = entry & 0xFFF;
                 continue;
             }
 
-            writer.Write(prefix, codeSize);
+            writer.Write((int)prefix, codeSize);
             if (nextCode <= LzwMaximumCode) {
-                dictionary.Add(key, nextCode++);
+                table[slot & tableMask] = (key << 12) | (uint)nextCode++;
                 if (codeSize < 12 && nextCode == 1 << codeSize) codeSize++;
             } else {
                 writer.Write(LzwClearCode, codeSize);
-                dictionary.Clear();
+                Array.Clear(table, 0, tableMask + 1);
                 codeSize = 9;
                 nextCode = LzwFirstCode;
             }
             prefix = suffix;
         }
-        writer.Write(prefix, codeSize);
+        writer.Write((int)prefix, codeSize);
         writer.Write(LzwEndCode, codeSize);
-        return writer.Finish();
+        writer.Finish();
     }
 
     private static bool TryDecodeLzw(
@@ -66,14 +100,19 @@ internal static partial class OfficeTiffCodec {
         return TryDecodeLzwCore(input, inputOffset, inputCount, output, outputOffset, expectedCount, cancellationToken);
     }
 
+    // Checks a payload without producing its bytes.
     private static bool TryValidateLzwPayload(
         byte[] input,
         int inputOffset,
         int inputCount,
         int expectedCount,
         CancellationToken cancellationToken) =>
+        expectedCount > 0 &&
         TryDecodeLzwCore(input, inputOffset, inputCount, null, 0, expectedCount, cancellationToken);
 
+    // Every dictionary string is the previous code's string plus the next code's first byte,
+    // and both were already written contiguously, so an entry is a (start, length) reference
+    // into the output and expanding a code is a copy of earlier output.
     private static bool TryDecodeLzwCore(
         byte[] input,
         int inputOffset,
@@ -82,154 +121,95 @@ internal static partial class OfficeTiffCodec {
         int outputOffset,
         int expectedCount,
         CancellationToken cancellationToken) {
-        if (expectedCount <= 0) return false;
-        if (output != null) {
-            return TryDecodeLzwToOutput(input, inputOffset, inputCount, output, outputOffset, expectedCount, cancellationToken);
-        }
+        int outputEnd = checked(outputOffset + expectedCount);
         var reader = new TiffLzwBitReader(input, inputOffset, inputCount);
-        var prefixes = new short[4096];
-        var suffixes = new byte[4096];
-        var stack = new byte[4096];
+#if NET8_0_OR_GREATER
+        ulong[] entries = ArrayPool<ulong>.Shared.Rent(LzwMaximumCode + 1);
+        try {
+            return TryDecodeLzwCodes(ref reader, entries, output, outputOffset, outputEnd, cancellationToken);
+        } finally {
+            ArrayPool<ulong>.Shared.Return(entries);
+        }
+#else
+        return TryDecodeLzwCodes(ref reader, new ulong[LzwMaximumCode + 1], output, outputOffset, outputEnd, cancellationToken);
+#endif
+    }
+
+    // Entries hold the string's start in the high half and its length in the low half. Only
+    // entries below nextCode are read, and those were written since the last clear code.
+    private static bool TryDecodeLzwCodes(
+        ref TiffLzwBitReader source,
+        ulong[] entries,
+        byte[]? output,
+        int target,
+        int outputEnd,
+        CancellationToken cancellationToken) {
+        TiffLzwBitReader reader = source;
+        if (!reader.TryRead(9, out int code) || code != LzwClearCode) return false;
         int codeSize = 9;
         int nextCode = LzwFirstCode;
-        int previousCode = -1;
-        byte previousFirst = 0;
-        int target = outputOffset;
-        int outputEnd = checked(outputOffset + expectedCount);
-        bool ended = false;
-        bool requiresInitialClear = true;
+        ulong previous = 0;
         int decodedCodes = 0;
-
-        while (reader.TryRead(codeSize, out int code)) {
+        while (reader.TryRead(codeSize, out code)) {
             if ((decodedCodes++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (requiresInitialClear) {
-                requiresInitialClear = false;
-                if (code != LzwClearCode) return false;
-            }
             if (code == LzwClearCode) {
                 codeSize = 9;
                 nextCode = LzwFirstCode;
-                previousCode = -1;
+                previous = 0;
                 continue;
             }
-            if (code == LzwEndCode) {
-                ended = true;
-                break;
-            }
-            if (code < 0 || code > LzwMaximumCode || code > nextCode || previousCode < 0 && code >= 256) return false;
+            if (code == LzwEndCode) return target == outputEnd && reader.HasOnlyZeroBitPaddingAtEnd;
+            // The first code after a clear is a literal; later codes name a known string or the one being defined.
+            if (code >= 256 && (previous == 0 || code > nextCode)) return false;
 
-            int expandedCode = code;
-            int stackCount = 0;
-            if (code == nextCode) {
-                if (previousCode < 0) return false;
-                stack[stackCount++] = previousFirst;
-                expandedCode = previousCode;
-            }
-            while (expandedCode >= 256) {
-                if (expandedCode < LzwFirstCode || expandedCode >= nextCode || stackCount >= stack.Length) return false;
-                stack[stackCount++] = suffixes[expandedCode];
-                expandedCode = prefixes[expandedCode];
-            }
-            byte first = (byte)expandedCode;
-            if (stackCount >= stack.Length) return false;
-            stack[stackCount++] = first;
-            if (target > outputEnd - stackCount) return false;
-            if (output == null) target += stackCount;
-            else for (int index = stackCount - 1; index >= 0; index--) output[target++] = stack[index];
-
-            if (previousCode >= 0 && nextCode <= LzwMaximumCode) {
-                prefixes[nextCode] = (short)previousCode;
-                suffixes[nextCode] = first;
-                nextCode++;
+            int definedCode = nextCode;
+            if (previous != 0 && nextCode <= LzwMaximumCode) {
+                entries[nextCode++] = previous + 1;
                 // The decoder constructs each dictionary entry one emitted code later than the encoder.
                 if (codeSize < 12 && nextCode == (1 << codeSize) - 1) codeSize++;
             }
-            previousCode = code;
-            previousFirst = first;
-        }
-        return ended && target == outputEnd && reader.HasOnlyZeroBitPaddingAtEnd;
-    }
 
-    // Output-producing form of TryDecodeLzwCore with the same acceptance rules. Every
-    // dictionary string is the previous code's string plus the next code's first byte,
-    // and both were already written contiguously, so an entry is a (start, length)
-    // reference into the output and expanding a code is a copy of earlier output.
-    private static bool TryDecodeLzwToOutput(
-        byte[] input,
-        int inputOffset,
-        int inputCount,
-        byte[] output,
-        int outputOffset,
-        int expectedCount,
-        CancellationToken cancellationToken) {
-        var reader = new TiffLzwBitReader(input, inputOffset, inputCount);
-        var starts = new int[4096];
-        var lengths = new short[4096];
-        int codeSize = 9;
-        int nextCode = LzwFirstCode;
-        int previousCode = -1;
-        int previousStart = 0;
-        int previousLength = 0;
-        int target = outputOffset;
-        int outputEnd = checked(outputOffset + expectedCount);
-        bool ended = false;
-        bool requiresInitialClear = true;
-        int decodedCodes = 0;
-
-        while (reader.TryRead(codeSize, out int code)) {
-            if ((decodedCodes++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (requiresInitialClear) {
-                requiresInitialClear = false;
-                if (code != LzwClearCode) return false;
-            }
-            if (code == LzwClearCode) {
-                codeSize = 9;
-                nextCode = LzwFirstCode;
-                previousCode = -1;
-                continue;
-            }
-            if (code == LzwEndCode) {
-                ended = true;
-                break;
-            }
-            if (code < 0 || code > LzwMaximumCode || code > nextCode || previousCode < 0 && code >= 256) return false;
-
-            int start = target;
-            int length;
+            int length = 1;
             if (code < 256) {
                 if (target >= outputEnd) return false;
-                output[target++] = (byte)code;
-                length = 1;
-            } else if (code < nextCode) {
-                length = lengths[code];
-                if (target > outputEnd - length) return false;
-                CopyEarlierOutput(output, starts[code], target, length);
-                target += length;
+                if (output != null) output[target] = (byte)code;
             } else {
-                // The code being defined: the previous string followed by its own first byte.
-                length = previousLength + 1;
-                if (target > outputEnd - length) return false;
-                CopyEarlierOutput(output, previousStart, target, previousLength);
-                output[target + previousLength] = output[previousStart];
-                target += length;
+                // A full dictionary defines nothing, so code 4096 cannot occur here.
+                ulong entry = entries[code];
+                length = (int)(uint)entry;
+                if (length > outputEnd - target) return false;
+                if (output != null) {
+                    int start = (int)(entry >> 32);
+                    CopyEarlierOutput(output, start, target, length, outputEnd);
+                    // The string being defined ends with its own first byte, which the copy could not read yet.
+                    if (code == definedCode) output[target + length - 1] = output[start];
+                }
             }
-
-            if (previousCode >= 0 && nextCode <= LzwMaximumCode) {
-                starts[nextCode] = previousStart;
-                lengths[nextCode] = (short)(previousLength + 1);
-                nextCode++;
-                // The decoder constructs each dictionary entry one emitted code later than the encoder.
-                if (codeSize < 12 && nextCode == (1 << codeSize) - 1) codeSize++;
-            }
-            previousCode = code;
-            previousStart = start;
-            previousLength = length;
+            previous = ((ulong)(uint)target << 32) | (uint)length;
+            target += length;
         }
-        return ended && target == outputEnd && reader.HasOnlyZeroBitPaddingAtEnd;
+        return false;
     }
 
-    // The source range always ends at or before the destination, so a forward copy is exact.
-    private static void CopyEarlierOutput(byte[] output, int source, int destination, int count) {
+    // The source string ends at or before the destination, except for the last byte of the string
+    // being defined, which the caller rewrites.
+#if NET8_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
+    private static void CopyEarlierOutput(byte[] output, int source, int destination, int count, int outputEnd) {
+#if NET8_0_OR_GREATER
+        // Whole vectors may write past the string, but never past the strip being decoded, and the
+        // following strings overwrite those bytes. The two ranges are at least count - 1 bytes apart,
+        // so a vector after the first one never reads bytes this copy has still to write.
+        if (count <= outputEnd - destination - 16) {
+            ref byte data = ref MemoryMarshal.GetArrayDataReference(output);
+            Vector128.LoadUnsafe(ref data, (nuint)source).StoreUnsafe(ref data, (nuint)destination);
+            for (int copied = 16; copied < count; copied += 16) {
+                Vector128.LoadUnsafe(ref data, (nuint)(source + copied)).StoreUnsafe(ref data, (nuint)(destination + copied));
+            }
+            return;
+        }
+#endif
         if (count <= 16) {
             for (int index = 0; index < count; index++) output[destination + index] = output[source + index];
         } else {
@@ -240,7 +220,7 @@ internal static partial class OfficeTiffCodec {
     private sealed class TiffLzwBitWriter : IDisposable {
         private byte[] _buffer;
         private int _length;
-        private uint _bits;
+        private ulong _bits;
         private int _bitCount;
 
         internal TiffLzwBitWriter(int capacity) {
@@ -251,24 +231,35 @@ internal static partial class OfficeTiffCodec {
 #endif
         }
 
+        /// <summary>The encoded bytes, of which the first <see cref="Length"/> are valid until disposal.</summary>
+        internal byte[] Buffer => _buffer;
+
+        internal int Length => _length;
+
         internal void Write(int code, int width) {
             _bits = (_bits << width) | (uint)code;
             _bitCount += width;
-            while (_bitCount >= 8) {
-                EnsureCapacity();
-                _bitCount -= 8;
-                _buffer[_length++] = (byte)(_bits >> _bitCount);
-                _bits &= _bitCount == 0 ? 0U : (1U << _bitCount) - 1U;
-            }
+            if (_bitCount < 32) return;
+            _bitCount -= 32;
+            uint value = (uint)(_bits >> _bitCount);
+            EnsureCapacity(4);
+            _buffer[_length] = (byte)(value >> 24);
+            _buffer[_length + 1] = (byte)(value >> 16);
+            _buffer[_length + 2] = (byte)(value >> 8);
+            _buffer[_length + 3] = (byte)value;
+            _length += 4;
         }
 
-        internal byte[] Finish() {
-            if (_bitCount > 0) {
-                EnsureCapacity();
-                _buffer[_length++] = (byte)(_bits << (8 - _bitCount));
-            }
+        internal void Finish() {
+            EnsureCapacity(4);
+            for (; _bitCount >= 8; _bitCount -= 8) _buffer[_length++] = (byte)(_bits >> (_bitCount - 8));
+            if (_bitCount > 0) _buffer[_length++] = (byte)(_bits << (8 - _bitCount));
+            _bitCount = 0;
+        }
+
+        internal byte[] ToArray() {
             var result = new byte[_length];
-            Buffer.BlockCopy(_buffer, 0, result, 0, _length);
+            System.Buffer.BlockCopy(_buffer, 0, result, 0, _length);
             return result;
         }
 
@@ -280,11 +271,11 @@ internal static partial class OfficeTiffCodec {
 #endif
         }
 
-        private void EnsureCapacity() {
-            if (_length < _buffer.Length) return;
+        private void EnsureCapacity(int count) {
+            if (count <= _buffer.Length - _length) return;
 #if NET8_0_OR_GREATER
             byte[] expanded = ArrayPool<byte>.Shared.Rent(checked(_buffer.Length * 2));
-            Buffer.BlockCopy(_buffer, 0, expanded, 0, _length);
+            System.Buffer.BlockCopy(_buffer, 0, expanded, 0, _length);
             ArrayPool<byte>.Shared.Return(_buffer);
             _buffer = expanded;
 #else
@@ -295,7 +286,7 @@ internal static partial class OfficeTiffCodec {
 
     // MSB-first code reader. Bytes are prefetched into a 64-bit buffer; bits above
     // _bitCount are stale and masked on every read.
-    private sealed class TiffLzwBitReader {
+    private struct TiffLzwBitReader {
         private readonly byte[] _input;
         private readonly int _end;
         private int _offset;
@@ -306,26 +297,43 @@ internal static partial class OfficeTiffCodec {
             _input = input;
             _offset = offset;
             _end = checked(offset + count);
+            _bits = 0;
+            _bitCount = 0;
         }
 
+#if NET8_0_OR_GREATER
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
         internal bool TryRead(int width, out int value) {
-            if (_bitCount < width) {
-                while (_bitCount <= 56 && _offset < _end) {
-                    _bits = (_bits << 8) | _input[_offset++];
-                    _bitCount += 8;
-                }
-                if (_bitCount < width) {
-                    value = 0;
-                    return false;
-                }
+            if (_bitCount < width && !TryRefill(width)) {
+                value = 0;
+                return false;
             }
             _bitCount -= width;
             value = (int)(_bits >> _bitCount) & ((1 << width) - 1);
             return true;
         }
 
+        private bool TryRefill(int width) {
+#if NET8_0_OR_GREATER
+            // Fewer than twelve bits remain, so six more bytes always fit.
+            if (_offset <= _end - 8) {
+                ulong next = BinaryPrimitives.ReadUInt64BigEndian(_input.AsSpan(_offset, 8));
+                _bits = (_bits << 48) | (next >> 16);
+                _offset += 6;
+                _bitCount += 48;
+                return true;
+            }
+#endif
+            while (_bitCount <= 56 && _offset < _end) {
+                _bits = (_bits << 8) | _input[_offset++];
+                _bitCount += 8;
+            }
+            return _bitCount >= width;
+        }
+
         // Fewer than eight bits remain in the payload and all of them are zero.
-        internal bool HasOnlyZeroBitPaddingAtEnd =>
+        internal readonly bool HasOnlyZeroBitPaddingAtEnd =>
             _offset == _end && _bitCount < 8 && (_bits & ((1UL << _bitCount) - 1UL)) == 0UL;
     }
 }

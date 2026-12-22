@@ -99,7 +99,7 @@ internal static partial class OfficeTiffCodec {
                     maximumCompressedSegment,
                     maximumDecodedSegment,
                     checked(options.RetainedManagedBytes + predictorRowBytes))) return false;
-            if (retainPixels) source = new byte[sourceLength];
+            if (retainPixels) source = AllocateDecodedSamples(sourceLength);
             byte[]? scratch = scratchLength > 0 ? new byte[scratchLength] : null;
 
             for (int segment = 0; segment < segmentCount; segment++) {
@@ -185,7 +185,7 @@ internal static partial class OfficeTiffCodec {
                 maximumCompressedTile,
                 tileByteLength,
                 checked(options.RetainedManagedBytes + tilePredictorRowBytes))) return false;
-        if (retainPixels) source = new byte[sourceLength];
+        if (retainPixels) source = AllocateDecodedSamples(sourceLength);
         var tileDecoded = new byte[tileByteLength];
         for (int segment = 0; segment < tileSegmentCount; segment++) {
             options.CancellationToken.ThrowIfCancellationRequested();
@@ -211,6 +211,14 @@ internal static partial class OfficeTiffCodec {
         }
         return true;
     }
+
+    // Decoding succeeds only after the strips or tiles have written every sample.
+    private static byte[] AllocateDecodedSamples(int length) =>
+#if NET8_0_OR_GREATER
+        GC.AllocateUninitializedArray<byte>(length);
+#else
+        new byte[length];
+#endif
 
     internal static bool IsTiffDecodeWorkingSetWithinLimit(
         long encodedLength,

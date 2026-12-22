@@ -29,17 +29,20 @@ internal static partial class OfficeTiffCodec {
 
         byte[] pixels = image.PixelBuffer;
         EnsureSinglePageCompressionWorkingSet(pixels.LongLength, effective);
+        using TiffLzwBitWriter? lzw = effective.Compression == OfficeTiffCompression.Lzw
+            ? EncodeTiffLzw(pixels, image.Width, image.Height, effective, cancellationToken, checkpointObserver)
+            : null;
         byte[]? compressed = effective.Compression switch {
             OfficeTiffCompression.Deflate => OfficeZlibCodec.Compress(
                 PrepareTiffCompressionInput(pixels, image.Width, image.Height, effective, cancellationToken, checkpointObserver),
                 cancellationToken),
-            OfficeTiffCompression.Lzw => EncodeTiffLzw(pixels, image.Width, image.Height, effective, cancellationToken, checkpointObserver),
+            OfficeTiffCompression.Lzw => lzw!.Buffer,
             OfficeTiffCompression.CcittGroup4 => OfficeFaxEncoder.EncodeGroup4(image, cancellationToken, checkpointObserver),
             _ => null
         };
         int stripLength = effective.Compression switch {
             OfficeTiffCompression.None => pixels.Length,
-            OfficeTiffCompression.Lzw => compressed!.Length,
+            OfficeTiffCompression.Lzw => lzw!.Length,
             OfficeTiffCompression.CcittGroup4 => compressed!.Length,
             OfficeTiffCompression.PackBits =>
                 EncodePackBitsRows(pixels, image.Width * 4, image.Height, output: null, outputOffset: 0, cancellationToken, checkpointObserver),
@@ -75,7 +78,7 @@ internal static partial class OfficeTiffCodec {
             case OfficeTiffCompression.Lzw:
             case OfficeTiffCompression.CcittGroup4:
             case OfficeTiffCompression.Deflate:
-                destination.Write(compressed!, 0, compressed!.Length);
+                destination.Write(compressed!, 0, stripLength);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(options));

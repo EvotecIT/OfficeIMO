@@ -17,12 +17,26 @@ internal static partial class OfficeRasterResampler {
         CancellationToken cancellationToken) {
         var columns = BilinearAxis.Create(width, sourceWidth, scaleX, 4, cancellationToken);
         var rows = BilinearAxis.Create(height, sourceHeight, scaleY, sourceWidth * 4, cancellationToken);
+#if NET8_0_OR_GREATER
+        bool exactWeights = columns.HasByteFractions && rows.HasByteFractions;
+#endif
         ResampleRows(height, (long)width * height * 4L, cancellationToken, y => {
             cancellationToken.ThrowIfCancellationRequested();
             int top = rows.First[y];
             int bottom = rows.Second[y];
             double ty = rows.Fraction[y];
             double inverseTy = rows.InverseFraction[y];
+#if NET8_0_OR_GREATER
+            if (System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated) {
+                for (int start = 0; start < width; start += 1024) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ResampleBilinearPixelsVector(input.AsSpan(top, sourceWidth * 4), input.AsSpan(bottom, sourceWidth * 4),
+                        columns, ty, inverseTy, exactWeights, output.AsSpan(y * width * 4, width * 4),
+                        start, Math.Min(width, start + 1024));
+                }
+                return;
+            }
+#endif
             int[] firstColumns = columns.First;
             int[] secondColumns = columns.Second;
             double[] fractions = columns.Fraction;
@@ -66,6 +80,8 @@ internal static partial class OfficeRasterResampler {
         public int[] Second = Array.Empty<int>();
         public double[] Fraction = Array.Empty<double>();
         public double[] InverseFraction = Array.Empty<double>();
+        // Every fraction is a multiple of 1/256, as in halving, doubling and other power-of-two scales.
+        public bool HasByteFractions = true;
 
         // Two int and two double entries per column and per row, plus array headers.
         public static long GetTableBytes(int width, int height) =>
@@ -92,6 +108,7 @@ internal static partial class OfficeRasterResampler {
                 axis.Second[i] = second * stride;
                 axis.Fraction[i] = fraction;
                 axis.InverseFraction[i] = 1D - fraction;
+                axis.HasByteFractions &= fraction * 256D == (int)(fraction * 256D);
             }
             return axis;
         }

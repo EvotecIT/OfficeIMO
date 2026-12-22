@@ -2,6 +2,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
 
 namespace OfficeIMO.Drawing;
@@ -16,6 +17,30 @@ internal static partial class OfficeWebpCodec {
         ulong leftDistance = Sse2.SumAbsoluteDifferences(Vector128.CreateScalar(top).AsByte(), corner).AsUInt64().GetElement(0);
         ulong topDistance = Sse2.SumAbsoluteDifferences(Vector128.CreateScalar(left).AsByte(), corner).AsUInt64().GetElement(0);
         return leftDistance < topDistance ? left : top;
+    }
+
+    /// <summary>
+    /// Restores a run predicted by the closer of the left and top neighbors. The previous pixel stays in a
+    /// vector register, because every pixel depends on it.
+    /// </summary>
+    private static void SelectVp8lRunArm(Span<uint> p, int start, int end, int width) {
+        // One slice covers the row above and the run, so every index below is inside it.
+        Span<uint> window = p.Slice(start - width - 1, end - start + width + 1);
+        ref uint above = ref MemoryMarshal.GetReference(window);
+        ref uint current = ref Unsafe.Add(ref above, width + 1);
+        Vector64<byte> left = Vector64.CreateScalar(Unsafe.Subtract(ref current, 1)).AsByte();
+        Vector64<byte> topLeft = Vector64.CreateScalar(above).AsByte();
+        for (int index = 0; index < end - start; index++) {
+            Vector64<byte> top = Vector64.CreateScalar(Unsafe.Add(ref above, index + 1)).AsByte();
+            // The upper four bytes are zero, so each sum covers exactly the four channels.
+            Vector64<uint> leftDistance = AdvSimd.Arm64.AddAcrossWidening(AdvSimd.AbsoluteDifference(top, topLeft)).AsUInt32();
+            Vector64<uint> topDistance = AdvSimd.Arm64.AddAcrossWidening(AdvSimd.AbsoluteDifference(left, topLeft)).AsUInt32();
+            Vector64<byte> useLeft = AdvSimd.CompareLessThan(leftDistance, topDistance).AsByte();
+            left = AdvSimd.Add(Vector64.CreateScalar(Unsafe.Add(ref current, index)).AsByte(),
+                AdvSimd.BitwiseSelect(useLeft, left, top));
+            Unsafe.Add(ref current, index) = left.AsUInt32().ToScalar();
+            topLeft = top;
+        }
     }
 
     /// <summary>Inverts the color transform four pixels at a time; returns the first unprocessed index.</summary>

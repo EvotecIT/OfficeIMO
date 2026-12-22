@@ -35,6 +35,14 @@ internal static partial class OfficeWebpCodec {
             Green = new int[256 + Vp8lLengthPrefixCount + (cacheBits > 0 ? 1 << cacheBits : 0)];
         }
 
+        /// <summary>A copy that no longer stands for a single tile.</summary>
+        internal Vp8lHistogram(Vp8lHistogram source) {
+            Green = new int[source.Green.Length];
+            Add(source);
+        }
+
+        /// <summary>Whether these are the counts of one entropy tile, which merging must not change.</summary>
+        internal bool IsTile { get; set; }
         internal int[] Green { get; }
         internal int[] Red { get; } = new int[256];
         internal int[] Blue { get; } = new int[256];
@@ -81,19 +89,19 @@ internal static partial class OfficeWebpCodec {
         internal double EstimateBits(Vp8lHistogram? other = null) {
             double bits = 0;
             for (int alphabet = 0; alphabet < 5; alphabet++) {
-                bits += EstimateVp8lAlphabetBits(Alphabet(alphabet), other?.Alphabet(alphabet));
+                bits += EstimateVp8lAlphabetBits(Alphabet(alphabet), 0, Alphabet(alphabet).Length, other?.Alphabet(alphabet));
             }
             return bits;
         }
     }
 
     // Entropy bits of the symbols plus an approximation of the prefix-code header that describes them.
-    private static double EstimateVp8lAlphabetBits(int[] counts, int[]? other) {
+    private static double EstimateVp8lAlphabetBits(int[] counts, int offset, int length, int[]? other = null) {
         long total = 0;
         double sum = 0;
         int used = 0, zeroRuns = 0;
         bool inZeros = false;
-        for (int index = 0; index < counts.Length; index++) {
+        for (int index = offset; index < offset + length; index++) {
             int count = counts[index] + (other == null ? 0 : other[index]);
             if (count == 0) {
                 if (!inZeros) zeroRuns++;
@@ -166,15 +174,19 @@ internal static partial class OfficeWebpCodec {
         out double estimatedBits, bool onlyLargest = false) {
         maximumBits = Math.Max(0, maximumBits);
         // Comparing candidates needs only a rough figure: no cache and the largest one.
-        int firstBits = onlyLargest ? maximumBits : 1;
+        int firstBits = onlyLargest ? Math.Max(1, maximumBits) : 1;
         long extraBits = 0;
-        var histograms = new Vp8lHistogram[maximumBits + 1];
-        var caches = new uint[maximumBits + 1][];
-        for (int bits = 0; bits <= maximumBits; bits++) {
-            bool simulated = bits == 0 || bits >= firstBits;
-            histograms[bits] = new Vp8lHistogram(simulated ? bits : 0);
-            caches[bits] = bits == 0 || !simulated ? Array.Empty<uint>() : new uint[1 << bits];
-        }
+        // A cache slot holds the latest colour with its hash prefix. When a small cache holds the pixel's
+        // colour, every larger one does too, so each literal is counted once, under the smallest cache that
+        // hits, and the histogram of each size is a running sum over the larger ones.
+        const int channels = 4 * 256;
+        int buckets = maximumBits == 0 ? 1 : maximumBits - firstBits + 2;
+        var literals = new int[buckets * channels];
+        // The cache of a size, and its hits per slot, start at the index equal to its slot count.
+        var caches = new uint[2 << maximumBits];
+        var hits = new int[2 << maximumBits];
+        var lengthCounts = new int[Vp8lLengthPrefixCount];
+        var distanceCounts = new int[Vp8lDistancePrefixCount];
         int position = 0, checkpoint = 0;
         int tokenCount = tokens?.Count ?? pixels.Length;
         for (int index = 0; index < tokenCount; index++) {
@@ -186,46 +198,68 @@ internal static partial class OfficeWebpCodec {
             ulong token = tokens == null ? pixels[index] : tokens[index];
             if (Vp8lTokens.IsCopy(token)) {
                 int length = Vp8lTokens.Length(token);
-                int distanceCode = Vp8lTokens.DistanceCode(token);
-                histograms[0].AddCopy(length, distanceCode);
-                for (int bits = firstBits; bits <= maximumBits; bits++) histograms[bits].AddCopy(length, distanceCode);
-                GetVp8lPrefix(length, Vp8lLengthPrefixCount, out _, out int lengthExtra, out _);
-                GetVp8lPrefix(distanceCode, Vp8lDistancePrefixCount, out _, out int distanceExtra, out _);
+                GetVp8lPrefix(length, Vp8lLengthPrefixCount, out int lengthPrefix, out int lengthExtra, out _);
+                GetVp8lPrefix(Vp8lTokens.DistanceCode(token), Vp8lDistancePrefixCount, out int distancePrefix, out int distanceExtra, out _);
+                lengthCounts[lengthPrefix]++;
+                distanceCounts[distancePrefix]++;
                 extraBits += lengthExtra + distanceExtra;
                 for (int offset = 0; offset < length; offset++) {
-                    uint color = pixels[position + offset];
-                    uint hash = 0x1E35A7BDU * color;
-                    for (int bits = firstBits; bits <= maximumBits; bits++) caches[bits][(int)(hash >> (32 - bits))] = color;
+                    StoreVp8lColor(caches, pixels[position + offset], firstBits, maximumBits);
                 }
                 position += length;
             } else {
                 uint color = Vp8lTokens.Color(token);
+                int hitBits = StoreVp8lColor(caches, color, firstBits, maximumBits);
+                int bucket = (hitBits - firstBits) * channels;
+                literals[bucket + (int)((color >> 8) & 255)]++;
+                literals[bucket + 256 + (int)((color >> 16) & 255)]++;
+                literals[bucket + 512 + (int)(color & 255)]++;
+                literals[bucket + 768 + (int)(color >> 24)]++;
                 uint hash = 0x1E35A7BDU * color;
-                histograms[0].AddLiteral(color);
-                for (int bits = firstBits; bits <= maximumBits; bits++) {
-                    int slot = (int)(hash >> (32 - bits));
-                    if (caches[bits][slot] == color) {
-                        histograms[bits].AddCacheIndex(slot);
-                    } else {
-                        histograms[bits].AddLiteral(color);
-                        caches[bits][slot] = color;
-                    }
-                }
+                for (int bits = hitBits; bits <= maximumBits; bits++) hits[(1 << bits) + (int)(hash >> (32 - bits))]++;
                 position++;
             }
         }
         int best = 0;
         double bestBits = double.MaxValue;
-        for (int bits = 0; bits <= maximumBits; bits++) {
-            if (bits != 0 && bits < firstBits) continue;
-            double estimate = histograms[bits].EstimateBits() + (bits == 0 ? 1 : 5);
-            if (estimate < bestBits) {
+        double distanceBits = EstimateVp8lAlphabetBits(distanceCounts, 0, distanceCounts.Length);
+        var green = new int[256 + Vp8lLengthPrefixCount + (1 << maximumBits)];
+        Array.Copy(lengthCounts, 0, green, 256, Vp8lLengthPrefixCount);
+        var others = new int[3 * 256];
+        for (int bucket = buckets - 1; bucket >= 0; bucket--) {
+            int source = bucket * channels;
+            for (int value = 0; value < 256; value++) green[value] += literals[source + value];
+            for (int value = 0; value < others.Length; value++) others[value] += literals[source + 256 + value];
+            int bits = bucket == 0 ? 0 : firstBits + bucket - 1;
+            int slots = bits == 0 ? 0 : 1 << bits;
+            Array.Copy(hits, slots, green, 256 + Vp8lLengthPrefixCount, slots);
+            double estimate = 0;
+            estimate += EstimateVp8lAlphabetBits(green, 0, 256 + Vp8lLengthPrefixCount + slots);
+            for (int channel = 0; channel < 3; channel++) estimate += EstimateVp8lAlphabetBits(others, channel * 256, 256);
+            estimate += distanceBits;
+            estimate += bits == 0 ? 1 : 5;
+            // Sizes are tried from the largest down, and the smaller one wins a tie.
+            if (estimate <= bestBits) {
                 bestBits = estimate;
                 best = bits;
             }
         }
         estimatedBits = bestBits + extraBits;
         return best;
+    }
+
+    // Puts the colour in every cache and returns the smallest size that already held it, or one past the largest.
+    // Larger caches than that one hold it too, so they need no write.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static int StoreVp8lColor(uint[] caches, uint color, int firstBits, int maximumBits) {
+        uint hash = 0x1E35A7BDU * color;
+        int bits = firstBits;
+        for (; bits <= maximumBits; bits++) {
+            int slot = (1 << bits) + (int)(hash >> (32 - bits));
+            if (caches[slot] == color) break;
+            caches[slot] = color;
+        }
+        return bits;
     }
 
     /// <summary>The prefix-code groups of an image and, with more than one, the tile map that selects them.</summary>
@@ -269,7 +303,7 @@ internal static partial class OfficeWebpCodec {
         int columns = DivideRoundUp(width, 1 << bits), rows = DivideRoundUp(height, 1 << bits);
         if (columns * rows <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
         var tiles = new Vp8lHistogram[columns * rows];
-        for (int index = 0; index < tiles.Length; index++) tiles[index] = new Vp8lHistogram(cacheBits);
+        for (int index = 0; index < tiles.Length; index++) tiles[index] = new Vp8lHistogram(cacheBits) { IsTile = true };
         ReplayVp8lTokens(tokens, pixels, cacheBits, cancellationToken, (position, token, cacheIndex) => {
             int y = position / width, x = position - y * width;
             AddVp8lToken(tiles[(y >> bits) * columns + (x >> bits)], token, cacheIndex);
@@ -283,11 +317,9 @@ internal static partial class OfficeWebpCodec {
                 tileCluster[index] = -1;
                 continue;
             }
-            var copy = new Vp8lHistogram(cacheBits);
-            copy.Add(tiles[index]);
-            copy.Cost = copy.EstimateBits();
+            tiles[index].Cost = tiles[index].EstimateBits();
             tileCluster[index] = clusters.Count;
-            clusters.Add(copy);
+            clusters.Add(tiles[index]);
         }
         if (clusters.Count <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
         var owner = new int[clusters.Count];
@@ -326,6 +358,11 @@ internal static partial class OfficeWebpCodec {
     }
 
     private static void Merge(List<Vp8lHistogram> clusters, int[] owner, int target, int source, double cost) {
+        if (clusters[target].IsTile) {
+            // The tile keeps its own counts for the refinement, so its cluster grows in a copy.
+            var merged = new Vp8lHistogram(clusters[target]);
+            clusters[target] = merged;
+        }
         clusters[target].Add(clusters[source]);
         clusters[target].Cost = cost;
         owner[source] = target;
@@ -339,9 +376,9 @@ internal static partial class OfficeWebpCodec {
         for (int index = 0; index < clusters.Count; index++) {
             if ((index & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
             Vp8lHistogram histogram = clusters[index];
-            double green = EstimateVp8lAlphabetBits(histogram.Green, null);
-            double red = EstimateVp8lAlphabetBits(histogram.Red, null);
-            double blue = EstimateVp8lAlphabetBits(histogram.Blue, null);
+            double green = EstimateVp8lAlphabetBits(histogram.Green, 0, histogram.Green.Length);
+            double red = EstimateVp8lAlphabetBits(histogram.Red, 0, histogram.Red.Length);
+            double blue = EstimateVp8lAlphabetBits(histogram.Blue, 0, histogram.Blue.Length);
             double total = green + red + blue + 1;
             int key = Quantize(green / total) * 64 + Quantize(red / total) * 8 + Quantize(blue / total);
             if (!binOwner.TryGetValue(key, out int target)) {
