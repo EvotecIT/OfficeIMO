@@ -55,4 +55,33 @@ public partial class VisioDocument {
                 shape.ParagraphSectionSource = CaptureInheritedTextSection(shape.ParagraphSectionSource, source.ParagraphSectionSource, shape.TextStyle, ns, character: false);
         }
     }
+
+    // Loading resolves inherited line and fill values from the master or style into the model.
+    // Only the cells on the shape element are local; the others must not be saved as overrides.
+    private static void MarkLocalLineAndFillCells(VisioShape shape, XElement element, XNamespace ns) {
+        shape.HasExplicitLineWeight = false;
+        shape.HasExplicitLinePattern = false;
+        shape.HasExplicitLineColor = false;
+        shape.HasExplicitFillPattern = false;
+        shape.HasExplicitFillColor = false;
+        foreach (XElement cell in element.Elements(ns + "Cell")) {
+            switch ((string?)cell.Attribute("N")) {
+                case "LineWeight":
+                    shape.HasExplicitLineWeight = true;
+                    break;
+                case "LinePattern":
+                    shape.HasExplicitLinePattern = true;
+                    break;
+                case "LineColor":
+                    shape.HasExplicitLineColor = true;
+                    break;
+                case "FillPattern":
+                    shape.HasExplicitFillPattern = true;
+                    break;
+                case "FillForegnd":
+                    shape.HasExplicitFillColor = true;
+                    break;
+            }
+        }
+    }
 }

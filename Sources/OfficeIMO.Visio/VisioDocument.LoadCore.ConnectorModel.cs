@@ -172,8 +172,12 @@ public partial class VisioDocument {
             string? masterShapeId = (string?)connectorElement.Attribute("MasterShape");
             inheritedPaint = masterShapeId == null ? paintMaster.Shape
                 : FindMasterShapeByNativeId(paintMaster.Shape, masterShapeId) ?? paintMaster.Shape;
+            connector.LoadedPaintMaster = paintMaster;
         }
         paintStyles?.Apply(connector, connectorElement, inheritedPaint);
+        MarkLocalLineCells(connector, connectorElement, vNs);
+        // Connectors are saved without their MasterShape, so a master sub-shape stops being the source.
+        connector.InheritsLoadedPaint = connectorElement.Attribute("MasterShape") == null;
         connector.RoutingKind = DetermineConnectorKind(connectorElement, vNs, masters);
         ApplyLayerNamesFromIndexes(page, connector);
         XElement? connectorCharSection = connectorElement.Elements(vNs + "Section")
@@ -245,6 +249,31 @@ public partial class VisioDocument {
         connector.PreservedTextElement = connectorTextElement != null ? new XElement(connectorTextElement) : null;
         connector.PreservedTextValue = connectorTextElement?.Value;
         return connector;
+    }
+
+    // The loader resolves inherited line values from the master or style into the model.
+    // Only the cells on the connector element are local.
+    private static void MarkLocalLineCells(VisioConnector connector, XElement element, XNamespace ns) {
+        connector.HasExplicitLineWeight = false;
+        connector.HasExplicitLinePattern = false;
+        connector.HasExplicitLineColor = false;
+        connector.HasExplicitLineColorTrans = false;
+        foreach (XElement cell in element.Elements(ns + "Cell")) {
+            switch ((string?)cell.Attribute("N")) {
+                case "LineWeight":
+                    connector.HasExplicitLineWeight = true;
+                    break;
+                case "LinePattern":
+                    connector.HasExplicitLinePattern = true;
+                    break;
+                case "LineColor":
+                    connector.HasExplicitLineColor = true;
+                    break;
+                case "LineColorTrans":
+                    connector.HasExplicitLineColorTrans = true;
+                    break;
+            }
+        }
     }
 
     private static OfficePoint? ReadConnectorPoint(XElement element, XNamespace ns, string prefix) {

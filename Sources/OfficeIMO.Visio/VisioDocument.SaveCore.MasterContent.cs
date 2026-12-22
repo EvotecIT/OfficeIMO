@@ -65,7 +65,12 @@ public partial class VisioDocument {
         writer.WriteStartElement("Shapes", ns); WritePreservedAttributes(writer, master.PreservedShapesAttributes);
         var ids = BuildPersistedIdMap(new[] { master.Shape }, Array.Empty<VisioConnector>(), new Dictionary<string, VisioMaster>(),
             master.PreservedAdditionalShapeElements.SelectMany(element => element.DescendantsAndSelf(XName.Get("Shape", ns))).Attributes("ID").Select(attribute => attribute.Value));
-        WriteShapeElement(writer, ns, master.Shape, ids, new Dictionary<string, VisioMaster>(), Array.Empty<PackageMasterEntry>(), new Dictionary<string, int>());
+        _writingMasterDefinition = true;
+        try {
+            WriteShapeElement(writer, ns, master.Shape, ids, new Dictionary<string, VisioMaster>(), Array.Empty<PackageMasterEntry>(), new Dictionary<string, int>());
+        } finally {
+            _writingMasterDefinition = false;
+        }
         WritePreservedElements(writer, master.PreservedAdditionalShapeElements);
         writer.WriteEndElement(); WritePreservedElements(writer, master.PreservedMasterContentElements);
         writer.WriteEndElement(); writer.WriteEndDocument();
