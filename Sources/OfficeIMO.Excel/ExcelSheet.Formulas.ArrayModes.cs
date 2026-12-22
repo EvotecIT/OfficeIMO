@@ -147,8 +147,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Reads the cell of a range that shares the formula's row or column, or <c>#VALUE!</c> when none does.
-        /// <paramref name="isRange"/> is set for every range of several cells, including a block of rows and columns, which
-        /// is left uncalculated: Excel gives <c>#VALUE!</c> for most of them, but not for all.
+        /// A block of rows and columns has to cover both. <paramref name="isRange"/> is set for every range of several cells.
         /// </summary>
         private bool TryIntersectRange(string expression, out FormulaArgumentValue value, out bool isRange) {
             value = FormulaArgumentValue.UnresolvedFormula();
@@ -159,8 +158,10 @@ namespace OfficeIMO.Excel {
                     out int r1, out int c1, out int r2, out int c2, out _)
                 || r1 == r2 && c1 == c2) return false;
             isRange = true;
-            if (c1 == c2) value = row >= r1 && row <= r2 ? ResolveFormulaDependency(sheet, row, c1) : FormulaArgumentValue.Error("#VALUE!");
-            else if (r1 == r2) value = column >= c1 && column <= c2 ? ResolveFormulaDependency(sheet, r1, column) : FormulaArgumentValue.Error("#VALUE!");
+            if (c1 == c2) column = c1;
+            else if (r1 == r2) row = r1;
+            value = row >= r1 && row <= r2 && column >= c1 && column <= c2
+                ? ResolveFormulaDependency(sheet, row, column) : FormulaArgumentValue.Error("#VALUE!");
             return !value.IsUnresolvedFormula;
         }
 

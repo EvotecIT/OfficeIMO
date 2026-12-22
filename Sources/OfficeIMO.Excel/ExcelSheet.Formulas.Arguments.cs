@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)) {
+            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric) && IsFinite(numeric)) {
                 value = new FormulaArgumentValue(numeric, trimmed);
                 return true;
             }
@@ -220,7 +220,7 @@ namespace OfficeIMO.Excel {
                 // not be resolved again through the scalar fallback.
                 if (isReference) { values.Clear(); return false; }
 
-                if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)) {
+                if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric) && IsFinite(numeric)) {
                     values.Add(new FormulaArgumentValue(numeric, trimmed));
                     continue;
                 }
@@ -235,6 +235,11 @@ namespace OfficeIMO.Excel {
 
                 if (TryResolveFormulaArgument(trimmed, out var argumentValue)) {
                     values.Add(coerceScalarValues ? CoerceScalarAggregateArgument(argumentValue) : argumentValue);
+                    continue;
+                }
+
+                if (TryResolveUnionValues(trimmed, out List<FormulaArgumentValue> unionValues, ref remainingCellBudget)) {
+                    values.AddRange(unionValues);
                     continue;
                 }
 

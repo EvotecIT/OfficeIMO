@@ -1,12 +1,12 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryResolveFormulaRangeReferenceWithError(string token, out ExcelSheet sheet,
-            out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue error) {
+            out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue error, bool allowOperators = true) {
             FormulaArgumentValue previousError = _formulaReferenceError;
             _formulaReferenceError = default;
             error = default;
             try {
-                bool resolved = TryResolveFormulaRangeReference(token, out sheet, out r1, out c1, out r2, out c2);
+                bool resolved = TryResolveFormulaRangeReference(token, out sheet, out r1, out c1, out r2, out c2, allowOperators);
                 error = _formulaReferenceError;
                 return resolved;
             } finally {

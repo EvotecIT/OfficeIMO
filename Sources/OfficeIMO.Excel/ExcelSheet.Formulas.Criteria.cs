@@ -48,22 +48,23 @@ namespace OfficeIMO.Excel {
             int criteriaStart = countOnly ? 0 : 1;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             IReadOnlyList<FormulaArgumentValue>? aggregateValues = null;
-            if (!countOnly && !TryResolveFormulaRange(tokens[0], out aggregateValues, ref remainingCellBudget)) {
+            if (!countOnly && !TryResolveCriteriaRange(tokens[0], out aggregateValues, ref remainingCellBudget)) {
                 return false;
             }
 
             var criteriaSets = new List<(IReadOnlyList<FormulaArgumentValue> Values, FormulaCriteria Criteria)>();
             int expectedCount = aggregateValues?.Count ?? -1;
+            bool differentSizes = false;
             for (int index = criteriaStart; index < tokens.Count; index += 2) {
-                if (!TryResolveFormulaRange(tokens[index], out var criteriaValues, ref remainingCellBudget)
+                if (!TryResolveCriteriaRange(tokens[index], out var criteriaValues, ref remainingCellBudget)
                     || !TryParseCriteria(tokens[index + 1], out var criteria)) {
                     return false;
                 }
 
                 if (expectedCount < 0) {
                     expectedCount = criteriaValues.Count;
-                } else if (criteriaValues.Count != expectedCount && !_formulaReferenceError.IsError) {
-                    return false;
+                } else if (criteriaValues.Count != expectedCount) {
+                    differentSizes = true;
                 }
 
                 criteriaSets.Add((criteriaValues, criteria));
@@ -71,6 +72,7 @@ namespace OfficeIMO.Excel {
             if ((aggregateValues != null && ContainsUnresolvedFormula(aggregateValues))
                 || criteriaSets.Any(set => ContainsUnresolvedFormula(set.Values))) return false;
             if (_formulaReferenceError.IsError) return true;
+            if (differentSizes) return FailFormula("#VALUE!");
 
             var sets = criteriaSets.ToArray();
             var walk = new FormulaRangeWalk(expectedCount);
@@ -120,8 +122,17 @@ namespace OfficeIMO.Excel {
 
             var numbers = matched.Where(value => value.IsNumericAggregateValue).Select(value => value.Number!.Value).ToList();
 
-            if (numbers.Count == 0) return matched.Count == 0;
+            if (numbers.Count == 0) return true;
             result = function == "MINIFS" ? numbers.Min() : numbers.Max();
+            return true;
+        }
+
+        /// <summary>Resolves a range argument; a deleted reference left in its place makes the whole result that error.</summary>
+        private bool TryResolveCriteriaRange(string token, out IReadOnlyList<FormulaArgumentValue> values, ref int remainingCellBudget) {
+            if (!TryParseFormulaErrorLiteral(token, out string errorCode))
+                return TryResolveFormulaRange(token, out values, ref remainingCellBudget);
+            values = Array.Empty<FormulaArgumentValue>();
+            if (!_formulaReferenceError.IsError) _formulaReferenceError = FormulaArgumentValue.Error(errorCode);
             return true;
         }
 
@@ -216,7 +227,7 @@ namespace OfficeIMO.Excel {
             }
             value = FormulaValueToText(NormalizeLookupResult(criteriaValue));
 
-            string op = "=";
+            string op = string.Empty;
             foreach (string candidate in new[] { ">=", "<=", "<>", ">", "<", "=" }) {
                 if (value.StartsWith(candidate, StringComparison.Ordinal)) {
                     op = candidate;
@@ -225,19 +236,25 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            value = value.Trim();
-            double? number = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)
+            // A criterion reads its text as a cell entry does: "5%", "$1,000" and "1/31/2024" are numbers.
+            string entry = value.Trim();
+            double? number = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(entry, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)
+                || entry.Length > 1 && (TryParseValueFormattedNumber(entry, out numeric)
+                    || TryParseValueCalendarText(entry, out numeric) || TryParseValueTimeText(entry, out numeric))
                 ? numeric
                 : (double?)null;
 
             criteria = new FormulaCriteria(op, value, number, logical: bool.TryParse(value, out bool logical) ? logical : null);
-            return value.Length > 0 || op == "=" || op == "<>";
+            return true;
         }
 
         private static bool MatchesCriteria(in FormulaArgumentValue value, in FormulaCriteria criteria) {
             if (criteria.ErrorCode != null) {
                 return value.IsError && string.Equals(value.ErrorCode, criteria.ErrorCode, StringComparison.Ordinal);
             }
+            // A bare "=" finds empty cells and a bare "<>" the others, among them cells that hold empty text.
+            if (criteria.Kind == FormulaCriteriaOperator.Blank) return !value.HasValue;
+            if (criteria.Kind == FormulaCriteriaOperator.NotBlank) return value.HasValue;
             // Error cells are distinct from ordinary text, including a literal "#N/A".
             // They satisfy an ordinary not-equal criterion, but no text/numeric ordering or wildcard.
             if (value.IsError) return criteria.Kind == FormulaCriteriaOperator.NotEqual;
@@ -275,27 +292,23 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            string text = value.Text ?? string.Empty;
-            switch (criteria.Kind) {
-                case FormulaCriteriaOperator.GreaterThan:
-                    return string.Compare(text, criteria.Text, StringComparison.OrdinalIgnoreCase) > 0;
-                case FormulaCriteriaOperator.LessThan:
-                    return string.Compare(text, criteria.Text, StringComparison.OrdinalIgnoreCase) < 0;
-                case FormulaCriteriaOperator.GreaterThanOrEqual:
-                    return string.Compare(text, criteria.Text, StringComparison.OrdinalIgnoreCase) >= 0;
-                case FormulaCriteriaOperator.LessThanOrEqual:
-                    return string.Compare(text, criteria.Text, StringComparison.OrdinalIgnoreCase) <= 0;
-                case FormulaCriteriaOperator.NotEqual:
-                    return !MatchesTextCriteria(text, criteria);
-                default:
-                    return MatchesTextCriteria(text, criteria);
+            // An ordering criterion only finds values of its own type, so empty cells never match one.
+            if (criteria.Kind is not (FormulaCriteriaOperator.Equal or FormulaCriteriaOperator.NotEqual)) {
+                if (criteria.Number.HasValue || value.Number.HasValue || !value.HasValue || criteria.Text.Length == 0) return false;
+                int order = string.Compare(value.Text, criteria.Text, StringComparison.OrdinalIgnoreCase);
+                return criteria.Kind switch {
+                    FormulaCriteriaOperator.GreaterThan => order > 0,
+                    FormulaCriteriaOperator.LessThan => order < 0,
+                    FormulaCriteriaOperator.GreaterThanOrEqual => order >= 0,
+                    _ => order <= 0
+                };
             }
+            // A pattern only matches text; an empty cell and a number are not text.
+            bool equal = criteria.IsTextPattern && !criteria.Number.HasValue
+                ? !value.Number.HasValue && value.HasValue && MatchesFormulaWildcard(criteria.Text, value.Text ?? string.Empty)
+                : string.Equals(value.Text ?? string.Empty, criteria.Text, StringComparison.OrdinalIgnoreCase);
+            return equal == (criteria.Kind == FormulaCriteriaOperator.Equal);
         }
-
-        private static bool MatchesTextCriteria(string text, in FormulaCriteria criteria) =>
-            criteria.IsTextPattern
-                ? MatchesFormulaWildcard(criteria.Text, text)
-                : string.Equals(text, criteria.Text, StringComparison.OrdinalIgnoreCase);
 
         private static bool IsFormulaBlankValue(FormulaArgumentValue value) {
             return !value.IsUnresolvedFormula && !value.Number.HasValue && string.IsNullOrEmpty(value.Text);

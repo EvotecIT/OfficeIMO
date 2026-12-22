@@ -45,6 +45,56 @@ internal static class ExcelFormulaStorage {
         return Qualify(formula, qualifyArrayFunctions, containsSpillMarker);
     }
 
+    /// <summary>
+    /// The formula as Excel shows it: without the storage prefixes, with <c>#</c> for a spill reference and <c>@</c> for
+    /// implicit intersection.
+    /// </summary>
+    internal static string ToDisplayText(string formula) {
+        if (formula.IndexOf("_xl", StringComparison.OrdinalIgnoreCase) < 0) return formula;
+        var result = new StringBuilder(formula.Length);
+        int offset = 0, copied = 0;
+        foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(formula).Nodes) {
+            int start = offset;
+            offset += node.Text.Length;
+            if (start < copied || node is not (ExcelFormulaFunctionSyntax or ExcelFormulaNameSyntax)) continue;
+            string text = node.Text;
+            int prefix = 0;
+            foreach (string stored in StoredPrefixes)
+                if (string.Compare(text, prefix, stored, 0, stored.Length, StringComparison.OrdinalIgnoreCase) == 0) prefix += stored.Length;
+            if (prefix == 0) continue;
+            result.Append(formula, copied, start - copied);
+            copied = start + prefix;
+            string name = text.Substring(prefix).TrimEnd();
+            bool anchor = name.Equals("ANCHORARRAY", StringComparison.OrdinalIgnoreCase);
+            if (!anchor && !name.Equals("SINGLE", StringComparison.OrdinalIgnoreCase)) continue;
+            int open = formula.IndexOf('(', copied), close = open < 0 ? -1 : FindClosingParenthesis(formula, open);
+            if (close < 0) continue;
+            string operand = ToDisplayText(formula.Substring(open + 1, close - open - 1));
+            if (anchor) result.Append(operand).Append('#');
+            else if (operand.StartsWith("(", StringComparison.Ordinal) && FindClosingParenthesis(operand, 0) == operand.Length - 1
+                || ExcelFormulaExpressionParser.TryParseFunctionCall(operand, out _) || ExcelReference.TryParse(operand.TrimEnd('#'), out _)) result.Append('@').Append(operand);
+            else result.Append("@(").Append(operand).Append(')');
+            copied = close + 1;
+        }
+        return copied == 0 ? formula : result.Append(formula, copied, formula.Length - copied).ToString();
+    }
+
+    private static readonly string[] StoredPrefixes = { "_xlfn.", "_xlws.", "_xlpm.", "_xleta." };
+
+    private static int FindClosingParenthesis(string formula, int open) {
+        int depth = 0, offset = 0;
+        foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(formula).Nodes) {
+            if (node is ExcelFormulaTextSyntax) {
+                for (int index = Math.Max(0, open - offset); index < node.Text.Length; index++) {
+                    if (node.Text[index] == '(') depth++;
+                    else if (node.Text[index] == ')' && --depth == 0) return offset + index;
+                }
+            }
+            offset += node.Text.Length;
+        }
+        return -1;
+    }
+
     // Kept apart from PrepareForXlsx: its lambdas capture locals, and the closure they share would otherwise be
     // allocated on every call, including those that return the formula unchanged.
     private static string Qualify(string formula, bool qualifyArrayFunctions, bool containsSpillMarker) {

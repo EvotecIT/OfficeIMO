@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
             return new FormulaDependencyTableCatalog(ReadFormulaTables());
         }
 
-        private void AddUnqualifiedCurrentRowDependencyMatches(
+        private void AddUnqualifiedTableDependencyMatches(
             string formula,
             int sourceRow,
             int sourceColumn,
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
                 if (CanStartUnqualifiedStructuredReference(formula, index)
                     && !ContinuesAsExternalWorkbookQualifier(formula, end)) {
                     string reference = formula.Substring(index, end - index);
-                    if (TryGetUnqualifiedCurrentRowReference(reference, out FormulaStructuredTableReference structuredReference)
+                    if (TryGetUnqualifiedTableReference(reference, out FormulaStructuredTableReference structuredReference)
                         && TryResolveTableReferenceRange(
                             table,
                             structuredReference,
@@ -166,22 +166,11 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool TryGetUnqualifiedCurrentRowReference(
-            string reference,
-            out FormulaStructuredTableReference structuredReference) {
-            if (!TryParseStructuredTableReference("T" + reference, out _, out structuredReference)) {
-                return false;
-            }
+        // Inside a table, [Column] is the table's column and [@Column] the cell of the formula's row.
+        private static bool TryGetUnqualifiedTableReference(string reference, out FormulaStructuredTableReference structuredReference) =>
+            TryParseStructuredTableReference("T" + reference, out _, out structuredReference);
 
-            if (structuredReference.AreaIsExplicit) {
-                return string.Equals(structuredReference.Area, "#This Row", StringComparison.OrdinalIgnoreCase);
-            }
-
-            structuredReference = structuredReference.WithArea("#This Row");
-            return true;
-        }
-
-        private bool TryResolveUnqualifiedCurrentRowTableReferenceRange(
+        private bool TryResolveUnqualifiedTableReferenceRange(
             string token,
             int? currentRow,
             out ExcelSheet sheet,
@@ -201,7 +190,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            return TryResolveUnqualifiedCurrentRowTableReferenceRange(
+            return TryResolveUnqualifiedTableReferenceRange(
                 token,
                 currentRow,
                 evaluationColumn,
@@ -212,7 +201,7 @@ namespace OfficeIMO.Excel {
                 out lastColumn);
         }
 
-        private bool TryResolveUnqualifiedCurrentRowTableReferenceRange(
+        private bool TryResolveUnqualifiedTableReferenceRange(
             string token,
             int? currentRow,
             int? currentColumn,
@@ -230,7 +219,7 @@ namespace OfficeIMO.Excel {
             if (!currentRow.HasValue
                 || !currentColumn.HasValue
                 || !StartsWithBracket(token)
-                || !TryGetUnqualifiedCurrentRowReference(token, out FormulaStructuredTableReference structuredReference)
+                || !TryGetUnqualifiedTableReference(token, out FormulaStructuredTableReference structuredReference)
                 || !TryGetContainingFormulaTable(currentRow.Value, currentColumn.Value, out ExcelFormulaTable table)) {
                 return false;
             }

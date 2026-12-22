@@ -30,17 +30,12 @@ namespace OfficeIMO.Excel {
             int start = searchMode == -1 ? stored - 1 : 0;
             int end = searchMode == -1 ? -1 : stored;
             int step = searchMode == -1 ? -1 : 1;
+            if (sortedApproximate && matchMode == -1) return TryFindHalvedLookupPosition(lookupValue, values, stored, lastPosition, out position, out failure);
             FormulaArgumentValue best = default;
-            // Excel halves the vector, so when no value is past the searched one it ends on the last value,
-            // whatever their order: MATCH(1E9,A:A) finds the last number of a column.
-            bool pastLookupValue = false;
-            int lastComparable = 0;
             for (int index = start; index != end; index += step) {
                 FormulaArgumentValue candidate = values[index];
                 if (candidate.IsUnresolvedFormula) { failure = candidate; return false; }
                 if (candidate.IsError) continue;
-                if (sortedApproximate && LookupValueKind(candidate) == LookupValueKind(lookupValue))
-                    lastComparable = index == stored - 1 ? lastPosition : index + 1;
                 bool exact = wildcard != null
                     ? !candidate.Number.HasValue && candidate.Text != null && MatchesFormulaWildcard(wildcard, candidate.Text)
                     : LookupValuesEqual(candidate, lookupValue);
@@ -58,7 +53,7 @@ namespace OfficeIMO.Excel {
                 int comparison = CompareLookupValues(candidate, lookupValue);
                 bool eligible = matchMode < 0 ? comparison < 0 : comparison > 0;
                 if (!eligible) {
-                    if (sortedApproximate) { pastLookupValue = true; break; }
+                    if (sortedApproximate) break;
                     continue;
                 }
                 int againstBest = position == 0 ? 0 : CompareLookupValues(candidate, best);
@@ -68,8 +63,46 @@ namespace OfficeIMO.Excel {
                     best = candidate;
                 }
             }
-            if (position != 0 && sortedApproximate && matchMode == -1 && !pastLookupValue) position = lastComparable;
             return position != 0;
+        }
+
+        /// <summary>
+        /// Finds the last value that is not past the searched one by halving the vector, as Excel does. The order of the
+        /// values is taken for granted, so an unsorted vector gives the value Excel lands on: MATCH(1E9,A:A) finds the
+        /// last number of a column. Values of another type are passed over.
+        /// </summary>
+        private static bool TryFindHalvedLookupPosition(FormulaArgumentValue lookupValue, IReadOnlyList<FormulaArgumentValue> values,
+            int stored, int lastPosition, out int position, out FormulaArgumentValue failure) {
+            position = 0;
+            failure = default;
+            int kind = LookupValueKind(lookupValue), low = 0, high = stored - 1, found = -1;
+            while (low <= high) {
+                int middle = low + (high - low) / 2, index = middle;
+                FormulaArgumentValue candidate = default;
+                for (; index <= high; index++) {
+                    candidate = values[index];
+                    if (candidate.IsUnresolvedFormula) { failure = candidate; return false; }
+                    if (!candidate.IsError && LookupValueKind(candidate) == kind) break;
+                }
+                if (index > high) { high = middle - 1; continue; }
+                if (LookupValuesEqual(candidate, lookupValue)) {
+                    found = index;
+                    while (found < high && !values[found + 1].IsError && LookupValuesEqual(values[found + 1], lookupValue)) found++;
+                    break;
+                }
+                if (kind == 1 && !TryGetArraySortKeyKind(candidate, out _)) {
+                    failure = FormulaArgumentValue.UnresolvedFormula();
+                    return false;
+                }
+                if (CompareLookupValues(candidate, lookupValue) < 0) {
+                    found = index;
+                    low = index + 1;
+                } else {
+                    high = middle - 1;
+                }
+            }
+            position = found == stored - 1 ? lastPosition : found + 1;
+            return found >= 0;
         }
 
         private static bool TryFindBinaryLookupPosition(FormulaArgumentValue lookupValue,

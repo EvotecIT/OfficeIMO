@@ -11,7 +11,9 @@ namespace OfficeIMO.Excel {
             IsBuiltIn = builtIn;
             IsTextFunction = textFunction;
             IsLegacyStatistic = UpperName is "STDEV" or "STDEVP" or "VAR" or "VARP" or "PERCENTILE"
-                or "QUARTILE" or "PERCENTRANK" or "RANK" or "FORECAST";
+                or "QUARTILE" or "PERCENTRANK" or "RANK" or "FORECAST" or "PERCENTILE.INC" or "PERCENTILE.EXC"
+                or "QUARTILE.INC" or "QUARTILE.EXC" or "PERCENTRANK.INC" or "PERCENTRANK.EXC" or "RANK.EQ" or "RANK.AVG"
+                or "FORECAST.LINEAR";
             IsStoredByOwnName = name[0] != '_';
             CanReturnReference = name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase) || name.Equals("INDEX", StringComparison.OrdinalIgnoreCase);

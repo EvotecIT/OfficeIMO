@@ -35,8 +35,9 @@ namespace OfficeIMO.Excel {
             if (!TryResolveLookupSource(tokens[1], ref budget, out FormulaLookupSource source)) return false;
             if (_formulaReferenceError.IsError) return true;
             if (lookupValue.IsError) { result = lookupValue; return true; }
-            if (indexError.IsError) { result = indexError; return true; }
             if (modeValue.IsError) { result = modeValue; return true; }
+            // An error as the column or row number counts as one the table lacks.
+            if (indexError.IsError) { result = FormulaArgumentValue.Error("#REF!"); return true; }
             if (source.Error.IsError) { result = source.Error; return true; }
             lookupValue = NormalizeLookupResult(lookupValue);
             bool vertical = function == "VLOOKUP", approximate = modeValue.Number != 0d;
@@ -119,7 +120,8 @@ namespace OfficeIMO.Excel {
             error = default;
             if (!TryResolveFormulaValueArgument(token, out FormulaArgumentValue value)) return false;
             if (value.IsError) { error = value; return true; }
-            return value.Number.HasValue && TryGetWholeNumber(value.Number.Value, out number);
+            // A position is cut to its whole part.
+            return value.Number.HasValue && TryGetWholeNumber(Math.Truncate(value.Number.Value), out number);
         }
 
         private bool TryGetModernLookupMode(string token, bool search, out int mode, out FormulaArgumentValue error) {

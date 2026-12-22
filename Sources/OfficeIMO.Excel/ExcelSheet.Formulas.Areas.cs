@@ -1,6 +1,8 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private readonly record struct FormulaArea(Uri SheetKey, int Top, int Left, int Bottom, int Right);
+        private readonly record struct FormulaArea(ExcelSheet Sheet, int Top, int Left, int Bottom, int Right) {
+            internal Uri SheetKey => Sheet.FormulaSheetKey;
+        }
 
         private bool TryEvaluateAreas(string arguments, out FormulaArgumentValue result) {
             result = default;
@@ -12,6 +14,91 @@ namespace OfficeIMO.Excel {
                 || HasReadUnevaluatedReferenceMetadataOperand()) return false;
             if (!result.IsError) result = FormulaArgumentValue.FromNumber(areas.Count);
             return true;
+        }
+
+        /// <summary>
+        /// Resolves a reference built with the range operator between functions, as INDEX(A:A,2):INDEX(A:A,9), or with
+        /// the intersection operator, when it covers one block.
+        /// </summary>
+        private bool TryResolveOperatorRange(string token, out ExcelSheet sheet, out int top, out int left, out int bottom, out int right) {
+            sheet = this;
+            top = left = bottom = right = 0;
+            if (!TryResolveOperatorAreas(token, out List<FormulaArea> areas) || areas.Count != 1) return false;
+            (_, top, left, bottom, right) = areas[0];
+            sheet = areas[0].Sheet;
+            return true;
+        }
+
+        private bool TryResolveOperatorAreas(string token, out List<FormulaArea> areas) {
+            areas = new List<FormulaArea>();
+            if (!HasReferenceOperator(token)) return false;
+            int budget = MaxResolvedFormulaRangeCells;
+            if (!TryResolveFormulaAreas(token, this, 0, areas, ref budget, out FormulaArgumentValue error)) return false;
+            if (error.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = error;
+            return !error.IsError;
+        }
+
+        /// <summary>Reads the cells of a union, as in SUM((A1:A3,C1:C3)), or of an intersection of several blocks, area by area.</summary>
+        private bool TryResolveUnionValues(string token, out List<FormulaArgumentValue> values, ref int budget) {
+            values = new List<FormulaArgumentValue>();
+            if (!TryResolveOperatorAreas(token, out List<FormulaArea> areas)) return _formulaReferenceError.IsError && HasReferenceOperator(token);
+            foreach (FormulaArea area in areas) {
+                if (!TryReadFormulaRangeValues(area.Sheet, area.Top, area.Left, area.Bottom, area.Right, out var cells, ref budget)) return false;
+                values.AddRange(GetAggregateValues(cells));
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Whether an operand joins references with the range or intersection operator, or lists several in parentheses.
+        /// Any other operator, literal or bracket at the top level makes it a different expression.
+        /// </summary>
+        private static bool HasReferenceOperator(string token) {
+            int depth = 0;
+            bool calls = false, range = false, qualified = false, qualifiedEnd = false, intersection = false, union = false;
+            char previous = '\0';
+            for (int index = 0; index < token.Length; index++) {
+                char character = token[index];
+                if (character == '\'' || character == '[') {
+                    int close = character == '[' ? 1 : 0;
+                    while (++index < token.Length) {
+                        if (character == '[') {
+                            if (token[index] == '\'') index++;
+                            else if (token[index] == '[') close++;
+                            else if (token[index] == ']' && --close == 0) break;
+                        } else if (token[index] == '\'') {
+                            if (index + 1 == token.Length || token[index + 1] != '\'') break;
+                            index++;
+                        }
+                    }
+                    if (index >= token.Length) return false;
+                    previous = 'A';
+                    continue;
+                }
+                if (character == '"') {
+                    if (depth == 0) return false;
+                    index = token.IndexOf('"', index + 1);
+                    if (index < 0) return false;
+                    continue;
+                }
+                if (character == ')') { if (--depth < 0) return false; previous = character; continue; }
+                if (depth > 0) {
+                    if (character == '(') depth++;
+                    else if (character == ',' && depth == 1 && token[0] == '(') union = true;
+                    continue;
+                }
+                if (char.IsWhiteSpace(character)) {
+                    while (index + 1 < token.Length && char.IsWhiteSpace(token[index + 1])) index++;
+                    if (index + 1 < token.Length && previous != '\0' && previous != ':' && token[index + 1] != ':') intersection = true;
+                    continue;
+                }
+                if (character == '(') { depth++; calls = true; }
+                else if (character == ':') range = true;
+                else if (character == '!') { qualifiedEnd = range && qualified; qualified = true; }
+                else if (!char.IsLetterOrDigit(character) && character is not ('$' or '_' or '.' or '\\')) return false;
+                previous = character;
+            }
+            return depth == 0 && (intersection || union || range && (calls || qualifiedEnd));
         }
 
         private bool TryResolveFormulaAreas(string expression, ExcelSheet scope, int depth, List<FormulaArea> areas,
@@ -42,9 +129,9 @@ namespace OfficeIMO.Excel {
             string reference = syntax.Count == 1 && syntax[0] is ExcelFormulaReferenceSyntax direct ? direct.Reference.ToString()
                 : token.EndsWith("[]", StringComparison.Ordinal) ? token.Substring(0, token.Length - 2) : token;
             if (scope.TryResolveFormulaRangeReferenceWithError(reference, out ExcelSheet sheet, out int top, out int left,
-                    out int bottom, out int right, out error)
+                    out int bottom, out int right, out error, allowOperators: false)
                 || scope.TryParseQualifiedFormulaWholeRange(reference, scope, out sheet, out top, out left, out bottom, out right, out _)) {
-                areas.Add(new FormulaArea(sheet.FormulaSheetKey, top, left, bottom, right));
+                areas.Add(new FormulaArea(sheet, top, left, bottom, right));
                 return true;
             }
             if (error.IsError) return true;
@@ -74,7 +161,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            bool call = ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(token, out ExcelFormulaFunctionCallSyntax? function);
+            bool call = ExcelFormulaExpressionParser.TryParseFunctionCall(token, out ExcelFormulaFunctionCallSyntax? function);
             if (call && function!.UpperName == "OFFSET") {
                 var arguments = SplitFormulaArguments(function.Arguments, preserveEmpty: true);
                 if (arguments.Count is < 3 or > 5) return false;
@@ -83,7 +170,7 @@ namespace OfficeIMO.Excel {
                 if (!error.IsError && source.Count != 1) error = FormulaArgumentValue.Error("#VALUE!");
                 return error.IsError;
             }
-            if (call && function!.UpperName is "INDIRECT" or "INDEX") return false;
+            if (call && GetArrayFunctionName(function!.Name) is "INDIRECT" or "INDEX" or "IF" or "IFS" or "CHOOSE" or "SWITCH" or "XLOOKUP") return false;
             if (TryParseFormulaErrorLiteral(token, out string code)) error = FormulaArgumentValue.Error(code);
             else if (ExcelReference.TryParse(token, out _)) error = FormulaArgumentValue.Error("#REF!");
             else if (scope.TryResolveFormulaArgument(token, out FormulaArgumentValue value) && !value.IsUnresolvedFormula)
@@ -112,7 +199,7 @@ namespace OfficeIMO.Excel {
                     error = FormulaArgumentValue.Error("#VALUE!");
                     return true;
                 }
-                bounds = new FormulaArea(bounds.SheetKey, Math.Min(bounds.Top, area.Top), Math.Min(bounds.Left, area.Left),
+                bounds = new FormulaArea(bounds.Sheet, Math.Min(bounds.Top, area.Top), Math.Min(bounds.Left, area.Left),
                     Math.Max(bounds.Bottom, area.Bottom), Math.Max(bounds.Right, area.Right));
             }
             areas.Add(bounds);
@@ -137,7 +224,7 @@ namespace OfficeIMO.Excel {
                         int top = Math.Max(first.Top, second.Top), leftColumn = Math.Max(first.Left, second.Left);
                         int bottom = Math.Min(first.Bottom, second.Bottom), rightColumn = Math.Min(first.Right, second.Right);
                         if (top <= bottom && leftColumn <= rightColumn)
-                            overlap.Add(new FormulaArea(first.SheetKey, top, leftColumn, bottom, rightColumn));
+                            overlap.Add(new FormulaArea(first.Sheet, top, leftColumn, bottom, rightColumn));
                     }
                 }
                 left = overlap;

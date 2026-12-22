@@ -13,13 +13,7 @@ namespace OfficeIMO.Excel {
                 return TryEvaluateTextConversion(function, SplitFormulaArguments(args, preserveEmpty: true), out result);
 
             var tokens = SplitFormulaArguments(args);
-            if (function == "FORMULATEXT") {
-                if (tokens.Count != 1) return false;
-                if (!TryGetFormulaTextArgument(tokens[0], out string formulaText)) return _formulaReferenceError.IsError;
-
-                result = new FormulaArgumentValue(null, formulaText.StartsWith("=", StringComparison.Ordinal) ? formulaText : "=" + formulaText);
-                return true;
-            }
+            if (function == "FORMULATEXT") return tokens.Count == 1 && TryEvaluateFormulaText(tokens[0], out result);
 
             if (function == "CONCAT" || function == "CONCATENATE") {
                 // Only CONCAT joins every cell of a range.

@@ -200,7 +200,7 @@ namespace OfficeIMO.Excel {
                 AddFormulaAliasDependencyMatch(valueDependencyFormula, match, lexicalBindings, sourceRow, dependencyMatches);
             }
             if (sourceRow.HasValue && sourceColumn.HasValue) {
-                AddUnqualifiedCurrentRowDependencyMatches(
+                AddUnqualifiedTableDependencyMatches(
                     localReferenceFormula,
                     sourceRow.Value,
                     sourceColumn.Value,
