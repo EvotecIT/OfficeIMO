@@ -279,8 +279,8 @@ model memory must fit within `MaxWindowBytes` (64 MiB by default).
 folder that declares more than 256 MiB also requires `MaxWindowBytes` to cover it.
 The stream has no end mark, so a wrong length is caught by the folder and member CRCs.
 
-Memory is reserved as the model grows and never exceeds the declared size. Growing
-and cutting back the model count towards `MaxDecompressionWorkBytes`. PPMd is read-only.
+The declared size caps the model. Its memory is allocated as the model grows, and each
+step briefly holds the old and the new copy. Growing and cutting back the model count towards `MaxDecompressionWorkBytes`. PPMd is read-only.
 The [fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentPpmd/manifest.json) come
 from 7-Zip through a [generator script](../../Build/Archives/New-PpmdFixtures.py).
 

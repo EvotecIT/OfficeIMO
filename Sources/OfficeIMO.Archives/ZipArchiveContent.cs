@@ -170,12 +170,16 @@ internal static partial class ZipArchiveContent {
 
     internal static void CopyVerified(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, string name,
         Stream destination, ref long work, CancellationToken token) {
-        if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
-            var scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
+        ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
+        if (IsFramedMethod(scheme.Method)) {
             using var checkedOutput = new ZipChecksumOutput(destination);
-            DecodeFramedMember(source, record, scheme, limits, name, checkedOutput, ref work, token);
-            if (checkedOutput.Crc32 != record.Crc32)
-                throw ArchiveCorruption.Create("ZIP member checksum does not match: " + name);
+            try {
+                DecodeFramedMember(source, record, scheme, limits, name, checkedOutput, ref work, token);
+                if (scheme.ChecksCrc && checkedOutput.Crc32 != record.Crc32)
+                    throw ArchiveCorruption.Create("ZIP member checksum does not match: " + name);
+            } catch (Exception error) when (scheme.Cipher == ZipCipher.ZipCrypto && error is InvalidDataException or OfficeInvalidFileException) {
+                throw PasswordOrDamage(error, name);
+            }
             return;
         }
         using var payload = OpenMember(source, record, limits, name, ref work, token);
@@ -193,7 +197,8 @@ internal static partial class ZipArchiveContent {
         ref long work, CancellationToken token, bool fromStrictReader = false) {
         if (record.UncompressedSize > int.MaxValue) throw ArchiveLimits.Exceeded("MaxEntryBytes", int.MaxValue);
         bool smallMember = record.UncompressedSize <= ArchiveDecompressionOptions.DefaultMaxEntryBytes;
-        if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
+        ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
+        if (IsFramedMethod(scheme.Method)) {
             if (smallMember) {
                 var bytes = new byte[(int)record.UncompressedSize];
                 using var output = new MemoryStream(bytes, writable: true);
