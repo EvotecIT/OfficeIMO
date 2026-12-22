@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4634,
   "packages": ["OfficeIMO.Reader.Word", "OfficeIMO.Reader.Core", "OfficeIMO.Reader.PowerPoint", "OfficeIMO.Word"],
   "description": "Reading Word documents through OfficeIMO.Reader uses far less memory and time: a 10,000-paragraph document read with the text and metadata projection now allocates about 13 MB instead of 73 MB, and the text projection about 8 MB instead of 14 MB. Full reads allocate less too, and `GetText` joins the text of any format without extra copies."
 }
