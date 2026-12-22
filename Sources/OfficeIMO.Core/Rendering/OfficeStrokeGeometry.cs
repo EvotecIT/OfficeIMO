@@ -72,7 +72,8 @@ internal static partial class OfficeStrokeGeometry {
         foreach (OfficeFlattenedPathContour contour in contours) {
             cancellationToken.ThrowIfCancellationRequested();
             chargePoints?.Invoke(contour.Points.Count);
-            var points = new List<OfficePoint>(contour.Points);
+            List<OfficePoint> points = OfficeContourPool.Rent(contour.Points.Count + 1);
+            points.AddRange(contour.Points);
             if (contour.Closed && points.Count > 1 && !SameStrokePoint(points[0], points[points.Count - 1])) {
                 chargePoints?.Invoke(1); points.Add(points[0]);
             }
@@ -80,7 +81,9 @@ internal static partial class OfficeStrokeGeometry {
                 chargePoints: chargePoints)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeRasterStroker.AppendOutline(run, width, cap, join, miterLimit, pixelsPerUnit, outlines, chargePoints, cancellationToken);
+                OfficeContourPool.Release(run);
             }
+            OfficeContourPool.Release(points);
         }
         return outlines;
     }
@@ -127,7 +130,7 @@ internal static partial class OfficeStrokeGeometry {
             double length = Distance(start.X, start.Y, end.X, end.Y);
             if (!IsFinite(length)) { run = null; complete = false; continue; }
             if (preserveVertices ? length == 0D : length <= 1E-9D) {
-                if (cycle <= 0D) AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints);
+                if (cycle <= 0D) AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints, points.Count);
                 else if (preserveVertices && TouchesPaintedDash(phase, pattern, cycle)) {
                     if (run != null) AppendStrokeRun(runs, ref run, start, end, true, chargePoints);
                     else pendingDegenerate = start;
@@ -143,7 +146,7 @@ internal static partial class OfficeStrokeGeometry {
             phase = AdvancePatternPosition(phase, leading, cycle);
             double visibleLength = Distance(start.X, start.Y, end.X, end.Y);
             if (cycle <= 0D) {
-                AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints);
+                AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints, points.Count);
             } else {
                 double position = 0D, patternOffset = phase;
                 int index = 0;
@@ -202,10 +205,10 @@ internal static partial class OfficeStrokeGeometry {
     }
 
     private static void AppendStrokeRun(List<List<OfficePoint>> runs, ref List<OfficePoint>? run, OfficePoint start, OfficePoint end, bool exact = false,
-        Action<int>? chargePoints = null) {
+        Action<int>? chargePoints = null, int expectedPoints = 2) {
         bool startsRun = run == null || !(exact ? run[run.Count - 1].Equals(start) : SameStrokePoint(run[run.Count - 1], start));
         chargePoints?.Invoke(startsRun ? 2 : 1);
-        if (startsRun) { run = new List<OfficePoint> { start }; runs.Add(run); }
+        if (startsRun) { run = OfficeContourPool.Rent(expectedPoints); run.Add(start); runs.Add(run); }
         run!.Add(end);
     }
 

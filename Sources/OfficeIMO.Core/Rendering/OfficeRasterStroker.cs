@@ -36,6 +36,7 @@ internal static class OfficeRasterStroker {
         if (path.Count == 1) {
             AddCap(output, path[0], new OfficePoint(-1, 0), half, style.StartCap, pixelsPerUnit, style);
             AddCap(output, path[0], new OfficePoint(1, 0), half, style.EndCap, pixelsPerUnit, style);
+            OfficeContourPool.Release(path);
             return;
         }
 
@@ -52,17 +53,22 @@ internal static class OfficeRasterStroker {
             directions[i] = direction;
             var nx = -direction.Y * half;
             var ny = direction.X * half;
-            AddPiece(output, new List<OfficePoint> { new OfficePoint(a.X + nx, a.Y + ny), new OfficePoint(b.X + nx, b.Y + ny), new OfficePoint(b.X - nx, b.Y - ny), new OfficePoint(a.X - nx, a.Y - ny) }, style);
+            AddPiece(output, Quad(new OfficePoint(a.X + nx, a.Y + ny),
+                new OfficePoint(b.X + nx, b.Y + ny),
+                new OfficePoint(b.X - nx, b.Y - ny),
+                new OfficePoint(a.X - nx, a.Y - ny)), style);
         }
 
         if (closed) {
             for (var i = 0; i < count; i++) AddJoin(output, path[i], directions[(i - 1 + segments) % segments], directions[i], half, join, style.DegenerateMiterLimitOne && degenerate[i] ? 1D : miterLimit, pixelsPerUnit, style);
+            OfficeContourPool.Release(path);
             return;
         }
 
         for (var i = 1; i < count - 1; i++) AddJoin(output, path[i], directions[i - 1], directions[i], half, join, style.DegenerateMiterLimitOne && degenerate[i] ? 1D : miterLimit, pixelsPerUnit, style);
         AddCap(output, path[0], new OfficePoint(-directions[0].X, -directions[0].Y), half, style.StartCap, pixelsPerUnit, style);
         AddCap(output, path[count - 1], directions[segments - 1], half, style.EndCap, pixelsPerUnit, style);
+        OfficeContourPool.Release(path);
     }
 
     private static void AddJoin(List<List<OfficePoint>> output, OfficePoint vertex, OfficePoint incoming, OfficePoint outgoing, double half, OfficeStrokeLineJoin join, double miterLimit, double pixelsPerUnit, OfficeStrokeOutlineOptions style) {
@@ -81,7 +87,9 @@ internal static class OfficeRasterStroker {
         var inY = incoming.X * side;
         var outX = -outgoing.Y * side;
         var outY = outgoing.X * side;
-        var piece = new List<OfficePoint> { vertex, new OfficePoint(vertex.X + inX * half, vertex.Y + inY * half) };
+        var piece = OfficeContourPool.Rent(5);
+        piece.Add(vertex);
+        piece.Add(new OfficePoint(vertex.X + inX * half, vertex.Y + inY * half));
         if (join == OfficeStrokeLineJoin.Round) {
             var start = OfficeDeterministicTrig.Atan2(inY, inX);
             var sweep = OfficeDeterministicTrig.Atan2(outY, outX) - start;
@@ -122,27 +130,42 @@ internal static class OfficeRasterStroker {
         if (cap == OfficeStrokeOutlineCap.Square) {
             var ox = outward.X * half;
             var oy = outward.Y * half;
-            AddPiece(output, new List<OfficePoint> { new OfficePoint(end.X + nx, end.Y + ny), new OfficePoint(end.X + nx + ox, end.Y + ny + oy), new OfficePoint(end.X - nx + ox, end.Y - ny + oy), new OfficePoint(end.X - nx, end.Y - ny) }, style);
+            AddPiece(output, Quad(new OfficePoint(end.X + nx, end.Y + ny),
+                new OfficePoint(end.X + nx + ox, end.Y + ny + oy),
+                new OfficePoint(end.X - nx + ox, end.Y - ny + oy),
+                new OfficePoint(end.X - nx, end.Y - ny)), style);
             return;
         }
 
         if (cap == OfficeStrokeOutlineCap.Triangle) {
-            AddPiece(output, new List<OfficePoint> { new OfficePoint(end.X + nx, end.Y + ny),
+            AddPiece(output, Triangle(new OfficePoint(end.X + nx, end.Y + ny),
                 new OfficePoint(end.X + outward.X * half, end.Y + outward.Y * half),
-                new OfficePoint(end.X - nx, end.Y - ny) }, style);
+                new OfficePoint(end.X - nx, end.Y - ny)), style);
             return;
         }
 
         // The normal turned a quarter turn backwards is the outward direction, so the half disc sweeps that way.
         var start = OfficeDeterministicTrig.Atan2(ny, nx);
         var steps = Math.Max(2, OfficeCurveFlattening.ArcSegments(half * pixelsPerUnit, Math.PI));
-        var piece = new List<OfficePoint>(steps + 1);
+        var piece = OfficeContourPool.Rent(steps + 1);
         for (var i = 0; i <= steps; i++) {
             var angle = start - Math.PI * i / steps;
             piece.Add(new OfficePoint(end.X + OfficeDeterministicTrig.Cos(angle) * half, end.Y + OfficeDeterministicTrig.Sin(angle) * half));
         }
 
         AddPiece(output, piece, style);
+    }
+
+    private static List<OfficePoint> Triangle(OfficePoint a, OfficePoint b, OfficePoint c) {
+        var piece = OfficeContourPool.Rent(3);
+        piece.Add(a); piece.Add(b); piece.Add(c);
+        return piece;
+    }
+
+    private static List<OfficePoint> Quad(OfficePoint a, OfficePoint b, OfficePoint c, OfficePoint d) {
+        var piece = OfficeContourPool.Rent(4);
+        piece.Add(a); piece.Add(b); piece.Add(c); piece.Add(d);
+        return piece;
     }
 
     private static void AddPiece(List<List<OfficePoint>> output, List<OfficePoint> piece, OfficeStrokeOutlineOptions style) {
@@ -154,15 +177,20 @@ internal static class OfficeRasterStroker {
         var origin = piece[0];
         for (int i = 0, j = piece.Count - 1; i < piece.Count; j = i++)
             area += (piece[j].X - origin.X) * (piece[i].Y - origin.Y) - (piece[i].X - origin.X) * (piece[j].Y - origin.Y);
-        if (double.IsNaN(area) || (style.PreserveExactGeometry ? area == 0D : Math.Abs(area) <= Epsilon * Epsilon)) return;
+        if (double.IsNaN(area) || (style.PreserveExactGeometry ? area == 0D : Math.Abs(area) <= Epsilon * Epsilon)) {
+            OfficeContourPool.Release(piece);
+            return;
+        }
+
         if (area < 0) piece.Reverse();
         output.Add(piece);
     }
 
     private static List<OfficePoint> Distinct(IReadOnlyList<OfficePoint> points, bool exact, out List<bool> degenerate) {
-        degenerate = new List<bool>();
-        var result = new List<OfficePoint>(points.Count);
-        foreach (var point in points) {
+        degenerate = new List<bool>(points.Count);
+        var result = OfficeContourPool.Rent(points.Count);
+        for (var index = 0; index < points.Count; index++) {
+            var point = points[index];
             if (double.IsNaN(point.X) || double.IsNaN(point.Y) || double.IsInfinity(point.X) || double.IsInfinity(point.Y)) continue;
             if (result.Count == 0 || !(exact ? result[result.Count - 1].Equals(point) : Same(result[result.Count - 1], point))) { result.Add(point); degenerate.Add(false); }
             else degenerate[degenerate.Count - 1] = true;

@@ -33,6 +33,7 @@ internal sealed partial class OfficeRasterCanvas {
             transformed.Add(outline);
         }
         FillContourPaint(transformed, OfficeFillRule.NonZero, paint);
+        OfficeContourPool.Release(outlines);
     }
 
     /// <summary>Paints the union of all stroke pieces, including intersecting subpaths, once.</summary>
@@ -50,6 +51,7 @@ internal sealed partial class OfficeRasterCanvas {
         foreach (List<OfficePoint> outline in outlines) fillContours.Add(outline);
         if (fillDisjointGroups) FillDisjointContourGroups(fillContours, OfficeFillRule.NonZero, paint);
         else FillContourPaint(fillContours, OfficeFillRule.NonZero, paint);
+        OfficeContourPool.Release(outlines);
     }
 
     private void StrokePolyline(IReadOnlyList<OfficePoint> points, OfficeColor color, double width,
