@@ -29,6 +29,18 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            /// <summary>
+            /// Formats an indexed number or date that no getter has loaded, without boxing it. The value
+            /// cache stays unloaded, so a later getter reads the cell as if this call had not happened.
+            /// Callers check the open row and the ordinal first.
+            /// </summary>
+            private bool TryFormatUnloadedNumber(int ordinal, out string value) {
+                value = string.Empty;
+                return _utf8Source != null && !_currentRowIsBlank && _currentRow != null
+                    && !_currentValueLoaded[ordinal] && _owner._opt.CellValueConverter == null
+                    && _utf8Source.TryFormatNumber(ordinal + _utf8SourceOrdinalOffset, _culture, out value);
+            }
+
             /// <inheritdoc />
             public string GetStoredText(int ordinal) {
                 EnsureOpenRow();
@@ -83,6 +95,32 @@ namespace OfficeIMO.Excel {
 
                 if (length < 0) return false;
                 value = Utilities.ExcelSanitizer.DecodeXString(DecodeString(_valueStarts![cellIndex], length));
+                return true;
+            }
+
+            /// <summary>
+            /// Writes the text of the object <see cref="ReadValue"/> returns for a plain number or date-style cell.
+            /// Display text, decimal numbers, formula text and tokens that need decoding keep that route.
+            /// </summary>
+            internal bool TryFormatNumber(int ordinal, CultureInfo culture, out string value) {
+                EnsureNotDisposed();
+                value = string.Empty;
+                int cellIndex = _currentRowOffset + ordinal;
+                byte encodedKind = _cellKinds![cellIndex];
+                if ((encodedKind & (CellKindMask | DisplayFormatCellKindFlag)) != (byte)Utf8CellKind.Number
+                    || _options.DisplayText != null || _options.NumericAsDecimal
+                    || _formulaLengths != null && _formulaLengths[cellIndex] >= 0 && !_options.UseCachedFormulaResult
+                    || _valueLengths![cellIndex] < 0
+                    || !TryParseDouble(TrimAsciiWhitespace(
+                        _buffer!.AsSpan(_valueStarts![cellIndex], _valueLengths[cellIndex])), out double number)) {
+                    return false;
+                }
+
+                // A date style on a serial without a DateTime reads as the number.
+                value = (encodedKind & DateStyleCellKindFlag) != 0
+                    && _owner.TryFromExcelSerialDate(number, (encodedKind & CalendarStyleCellKindFlag) != 0, out DateTime date)
+                        ? ExcelCellValueText.FormatDate(date, culture)
+                        : OfficeIMO.Core.Internal.OfficeRoundTripText.Format(number, culture);
                 return true;
             }
         }
