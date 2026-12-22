@@ -100,13 +100,19 @@ internal sealed partial class OfficeRasterCanvas {
             int nextEdge = 0, activeCount = 0, boundaryIndex = 0;
             int scanlineCount = 0, rowCrossingCount = 0;
             long crossingWork = 0L;
+            // The coverage left by the previous row also holds for a row without vertices when only vertical edges
+            // cross both, as in the body of a rectangle.
+            bool coverageRepeats = false;
             for (int y = top; y <= bottom; y++) {
                 _cancellationToken.ThrowIfCancellationRequested();
+                int previousBoundaryIndex = boundaryIndex;
                 while (boundaryIndex < boundaryCount && boundaries[boundaryIndex] <= y) boundaryIndex++;
                 int vertexStart = boundaryIndex;
                 while (boundaryIndex < boundaryCount && boundaries[boundaryIndex] < y + 1D) boundaryIndex++;
+                bool repeatedRow = coverageRepeats && boundaryIndex == previousBoundaryIndex;
                 double[] rowBoundaries = workspace.RowBoundaries(ContourSubScanlines + 1 + boundaryIndex - vertexStart);
-                int rowBoundaryCount = MergeRowBoundaries(y, boundaries, vertexStart, boundaryIndex, rowBoundaries);
+                int rowBoundaryCount = repeatedRow ? ContourSubScanlines + 1
+                    : MergeRowBoundaries(y, boundaries, vertexStart, boundaryIndex, rowBoundaries);
                 long rowWork = contourEdges * (rowBoundaryCount - 1L);
                 if (rowWork > MaximumContourRowCrossingWork ||
                     rowWork > MaximumContourCrossingWork - crossingWork) {
@@ -114,6 +120,10 @@ internal sealed partial class OfficeRasterCanvas {
                 }
                 crossingWork += rowWork;
                 _transformedTextBudget.ChargePaintCrossings(rowWork);
+                if (repeatedRow) {
+                    if (scanlineCount > 0) PaintCoverageRow(y, left, right, coverage, solid, paint);
+                    continue;
+                }
                 scanlineCount = rowCrossingCount = 0;
                 if (singleTile) Array.Clear(coverage, 0, tileLength);
                 bool uniformRow = singleTile && intersectionClips == null;
@@ -167,6 +177,7 @@ internal sealed partial class OfficeRasterCanvas {
                         }
                     }
                 }
+                coverageRepeats = uniformRow && boundaryIndex == vertexStart && HasOnlyVerticalEdges(edges, workspace.Active, activeCount);
                 if (uniformRow && scanlineCount > 0) {
                     AccumulateUniformContourIntervals(workspace, rowCrossingCount, scanlineCount, edges, fillRule, left, right, coverage);
                 }
@@ -181,14 +192,7 @@ internal sealed partial class OfficeRasterCanvas {
                                 intersectionClips, clipWindings);
                         }
                     }
-                    if (solid.HasValue) {
-                        BlendSolidCoverage(y, tileLeft, tileRight, coverage, solid.Value);
-                    } else {
-                        for (int x = tileLeft; x <= tileRight; x++) {
-                            double value = coverage[x - tileLeft];
-                            if (value > 0D) BlendPixel(x, y, ApplyCoverage(paint(x + 0.5D, y + 0.5D), Math.Min(1D, value)));
-                        }
-                    }
+                    PaintCoverageRow(y, tileLeft, tileRight, coverage, solid, paint);
                 }
             }
         } finally {
@@ -196,6 +200,22 @@ internal sealed partial class OfficeRasterCanvas {
             ArrayPool<double>.Shared.Return(coverage);
 #endif
         }
+    }
+
+    private void PaintCoverageRow(int y, int tileLeft, int tileRight, double[] coverage, OfficeColor? solid, Func<double, double, OfficeColor> paint) {
+        if (solid.HasValue) {
+            BlendSolidCoverage(y, tileLeft, tileRight, coverage, solid.Value);
+            return;
+        }
+        for (int x = tileLeft; x <= tileRight; x++) {
+            double value = coverage[x - tileLeft];
+            if (value > 0D) BlendPixel(x, y, ApplyCoverage(paint(x + 0.5D, y + 0.5D), Math.Min(1D, value)));
+        }
+    }
+
+    private static bool HasOnlyVerticalEdges(ContourEdge[] edges, ContourCrossing[] active, int activeCount) {
+        for (int index = 0; index < activeCount; index++) if (edges[active[index].Edge].DeltaX != 0D) return false;
+        return true;
     }
 
     /// <summary>Blends one row of solid-color coverage, checking cancellation once for the row.</summary>
@@ -554,7 +574,13 @@ internal sealed partial class OfficeRasterCanvas {
     /// <summary>Adds the area of one horizontal interval, weighted by its sub-scanline height, to the covered pixels.</summary>
     private static void AccumulateInterval(double start, double end, int left, double weight, double[] coverage) {
         if (!(end > start)) return;
-        int pixel = (int)Math.Floor(start), last = (int)Math.Ceiling(end) - 1;
+        int pixel = (int)Math.Floor(start);
+        // Glyph edges and stroke pieces mostly leave intervals inside one pixel.
+        if (end <= pixel + 1D) {
+            coverage[pixel - left] += (end - start) * weight;
+            return;
+        }
+        int last = (int)Math.Ceiling(end) - 1;
         // Pixels wholly inside the interval add exactly (pixel + 1 - pixel) * weight, which is the weight itself.
         int innerFirst = (int)Math.Ceiling(start), innerLast = (int)Math.Floor(end) - 1;
         for (; pixel <= last && pixel < innerFirst; pixel++) {
