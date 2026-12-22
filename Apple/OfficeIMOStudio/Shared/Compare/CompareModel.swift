@@ -125,6 +125,12 @@ final class CompareModel {
         copy = nil
     }
 
+    /// Shows why the file panel gave no file.
+    func report(_ error: any Error) {
+        reset()
+        problem = error.localizedDescription
+    }
+
     private func open(password: String?) async {
         guard let copy, let otherName else { return }
         do {
@@ -151,8 +157,7 @@ final class CompareModel {
     private func fail(_ error: any Error) {
         // A cancelled comparison was already replaced by what the user did instead.
         guard !Task.isCancelled else { return }
-        reset()
-        problem = error.localizedDescription
+        report(error)
     }
 }
 

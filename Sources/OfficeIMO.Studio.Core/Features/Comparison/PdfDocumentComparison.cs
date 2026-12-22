@@ -156,26 +156,39 @@ internal static class PdfDocumentComparison {
             int page = pair.ExpectedPageNumber, otherPage = pair.ActualPageNumber;
             int before = _differences.Count;
             if (pair.Visual?.HasSizeDifference == true) Add(PdfDifferenceKind.PageSizeChanged, page, otherPage);
-            // The pages only share a position, so an image missing from one can be on the next page of the other.
-            if (!isReflowed) {
-                foreach (PdfReviewChange change in pair.Changes) {
-                    PdfDifferenceKind? kind = change.Kind switch {
-                        PdfReviewChangeKind.ImageAdded => PdfDifferenceKind.ImageAdded, PdfReviewChangeKind.ImageRemoved => PdfDifferenceKind.ImageRemoved,
-                        PdfReviewChangeKind.ImageChangedCandidate => PdfDifferenceKind.ImageChanged,
-                        PdfReviewChangeKind.ImageMoved when !hasText => PdfDifferenceKind.ImageMoved, _ => null
-                    };
-                    if (kind is { } image) _differences.Add(new PdfDifference(image, page, otherPage, Areas(change.ExpectedBounds), Areas(change.ActualBounds)));
-                }
-            }
             bool isUnexplained = pair.Changes.Any(static change => change.Kind is PdfReviewChangeKind.UnclassifiedVisual or PdfReviewChangeKind.ScannedPageUncertain);
+            foreach (PdfReviewChange change in pair.Changes) {
+                PdfDifferenceKind? kind = change.Kind switch {
+                    PdfReviewChangeKind.ImageAdded => PdfDifferenceKind.ImageAdded, PdfReviewChangeKind.ImageRemoved => PdfDifferenceKind.ImageRemoved,
+                    PdfReviewChangeKind.ImageChangedCandidate => PdfDifferenceKind.ImageChanged,
+                    PdfReviewChangeKind.ImageMoved => PdfDifferenceKind.ImageMoved, _ => null
+                };
+                if (kind is not { } image || image == PdfDifferenceKind.ImageMoved && MovedWithText(change, pair)) continue;
+                // Reflowed pages only share a position, so an image missing from one can be on the next page of the other.
+                // The page then says that something looks different.
+                if (isReflowed) isUnexplained = true;
+                else _differences.Add(new PdfDifference(image, page, otherPage, Areas(change.ExpectedBounds), Areas(change.ActualBounds)));
+            }
             if (isUnexplained && pair.Visual?.HasSizeDifference != true) {
                 IReadOnlyList<StudioRectangle> areas = !hasText && !isReflowed && pair.Visual?.ChangedBounds is { } bounds
                     ? [new StudioRectangle(bounds.X, bounds.Y, bounds.Width, bounds.Height)] : [];
                 _differences.Add(new PdfDifference(PdfDifferenceKind.AppearanceChanged, page, otherPage, areas, areas));
+            } else if (pair.Changes.Any(static change => change.Kind == PdfReviewChangeKind.RenderUncertain)) {
+                Add(PdfDifferenceKind.Unconfirmed, page, otherPage);
             } else if (!hasText && _differences.Count == before) {
                 Add(pair.Visual?.IsMatch != false ? PdfDifferenceKind.Unconfirmed : PdfDifferenceKind.LayoutChanged, page, otherPage);
             }
         }
+
+        /// <summary>True when text on the page moved by as much, so an edit above pushed both.</summary>
+        private static bool MovedWithText(PdfReviewChange image, PdfReviewPageComparison pair) => Offset(image) is { } moved &&
+            pair.Changes.Any(change => change.Kind == PdfReviewChangeKind.TextMoved && Offset(change) is { } text &&
+                Math.Abs(text.X - moved.X) < 0.5 && Math.Abs(text.Y - moved.Y) < 0.5);
+
+        /// <summary>How far something moved, or null when its size changed too.</summary>
+        private static (double X, double Y)? Offset(PdfReviewChange change) =>
+            change is { ExpectedBounds: { } from, ActualBounds: { } to } && Math.Abs(from.Width - to.Width) < 0.5 && Math.Abs(from.Height - to.Height) < 0.5
+                ? (to.Left - from.Left, to.Top - from.Top) : null;
 
         private void Add(PdfDifferenceKind kind, int? page, int? otherPage) => _differences.Add(new PdfDifference(kind, page, otherPage, [], []));
 

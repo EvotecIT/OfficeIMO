@@ -4,7 +4,7 @@ import SwiftUI
 extension DocumentSession {
     var canRedact: Bool { isReady && !isWorking && currentStructure?.canRedact == true }
     var canCheck: Bool { isReady }
-    var canCompare: Bool { isReady && !isWorking && facts?.canExtractText == true }
+    var canCompare: Bool { isReady && !isWorking && !hasPendingMarkup && facts?.canExtractText == true }
 
     /// Checks the document's signatures, a standard or its health; the document is unchanged.
     func check(_ request: CheckRequest) async throws -> CheckResult {

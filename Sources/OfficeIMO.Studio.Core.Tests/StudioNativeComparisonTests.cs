@@ -99,4 +99,48 @@ public sealed class StudioNativeComparisonTests : IDisposable {
         Assert.InRange(area.Y, 175, 182);
         Assert.NotEqual(result.Revision, result.OtherRevision);
     }
+
+    private static byte[] Png(byte red) => new global::OfficeIMO.Drawing.OfficeRasterImage(8, 8, global::OfficeIMO.OfficeColor.FromRgb(red, 60, 180))
+        .ToBytes(global::OfficeIMO.OfficeImageExportFormat.Png);
+
+    [Fact]
+    public async Task An_image_moved_beside_a_text_edit_is_reported_but_one_pushed_by_the_edit_is_not() {
+        string Fixed(string name, string word, double left) {
+            string path = Path.Combine(_root, name);
+            PdfDocument.Create(document => document.Page(page => page.Size(Points(400), Points(300)).Canvas(canvas => canvas
+                .Text(word, Points(40), Points(40), Points(200), Points(25)).Image(Png(20), Points(left), Points(150), Points(60), Points(60))))).Save(path);
+            return path;
+        }
+        StudioNativeComparison moved = await CompareAsync(Fixed("left.pdf", "Original", 40), Fixed("right.pdf", "Revised", 200));
+        Assert.Equal(["imageMoved", "textChanged"], moved.Differences.Select(difference => difference.Kind).Order(StringComparer.Ordinal));
+
+        string Flow(string name, params string[] before) {
+            string path = Path.Combine(_root, name);
+            PdfDocument.Create(document => document.Page(page => page.Size(Points(400), Points(400)).Content(content => {
+                foreach (string text in before) content.Item(column => column.Paragraph(p => p.AddText(text)));
+                content.Image(Png(20), Points(60), Points(60));
+                content.Item(column => column.Paragraph(p => p.AddText(Third)));
+            }))).Save(path);
+            return path;
+        }
+        StudioNativeComparison pushed = await CompareAsync(Flow("short.pdf", First), Flow("long.pdf", First, Second));
+        Assert.Equal("textAdded", Assert.Single(pushed.Differences).Kind);
+    }
+
+    [Fact]
+    public async Task Content_that_cannot_be_drawn_is_mentioned_beside_a_text_edit() {
+        string Raw(string name, string word, string paint) {
+            string content = $"BT /F1 12 Tf 20 100 Td ({word}) Tj ET {paint}", path = Path.Combine(_root, name);
+            File.WriteAllText(path, string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
+                "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
+                "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 180] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", "endobj",
+                "4 0 obj", $"<< /Length {content.Length} >>", "stream", content, "endstream", "endobj",
+                "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "endobj",
+                "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF", ""), System.Text.Encoding.ASCII);
+            return path;
+        }
+        StudioNativeComparison result = await CompareAsync(Raw("paint-a.pdf", "Original", "UnknownPaint"), Raw("paint-b.pdf", "Revised", "UnknownPaint"));
+
+        Assert.Equal(["textChanged", "unconfirmed"], result.Differences.Select(difference => difference.Kind));
+    }
 }

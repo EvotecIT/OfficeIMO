@@ -44,11 +44,16 @@ struct CompareView: View {
         .frame(minWidth: 860, idealWidth: 1180, maxWidth: .infinity, minHeight: 560, idealHeight: 700, maxHeight: .infinity)
         #endif
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.pdf]) { result in
-            if case .success(let url) = result { model.compare(with: url) }
+            switch result {
+            case .success(let url): model.compare(with: url)
+            case .failure(let error): model.report(error)
+            }
         }
         .task {
             if let initial { model.compare(with: initial) } else { isChoosing = true }
         }
+        // However the presentation closes, the work stops and the copy goes.
+        .onDisappear { model.reset() }
         .onChange(of: isCompact) { isShowingPages = false }
         .onChange(of: model.comparison) { isShowingPages = false; zoom = 1 }
         .alert("Password Required", isPresented: passwordShown) {
