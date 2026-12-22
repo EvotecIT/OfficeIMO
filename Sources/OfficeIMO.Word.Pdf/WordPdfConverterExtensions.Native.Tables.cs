@@ -14,7 +14,7 @@ namespace OfficeIMO.Word.Pdf {
             // Headers, footers and notes have no pages to break.
             if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {
                 // A first row that starts a new page takes the whole table there.
-                IReadOnlyList<WordTableRow> rows = table.Rows;
+                IReadOnlyList<WordTableRow> rows = GetNativeVisibleTableRows(table);
                 if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
                 ApplyNativeTableRowPageBreaks(table, block);
             }
@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static void ApplyNativeTableRowPageBreaks(WordTable table, PdfCore.TableBlock block) {
             if (block.Style is not { Position: null } style) return;
-            IReadOnlyList<WordTableRow> rows = table.Rows;
+            IReadOnlyList<WordTableRow> rows = GetNativeVisibleTableRows(table);
             int count = Math.Min(rows.Count, block.Cells.Count);
             bool[]? breaks = null;
             for (int index = 1; index < count; index++) {
@@ -459,7 +459,7 @@ namespace OfficeIMO.Word.Pdf {
                 ? tableStyleDefaults.TableBorder
                 : GetNativeUniformTableBorder(tableBorders);
             // A row's table property exceptions can replace the table borders for that row only.
-            bool rowBorderExceptions = table.Rows.Any(row => row.Node().WChild("tblPrEx").WChild("tblBorders").HasChildren());
+            bool rowBorderExceptions = GetNativeVisibleTableRows(table).Any(row => row.Node().WChild("tblPrEx").WChild("tblBorders").HasChildren());
             // Rows without exceptions keep the configured fallback grid of a table that declares no borders. Borders
             // declared as none or nil stay off.
             (global::OfficeIMO.OfficeColor Color, double Width)? fallback = null;
@@ -731,12 +731,9 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static int GetNativeTableRepeatedHeaderRowCount(WordTable table, int rowCount) {
-            if (rowCount == 0 || table.Rows.Count == 0) {
-                return 0;
-            }
-
+            if (rowCount == 0) return 0;
             int repeatedHeaderRowCount = 0;
-            foreach (WordTableRow row in table.Rows) {
+            foreach (WordTableRow row in GetNativeVisibleTableRows(table)) {
                 if (!row.RepeatHeaderRow) {
                     break;
                 }

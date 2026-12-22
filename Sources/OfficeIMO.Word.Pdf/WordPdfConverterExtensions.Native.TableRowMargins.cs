@@ -24,7 +24,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeUnspacedTableRowMargins(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style) {
             // Spaced cells use their independent border-frame geometry instead.
             if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) return;
-            IReadOnlyList<WordTableRow> sourceRows = table.Rows;
+            IReadOnlyList<WordTableRow> sourceRows = GetNativeVisibleTableRows(table);
             var minimums = style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             var fixedHeights = style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             while (minimums.Count < sourceRows.Count) minimums.Add(null);

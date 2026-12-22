@@ -10,9 +10,10 @@ namespace OfficeIMO.Word.Pdf {
                 throw new InvalidDataException($"Table nesting exceeds the supported limit of {MaxTableNestingDepth} levels.");
             }
 
-            List<IReadOnlyList<WordTableCell>> rows = WordTableMatrix.Map(table).ToList();
-            int[] rowStartColumns = ResolveRowGridOffsets(table, rows.Count, before: true);
-            int[] rowTrailingColumns = ResolveRowGridOffsets(table, rows.Count, before: false);
+            IReadOnlyList<WordTableRow> sourceRows = WordPdfConverterExtensions.GetNativeVisibleTableRows(table);
+            List<IReadOnlyList<WordTableCell>> rows = WordTableMatrix.Map(sourceRows).ToList();
+            int[] rowStartColumns = ResolveRowGridOffsets(sourceRows, before: true);
+            int[] rowTrailingColumns = ResolveRowGridOffsets(sourceRows, before: false);
             int columnCount = ResolveColumnCount(table, rows, rowStartColumns, rowTrailingColumns);
             EnsureSupportedColumnCount(columnCount);
             float[] widths = new float[columnCount];
@@ -160,11 +161,9 @@ namespace OfficeIMO.Word.Pdf {
             return columnCount;
         }
 
-        private static int[] ResolveRowGridOffsets(WordTable table, int rowCount, bool before) {
-            int[] offsets = new int[rowCount];
-            // Rows is rebuilt on each read, so it is read once.
-            var rows = table.Rows;
-            for (int rowIndex = 0; rowIndex < rowCount && rowIndex < rows.Count; rowIndex++) {
+        private static int[] ResolveRowGridOffsets(IReadOnlyList<WordTableRow> rows, bool before) {
+            int[] offsets = new int[rows.Count];
+            for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 OfficeXmlNode properties = rows[rowIndex].Node().WChild("trPr");
                 offsets[rowIndex] = ToNonNegativeInt(WordXml.ParseInt32(properties.ChildVal(before ? "gridBefore" : "gridAfter")));
             }
