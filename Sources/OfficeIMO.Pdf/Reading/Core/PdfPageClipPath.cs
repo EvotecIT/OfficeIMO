@@ -2,7 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
-internal readonly partial struct PdfPageClipPath {
+internal readonly partial struct PdfPageClipPath : IEquatable<PdfPageClipPath> {
     internal const int MaximumPendingTextClippingPaths = 4096;
     internal const long MaximumClippingIntersectionWork = 1_000_000L;
     internal const long MaximumTextClippingIntersectionWork = MaximumClippingIntersectionWork;
@@ -43,6 +43,24 @@ internal readonly partial struct PdfPageClipPath {
         // Absolute page-space paths, without intersections of their own, that renderers also clip by; usually null.
         internal readonly IntersectionChain? RenderingIntersections;
     }
+
+    /// <summary>Whether both clips have the same area and share their path. Paint states with equal clips share cached forms.</summary>
+    public bool Equals(PdfPageClipPath other) =>
+        ReferenceEquals(_state, other._state) ||
+        _state is State left && other._state is State right &&
+        left.X.Equals(right.X) && left.Y.Equals(right.Y) && left.Width.Equals(right.Width) && left.Height.Equals(right.Height) &&
+        left.IsRectangle == right.IsRectangle && left.FillRule == right.FillRule &&
+        ReferenceEquals(left.Commands, right.Commands) &&
+        left.IsPrimaryExact == right.IsPrimaryExact && left.ContainsTextClipping == right.ContainsTextClipping &&
+        left.CanServeAsExactPathClip == right.CanServeAsExactPathClip &&
+        ReferenceEquals(left.RenderingIntersections, right.RenderingIntersections) &&
+        left.RectangularPrimary == right.RectangularPrimary;
+
+    public override bool Equals(object? obj) => obj is PdfPageClipPath other && Equals(other);
+
+    public override int GetHashCode() => _state is State state
+        ? unchecked((((state.X.GetHashCode() * 31) + state.Y.GetHashCode()) * 31 + state.Width.GetHashCode()) * 31 + state.Height.GetHashCode())
+        : 0;
 
     private PdfPageClipPath(
         double x,

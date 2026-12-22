@@ -116,6 +116,8 @@ internal static partial class OfficeStrokeGeometry {
         double miterLimit, IReadOnlyList<double> pattern, double cycle, double offset, bool reset, double left, double top, double right, double bottom, System.Threading.CancellationToken cancellationToken,
         Dictionary<List<OfficePoint>, OfficePoint>? dotDirections = null, bool preserveVertices = false, bool? closed = null, HashSet<List<OfficePoint>>? closedRuns = null,
         Action<int>? chargePoints = null) {
+        // An unbroken line is one run with every point. Later runs start small: a line that keeps leaving the canvas
+        // has about as many runs as points.
         var runs = new List<List<OfficePoint>>();
         List<OfficePoint>? run = null;
         if (points.Count == 1) { chargePoints?.Invoke(1); runs.Add(new List<OfficePoint>(points)); return runs; }
@@ -130,7 +132,7 @@ internal static partial class OfficeStrokeGeometry {
             double length = Distance(start.X, start.Y, end.X, end.Y);
             if (!IsFinite(length)) { run = null; complete = false; continue; }
             if (preserveVertices ? length == 0D : length <= 1E-9D) {
-                if (cycle <= 0D) AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints, points.Count);
+                if (cycle <= 0D) AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints, runs.Count == 0 ? points.Count : 2);
                 else if (preserveVertices && TouchesPaintedDash(phase, pattern, cycle)) {
                     if (run != null) AppendStrokeRun(runs, ref run, start, end, true, chargePoints);
                     else pendingDegenerate = start;
@@ -146,7 +148,7 @@ internal static partial class OfficeStrokeGeometry {
             phase = AdvancePatternPosition(phase, leading, cycle);
             double visibleLength = Distance(start.X, start.Y, end.X, end.Y);
             if (cycle <= 0D) {
-                AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints, points.Count);
+                AppendStrokeRun(runs, ref run, start, end, preserveVertices, chargePoints, runs.Count == 0 ? points.Count : 2);
             } else {
                 double position = 0D, patternOffset = phase;
                 int index = 0;
