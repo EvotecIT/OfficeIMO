@@ -233,8 +233,7 @@ public class PdfDrawingInteropTests {
 
         string pdfContent = PdfTestContentText.ReadDecoded(bytes);
         Assert.Contains("0.961 0.961 0.961 rg", pdfContent, StringComparison.Ordinal);
-        Assert.Contains(scaledCanvas ? "30 80 120 60 re f" : "60 100 120 60 re f", pdfContent, StringComparison.Ordinal);
-        if (scaledCanvas) Assert.Contains("1.5 0 0 1.5", pdfContent, StringComparison.Ordinal);
+        Assert.Contains(scaledCanvas ? "30 50 180 90 re f" : "60 100 120 60 re f", pdfContent, StringComparison.Ordinal);
         Assert.DoesNotContain("1 0 0 rg", pdfContent, StringComparison.Ordinal);
         Assert.DoesNotContain("0 0 0 rg", pdfContent, StringComparison.Ordinal);
         Assert.DoesNotContain("60 136 20 60 re f", pdfContent, StringComparison.Ordinal);

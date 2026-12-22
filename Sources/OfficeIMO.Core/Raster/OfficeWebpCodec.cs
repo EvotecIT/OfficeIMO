@@ -616,6 +616,20 @@ internal static partial class OfficeWebpCodec {
             _bitCount += bytes << 3;
         }
 
+        /// <summary>Tops up bit state held in locals to at least 45 bits; the caller ensures eight more bytes of input.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static void RefillWord(byte[] input, ref int offset, ref ulong buffer, ref int count) {
+#if NET8_0_OR_GREATER
+            buffer |= System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(input.AsSpan(offset)) << count;
+#else
+            // The framework load costs more than guessing when it is due; 45 bits cover three prefix codes.
+            if (count >= 45) return;
+            buffer |= LoadWord(input, offset, input.Length) << count;
+#endif
+            offset += (63 - count) >> 3;
+            count |= 56;
+        }
+
         /// <summary>Loads up to eight bytes from <paramref name="offset"/>; bytes past the end read as zero.</summary>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static ulong LoadWord(byte[] input, int offset, int end) {

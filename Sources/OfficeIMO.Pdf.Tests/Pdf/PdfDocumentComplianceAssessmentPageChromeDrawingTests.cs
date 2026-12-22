@@ -181,12 +181,28 @@ public partial class PdfDocumentComplianceAssessmentTests {
 
         string content = PdfTestContentText.ReadDecoded(pdf);
 
-        Assert.True(CountOccurrences(content, "/Artifact << /Type /Layout >> BDC") >= 8);
+        Assert.Contains("/Artifact << /Type /Layout >> BDC", content, StringComparison.Ordinal);
+        AssertPaintIsMarked(content);
         Assert.Contains("/P << /MCID", content, StringComparison.Ordinal);
         Assert.Contains("/TH << /MCID", content, StringComparison.Ordinal);
         Assert.Contains("/TD << /MCID", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Table", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /TD", content, StringComparison.Ordinal);
+    }
+
+    // Every fill and stroke of a tagged page belongs to an artifact or to a structure element.
+    private static void AssertPaintIsMarked(string content) {
+        int depth = 0, painted = 0;
+        foreach (string line in content.Split('\n')) {
+            if (line.EndsWith(" BDC", StringComparison.Ordinal)) depth++;
+            else if (line == "EMC") depth--;
+            else if (line.EndsWith(" re f", StringComparison.Ordinal) || line.EndsWith(" S", StringComparison.Ordinal)) {
+                painted++;
+                Assert.True(depth > 0, line);
+            }
+        }
+        Assert.Equal(0, depth);
+        Assert.True(painted > 8);
     }
 
     [Fact]
@@ -215,8 +231,8 @@ public partial class PdfDocumentComplianceAssessmentTests {
         Assert.Contains("/Figure << /Alt <5269736B20737461747573206261646765> /MCID 0 >> BDC", content, StringComparison.Ordinal);
         Assert.Contains("/Figure << /Alt <417070726F76616C20776F726B666C6F77206469616772616D> /MCID 1 >> BDC", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Figure", content, StringComparison.Ordinal);
-        Assert.Matches(@"/Type /StructElem /S /Figure /P \d+ 0 R /Pg \d+ 0 R /K \[<< /Type /MCR /Pg \d+ 0 R /MCID 0 >> << /Type /OBJR /Obj \d+ 0 R >>\] /Alt", content);
-        Assert.Matches(@"/Type /StructElem /S /Figure /P \d+ 0 R /Pg \d+ 0 R /K \[<< /Type /MCR /Pg \d+ 0 R /MCID 1 >> << /Type /OBJR /Obj \d+ 0 R >>\] /Alt", content);
+        Assert.Matches(@"/Type /StructElem /S /Figure /P \d+ 0 R /Pg \d+ 0 R /K \[0 << /Type /OBJR /Obj \d+ 0 R >>\] /Alt", content);
+        Assert.Matches(@"/Type /StructElem /S /Figure /P \d+ 0 R /Pg \d+ 0 R /K \[1 << /Type /OBJR /Obj \d+ 0 R >>\] /Alt", content);
         Assert.Contains("/ParentTree", content, StringComparison.Ordinal);
         Assert.Matches(@"/Nums \[0 \[(?<shape>\d+) 0 R (?<drawing>\d+) 0 R\] 1 \k<shape> 0 R 2 \k<drawing> 0 R\]", content);
     }

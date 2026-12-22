@@ -22,7 +22,10 @@ internal static partial class OfficeWebpCodec {
         double sum = 0;
         for (int index = offset; index < offset + length; index++) {
             int count = counts[index];
-            if (count == 0) continue;
+            if (count == 0) {
+                index = SkipVp8lZeros(counts, null, index + 1, offset + length) - 1;
+                continue;
+            }
             total += count;
             sum += NLog2N(count);
         }
@@ -95,6 +98,21 @@ internal static partial class OfficeWebpCodec {
         }
     }
 
+    // Most symbols of most histograms are never used. Skips whole blocks of them; the caller sees to the rest.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static int SkipVp8lZeros(int[] counts, int[]? other, int index, int end) {
+#if NET8_0_OR_GREATER
+        if (!System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated) return index;
+        while (index <= end - 8) {
+            var block = System.Runtime.Intrinsics.Vector256.Create<int>(counts.AsSpan(index, 8));
+            if (other != null) block |= System.Runtime.Intrinsics.Vector256.Create<int>(other.AsSpan(index, 8));
+            if (block != System.Runtime.Intrinsics.Vector256<int>.Zero) break;
+            index += 8;
+        }
+#endif
+        return index;
+    }
+
     // Entropy bits of the symbols plus an approximation of the prefix-code header that describes them.
     private static double EstimateVp8lAlphabetBits(int[] counts, int offset, int length, int[]? other = null) {
         long total = 0;
@@ -106,6 +124,7 @@ internal static partial class OfficeWebpCodec {
             if (count == 0) {
                 if (!inZeros) zeroRuns++;
                 inZeros = true;
+                index = SkipVp8lZeros(counts, other, index + 1, offset + length) - 1;
                 continue;
             }
             inZeros = false;
@@ -140,7 +159,7 @@ internal static partial class OfficeWebpCodec {
                 int length = Vp8lTokens.Length(token);
                 visit(position, token, -1);
                 if (cacheBits != 0) {
-                    for (int offset = 0; offset < length; offset++) {
+                    for (int offset = length - tokens!.CachedLength(token); offset < length; offset++) {
                         uint color = pixels[position + offset];
                         cache[(int)((0x1E35A7BDU * color) >> shift)] = color;
                     }
@@ -170,8 +189,8 @@ internal static partial class OfficeWebpCodec {
     /// Picks the colour cache size whose single-group estimate is smallest, simulating all sizes in one pass,
     /// and reports that estimate with the copies' extra bits. Without tokens, every pixel is a literal.
     /// </summary>
-    private static int SelectVp8lCacheBits(Vp8lTokens? tokens, uint[] pixels, int maximumBits, CancellationToken cancellationToken,
-        out double estimatedBits, bool onlyLargest = false) {
+    private static int SelectVp8lCacheBits(Vp8lTokens? tokens, uint[] pixels, int maximumBits, Vp8lWorkspace workspace,
+        CancellationToken cancellationToken, out double estimatedBits, bool onlyLargest = false) {
         maximumBits = Math.Max(0, maximumBits);
         // Comparing candidates needs only a rough figure: no cache and the largest one.
         int firstBits = onlyLargest ? Math.Max(1, maximumBits) : 1;
@@ -181,14 +200,18 @@ internal static partial class OfficeWebpCodec {
         // hits, and the histogram of each size is a running sum over the larger ones.
         const int channels = 4 * 256;
         int buckets = maximumBits == 0 ? 1 : maximumBits - firstBits + 2;
-        var literals = new int[buckets * channels];
+        int[] literals = workspace.ClearedLiterals(buckets * channels);
         // The cache of a size, and its hits per slot, start at the index equal to its slot count.
-        var caches = new uint[2 << maximumBits];
-        var hits = new int[2 << maximumBits];
+        uint[] caches = workspace.ClearedCaches(2 << maximumBits);
+        int[] hits = workspace.ClearedHits(2 << maximumBits);
         var lengthCounts = new int[Vp8lLengthPrefixCount];
         var distanceCounts = new int[Vp8lDistancePrefixCount];
         int position = 0, checkpoint = 0;
         int tokenCount = tokens?.Count ?? pixels.Length;
+        if (tokens == null && onlyLargest && maximumBits > 0) {
+            CountVp8lLiterals(pixels, literals, caches, hits, maximumBits, cancellationToken);
+            tokenCount = 0;
+        }
         for (int index = 0; index < tokenCount; index++) {
             // Checked by pixels walked, since one copy can cover thousands of them.
             if (position >= checkpoint) {
@@ -203,9 +226,7 @@ internal static partial class OfficeWebpCodec {
                 lengthCounts[lengthPrefix]++;
                 distanceCounts[distancePrefix]++;
                 extraBits += lengthExtra + distanceExtra;
-                for (int offset = 0; offset < length; offset++) {
-                    StoreVp8lColor(caches, pixels[position + offset], firstBits, maximumBits);
-                }
+                StoreVp8lColors(caches, pixels, position + length - tokens!.CachedLength(token), position + length, firstBits, maximumBits);
                 position += length;
             } else {
                 uint color = Vp8lTokens.Color(token);
@@ -246,6 +267,76 @@ internal static partial class OfficeWebpCodec {
         }
         estimatedBits = bestBits + extraBits;
         return best;
+    }
+
+    // Counts every pixel as a literal against one cache size: the first bucket takes the hits, the second the rest.
+    private static void CountVp8lLiterals(uint[] pixels, int[] literals, uint[] caches, int[] hits, int bits,
+        CancellationToken cancellationToken) {
+        const int channels = 4 * 256;
+        int slots = 1 << bits, shift = 32 - bits;
+        for (int index = 0; index < pixels.Length;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int end = Math.Min(pixels.Length, index + 4096);
+            while (index < end) {
+                uint color = pixels[index];
+                int slot = slots + (int)((0x1E35A7BDU * color) >> shift);
+                int bucket = 0;
+                if (caches[slot] != color) {
+                    caches[slot] = color;
+                    bucket = channels;
+                    hits[slot]--;
+                }
+                // A run of one color is one hit after another once the cache holds it.
+                int repeats = 1;
+                for (index++; index < end && bucket == 0 && pixels[index] == color; index++) repeats++;
+                literals[bucket + (int)((color >> 8) & 255)] += repeats;
+                literals[bucket + 256 + (int)((color >> 16) & 255)] += repeats;
+                literals[bucket + 512 + (int)(color & 255)] += repeats;
+                literals[bucket + 768 + (int)(color >> 24)] += repeats;
+                hits[slot] += repeats;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether coding every pixel as a literal or cache index is certain to take at least <paramref name="bits"/>:
+    /// green has two symbols or more when the pixels differ in green, and each pixel then takes a bit at least.
+    /// </summary>
+    private static bool LiteralsTakeAtLeast(double bits, uint[] pixels) {
+        if (bits > pixels.Length) return false;
+        uint first = pixels[0];
+        for (int index = 1; index < pixels.Length; index++) {
+            if (((pixels[index] ^ first) & 0xFF00U) != 0) return true;
+        }
+        return false;
+    }
+
+    // The colors of a copy; one that repeats changes nothing after its first pixel.
+    private static void StoreVp8lColors(uint[] caches, uint[] pixels, int start, int end, int firstBits, int maximumBits) {
+        if (firstBits == maximumBits) {
+            // One cache needs no comparison: storing a color it already holds is as good as finding it.
+            int slots = 1 << firstBits, shift = 32 - firstBits;
+            for (int index = start; index < end; index++) {
+                uint color = pixels[index];
+                caches[slots + (int)((0x1E35A7BDU * color) >> shift)] = color;
+            }
+            return;
+        }
+        uint previous = ~pixels[start];
+        for (int index = start; index < end; index++) {
+            uint color = pixels[index];
+            if (color == previous) {
+#if NET8_0_OR_GREATER
+                index = SkipVp8lRepeats(pixels, index, end);
+                color = pixels[index];
+                if (color == previous) continue;
+#else
+                continue;
+#endif
+            }
+            StoreVp8lColor(caches, color, firstBits, maximumBits);
+            previous = color;
+        }
     }
 
     // Puts the colour in every cache and returns the smallest size that already held it, or one past the largest.

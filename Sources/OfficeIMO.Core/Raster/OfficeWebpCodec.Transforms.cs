@@ -59,7 +59,7 @@ internal static partial class OfficeWebpCodec {
     }
 
     /// <summary>
-    /// Inverts the transforms row by row so each row stays in cache across every stage. Stages that
+    /// Inverts the transforms a few rows at a time so rows stay in cache across every stage. Stages that
     /// follow the predictor run one row behind it, because the predictor reads the previous row in
     /// its own output state. When <paramref name="rgba"/> is supplied, the last stage writes RGBA bytes,
     /// and <paramref name="encoded"/> may be the tail of that same buffer: output row y ends where
@@ -128,51 +128,57 @@ internal static partial class OfficeWebpCodec {
             rgba == null && finalBuffer == null) return false;
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Subtract-green comes last in most streams; its row then leaves in the same pass that writes the bytes.
+        bool greenWithRgba = rgba != null && !writesRgba && stageCount > 0 && transforms[0].Type == 2;
         uint[] palette = Array.Empty<uint>();
 #if NET8_0_OR_GREATER
         uint[]? paletteRow = null;
 #endif
         try {
-            for (int row = 0; row < height + lag; row++) {
-                if ((row & 15) == 0) cancellationToken.ThrowIfCancellationRequested();
+            for (int row = 0; row < height + lag; row += Vp8lRowBatch) {
+                cancellationToken.ThrowIfCancellationRequested();
                 for (int stage = 0; stage < stageCount; stage++) {
-                    int y = row - lags[stage];
-                    if ((uint)y >= (uint)height) continue;
+                    int first = Math.Max(0, row - lags[stage]);
+                    int end = Math.Min(height, row - lags[stage] + Vp8lRowBatch);
+                    if (first >= end) continue;
                     Vp8lTransform transform = transforms[stageCount - 1 - stage];
                     Vp8lPixels pixels = buffers[stage] ?? encoded;
                     int width = widths[stage];
-                    switch (transform.Type) {
-                        case 0:
-                            ApplyVp8lPredictorRow(pixels, width, y, transform);
-                            break;
-                        case 1:
-                            ApplyVp8lColorTransformRow(pixels, width, y, transform);
-                            break;
-                        case 2:
-                            AddVp8lGreenRow(pixels, y * width, width);
-                            break;
-                        default:
-                            if (palette.Length == 0) palette = CreateVp8lPalette(transform, writesRgba && stage == stageCount - 1);
-                            if (writesRgba && stage == stageCount - 1) {
+                    if (transform.Type == 0) {
+                        ApplyVp8lPredictorRows(pixels, width, first, end, transform);
+                        continue;
+                    }
+                    for (int y = first; y < end; y++) {
+                        switch (transform.Type) {
+                            case 1:
+                                ApplyVp8lColorTransformRow(pixels, width, y, transform);
+                                break;
+                            case 2:
+                                if (!greenWithRgba || stage != stageCount - 1) AddVp8lGreenRow(pixels, y * width, width);
+                                break;
+                            default:
+                                if (palette.Length == 0) palette = CreateVp8lPalette(transform, writesRgba && stage == stageCount - 1);
+                                if (writesRgba && stage == stageCount - 1) {
 #if NET8_0_OR_GREATER
-                                // Packed indexes can share memory with the output row they expand into.
-                                paletteRow ??= System.Buffers.ArrayPool<uint>.Shared.Rent(width);
-                                CopyVp8lPixels(pixels, y * width, paletteRow, 0, width);
-                                ApplyVp8lPaletteRowRgba(paletteRow, 0, rgba!, widths[stage + 1], y, transform, palette);
+                                    // Packed indexes can share memory with the output row they expand into.
+                                    paletteRow ??= System.Buffers.ArrayPool<uint>.Shared.Rent(width);
+                                    CopyVp8lPixels(pixels, y * width, paletteRow, 0, width);
+                                    ApplyVp8lPaletteRowRgba(paletteRow, 0, rgba!, widths[stage + 1], y, transform, palette);
 #else
-                                ApplyVp8lPaletteRowRgba(pixels, y * width, rgba!, widths[stage + 1], y, transform, palette);
+                                    ApplyVp8lPaletteRowRgba(pixels, y * width, rgba!, widths[stage + 1], y, transform, palette);
 #endif
-                            } else {
-                                ApplyVp8lPaletteRow(pixels, width, buffers[stage + 1]!, widths[stage + 1], y, transform, palette);
-                            }
-                            break;
+                                } else {
+                                    ApplyVp8lPaletteRow(pixels, width, buffers[stage + 1]!, widths[stage + 1], y, transform, palette);
+                                }
+                                break;
+                        }
                     }
                 }
                 if (rgba != null && !writesRgba) {
-                    int y = row - lags[stageCount];
-                    if ((uint)y < (uint)height) {
+                    int end = Math.Min(height, row - lag + Vp8lRowBatch);
+                    for (int y = Math.Max(0, row - lag); y < end; y++) {
                         // Without a palette last, the final words sit at the same offsets as their RGBA bytes.
-                        WriteVp8lRgbaRow(finalBuffer ?? encoded, y * finalWidth, finalWidth, rgba);
+                        WriteVp8lRgbaRow(finalBuffer ?? encoded, y * finalWidth, finalWidth, greenWithRgba, rgba);
                     }
                 }
             }
@@ -307,27 +313,46 @@ internal static partial class OfficeWebpCodec {
 #if NET8_0_OR_GREATER
         index = AddVp8lGreenVector(pixels, start, end);
 #endif
-        for (; index < end; index++) {
-            uint color = pixels[index];
-            uint green = (color >> 8) & 255U;
-            uint redBlue = ((color & 0x00FF00FFU) + green * 0x00010001U) & 0x00FF00FFU;
-            pixels[index] = (color & 0xFF00FF00U) | redBlue;
-        }
+        for (; index < end; index++) pixels[index] = AddVp8lGreen(pixels[index]);
     }
 
-    private static void WriteVp8lRgbaRow(Vp8lPixels argb, int start, int count, byte[] rgba) {
+    private static uint AddVp8lGreen(uint color) {
+        uint green = (color >> 8) & 255U;
+        return (color & 0xFF00FF00U) | (((color & 0x00FF00FFU) + green * 0x00010001U) & 0x00FF00FFU);
+    }
+
+    private static void WriteVp8lRgbaRow(Vp8lPixels argb, int start, int count, bool addGreen, byte[] rgba) {
         int index = start;
         int end = start + count;
 #if NET8_0_OR_GREATER
-        index = WriteVp8lRgbaVector(argb, start, end, rgba);
+        index = WriteVp8lRgbaVector(argb, start, end, addGreen, rgba);
 #endif
         for (; index < end; index++) {
             uint color = argb[index];
+            if (addGreen) color = AddVp8lGreen(color);
             int offset = index * 4;
             rgba[offset] = (byte)(color >> 16);
             rgba[offset + 1] = (byte)(color >> 8);
             rgba[offset + 2] = (byte)color;
             rgba[offset + 3] = (byte)(color >> 24);
+        }
+    }
+
+    // Rows restored together by each stage.
+    private const int Vp8lRowBatch = 4;
+
+    /// <summary>Restores rows from <paramref name="first"/> up to <paramref name="end"/>, two at a time where the platform gains from it.</summary>
+    internal static void ApplyVp8lPredictorRows(Vp8lPixels pixels, int width, int first, int end, Vp8lTransform transform) {
+        for (int y = first; y < end; y++) {
+#if NET8_0_OR_GREATER
+            // Blocks are at least four rows high, so an even row and the next one share their modes.
+            if (y != 0 && (y & 1) == 0 && y + 1 < end) {
+                ApplyVp8lPredictorRowPair(pixels, width, y, transform);
+                y++;
+                continue;
+            }
+#endif
+            ApplyVp8lPredictorRow(pixels, width, y, transform);
         }
     }
 
@@ -383,7 +408,11 @@ internal static partial class OfficeWebpCodec {
                 }
                 return;
         }
-        uint left = p[start - 1];
+#if NET8_0_OR_GREATER
+        index = RestoreVp8lChainRun(p, mode, start, end, width);
+        if (index == end) return;
+#endif
+        uint left = p[index - 1];
         switch (mode) {
             case 1:
                 for (; index < end; index++) p[index] = left = AddArgb(p[index], left);
@@ -408,12 +437,6 @@ internal static partial class OfficeWebpCodec {
                 }
                 return;
             case 11:
-#if NET8_0_OR_GREATER
-                if (System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported) {
-                    SelectVp8lRunArm(p, start, end, width);
-                    return;
-                }
-#endif
                 for (; index < end; index++) {
                     p[index] = left = AddArgb(p[index], SelectArgb(left, p[index - width], p[index - width - 1]));
                 }
@@ -564,7 +587,7 @@ internal static partial class OfficeWebpCodec {
     private static int ColorTransformDelta(int transform, int color) =>
         (transform * unchecked((sbyte)color)) >> 5;
 
-    private sealed class Vp8lTransform {
+    internal sealed class Vp8lTransform {
         internal Vp8lTransform(int type, int inputWidth, int outputWidth, int sizeBits,
             uint[] data, int value) {
             Type = type;

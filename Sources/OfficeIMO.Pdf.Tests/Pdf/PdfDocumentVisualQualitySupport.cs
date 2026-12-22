@@ -299,16 +299,14 @@ public partial class PdfDocumentVisualQualityTests {
 
     private static List<(double X, double Y, double W, double H)> ExtractPaintedRectangles(string content, string colorOperator, string paintOperator) {
         var rectangles = new List<(double X, double Y, double W, double H)>();
+        // One colour can paint several rectangles before the state is restored.
         string pattern = Regex.Escape(colorOperator) +
-            @"[\s\S]*?(?<x>-?\d+(?:\.\d+)?) (?<y>-?\d+(?:\.\d+)?) (?<w>-?\d+(?:\.\d+)?) (?<h>-?\d+(?:\.\d+)?) re\s+" +
-            Regex.Escape(paintOperator);
-        var matches = Regex.Matches(content, pattern);
-        foreach (Match match in matches) {
-            rectangles.Add((
-                double.Parse(match.Groups["x"].Value, CultureInfo.InvariantCulture),
-                double.Parse(match.Groups["y"].Value, CultureInfo.InvariantCulture),
-                double.Parse(match.Groups["w"].Value, CultureInfo.InvariantCulture),
-                double.Parse(match.Groups["h"].Value, CultureInfo.InvariantCulture)));
+            @"[\s\S]*?(?:(?<x>-?\d+(?:\.\d+)?) (?<y>-?\d+(?:\.\d+)?) (?<w>-?\d+(?:\.\d+)?) (?<h>-?\d+(?:\.\d+)?) re\s+" +
+            Regex.Escape(paintOperator) + @"\s+)+";
+        foreach (Match match in Regex.Matches(content, pattern)) {
+            double Value(string name, int index) => double.Parse(match.Groups[name].Captures[index].Value, CultureInfo.InvariantCulture);
+            for (int index = 0; index < match.Groups["x"].Captures.Count; index++)
+                rectangles.Add((Value("x", index), Value("y", index), Value("w", index), Value("h", index)));
         }
 
         return rectangles;

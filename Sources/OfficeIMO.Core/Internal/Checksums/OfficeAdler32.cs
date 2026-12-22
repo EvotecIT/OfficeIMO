@@ -1,6 +1,7 @@
 #if NET8_0_OR_GREATER
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
 #endif
 
@@ -55,6 +56,36 @@ internal static class OfficeAdler32 {
     }
 
 #if NET8_0_OR_GREATER
+    // Sixty-four bytes per step: a gains their sum, and b gains 64 times the a before the step plus the bytes weighted
+    // 64 down to 1. Four independent sums keep the dot products from waiting on each other.
+    private static int AppendDotProducts(ref byte first, int offset, int end, ref uint a, ref uint b) {
+        Vector128<byte> ones = Vector128<byte>.One;
+        Vector128<byte> weights0 = Vector128.Create((byte)64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49);
+        Vector128<byte> weights1 = weights0 - Vector128.Create((byte)16);
+        Vector128<byte> weights2 = weights0 - Vector128.Create((byte)32);
+        Vector128<byte> weights3 = weights0 - Vector128.Create((byte)48);
+        Vector128<uint> sum0 = Vector128<uint>.Zero, sum1 = sum0, earlier = sum0;
+        Vector128<uint> weighted0 = sum0, weighted1 = sum0, weighted2 = sum0, weighted3 = sum0;
+        uint steps = (uint)(end - offset) / 64;
+        b += steps * 64 * a;
+        for (; offset <= end - 64; offset += 64) {
+            Vector128<byte> bytes0 = Vector128.LoadUnsafe(ref first, (nuint)offset);
+            Vector128<byte> bytes1 = Vector128.LoadUnsafe(ref first, (nuint)offset + 16);
+            Vector128<byte> bytes2 = Vector128.LoadUnsafe(ref first, (nuint)offset + 32);
+            Vector128<byte> bytes3 = Vector128.LoadUnsafe(ref first, (nuint)offset + 48);
+            earlier += sum0 + sum1;
+            sum0 = Dp.DotProduct(Dp.DotProduct(sum0, bytes0, ones), bytes1, ones);
+            sum1 = Dp.DotProduct(Dp.DotProduct(sum1, bytes2, ones), bytes3, ones);
+            weighted0 = Dp.DotProduct(weighted0, bytes0, weights0);
+            weighted1 = Dp.DotProduct(weighted1, bytes1, weights1);
+            weighted2 = Dp.DotProduct(weighted2, bytes2, weights2);
+            weighted3 = Dp.DotProduct(weighted3, bytes3, weights3);
+        }
+        b += 64 * Vector128.Sum(earlier) + Vector128.Sum(weighted0 + weighted1 + weighted2 + weighted3);
+        a += Vector128.Sum(sum0 + sum1);
+        return offset;
+    }
+
     private static void AppendBlock(ReadOnlySpan<byte> data, ref uint a, ref uint b) {
         int offset = 0, end = data.Length;
         ref byte first = ref MemoryMarshal.GetReference(data);
@@ -74,6 +105,7 @@ internal static class OfficeAdler32 {
                 a += sum;
             }
         }
+        if (Dp.IsSupported && end - offset >= 64) offset = AppendDotProducts(ref first, offset, end, ref a, ref b);
         if (Vector128.IsHardwareAccelerated && end - offset >= 16) {
             // Sixteen bytes per step: a gains their sum and b gains 16a plus the bytes weighted 16 down to 1,
             // the same exact integer totals as the byte loop.
