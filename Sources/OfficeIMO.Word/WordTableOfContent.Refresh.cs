@@ -106,6 +106,7 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode control = SdtNode;
+            var sectionStarts = new WordSectionPageStarts(body);
             int pageNumber = 1;
             foreach (OfficeXmlNode child in body.Children()) {
                 if (child == control) continue;
@@ -139,7 +140,7 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                     if (node.Is(W, "br") && node.Attribute(W, "type") == "page") pageNumber++;
                 }
-                if (StartsNewPage(properties.Child(W, "sectPr"))) pageNumber++;
+                if (sectionStarts.StartsNewPageAfter(paragraph)) pageNumber++;
             }
 
             void ProcessEntries(OfficeXmlNode paragraph) {
@@ -276,9 +277,6 @@ namespace OfficeIMO.Word {
             entry = new TocHeadingEntry(text, level, pageNumber, bookmarkName, applyLevelRange: false);
             return true;
         }
-
-        private static bool StartsNewPage(OfficeXmlNode section) => section.Exists &&
-            section.Child(TocNamespace, "type").Attribute(TocNamespace, "val") is null or "nextPage" or "oddPage" or "evenPage";
 
         private OfficeXmlNode GetTitleParagraphNode() {
             // Paragraphs from the table's field onwards belong to its result. A title can contain other fields.
