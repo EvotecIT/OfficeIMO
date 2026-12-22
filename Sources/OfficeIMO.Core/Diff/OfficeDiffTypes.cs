@@ -88,7 +88,8 @@ public sealed class OfficeDiffOptions {
 
     /// <summary>
     /// Merges short equal runs that sit between changes into the surrounding change, so that a change reads as one replacement
-    /// instead of alternating fragments. The weight of a run is its item count, or its character count for text tokens.
+    /// instead of alternating fragments. The weight of a run is its item count, or its character count for text tokens; a run
+    /// heavier than 32 is never merged, so an unchanged sentence between two edits stays unchanged.
     /// The default is <c>false</c>.
     /// </summary>
     public bool SemanticCleanup { get; set; }

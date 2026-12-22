@@ -43,6 +43,21 @@ public static class PdfTextRedline {
         PdfRedlineText oldText = PdfRedlineText.Read(oldPdf, oldReadOptions, nameof(oldPdf), "old", cancellationToken);
         PdfRedlineText newText = PdfRedlineText.Read(newPdf, newReadOptions, nameof(newPdf), "new", cancellationToken);
 
+        OfficeChangeSet changeSet = CompareText(oldText, newText, options, out _, cancellationToken);
+        List<PdfAnnotationCreateOptions> annotations = BuildAnnotations(changeSet, newText, options, out bool annotationLimitReached);
+        byte[] output;
+        if (annotations.Count == 0) {
+            output = (byte[])newPdf.Clone();
+        } else {
+            output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, newReadOptions, PdfMutationExecutionPreference.Auto, cancellationToken).Bytes;
+        }
+
+        return new PdfTextRedlineResult(output, changeSet, annotations.Count, annotationLimitReached, options.IgnoreCase, oldText.PlainText, newText.PlainText);
+    }
+
+    /// <summary>Aligns two texts word by word; every change has its page geometry on both sides.</summary>
+    internal static OfficeChangeSet CompareText(PdfRedlineText oldText, PdfRedlineText newText, PdfTextRedlineOptions options,
+        out OfficeDiffResult<OfficeDiffToken> diff, CancellationToken cancellationToken) {
         var diffOptions = new OfficeDiffOptions {
             Algorithm = options.Algorithm,
             SemanticCleanup = options.SemanticCleanup,
@@ -51,7 +66,7 @@ public static class PdfTextRedline {
             MaxWorkUnits = options.MaxWorkUnits,
             Timeout = options.Timeout
         };
-        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareTokens(oldText.Tokens, newText.Tokens, diffOptions, cancellationToken);
+        diff = OfficeDiff.CompareTokens(oldText.Tokens, newText.Tokens, diffOptions, cancellationToken);
         OfficeChangeSet draft = OfficeChangeSet.FromTextDiff(diff, new OfficeChangeSetOptions {
             DetectMoves = options.DetectMoves,
             MinimumMoveLength = options.MinMoveLength
@@ -63,16 +78,7 @@ public static class PdfTextRedline {
                 oldText.Anchor(change.Old!), newText.Anchor(change.New!)));
         }
 
-        var changeSet = new OfficeChangeSet(changes, options.OldName, options.NewName, "word", draft.IsComplete);
-        List<PdfAnnotationCreateOptions> annotations = BuildAnnotations(changeSet, newText, options, out bool annotationLimitReached);
-        byte[] output;
-        if (annotations.Count == 0) {
-            output = (byte[])newPdf.Clone();
-        } else {
-            output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, newReadOptions, PdfMutationExecutionPreference.Auto, cancellationToken).Bytes;
-        }
-
-        return new PdfTextRedlineResult(output, changeSet, annotations.Count, annotationLimitReached, options.IgnoreCase, oldText.PlainText, newText.PlainText);
+        return new OfficeChangeSet(changes, options.OldName, options.NewName, "word", draft.IsComplete);
     }
 
     // The limit counts changes, not annotations: a change across a page break gets one highlight per page.
@@ -326,16 +332,7 @@ internal sealed class PdfRedlineText {
     internal string PlainText => _text.ToString();
 
     internal static PdfRedlineText Read(byte[] pdf, PdfLoadOptions? readOptions, string parameterName, string label, CancellationToken cancellationToken) {
-        PdfDocumentReadResult document = PdfDocument.LoadSnapshot(pdf, readOptions).Read(new PdfLoadOptions { LayoutOptions = new PdfTextLayoutOptions() }, cancellationToken);
-        var text = new PdfRedlineText();
-        int lineKey = 0;
-        foreach (PdfLogicalPage page in document.Pages) {
-            cancellationToken.ThrowIfCancellationRequested();
-            foreach (PdfUnderstandingLine line in OrderedLines(page.Analysis)) {
-                text.AddLine(page.Analysis.PageNumber, lineKey++, line.Words);
-            }
-        }
-
+        PdfRedlineText text = Read(PdfDocument.LoadSnapshot(pdf, readOptions), null, cancellationToken);
         if (!text._boxes.Any(static box => box.HasValue)) {
             throw new ArgumentException(
                 "The " + label + " PDF has no extractable text, so its text cannot be compared. If it is a scan, add a text layer with OCR first.",
@@ -344,6 +341,25 @@ internal sealed class PdfRedlineText {
 
         return text;
     }
+
+    /// <summary>Reads the words of the chosen pages, or of every page. The text is empty when they have none.</summary>
+    internal static PdfRedlineText Read(PdfDocument source, Func<int, bool>? includePage, CancellationToken cancellationToken) {
+        PdfDocumentReadResult document = source.Read(new PdfLoadOptions { LayoutOptions = new PdfTextLayoutOptions() }, cancellationToken);
+        var text = new PdfRedlineText();
+        int lineKey = 0;
+        foreach (PdfLogicalPage page in document.Pages) {
+            if (includePage?.Invoke(page.Analysis.PageNumber) == false) continue;
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (PdfUnderstandingLine line in OrderedLines(page.Analysis)) {
+                text.AddLine(page.Analysis.PageNumber, lineKey++, line.Words);
+            }
+        }
+
+        return text;
+    }
+
+    /// <summary>The page a word token is on; null for the space between words.</summary>
+    internal int? PageAt(int token) => _boxes[token]?.PageNumber;
 
     // Reading order first, then any line the reading order did not place (for example table text),
     // so every word on the page is compared exactly once.
