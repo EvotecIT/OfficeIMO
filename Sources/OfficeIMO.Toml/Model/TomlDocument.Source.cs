@@ -32,7 +32,9 @@ public sealed partial class TomlDocument {
 
     /// <summary>Returns source text, decoding a short range into <paramref name="scratch"/> when it is held as bytes.</summary>
     internal ReadOnlySpan<char> SourceSlice(int start, int length, Span<char> scratch) {
-        if (_sourceStorage is object[] chunks && length != 0) {
+        // An empty string has nothing to decode and must not join the source.
+        if (length == 0) return default;
+        if (_sourceStorage is object[] chunks) {
             int index = start / SourceChunk, offset = start % SourceChunk;
             bool crosses = offset + length > SourceChunk;
             if (crosses || chunks[index] is byte[]) {

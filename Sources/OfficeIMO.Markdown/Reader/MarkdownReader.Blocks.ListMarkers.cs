@@ -244,7 +244,7 @@ internal static partial class MarkdownReader {
 
     private static bool TryGetTaskListMarkerContentStartIndex(ReadOnlySpan<char> content, int start, out int contentStartIndex) {
         contentStartIndex = start;
-        if ( start < 0 || start + 2 >= content.Length) {
+        if (start < 0 || start + 2 >= content.Length) {
             return false;
         }
 
