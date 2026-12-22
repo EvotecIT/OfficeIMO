@@ -67,6 +67,8 @@ public class YamlReaderInputTests {
             + "- [k, l]: 3\n- {}\nempty:\nurl: http://x:1/#a\ntext: |\n  one\n\n    two\n  \nmulti: plain\n  more\nlast: end # c\n---\r\n  deep:\r\n    er: 'x'\r\n  back: .5\r\n--- # m\n- end\n...\n";
         var texts = new List<string>();
         for (int length = 0; length <= dense.Length; length++) texts.Add(dense.Substring(0, length));
+        // The scanner meets the error inside the second document's first item before it reports the document's root.
+        texts.Add("a: 1\n---\n- [-, -]\n");
         texts.AddRange(YamlTestSuite.Load().Cases.Select(testCase => YamlTextTestHelpers.DecodeSuiteInput(testCase.Input)));
         foreach (string text in texts) {
             string expected = Read(new YamlReader(text, new YamlReaderOptions { IncludeComments = true }));

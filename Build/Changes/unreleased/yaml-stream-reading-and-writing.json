@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Yaml"],
+  "description": "Reading multi-document YAML streams event by event takes about a fifth less time, and serializing objects to YAML takes about a sixth less."
+}
