@@ -464,11 +464,11 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Markdown to HTML");
         if (Progress != null) throw new ArgumentException("Markdown to HTML reports no progress, so Progress must stay null.", nameof(Progress));
-        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
-        if (!Enum.IsDefined(typeof(MarkdownAssetMode), AssetMode)) throw new ArgumentOutOfRangeException(nameof(AssetMode));
-        if (!Enum.IsDefined(typeof(MarkdownAssetOutputMode), AssetOutputMode)) throw new ArgumentOutOfRangeException(nameof(AssetOutputMode));
-        if (!Enum.IsDefined(typeof(MarkdownHeadingIdentifierStyle), HeadingIdentifierStyle)) throw new ArgumentOutOfRangeException(nameof(HeadingIdentifierStyle));
-        if (!Enum.IsDefined(typeof(MarkdownRawHtmlHandling), RawHtmlHandling)) throw new ArgumentOutOfRangeException(nameof(RawHtmlHandling));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(AssetMode)) throw new ArgumentOutOfRangeException(nameof(AssetMode));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(AssetOutputMode)) throw new ArgumentOutOfRangeException(nameof(AssetOutputMode));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(HeadingIdentifierStyle)) throw new ArgumentOutOfRangeException(nameof(HeadingIdentifierStyle));
+        if (!OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(RawHtmlHandling)) throw new ArgumentOutOfRangeException(nameof(RawHtmlHandling));
         if (BackToTopMinLevel < 1) throw new ArgumentOutOfRangeException(nameof(BackToTopMinLevel), "The back-to-top heading level must be positive.");
         _documentOutput.Validate();
     }
@@ -480,6 +480,24 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
         OfficeHtmlStylesheetFile.Bind(effective._documentOutput, path, effective.FileConflict);
         return effective;
     }
+
+    /// <summary>
+    /// The validated options of a conversion to text. The caller's own instance is used when nothing outside the renderer can
+    /// see or change it during the conversion; otherwise this is the copy <see cref="CreateEffective"/> makes.
+    /// </summary>
+    internal static MarkdownHtmlExportOptions CreateForText(MarkdownHtmlExportOptions? options) {
+        if (options == null || options.HasCallbacks) return CreateEffective(options);
+        options.Validate();
+        OfficeHtmlStylesheetFile.Bind(options._documentOutput, null, options.FileConflict);
+        return options;
+    }
+
+    // Reports and the loss policy count as callbacks: collecting diagnostics attaches a sink to the options.
+    private bool HasCallbacks =>
+        OnReport != null || LossPolicy == OfficeLossPolicy.Fail || DiagnosticSink != null || ExternalTextResolver != null
+        || CodeBlockHtmlRenderer != null || SemanticFencedBlockHtmlRenderer != null || TocHtmlRenderer != null || FootnoteSectionHtmlRenderer != null
+        || _blockRenderExtensions is { Count: > 0 } || _inlineRenderExtensions is { Count: > 0 }
+        || _syntaxBlockRenderExtensions is { Count: > 0 } || _syntaxInlineRenderExtensions is { Count: > 0 };
 
     private static List<T>? CopyIfAny<T>(List<T>? source) => source is { Count: > 0 } ? new List<T>(source) : null;
 }

@@ -35,8 +35,9 @@ internal static class HtmlRenderer {
     internal static string RenderBody(MarkdownDocument doc, MarkdownHtmlExportOptions options) {
         var (blocks, headings) = doc.GetBlocksAndHeadingSlugs(options.HeadingIdentifierStyle);
         var footnotes = options.GitHubFootnoteHtml ? HtmlFootnoteRenderState.Create(blocks) : null;
-        using var _context = HtmlRenderContext.Push(options, footnotes);
-        return RenderBodyContent(doc, options, headings);
+        var context = new MarkdownBodyRenderContext(doc, doc.Blocks, options, headings);
+        using var _context = HtmlRenderContext.Push(options, footnotes, context);
+        return RenderBodyContent(context, MarkdownBodyRenderPlan.Create(context.Blocks, blocks));
     }
 
     // Most fragments carry no head links, scripts or styles, so their builders are created on first use.
@@ -56,10 +57,12 @@ internal static class HtmlRenderer {
         var footnoteState = options.GitHubFootnoteHtml
             ? HtmlFootnoteRenderState.Create(realizedBlocks)
             : null;
-        using var _ctx = HtmlRenderContext.Push(options, footnoteState);
+        var context = new MarkdownBodyRenderContext(doc, doc.Blocks, options, headingCatalog);
+        using var _ctx = HtmlRenderContext.Push(options, footnoteState, context);
         var css = BuildCss(options, out string? cssLinkTag, out string? cssToWrite, out string? extraHeadLinks);
 
-        string bodyContent = RenderBodyContent(doc, options, headingCatalog);
+        var plan = MarkdownBodyRenderPlan.Create(context.Blocks, realizedBlocks);
+        string bodyContent = RenderBodyContent(context, plan);
 
         var head = new LazyStringBuilder();
         if (!string.IsNullOrEmpty(cssLinkTag)) head.Builder.Append(cssLinkTag);
@@ -70,7 +73,7 @@ internal static class HtmlRenderer {
         if (options.CopyHeadingLinkOnClick) scripts.Builder.Append(HtmlResources.AnchorCopyScript);
         // ScrollSpy: include only if any TOC requests it
         try {
-            if (doc.Blocks != null && RequiresScrollSpy(doc.Blocks)) {
+            if (plan.HasArrangedBlocks && RequiresScrollSpy(doc.Blocks)) {
                 scripts.Builder.Append(HtmlResources.ScrollSpyScript);
             }
         } catch { /* best-effort */ }
@@ -141,7 +144,8 @@ internal static class HtmlRenderer {
 
     // The body is written once into one builder: the optional article wrapper, theme toggle and
     // top anchor for back-to-top links, then the blocks.
-    private static string RenderBodyContent(MarkdownDocument doc, MarkdownHtmlExportOptions options, MarkdownHeadingCatalog headingCatalog) {
+    private static string RenderBodyContent(MarkdownBodyRenderContext context, MarkdownBodyRenderPlan plan) {
+        var options = context.Options;
         var body = RentBodyBuilder();
         bool wrapInArticle = !string.IsNullOrEmpty(options.ArticleClass);
         if (wrapInArticle) {
@@ -154,7 +158,7 @@ internal static class HtmlRenderer {
         if (options.BackToTopLinks) {
             body.Append("<a id=\"top\"></a>");
         }
-        AppendBody(body, doc, doc.Blocks, options, headingCatalog);
+        AppendBody(body, context, plan);
         if (wrapInArticle) {
             body.Append("</article>");
         }
@@ -186,10 +190,7 @@ internal static class HtmlRenderer {
         }
     }
 
-    private static void AppendBody(StringBuilder sb, MarkdownDocument document, System.Collections.Generic.IReadOnlyList<IMarkdownBlock> blocks, MarkdownHtmlExportOptions options, MarkdownHeadingCatalog headingCatalog) {
-        var context = new MarkdownBodyRenderContext(document, blocks, options, headingCatalog);
-        using var _inlineContext = HtmlRenderContext.PushBodyContext(context);
-        var plan = MarkdownBodyRenderPlan.Create(blocks);
+    private static void AppendBody(StringBuilder sb, MarkdownBodyRenderContext context, MarkdownBodyRenderPlan plan) {
         var footnotes = plan.Footnotes;
         var sidebar = plan.Sidebar;
 
