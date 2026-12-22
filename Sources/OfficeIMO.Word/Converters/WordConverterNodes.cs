@@ -252,7 +252,7 @@ internal static partial class WordConverterNodes {
     /// child of its run.
     /// </summary>
     internal static IEnumerable<OfficeXmlNode> ProjectedRunChildNodes(this WordParagraph run) =>
-        run.VisibleRunSourceChildren ?? run.InlineRunNode.Elements();
+        run.VisibleRunSourceChildren ?? (IEnumerable<OfficeXmlNode>)run.InlineRunNode.Elements();
 
     /// <summary>The branch of an <c>mc:AlternateContent</c> Word selects, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode SelectAlternateContentBranch(OfficeXmlNode alternateContent) =>
@@ -570,8 +570,12 @@ internal static partial class WordConverterNodes {
     }
 
     /// <summary>The first <c>w:</c> child with this name that is a model element, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ModelChild(this OfficeXmlNode element, string localName) =>
-        element.Elements(OpenXml.WordXml.W, localName).FirstOrDefault(IsModelElement);
+    internal static OfficeXmlNode ModelChild(this OfficeXmlNode element, string localName) {
+        foreach (OfficeXmlNode child in element.Children(OpenXml.WordXml.W, localName)) {
+            if (child.IsModelElement()) return child;
+        }
+        return default;
+    }
 
     /// <summary>The <c>w:</c> children with this name that are model elements.</summary>
     internal static IEnumerable<OfficeXmlNode> ModelChildren(this OfficeXmlNode element, string localName) =>

@@ -60,6 +60,14 @@ internal static partial class DocumentReaderEngine {
             ValueType = "integer"
         };
 
+    /// <summary>An identifier made of a prefix and a number of at least four digits, such as <c>word:report.docx:b0012</c>.</summary>
+    internal static string BuildNumberedId(string prefix, int number) =>
+#if NET
+        string.Create(CultureInfo.InvariantCulture, $"{prefix}{number:D4}");
+#else
+        prefix + number.ToString("D4", CultureInfo.InvariantCulture);
+#endif
+
     internal static IReadOnlyList<string> BuildFallbackColumns(int count) =>
         Enumerable.Range(1, Math.Max(0, count))
             .Select(static index => "Column " + index.ToString(CultureInfo.InvariantCulture))

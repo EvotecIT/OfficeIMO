@@ -470,12 +470,14 @@ namespace OfficeIMO.Word {
                 legalNumbering: effectiveLevel.Child(W, "isLgl").OnOff() == true);
         }
 
-        private static IEnumerable<IEnumerable<WordParagraph>> EnumerateListStories(WordDocument document) {
+        private static IEnumerable<IEnumerable<OfficeXmlNode>> EnumerateListStories(WordDocument document) {
+            // Sections can share a header or footer, whose paragraphs are counted once.
             var seen = new HashSet<OfficeXmlNode>();
 
-            IEnumerable<WordParagraph> EnumerateStory(OfficeXmlNode root) {
+            IEnumerable<OfficeXmlNode> EnumerateStory(OfficeXmlNode root) {
+                if (!seen.Add(root)) yield break;
                 foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(root)) {
-                    if (WordParagraph.IsStoryParagraph(node) && seen.Add(node)) yield return WordParagraph.Wrap(document, node);
+                    if (WordParagraph.IsStoryParagraph(node)) yield return node;
                 }
             }
 
