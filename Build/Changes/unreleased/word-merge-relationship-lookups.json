@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4684,
   "packages": ["OfficeIMO.Word"],
   "description": "Appending many documents with pictures, headers or footers into one no longer slows down sharply as the result grows. Each relationship of each appended document read all of the result's relationships once per relationship, so appending 200 documents of 20 pictures each took about 100 seconds; it now takes about 5."
 }
