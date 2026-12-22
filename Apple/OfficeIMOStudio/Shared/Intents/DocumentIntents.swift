@@ -238,7 +238,7 @@ enum DocumentActions {
     /// A PDF at output converted from a Word, Excel, PowerPoint or other document the engine converts.
     static func convert(_ input: URL, named name: String, into output: URL) async throws -> URL {
         do {
-            _ = try await Engine.convertToPDF(input, at: output)
+            _ = try await Engine.convert(input, to: output)
         } catch let error as EngineError where error.status == .unsupported {
             throw IntentProblem.message(String(localized: "“\(name)” isn’t a format OfficeIMO Studio converts to PDF."))
         }

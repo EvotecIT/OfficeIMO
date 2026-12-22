@@ -14,6 +14,7 @@
     <ProjectReference Include="../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Security/OfficeIMO.Security.csproj" />
     <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
+    <ProjectReference Include="../OfficeIMO.Workflows.IWork/OfficeIMO.Workflows.IWork.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Studio" />

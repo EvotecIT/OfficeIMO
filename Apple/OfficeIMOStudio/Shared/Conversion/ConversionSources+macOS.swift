@@ -2,21 +2,21 @@
 import AppKit
 import SwiftUI
 
-/// File > Convert to PDF on the Mac: an open panel offers the formats the engine converts, and the converted PDF opens
-/// as a new untitled document, as Preview opens the PDFs it makes.
+/// File > Convert on the Mac: an open panel offers the formats the engine converts, and a sheet asks what the file should
+/// become. A PDF opens as a new untitled document, as Preview opens the PDFs it makes; any other file is saved or shared.
 @MainActor
 enum ConversionSources {
-    static func newDocumentFromFile(_ newDocument: NewDocumentAction) {
+    static func convert(_ newDocument: NewDocumentAction) {
         Task {
             do {
-                let extensions = try await DocumentConversion.extensions()
+                let formats = try await Engine.conversionSources()
                 let panel = NSOpenPanel()
-                panel.allowedContentTypes = DocumentConversion.types(for: extensions)
-                let filter = ExtensionFilter(extensions)
+                panel.allowedContentTypes = try await DocumentConversion.contentTypes()
+                let filter = ConvertibleFilter(formats)
                 panel.delegate = filter
-                panel.message = String(localized: "Choose a document to convert to PDF.")
-                panel.prompt = String(localized: "Convert")
-                let response = panel.runModal()
+                panel.message = String(localized: "Choose a document to convert.")
+                panel.prompt = String(localized: "Choose")
+                let response = await panel.begin()
                 withExtendedLifetime(filter) {}
                 guard response == .OK, let input = panel.url else { return }
                 convert(input, newDocument)
@@ -26,8 +26,14 @@ enum ConversionSources {
         }
     }
 
-    static func convert(_ input: URL, _ newDocument: NewDocumentAction, then finish: @escaping @MainActor () -> Void = {}) {
-        open(newDocument, then: finish) { try await DocumentConversion.convert(input).url }
+    /// Asks what a file should become.
+    static func convert(_ input: URL, _ newDocument: NewDocumentAction) {
+        presentSheet(title: String(localized: "Convert")) { close in
+            ConvertSheet(input: input) { pdf in
+                close()
+                if let pdf { open(newDocument) { pdf } }
+            }
+        }
     }
 
     /// File > Combine Files on the Mac: one new PDF from several files, opened as an untitled document.
@@ -45,36 +51,40 @@ enum ConversionSources {
         }
     }
 
-    /// The order sheet over the window the command came from, or a window of its own when none is open.
     private static func chooseOrder(_ files: [URL]) async -> [URL]? {
-        let parent = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first(where: \.isVisible)
-        return await withCheckedContinuation { continuation in
-            var shown: NSWindow?
-            let host = NSHostingController(rootView: CombineOrderView(files: files) { result in
-                if let shown {
-                    if let parent { parent.endSheet(shown) } else { shown.close() }
+        await withCheckedContinuation { continuation in
+            presentSheet(title: String(localized: "Combine Files")) { close in
+                CombineOrderView(files: files) { result in
+                    close()
+                    continuation.resume(returning: result)
                 }
-                shown = nil
-                continuation.resume(returning: result)
-            })
-            let window = NSWindow(contentViewController: host)
-            window.title = String(localized: "Combine Files")
-            window.styleMask = [.titled]
-            window.isReleasedWhenClosed = false
-            shown = window
-            if let parent {
-                parent.beginSheet(window)
-            } else {
-                window.center()
-                window.makeKeyAndOrderFront(nil)
             }
         }
     }
 
-    private static func open(_ newDocument: NewDocumentAction, then finish: @escaping @MainActor () -> Void = {},
-                             _ prepare: @escaping @MainActor () async throws -> URL) {
+    /// Shows a view as a sheet over the window the command came from, or as a window of its own when none is open.
+    private static func presentSheet<Content: View>(title: String, @ViewBuilder content: (@escaping @MainActor () -> Void) -> Content) {
+        let parent = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first(where: \.isVisible)
+        var shown: NSWindow?
+        let window = NSWindow(contentViewController: NSHostingController(rootView: content {
+            guard let sheet = shown else { return }
+            shown = nil
+            if let parent { parent.endSheet(sheet) } else { sheet.close() }
+        }))
+        window.title = title
+        window.styleMask = [.titled]
+        window.isReleasedWhenClosed = false
+        shown = window
+        if let parent {
+            parent.beginSheet(window)
+        } else {
+            window.center()
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    private static func open(_ newDocument: NewDocumentAction, _ prepare: @escaping @MainActor () async throws -> URL) {
         Task {
-            defer { finish() }
             do {
                 let output = try await prepare()
                 defer { StudioTemporaryFiles.removeGeneratedPDF(output) }
@@ -87,18 +97,17 @@ enum ConversionSources {
     }
 }
 
-/// Enables only files whose extension the engine converts, and folders to browse.
-private final class ExtensionFilter: NSObject, NSOpenSavePanelDelegate {
-    private let extensions: Set<String>
+/// Enables only files whose name the engine converts, and folders to browse. The panel's types also admit formats that
+/// conform to them, such as any text file.
+private final class ConvertibleFilter: NSObject, NSOpenSavePanelDelegate {
+    private let formats: ConversionSourceList
 
-    init(_ extensions: Set<String>) {
-        self.extensions = extensions
+    init(_ formats: ConversionSourceList) {
+        self.formats = formats
     }
 
     func panel(_ sender: Any, shouldEnable url: URL) -> Bool {
-        if url.hasDirectoryPath { return true }
-        let name = url.lastPathComponent.lowercased()
-        return extensions.contains { name.hasSuffix("." + $0) }
+        url.hasDirectoryPath || formats.source(forFileNamed: url.lastPathComponent) != nil
     }
 }
 #endif

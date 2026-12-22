@@ -12,7 +12,7 @@ enum LaunchDocuments {
 
     static func start(_ tool: StudioTool) {
         switch tool {
-        case .convertToPDF: open { try await ConversionSources.newDocumentFromFile() }
+        case .convert: ConversionSources.convert()
         case .combine: open { try await ConversionSources.newDocumentFromFiles() }
         case .scan: open { try await ScanSources.newDocumentFromCamera() }
         case .images: open { try await ScanSources.newDocumentFromPhotos() }
