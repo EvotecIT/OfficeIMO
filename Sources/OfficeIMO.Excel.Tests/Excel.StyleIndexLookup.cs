@@ -72,6 +72,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("1.5000", cell.GetFormattedText(CultureInfo.InvariantCulture));
             object? relisted = StyleIndexLookupOf(document);
+            Assert.NotNull(relisted);
             Assert.NotSame(listed, relisted);
             Assert.Equal("1.500", sheet.Cell(2, 2).GetFormattedText(CultureInfo.InvariantCulture));
             Assert.Same(relisted, StyleIndexLookupOf(document));
