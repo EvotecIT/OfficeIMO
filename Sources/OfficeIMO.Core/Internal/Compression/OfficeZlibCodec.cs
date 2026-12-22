@@ -103,6 +103,24 @@ namespace OfficeIMO.Core.Internal {
             return result;
         }
 
+#if NET8_0_OR_GREATER
+        /// <summary>
+        /// Inflates one complete zlib stream into the first <paramref name="outputLength"/> bytes of a caller's buffer.
+        /// Returns false, with those bytes undefined, for every stream <see cref="Decompress"/> would reject.
+        /// </summary>
+        internal static bool TryDecompressExact(byte[] bytes, int offset, int count, byte[] output, int outputLength,
+            CancellationToken cancellationToken = default) {
+            if (count < 6 || offset < 0 || offset > bytes.Length - count) return false;
+            int compressionMethodAndInfo = bytes[offset];
+            int flags = bytes[offset + 1];
+            return (compressionMethodAndInfo & 0x0F) == 8 && compressionMethodAndInfo >> 4 <= 7 &&
+                ((compressionMethodAndInfo << 8) + flags) % 31 == 0 && (flags & 0x20) == 0 &&
+                OfficeDeflateStreamValidator.TryInflateExact(
+                    bytes, offset + 2, count - 6, output, outputLength, publish: null, cancellationToken) &&
+                Adler32(output, outputLength, cancellationToken) == ReadBigEndianUInt32(bytes, offset + count - 4);
+        }
+#endif
+
         /// <summary>Validates one exact zlib payload with a fixed-size decode buffer.</summary>
         internal static bool TryValidateExact(
             byte[] bytes,
@@ -143,11 +161,15 @@ namespace OfficeIMO.Core.Internal {
 
         internal static uint Adler32(byte[] data, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(data);
+            return Adler32(data, data.Length, cancellationToken);
+        }
+
+        private static uint Adler32(byte[] data, int count, CancellationToken cancellationToken) {
             const int Chunk = 1024 * 1024;
             uint adler = OfficeAdler32.Begin();
-            for (int offset = 0; offset < data.Length; offset += Chunk) {
+            for (int offset = 0; offset < count; offset += Chunk) {
                 cancellationToken.ThrowIfCancellationRequested();
-                adler = OfficeAdler32.Append(adler, data, offset, Math.Min(Chunk, data.Length - offset));
+                adler = OfficeAdler32.Append(adler, data, offset, Math.Min(Chunk, count - offset));
             }
             return adler;
         }
