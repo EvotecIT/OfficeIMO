@@ -55,7 +55,7 @@ namespace OfficeIMO.Word.Pdf {
 
                     foreach (WordTable nested in cell.DirectNestedTables) {
                         TableLayout nestedLayout = GetLayout(nested, depth + 1);
-                        float nestedWidth = nestedLayout.ColumnWidths.Sum();
+                        float nestedWidth = nestedLayout.Rows.Count == 0 ? 0F : nestedLayout.ColumnWidths.Sum();
                         if (nestedWidth > width) {
                             width = nestedWidth;
                         }

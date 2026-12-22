@@ -72,6 +72,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text.StartsWith("LINE", StringComparison.Ordinal));
     }
 
+    // A nested table that disappears does not widen the cell it was in.
+    [Fact]
+    public void SaveAsPdf_HiddenNestedTableDoesNotWidenItsCell() {
+        string hidden = Table(400D, HiddenRow(Cell(400D, "<w:p>" + HiddenMark + "</w:p>")));
+        using PdfPigDocument with = Render(Outer(hidden));
+        using PdfPigDocument without = Render(Outer(string.Empty));
+        Assert.Equal(Left(without), Left(with), 0.01D);
+
+        static string Outer(string nested) => Table(200D, Row(Cell(100D, nested + Paragraph("FIRST", 240)) + Cell(100D, Paragraph("NEXT", 240))))
+            .Replace("<w:tblW w:w=\"4000\" w:type=\"dxa\"/>", "<w:tblW w:w=\"0\" w:type=\"auto\"/>");
+        static double Left(PdfPigDocument pdf) => Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NEXT").BoundingBox.Left;
+    }
+
     // A table with nothing but hidden rows disappears.
     [Fact]
     public void SaveAsPdf_TableOfHiddenRowsDisappears() {
