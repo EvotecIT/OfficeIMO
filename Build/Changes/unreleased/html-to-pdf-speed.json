@@ -1,5 +1,5 @@
 {
   "kind": "performance",
-  "packages": ["OfficeIMO.Html", "OfficeIMO.Core"],
-  "description": "Converting HTML that embeds its fonts or images as data URIs takes much less time, down to about a third of the previous processor time for a short document, because stylesheet scans step over the encoded files instead of reading them one character at a time. Other HTML to PDF conversions do slightly less work. The PDFs are unchanged."
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf", "OfficeIMO.Core", "OfficeIMO.Pdf"],
+  "description": "Converting HTML that embeds its fonts or images as data URIs takes much less time, down to about a third of the previous processor time for a short document, because stylesheet scans step over the encoded files instead of reading them one character at a time. Long text in an installed font takes about a quarter less work, because each font remembers the glyphs it has already looked up. Other conversions do slightly less work. The PDFs are unchanged."
 }

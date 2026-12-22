@@ -41,8 +41,9 @@ public sealed partial class PdfCreateOptions {
         private const int MaximumTexts = 2048;
         private const int MaxCharacters = 131072;
         private readonly object _resetLock = new();
-        private Generation _current = new();
-        private Generation _previous = new();
+        private Generation _current = new(MaximumTexts);
+        // Nothing is added to the first previous generation, so a short document does not pay for its buckets.
+        private Generation _previous = new(1);
 
         internal int Count => Volatile.Read(ref _current).Count + Volatile.Read(ref _previous).Count;
 
@@ -60,7 +61,7 @@ public sealed partial class PdfCreateOptions {
                     current = _current;
                     if (current.Count >= MaximumTexts || current.Characters + text.Length > MaxCharacters) {
                         Volatile.Write(ref _previous, current);
-                        current = new Generation();
+                        current = new Generation(MaximumTexts);
                         Volatile.Write(ref _current, current);
                     }
                 }
@@ -71,8 +72,10 @@ public sealed partial class PdfCreateOptions {
         private sealed class Generation {
             private int _count;
             private int _characters;
-            internal System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool> Texts { get; } =
-                new(Environment.ProcessorCount, MaximumTexts);
+
+            internal Generation(int capacity) => Texts = new(Environment.ProcessorCount, capacity);
+
+            internal System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool> Texts { get; }
             internal int Count => Volatile.Read(ref _count);
             internal int Characters => Volatile.Read(ref _characters);
 
