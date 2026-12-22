@@ -20,13 +20,17 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
     private readonly LengthModel _repeatLength = new();
     private readonly MemoryStream _encoded = new(RawChunkBytes);
     private readonly MatchFinder _finder;
-    private readonly ParseNode[]? _paths;
+    // The last step of the cheapest known way to each position, its lead when it has one, and the cost of that way.
+    private readonly Token[]? _paths;
+    private readonly Token[]? _leads;
+    private readonly int[]? _costs;
     private readonly ModelState[]? _states;
     private readonly Token[]? _steps;
     private readonly int _horizon;
     // The optimal parse takes a match at least this long without weighing the positions it covers.
     private readonly int _nice;
     private readonly int _shortestMatch;
+    private readonly SearchKind _search;
     private readonly bool _lzma1;
     // The coder of the open LZMA1 stream, and the one every segment reuses.
     private LzmaRangeEncoder? _streamCoder;
@@ -49,16 +53,19 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
             ArchiveCompressionLevel.Fast => (1 << 20, 1 << 16, 12, 0, MaximumMatch, 3),
             ArchiveCompressionLevel.Best => (1 << 25, 1 << 16, 48, 1024, 128, 3),
             ArchiveCompressionLevel.Smallest => (1 << 26, 1 << 16, 96, 2048, MaximumMatch, 2),
-            _ => (1 << 23, 1 << 16, 24, 768, 64, 3)
+            _ => (1 << 23, 1 << 16, 8, 768, 64, 3)
         };
+        _search = horizon == 0 ? SearchKind.Chain : level == ArchiveCompressionLevel.Default ? SearchKind.Prefixes : SearchKind.Tree;
         DictionaryBytes = dictionary;
         ChunkBytes = chunk;
         _horizon = horizon;
         _lzma1 = lzma1;
-        _finder = new MatchFinder(dictionary, depth, horizon != 0, _nice, chunk, expectedBytes);
+        _finder = new MatchFinder(dictionary, depth, _search, _nice, chunk, expectedBytes);
         if (horizon != 0) {
             int longest = 4 * horizon;
-            _paths = new ParseNode[longest + 1];
+            _paths = new Token[longest + 1];
+            _leads = new Token[longest + 1];
+            _costs = new int[longest + 1];
             _states = new ModelState[longest + 1];
             _steps = new Token[longest];
         }

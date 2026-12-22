@@ -5,14 +5,25 @@ namespace OfficeIMO.Archives.SevenZip;
 internal sealed partial class LzmaArchiveEncoder {
     private readonly record struct Match(int Length, int Distance);
 
-    /// <summary>Finds matches within the declared dictionary using a bounded chain or a suffix tree per hash.</summary>
-    private sealed class MatchFinder {
+    private enum SearchKind {
+        /// <summary>A bounded chain of the positions that share a four-byte prefix.</summary>
+        Chain,
+        /// <summary>The latest positions for a few prefix lengths.</summary>
+        Prefixes,
+        /// <summary>A suffix tree per four-byte prefix.</summary>
+        Tree
+    }
+
+    /// <summary>Finds matches within the declared dictionary.</summary>
+    private sealed partial class MatchFinder {
         private const int MaximumHashBits = 21;
         private const int MinimumHashBits = 12;
         private const int PrefixBytes = 4;
+        // The bytes a position needs after it before it can be indexed.
+        private readonly int _indexedBytes;
         private readonly int _window;
         private readonly int _depth;
-        private readonly bool _tree;
+        private readonly SearchKind _search;
         private readonly int _nice;
         private readonly int _capacity;
         private const int MaximumShortHashBits = 16;
@@ -36,16 +47,19 @@ internal sealed partial class LzmaArchiveEncoder {
         private readonly int[] _pairDistances = new int[MaximumMatch + 1];
 
         /// <param name="window">The dictionary size.</param>
-        /// <param name="depth">The most candidates one search visits.</param>
-        /// <param name="tree">Keeps candidates in a suffix tree rather than a chain.</param>
+        /// <param name="depth">The most candidates one search visits, or the size of a group of latest positions.</param>
+        /// <param name="search">How candidates are kept.</param>
         /// <param name="nice">The tree orders candidates on this many bytes, so long repeats don't make every search compare them whole.</param>
         /// <param name="chunk">The largest segment appended at once.</param>
         /// <param name="expectedBytes">The most content expected, or long.MaxValue when it isn't known.</param>
-        internal MatchFinder(int window, int depth, bool tree, int nice, int chunk, long expectedBytes) {
+        internal MatchFinder(int window, int depth, SearchKind search, int nice, int chunk, long expectedBytes) {
             _nice = nice;
             _window = window;
             _depth = depth;
-            _tree = tree;
+            _search = search;
+            bool tree = search == SearchKind.Tree;
+            bool prefixes = search == SearchKind.Prefixes;
+            _indexedBytes = prefixes ? IndexedPrefixBytes : PrefixBytes;
             _capacity = 2 * window + chunk + 1;
             _expected = (int)Math.Min(_capacity, Math.Min(expectedBytes, int.MaxValue - 1) + 1);
             // A short input has fewer positions than the full tables, which would mostly be cleared for nothing.
@@ -56,20 +70,29 @@ internal sealed partial class LzmaArchiveEncoder {
             int links = known ? Math.Min(window, _expected) : Math.Min(window, chunk);
             _linkMask = known && links < window ? int.MaxValue : links - 1;
             _hashShift = 32 - hashBits;
-            _heads = new int[1 << hashBits];
+            _heads = prefixes ? Array.Empty<int>() : new int[1 << hashBits];
             _bytes = new byte[known ? _expected : chunk + 1];
-            _slots = links;
-            _links = new int[tree ? 2 * links : links];
-            if (tree) {
+            _slots = prefixes ? window : links;
+            _links = prefixes ? Array.Empty<int>() : new int[tree ? 2 * links : links];
+            if (tree || prefixes) {
                 int shortHashBits = Math.Min(hashBits, MaximumShortHashBits);
                 _shortHashShift = 32 - shortHashBits;
                 _shortHeads = new int[1 << shortHashBits];
+            }
+            if (prefixes) {
+                int mediumBits = Math.Min(hashBits, MaximumMediumHashBits);
+                _mediumShift = 64 - mediumBits;
+                _mediumHeads = new uint[1 << mediumBits];
+                int groupBits = MinimumHashBits - 2;
+                while (groupBits < MaximumGroupBits && (long)depth << groupBits < _expected) groupBits++;
+                _groupShift = 64 - groupBits;
+                _groups = new uint[depth << groupBits];
             }
         }
 
         internal byte[] Bytes => _bytes;
 
-        /// <summary>How many matches the last tree search found, each longer and farther than the one before.</summary>
+        /// <summary>How many matches the last search found, each longer and farther than the one before.</summary>
         internal int PairCount { get; private set; }
 
         internal ReadOnlySpan<int> PairLengths => _pairLengths;
@@ -84,13 +107,15 @@ internal sealed partial class LzmaArchiveEncoder {
                 Rebase(_heads);
                 Rebase(_links);
                 if (_shortHeads != null) Rebase(_shortHeads);
+                RebaseEntries(_mediumHeads);
+                RebaseEntries(_groups);
             }
             if (_end + count > _bytes.Length)
                 Array.Resize(ref _bytes, Math.Min(_end + count <= _expected ? _expected : _capacity, Math.Max(_bytes.Length * 2, _end + count)));
             if (_end + count > _slots && _slots < _window) {
                 int length = 1 << MinimumHashBits;
                 while (length < _window && (length <= _slots || length < _end + count)) length *= 2;
-                Array.Resize(ref _links, _tree ? 2 * length : length);
+                Array.Resize(ref _links, _search == SearchKind.Tree ? 2 * length : length);
                 _slots = length;
                 _linkMask = length - 1;
             }
@@ -105,6 +130,8 @@ internal sealed partial class LzmaArchiveEncoder {
             _end = _nextIndex = 1;
             Array.Clear(_heads, 0, _heads.Length);
             if (_shortHeads != null) Array.Clear(_shortHeads, 0, _shortHeads.Length);
+            Array.Clear(_mediumHeads, 0, _mediumHeads.Length);
+            Array.Clear(_groups, 0, _groups.Length);
         }
 
         private void Rebase(int[] positions) {
@@ -112,16 +139,17 @@ internal sealed partial class LzmaArchiveEncoder {
         }
 
         internal void IndexUntil(int end) {
-            while (_nextIndex < end && _nextIndex + PrefixBytes <= _end) {
-                if (_tree) InsertTree(_nextIndex, 0);
+            while (_nextIndex < end && _nextIndex + _indexedBytes <= _end) {
+                if (_search == SearchKind.Tree) InsertTree(_nextIndex, 0);
+                else if (_search == SearchKind.Prefixes) InsertPrefixes(_nextIndex);
                 else InsertChain(_nextIndex);
             }
         }
 
         internal void IndexPeriodic(int end, int period) {
-            // Keep each phase near both ends. Two trailing positions are indexed once their full
+            // Keep each phase near both ends. The trailing positions are indexed once their full
             // prefixes are available in the next chunk.
-            int last = end - PrefixBytes + 1;
+            int last = end - _indexedBytes + 1;
             IndexUntil(Math.Min(last, _nextIndex + period));
             _nextIndex = Math.Max(_nextIndex, last - period);
             IndexUntil(last);
@@ -130,8 +158,9 @@ internal sealed partial class LzmaArchiveEncoder {
         internal Match Search(int position, int maximum) {
             IndexUntil(position);
             PairCount = 0;
+            if (_search == SearchKind.Prefixes) return SearchPrefixes(position, maximum);
             if (position + PrefixBytes > _end) return default;
-            if (_tree) return InsertTree(position, maximum);
+            if (_search == SearchKind.Tree) return InsertTree(position, maximum);
             int candidate = InsertChain(position);
             int longest = PrefixBytes - 1;
             int pairs = 0;
@@ -154,6 +183,7 @@ internal sealed partial class LzmaArchiveEncoder {
 
         /// <summary>How long the match at a repeated distance is. Lengths below two are reported only for the
         /// latest distance, the one a single-byte repeat can use.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal int RepeatLength(int position, int distance, int maximum, bool latest) {
             if (distance >= _window || distance >= position - 1) return 0;
             int prior = position - distance - 1;
@@ -189,7 +219,7 @@ internal sealed partial class LzmaArchiveEncoder {
             int distance = 0;
             int pairs = 0;
             int compareLimit = Math.Min(_nice, _end - position);
-            int shortHash = (int)(unchecked((uint)(bytes[position] | bytes[position + 1] << 8 | bytes[position + 2] << 16) * 0x9E3779B1u) >> _shortHashShift);
+            int shortHash = ShortHash((uint)(bytes[position] | bytes[position + 1] << 8 | bytes[position + 2] << 16));
             int recent = _shortHeads![shortHash];
             _shortHeads[shortHash] = position;
             if (maximum >= 3 && recent >= limit && position - recent <= ShortDistance) {

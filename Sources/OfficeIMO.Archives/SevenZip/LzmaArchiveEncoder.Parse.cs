@@ -1,7 +1,9 @@
 namespace OfficeIMO.Archives.SevenZip;
 
 internal sealed partial class LzmaArchiveEncoder {
-    // Kind -1 is a literal, 0 through 3 reuse a distance, and 4 introduces a distance.
+    // Kind -1 is a literal, 0 through 3 reuse a distance, and 4 introduces a distance. In the parse, AcrossLiteral is a
+    // repeat of the latest distance after one literal, with the match that set that distance as its lead: records that
+    // differ in a few bytes are cheap that way, although the literal alone never is.
     private readonly struct Token {
         private readonly short _length;
         private readonly short _kind;
@@ -17,36 +19,44 @@ internal sealed partial class LzmaArchiveEncoder {
         internal int Distance { get; }
     }
 
+    private const int AcrossLiteral = 5;
     private static readonly Token LiteralToken = new(1, -1, 0);
 
-    /// <summary>The cheapest known way to reach a position: its cost and the last step. A step can also be a repeat of the
-    /// latest distance across one literal, with the match that set that distance as its lead: records that differ in a few
-    /// bytes are cheap that way, although the literal alone never is. The model state is derived from where the step starts
-    /// when the parse reaches the position, rather than on every offer.</summary>
-    private readonly struct ParseNode {
-        internal ParseNode(int cost, Token step, bool acrossLiteral = false, Token lead = default) {
-            Cost = cost;
-            Step = step;
-            AcrossLiteral = acrossLiteral;
-            Lead = lead;
-        }
+    /// <summary>What it costs in one state and position context to choose each kind of step, before its literal, length or
+    /// distance.</summary>
+    private struct StepPrices {
+        internal int Literal, New, Short, Latest, Second, Third, Fourth;
+    }
 
-        internal int Cost { get; }
-        internal bool AcrossLiteral { get; }
-        internal Token Step { get; }
-        internal Token Lead { get; }
-        internal int Length => Step.Length + (AcrossLiteral ? 1 + Lead.Length : 0);
+    private readonly StepPrices[] _stepPrices = new StepPrices[12 * 4];
 
-        internal ModelState After(ModelState state) {
-            if (AcrossLiteral) {
-                if (Lead.Length != 0) state = state.After(Lead);
-                state = state.After(LiteralToken);
+    private void PriceSteps() {
+        for (int state = 0; state < 12; state++) {
+            int repeats = state * 4;
+            int repeated = BitCost(_repeats, repeats, 1);
+            int older = repeated + BitCost(_repeats, repeats + 1, 1);
+            for (int context = 0; context < 4; context++) {
+                int index = state * PositionContexts + context;
+                int match = BitCost(_matches, index, 1);
+                ref StepPrices prices = ref _stepPrices[repeats + context];
+                prices.Literal = BitCost(_matches, index, 0);
+                prices.New = match + BitCost(_repeats, repeats, 0);
+                int latest = match + repeated + BitCost(_repeats, repeats + 1, 0);
+                prices.Short = latest + BitCost(_shortRepeats, index, 0);
+                prices.Latest = latest + BitCost(_shortRepeats, index, 1);
+                prices.Second = match + older + BitCost(_repeats, repeats + 2, 0);
+                int far = match + older + BitCost(_repeats, repeats + 2, 1);
+                prices.Third = far + BitCost(_repeats, repeats + 3, 0);
+                prices.Fourth = far + BitCost(_repeats, repeats + 3, 1);
             }
-            return state.After(Step);
         }
     }
 
     private const int PricedBytes = 512;
+    // The default level doesn't look for a better match right behind one of the first length, and neither searches nor
+    // prices most positions inside one of the second.
+    private const int ContinuedMatch = 12;
+    private const int SkimmedMatch = 40;
     // Bytes left before the length and distance prices are taken again.
     private int _unpriced;
     private readonly int[] _pricesForNewLength = new int[4 * (MaximumMatch + 1)];
@@ -77,9 +87,12 @@ internal sealed partial class LzmaArchiveEncoder {
     /// Each position retains its cheapest path and that path's four repeat distances. Past the lookahead, the search
     /// goes on until every path goes through one position, so ending it there costs nothing.</summary>
     private int WriteOptimal(LzmaRangeEncoder coder, int start, int count) {
-        ParseNode[] paths = _paths!;
+        Token[] paths = _paths!;
+        Token[] leads = _leads!;
+        int[] costs = _costs!;
         ModelState[] states = _states!;
         Token[] steps = _steps!;
+        bool quick = _search == SearchKind.Prefixes;
         // Long matches end the search early, and pricing every length and distance again for a few bytes costs more than
         // slightly older prices do.
         if (_unpriced <= 0) {
@@ -88,54 +101,71 @@ internal sealed partial class LzmaArchiveEncoder {
             PriceDistances();
             _unpriced = PricedBytes;
         }
-        paths[0] = new ParseNode(0, default);
+        PriceSteps();
+        costs[0] = 0;
         states[0] = _model;
         int reached = 0;
+        int skipFrom = -1, skipTo = 0;
+        Match previous = default;
         for (int index = 0; index < count; index++) {
+            if (index == skipFrom) {
+                index = skipTo;
+                previous = default;
+            }
             if (index == reached && index >= _horizon) {
                 count = index;
                 break;
             }
             int position = start + index;
             int maximum = Math.Min(MaximumMatch, count - index);
-            ParseNode node = paths[index];
-            if (index > 0) states[index] = node.After(states[index - node.Length]);
+            int cost = costs[index];
+            if (index > 0) {
+                Token taken = paths[index];
+                if (taken.Kind == AcrossLiteral) {
+                    Token lead = leads[index];
+                    ModelState state = states[index - taken.Length - 1 - lead.Length];
+                    if (lead.Length != 0) state = state.After(lead);
+                    states[index] = state.After(LiteralToken).After(new Token(taken.Length, 0, 0));
+                } else states[index] = states[index - taken.Length].After(taken);
+            }
             ModelState model = states[index];
             int context = (position - 1) & 3;
-            int stateIndex = model.State * PositionContexts + context;
-            int baseIndex = model.State * 4;
-            int matchPrice = node.Cost + BitCost(_matches, stateIndex, 1);
-            Reach(paths, index + 1, ref reached);
-            Offer(paths, index, node.Cost + BitCost(_matches, stateIndex, 0) + PriceLiteral(position, model), LiteralToken);
-            OfferAcrossLiteral(paths, index, count, position, node.Cost, model, default, ref reached);
+            ref readonly StepPrices prices = ref _stepPrices[model.State * 4 + context];
+            Reach(index + 1, ref reached);
+            Offer(index, cost + prices.Literal + PriceLiteral(position, model), LiteralToken);
+            if (!quick) OfferAcrossLiteral(index, count, position, cost, model, default, ref reached);
 
-            Match match = _finder.Search(position, maximum);
-            int repeat = matchPrice + BitCost(_repeats, baseIndex, 1);
+            Match match;
+            if (quick && previous.Length > ContinuedMatch) {
+                match = _finder.Continue(position, previous.Length - 1, previous.Distance);
+                previous = default;
+            } else previous = match = _finder.Search(position, maximum);
             int longestRepeat = 0;
-            ParseNode repeated = default;
+            Token repeated = default;
             for (int kind = 0; kind < 4; kind++) {
                 int distance = model.Distance(kind);
                 if (kind > 0 && (distance == model.First || kind > 1 && distance == model.Second
                     || kind > 2 && distance == model.Third)) continue;
                 int length = _finder.RepeatLength(position, distance, maximum, kind == 0);
                 if (length == 0) continue;
-                int price = repeat + BitCost(_repeats, baseIndex + 1, kind == 0 ? 0 : 1);
-                if (kind == 0) {
-                    Offer(paths, index, price + BitCost(_shortRepeats, stateIndex, 0), new Token(1, 0, 0));
-                    price += BitCost(_shortRepeats, stateIndex, 1);
-                } else {
-                    price += BitCost(_repeats, baseIndex + 2, kind == 1 ? 0 : 1);
-                    if (kind > 1) price += BitCost(_repeats, baseIndex + 3, kind - 2);
-                }
+                if (kind == 0) Offer(index, cost + prices.Short, new Token(1, 0, 0));
+                int price = cost + (kind == 0 ? prices.Latest : kind == 1 ? prices.Second : kind == 2 ? prices.Third : prices.Fourth);
                 if (length > longestRepeat) {
                     longestRepeat = length;
-                    if (length >= _nice) repeated = new ParseNode(price + _pricesForRepeatLength[LengthPriceSlot(context, length)], new Token(length, kind, 0));
+                    if (length >= _nice) repeated = new Token(length, kind, 0);
                 }
-                Reach(paths, index + length, ref reached);
-                for (int size = 2; size <= length; size++)
-                    Offer(paths, index, price + _pricesForRepeatLength[LengthPriceSlot(context, size)], new Token(size, kind, 0));
+                Reach(index + length, ref reached);
+                ReadOnlySpan<int> lengthPrices = _pricesForRepeatLength.AsSpan(LengthPriceSlot(context, 0), length + 1);
+                Span<int> ends = costs.AsSpan(index, lengthPrices.Length);
+                for (int size = 2; size < lengthPrices.Length; size++) {
+                    int offered = price + lengthPrices[size];
+                    if (offered < ends[size]) {
+                        ends[size] = offered;
+                        paths[index + size] = new Token(size, kind, 0);
+                    }
+                }
                 if (length >= 2)
-                    OfferAcrossLiteral(paths, index, count, position, price + _pricesForRepeatLength[LengthPriceSlot(context, length)],
+                    OfferAcrossLiteral(index, count, position, price + _pricesForRepeatLength[LengthPriceSlot(context, length)],
                         model, new Token(length, kind, 0), ref reached);
             }
 
@@ -148,41 +178,57 @@ internal sealed partial class LzmaArchiveEncoder {
             }
             if (match.Length >= _nice) {
                 count = index + match.Length;
-                paths[count] = new ParseNode(matchPrice + BitCost(_repeats, baseIndex, 0) + _pricesForNewLength[LengthPriceSlot(context, match.Length)]
-                    + PriceDistance(match.Length, (uint)match.Distance), new Token(match.Length, 4, match.Distance));
+                paths[count] = new Token(match.Length, 4, match.Distance);
                 break;
+            }
+
+            // The next position shows whether waiting for it finds a longer match, and the last ones where to end this one.
+            int longest = Math.Max(longestRepeat, match.Length);
+            if (quick && longest >= SkimmedMatch && index + longest - 2 > skipTo) {
+                skipFrom = index + 2;
+                skipTo = index + longest - 2;
             }
 
             // A new distance costs more than a repeated one, so it is only worth offering for longer lengths.
             if (match.Length > longestRepeat && match.Length >= 2) {
-                int normal = matchPrice + BitCost(_repeats, baseIndex, 0);
+                int normal = cost + prices.New;
                 int length = Math.Max(_shortestMatch, longestRepeat + 1);
-                Reach(paths, index + match.Length, ref reached);
+                Reach(index + match.Length, ref reached);
+                ReadOnlySpan<int> newPrices = _pricesForNewLength.AsSpan(LengthPriceSlot(context, 0), MaximumMatch + 1);
                 ReadOnlySpan<int> pairLengths = _finder.PairLengths;
                 ReadOnlySpan<int> pairDistances = _finder.PairDistances;
                 for (int pair = 0, pairs = _finder.PairCount; pair < pairs; pair++) {
                     uint distance = (uint)pairDistances[pair];
-                    int longest = pairLengths[pair];
-                    int distancePrice = PriceDistance(5, distance);
-                    for (; length <= longest; length++) {
-                        int price = normal + _pricesForNewLength[LengthPriceSlot(context, length)]
-                            + (length < 5 ? PriceDistance(length, distance) : distancePrice);
-                        Offer(paths, index, price, new Token(length, 4, (int)distance));
-                        if (length == longest) OfferAcrossLiteral(paths, index, count, position, price, model, new Token(length, 4, (int)distance), ref reached);
+                    int reach = pairLengths[pair];
+                    if (length > reach) continue;
+                    for (; length < 5 && length <= reach; length++)
+                        Offer(index, normal + newPrices[length] + PriceDistance(length, distance), new Token(length, 4, (int)distance));
+                    int priced = normal + PriceDistance(reach, distance);
+                    ReadOnlySpan<int> lengthPrices = newPrices.Slice(0, reach + 1);
+                    Span<int> ends = costs.AsSpan(index, lengthPrices.Length);
+                    for (; length < lengthPrices.Length; length++) {
+                        int offered = priced + lengthPrices[length];
+                        if (offered < ends[length]) {
+                            ends[length] = offered;
+                            paths[index + length] = new Token(length, 4, (int)distance);
+                        }
                     }
+                    OfferAcrossLiteral(index, count, position, priced + newPrices[reach], model, new Token(reach, 4, (int)distance), ref reached);
                 }
             }
         }
 
         int used = 0;
         for (int index = count; index > 0;) {
-            ref ParseNode node = ref paths[index];
-            steps[used++] = node.Step;
-            if (node.AcrossLiteral) {
+            Token taken = paths[index];
+            index -= taken.Length;
+            if (taken.Kind == AcrossLiteral) {
+                steps[used++] = new Token(taken.Length, 0, 0);
                 steps[used++] = LiteralToken;
-                if (node.Lead.Length != 0) steps[used++] = node.Lead;
-            }
-            index -= node.Length;
+                Token lead = leads[index + taken.Length];
+                if (lead.Length != 0) steps[used++] = lead;
+                index -= 1 + lead.Length;
+            } else steps[used++] = taken;
         }
 
         int at = start;
@@ -198,18 +244,20 @@ internal sealed partial class LzmaArchiveEncoder {
     private static int LengthPriceSlot(int context, int length) => context * (MaximumMatch + 1) + length;
 
     /// <summary>Marks positions up to <paramref name="end"/> as not reached yet.</summary>
-    private static void Reach(ParseNode[] paths, int end, ref int reached) {
-        while (reached < end) paths[++reached] = new ParseNode(int.MaxValue, default);
+    private void Reach(int end, ref int reached) {
+        while (reached < end) _costs![++reached] = int.MaxValue;
     }
 
-    private static void Offer(ParseNode[] paths, int start, int price, Token step) {
+    private void Offer(int start, int price, Token step) {
         int end = start + step.Length;
-        if (price < paths[end].Cost) paths[end] = new ParseNode(price, step);
+        if (price >= _costs![end]) return;
+        _costs[end] = price;
+        _paths![end] = step;
     }
 
     /// <summary>Offers <paramref name="lead"/>, or nothing, then one literal and a repeat of the latest distance after it.
     /// <paramref name="cost"/> already covers the lead.</summary>
-    private void OfferAcrossLiteral(ParseNode[] paths, int index, int count, int position, int cost, ModelState model, Token lead, ref int reached) {
+    private void OfferAcrossLiteral(int index, int count, int position, int cost, ModelState model, Token lead, ref int reached) {
         int skipped = lead.Length + 1;
         int maximum = Math.Min(MaximumMatch, count - index - skipped);
         if (maximum < 2) return;
@@ -219,16 +267,16 @@ internal sealed partial class LzmaArchiveEncoder {
         if (length < 2) return;
         if (lead.Length != 0) model = model.After(lead);
         int context = (next - 2) & 3;
-        cost += BitCost(_matches, model.State * PositionContexts + context, 0) + PriceLiteral(next - 1, model);
+        cost += _stepPrices[model.State * 4 + context].Literal + PriceLiteral(next - 1, model);
         model = model.After(LiteralToken);
         context = (next - 1) & 3;
-        int stateIndex = model.State * PositionContexts + context;
-        int baseIndex = model.State * 4;
-        cost += BitCost(_matches, stateIndex, 1) + BitCost(_repeats, baseIndex, 1) + BitCost(_repeats, baseIndex + 1, 0)
-            + BitCost(_shortRepeats, stateIndex, 1) + _pricesForRepeatLength[LengthPriceSlot(context, length)];
+        cost += _stepPrices[model.State * 4 + context].Latest + _pricesForRepeatLength[LengthPriceSlot(context, length)];
         int end = index + skipped + length;
-        Reach(paths, end, ref reached);
-        if (cost < paths[end].Cost) paths[end] = new ParseNode(cost, new Token(length, 0, 0), acrossLiteral: true, lead);
+        Reach(end, ref reached);
+        if (cost >= _costs![end]) return;
+        _costs[end] = cost;
+        _paths![end] = new Token(length, AcrossLiteral, 0);
+        _leads![end] = lead;
     }
 
     private int PriceLiteral(int position, ModelState model) {
