@@ -53,6 +53,12 @@ namespace OfficeIMO.Word.Pdf {
 
             public double? DefaultFontSize => _resolvedOptions?.DefaultFontSize.ToPoints();
 
+            public PdfCore.PdfStandardFont? DefaultFont => _resolvedOptions?.DefaultFont;
+
+            /// <summary>True when the resolved options draw <paramref name="fontSlot"/> with an embedded font program.</summary>
+            public bool HasEmbeddedFont(PdfCore.PdfStandardFont fontSlot) =>
+                _resolvedOptions?.HasEmbeddedStandardFontFamily(fontSlot) == true;
+
             public double? MeasureText(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedText(run, _resolvedOptions);
 
@@ -115,6 +121,23 @@ namespace OfficeIMO.Word.Pdf {
                 // PDF font-family properties accept lists; a resolved document
                 // family remains one literal name even when it contains a comma.
                 registeredFamilyName = OfficeFontFamilyParser.Quote(rawFamilyName);
+                return true;
+            }
+
+            /// <summary>
+            /// Finds the family the resolved PDF settings draw <paramref name="familyName"/> with: a rendering profile's
+            /// family, a configured substitution or a registered named family. Nothing is registered or reported.
+            /// </summary>
+            public bool TryResolveConfiguredFontFamily(string familyName, out string? registeredFamilyName) {
+                registeredFamilyName = null;
+                if (_resolvedOptions == null || string.IsNullOrWhiteSpace(familyName)) return false;
+                string literalFamily = OfficeFontFamilyParser.Quote(familyName.Trim());
+                if (_resolvedOptions.HasRenderingProfileFamilyPlanner(literalFamily)) {
+                    registeredFamilyName = literalFamily;
+                    return true;
+                }
+                if (!_resolvedOptions.TryResolveNamedOfficeFontFamily(literalFamily, out string? registered) || registered == null) return false;
+                registeredFamilyName = OfficeFontFamilyParser.Quote(registered);
                 return true;
             }
 

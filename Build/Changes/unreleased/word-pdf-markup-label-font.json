@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF with the All Markup view draws the \"Commented\" and \"Deleted Cells\" balloon labels in the family the PDF settings register or substitute for Times New Roman, or in the embedded body font when Times has no font file, instead of always using an unembedded Times-Bold. Comments no longer leave an unembedded font in portable output, or make a PDF/A conversion fail."
+}
