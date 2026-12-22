@@ -334,12 +334,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            for (int i = 0; i < sheets.Count; i++) {
-                if (SheetNameLookup.Matches(sheets[i].Name, sheetName)) {
-                    sheetIndex = i;
-                    localReference = parsedReference;
-                    return true;
-                }
+            sheetIndex = SheetNameLookup.IndexOf(sheets, sheetName, static sheet => sheet.Name);
+            if (sheetIndex >= 0) {
+                localReference = parsedReference;
+                return true;
             }
 
             reason = "defined names referencing sheets outside the workbook";

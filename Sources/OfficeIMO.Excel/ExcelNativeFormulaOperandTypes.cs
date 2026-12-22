@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
                 var work = pending.Pop(); Node node = work.Node; byte required = work.Type;
                 TypeToken token = node.Token; int kind = token.Code & 0x1f;
                 if (token.Function.HasValue) {
-                    string name = BiffFormulaFunctionMetadata.TryGetKnownFunctionName(token.Function.Value, out string? known) ? known! : string.Empty;
+                    string name = BiffFormulaFunctionMetadata.TryGetFunctionName(token.Function.Value, out string? known) ? known! : string.Empty;
                     byte output = required == Reference ? ReturnsReference(name) ? Reference : ReturnsArray(name) ? Array : Value : required;
                     // Array evaluation survives scalar functions and value operators even when
                     // an aggregate requests its argument as a reference. Reference-returning

@@ -66,7 +66,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     recordOffset: workbookCodePage.ProblemRecordOffset,
                     recordType: (ushort)BiffRecordType.CodePage));
             }
-            PopulateDefinedNameTable(records, definedNameTable);
+            Biff5FormulaConverter? biff5Formulas = workbookGlobalsBiffVersion == LegacyBiffVersionValidator.Biff5Version
+                ? new Biff5FormulaConverter(ResolveFormulaEncoding(workbookCodePage), externSheets)
+                : null;
+            PopulateDefinedNameTable(records, definedNameTable, biff5Formulas);
 
             for (int i = 0; i < records.Count; i++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -100,7 +103,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 } else if (record.Type == (ushort)BiffRecordType.Date1904) {
                     ReadDate1904(record, workbook, workbook.MutableDiagnostics);
                 } else if (record.Type == (ushort)BiffRecordType.ExternSheet) {
-                    ReadExternSheet(record, externSheets, workbook.MutableDiagnostics);
+                    // BIFF5 names one other workbook per record; its own sheets are in the formula tokens.
+                    if (biff5Formulas == null) ReadExternSheet(record, externSheets, workbook.MutableDiagnostics);
                 } else if (record.Type == (ushort)BiffRecordType.FilePass) {
                     if (!decryptedFilePass) {
                         AddFilePassBlocker(workbook, record);
@@ -113,7 +117,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 } else if (record.Type == (ushort)BiffRecordType.Format) {
                     ReadFormat(record, workbook, numberFormatsById, workbook.MutableDiagnostics);
                 } else if (record.Type == (ushort)BiffRecordType.Lbl) {
-                    ReadDefinedName(record, workbook, externSheets, workbook.ExternalReferences, boundSheetNames, boundSheetProjectedSheetIndexes, definedNameTable, workbook.MutableFormulaTokenRecords, workbook.MutableDiagnostics);
+                    ReadDefinedName(record, workbook, externSheets, workbook.ExternalReferences, boundSheetNames, boundSheetProjectedSheetIndexes, definedNameTable, workbook.MutableFormulaTokenRecords, workbook.MutableDiagnostics, biff5Formulas);
                 } else if (record.Type == (ushort)BiffRecordType.Palette) {
                     ReadPalette(record, workbook, workbook.MutableDiagnostics);
                 } else if (record.Type == (ushort)BiffRecordType.Password) {
@@ -278,7 +282,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             foreach (LegacyXlsWorksheet sheet in workbook.Worksheets) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                LegacyBiffWorksheetParser.Parse(workbookStream, workbookGlobalsBiffVersion, workbook, sheet, sharedStrings, externSheets, workbook.ExternalReferences, sheetNames, definedNameTable, workbook.MutableUnsupportedFeatures, workbook.MutablePreservedFeatureRecords, workbook.MutablePivotTableRecords, workbook.MutableChartRecords, workbook.MutableDrawingRecords, workbook.MutableExternalQueryConnections, workbook.DifferentialFormats, workbook.MutableCalculationSettings, workbook.MutableFormulaTokenRecords, workbook.MutableDiagnostics, options, decodedImageBudget);
+                LegacyBiffWorksheetParser.Parse(workbookStream, workbookGlobalsBiffVersion, workbook, sheet, sharedStrings, externSheets, workbook.ExternalReferences, sheetNames, definedNameTable, workbook.MutableUnsupportedFeatures, workbook.MutablePreservedFeatureRecords, workbook.MutablePivotTableRecords, workbook.MutableChartRecords, workbook.MutableDrawingRecords, workbook.MutableExternalQueryConnections, workbook.DifferentialFormats, workbook.MutableCalculationSettings, workbook.MutableFormulaTokenRecords, workbook.MutableDiagnostics, options, decodedImageBudget, biff5Formulas);
             }
 
             return workbook;
@@ -631,17 +635,26 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
-        private static void PopulateDefinedNameTable(IReadOnlyList<BiffRecord> records, List<string?> definedNameTable) {
+        private static Encoding ResolveFormulaEncoding(BiffCodePageState workbookCodePage) {
+            try {
+                return BiffCodePageEncoding.Resolve(workbookCodePage);
+            } catch (InvalidDataException) {
+                // The import already reports the code page as an error.
+                return BiffCodePageEncoding.Resolve((ushort?)null);
+            }
+        }
+
+        private static void PopulateDefinedNameTable(IReadOnlyList<BiffRecord> records, List<string?> definedNameTable, Biff5FormulaConverter? biff5Formulas) {
             foreach (BiffRecord record in records) {
                 if (record.Type != (ushort)BiffRecordType.Lbl) {
                     continue;
                 }
 
-                definedNameTable.Add(TryReadDefinedNameTableEntry(record.Payload, out string? name) ? name : null);
+                definedNameTable.Add(TryReadDefinedNameTableEntry(record.Payload, out string? name, biff5Formulas) ? name : null);
             }
         }
 
-        internal static bool TryReadDefinedNameTableEntry(byte[] payload, out string? name) {
+        internal static bool TryReadDefinedNameTableEntry(byte[] payload, out string? name, Biff5FormulaConverter? biff5Formulas = null) {
             name = null;
             try {
                 if (payload.Length < 14) {
@@ -652,13 +665,18 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 bool builtIn = (flags & 0x0020) != 0;
                 int nameCharCount = payload[3];
                 int offset = 14;
-                string rawName = BiffStringReader.ReadUnicodeStringNoCch(payload, ref offset, nameCharCount);
+                string rawName = ReadDefinedNameText(payload, ref offset, nameCharCount, biff5Formulas);
                 name = builtIn ? GetBuiltInName(rawName) : rawName;
                 return !string.IsNullOrWhiteSpace(name);
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 return false;
             }
         }
+
+        private static string ReadDefinedNameText(byte[] payload, ref int offset, int length, Biff5FormulaConverter? biff5Formulas) =>
+            biff5Formulas == null
+                ? BiffStringReader.ReadUnicodeStringNoCch(payload, ref offset, length)
+                : biff5Formulas.ReadName(payload, ref offset, length);
 
         private static void ReadDefinedName(
             BiffRecord record,
@@ -669,7 +687,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<int?> boundSheetProjectedSheetIndexes,
             List<string?> definedNameTable,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
-            List<XlsImportDiagnostic> diagnostics) {
+            List<XlsImportDiagnostic> diagnostics,
+            Biff5FormulaConverter? biff5Formulas) {
             try {
                 if (record.Payload.Length < 14) {
                     diagnostics.Add(new XlsImportDiagnostic(
@@ -688,7 +707,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ushort formulaLength = BiffRecordReader.ReadUInt16(record.Payload, 4);
                 ushort oneBasedSheetIndex = BiffRecordReader.ReadUInt16(record.Payload, 8);
                 int offset = 14;
-                string rawName = BiffStringReader.ReadUnicodeStringNoCch(record.Payload, ref offset, nameCharCount);
+                string rawName = ReadDefinedNameText(record.Payload, ref offset, nameCharCount, biff5Formulas);
                 if (offset + formulaLength > record.Payload.Length) {
                     throw new InvalidDataException("The Lbl record ended before the parsed formula could be read.");
                 }
@@ -704,8 +723,18 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return;
                 }
 
+                // The array constants of the formula follow its tokens.
+                byte[] formulaPayload = new byte[2 + record.Payload.Length - offset];
+                formulaPayload[0] = (byte)formulaLength;
+                formulaPayload[1] = (byte)(formulaLength >> 8);
+                Buffer.BlockCopy(record.Payload, offset, formulaPayload, 2, formulaPayload.Length - 2);
+                if (biff5Formulas != null) {
+                    formulaPayload = biff5Formulas.Convert(formulaPayload, 0, row: 0, column: 0);
+                    formulaLength = BiffRecordReader.ReadUInt16(formulaPayload, 0);
+                }
+
                 byte[] formulaBytes = new byte[formulaLength];
-                Buffer.BlockCopy(record.Payload, offset, formulaBytes, 0, formulaLength);
+                Buffer.BlockCopy(formulaPayload, 2, formulaBytes, 0, formulaLength);
                 BiffFormulaTokenScanner.ScanTokens(
                     formulaBytes,
                     "DefinedName",
@@ -718,7 +747,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 BiffFormulaReadFailure? formulaFailure;
                 bool formulaRead = string.Equals(name, "_xlnm.Print_Titles", StringComparison.OrdinalIgnoreCase)
                     ? BiffNameFormulaReader.TryReadPrintTitles(formulaBytes, externSheets, externalReferences, sheetNames, out reference, out formulaFailure)
-                    : BiffNameFormulaReader.TryReadFormula(formulaBytes, externSheets, externalReferences, sheetNames, definedNameTable, out reference, out formulaFailure);
+                    : BiffNameFormulaReader.TryReadFormula(formulaPayload, externSheets, externalReferences, sheetNames, definedNameTable, out reference, out formulaFailure);
                 if (!formulaRead) {
                     if (TryAddFutureFunctionAlias(workbook, name!, record, formulaFailure)) {
                         return;

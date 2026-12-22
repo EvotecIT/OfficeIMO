@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
             ExcelDocumentType type = source.VbaProjectPartName == null
                 ? ExcelDocumentType.Workbook : ExcelDocumentType.MacroEnabledWorkbook;
             using (OfficeOpcEditablePackage package = CreateWorkbookPackage(CreatedMainContentType(type)!, theme: null)) {
-                bytes = XlsbOwnedWorkbookProjector.Write(package, source, SanitizeWorksheetName, RecordMutation, cancellationToken);
+                bytes = XlsbOwnedWorkbookProjector.Write(package, source, ImportedWorksheetName, RecordMutation, cancellationToken);
             }
 
             if (bytes == null) return null;

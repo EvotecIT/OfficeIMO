@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4633,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Opening an `.xls` workbook keeps formulas that used to load as their saved values: formulas in Excel 5.0/95 workbooks, `ROW`, `COLUMN`, `TRUNC`, `FIXED`, `DOLLAR`, `STDEVP`, `VARP`, `SUMXMY2`, `SUMX2MY2` and `SUMX2PY2`, references to deleted sheets, and what-if data tables, which are also written back to `.xls`. Sheet names keep outer spaces, so references to them resolve. Saving to `.xls` applies a minus or percent sign inside a function argument to its own operand, so `IF(A1<=100%,1,0)` is no longer written as `IF((A1<=100)%,1,0)`. An `.xls` page break outside the sheet and an `.xlsx` or `.xlsm` sheet entry without a part no longer stop the load."
+}

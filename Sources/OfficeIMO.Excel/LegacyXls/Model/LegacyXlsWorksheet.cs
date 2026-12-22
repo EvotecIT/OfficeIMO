@@ -14,6 +14,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private readonly List<LegacyXlsDataValidationCollectionRecord> _dataValidationCollections = new();
         private readonly List<LegacyXlsDataValidation> _dataValidations = new();
         private readonly List<LegacyXlsArrayFormulaRecord> _arrayFormulaRecords = new();
+        private readonly List<LegacyXlsDataTable> _dataTables = new();
         private readonly List<LegacyXlsAutoFilterCriteria> _autoFilterCriteria = new();
         private readonly List<LegacyXlsPageBreak> _columnPageBreaks = new();
         private readonly List<LegacyXlsHyperlink> _hyperlinks = new();
@@ -128,6 +129,11 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// Gets preserve/projection metadata for Array formula records discovered on this worksheet.
         /// </summary>
         public IReadOnlyList<LegacyXlsArrayFormulaRecord> ArrayFormulaRecords => _arrayFormulaRecords;
+
+        /// <summary>
+        /// Gets the what-if data tables of the worksheet.
+        /// </summary>
+        public IReadOnlyList<LegacyXlsDataTable> DataTables => _dataTables;
 
         /// <summary>
         /// Gets parsed AutoFilter criteria for this worksheet.
@@ -418,24 +424,29 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             _cells.Add(cell);
         }
 
-        internal bool TryReplaceFormulaText(int row, int column, string formulaText) {
+        internal bool TryReplaceFormulaText(int row, int column, string formulaText) =>
+            TryReplaceFormulaCell(row, column, cell => new LegacyXlsCell(
+                cell.Row, cell.Column, cell.Kind, cell.Value, cell.StyleIndex, isFormula: true, formulaText, cell.TextFormattingRuns));
+
+        /// <summary>Sets the text result of a formula cell whose String record followed another record.</summary>
+        internal bool TryReplaceFormulaTextResult(int row, int column, string value) =>
+            TryReplaceFormulaCell(row, column, cell => new LegacyXlsCell(
+                cell.Row, cell.Column, LegacyXlsCellValueKind.Text, value, cell.StyleIndex, isFormula: true, cell.FormulaText));
+
+        private bool TryReplaceFormulaCell(int row, int column, Func<LegacyXlsCell, LegacyXlsCell> replace) {
             for (int i = _cells.Count - 1; i >= 0; i--) {
                 LegacyXlsCell cell = _cells[i];
                 if (cell.Row == row && cell.Column == column && cell.IsFormula) {
-                    _cells[i] = new LegacyXlsCell(
-                        cell.Row,
-                        cell.Column,
-                        cell.Kind,
-                        cell.Value,
-                        cell.StyleIndex,
-                        isFormula: true,
-                        formulaText: formulaText,
-                        textFormattingRuns: cell.TextFormattingRuns);
+                    _cells[i] = replace(cell);
                     return true;
                 }
             }
 
             return false;
+        }
+
+        internal void AddDataTable(LegacyXlsDataTable dataTable) {
+            _dataTables.Add(dataTable);
         }
 
         internal void AddColumn(LegacyXlsColumnLayout column) {

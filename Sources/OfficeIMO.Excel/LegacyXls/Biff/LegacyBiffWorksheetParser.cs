@@ -24,7 +24,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
             List<XlsImportDiagnostic> diagnostics,
             LegacyXlsImportOptions options,
-            LegacyXlsDecodedImageBudget? decodedImageBudget = null) {
+            LegacyXlsDecodedImageBudget? decodedImageBudget,
+            Biff5FormulaConverter? biff5Formulas) {
             if (sheet.StreamOffset < 0 || sheet.StreamOffset >= workbookStream.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
                     OfficeDiagnosticSeverity.Warning,
@@ -41,11 +42,26 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int embeddedChartStart = -1;
             int embeddedChartOffset = 0;
             PendingFormulaString? pendingFormulaString = null;
+            string ReadFormulaString(IReadOnlyList<byte[]> payloads) {
+                try {
+                    return biff5Formulas == null ? BiffStringReader.ReadUnicodeString(payloads) : biff5Formulas.ReadString(payloads);
+                } catch (InvalidDataException ex) {
+                    diagnostics.Add(new XlsImportDiagnostic(
+                        OfficeDiagnosticSeverity.Warning,
+                        "xls-biff-formula-string-invalid",
+                        $"The text result of a formula could not be read. {ex.Message}",
+                        sheetName: sheet.Name,
+                        recordOffset: offset,
+                        recordType: (ushort)BiffRecordType.String));
+                    return string.Empty;
+                }
+            }
+
             var commentState = new BiffCommentImportState(sheet, decodedImageBudget);
             var drawingContinuationState = new BiffDrawingContinuationImportState(sheet.Name, drawingRecords, decodedImageBudget);
             var drawingTextObjectState = new BiffDrawingTextObjectImportState(sheet.Name, drawingRecords, decodedImageBudget);
             var conditionalFormattingState = new BiffConditionalFormattingImportState(workbook, sheet, externSheets, externalReferences, sheetNames, definedNames, differentialFormats);
-            var sharedFormulaState = new BiffSharedFormulaImportState(sheet, externSheets, externalReferences, sheetNames, definedNames, formulaTokenRecords, diagnostics, options);
+            var sharedFormulaState = new BiffSharedFormulaImportState(sheet, externSheets, externalReferences, sheetNames, definedNames, formulaTokenRecords, diagnostics, options, biff5Formulas);
             var chartMetadataState = new BiffChartMetadataReaderState();
             var pivotTableMetadataState = new BiffPivotTableMetadataReaderState();
             var transientPayloads = new Dictionary<int, byte[]>();
@@ -119,7 +135,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         continue;
                     }
 
-                    FlushPendingFormulaString(sheet, sharedFormulaState, ref pendingFormulaString);
+                    FlushPendingFormulaString(sheet, sharedFormulaState, ReadFormulaString, ref pendingFormulaString);
                     drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
                     commentState.AddPendingDrawingFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
                     commentState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
@@ -137,11 +153,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     continue;
                 }
 
-                ParseWorksheetRecord(sheet, workbookGlobalsBiffVersion, sharedStrings, externSheets, externalReferences, sheetNames, definedNames, unsupportedFeatures, preservedFeatureRecords, pivotTableRecords, chartRecords, drawingRecords, externalQueryConnections, calculationSettings, formulaTokenRecords, diagnostics, options, decodedImageBudget, commentState, drawingTextObjectState, drawingContinuationState, conditionalFormattingState, sharedFormulaState, chartMetadataState, pivotTableMetadataState, type, offset, payload, ref frozenWindow, ref pendingFormulaString);
+                ParseWorksheetRecord(sheet, workbookGlobalsBiffVersion, sharedStrings, externSheets, externalReferences, sheetNames, definedNames, unsupportedFeatures, preservedFeatureRecords, pivotTableRecords, chartRecords, drawingRecords, externalQueryConnections, calculationSettings, formulaTokenRecords, diagnostics, options, decodedImageBudget, commentState, drawingTextObjectState, drawingContinuationState, conditionalFormattingState, sharedFormulaState, chartMetadataState, pivotTableMetadataState, type, offset, payload, ReadFormulaString, ref frozenWindow, ref pendingFormulaString);
                 offset = payloadOffset + length;
             }
 
-            FlushPendingFormulaString(sheet, sharedFormulaState, ref pendingFormulaString);
+            FlushPendingFormulaString(sheet, sharedFormulaState, ReadFormulaString, ref pendingFormulaString);
             drawingContinuationState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             commentState.AddPendingDrawingFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             commentState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
@@ -179,13 +195,19 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort type,
             int offset,
             byte[] payload,
+            Func<IReadOnlyList<byte[]>, string> readFormulaString,
             ref bool frozenWindow,
             ref PendingFormulaString? pendingFormulaString) {
             try {
                 if (pendingFormulaString != null
                     && type != (ushort)BiffRecordType.String
                     && (type != (ushort)BiffRecordType.Continue || !pendingFormulaString.HasStringPayload)) {
-                    FlushPendingFormulaString(sheet, sharedFormulaState, ref pendingFormulaString);
+                    if (IsFormulaDefinition(type) && !pendingFormulaString.HasStringPayload) {
+                        // The String record comes after the definition, which needs its first cell in place.
+                        AddPendingFormulaCell(sheet, sharedFormulaState, pendingFormulaString, string.Empty);
+                    } else {
+                        FlushPendingFormulaString(sheet, sharedFormulaState, readFormulaString, ref pendingFormulaString);
+                    }
                 }
 
                 if (type != (ushort)BiffRecordType.Continue) {
@@ -643,6 +665,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         break;
                     case BiffRecordType.ShrFmla:
                         if (!sharedFormulaState.TryReadDefinition(payload, offset)) {
+                            AddUnsupportedFeature(unsupportedFeatures, preservedFeatureRecords, diagnostics, options, type, offset, sheet.Name, payload.Length);
+                        }
+
+                        break;
+                    case BiffRecordType.Table:
+                        if (!sharedFormulaState.TryReadDataTable(payload)) {
                             AddUnsupportedFeature(unsupportedFeatures, preservedFeatureRecords, diagnostics, options, type, offset, sheet.Name, payload.Length);
                         }
 
@@ -1159,6 +1187,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 throw new InvalidDataException("The VERTICALPAGEBREAKS record ended before all breaks could be read.");
             }
 
+            int? invalidColumn = null;
             for (int i = 0; i < count; i++) {
                 int breakOffset = 2 + (i * 6);
                 ushort firstColumnRightOfBreak = BiffRecordReader.ReadUInt16(payload, breakOffset);
@@ -1168,9 +1197,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     throw new InvalidDataException("The VERTICALPAGEBREAKS record contains an invalid row span.");
                 }
 
-                if (firstColumnRightOfBreak > 0) {
+                if (firstColumnRightOfBreak >= ExcelA1.MaxColumns) {
+                    invalidColumn = firstColumnRightOfBreak;
+                } else if (firstColumnRightOfBreak > 0) {
                     sheet.AddColumnPageBreak(new LegacyXlsPageBreak(firstColumnRightOfBreak, rowStart + 1, rowEnd + 1));
                 }
+            }
+
+            if (invalidColumn.HasValue) {
+                throw new InvalidDataException($"The VERTICALPAGEBREAKS record places a break after column {invalidColumn}, outside the worksheet. That break was not imported.");
             }
         }
 
@@ -1195,6 +1230,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int column = BiffRecordReader.ReadUInt16(payload, 2) + 1;
             ushort styleIndex = BiffRecordReader.ReadUInt16(payload, 4);
             BiffFormulaValue formulaValue = BiffFormulaValueReader.Read(payload, 6);
+            payload = sharedFormulaState.ToBiff8(payload, 20, row - 1, column - 1);
             BiffSharedFormulaReference? sharedFormulaReference = null;
             bool isSharedFormulaReference = BiffSharedFormulaImportState.TryReadFormulaReference(payload, 20, out BiffSharedFormulaReference formulaReference);
             if (isSharedFormulaReference) {
@@ -1258,19 +1294,37 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return expressionLength > 0 && 22 + expressionLength <= payload.Length;
         }
 
+        private static bool IsFormulaDefinition(ushort type) =>
+            type is (ushort)BiffRecordType.ShrFmla or (ushort)BiffRecordType.Array or (ushort)BiffRecordType.Table;
+
         private static void FlushPendingFormulaString(
             LegacyXlsWorksheet sheet,
             BiffSharedFormulaImportState sharedFormulaState,
-            ref PendingFormulaString? pendingFormulaString,
-            string value = "") {
+            Func<IReadOnlyList<byte[]>, string> readFormulaString,
+            ref PendingFormulaString? pendingFormulaString) {
             if (pendingFormulaString == null) {
                 return;
             }
 
             PendingFormulaString formulaString = pendingFormulaString;
-            sheet.AddCell(formulaString.ToCell(formulaString.GetValue(value)));
-            sharedFormulaState.RegisterFormulaCell(formulaString.Row, formulaString.Column, formulaString.SharedFormulaReference, formulaString.RecordOffset);
             pendingFormulaString = null;
+            string value = formulaString.GetValue(readFormulaString);
+            if (formulaString.IsCellAdded) {
+                sheet.TryReplaceFormulaTextResult(formulaString.Row, formulaString.Column, value);
+            } else {
+                AddPendingFormulaCell(sheet, sharedFormulaState, formulaString, value);
+            }
+        }
+
+        private static void AddPendingFormulaCell(
+            LegacyXlsWorksheet sheet,
+            BiffSharedFormulaImportState sharedFormulaState,
+            PendingFormulaString formulaString,
+            string value) {
+            if (formulaString.IsCellAdded) return;
+            sheet.AddCell(formulaString.ToCell(value));
+            sharedFormulaState.RegisterFormulaCell(formulaString.Row, formulaString.Column, formulaString.SharedFormulaReference, formulaString.RecordOffset);
+            formulaString.IsCellAdded = true;
         }
 
         private static void ParseColInfo(LegacyXlsWorksheet sheet, byte[] payload) {
@@ -1860,10 +1914,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 _stringPayloads.Add(payload);
             }
 
-            internal string GetValue(string fallback) {
+            /// <summary>Gets or sets whether the cell is already in the worksheet and waits only for its text result.</summary>
+            internal bool IsCellAdded { get; set; }
+
+            internal string GetValue(Func<IReadOnlyList<byte[]>, string> readFormulaString) {
                 return _stringPayloads == null || _stringPayloads.Count == 0
-                    ? fallback
-                    : BiffStringReader.ReadUnicodeString(_stringPayloads);
+                    ? string.Empty
+                    : readFormulaString(_stringPayloads);
             }
 
             internal LegacyXlsCell ToCell(string value) {

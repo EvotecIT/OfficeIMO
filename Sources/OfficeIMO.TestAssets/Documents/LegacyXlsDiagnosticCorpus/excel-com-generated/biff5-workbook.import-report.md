@@ -44,7 +44,7 @@ Compound VBA module bytes: 0
 Calculation setting records: 7
 Cell style records: 47
 Cell style extension records: 47
-Formula token records: 2
+Formula token records: 3
 Array formula records: 0
 Future function aliases: 0
 Workbook metadata records: 14
@@ -59,148 +59,97 @@ Preserved feature records: 0
 Errors: 0
 Warnings: 0
 
-## Diagnostics By Code
-
-| Key | Count |
-| --- | --- |
-| xls-biff-formula-tokens-unsupported | 1 |
-
-## Formula Token Blockers
-
-| Key | Count |
-| --- | --- |
-| FormulaToken0x02 | 1 |
-
-## Formula Token Blockers By Token
-
-| Key | Count |
-| --- | --- |
-| Token:0x02 | 1 |
-
-## Formula Token Blockers By Token Name
-
-| Key | Count |
-| --- | --- |
-| PtgTbl | 1 |
-
-## Formula Token Blockers By Offset
-
-| Key | Count |
-| --- | --- |
-| Offset:5 | 1 |
-
-## Formula Token Blockers By Sheet
-
-| Key | Count |
-| --- | --- |
-| BIFF5 | 1 |
-
-## Formula Token Blockers By Context
-
-| Key | Count |
-| --- | --- |
-| CellFormula | 1 |
-
-## Formula Token Blockers By Context And Token
-
-| Key | Count |
-| --- | --- |
-| CellFormula\|Token:0x02 | 1 |
-
-## Formula Token Blockers By Context And Token Name
-
-| Key | Count |
-| --- | --- |
-| CellFormula\|PtgTbl | 1 |
-
-## Formula Token Blockers By Context And Detail
-
-| Key | Count |
-| --- | --- |
-| CellFormula\|FormulaToken0x02 | 1 |
-
 ## Formula Tokens By Name
 
 | Key | Count |
 | --- | --- |
+| PtgInt | 1 |
+| PtgMul | 1 |
 | PtgRef | 1 |
-| PtgTbl | 1 |
 
 ## Formula Tokens By Context
 
 | Key | Count |
 | --- | --- |
-| CellFormula | 2 |
+| CellFormula | 3 |
 
 ## Formula Tokens By Sheet
 
 | Key | Count |
 | --- | --- |
-| BIFF5 | 2 |
+| BIFF5 | 3 |
 
 ## Formula Tokens By Context And Sheet
 
 | Key | Count |
 | --- | --- |
-| CellFormula\|BIFF5 | 2 |
+| CellFormula\|BIFF5 | 3 |
 
 ## Formula Tokens By Context And Operand Kind
 
 | Key | Count |
 | --- | --- |
 | CellFormula\|CellReference | 1 |
+| CellFormula\|IntegerLiteral | 1 |
 
 ## Formula Tokens By Record Type
 
 | Key | Count |
 | --- | --- |
+| 0x0006\|PtgInt | 1 |
+| 0x0006\|PtgMul | 1 |
 | 0x0006\|PtgRef | 1 |
-| 0x0006\|PtgTbl | 1 |
 
 ## Formula Tokens By Class
 
 | Key | Count |
 | --- | --- |
-| Base | 1 |
+| Base | 2 |
 | Reference | 1 |
 
 ## Formula Tokens By Name And Class
 
 | Key | Count |
 | --- | --- |
+| PtgInt\|Base | 1 |
+| PtgMul\|Base | 1 |
 | PtgRef\|Reference | 1 |
-| PtgTbl\|Base | 1 |
 
 ## Formula Tokens By Operand Byte Count
 
 | Key | Count |
 | --- | --- |
+| PtgInt\|Bytes:2 | 1 |
+| PtgMul\|Bytes:0 | 1 |
 | PtgRef\|Bytes:4 | 1 |
-| PtgTbl\|Bytes:2 | 1 |
 
 ## Formula Tokens By Operand Kind
 
 | Key | Count |
 | --- | --- |
 | CellReference | 1 |
+| IntegerLiteral | 1 |
 
 ## Formula Tokens By Name And Operand Kind
 
 | Key | Count |
 | --- | --- |
+| PtgInt\|IntegerLiteral | 1 |
 | PtgRef\|CellReference | 1 |
 
 ## Formula Tokens By Operand Kind And Text
 
 | Key | Count |
 | --- | --- |
-| CellReference\|$KIK$49154 | 1 |
+| CellReference\|A2 | 1 |
+| IntegerLiteral\|2 | 1 |
 
 ## Formula Tokens By Name And Operand Text
 
 | Key | Count |
 | --- | --- |
-| PtgRef\|$KIK$49154 | 1 |
+| PtgInt\|2 | 1 |
+| PtgRef\|A2 | 1 |
 
 ## Formula Tokens By Sequence Index
 
@@ -208,6 +157,7 @@ Warnings: 0
 | --- | --- |
 | Index:0 | 1 |
 | Index:1 | 1 |
+| Index:2 | 1 |
 
 ## Worksheets By Visibility
 
