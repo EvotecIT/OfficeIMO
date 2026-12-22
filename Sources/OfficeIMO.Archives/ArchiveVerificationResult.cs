@@ -51,16 +51,11 @@ namespace OfficeIMO.Archives {
 
     /// <summary>Detached outcomes and cumulative resource usage. Cancellation and resource failures throw instead of returning a partial report.</summary>
     public sealed class ArchiveVerificationResult {
-        internal ArchiveVerificationResult(IReadOnlyList<ArchiveMemberVerification> members, ArchiveResourceUsage usage,
-            IReadOnlyList<LinuxPackageDigest>? packageDigests = null) {
-            Members = members; ResourceUsage = usage; PackageDigests = packageDigests ?? Array.Empty<LinuxPackageDigest>();
+        internal ArchiveVerificationResult(IReadOnlyList<ArchiveMemberVerification> members, ArchiveResourceUsage usage) {
+            Members = members; ResourceUsage = usage;
         }
         /// <summary>One result per requested source ordinal, in request order.</summary>
         public IReadOnlyList<ArchiveMemberVerification> Members { get; }
-        /// <summary>Digests an RPM declares over its header and payload, which were checked when it was opened. Empty for other
-        /// formats. OpenPGP signatures are never verified; <see cref="ArchiveReader.ReadPackageMetadata(string, ArchiveReaderOptions?, CancellationToken)"/>
-        /// returns them.</summary>
-        public IReadOnlyList<LinuxPackageDigest> PackageDigests { get; }
         /// <summary>Cumulative charges at completion.</summary>
         public ArchiveResourceUsage ResourceUsage { get; }
     }

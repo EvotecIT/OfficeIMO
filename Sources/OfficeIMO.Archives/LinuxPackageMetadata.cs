@@ -57,14 +57,8 @@ public sealed class LinuxPackageMetadata {
     /// multiline value are separated by a line feed, without the white space character that marks a continuation.</summary>
     public IReadOnlyDictionary<string, string> ControlFields { get; internal set; } =
         new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
-    /// <summary>Every regular file of a Debian control archive, such as control, md5sums, conffiles and triggers; empty for RPM.</summary>
-    public IReadOnlyList<LinuxPackageControlFile> ControlFiles { get; internal set; } = Array.Empty<LinuxPackageControlFile>();
-    /// <summary>Digests the RPM declares over its header and payload. Reading metadata checks the header digests only;
-    /// opening the package also checks the payload. Empty for Debian packages, which declare digests per file.</summary>
-    public IReadOnlyList<LinuxPackageDigest> Digests { get; internal set; } = Array.Empty<LinuxPackageDigest>();
-    /// <summary>OpenPGP signatures the RPM carries, as raw data. They are not verified, so they prove nothing about the
-    /// package's origin until the caller checks them against a trusted key.</summary>
-    public IReadOnlyList<LinuxPackageSignature> UnverifiedSignatures { get; internal set; } = Array.Empty<LinuxPackageSignature>();
+    /// <summary>Whether an RPM carries an OpenPGP signature. It is not verified, so it proves nothing about the package's origin.</summary>
+    public bool IsSigned { get; internal set; }
 }
 
 /// <summary>How a package relates to the packages a <see cref="LinuxPackageDependency"/> names.</summary>
@@ -139,68 +133,4 @@ public sealed class LinuxPackageScript {
     public IReadOnlyList<string> Interpreter { get; }
     /// <summary>Script text decoded as UTF-8, or as Latin-1 when it is not valid UTF-8. Empty when only a program is named.</summary>
     public string Text => LinuxPackages.LinuxPackageText.Decode(_content, 0, _content.Length);
-    /// <summary>Returns a copy of the stored script bytes.</summary>
-    public byte[] GetBytes() => (byte[])_content.Clone();
-}
-
-/// <summary>One file of a Debian control archive as inert data.</summary>
-public sealed class LinuxPackageControlFile {
-    private readonly byte[] _content;
-    internal LinuxPackageControlFile(string name, byte[] content) { Name = name; _content = content; }
-    /// <summary>File name without a leading "./".</summary>
-    public string Name { get; }
-    /// <summary>Content size in bytes.</summary>
-    public int Length => _content.Length;
-    /// <summary>Returns a copy of the content.</summary>
-    public byte[] GetBytes() => (byte[])_content.Clone();
-    internal byte[] Content => _content;
-}
-
-/// <summary>The part of an RPM that a digest or signature covers.</summary>
-public enum LinuxPackageScope {
-    /// <summary>The main header, which holds the metadata and the file digests.</summary>
-    Header,
-    /// <summary>The main header followed by the payload as stored.</summary>
-    HeaderAndPayload,
-    /// <summary>The compressed payload.</summary>
-    Payload,
-    /// <summary>The payload after decompression.</summary>
-    DecompressedPayload
-}
-
-/// <summary>What is known about a declared package digest. A digest that does not match fails the read instead.</summary>
-public enum LinuxPackageDigestStatus {
-    /// <summary>The content was read and matches.</summary>
-    Verified,
-    /// <summary>The operation did not read the content the digest covers.</summary>
-    NotRead,
-    /// <summary>This platform does not provide the hash algorithm.</summary>
-    Unsupported
-}
-
-/// <summary>A digest an RPM declares over its header or payload. It detects damage; it does not identify the author.</summary>
-public sealed class LinuxPackageDigest {
-    internal LinuxPackageDigest(LinuxPackageScope scope, string algorithm, string value, LinuxPackageDigestStatus status) {
-        Scope = scope; Algorithm = algorithm; Value = value; Status = status;
-    }
-    /// <summary>The bytes the digest covers.</summary>
-    public LinuxPackageScope Scope { get; }
-    /// <summary>Hash algorithm: <c>MD5</c>, <c>SHA1</c>, <c>SHA256</c>, <c>SHA512</c> or <c>SHA3-256</c>.</summary>
-    public string Algorithm { get; }
-    /// <summary>Declared digest in lowercase hexadecimal.</summary>
-    public string Value { get; }
-    /// <summary>Whether the digest was checked.</summary>
-    public LinuxPackageDigestStatus Status { get; }
-}
-
-/// <summary>An OpenPGP signature carried by an RPM, as raw unverified data.</summary>
-public sealed class LinuxPackageSignature {
-    private readonly byte[] _data;
-    internal LinuxPackageSignature(string tag, LinuxPackageScope scope, byte[] data) { Tag = tag; Scope = scope; _data = data; }
-    /// <summary>Signature tag that holds it: <c>RSA</c>, <c>DSA</c>, <c>PGP</c>, <c>GPG</c> or <c>OPENPGP</c>.</summary>
-    public string Tag { get; }
-    /// <summary>The bytes the signature is declared to cover.</summary>
-    public LinuxPackageScope Scope { get; }
-    /// <summary>Returns a copy of the binary OpenPGP packet data.</summary>
-    public byte[] GetBytes() => (byte[])_data.Clone();
 }

@@ -13,10 +13,12 @@ internal sealed class RpmPackage {
     private readonly RpmHeader _header;
     private readonly List<DeclaredDigest> _digests = new();
 
-    private sealed class DeclaredDigest(LinuxPackageScope scope, PackageHash hash) {
-        internal LinuxPackageScope Scope { get; } = scope;
+    /// <summary>The bytes a digest covers.</summary>
+    private enum DigestScope { Header, HeaderAndPayload, Payload, DecompressedPayload }
+
+    private sealed class DeclaredDigest(DigestScope scope, PackageHash hash) {
+        internal DigestScope Scope { get; } = scope;
         internal PackageHash Hash { get; } = hash;
-        internal LinuxPackageDigestStatus Status { get; set; } = LinuxPackageDigestStatus.NotRead;
         internal IncrementalHash? Running { get; set; }
     }
 
@@ -39,28 +41,25 @@ internal sealed class RpmPackage {
         _header = RpmHeader.Read(source, _signature.End + padding.Length, budget, token);
         _header.CheckRegion();
 
-        AddHeaderDigest(LinuxPackageScope.Header, "SHA1", _signature.Text(RpmTag.SignatureSha1));
+        AddHeaderDigest(DigestScope.Header, "SHA1", _signature.Text(RpmTag.SignatureSha1));
         // The tag reference and the format tables number the SHA-256 tag differently, so both are read.
-        AddHeaderDigest(LinuxPackageScope.Header, "SHA256", _signature.Text(RpmTag.SignatureSha256) ?? _signature.Text(RpmTag.SignatureSha256Header));
-        AddHeaderDigest(LinuxPackageScope.Header, "SHA3-256", _signature.Text(RpmTag.SignatureSha3));
+        AddHeaderDigest(DigestScope.Header, "SHA256", _signature.Text(RpmTag.SignatureSha256) ?? _signature.Text(RpmTag.SignatureSha256Header));
+        AddHeaderDigest(DigestScope.Header, "SHA3-256", _signature.Text(RpmTag.SignatureSha3));
         if (_signature.Binary(RpmTag.SignatureMd5) is { } md5) {
             if (md5.Length != PackageHash.Size("MD5")) throw ArchiveCorruption.Create("The RPM signature header declares a malformed MD5 digest.");
-            _digests.Add(new DeclaredDigest(LinuxPackageScope.HeaderAndPayload, new PackageHash("MD5", md5)));
+            _digests.Add(new DeclaredDigest(DigestScope.HeaderAndPayload, new PackageHash("MD5", md5)));
         }
-        AddHeaderDigest(LinuxPackageScope.Payload, "SHA256", _header.Text(RpmTag.PayloadSha256));
-        AddHeaderDigest(LinuxPackageScope.Payload, "SHA512", _header.Text(RpmTag.PayloadSha512));
-        AddHeaderDigest(LinuxPackageScope.Payload, "SHA3-256", _header.Text(RpmTag.PayloadSha3));
-        AddHeaderDigest(LinuxPackageScope.DecompressedPayload, "SHA256", _header.Text(RpmTag.PayloadSha256Decompressed));
-        AddHeaderDigest(LinuxPackageScope.DecompressedPayload, "SHA512", _header.Text(RpmTag.PayloadSha512Decompressed));
-        AddHeaderDigest(LinuxPackageScope.DecompressedPayload, "SHA3-256", _header.Text(RpmTag.PayloadSha3Decompressed));
+        AddHeaderDigest(DigestScope.Payload, "SHA256", _header.Text(RpmTag.PayloadSha256));
+        AddHeaderDigest(DigestScope.Payload, "SHA512", _header.Text(RpmTag.PayloadSha512));
+        AddHeaderDigest(DigestScope.Payload, "SHA3-256", _header.Text(RpmTag.PayloadSha3));
+        AddHeaderDigest(DigestScope.DecompressedPayload, "SHA256", _header.Text(RpmTag.PayloadSha256Decompressed));
+        AddHeaderDigest(DigestScope.DecompressedPayload, "SHA512", _header.Text(RpmTag.PayloadSha512Decompressed));
+        AddHeaderDigest(DigestScope.DecompressedPayload, "SHA3-256", _header.Text(RpmTag.PayloadSha3Decompressed));
 
-        Check(LinuxPackageScope.Header, hash => hash.AppendData(_header.Bytes));
+        Check(DigestScope.Header, hash => hash.AppendData(_header.Bytes));
     }
 
-    internal IReadOnlyList<LinuxPackageDigest> Digests =>
-        _digests.Select(item => new LinuxPackageDigest(item.Scope, item.Hash.Algorithm, item.Hash.Text, item.Status)).ToArray();
-
-    private void AddHeaderDigest(LinuxPackageScope scope, string algorithm, string? text) {
+    private void AddHeaderDigest(DigestScope scope, string algorithm, string? text) {
         if (text == null) return;
         PackageHash hash = PackageHash.Parse(algorithm, text)
             ?? throw ArchiveCorruption.Create("The RPM declares a malformed " + algorithm + " digest.");
@@ -68,32 +67,27 @@ internal sealed class RpmPackage {
     }
 
     /// <summary>Starts the digests of one scope, feeds them and compares them.</summary>
-    private void Check(LinuxPackageScope scope, Action<IncrementalHash> feed) {
+    private void Check(DigestScope scope, Action<IncrementalHash> feed) {
         Start(scope);
         foreach (DeclaredDigest item in _digests) if (item.Scope == scope && item.Running != null) feed(item.Running);
         Finish(scope);
     }
 
-    private void Start(LinuxPackageScope scope) {
-        foreach (DeclaredDigest item in _digests) {
-            if (item.Scope != scope) continue;
-            item.Running = item.Hash.Start();
-            if (item.Running == null) item.Status = LinuxPackageDigestStatus.Unsupported;
-        }
+    private void Start(DigestScope scope) {
+        foreach (DeclaredDigest item in _digests) if (item.Scope == scope) item.Running = item.Hash.Start();
     }
 
-    private void Finish(LinuxPackageScope scope) {
+    private void Finish(DigestScope scope) {
         foreach (DeclaredDigest item in _digests) {
             if (item.Scope != scope || item.Running == null) continue;
             using IncrementalHash hash = item.Running;
             item.Running = null;
             if (!item.Hash.Matches(hash)) throw item.Hash.Mismatch(scope switch {
-                LinuxPackageScope.Header => "The RPM header",
-                LinuxPackageScope.HeaderAndPayload => "The RPM header and payload",
-                LinuxPackageScope.Payload => "The RPM payload",
+                DigestScope.Header => "The RPM header",
+                DigestScope.HeaderAndPayload => "The RPM header and payload",
+                DigestScope.Payload => "The RPM payload",
                 _ => "The decompressed RPM payload"
             });
-            item.Status = LinuxPackageDigestStatus.Verified;
         }
     }
 
@@ -122,12 +116,12 @@ internal sealed class RpmPackage {
         try {
             using var window = new SeekableReadWindowStream(_source, _header.End, _source.Length - _header.End, cancellationToken: token);
             HashStoredPayload(window, budget, token);
-            Start(LinuxPackageScope.DecompressedPayload);
+            Start(DigestScope.DecompressedPayload);
             bool checksummed = LinuxPackagePayload.Decode(codec, window, staged, LinuxPackagePayload.Maximum(_limits),
                 nameof(ArchiveReaderOptions.MaxExpandedBytes), _limits, budget,
-                _digests.Where(item => item.Scope == LinuxPackageScope.DecompressedPayload && item.Running != null).Select(item => item.Running!).ToArray(),
+                _digests.Where(item => item.Scope == DigestScope.DecompressedPayload && item.Running != null).Select(item => item.Running!).ToArray(),
                 token);
-            Finish(LinuxPackageScope.DecompressedPayload);
+            Finish(DigestScope.DecompressedPayload);
             var index = PackageArchiveIndex.OpenRpm(staged, _limits, files, budget.Work, checksummed, boundDeclaredMembers, token);
             payload = staged;
             return index;
@@ -139,12 +133,12 @@ internal sealed class RpmPackage {
     }
 
     private void HashStoredPayload(Stream payload, ArchiveBlockBudget budget, CancellationToken token) {
-        Start(LinuxPackageScope.Payload);
-        Start(LinuxPackageScope.HeaderAndPayload);
+        Start(DigestScope.Payload);
+        Start(DigestScope.HeaderAndPayload);
         IncrementalHash[] hashes = _digests.Where(item => item.Running != null).Select(item => item.Running!).ToArray();
         if (hashes.Length != 0) {
             foreach (DeclaredDigest item in _digests)
-                if (item.Scope == LinuxPackageScope.HeaderAndPayload) item.Running?.AppendData(_header.Bytes);
+                if (item.Scope == DigestScope.HeaderAndPayload) item.Running?.AppendData(_header.Bytes);
             budget.Charge(0, payload.Length);
             var buffer = new byte[81920];
             payload.Position = 0;
@@ -154,8 +148,8 @@ internal sealed class RpmPackage {
                 foreach (IncrementalHash hash in hashes) hash.AppendData(buffer, 0, read);
             }
         }
-        Finish(LinuxPackageScope.Payload);
-        Finish(LinuxPackageScope.HeaderAndPayload);
+        Finish(DigestScope.Payload);
+        Finish(DigestScope.HeaderAndPayload);
     }
 
     internal LinuxPackageMetadata ReadMetadata(CancellationToken token) {
@@ -175,9 +169,13 @@ internal sealed class RpmPackage {
             PayloadCompression = LinuxPackagePayload.Compression(PayloadCodec(token)),
             Dependencies = Dependencies(token), Scripts = Scripts(token),
             ConfigurationFiles = Array.AsReadOnly(files.ConfigurationPaths.ToArray()),
-            Digests = Array.AsReadOnly(Digests.ToArray()), UnverifiedSignatures = Signatures(token)
+            IsSigned = SignatureTags.Any(_signature.Has)
         };
     }
+
+    private static readonly int[] SignatureTags = {
+        RpmTag.SignatureOpenPgp, RpmTag.SignatureRsa, RpmTag.SignatureDsa, RpmTag.SignaturePgp, RpmTag.SignatureGpg
+    };
 
     private static readonly (LinuxPackageDependencyKind Kind, int Name, int Flags, int Version)[] DependencyTags = {
         (LinuxPackageDependencyKind.Requires, 1049, 1048, 1050), (LinuxPackageDependencyKind.Provides, 1047, 1112, 1113),
@@ -228,22 +226,5 @@ internal sealed class RpmPackage {
                 result.Add(new LinuxPackageScript(name, Array.AsReadOnly(program.Length == 0 ? program : new[] { program[i] }), bodies[i]));
         }
         return result.AsReadOnly();
-    }
-
-    private IReadOnlyList<LinuxPackageSignature> Signatures(CancellationToken token) {
-        var result = new List<LinuxPackageSignature>();
-        foreach (string text in _signature.Texts(RpmTag.SignatureOpenPgp, token)) {
-            try { result.Add(new LinuxPackageSignature("OPENPGP", LinuxPackageScope.Header, Convert.FromBase64String(text))); }
-            catch (FormatException error) { throw ArchiveCorruption.Create("The RPM holds an OpenPGP signature that is not Base64.", error); }
-        }
-        Add("RSA", RpmTag.SignatureRsa, LinuxPackageScope.Header);
-        Add("DSA", RpmTag.SignatureDsa, LinuxPackageScope.Header);
-        Add("PGP", RpmTag.SignaturePgp, LinuxPackageScope.HeaderAndPayload);
-        Add("GPG", RpmTag.SignatureGpg, LinuxPackageScope.HeaderAndPayload);
-        return result.AsReadOnly();
-
-        void Add(string name, int tag, LinuxPackageScope scope) {
-            if (_signature.Binary(tag) is { } data) result.Add(new LinuxPackageSignature(name, scope, data));
-        }
     }
 }

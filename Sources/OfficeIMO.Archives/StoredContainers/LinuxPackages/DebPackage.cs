@@ -11,7 +11,8 @@ internal sealed class DebPackage {
     private readonly ArchiveLimits _limits;
     private readonly ArchiveBlockBudget _budget;
     private readonly (long Offset, long Length, StreamCodec Codec) _data;
-    private readonly List<LinuxPackageControlFile> _control;
+    private readonly List<ControlMember> _control;
+    private readonly record struct ControlMember(string Name, byte[] Content);
     private long _metadata;
 
     /// <summary>Whether an ar archive's first member is the Debian version marker. Restores the source position.</summary>
@@ -77,12 +78,12 @@ internal sealed class DebPackage {
         if (line.Substring(0, dot) != "2") throw new NotSupportedException("Debian package format " + line.Substring(0, end) + " is not supported.");
     }
 
-    private List<LinuxPackageControlFile> ReadControl((long Offset, long Length, StreamCodec Codec) part, CancellationToken token) {
+    private List<ControlMember> ReadControl((long Offset, long Length, StreamCodec Codec) part, CancellationToken token) {
         using var window = new SeekableReadWindowStream(_source, part.Offset, part.Length, cancellationToken: token);
         using var staged = new ArchiveSpillStream();
         LinuxPackagePayload.Decode(part.Codec, window, staged, _limits.Metadata, nameof(ArchiveReaderOptions.MaxMetadataBytes), _limits, _budget,
             Array.Empty<System.Security.Cryptography.IncrementalHash>(), token);
-        var files = new List<LinuxPackageControlFile>();
+        var files = new List<ControlMember>();
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (TarArchiveEntry entry in TarArchiveContent.ReadDirectory(staged, _limits, token)) {
             if (entry.Kind == ArchiveEntryKind.Directory) continue;
@@ -93,13 +94,13 @@ internal sealed class DebPackage {
             var content = new byte[(int)entry.Length];
             using Stream payload = entry.OpenPayload(staged, token);
             TarArchiveContent.ReadExactly(payload, content, token);
-            files.Add(new LinuxPackageControlFile(name, content));
+            files.Add(new ControlMember(name, content));
         }
         if (!names.Contains("control")) throw ArchiveCorruption.Create("The Debian control archive has no control file.");
         return files;
     }
 
-    private byte[]? ControlFile(string name) => _control.Find(file => file.Name == name)?.Content;
+    private byte[]? ControlFile(string name) => _control.Find(file => file.Name == name).Content;
 
     /// <summary>Opens the data archive with the MD5 digests that the control archive declares for its files.</summary>
     internal TarSource OpenData(CancellationToken token) {
@@ -187,8 +188,7 @@ internal sealed class DebPackage {
             Scripts = Array.AsReadOnly(_control.Where(file => ScriptNames.Contains(file.Name))
                 .Select(file => new LinuxPackageScript(file.Name, Array.Empty<string>(), file.Content)).ToArray()),
             ConfigurationFiles = ConfigurationFiles(),
-            ControlFields = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(fields),
-            ControlFiles = _control.AsReadOnly()
+            ControlFields = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(fields)
         };
     }
 

@@ -12,7 +12,7 @@
 | `ArchiveReader.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 1 GiB (64 MiB by default). See [RAR5 reading](#rar5-reading) for the read-only profile. |
 | Legacy RAR | RAR 4 marker at byte zero, ASCII filenames, directories and explicitly ordered volume sets. See [Legacy RAR reading](#legacy-rar-reading) for supported payloads. | Legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
-| `ArchiveReader.ReadPackageMetadata` | RPM, Debian binary packages | Identity, dependencies, scripts, configuration files, declared digests and raw signatures as inert data. Reads headers or the control archive only. See [RPM and Debian packages](#rpm-and-debian-packages). |
+| `ArchiveReader.ReadLinuxPackageMetadata` | RPM, Debian binary packages | Identity, dependencies, scripts and configuration files as inert data. Reads headers or the control archive only. See [RPM and Debian packages](#rpm-and-debian-packages). |
 | `ArchiveReader.Extract` / `ExtractAsync` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, RPM, Debian packages (with `OpenDebAsPackage`), ar, cpio, ISO 9660, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z, .tar.br), single gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli files | Verified extraction through a sibling staging directory. With the default `ArchiveExtractionConflict.Fail`, the destination must be absent or empty and the completed directory is published in one move; `Skip`, `Overwrite` and `OverwriteIfNewer` merge verified files into an existing folder and report kept files in `SkippedFiles`. `Progress` reports each extracted file. `ExtractAsync` reads a nonseekable stream asynchronously into private staging. Selecting a TAR, cpio or ISO 9660 link or device record fails extraction by default; `Links` and `UnsupportedMembers` change that. |
 | `ArchiveReader.Entries` / `ReadFiles` for TAR | TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress or Brotli | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadFiles` applies extraction path checks and returns selected regular files, `Entries` lists every member's metadata including link targets. |
 | `ArchiveCodec.Compress` / `CompressAsync` / `CreateCompressionStream` | gzip, bzip2, xz, lzip, LZ4, Zstandard, Brotli | One stream from the source's current position to its end. `Compress` leaves both streams open; a compression stream closes its destination when disposed unless `leaveOpen` is true. Level, gzip file name, modification time, xz or Zstandard parts and the Zstandard seek table come from `ArchiveCompressionOptions`. Per-codec output is described in the rows below. |
@@ -150,12 +150,12 @@ ZIP, TAR and gzip writing use a managed Deflate encoder (hash chains with lazy m
 | File properties | Mode, owner and group names, modification time, link target and size from the header | As recorded in the data TAR |
 | File digests | MD5, SHA-1, SHA-256, SHA-384 and SHA-512; SHA3-256 and SHA3-512 where the platform provides them | MD5 from `md5sums`, for the files it lists |
 | Package digests | Header, payload, decompressed payload, and the older MD5 over header and payload | None declared by the format |
-| Signatures | Raw OpenPGP data in `UnverifiedSignatures` | None read |
+| Signatures | Reported by `IsSigned`, never verified | None read |
 
 File digests are checked whenever a file's content is read, by `Verify` and by extraction, and `ArchiveIntegrityChecks.Digest` marks
 the members they covered. Opening an RPM decompresses its payload once and checks every package digest first, so a damaged
-package fails to open; `ArchiveVerificationResult.PackageDigests` lists them. `ReadPackageMetadata` checks only the digests of
-the header, and reports the others as `NotRead`. A digest whose algorithm the platform lacks is `Unsupported`.
+package fails to open. `ReadLinuxPackageMetadata` checks only the digests of the header. A digest whose algorithm the platform
+lacks is not checked.
 
 Digests detect damage. They do not show who made a package, because anyone who changes a package can change them too. OpenPGP
 signatures are never verified: nothing in this library says that a package is authentic.

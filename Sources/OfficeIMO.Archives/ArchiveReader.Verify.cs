@@ -99,7 +99,7 @@ namespace OfficeIMO.Archives {
                     var result = new ArchiveMemberVerification[count];
                     for (int index = 0; index < count; index++) result[index] = outcomes[selected[index].Ordinal];
                     cancellationToken.ThrowIfCancellationRequested();
-                    return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage, _packageDigests);
+                    return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
 
                     void MarkVerified(ArchiveEntry entry) =>
                         outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));

@@ -16,7 +16,6 @@ public sealed partial class ArchiveReader : IDisposable {
     private PackageArchiveIndex? _package;
     // Where the TAR inside a Debian package starts in the snapshot.
     private long _tarOffset;
-    private IReadOnlyList<LinuxPackageDigest>? _packageDigests;
     private bool HasIndependentMembers => _tar != null || _package != null || _rarLegacy != null;
 
     private readonly object _gate = new();
@@ -101,7 +100,6 @@ public sealed partial class ArchiveReader : IDisposable {
                 var rpm = new RpmPackage(snapshot, limits, token);
                 _package = rpm.OpenPayload(boundDeclaredTarMembers, token, out Stream payload);
                 Entries = _package.Entries;
-                _packageDigests = rpm.Digests;
                 // The index reads the decompressed payload, so the package itself is no longer needed.
                 _snapshot = payload;
                 snapshot.Dispose();

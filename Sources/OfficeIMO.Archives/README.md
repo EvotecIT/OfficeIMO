@@ -658,11 +658,11 @@ ArchiveReader.Extract("sample-1.2-3.x86_64.rpm", "sample-files", new ArchiveExtr
 });
 ```
 
-Reading, verifying and extracting check each file against the digest the package declares for it. `ReadPackageMetadata` reads
+Reading, verifying and extracting check each file against the digest the package declares for it. `ReadLinuxPackageMetadata` reads
 either format without decompressing its files and needs no option:
 
 ```csharp
-LinuxPackageMetadata metadata = ArchiveReader.ReadPackageMetadata("sample-1.2-3.x86_64.rpm");
+LinuxPackageMetadata metadata = ArchiveReader.ReadLinuxPackageMetadata("sample-1.2-3.x86_64.rpm");
 Console.WriteLine($"{metadata.Name} {metadata.FullVersion} ({metadata.Architecture})");
 foreach (LinuxPackageDependency dependency in metadata.Dependencies)
     Console.WriteLine($"{dependency.Kind}: {dependency}");
@@ -670,7 +670,7 @@ foreach (LinuxPackageScript script in metadata.Scripts)
     Console.WriteLine($"{script.Name}: {script.Text}");
 ```
 
-Scripts are never run and OpenPGP signatures are never verified: `UnverifiedSignatures` holds their raw bytes. See the
+Scripts are never run and OpenPGP signatures are never verified; `IsSigned` only says that an RPM carries one. See the
 [supported package profile](SUPPORT.md#rpm-and-debian-packages).
 
 ## Read installer metadata

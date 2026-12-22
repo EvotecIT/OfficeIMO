@@ -59,9 +59,6 @@ public sealed class RpmPackageTests {
                 Assert.Equal(ArchiveVerificationStatus.Verified, member.Status);
                 Assert.True(member.IntegrityChecks.HasFlag(ArchiveIntegrityChecks.Digest));
             });
-            Assert.Equal(new[] { LinuxPackageScope.Header, LinuxPackageScope.Header, LinuxPackageScope.HeaderAndPayload,
-                LinuxPackageScope.Payload, LinuxPackageScope.DecompressedPayload }, result.PackageDigests.Select(digest => digest.Scope));
-            Assert.All(result.PackageDigests, digest => Assert.Equal(LinuxPackageDigestStatus.Verified, digest.Status));
         }
 
         ArchiveExtractionResult extracted = ArchiveReader.Extract(path, output.Destination, new() { Links = ArchiveExtractionLink.Skip });
@@ -74,7 +71,7 @@ public sealed class RpmPackageTests {
         // The payload is damaged, which opening reports and a metadata read does not reach.
         byte[] package = new RpmFixture { DamagePayload = payload => payload[payload.Length / 2] ^= 1 }.Build();
         Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(package)));
-        LinuxPackageMetadata metadata = ArchiveReader.ReadPackageMetadata(new MemoryStream(package));
+        LinuxPackageMetadata metadata = ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package));
 
         Assert.Equal(ArchiveFormat.Rpm, metadata.Format);
         Assert.Equal(("sample", "1.2.3", "4.fc40", 2L, "2:1.2.3-4.fc40", "x86_64"),
@@ -91,12 +88,8 @@ public sealed class RpmPackageTests {
         Assert.Equal(new[] { "pre", "post" }, metadata.Scripts.Select(script => script.Name));
         Assert.Equal(RpmFixture.Script, metadata.Scripts[0].Text);
         Assert.Equal(new[] { "/sbin/ldconfig" }, metadata.Scripts[1].Interpreter);
-        Assert.Empty(metadata.Scripts[1].GetBytes());
-        LinuxPackageSignature signature = Assert.Single(metadata.UnverifiedSignatures);
-        Assert.Equal(("RSA", LinuxPackageScope.Header), (signature.Tag, signature.Scope));
-        Assert.Equal(RpmFixture.Signature, signature.GetBytes());
-        Assert.All(metadata.Digests, digest => Assert.Equal(digest.Scope == LinuxPackageScope.Header
-            ? LinuxPackageDigestStatus.Verified : LinuxPackageDigestStatus.NotRead, digest.Status));
+        Assert.Empty(metadata.Scripts[1].Text);
+        Assert.True(metadata.IsSigned);
     }
 
     [Fact]
@@ -109,7 +102,7 @@ public sealed class RpmPackageTests {
         byte[] package = fixture.Build();
         using var archive = ArchiveReader.Open(new MemoryStream(package));
         Assert.Equal("sample.spec", Assert.Single(archive.Entries).RawName);
-        Assert.True(ArchiveReader.ReadPackageMetadata(new MemoryStream(package)).IsSourcePackage);
+        Assert.True(ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package)).IsSourcePackage);
     }
 
     [Fact]
@@ -150,7 +143,7 @@ public sealed class RpmPackageTests {
                 damaged[offset] = value;
                 try {
                     using (var archive = ArchiveReader.Open(new MemoryStream(damaged))) archive.Verify();
-                    ArchiveReader.ReadPackageMetadata(new MemoryStream(damaged));
+                    ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(damaged));
                 } catch (Exception error) when (error is OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException) {
                 }
             }
@@ -169,7 +162,7 @@ public sealed class RpmPackageTests {
         Exceeds(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), new() { MaxDecompressionWorkBytes = 200 });
         using var source = new CancellationTokenSource();
         source.Cancel();
-        Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadPackageMetadata(new MemoryStream(package), cancellationToken: source.Token));
+        Assert.Throws<OperationCanceledException>(() => ArchiveReader.ReadLinuxPackageMetadata(new MemoryStream(package), cancellationToken: source.Token));
     }
 
     [Theory]

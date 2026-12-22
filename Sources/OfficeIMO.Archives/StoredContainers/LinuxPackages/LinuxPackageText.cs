@@ -46,7 +46,6 @@ internal sealed class PackageHash {
             return probe != null;
         }
     }
-    internal string Text => BitConverter.ToString(_value).Replace("-", string.Empty).ToLowerInvariant();
 
     /// <summary>Parses a hexadecimal value of the algorithm's exact length, or returns null.</summary>
     internal static PackageHash? Parse(string algorithm, string text) {
