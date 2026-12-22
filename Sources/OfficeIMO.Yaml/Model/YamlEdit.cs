@@ -257,7 +257,9 @@ internal static class YamlEdit {
                 }
             }
         }
+        int contentStart = collection._contentStart;
         collection._style = YamlStyle.Flow;
+        collection._contentStart = contentStart;
     }
 
     public static void ReplaceRoot(YamlDocumentPart part, YamlNode node) {

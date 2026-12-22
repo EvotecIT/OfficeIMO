@@ -43,6 +43,8 @@ internal sealed class YamlNodeProperties {
     // A scalar keeps its value or its properties in one field; with properties, its value and block indentation are here.
     public string? ScalarValue;
     public int ScalarIndent;
+    /// <summary>Source text between a loaded collection's start and its content, apart from an opening bracket: its anchor and tag.</summary>
+    public int ContentOffset;
 }
 
 /// <summary>
@@ -117,6 +119,16 @@ public abstract class YamlNode {
         set {
             if (value is not null) (_properties ??= new YamlNodeProperties()).Original = value;
             else if (_properties is { } properties) properties.Original = null;
+        }
+    }
+
+    /// <summary>Where a loaded collection's content starts: after its anchor and tag, and after the bracket of a flow collection.</summary>
+    internal int _contentStart {
+        get => _start + (_style == YamlStyle.Flow ? 1 : 0) + (_properties?.ContentOffset ?? 0);
+        set {
+            int offset = value - _start - (_style == YamlStyle.Flow ? 1 : 0);
+            if (offset != 0) (_properties ??= new YamlNodeProperties()).ContentOffset = offset;
+            else if (_properties is { } properties) properties.ContentOffset = 0;
         }
     }
 
