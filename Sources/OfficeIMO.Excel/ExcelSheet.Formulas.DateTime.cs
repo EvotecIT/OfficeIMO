@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel {
             if (!TryResolveFormulaOrNumericArguments(tokens, out var numbers)) {
                 return false;
             }
-            double lastSerial = _excelDocument.DateSystem == ExcelDateSystem.NineteenFour ? 2957004d : 2958466d;
+            double lastSerial = DateSerialLimit;
             if (numbers.Count > 0 && function is "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND"
                     or "WEEKDAY" or "WEEKNUM" or "ISOWEEKNUM" or "EDATE" or "EOMONTH" or "DAYS"
                 && (numbers[0] < 0d || numbers[0] >= lastSerial

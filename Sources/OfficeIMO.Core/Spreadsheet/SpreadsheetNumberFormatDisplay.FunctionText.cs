@@ -40,9 +40,13 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         SpreadsheetNumberFormatSyntax syntax = SpreadsheetNumberFormatSyntax.Parse(section);
         if (!syntax.IsValid || !TryReadTextFormatItems(syntax, out List<TextFormatItem> items, out int percents,
             out int scalingCommas, out bool grouped, out bool fraction)) return null;
+        bool scientific = items.Any(item => item.Kind == TextFormatItemKind.Exponent);
+        if (magnitude != 0) magnitude *= Math.Pow(100, percents);
+        if (!scientific) magnitude /= Math.Pow(1000, scalingCommas);
+        if (double.IsNaN(magnitude) || double.IsInfinity(magnitude)) return null;
         string? text = fraction ? FormatFractionFunctionText(magnitude, items)
-            : items.Any(item => item.Kind == TextFormatItemKind.Exponent) ? FormatScientificFunctionText(magnitude, items, grouped)
-            : FormatFixedFunctionText(magnitude * Math.Pow(100, percents) / Math.Pow(1000, scalingCommas), items, grouped);
+            : scientific ? FormatScientificFunctionText(magnitude, items, grouped)
+            : FormatFixedFunctionText(magnitude, items, grouped);
         return text == null ? null : sign + text;
     }
 
@@ -138,8 +142,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         || directive.StartsWith("Color", StringComparison.OrdinalIgnoreCase)
             && int.TryParse(directive.Substring(5), NumberStyles.None, CultureInfo.InvariantCulture, out int color) && color is >= 1 and <= 56;
 
-    private static string? FormatFixedFunctionText(double magnitude, List<TextFormatItem> items, bool grouped) {
-        if (double.IsInfinity(magnitude)) return null;
+    private static string FormatFixedFunctionText(double magnitude, List<TextFormatItem> items, bool grouped) {
         int point = items.FindIndex(item => item.Kind == TextFormatItemKind.Point);
         int integerEnd = point < 0 ? items.Count : point;
         int decimals = 0;

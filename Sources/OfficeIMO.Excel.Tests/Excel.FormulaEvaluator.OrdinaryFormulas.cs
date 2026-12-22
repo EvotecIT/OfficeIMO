@@ -242,6 +242,13 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("OR(A1,)", "1")]
     [InlineData("REPT(\"*\",2.6)", "**")]
     [InlineData("DOLLAR(\"$1.00\")", null)]
+    [InlineData("DOLLAR(\"!!!1!!!\")", "#VALUE!")]
+    [InlineData("SUBTOTAL(109,B4)", "0")]
+    [InlineData("SUBTOTAL(9,B3)", "0")]
+    [InlineData("SUM(MOD(IF(,1,0),2))", null)]
+    [InlineData("CONCAT(A4:XFD100000)", "TRUE8")]
+    [InlineData("TEXTJOIN(\",\",FALSE,A4:XFD100000)", "#VALUE!")]
+    [InlineData("TEXT(0.125,\"0.00E+00%\")", "1.25E+01%")]
     public void Values_keep_their_type_in_criteria_and_totals(string formula, string? expected) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -258,6 +265,26 @@ public sealed class ExcelOrdinaryFormulaTests {
         sheet.GroupRows(4, 4, hidden: true);
         sheet.Cell(1, 7).Formula(formula);
         Assert.Equal(expected, Calculate(document, sheet, 1));
+    }
+
+    [Fact]
+    public void An_array_formula_averages_every_row_below_the_last_stored_one() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value(1d);
+        sheet.SetArrayFormula("G1:G1", "AVERAGEIFS(IF(A1:A5000=\"\",2,10),A1:A5000,\"<>never\")");
+        Assert.Equal("2.0016", Calculate(document, sheet, 1));
+    }
+
+    [Fact]
+    public void Text_has_no_date_after_the_last_day_of_a_1904_workbook() {
+        using var document = ExcelDocument.Create();
+        document.DateSystem = ExcelDateSystem.NineteenFour;
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 7).Formula("TEXT(2957003,\"yyyy-mm-dd\")");
+        sheet.Cell(2, 7).Formula("TEXT(2957004,\"yyyy-mm-dd\")");
+        Assert.Equal("9999-12-31", Calculate(document, sheet, 1));
+        Assert.Equal("#VALUE!", Calculate(document, sheet, 2));
     }
 
     [Fact]

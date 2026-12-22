@@ -418,10 +418,7 @@ namespace OfficeIMO.Excel {
             if (values.Any(value => value.IsUnresolvedFormula)) return false;
             if (_formulaReferenceError.IsError) return true;
 
-            if (values.Count == 0) {
-                return false;
-            }
-
+            // Hidden rows and nested subtotals can leave nothing, which counts and adds up to zero.
             if (functionCode == 3) {
                 result = values.Count(value => !value.IsUnresolvedFormula && !IsFormulaBlankValue(value));
                 return true;

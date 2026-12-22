@@ -31,6 +31,8 @@ namespace OfficeIMO.Excel {
 
         private static bool MayBeNumberText(string? text) =>
             text != null && text.Any(char.IsDigit)
+            && text.All(character => char.IsLetterOrDigit(character) || char.IsWhiteSpace(character) || "+-.,'/:()%".IndexOf(character) >= 0
+                || char.GetUnicodeCategory(character) == UnicodeCategory.CurrencySymbol)
             && (!text.Any(char.IsLetter) || DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
 
         private bool TryResolveFinancialSeries(string token, ref int budget, out List<FormulaArgumentValue> values) {

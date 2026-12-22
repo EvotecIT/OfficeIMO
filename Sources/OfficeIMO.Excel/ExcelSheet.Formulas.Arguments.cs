@@ -10,11 +10,12 @@ namespace OfficeIMO.Excel {
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             foreach (string token in tokens) {
                 if (TryResolveFormulaRange(token, out var rangeValues, ref remainingCellBudget, out bool isReference)) {
-                    foreach (var rangeValue in rangeValues) {
+                    foreach (var rangeValue in GetStoredValues(rangeValues)) {
                         if (rangeValue.IsUnresolvedFormula) { values.Clear(); return false; }
                         if (rangeValue.IsError) { errorCode ??= rangeValue.ErrorCode; continue; }
                         values.Add(FormulaValueToText(rangeValue));
                     }
+                    if (rangeValues is FormulaSparseRange sparse) AddRepeatedRowTexts(sparse, values);
                     continue;
                 }
                 if (isReference) { values.Clear(); return false; }
@@ -26,6 +27,16 @@ namespace OfficeIMO.Excel {
                 values.Add(FormulaValueToText(value));
             }
             return true;
+        }
+
+        // The equal rows after the last stored one. More texts than a cell holds characters give the same result whether they are
+        // empty or not: too long with a delimiter or text, and nothing without.
+        private static void AddRepeatedRowTexts(FormulaSparseRange range, List<string> values) {
+            string[] row = range.Stored.Skip(range.Stored.Count - range.Columns).Where(value => !value.IsError).Select(FormulaValueToText).ToArray();
+            if (row.Length == 0) return;
+            int filled = row.Count(text => text.Length > 0);
+            int needed = filled == 0 ? 32768 / row.Length + 1 : 32768;
+            for (int repeat = Math.Min(range.Rows - range.StoredRows, needed); repeat > 0; repeat--) values.AddRange(row);
         }
 
         private bool TryResolveTextArgument(string token, out string text) {

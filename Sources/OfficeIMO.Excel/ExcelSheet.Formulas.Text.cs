@@ -245,6 +245,9 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>The first serial after December 31, 9999.</summary>
+        private double DateSerialLimit => _excelDocument.DateSystem == ExcelDateSystem.NineteenFour ? 2957004D : 2958466D;
+
         private static FormulaArgumentValue CombineFormulaText(IReadOnlyList<string> parts, string delimiter) {
             long length = (long)delimiter.Length * Math.Max(0, parts.Count - 1);
             foreach (string part in parts) {
@@ -487,7 +490,7 @@ namespace OfficeIMO.Excel {
                 bool elapsed = SpreadsheetNumberFormatDisplay.HasElapsedTimeToken(section);
                 if (elapsed || !SpreadsheetNumberFormatDisplay.TryFindGeneralToken(section, out _)
                     && SpreadsheetNumberFormatDisplay.IsDateTimeSection(section)) {
-                    if (number < 0 && _excelDocument.DateSystem == ExcelDateSystem.NineteenHundred || number >= 2958466D) {
+                    if (number < 0 && _excelDocument.DateSystem == ExcelDateSystem.NineteenHundred || number >= DateSerialLimit) {
                         // Excel has no date for these serials: a cell shows ##### and TEXT returns an error.
                         result = FormulaArgumentValue.Error("#VALUE!");
                         return true;

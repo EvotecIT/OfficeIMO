@@ -76,9 +76,9 @@ namespace OfficeIMO.Excel {
             var walk = new FormulaRangeWalk(expectedCount);
             if (aggregateValues != null) walk.Include(aggregateValues);
             foreach (var set in sets) walk.Include(set.Values);
-            if (countOnly || function == "SUMIFS") {
+            if (countOnly || function is "SUMIFS" or "AVERAGEIFS") {
                 // Count and sum in row order, as the list-based path below adds them, without collecting matches.
-                int count = 0;
+                int count = 0, numeric = 0;
                 double sum = 0;
                 FormulaArgumentValue firstError = default;
                 for (int rowIndex = 0; rowIndex < walk.Count; rowIndex++) {
@@ -90,6 +90,7 @@ namespace OfficeIMO.Excel {
                         if (!firstError.IsError) firstError = selected;
                     } else if (selected.IsNumericAggregateValue) {
                         sum += selected.Number!.Value * walk.Weight(rowIndex);
+                        numeric += walk.Weight(rowIndex);
                     }
                 }
                 if (countOnly) {
@@ -99,13 +100,14 @@ namespace OfficeIMO.Excel {
                 // Qualify every input before publishing a selected operand error.
                 // Numeric filtering must not turn an error into an empty or partial aggregate.
                 error = firstError;
+                if (function == "AVERAGEIFS" && !error.IsError && numeric == 0) error = FormulaArgumentValue.Error("#DIV/0!");
                 if (error.IsError) return false;
-                result = sum;
+                result = function == "AVERAGEIFS" ? sum / numeric : sum;
                 return true;
             }
 
             var matched = new List<FormulaArgumentValue>();
-            // The rows after the last stored one are blank, so one of them stands for all.
+            // The rows after the last stored one are equal, so one of them stands for all in a minimum or maximum.
             for (int rowIndex = 0; rowIndex < walk.Count; rowIndex++) {
                 if (MatchesAllCriteria(sets, rowIndex)) matched.Add(aggregateValues![rowIndex]);
             }
@@ -115,19 +117,8 @@ namespace OfficeIMO.Excel {
 
             var numbers = matched.Where(value => value.IsNumericAggregateValue).Select(value => value.Number!.Value).ToList();
 
-            if (numbers.Count == 0) {
-                if (function == "AVERAGEIFS") error = FormulaArgumentValue.Error("#DIV/0!");
-                else if (matched.Count == 0 && (function == "MINIFS" || function == "MAXIFS")) return true;
-                return false;
-            }
-
-            if (function == "MINIFS") {
-                result = numbers.Min();
-            } else if (function == "MAXIFS") {
-                result = numbers.Max();
-            } else {
-                result = numbers.Average();
-            }
+            if (numbers.Count == 0) return matched.Count == 0;
+            result = function == "MINIFS" ? numbers.Min() : numbers.Max();
             return true;
         }
 
