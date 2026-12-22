@@ -71,12 +71,20 @@ internal static class ExcelFormulaStorage {
             if (close < 0) continue;
             string operand = ToDisplayText(formula.Substring(open + 1, close - open - 1));
             if (anchor) result.Append(operand).Append('#');
-            else if (operand.StartsWith("(", StringComparison.Ordinal) && FindClosingParenthesis(operand, 0) == operand.Length - 1
-                || ExcelFormulaExpressionParser.TryParseFunctionCall(operand, out _) || ExcelReference.TryParse(operand.TrimEnd('#'), out _)) result.Append('@').Append(operand);
+            else if (IsSingleOperand(operand)) result.Append('@').Append(operand);
             else result.Append("@(").Append(operand).Append(')');
             copied = close + 1;
         }
         return copied == 0 ? formula : result.Append(formula, copied, formula.Length - copied).ToString();
+    }
+
+    /// <summary>Whether the operator in front of an operand applies to all of it without parentheses.</summary>
+    private static bool IsSingleOperand(string operand) {
+        string value = operand.TrimStart('-', '+');
+        return value.StartsWith("(", StringComparison.Ordinal) && FindClosingParenthesis(value, 0) == value.Length - 1
+            || ExcelFormulaExpressionParser.TryParseFunctionCall(value, out _) || ExcelReference.TryParse(value.TrimEnd('#'), out _)
+            || ExcelFormulaExpressionParser.TryParseTextLiteral(value, out _)
+            || double.TryParse(value, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out _);
     }
 
     private static readonly string[] StoredPrefixes = { "_xlfn.", "_xlws.", "_xlpm.", "_xleta." };

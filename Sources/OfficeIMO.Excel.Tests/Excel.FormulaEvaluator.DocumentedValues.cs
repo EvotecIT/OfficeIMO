@@ -121,11 +121,38 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal(expected, Evaluate(document, formula));
     }
 
+    // "@", and arithmetic in an ordinary formula, take the cell in the formula's own row. The formulas sit in row 2.
+    [Theory]
+    [InlineData("_xlfn.SINGLE(Data!A1:A3)*10", "20")]
+    [InlineData("SUM(_xlfn.SINGLE(Data!A1:A3),1)", "3")]
+    [InlineData("_xlfn.SINGLE(Data!A4:A5)", "#VALUE!")]
+    [InlineData("SUM(_xlfn.ANCHORARRAY(Data!D1)*2)", "40")]
+    [InlineData("SUM(_xlfn.ANCHORARRAY((Data!D1)))", "60")]
+    [InlineData("SUM(_xlfn.ANCHORARRAY(Data!A1))", "#REF!")]
+    public void Single_and_spill_operators_choose_their_cells(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d, 4d, 5d });
+        document["Data"].SetDynamicArrayFormula("D1", "SEQUENCE(3,1,10,10)");
+        Assert.Equal(expected, Evaluate(document, formula, row: 2, column: 6));
+    }
+
+    // CHOOSE with an array of numbers puts columns side by side, the documented way to look up to the left.
+    [Theory]
+    [InlineData("VLOOKUP(\"b\",CHOOSE({1,2},Data!B1:B3,Data!A1:A3),2,FALSE)", "2")]
+    [InlineData("SUM(CHOOSE(2,Data!A1:A3,Data!C1:C3))", "60")]
+    [InlineData("SUM(Data!A1:CHOOSE(2,Data!A1,Data!A3))", "6")]
+    [InlineData("SUM(IF(TRUE,Data!A1):Data!A2)", "3")]
+    [InlineData("SUM((IF(TRUE,Data!A1:A2),CHOOSE(1,Data!C3)))", "33")]
+    public void Choose_and_if_hand_on_arrays_and_references(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d }, new object?[] { "a", "b", "c" }, new object?[] { 10d, 20d, 30d });
+        Assert.Equal(expected, Evaluate(document, formula));
+    }
+
     [Theory]
     [InlineData("_xlfn.CONCAT(\"_xlfn.\",\"a\")", "=CONCAT(\"_xlfn.\",\"a\")")]
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
     [InlineData("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)", "=LET(x,1,x+1)")]
     [InlineData("SUM(_xlfn.ANCHORARRAY(Data!A1))", "=SUM(Data!A1#)")]
+    [InlineData("_xlfn.SINGLE(Data!A1:A3)+1", "=@Data!A1:A3+1")]
     public void FormulaText_shows_the_formula_as_typed(string stored, string expected) {
         using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d });
         document["Calc"].Cell(1, 2).Formula(stored);

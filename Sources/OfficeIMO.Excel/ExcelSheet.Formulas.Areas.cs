@@ -170,7 +170,9 @@ namespace OfficeIMO.Excel {
                 if (!error.IsError && source.Count != 1) error = FormulaArgumentValue.Error("#VALUE!");
                 return error.IsError;
             }
-            if (call && GetArrayFunctionName(function!.Name) is "INDIRECT" or "INDEX" or "IF" or "IFS" or "CHOOSE" or "SWITCH" or "XLOOKUP") return false;
+            if (call && function!.UpperName is "IF" or "CHOOSE")
+                return TrySelectBranch(function!, out string branch) && TryResolveFormulaAreas(branch, scope, depth + 1, areas, ref budget, out error);
+            if (call && GetArrayFunctionName(function!.Name) is "INDIRECT" or "INDEX" or "IFS" or "SWITCH" or "XLOOKUP") return false;
             if (TryParseFormulaErrorLiteral(token, out string code)) error = FormulaArgumentValue.Error(code);
             else if (ExcelReference.TryParse(token, out _)) error = FormulaArgumentValue.Error("#REF!");
             else if (scope.TryResolveFormulaArgument(token, out FormulaArgumentValue value) && !value.IsUnresolvedFormula)
