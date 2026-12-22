@@ -65,7 +65,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             new(OfficeConversionProfile.Faithful, T("Profile.Faithful.Label", "Faithful"), T("Profile.Faithful.Description", "Keeps the content and look as close to the original as possible.")),
             new(OfficeConversionProfile.Lightweight, T("Profile.Lightweight.Label", "Lightweight"), T("Profile.Lightweight.Description", "Makes a smaller, simpler file.")),
             new(OfficeConversionProfile.PrintReady, T("Profile.PrintReady.Label", "Print ready"), T("Profile.PrintReady.Description", "Arranges the pages for printing.")),
-            new(OfficeConversionProfile.TextOnly, T("Profile.TextOnly.Label", "Text focused"), T("Profile.TextOnly.Description", "Keeps text and tables, and leaves out decoration."))
+            new(OfficeConversionProfile.TextOnly, T("Profile.TextOnly.Label", "Text focused"), T("Profile.TextOnly.Description", "Keeps text and tables. Pictures, charts and other visuals can be left out."))
         ];
         ConflictPolicies = [
             new(OfficeFileConflictPolicy.Rename, T("Conflict.Rename.Label", "Keep both files"), T("Conflict.Rename.Description", "The new file gets a number in its name.")),
@@ -225,6 +225,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         int added = 0;
         int skipped = 0;
         int skippedForLimit = 0;
+        bool unreadable = false;
         var identities = new HashSet<(string Route, string Input)>();
         try {
             foreach (ConversionJobViewModel job in Jobs) {
@@ -252,6 +253,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                     continue;
                 }
             } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+                unreadable = true;
                 skipped++;
                 continue;
             }
@@ -272,6 +274,8 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             ? _localizer.FormatOrDefault("Conversion.Queue.Limit", "The queue is limited to {0:N0} jobs; {1:N0} additional file(s) were not added.", OfficeWorkflowRunner.MaxBatchRequestCount, skippedForLimit)
             : HasUnmatchedInputs
             ? UnmatchedInputMessage
+            : added == 0 && unreadable
+            ? T("Add.Unreadable", "These files couldn’t be opened. Check that they still exist and that you can read them.")
             : added == 0
             ? _localizer.FormatOrDefault("Conversion.Add.NoNewFiles", "These files are already in the list.")
             : skipped == 0

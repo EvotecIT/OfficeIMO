@@ -5709,7 +5709,7 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
     <value>Textorientiert</value>
   </data>
   <data name="Conversion.Profile.TextOnly.Description" xml:space="preserve">
-    <value>Behält Text und Tabellen und lässt Dekoration weg.</value>
+    <value>Behält Text und Tabellen. Bilder, Diagramme und andere visuelle Inhalte können wegfallen.</value>
   </data>
   <data name="Conversion.Conflict.Rename.Label" xml:space="preserve">
     <value>Beide Dateien behalten</value>
@@ -7634,5 +7634,8 @@ Option 2</value>
   </data>
   <data name="Conversion.Outcome.Unconfirmed" xml:space="preserve">
     <value>{0:N0} zu prüfen</value>
+  </data>
+  <data name="Conversion.Add.Unreadable" xml:space="preserve">
+    <value>Diese Dateien konnten nicht geöffnet werden. Prüfen Sie, ob sie noch vorhanden sind und Sie sie lesen dürfen.</value>
   </data>
 </root>

@@ -2706,7 +2706,7 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
   <data name="Conversion.Profile.PrintReady.Label" xml:space="preserve"><value>Print ready</value></data>
   <data name="Conversion.Profile.PrintReady.Description" xml:space="preserve"><value>Arranges the pages for printing.</value></data>
   <data name="Conversion.Profile.TextOnly.Label" xml:space="preserve"><value>Text focused</value></data>
-  <data name="Conversion.Profile.TextOnly.Description" xml:space="preserve"><value>Keeps text and tables, and leaves out decoration.</value></data>
+  <data name="Conversion.Profile.TextOnly.Description" xml:space="preserve"><value>Keeps text and tables. Pictures, charts and other visuals can be left out.</value></data>
   <data name="Conversion.Conflict.Rename.Label" xml:space="preserve"><value>Keep both files</value></data>
   <data name="Conversion.Conflict.Rename.Description" xml:space="preserve"><value>The new file gets a number in its name.</value></data>
   <data name="Conversion.Conflict.Fail.Label" xml:space="preserve"><value>Skip that file</value></data>
@@ -3748,5 +3748,8 @@ Option 2</value>
   </data>
   <data name="Conversion.Outcome.Unconfirmed" xml:space="preserve">
     <value>{0:N0} to check</value>
+  </data>
+  <data name="Conversion.Add.Unreadable" xml:space="preserve">
+    <value>These files couldn’t be opened. Check that they still exist and that you can read them.</value>
   </data>
 </root>

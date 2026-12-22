@@ -5709,7 +5709,7 @@ Defectos recuperados: {7:N0} · Solo detectados: {8:N0}</value>
     <value>Centrado en texto</value>
   </data>
   <data name="Conversion.Profile.TextOnly.Description" xml:space="preserve">
-    <value>Conserva el texto y las tablas y omite la decoración.</value>
+    <value>Conserva el texto y las tablas. Puede omitir imágenes, gráficos y otros elementos visuales.</value>
   </data>
   <data name="Conversion.Conflict.Rename.Label" xml:space="preserve">
     <value>Conservar ambos archivos</value>
@@ -7634,5 +7634,8 @@ Opción 2</value>
   </data>
   <data name="Conversion.Outcome.Unconfirmed" xml:space="preserve">
     <value>{0:N0} por revisar</value>
+  </data>
+  <data name="Conversion.Add.Unreadable" xml:space="preserve">
+    <value>No se pudieron abrir estos archivos. Comprueba que siguen existiendo y que puedes leerlos.</value>
   </data>
 </root>

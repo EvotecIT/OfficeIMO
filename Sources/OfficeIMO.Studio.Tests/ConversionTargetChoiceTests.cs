@@ -30,6 +30,21 @@ public sealed class ConversionTargetChoiceTests {
         Assert.All(queue.Jobs, job => Assert.Equal(".pdf", job.Route.Route.TargetExtension));
     }
 
+    [Fact]
+    public void AFileThatCannotBeOpenedIsNotReportedAsAlreadyListed() {
+        if (OperatingSystem.IsWindows()) return; // Creating symbolic links needs extra rights there.
+        string root = Directory.CreateTempSubdirectory("officeimo-convert-").FullName;
+        try {
+            string first = Path.Combine(root, "one.docx"), second = Path.Combine(root, "two.docx");
+            File.CreateSymbolicLink(first, second);
+            File.CreateSymbolicLink(second, first);
+            using var queue = new ConversionWorkbenchViewModel(_ => Task.FromResult<IReadOnlyList<string>>([]), _ => Task.FromResult<string?>(null));
+            queue.AddDroppedPaths([first]);
+            Assert.Empty(queue.Jobs);
+            Assert.Contains("couldn’t be opened", queue.Status);
+        } finally { Directory.Delete(root, recursive: true); }
+    }
+
     [Theory]
     [InlineData(700, false)]
     [InlineData(1000, true)]
