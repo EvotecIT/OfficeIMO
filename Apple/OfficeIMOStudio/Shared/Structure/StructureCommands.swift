@@ -65,6 +65,9 @@ struct StructureCommands: View {
         Menu("Check", systemImage: "checkmark.seal") {
             Button("Make Searchable", systemImage: "text.viewfinder") { session.start(.makeSearchable) }
                 .disabled(!session.canStart(.makeSearchable))
+            Button("Compare Documents…", systemImage: "rectangle.split.2x1") { session.start(.compare) }
+                .disabled(!session.canStart(.compare))
+            Divider()
             Button("Check Standard…", systemImage: "checkmark.seal") { session.start(.standard) }
                 .disabled(!session.canStart(.standard))
             Button("Document Health…", systemImage: "stethoscope") { session.start(.health) }

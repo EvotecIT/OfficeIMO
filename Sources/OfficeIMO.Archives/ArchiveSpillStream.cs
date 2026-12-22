@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives;
 internal sealed class ArchiveSpillStream : Stream {
     internal const int DefaultMemoryLimit = 8 * 1024 * 1024;
     private readonly int _memoryLimit;
-    private Stream _inner = new MemoryStream();
+    private Stream _inner = new ArchivePagedMemory();
 
     private readonly long _temporaryLimit;
     private readonly long _outputLimit;
@@ -33,7 +33,7 @@ internal sealed class ArchiveSpillStream : Stream {
         if (extent > _outputLimit) throw ArchiveOutputStream.TooLarge(_outputLimit);
         if (extent > _memoryLimit && extent > _temporaryLimit)
             throw ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxTemporaryBytes), _temporaryLimit);
-        if (_inner is MemoryStream memory && extent > _memoryLimit) {
+        if (_inner is ArchivePagedMemory memory && extent > _memoryLimit) {
             Stream file = ArchiveTemporaryFile.Create();
             try {
                 long position = memory.Position;
@@ -46,13 +46,24 @@ internal sealed class ArchiveSpillStream : Stream {
     }
 
     internal void CopyTo(Stream destination, CancellationToken token) {
-        if (_inner is MemoryStream memory) { memory.WriteTo(destination); return; }
+        if (_inner is ArchivePagedMemory memory) { memory.WriteTo(destination, token); return; }
         _inner.Position = 0;
         var buffer = new byte[81920];
         int read;
         while ((read = _inner.Read(buffer, 0, buffer.Length)) > 0) {
             token.ThrowIfCancellationRequested();
             destination.Write(buffer, 0, read);
+        }
+    }
+
+    /// <summary>Empties the stream for the next content, keeping its memory but not a temporary file.</summary>
+    internal void Reset() {
+        if (_inner is ArchivePagedMemory) {
+            _inner.Position = 0;
+            _inner.SetLength(0);
+        } else {
+            _inner.Dispose();
+            _inner = new ArchivePagedMemory();
         }
     }
 
