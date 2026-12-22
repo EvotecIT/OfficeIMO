@@ -7,7 +7,7 @@ internal sealed partial class LzmaArchiveEncoder {
 
     /// <summary>Finds matches within the declared dictionary using a bounded chain or a suffix tree per hash.</summary>
     private sealed class MatchFinder {
-        private const int MaximumHashBits = 18;
+        private const int MaximumHashBits = 21;
         private const int MinimumHashBits = 12;
         private const int PrefixBytes = 4;
         private readonly int _window;

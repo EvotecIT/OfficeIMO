@@ -49,7 +49,7 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
             ArchiveCompressionLevel.Fast => (1 << 20, 1 << 16, 12, 0, MaximumMatch, 3),
             ArchiveCompressionLevel.Best => (1 << 25, 1 << 16, 48, 1024, 128, 3),
             ArchiveCompressionLevel.Smallest => (1 << 26, 1 << 16, 96, 2048, MaximumMatch, 2),
-            _ => (1 << 23, 1 << 16, 16, 768, 64, 3)
+            _ => (1 << 23, 1 << 16, 24, 768, 64, 3)
         };
         DictionaryBytes = dictionary;
         ChunkBytes = chunk;
