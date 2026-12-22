@@ -5,11 +5,12 @@ namespace OfficeIMO.Core.Internal {
     internal sealed class OfficeCompoundWriterLayout {
         private const uint NoStream = 0xffffffff;
         private static readonly char[] ReservedCharacters = { '/', '\\', ':', '!' };
-        private readonly List<OfficeCompoundWriterEntry> _entries = new List<OfficeCompoundWriterEntry>();
+        private readonly List<OfficeCompoundWriterEntry> _entries;
 
         private OfficeCompoundWriterEntry _lastStorage;
 
-        private OfficeCompoundWriterLayout(OfficeCompoundWriterEntry root) {
+        private OfficeCompoundWriterLayout(OfficeCompoundWriterEntry root, int streamCount) {
+            _entries = new List<OfficeCompoundWriterEntry>(streamCount + 8);
             Root = root;
             _lastStorage = root;
         }
@@ -24,7 +25,7 @@ namespace OfficeIMO.Core.Internal {
             OfficeCompoundFile? source = null,
             IReadOnlyCollection<string>? removedPaths = null) {
             var root = new OfficeCompoundWriterEntry("Root Entry", string.Empty, 5, null);
-            var layout = new OfficeCompoundWriterLayout(root);
+            var layout = new OfficeCompoundWriterLayout(root, streams.Count);
             if (source != null) {
                 root.ApplyMetadata(source.RootEntry);
                 foreach (OfficeCompoundFileEntry storage in source.Entries.Where(entry =>
@@ -62,12 +63,8 @@ namespace OfficeIMO.Core.Internal {
             foreach (string name in segments) {
                 ValidateName(name);
                 path = path.Length == 0 ? name : string.Concat(path, "/", name);
-                OfficeCompoundWriterEntry? existing = parent.FindChild(name);
+                OfficeCompoundWriterEntry? existing = parent.FindStorage(name);
                 if (existing != null) {
-                    if (existing.ObjectType != 1) {
-                        throw new ArgumentException(string.Concat("Conflicting compound storage path '", path, "'."),
-                            nameof(storagePath));
-                    }
                     parent = existing;
                     continue;
                 }
@@ -112,12 +109,10 @@ namespace OfficeIMO.Core.Internal {
                 string name = segments[i];
                 ValidateName(name);
                 path = path.Length == 0 ? name : string.Concat(path, "/", name);
-                OfficeCompoundWriterEntry? existing = parent.FindChild(name);
+                OfficeCompoundWriterEntry? existing = parent.FindStorage(name);
                 if (existing == null) {
                     existing = new OfficeCompoundWriterEntry(name, path, 1, null);
                     parent.AddChild(existing);
-                } else if (existing.ObjectType != 1) {
-                    throw CreateConflict(path);
                 }
                 parent = existing;
             }
@@ -130,62 +125,47 @@ namespace OfficeIMO.Core.Internal {
 
         private static void AddStreamEntry(OfficeCompoundWriterEntry storage, string name, string path, OfficeCompoundStream stream) {
             ValidateName(name);
-            if (storage.FindChild(name) != null) throw CreateConflict(path);
             storage.AddChild(new OfficeCompoundWriterEntry(name, path, 2, stream));
         }
 
-        private static ArgumentException CreateConflict(string path) =>
-            new ArgumentException(string.Concat("Duplicate or conflicting compound path '", path, "'."), "stream");
-
         private void AssignDirectoryEntries() {
-            _entries.Clear();
             AssignDirectoryEntry(Root);
-            Streams = _entries.Where(entry => entry.ObjectType == 2).ToArray();
+            var streams = new List<OfficeCompoundWriterEntry>(_entries.Count);
+            foreach (OfficeCompoundWriterEntry entry in _entries) {
+                if (entry.ObjectType == 2) streams.Add(entry);
+            }
+            Streams = streams;
         }
 
         private void AssignDirectoryEntry(OfficeCompoundWriterEntry entry) {
             entry.DirectoryIndex = _entries.Count;
             _entries.Add(entry);
-            if (entry.Children.Count == 0) return;
             entry.SortChildren();
             foreach (OfficeCompoundWriterEntry child in entry.Children) AssignDirectoryEntry(child);
         }
 
         /// <summary>
         /// Visits the streams in the order of their paths without regard to case, which is the order of their sectors.
-        /// Sorting one storage at a time gives that order and compares the names only.
         /// </summary>
         internal void VisitStreamsByPath(Action<OfficeCompoundWriterEntry> visit) => VisitStreamsByPath(Root, visit);
 
         private static void VisitStreamsByPath(OfficeCompoundWriterEntry storage, Action<OfficeCompoundWriterEntry> visit) {
-            OfficeCompoundWriterEntry[] children = storage.Children.ToArray();
-            Array.Sort(children, ComparePaths);
-            foreach (OfficeCompoundWriterEntry child in children) {
+            foreach (OfficeCompoundWriterEntry child in storage.ChildrenByPath) {
                 if (child.ObjectType == 2) visit(child);
                 else VisitStreamsByPath(child, visit);
             }
         }
 
-        /// <summary>Compares siblings as their paths compare, where the name of a storage is followed by a slash.</summary>
-        private static int ComparePaths(OfficeCompoundWriterEntry left, OfficeCompoundWriterEntry right) {
-            int common = Math.Min(left.Name.Length, right.Name.Length);
-            int order = string.Compare(left.Name, 0, right.Name, 0, common, StringComparison.OrdinalIgnoreCase);
-            return order != 0 ? order : GetPathCharacter(left, common).CompareTo(GetPathCharacter(right, common));
-        }
-
-        private static int GetPathCharacter(OfficeCompoundWriterEntry entry, int index) =>
-            index < entry.Name.Length ? entry.Name[index] : entry.ObjectType == 1 ? '/' : -1;
-
         private void AssignTreeLinks(OfficeCompoundWriterEntry storage) {
             // The directory entries were numbered in this order.
-            IReadOnlyList<OfficeCompoundWriterEntry> children = storage.Children;
-            storage.ChildId = BuildBalancedTree(children, 0, children.Count - 1);
+            OfficeCompoundWriterEntry[] children = storage.Children;
+            storage.ChildId = BuildBalancedTree(children, 0, children.Length - 1);
             foreach (OfficeCompoundWriterEntry child in children) {
                 if (child.ObjectType == 1) AssignTreeLinks(child);
             }
         }
 
-        private static uint BuildBalancedTree(IReadOnlyList<OfficeCompoundWriterEntry> entries, int first, int last) {
+        private static uint BuildBalancedTree(OfficeCompoundWriterEntry[] entries, int first, int last) {
             if (first > last) return NoStream;
             int middle = first + ((last - first) / 2);
             OfficeCompoundWriterEntry entry = entries[middle];
@@ -204,9 +184,11 @@ namespace OfficeIMO.Core.Internal {
     }
 
     internal sealed class OfficeCompoundWriterEntry {
-        // Most entries are streams, which have no children.
-        private Dictionary<string, OfficeCompoundWriterEntry>? _childrenByName;
-        private List<OfficeCompoundWriterEntry>? _children;
+        private static readonly Comparer<OfficeCompoundWriterEntry> PathComparer = Comparer<OfficeCompoundWriterEntry>.Create(ComparePaths);
+        // Most entries are streams, which have no children. Only storages are looked up while paths are added.
+        private Dictionary<string, OfficeCompoundWriterEntry>? _storagesByName;
+        private List<OfficeCompoundWriterEntry>? _added;
+        private OfficeCompoundWriterEntry[]? _children;
 
         internal OfficeCompoundWriterEntry(string name, string path, byte objectType, OfficeCompoundStream? stream) {
             Name = name;
@@ -223,24 +205,100 @@ namespace OfficeIMO.Core.Internal {
 
         internal OfficeCompoundStream? Stream { get; }
 
-        internal IReadOnlyList<OfficeCompoundWriterEntry> Children =>
-            _children ?? (IReadOnlyList<OfficeCompoundWriterEntry>)Array.Empty<OfficeCompoundWriterEntry>();
+        /// <summary>The children in the order of the directory tree once they are sorted, and as they were added before.</summary>
+        internal OfficeCompoundWriterEntry[] Children =>
+            _children ?? _added?.ToArray() ?? Array.Empty<OfficeCompoundWriterEntry>();
 
-        // Names of siblings are unique without regard to case, so the order has no ties.
-        internal void SortChildren() => _children?.Sort((left, right) =>
-            OfficeCompoundDirectoryNameComparer.Instance.Compare(left.Name, right.Name));
+        /// <summary>The sorted children in the order of their paths.</summary>
+        internal OfficeCompoundWriterEntry[] ChildrenByPath { get; private set; } = Array.Empty<OfficeCompoundWriterEntry>();
 
-        internal OfficeCompoundWriterEntry? FindChild(string name) =>
-            _childrenByName != null && _childrenByName.TryGetValue(name, out OfficeCompoundWriterEntry? child)
+        /// <summary>
+        /// Sorts the children by path, and from that by directory order, which puts shorter names first and agrees with the
+        /// path order among names of one length. Names must be unique without regard to case.
+        /// </summary>
+        internal void SortChildren() {
+            if (_added == null) return;
+            OfficeCompoundWriterEntry[] byPath = _added.ToArray();
+            SortByPath(byPath, new ulong[byPath.Length], 0, byPath.Length);
+            var lengths = new long[byPath.Length];
+            bool sameLength = true;
+            for (int index = 0; index < byPath.Length; index++) {
+                lengths[index] = (long)byPath[index].Name.Length << 32 | (uint)index;
+                sameLength &= byPath[index].Name.Length == byPath[0].Name.Length;
+            }
+            OfficeCompoundWriterEntry[] children = byPath;
+            if (!sameLength) {
+                children = (OfficeCompoundWriterEntry[])byPath.Clone();
+                Array.Sort(lengths, children);
+            }
+            for (int index = 1; index < children.Length; index++) {
+                if (string.Equals(children[index - 1].Name, children[index].Name, StringComparison.OrdinalIgnoreCase)) {
+                    throw new ArgumentException(string.Concat("Duplicate or conflicting compound path '", children[index].Path, "'."), "stream");
+                }
+            }
+            ChildrenByPath = byPath;
+            _children = children;
+        }
+
+        // Names of siblings mostly share a prefix and differ in the few characters after it, so those are compared as numbers.
+        private static void SortByPath(OfficeCompoundWriterEntry[] entries, ulong[] keys, int start, int count) {
+            if (count < 2) return;
+            string first = entries[start].Name;
+            int prefix = first.Length;
+            for (int index = 1; index < count; index++) {
+                string name = entries[start + index].Name;
+                int length = Math.Min(prefix, name.Length);
+                prefix = 0;
+                while (prefix < length && name[prefix] == first[prefix]) prefix++;
+            }
+            bool comparable = true;
+            for (int index = 0; index < count && comparable; index++) {
+                OfficeCompoundWriterEntry entry = entries[start + index];
+                ulong key = 0;
+                for (int offset = 0; offset < 8; offset++) {
+                    int character = GetPathCharacter(entry, prefix + offset);
+                    if (character is 0 or > 127) comparable = false;
+                    if (character is >= 'a' and <= 'z') character -= 'a' - 'A';
+                    key = key << 8 | (uint)Math.Max(0, character);
+                }
+                keys[start + index] = key;
+            }
+            if (!comparable) {
+                Array.Sort(entries, start, count, PathComparer);
+                return;
+            }
+            Array.Sort(keys, entries, start, count);
+            for (int run = start; run < start + count;) {
+                int end = run + 1;
+                while (end < start + count && keys[end] == keys[run]) end++;
+                // Names that differ in case only within the prefix do not get any further this way.
+                if (end - run == count) Array.Sort(entries, start, count, PathComparer);
+                else SortByPath(entries, keys, run, end - run);
+                run = end;
+            }
+        }
+
+        /// <summary>Compares siblings as their paths compare, where the name of a storage is followed by a slash.</summary>
+        private static int ComparePaths(OfficeCompoundWriterEntry left, OfficeCompoundWriterEntry right) {
+            int common = Math.Min(left.Name.Length, right.Name.Length);
+            int order = string.Compare(left.Name, 0, right.Name, 0, common, StringComparison.OrdinalIgnoreCase);
+            return order != 0 ? order : GetPathCharacter(left, common).CompareTo(GetPathCharacter(right, common));
+        }
+
+        private static int GetPathCharacter(OfficeCompoundWriterEntry entry, int index) =>
+            index < entry.Name.Length ? entry.Name[index] : index == entry.Name.Length && entry.ObjectType == 1 ? '/' : -1;
+
+        internal OfficeCompoundWriterEntry? FindStorage(string name) =>
+            _storagesByName != null && _storagesByName.TryGetValue(name, out OfficeCompoundWriterEntry? child)
                 ? child
                 : null;
 
         internal void AddChild(OfficeCompoundWriterEntry child) {
-            _childrenByName ??= new Dictionary<string, OfficeCompoundWriterEntry>(StringComparer.OrdinalIgnoreCase);
-            _children ??= new List<OfficeCompoundWriterEntry>();
+            (_added ??= new List<OfficeCompoundWriterEntry>()).Add(child);
+            if (child.ObjectType != 1) return;
             // Callers look the name up first, so a duplicate cannot reach this point.
-            _childrenByName.Add(child.Name, child);
-            _children.Add(child);
+            _storagesByName ??= new Dictionary<string, OfficeCompoundWriterEntry>(StringComparer.OrdinalIgnoreCase);
+            _storagesByName.Add(child.Name, child);
         }
 
         internal Guid ClassId { get; private set; }
@@ -259,6 +317,13 @@ namespace OfficeIMO.Core.Internal {
         }
 
         internal int DirectoryIndex { get; set; }
+
+        /// <summary>Where the writer placed the stream: its sectors are 64 bytes long in the mini stream and 512 bytes outside.</summary>
+        internal bool IsMiniStream { get; set; }
+
+        internal int SectorCount { get; set; }
+
+        internal uint StartSector { get; set; } = 0xfffffffe;
 
         internal uint LeftSiblingId { get; set; } = 0xffffffff;
 

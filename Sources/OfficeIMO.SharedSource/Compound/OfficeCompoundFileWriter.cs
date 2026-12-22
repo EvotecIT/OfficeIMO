@@ -135,12 +135,15 @@ namespace OfficeIMO.Core.Internal {
         /// <summary>Writes a layout prepared before the caller mutates its destination.</summary>
         internal static void Write(Stream output, OfficeCompoundWriterLayout directoryLayout, Guid? rootClassId, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            var paddedStreams = new List<PaddedStream>(directoryLayout.Streams.Count);
-            directoryLayout.VisitStreamsByPath(entry => paddedStreams.Add(PadStream(entry)));
+            var streams = new List<OfficeCompoundWriterEntry>(directoryLayout.Streams.Count);
+            directoryLayout.VisitStreamsByPath(entry => {
+                CountSectors(entry);
+                streams.Add(entry);
+            });
 
-            using MiniStreamLayout miniStreamLayout = MiniStreamLayout.Create(paddedStreams, cancellationToken);
+            using MiniStreamLayout miniStreamLayout = MiniStreamLayout.Create(streams, cancellationToken);
             int regularStreamSectorCount = 0;
-            foreach (PaddedStream stream in paddedStreams) {
+            foreach (OfficeCompoundWriterEntry stream in streams) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (stream.IsMiniStream) {
                     continue;
@@ -172,10 +175,10 @@ namespace OfficeIMO.Core.Internal {
             }
             int firstDifatSector = firstFatSector + fatSectorCount;
 
-            byte[] directory = BuildDirectory(directoryLayout, paddedStreams, directorySectorCount,
+            byte[] directory = BuildDirectory(directoryLayout, directorySectorCount,
                 miniStreamStartSector, miniStreamLayout.StreamLength, rootClassId);
             byte[] fat = BuildFat(
-                paddedStreams,
+                streams,
                 miniStreamStartSector,
                 miniStreamLayout.StreamByteLength / SectorSize,
                 directorySector,
@@ -190,7 +193,7 @@ namespace OfficeIMO.Core.Internal {
 
             output.Write(BuildHeader(directorySector, firstFatSector, fatSectorCount, miniFatStartSector,
                 miniFatSectorCount, firstDifatSector, difatSectorCount), 0, SectorSize);
-            foreach (PaddedStream stream in paddedStreams) {
+            foreach (OfficeCompoundWriterEntry stream in streams) {
                 if (!stream.IsMiniStream) {
                     WritePaddedStream(output, stream, SectorSize, cancellationToken);
                 }
@@ -304,11 +307,9 @@ namespace OfficeIMO.Core.Internal {
             return header;
         }
 
-        private static byte[] BuildDirectory(OfficeCompoundWriterLayout layout, IReadOnlyList<PaddedStream> streams,
-            int directorySectorCount, uint miniStreamStartSector, int miniStreamLength, Guid? rootClassId) {
+        private static byte[] BuildDirectory(OfficeCompoundWriterLayout layout, int directorySectorCount,
+            uint miniStreamStartSector, int miniStreamLength, Guid? rootClassId) {
             byte[] directory = new byte[checked(directorySectorCount * SectorSize)];
-            var paddedByEntry = new PaddedStream[layout.Entries.Count];
-            foreach (PaddedStream stream in streams) paddedByEntry[stream.Entry.DirectoryIndex] = stream;
             foreach (OfficeCompoundWriterEntry entry in layout.Entries) {
                 uint startSector = EndOfChain;
                 ulong size = 0;
@@ -316,9 +317,8 @@ namespace OfficeIMO.Core.Internal {
                     startSector = miniStreamStartSector;
                     size = unchecked((ulong)miniStreamLength);
                 } else if (entry.ObjectType == 2) {
-                    PaddedStream stream = paddedByEntry[entry.DirectoryIndex];
-                    startSector = stream.StartSector;
-                    size = unchecked((ulong)stream.OriginalLength);
+                    startSector = entry.StartSector;
+                    size = unchecked((ulong)entry.Stream!.Length);
                 }
                 WriteDirectoryEntry(
                     directory,
@@ -340,7 +340,7 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static byte[] BuildFat(
-            IReadOnlyList<PaddedStream> streams,
+            List<OfficeCompoundWriterEntry> streams,
             uint miniStreamStartSector,
             int miniStreamSectorCount,
             int directorySector,
@@ -356,7 +356,7 @@ namespace OfficeIMO.Core.Internal {
                 WriteUInt32(fat, offset, FreeSect);
             }
 
-            foreach (PaddedStream stream in streams) {
+            foreach (OfficeCompoundWriterEntry stream in streams) {
                 if (!stream.IsMiniStream) {
                     WriteFatChain(fat, stream.StartSector, stream.SectorCount);
                 }
@@ -458,36 +458,37 @@ namespace OfficeIMO.Core.Internal {
         private static void ThrowStreamTooLarge() =>
             throw new NotSupportedException("A version 3 compound stream cannot exceed 2 GiB.");
 
-        private static PaddedStream PadStream(OfficeCompoundWriterEntry entry) {
-            OfficeCompoundStream payload = entry.Stream ?? throw new InvalidDataException("A compound stream has no payload.");
-            long length = payload.Length;
+        /// <summary>Counts the sectors of a stream before any of them is placed.</summary>
+        private static void CountSectors(OfficeCompoundWriterEntry entry) {
+            long length = (entry.Stream ?? throw new InvalidDataException("A compound stream has no payload.")).Length;
             if (length < 0) throw new InvalidDataException("A compound stream has a negative length.");
             if (length > MaximumVersion3StreamLength) ThrowStreamTooLarge();
-            bool isMiniStream = length < MiniStreamCutoffSize;
-            int unit = isMiniStream ? MiniSectorSize : SectorSize;
-            int sectorCount = checked((int)((length + unit - 1) / unit));
-            return new PaddedStream(entry, payload, length, sectorCount, isMiniStream);
+            entry.IsMiniStream = length < MiniStreamCutoffSize;
+            int unit = entry.IsMiniStream ? MiniSectorSize : SectorSize;
+            entry.SectorCount = checked((int)((length + unit - 1) / unit));
+            entry.StartSector = EndOfChain;
         }
 
-        private static void WritePaddedStream(Stream output, PaddedStream stream, int unitSize, CancellationToken cancellationToken) {
+        private static void WritePaddedStream(Stream output, OfficeCompoundWriterEntry entry, int unitSize, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (stream.Payload.TryGetBuffer(out byte[]? bytes, out int offset, out int count)) {
+            OfficeCompoundStream payload = entry.Stream!;
+            if (payload.TryGetBuffer(out byte[]? bytes, out int offset, out int count)) {
                 while (count > 0) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int chunk = Math.Min(count, 81920); output.Write(bytes!, offset, chunk); offset += chunk; count -= chunk;
                 }
-            } else if (stream.Payload.Segments is IReadOnlyList<ArraySegment<byte>> segments) {
+            } else if (payload.Segments is IReadOnlyList<ArraySegment<byte>> segments) {
                 foreach (ArraySegment<byte> segment in segments) {
                     cancellationToken.ThrowIfCancellationRequested();
                     output.Write(segment.Array!, segment.Offset, segment.Count);
                 }
             } else {
-                using Stream input = stream.Payload.OpenRead();
-                CopyExact(input, output, stream.OriginalLength, cancellationToken);
+                using Stream input = payload.OpenRead();
+                CopyExact(input, output, payload.Length, cancellationToken);
                 if (input.ReadByte() >= 0) throw new InvalidDataException("A compound stream exceeds its declared length.");
             }
-            long paddedLength = checked((long)stream.SectorCount * unitSize);
-            WriteZeros(output, paddedLength - stream.OriginalLength);
+            long paddedLength = checked((long)entry.SectorCount * unitSize);
+            WriteZeros(output, paddedLength - payload.Length);
         }
 
         private static void CopyExact(Stream input, Stream output, long length, CancellationToken cancellationToken) {
@@ -511,33 +512,9 @@ namespace OfficeIMO.Core.Internal {
             }
         }
 
-        private sealed class PaddedStream {
-            internal PaddedStream(OfficeCompoundWriterEntry entry, OfficeCompoundStream payload,
-                long originalLength, int sectorCount, bool isMiniStream) {
-                Entry = entry;
-                Payload = payload;
-                OriginalLength = originalLength;
-                SectorCount = sectorCount;
-                IsMiniStream = isMiniStream;
-                StartSector = EndOfChain;
-            }
-
-            internal OfficeCompoundWriterEntry Entry { get; }
-
-            internal OfficeCompoundStream Payload { get; }
-
-            internal long OriginalLength { get; }
-
-            internal int SectorCount { get; }
-
-            internal bool IsMiniStream { get; }
-
-            internal uint StartSector { get; set; }
-        }
-
         private sealed class MiniStreamLayout : IDisposable {
             private MiniStreamLayout(string? streamPath, int streamByteLength, byte[] fatBytes, int streamLength,
-                PaddedStream[]? memoryStreams = null) {
+                OfficeCompoundWriterEntry[]? memoryStreams = null) {
                 StreamPath = streamPath;
                 StreamByteLength = streamByteLength;
                 FatBytes = fatBytes;
@@ -545,7 +522,7 @@ namespace OfficeIMO.Core.Internal {
                 _memoryStreams = memoryStreams;
             }
 
-            private readonly PaddedStream[]? _memoryStreams;
+            private readonly OfficeCompoundWriterEntry[]? _memoryStreams;
 
             internal string? StreamPath { get; }
 
@@ -555,7 +532,7 @@ namespace OfficeIMO.Core.Internal {
 
             internal int StreamLength { get; }
 
-            internal static MiniStreamLayout Create(IReadOnlyList<PaddedStream> streams, CancellationToken cancellationToken) {
+            internal static MiniStreamLayout Create(List<OfficeCompoundWriterEntry> streams, CancellationToken cancellationToken) {
                 var miniStreams = streams
                     .Where(stream => stream.IsMiniStream && stream.SectorCount > 0)
                     .ToArray();
@@ -564,7 +541,7 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 int miniSectorCount = 0;
-                foreach (PaddedStream stream in miniStreams) {
+                foreach (OfficeCompoundWriterEntry stream in miniStreams) {
                     stream.StartSector = unchecked((uint)miniSectorCount);
                     miniSectorCount = checked(miniSectorCount + stream.SectorCount);
                 }
@@ -573,7 +550,7 @@ namespace OfficeIMO.Core.Internal {
                 for (int offset = 0; offset < miniFat.Length; offset += 4) {
                     WriteUInt32(miniFat, offset, FreeSect);
                 }
-                foreach (PaddedStream stream in miniStreams) {
+                foreach (OfficeCompoundWriterEntry stream in miniStreams) {
                     for (int i = 0; i < stream.SectorCount; i++) {
                         bool lastSector = i + 1 == stream.SectorCount;
                         uint sector = unchecked(stream.StartSector + (uint)i);
@@ -584,7 +561,7 @@ namespace OfficeIMO.Core.Internal {
                 int streamLength = checked(miniSectorCount * MiniSectorSize);
                 int byteLength = checked((streamLength + SectorSize - 1) / SectorSize * SectorSize);
                 // Already-owned byte arrays need no disk staging or second aggregate buffer.
-                if (miniStreams.All(stream => stream.Payload.TryGetBuffer(out _, out _, out _))) {
+                if (miniStreams.All(stream => stream.Stream!.TryGetBuffer(out _, out _, out _))) {
                     return new MiniStreamLayout(null, byteLength, miniFat, streamLength, miniStreams);
                 }
 
@@ -593,7 +570,7 @@ namespace OfficeIMO.Core.Internal {
                 try {
                     using (var miniStream = new FileStream(path, FileMode.CreateNew, FileAccess.Write,
                                FileShare.Read, 81920, FileOptions.SequentialScan)) {
-                        foreach (PaddedStream stream in miniStreams) {
+                        foreach (OfficeCompoundWriterEntry stream in miniStreams) {
                             WritePaddedStream(miniStream, stream, MiniSectorSize, cancellationToken);
                         }
                         WriteZeros(miniStream, byteLength - miniStream.Position);
@@ -607,7 +584,7 @@ namespace OfficeIMO.Core.Internal {
 
             internal void WriteTo(Stream output, CancellationToken cancellationToken) {
                 if (_memoryStreams != null) {
-                    foreach (PaddedStream stream in _memoryStreams) {
+                    foreach (OfficeCompoundWriterEntry stream in _memoryStreams) {
                         WritePaddedStream(output, stream, MiniSectorSize, cancellationToken);
                     }
                     WriteZeros(output, StreamByteLength - StreamLength);
@@ -630,7 +607,7 @@ namespace OfficeIMO.Core.Internal {
     /// <summary>
     /// Named stream payload to write into an OLE compound document.
     /// </summary>
-    internal readonly struct OfficeCompoundStream {
+    internal sealed class OfficeCompoundStream {
         internal OfficeCompoundStream(string name, byte[] bytes) {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             _bytes = bytes ?? throw new ArgumentNullException(nameof(bytes));
