@@ -3,8 +3,6 @@ using System.Text;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const int MaxResolvedFormulaRangeCells = 100000;
-
         private bool TryResolveFormulaArgumentNumbers(string token, out List<double> numbers) {
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             return TryResolveFormulaArgumentNumbers(token, out numbers, ref remainingCellBudget);
@@ -75,20 +73,24 @@ namespace OfficeIMO.Excel {
             if (_formulaReferenceError.IsError) return true;
 
             var sets = criteriaSets.ToArray();
-            if (countOnly || function == "SUMIFS") {
+            var walk = new FormulaRangeWalk(expectedCount);
+            if (aggregateValues != null) walk.Include(aggregateValues);
+            foreach (var set in sets) walk.Include(set.Values);
+            if (countOnly || function is "SUMIFS" or "AVERAGEIFS") {
                 // Count and sum in row order, as the list-based path below adds them, without collecting matches.
-                int count = 0;
+                int count = 0, numeric = 0;
                 double sum = 0;
                 FormulaArgumentValue firstError = default;
-                for (int rowIndex = 0; rowIndex < expectedCount; rowIndex++) {
+                for (int rowIndex = 0; rowIndex < walk.Count; rowIndex++) {
                     if (!MatchesAllCriteria(sets, rowIndex)) continue;
-                    count++;
+                    count += walk.Weight(rowIndex);
                     if (countOnly) continue;
                     FormulaArgumentValue selected = aggregateValues![rowIndex];
                     if (selected.IsError) {
                         if (!firstError.IsError) firstError = selected;
                     } else if (selected.IsNumericAggregateValue) {
-                        sum += selected.Number!.Value;
+                        sum += selected.Number!.Value * walk.Weight(rowIndex);
+                        numeric += walk.Weight(rowIndex);
                     }
                 }
                 if (countOnly) {
@@ -98,13 +100,15 @@ namespace OfficeIMO.Excel {
                 // Qualify every input before publishing a selected operand error.
                 // Numeric filtering must not turn an error into an empty or partial aggregate.
                 error = firstError;
+                if (function == "AVERAGEIFS" && !error.IsError && numeric == 0) error = FormulaArgumentValue.Error("#DIV/0!");
                 if (error.IsError) return false;
-                result = sum;
+                result = function == "AVERAGEIFS" ? sum / numeric : sum;
                 return true;
             }
 
             var matched = new List<FormulaArgumentValue>();
-            for (int rowIndex = 0; rowIndex < expectedCount; rowIndex++) {
+            // The rows after the last stored one are equal, so one of them stands for all in a minimum or maximum.
+            for (int rowIndex = 0; rowIndex < walk.Count; rowIndex++) {
                 if (MatchesAllCriteria(sets, rowIndex)) matched.Add(aggregateValues![rowIndex]);
             }
 
@@ -113,19 +117,8 @@ namespace OfficeIMO.Excel {
 
             var numbers = matched.Where(value => value.IsNumericAggregateValue).Select(value => value.Number!.Value).ToList();
 
-            if (numbers.Count == 0) {
-                if (function == "AVERAGEIFS") error = FormulaArgumentValue.Error("#DIV/0!");
-                else if (matched.Count == 0 && (function == "MINIFS" || function == "MAXIFS")) return true;
-                return false;
-            }
-
-            if (function == "MINIFS") {
-                result = numbers.Min();
-            } else if (function == "MAXIFS") {
-                result = numbers.Max();
-            } else {
-                result = numbers.Average();
-            }
+            if (numbers.Count == 0) return matched.Count == 0;
+            result = function == "MINIFS" ? numbers.Min() : numbers.Max();
             return true;
         }
 
@@ -137,6 +130,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool ContainsUnresolvedFormula(IReadOnlyList<FormulaArgumentValue> values) {
+            values = GetStoredValues(values);
             for (int index = 0; index < values.Count; index++) {
                 if (values[index].IsUnresolvedFormula) return true;
             }
@@ -160,14 +154,16 @@ namespace OfficeIMO.Excel {
 
         private static bool TryCompareFormulaValues(FormulaArgumentValue left, string comparisonOperator, FormulaArgumentValue right, out bool result) {
             result = false;
-            // A blank reference compares as zero against a numeric operand;
-            // an actual empty text value retains text comparison semantics.
-            if (!left.HasValue && left.SourceCellKind == ExcelCellDataKind.Blank && right.Number.HasValue)
-                left = new FormulaArgumentValue(0d, "0");
-            if (!right.HasValue && right.SourceCellKind == ExcelCellDataKind.Blank && left.Number.HasValue)
-                right = new FormulaArgumentValue(0d, "0");
+            // A blank reference compares as zero, FALSE or empty text, whichever the other operand is.
+            // An actual empty text value retains text comparison semantics.
+            if (!left.HasValue && right.Number.HasValue) left = FormulaArgumentValue.FromNumber(0d, right.IsBoolean);
+            if (!right.HasValue && left.Number.HasValue) right = FormulaArgumentValue.FromNumber(0d, left.IsBoolean);
             int comparison;
-            if (left.Number.HasValue && right.Number.HasValue) {
+            int leftKind = GetComparisonKind(left), rightKind = GetComparisonKind(right);
+            if (leftKind != rightKind) {
+                // Values of different types are never equal: numbers sort before text, and text before logical values.
+                comparison = leftKind.CompareTo(rightKind);
+            } else if (left.Number.HasValue && right.Number.HasValue) {
                 comparison = CompareFormulaNumbers(left.Number.Value, right.Number.Value);
             } else {
                 string leftText = left.Text ?? (left.Number.HasValue ? InvariantNumberText.Get(left.Number.Value) : string.Empty);
@@ -199,6 +195,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private static int GetComparisonKind(FormulaArgumentValue value) =>
+            value.IsBoolean ? 2 : value.Number.HasValue ? 0 : 1;
+
         private bool TryParseCriteria(string token, out FormulaCriteria criteria) {
             string value = token.Trim();
 
@@ -227,7 +226,7 @@ namespace OfficeIMO.Excel {
                 ? numeric
                 : (double?)null;
 
-            criteria = new FormulaCriteria(op, value, number);
+            criteria = new FormulaCriteria(op, value, number, logical: bool.TryParse(value, out bool logical) ? logical : null);
             return value.Length > 0 || op == "=" || op == "<>";
         }
 
@@ -238,6 +237,20 @@ namespace OfficeIMO.Excel {
             // Error cells are distinct from ordinary text, including a literal "#N/A".
             // They satisfy an ordinary not-equal criterion, but no text/numeric ordering or wildcard.
             if (value.IsError) return criteria.Kind == FormulaCriteriaOperator.NotEqual;
+
+            if (criteria.Logical is bool logical) {
+                bool matches = value.IsBoolean && value.Number != 0 == logical;
+                return criteria.Kind switch {
+                    FormulaCriteriaOperator.NotEqual => !matches,
+                    FormulaCriteriaOperator.Equal => matches,
+                    FormulaCriteriaOperator.GreaterThan => value.IsBoolean && !logical && !matches,
+                    FormulaCriteriaOperator.LessThan => value.IsBoolean && logical && !matches,
+                    FormulaCriteriaOperator.GreaterThanOrEqual => value.IsBoolean && (!logical || matches),
+                    _ => value.IsBoolean && (logical || matches)
+                };
+            }
+            // Numbers and text are never equal to a logical value.
+            if (value.IsBoolean) return criteria.Kind == FormulaCriteriaOperator.NotEqual;
 
             if (criteria.Number.HasValue && value.Number.HasValue) {
                 double left = value.Number.Value;
@@ -367,16 +380,5 @@ namespace OfficeIMO.Excel {
                 return false;
             }
         }
-
-        private bool TryGetDateTimeFromSerial(double value, out DateTime date) {
-            date = default;
-            try {
-                date = ExcelDateSystemConverter.FromSerial(value, _excelDocument.DateSystem);
-                return true;
-            } catch (ArgumentException) {
-                return false;
-            }
-        }
-
     }
 }

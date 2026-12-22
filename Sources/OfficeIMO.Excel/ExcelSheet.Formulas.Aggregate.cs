@@ -61,16 +61,15 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet, out int top, out int left,
-                    out int bottom, out int right, out error)
-                || !error.IsError && TryParseQualifiedFormulaWholeRange(token, this, out sheet,
-                    out top, out left, out bottom, out right, out _)) {
+                    out int bottom, out int right, out error)) {
                 bool ignoreHidden = (option & 1) != 0;
                 bool ignoreNested = (option & 4) == 0;
                 if (!ignoreHidden && !ignoreNested) {
                     if (!TryReadFormulaRangeValues(sheet, top, left, bottom, right, out var cells, ref budget)) return false;
-                    values.AddRange(cells);
+                    values.AddRange(GetAggregateValues(cells));
                     return true;
                 }
+                bottom = GetStoredRangeBottom(sheet, top, left, bottom, right);
                 if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out int cellCount) || cellCount > budget) return false;
                 budget -= cellCount;
                 for (int row = top; row <= bottom; row++) {
@@ -92,9 +91,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (arrayForm && TryEvaluateAggregateArray(token, budget, out FormulaArrayValue array)) {
-                if (array.Values.Length > budget) return false;
-                budget -= array.Values.Length;
-                values.AddRange(array.Values);
+                if (array.StoredValues.Length > budget) return false;
+                budget -= array.StoredValues.Length;
+                values.AddRange(GetAggregateValues(CreateRangeValues(array.StoredValues, array.Rows, array.Columns)));
                 return true;
             }
             if (!TryResolveFormulaArgument(token, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) return false;

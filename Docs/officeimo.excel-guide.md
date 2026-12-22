@@ -1906,7 +1906,6 @@ first date. XNPV requires a positive discount rate. RATE/IRR use at most 20
 iterations per attempt and XIRR at most 100. An unsuccessful nondefault guess
 gets one retry from 10%; non-convergence returns `#NUM!`. Guesses select
 among possible roots, so a cash-flow schedule does not imply a unique rate.
-The shared 100,000-cell resolution budget applies across paired vectors.
 Saved Microsoft Excel references cover successful rates, multiple roots,
 negative returns, date fractions, input coercions and error results.
 
@@ -1962,8 +1961,7 @@ workbook’s floating-point representation. Evaluation takes at most 1,023 steps
 Unsupported signatures, ranges, text and larger item counts retain existing caches.
 
 `GCD` and `LCM` accept one to 255 arguments: finite numeric values, invariant
-numeric text, and cell or rectangular range references sharing a 100,000-cell
-budget. Fractions truncate toward zero. Blank direct cell arguments are ignored;
+numeric text, and cell or range references. Fractions truncate toward zero. Blank direct cell arguments are ignored;
 if every direct argument is blank, the result is `#VALUE!`. Blank positions inside
 a range contribute zero.
 Negative operands produce `#NUM!`, while Boolean and nonnumeric text produce
@@ -2004,7 +2002,7 @@ variants retain their separate direction and mode contracts.
 `OFFSET` resolves a single-cell value or a rectangular reference argument for
 functions such as `SUM`, within worksheet bounds and 32 reference levels.
 Multi-cell scalar results, implicit intersection and spills remain unsupported.
-`PROB` evaluates finite numeric vectors with a shared 100,000-cell input budget;
+`PROB` evaluates finite numeric vectors;
 mixed text, Boolean and blank vector coercion remains unsupported. Probabilities
 must lie between zero and one and sum to one within `1e-12` rounding tolerance.
 `RANDBETWEEN` accepts finite bounds from `-9007199254740991` to
@@ -2128,8 +2126,11 @@ document.Calculate(); // B5 = 240; D2:D3 = 100, 150.
 `ISNUMBER` distinguishes numbers from Boolean values; `ISLOGICAL` and `NA`
 support typed guards and error fallbacks. `SEARCH` and text criteria recognize
 `*`, `?`, and tilde escapes. `ROUND` handles decimal midpoints away from zero.
-`TEXT` uses invariant English formatting and accepts an explicit `[$-409]`
-locale prefix; other locale qualifiers remain unsupported.
+`TEXT` formats values as `GetFormattedText` does, with English month and day names. This
+covers elapsed time such as `[h]:mm`, 12-hour clocks, fractions, conditions and sections.
+Locale prefixes such as `[$-409]` and `[$-en-US]` are accepted.
+`YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `WEEKNUM`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`
+and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
 
 Array calculation uses the range owned by `SetArrayFormula`, or the existing
 array reference in an imported workbook. A fixed range must match the result
@@ -2145,6 +2146,16 @@ document.Save();
 
 A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. A scalar outer call such as `SUM(UNIQUE(A1:A5))` stays scalar.
 
+Array formulas calculate every element of a range inside functions that return one value,
+for example `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and `SUM(COUNTIF(C1:C5,E1:E2))`.
+Write them with `SetArrayFormula` or `SetDynamicArrayFormula`. In an ordinary formula Excel
+takes one cell where a function or operator expects one value: `SUM(LEN(C1:C5))` in row 2
+measures `C2`, and a formula outside rows 1 to 5 gives `#VALUE!`. `Calculate` follows the same
+rule. `SUMPRODUCT((C1:C5="apple")*A1:A5)` and the other functions that take arrays, such as
+`MMULT`, `FREQUENCY`, `CORREL` and `LOOKUP`, calculate every element in an ordinary formula
+too, unless an `IF` stands in between. Ordinary formulas whose result depends on finer rules,
+such as `SUMPRODUCT(IF(A1:A5>2,A1:A5))` and `MATCH(1,(A1:A5>2)*(C1:C5="fig"),0)`, stay uncalculated.
+
 Use `SetDynamicArrayFormula` to specify a dynamic result explicitly, including for expressions whose outer function can return either a scalar or an array.
 
 ```csharp
@@ -2157,9 +2168,10 @@ document.Save();
 ```
 
 `SEQUENCE` produces rectangular numeric results. `FILTER` accepts a row or
-column mask of numbers or Booleans, including comparisons between operands of
-the same native type and a scalar empty-result fallback. Blank mask cells are
-false; mixed-type comparisons and text-mask coercion remain deferred.
+column mask of numbers or Booleans, including comparisons, and a scalar
+empty-result fallback. Blank mask cells are false; text-mask coercion remains
+deferred. Comparisons order numbers before text and text before Booleans, and
+values of different types are never equal: `5="5"` is `FALSE`.
 `SORT` supports numeric, ASCII letter-and-digit text, Boolean, and blank sort keys, including
 mixed keys, both directions, and sorting rows or columns. Numbers precede text and
 Booleans in ascending order; descending order reverses those nonblank groups.
@@ -2175,8 +2187,8 @@ returning `#VALUE!` for text, Boolean or blank elements and mismatched shapes.
 `VSTACK` and `HSTACK` append arrays and pad shorter inputs with `#N/A`.
 `TEXTSPLIT` splits text by column and row delimiters, including arrays of
 delimiters, with the ignore-empty, case-insensitive and padding options. These
-functions can be nested within this array subset. Each input and output is
-limited to 100,000 cells, with at most 32 array-expression levels.
+functions can be nested within this array subset. An array result can fill
+100,000 cells, with at most 32 array-expression levels.
 `GROUPBY` and `PIVOTBY` group rows (and columns) by one or more key columns
 and spill Excel's layout: header rows, function-name rows or columns, subtotals,
 grand totals and the "Total"/"Grand Total" labels. They accept LAMBDA functions
@@ -2241,12 +2253,16 @@ checked-in Excel-produced corpus verifies function composition, named and
 cross-sheet references, typed errors, rounding, and both date systems through
 calculation, save, and reopen.
 
-`Calculation.MaxDependencyDepth` defaults to 256 formula cells per chain.
-The expression-nesting limit applies separately within each cell. A dependency
-limit or circular reference clears affected caches and marks those formulas
-dirty; unrelated formulas still calculate. Raise the dependency budget explicitly
-for longer trusted chains. Calculation also checks the caller's available stack;
-deeply composed dependencies can be left dirty even within those two budgets.
+Whole columns and rows such as `SUM(A:A)`, `COUNTIF(C:C,"")` and
+`VLOOKUP(5,A:C,3,FALSE)` calculate at their full size: blank criteria count the empty
+rows, and `ROWS` and `COLUMNS` return the sheet's dimensions. Only the used rows are read, up to
+4,194,304 cells for the ranges of one formula. A formula over that limit keeps its cached value.
+
+A dependency chain can have any length. Set `Calculation.MaxDependencyDepth` to limit the
+formula cells per chain when you calculate workbooks you don't trust. The
+expression-nesting limit applies separately within each cell. A formula past the
+dependency limit, or in or behind a circular reference, keeps its cached value and is
+marked dirty; unrelated formulas still calculate.
 The independent corpus includes forward and reverse
 300-cell chains and a circular-reference workbook, with cache recovery and
 diagnostics verified after save and reopen. Circular caches from Excel are
@@ -2273,7 +2289,6 @@ foreach (var formula in formulas.Formulas.Where(f => !f.IsSupportedByOfficeIMO))
     Console.WriteLine($"{formula.SheetName}!{formula.CellReference}: {formula.UnsupportedReason}");
 }
 
-document.Calculation.MaxDependencyDepth = 512;
 int calculated = document.Calculate();
 document.Save("report.xlsx", new ExcelSaveOptions {
     EvaluateFormulasBeforeSave = true,

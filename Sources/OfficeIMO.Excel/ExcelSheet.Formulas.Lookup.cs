@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             int matchMode = approximate ? -1 : !lookupValue.Number.HasValue ? 2 : 0;
-            FormulaLookupSource vector = vertical ? source.Column(0) : source.Row(0);
+            FormulaLookupSource vector = (vertical ? source.Column(0) : source.Row(0)).WithPlainValues();
             if (!TryFindLookupPosition(lookupValue, vector, matchMode, 1, out int position,
                 out FormulaArgumentValue failure, sortedApproximate: approximate)) {
                 if (failure.IsUnresolvedFormula) return false;
@@ -65,14 +65,15 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TrySelectXLookupSource(IReadOnlyList<string> tokens, out FormulaLookupSource selected,
-            FormulaArgumentValue? suppliedLookup = null) {
+            FormulaArgumentValue? suppliedLookup = null, FormulaLookupSource? lookupSource = null, FormulaLookupSource? returnSource = null) {
             selected = null!;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             FormulaArgumentValue lookupValue = suppliedLookup.GetValueOrDefault();
+            FormulaLookupSource lookupValues = lookupSource!, returnValues = returnSource!;
             if (tokens.Count < 3 || tokens.Count > 6
                 || (!suppliedLookup.HasValue && !TryResolveLookupArgument(tokens[0], out lookupValue))
-                || !TryResolveLookupSource(tokens[1], ref remainingCellBudget, out FormulaLookupSource lookupValues)
-                || !TryResolveLookupSource(tokens[2], ref remainingCellBudget, out FormulaLookupSource returnValues)) {
+                || lookupSource == null && !TryResolveLookupSource(tokens[1], ref remainingCellBudget, out lookupValues)
+                || returnSource == null && !TryResolveLookupSource(tokens[2], ref remainingCellBudget, out returnValues)) {
                 return false;
             }
 
@@ -92,7 +93,7 @@ namespace OfficeIMO.Excel {
                 || (vertical ? lookupValues.Rows != returnValues.Rows : lookupValues.Columns != returnValues.Columns)))
                 error = FormulaArgumentValue.Error("#VALUE!");
             if (error.IsError) { selected = LookupScalarSource(error); return true; }
-            if (TryFindLookupPosition(lookupValue, lookupValues, matchMode, searchMode, out int position, out FormulaArgumentValue searchFailure)) {
+            if (TryFindLookupPosition(lookupValue, lookupValues.WithPlainValues(), matchMode, searchMode, out int position, out FormulaArgumentValue searchFailure)) {
                 selected = vertical ? returnValues.Row(position - 1) : returnValues.Column(position - 1);
                 return true;
             }
@@ -184,7 +185,8 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            var argumentSets = new List<List<FormulaArgumentValue>>();
+            var factors = new List<FormulaLookupSource>();
+            long storedCells = 0;
             FormulaArgumentValue firstError = default;
             int rows = -1, columns = -1;
             bool mismatchedShape = false;
@@ -194,8 +196,10 @@ namespace OfficeIMO.Excel {
                     preserveScalarValue: true)) return false;
                 if (rows < 0) { rows = source.Rows; columns = source.Columns; }
                 else if (rows != source.Rows || columns != source.Columns) mismatchedShape = true;
-                var values = new List<FormulaArgumentValue>(source.Count);
-                for (int index = 0; index < source.Count; index++) {
+                source = source.WithPlainValues();
+                int stored = source.StoredRows * source.Columns;
+                if ((storedCells += stored) > MaxResolvedFormulaRangeCells) return false;
+                for (int index = 0; index < stored; index++) {
                     FormulaArgumentValue value = source[index];
                     if (value.IsUnresolvedFormula) return false;
                     if (value.IsError) { if (!firstError.IsError) firstError = value; }
@@ -205,24 +209,25 @@ namespace OfficeIMO.Excel {
                         // Excel rejects a single blank argument with #VALUE!.
                         if (!value.HasValue && source.Count == 1 && !firstError.IsError)
                             firstError = FormulaArgumentValue.Error("#VALUE!");
-                        value = new FormulaArgumentValue(0d, "0");
                     } else if (!IsFinite(value.Number!.Value)) return false;
-                    values.Add(value);
                 }
-                argumentSets.Add(values);
+                factors.Add(source);
             }
             if (_formulaReferenceError.IsError) return true;
-            if (argumentSets.Any(values => values.Count == 0)) return false;
             if (firstError.IsError) { result = firstError; return true; }
             if (mismatchedShape) { result = FormulaArgumentValue.Error("#VALUE!"); return true; }
 
             double sum = 0;
-            for (int index = 0; index < argumentSets[0].Count; index++) {
+            int storedRows = factors.Max(source => source.StoredRows);
+            for (int index = 0; index < storedRows * columns; index++) {
                 double product = 1d;
-                foreach (var values in argumentSets) {
-                    product *= values[index].Number!.Value;
+                foreach (FormulaLookupSource source in factors) {
+                    FormulaArgumentValue value = source[index];
+                    product *= value.IsBoolean || !value.IsNumericAggregateValue ? 0d : value.Number!.Value;
                 }
 
+                // Rows after the last stored one repeat it.
+                if (index >= (storedRows - 1) * columns) product *= rows - storedRows + 1;
                 sum += product;
             }
             result = IsFinite(sum) ? new FormulaArgumentValue(sum, InvariantNumberText.Get(sum)) : FormulaArgumentValue.Error("#NUM!");

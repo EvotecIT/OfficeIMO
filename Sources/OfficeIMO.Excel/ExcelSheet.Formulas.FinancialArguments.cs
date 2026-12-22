@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
         private bool TryFinancialScalar(string token, out double number, out FormulaArgumentValue error,
-            bool allowBoolean = true, bool allowPercentText = false) {
+            bool allowBoolean = true, bool allowPercentText = false, bool leaveNumberText = false) {
             number = 0; error = default;
             if (!TryResolveFormulaArgument(token, out var value) || value.IsUnresolvedFormula) return false;
             if (value.IsError) { error = value; return true; }
@@ -19,6 +19,8 @@ namespace OfficeIMO.Excel {
                     text = text.Substring(0, text.Length - 1);
                 }
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {
+                    // Excel also reads currency, grouped, date and other number texts, whose values are not known here.
+                    if (leaveNumberText && MayBeNumberText(text)) return false;
                     error = FormulaArgumentValue.Error("#VALUE!"); return true;
                 }
                 if (percent) number /= 100d;
@@ -26,6 +28,12 @@ namespace OfficeIMO.Excel {
             if (!IsFinite(number)) error = FormulaArgumentValue.Error("#NUM!");
             return true;
         }
+
+        private static bool MayBeNumberText(string? text) =>
+            text != null && text.Any(char.IsDigit)
+            && text.All(character => char.IsLetterOrDigit(character) || char.IsWhiteSpace(character) || "+-.,'/:()%".IndexOf(character) >= 0
+                || char.GetUnicodeCategory(character) == UnicodeCategory.CurrencySymbol)
+            && (!text.Any(char.IsLetter) || DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
 
         private bool TryResolveFinancialSeries(string token, ref int budget, out List<FormulaArgumentValue> values) {
             if (TryResolveFormulaRange(token, out IReadOnlyList<FormulaArgumentValue> range, ref budget, out bool isReference)) {

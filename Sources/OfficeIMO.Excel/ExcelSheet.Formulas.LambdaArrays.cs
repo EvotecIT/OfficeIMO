@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateMap(IReadOnlyList<string> tokens, FormulaLambda lambda, int depth, out FormulaArrayValue output) {
             output = null!;
             var inputs = new FormulaLookupSource[lambda.Parameters.Length];
-            int budget = MaxResolvedFormulaRangeCells;
+            int budget = MaxFormulaArrayCells;
             int rows = 0, columns = 0, commonRows = int.MaxValue, commonColumns = int.MaxValue;
             for (int index = 0; index < inputs.Length; index++) {
                 if (!TryResolveLookupSource(tokens[index], ref budget, out FormulaLookupSource source,
@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
                 commonColumns = Math.Min(commonColumns, source.Columns);
                 inputs[index] = source;
             }
-            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
+            if (!TryGetFormulaArrayCellCount(1, 1, rows, columns, out int count)) return false;
             var values = new FormulaArgumentValue[count];
             var parameters = new FormulaLexicalValue[inputs.Length];
             FormulaArgumentValue missing = FormulaArgumentValue.Error("#N/A");
@@ -80,17 +80,17 @@ namespace OfficeIMO.Excel {
             FormulaLexicalValue accumulator = default;
             if (!useFirstItem && !TryEvaluateLexicalBinding(tokens[0], depth, out accumulator)) return false;
             if (!TryEvaluateArrayValue(tokens[1], depth + 1, out FormulaArrayValue input, preserveScalarValue: true)) return false;
-            var values = scan ? new FormulaArgumentValue[input.Values.Length] : Array.Empty<FormulaArgumentValue>();
+            var values = scan ? new FormulaArgumentValue[input.Length] : Array.Empty<FormulaArgumentValue>();
             if (useFirstItem) {
-                accumulator = new FormulaLexicalValue(input.Values[0]);
-                if (scan) values[0] = input.Values[0];
+                accumulator = new FormulaLexicalValue(input.First);
+                if (scan) values[0] = input.First;
             }
             var parameters = new FormulaLexicalValue[2];
-            for (int index = useFirstItem ? 1 : 0; index < input.Values.Length; index++) {
+            for (int index = useFirstItem ? 1 : 0; index < input.Length; index++) {
                 parameters[0] = accumulator;
                 parameters[1] = new FormulaLexicalValue(input.Values[index]);
                 if (!TryInvokeLambda(lambda, parameters, arrayContext: true, out accumulator)) return false;
-                if (scan) values[index] = accumulator.Array?.Values.Length > 1
+                if (scan) values[index] = accumulator.Array?.Length > 1
                     ? FormulaArgumentValue.Error("#CALC!") : accumulator.Scalar;
             }
             output = scan ? new FormulaArrayValue(input.Rows, input.Columns, values)
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
                 var selected = new FormulaArrayValue(byRow ? 1 : length, byRow ? length : 1, slice);
                 parameters[0] = new FormulaLexicalValue(length == 1 ? slice[0] : default, selected);
                 if (!TryInvokeLambda(lambda, parameters, arrayContext: true, out FormulaLexicalValue evaluated)) return false;
-                if (evaluated.Array?.Values.Length > 1 || evaluated.Lambda != null) {
+                if (evaluated.Array?.Length > 1 || evaluated.Lambda != null) {
                     output = ArrayError("#CALC!");
                     return true;
                 }
@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
                 output = ArrayError(rowError.ErrorCode ?? columnError.ErrorCode ?? "#VALUE!");
                 return true;
             }
-            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
+            if (!TryGetFormulaArrayCellCount(1, 1, rows, columns, out int count)) return false;
             var values = new FormulaArgumentValue[count];
             var parameters = new FormulaLexicalValue[2];
             int index = 0;
@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel {
             out FormulaArgumentValue value) {
             value = default;
             if (!TryInvokeLambda(lambda, parameters, arrayContext: true, out FormulaLexicalValue evaluated)) return false;
-            value = evaluated.Array?.Values.Length > 1 ? FormulaArgumentValue.Error("#CALC!") : evaluated.Scalar;
+            value = evaluated.Array?.Length > 1 ? FormulaArgumentValue.Error("#CALC!") : evaluated.Scalar;
             return true;
         }
     }

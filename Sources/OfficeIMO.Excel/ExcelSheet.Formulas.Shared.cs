@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private sealed class SharedFormulaDefinition {
+        internal sealed class SharedFormulaDefinition {
             internal SharedFormulaDefinition(int row, int column, string formula, string? reference) {
                 Row = row;
                 Column = column;

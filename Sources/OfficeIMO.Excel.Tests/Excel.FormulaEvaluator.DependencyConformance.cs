@@ -23,20 +23,16 @@ namespace OfficeIMO.Tests {
                     }
                     using (var document = ExcelDocument.Load(path)) {
                         Assert.Equal(300, document.InspectFormulas().DependencyGraph.MaxDependencyDepth);
-                        Assert.Equal(256, document.Calculation.MaxDependencyDepth);
+                        document.Calculation.MaxDependencyDepth = 256;
                         int boundedCount = document.Calculate();
-                        Assert.True(boundedCount == 512, $"Calculated {boundedCount}; cleared: {string.Join(",", document.InspectFormulas().Formulas.Where(cell => cell.CachedValue == null).Select(cell => cell.CellReference))}");
+                        Assert.Equal(512, boundedCount);
                         foreach (var cell in document.InspectFormulas().Formulas) {
                             int row = int.Parse(cell.CellReference.Substring(1));
                             int depth = cell.CellReference[0] == 'A' ? row - 1 : 301 - row;
-                            if (depth > 256) {
-                                Assert.Null(cell.CachedValue);
-                                Assert.True(cell.IsDirty);
-                            } else {
-                                Assert.Equal(producer[cell.CellReference], cell.CachedValue);
-                            }
+                            // A formula past the budget keeps the value it was loaded with and is marked for Excel.
+                            Assert.Equal(producer[cell.CellReference], cell.CachedValue);
+                            if (depth > 256) Assert.True(cell.IsDirty);
                         }
-                        // A subsequent higher budget must restore every independently produced cache.
                         document.Calculation.MaxDependencyDepth = 320;
                         Assert.Equal(600, document.Calculate());
                         foreach (var cell in document.InspectFormulas().Formulas)
@@ -47,9 +43,8 @@ namespace OfficeIMO.Tests {
                     using var reopened = ExcelDocument.Load(path);
                     foreach (var cell in reopened.InspectFormulas().Formulas)
                         Assert.Equal(producer[cell.CellReference], cell.CachedValue);
-                    // Calculation options are an in-memory policy; reload uses the safe default.
-                    Assert.Equal(512, reopened.Calculate());
-                    Assert.Equal(88, reopened.InspectFormulas().Formulas.Count(cell => cell.CachedValue == null && cell.IsDirty));
+                    // Calculation options are an in-memory policy; reload uses the default, which has no limit.
+                    Assert.Equal(600, reopened.Calculate());
                 } catch (Exception exception) { failure = exception; }
             }, 8 * 1024 * 1024);
             worker.Start();
@@ -64,6 +59,7 @@ namespace OfficeIMO.Tests {
             File.Copy(source, path);
             using (var document = ExcelDocument.Load(path)) {
                 var original = document.InspectFormulas().Formulas.ToDictionary(cell => cell.CellReference, cell => cell.Formula);
+                var cached = document.InspectFormulas().Formulas.ToDictionary(cell => cell.CellReference, cell => cell.CachedValue);
                 var graph = document.InspectFormulas().DependencyGraph;
                 Assert.Equal(new[] { "Circular!A1", "Circular!B1" }, Assert.Single(graph.CircularReferences).References);
                 Assert.Null(graph.FindNode("Circular", "C1")!.DependencyDepth);
@@ -74,7 +70,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(original[cell.CellReference], cell.Formula);
                     if (cell.CellReference == "D1") Assert.Equal("42", cell.CachedValue);
                     else {
-                        Assert.Null(cell.CachedValue);
+                        Assert.Equal(cached[cell.CellReference], cell.CachedValue);
                         Assert.True(cell.IsDirty);
                     }
                 }
@@ -83,7 +79,7 @@ namespace OfficeIMO.Tests {
             }
             using var reopened = ExcelDocument.Load(path);
             Assert.Single(reopened.InspectFormulas().DependencyGraph.CircularReferences);
-            Assert.Equal(3, reopened.InspectFormulas().Formulas.Count(cell => cell.CachedValue == null && cell.IsDirty));
+            Assert.Equal(3, reopened.InspectFormulas().Formulas.Count(cell => cell.IsDirty));
             Assert.Equal("42", reopened.InspectFormulas().Formulas.Single(cell => cell.CellReference == "D1").CachedValue);
         }
 
@@ -98,7 +94,7 @@ namespace OfficeIMO.Tests {
                     using var document = ExcelDocument.Create();
                     var first = document.AddSheet("First");
                     var second = crossSheet ? document.AddSheet("Second") : first;
-                    // Deep enough that the stack guard trips on every runtime, however little stack each level uses.
+                    // More composed levels than this stack could hold if each cell calculated the next one recursively.
                     const int cells = 120;
                     int nesting = parentheses ? 70 : 50;
                     for (int row = 1; row <= cells; row++) {
@@ -109,11 +105,11 @@ namespace OfficeIMO.Tests {
                         sheet.Cell(row, 1).Formula(prefix + child + new string(')', nesting));
                     }
                     first.Cell(1, 2).Formula("40+2");
-                    Assert.True(document.Calculate() > 0);
+                    Assert.Equal(cells + 1, document.Calculate());
                     Assert.True(first.TryGetCachedFormulaValue(1, 2, out string? unrelated));
                     Assert.Equal("42", unrelated);
                     var guarded = document.InspectFormulas().Formulas.Where(cell => cell.CellReference != "B1").ToArray();
-                    Assert.Contains(guarded, cell => cell.CachedValue == null && cell.IsDirty);
+                    Assert.All(guarded, cell => Assert.Equal("1", cell.CachedValue));
                     Assert.Equal(cells, guarded.Length);
                     Assert.All(guarded, cell => Assert.False(string.IsNullOrEmpty(cell.Formula)));
                 } catch (Exception exception) { failure = exception; }

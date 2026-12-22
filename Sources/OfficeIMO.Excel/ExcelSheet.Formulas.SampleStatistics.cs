@@ -203,12 +203,12 @@ namespace OfficeIMO.Excel {
             if (tokens.Count != 2
                 || !TryEvaluateArrayValue(tokens[0], 0, out FormulaArrayValue actual, preserveScalarValue: true)
                 || !TryEvaluateArrayValue(tokens[1], 0, out FormulaArrayValue expected, preserveScalarValue: true)) return false;
-            if (actual.Rows != expected.Rows || actual.Columns != expected.Columns || actual.Values.Length == 1) {
+            if (actual.Rows != expected.Rows || actual.Columns != expected.Columns || actual.Length == 1) {
                 result = FormulaArgumentValue.Error("#N/A");
                 return true;
             }
             double statistic = 0;
-            for (int index = 0; index < actual.Values.Length; index++) {
+            for (int index = 0; index < actual.Length; index++) {
                 FormulaArgumentValue observed = actual.Values[index], estimate = expected.Values[index];
                 if (observed.IsUnresolvedFormula || estimate.IsUnresolvedFormula || observed.IsUnevaluatedFormulaCache
                     || estimate.IsUnevaluatedFormulaCache) return false;
@@ -220,7 +220,7 @@ namespace OfficeIMO.Excel {
                 double difference = observed.Number!.Value - e;
                 statistic += difference * difference / e;
             }
-            int degrees = actual.Rows > 1 && actual.Columns > 1 ? (actual.Rows - 1) * (actual.Columns - 1) : actual.Values.Length - 1;
+            int degrees = actual.Rows > 1 && actual.Columns > 1 ? (actual.Rows - 1) * (actual.Columns - 1) : actual.Length - 1;
             double value;
             try {
                 value = ExcelFormulaDistributions.ChiSquaredUpper(statistic, degrees);
@@ -292,9 +292,9 @@ namespace OfficeIMO.Excel {
             t = degrees = 0;
             error = default;
             if (kind == 1) {
-                if (first.Values.Length != second.Values.Length) { error = FormulaArgumentValue.Error("#N/A"); return false; }
-                var differences = new List<double>(first.Values.Length);
-                for (int index = 0; index < first.Values.Length; index++) {
+                if (first.Length != second.Length) { error = FormulaArgumentValue.Error("#N/A"); return false; }
+                var differences = new List<double>(first.Length);
+                for (int index = 0; index < first.Length; index++) {
                     if (IsStatisticalNumber(first.Values[index]) && IsStatisticalNumber(second.Values[index]))
                         differences.Add(first.Values[index].Number!.Value - second.Values[index].Number!.Value);
                 }

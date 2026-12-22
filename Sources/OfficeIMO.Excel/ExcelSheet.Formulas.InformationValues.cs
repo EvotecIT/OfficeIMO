@@ -7,12 +7,12 @@ namespace OfficeIMO.Excel {
             result = default;
             if (!TryReadInformationOperand(arguments, 0, out string operand, out FormulaArrayValue value)) return false;
             if (function != "TYPE") {
-                result = ProjectInformationValue(function, value.Values[0]);
+                result = ProjectInformationValue(function, value.First);
                 return true;
             }
 
-            FormulaArgumentValue first = value.Values[0];
-            bool array = value.Values.Length > 1 || operand.StartsWith("{", StringComparison.Ordinal);
+            FormulaArgumentValue first = value.First;
+            bool array = value.Length > 1 || operand.StartsWith("{", StringComparison.Ordinal);
             if (!array && !first.IsError && !value.IsScalarArgument
                 && ExcelFormulaExpressionParser.TryParseFunctionCall(operand, out ExcelFormulaFunctionCallSyntax? call)) {
                 array = ExcelFormulaCapabilities.IsArrayFunction(GetArrayFunctionName(call!.Name));
@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateInformationArray(string function, string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
             if (!TryReadInformationOperand(arguments, depth, out _, out FormulaArrayValue input)) return false;
-            var results = new FormulaArgumentValue[input.Values.Length];
+            var results = new FormulaArgumentValue[input.Length];
             for (int i = 0; i < results.Length; i++) results[i] = ProjectInformationValue(function, input.Values[i]);
             array = new FormulaArrayValue(input.Rows, input.Columns, results, isScalarArgument: input.IsScalarArgument);
             return true;
@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel {
             if (tokens.Count != 1) return false;
             operand = tokens[0];
             return TryEvaluateArrayValue(operand, depth + 1, out input, preserveScalarValue: true)
-                && !input.Values.Any(value => value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache);
+                && !input.StoredValues.Any(value => value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache);
         }
 
         private static FormulaArgumentValue ProjectInformationValue(string function, FormulaArgumentValue value) {
