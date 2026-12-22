@@ -293,6 +293,21 @@ public sealed partial class OfficeFontFaceCollection {
         return this;
     }
 
+    /// <summary>
+    /// This collection without the faces whose licence forbids embedding their outlines, sharing the remaining faces;
+    /// the collection itself when nothing is left out.
+    /// </summary>
+    internal OfficeFontFaceCollection WithOutlineEmbeddingAllowed() {
+        if (_faces.TrueForAll(static face => face.AllowsOutlineEmbedding)) return this;
+        var embeddable = new OfficeFontFaceCollection {
+            FontProgramProvider = FontProgramProvider,
+            FontVariationResolver = FontVariationResolver
+        };
+        embeddable._faces.AddRange(_faces.FindAll(static face => face.AllowsOutlineEmbedding));
+        embeddable._fallbackFamilies.AddRange(_fallbackFamilies);
+        return embeddable;
+    }
+
     /// <summary>Creates an independent collection snapshot.</summary>
     public OfficeFontFaceCollection Clone() {
         var clone = new OfficeFontFaceCollection {

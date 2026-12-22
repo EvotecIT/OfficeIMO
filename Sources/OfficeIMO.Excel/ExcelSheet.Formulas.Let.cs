@@ -77,8 +77,6 @@ namespace OfficeIMO.Excel {
             for (int index = 0; index < tokens.Count - 1; index += 2) {
                 string name = FormulaParameterName(tokens[index].Trim());
                 if (!IsFormulaDefinedNameToken(name) || ExcelA1.TryParseCellReferenceFast(name, out _, out _)
-                    || name.Equals("R", StringComparison.OrdinalIgnoreCase)
-                    || name.Equals("C", StringComparison.OrdinalIgnoreCase)
                     || !names.Add(name) || !TryEvaluateLexicalBinding(tokens[index + 1], depth, out FormulaLexicalValue value)) return false;
                 var scope = new FormulaLexicalScope(_formulaLexicalScope);
                 scope.Bindings.Add(name, value);
@@ -120,17 +118,18 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (expression.TrimStart().StartsWith("{", StringComparison.Ordinal) || IsSupportedArrayCall(expression)
-                || IsConditionalArrayCall(expression) || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)) {
+                || IsConditionalArrayCall(expression) || ExcelFormulaExpressionParser.TryParseComparison(expression, out _)
+                || YieldsArray(expression)) {
                 if (!TryEvaluateArrayValue(expression, depth + 1, out FormulaArrayValue array, preserveScalarValue: true)) return false;
                 binding = array.IsScalarArgument
-                    ? new FormulaLexicalValue(array.Values[0])
-                    : new FormulaLexicalValue(array.Values.Length == 1 ? array.Values[0] : default, array);
+                    ? new FormulaLexicalValue(array.First)
+                    : new FormulaLexicalValue(array.Length == 1 ? array.First : default, array);
                 return true;
             }
             if (TryResolveDefinedNameArray(expression, depth, out FormulaArrayValue named, preserveScalarValue: true)) {
                 binding = named.IsScalarArgument
-                    ? new FormulaLexicalValue(named.Values[0])
-                    : new FormulaLexicalValue(named.Values.Length == 1 ? named.Values[0] : default, named);
+                    ? new FormulaLexicalValue(named.First)
+                    : new FormulaLexicalValue(named.Length == 1 ? named.First : default, named);
                 return true;
             }
             if (!TryResolveFormulaArgument(expression, out FormulaArgumentValue scalar) || scalar.IsUnresolvedFormula) {

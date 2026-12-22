@@ -9,7 +9,8 @@ namespace OfficeIMO.Excel {
             string functionName = call!.UpperName;
             if (!_excelDocument.Calculation.TryGetCustomFunction(functionName, out ExcelCustomFormulaFunction? function)
                 || function == null
-                || !TryResolveFormulaArguments(call.Arguments, out List<FormulaArgumentValue> arguments, coerceScalarValues: false)
+                || !TryResolveFormulaArguments(call.Arguments, out List<FormulaArgumentValue> arguments, coerceScalarValues: false,
+                    keepBlankPositions: true)
                 || arguments.Any(argument => argument.IsUnresolvedFormula)) {
                 return false;
             }

@@ -1,53 +1,69 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private string FormatFormulaDateText(double serial, DateTime date, string format) {
-            return FormatWorksheetDateText(serial, date, format, _excelDocument.DateSystem);
-        }
-
-        private static string FormatWorksheetDateText(double serial, DateTime date, string format, ExcelDateSystem dateSystem) {
-            if (dateSystem != ExcelDateSystem.NineteenHundred || serial < 0d || serial >= 61d)
-                return date.ToString(format.Length == 1 ? "%" + format : format, CultureInfo.InvariantCulture);
-
-            // Render the early Excel calendar without forcing its fictitious date into DateTime.
-            int year = Math.Floor(serial) == 0d ? 1900 : date.Year;
-            int month = Math.Floor(serial) == 0d ? 1 : date.Month;
-            int day = Math.Floor(serial) == 0d ? 0 : Math.Floor(serial) == 60d ? 29 : date.Day;
-            var weekday = (DayOfWeek)((Math.Floor(serial) + 6d) % 7d);
-            var outputFormat = new StringBuilder(format.Length);
-            char quote = '\0';
-            for (int index = 0; index < format.Length; index++) {
-                char token = format[index];
-                if (token == '\\' && index + 1 < format.Length) {
-                    outputFormat.Append(token).Append(format[++index]);
-                    continue;
-                }
-                if (token == '\'' || token == '"') {
-                    if (quote == '\0') quote = token;
-                    else if (quote == token) quote = '\0';
-                    outputFormat.Append(token);
-                    continue;
-                }
-                if (quote != '\0' || (token != 'y' && token != 'M' && token != 'd')) {
-                    outputFormat.Append(token);
-                    continue;
-                }
-                int count = 1;
-                while (index + 1 < format.Length && format[index + 1] == token) { count++; index++; }
-                string literal;
-                if (token == 'y') literal = (count <= 2 ? year % 100 : year).ToString(new string('0', count), CultureInfo.InvariantCulture);
-                else if (token == 'M') literal = count <= 2 ? month.ToString(new string('0', count), CultureInfo.InvariantCulture)
-                    : count == 3 ? CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(month)
-                    : CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month);
-                else literal = count <= 2 ? day.ToString(new string('0', count), CultureInfo.InvariantCulture)
-                    : count == 3 ? CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedDayName(weekday)
-                    : CultureInfo.InvariantCulture.DateTimeFormat.GetDayName(weekday);
-                if (outputFormat.Length > 0 && outputFormat[outputFormat.Length - 1] == '%') outputFormat.Length--;
-                outputFormat.Append('\'').Append(literal).Append('\'');
+        /// <summary>Formats a serial with one date section, in invariant English, or returns null when the section is not supported.</summary>
+        private static string? FormatWorksheetDateText(double serial, string section, ExcelDateSystem dateSystem) {
+            section = SpreadsheetNumberFormatDisplay.CapitalizeMeridiem(section);
+            DateTime date;
+            try {
+                date = SpreadsheetNumberFormatDisplay.HasFractionalSecondToken(section)
+                    ? ExcelDateSystemConverter.FromSerialForDisplay(serial, dateSystem)
+                    : ExcelDateSystemConverter.FromSerial(serial, dateSystem);
+            } catch (ArgumentException) {
+                return null;
             }
-            return date.ToString(outputFormat.ToString(), CultureInfo.InvariantCulture);
+            if (dateSystem == ExcelDateSystem.NineteenHundred && serial >= 0d && serial < 61d
+                && SpreadsheetNumberFormatDisplay.RoundToDisplayedTime(date, section).Date > date.Date) {
+                // The displayed time rounds to midnight, so the calendar parts are those of the next day.
+                serial = Math.Floor(serial) + 1d;
+                date = ExcelDateSystemConverter.FromSerial(serial, dateSystem);
+            }
+            if (dateSystem == ExcelDateSystem.NineteenHundred && serial >= 0d && serial < 61d)
+                section = SubstituteEarlyCalendar(serial, date, section);
+            return SpreadsheetNumberFormatDisplay.FormatDateTimeValue(date, section, serial, CultureInfo.InvariantCulture);
         }
+
+        /// <summary>
+        /// Writes the calendar parts of a serial before March 1, 1900 into the section as literals, because its day 0,
+        /// its February 29 and the weekdays Excel counts from them have no <see cref="DateTime"/>.
+        /// </summary>
+        private static string SubstituteEarlyCalendar(double serial, DateTime date, string section) {
+            double wholeDay = Math.Floor(serial);
+            int year = wholeDay == 0d ? 1900 : date.Year;
+            int month = wholeDay == 0d ? 1 : date.Month;
+            int day = wholeDay == 0d ? 0 : wholeDay == 60d ? 29 : date.Day;
+            var weekday = (DayOfWeek)((wholeDay + 6d) % 7d);
+            DateTimeFormatInfo names = SpreadsheetNumberFormatDisplay.GetTemporalFormat(section, CultureInfo.InvariantCulture);
+            // These are Gregorian dates, which another calendar's month names do not describe.
+            if (names.Calendar is not GregorianCalendar) names = CultureInfo.InvariantCulture.DateTimeFormat;
+            var tokens = SpreadsheetNumberFormatSyntax.Parse(section).Tokens;
+            var builder = new StringBuilder(section.Length);
+            for (int index = 0; index < tokens.Count; index++) {
+                SpreadsheetNumberFormatToken token = tokens[index];
+                int length = token.Text.Length;
+                char unit = token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol ? char.ToLowerInvariant(token.Text[0]) : '\0';
+                string? literal = unit switch {
+                    'y' => (length <= 2 ? year % 100 : year).ToString(length <= 2 ? "00" : "0000", CultureInfo.InvariantCulture),
+                    'd' => length >= 4 ? names.GetDayName(weekday) : length == 3 ? names.GetAbbreviatedDayName(weekday)
+                        : day.ToString(length == 2 ? "00" : "0", CultureInfo.InvariantCulture),
+                    'm' when !SpreadsheetNumberFormatDisplay.IsTemporalMinute(tokens, index) || length > 2 =>
+                        length == 5 ? names.GetMonthName(month).Substring(0, 1) : length >= 4 ? names.GetMonthName(month)
+                        : length == 3 ? names.GetAbbreviatedMonthName(month)
+                        : month.ToString(length == 2 ? "00" : "0", CultureInfo.InvariantCulture),
+                    _ => null
+                };
+                if (literal == null || IsMeridiemMarker(tokens, index)) builder.Append(token.Text);
+                else foreach (char character in literal) builder.Append('\\').Append(character);
+            }
+            return builder.ToString();
+        }
+
+        // The M of AM/PM is tokenized as a date symbol but belongs to the marker.
+        private static bool IsMeridiemMarker(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
+            index > 0 && tokens[index].Text.Length == 1 && tokens[index - 1].Kind == SpreadsheetNumberFormatTokenKind.Other
+            && tokens[index - 1].Text[0] is 'A' or 'a' or 'P' or 'p';
     }
 }

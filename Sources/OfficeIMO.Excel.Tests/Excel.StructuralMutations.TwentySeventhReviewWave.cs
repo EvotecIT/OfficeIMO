@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
         private static uint ObservedStyle(ExcelGridCell cell) {
             try {
                 return cell.StyleIndex ?? 0U;
-            } catch (NullReferenceException) {
+            } catch (Exception exception) when (exception is NullReferenceException or ArgumentNullException) {
                 return 0U;
             }
         }

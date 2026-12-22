@@ -43,12 +43,12 @@ namespace OfficeIMO.Excel {
             array = null!;
             var tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
             if (tokens.Count != 4
-                || !TryEvaluateArrayValue(tokens[0], depth + 1, out FormulaArrayValue source, preserveScalarValue: true)
+                || !TryEvaluateArrayOperand(tokens[0], depth + 1, out FormulaArrayValue source)
                 || !TryResolveReplaceSelectors(tokens, out FormulaArgumentValue start, out FormulaArgumentValue length,
                     out FormulaArgumentValue replacement)) return false;
 
             bool unicode = UseUnicodeFormulaTextPositions();
-            var results = new FormulaArgumentValue[source.Values.Length];
+            var results = new FormulaArgumentValue[source.Length];
             int remainingText = CoerceValueHelper.SharedStringCharacterLimit * 32;
             for (int index = 0; index < results.Length; index++) {
                 FormulaArgumentValue value = ReplaceFormulaText(source.Values[index], start, length, replacement, unicode);

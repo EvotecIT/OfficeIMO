@@ -35,7 +35,8 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.True(document.Sheets[0].TryGetCellText(1, 1, out string? text));
-            Assert.Equal("OfficeIMO", text);
+            // A linked cell shows its own text; the description stored with the link is only a copy.
+            Assert.Equal("Original cell text", text);
 
             using var output = new MemoryStream();
             document.Save(output);

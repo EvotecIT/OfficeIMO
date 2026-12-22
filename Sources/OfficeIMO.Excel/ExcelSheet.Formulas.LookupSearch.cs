@@ -24,19 +24,28 @@ namespace OfficeIMO.Excel {
                 && (lookupValue.Text.IndexOf('*') >= 0 || lookupValue.Text.IndexOf('?') >= 0 || lookupValue.Text.IndexOf('~') >= 0)
                 ? lookupValue.Text
                 : null;
-            int start = searchMode == -1 ? values.Count - 1 : 0;
-            int end = searchMode == -1 ? -1 : values.Count;
+            // The last stored position stands for every later one. A search from the end, or for the last match, means the end.
+            int stored = values is FormulaLookupSource { Columns: 1 } vector ? vector.StoredRows : values.Count;
+            int lastPosition = sortedApproximate || searchMode == -1 ? values.Count : stored;
+            int start = searchMode == -1 ? stored - 1 : 0;
+            int end = searchMode == -1 ? -1 : stored;
             int step = searchMode == -1 ? -1 : 1;
             FormulaArgumentValue best = default;
+            // Excel halves the vector, so when no value is past the searched one it ends on the last value,
+            // whatever their order: MATCH(1E9,A:A) finds the last number of a column.
+            bool pastLookupValue = false;
+            int lastComparable = 0;
             for (int index = start; index != end; index += step) {
                 FormulaArgumentValue candidate = values[index];
                 if (candidate.IsUnresolvedFormula) { failure = candidate; return false; }
                 if (candidate.IsError) continue;
+                if (sortedApproximate && LookupValueKind(candidate) == LookupValueKind(lookupValue))
+                    lastComparable = index == stored - 1 ? lastPosition : index + 1;
                 bool exact = wildcard != null
                     ? !candidate.Number.HasValue && candidate.Text != null && MatchesFormulaWildcard(wildcard, candidate.Text)
                     : LookupValuesEqual(candidate, lookupValue);
                 if (exact) {
-                    position = index + 1;
+                    position = index == stored - 1 ? lastPosition : index + 1;
                     if (!sortedApproximate) return true;
                     best = candidate;
                     continue;
@@ -49,16 +58,17 @@ namespace OfficeIMO.Excel {
                 int comparison = CompareLookupValues(candidate, lookupValue);
                 bool eligible = matchMode < 0 ? comparison < 0 : comparison > 0;
                 if (!eligible) {
-                    if (sortedApproximate) break;
+                    if (sortedApproximate) { pastLookupValue = true; break; }
                     continue;
                 }
                 int againstBest = position == 0 ? 0 : CompareLookupValues(candidate, best);
                 if (position == 0 || (matchMode < 0 ? againstBest > 0 : againstBest < 0)
                     || sortedApproximate && againstBest == 0) {
-                    position = index + 1;
+                    position = index == stored - 1 ? lastPosition : index + 1;
                     best = candidate;
                 }
             }
+            if (position != 0 && sortedApproximate && matchMode == -1 && !pastLookupValue) position = lastComparable;
             return position != 0;
         }
 

@@ -6,6 +6,23 @@ namespace OfficeIMO.Tests.MarkdownSuite;
 
 public sealed class Markdown_Reader_Semantic_Parse_Tests {
     [Fact]
+    public void LongParagraph_KeepsTextRunsOfAnyLengthAndPosition() {
+        string shortRun = new string('a', 300);
+        string longRun = new string('b', 5_000);
+        string markdown = string.Concat(Enumerable.Repeat(shortRun + " *mid* ", 1_800)) + longRun + " *end* tail";
+
+        MarkdownDocument document = MarkdownReader.Parse(markdown);
+
+        var paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(document.Blocks));
+        List<string> runs = paragraph.Inlines.Nodes.OfType<MarkdownTextRun>().Select(static run => run.Text).ToList();
+        Assert.Equal(1_802, runs.Count);
+        Assert.Equal(shortRun + " ", runs[0]);
+        Assert.All(runs.Skip(1).Take(1_799), run => Assert.Equal(" " + shortRun + " ", run));
+        Assert.Equal(" " + longRun + " ", runs[1_800]);
+        Assert.Equal(" tail", runs[1_801]);
+    }
+
+    [Fact]
     public void ParseSemantic_CommonMark_Flat_Inline_Tokens_Match_SourceBacked_Contract() {
         const string markdown =
             "Paragraph with **strong**, _emphasis_, `code`, [link](https://example.com), and ![image](https://example.com/a.png).\n";

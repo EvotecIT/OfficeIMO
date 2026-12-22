@@ -122,6 +122,10 @@ public sealed partial class EmailDocument {
     /// <summary>Extensible source property bag for MAPI and format-specific metadata.</summary>
     public IDictionary<string, object?> Properties => _properties;
 
+#if NET8_0_OR_GREATER
+    internal void EnsurePropertyCapacity(int count) => _properties.EnsureCapacity(count);
+#endif
+
     /// <summary>Original artifact bytes when raw preservation was requested.</summary>
     public byte[]? RawSource { get; internal set; }
 

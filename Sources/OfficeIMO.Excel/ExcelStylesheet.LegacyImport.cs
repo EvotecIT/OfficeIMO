@@ -462,16 +462,9 @@ internal sealed partial class ExcelStylesheet {
                 color = new ExcelStyleColor("rgb", ToLegacyExtensionArgb(value));
                 break;
             case 0x0003:
-                uint? theme = value switch {
-                    0 => 1U,
-                    1 => 0U,
-                    2 => 3U,
-                    3 => 2U,
-                    >= 4 and <= 11 => value,
-                    _ => null
-                };
-                if (!theme.HasValue) return default;
-                color = new ExcelStyleColor("theme", theme.Value.ToString(CultureInfo.InvariantCulture));
+                // Excel writes the SpreadsheetML order here too: 0 is the light background and 1 the dark text color.
+                if (value > 11) return default;
+                color = new ExcelStyleColor("theme", value.ToString(CultureInfo.InvariantCulture));
                 break;
             default:
                 return default;

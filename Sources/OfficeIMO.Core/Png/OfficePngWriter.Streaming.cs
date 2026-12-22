@@ -199,6 +199,7 @@ internal static partial class OfficePngWriter {
     private sealed class PngIdatChunkStream : Stream {
         private readonly Stream _destination;
         private readonly int _chunkSize;
+        [ThreadStatic] private static byte[]? _spareBuffer;
         private byte[] _buffer;
         private int _count;
         private bool _completed;
@@ -206,8 +207,10 @@ internal static partial class OfficePngWriter {
         internal PngIdatChunkStream(Stream destination, int chunkSize) {
             _destination = destination;
             _chunkSize = chunkSize;
-            // Grow with the compressed output, including large rasters that compress to a tiny PNG.
-            _buffer = new byte[Math.Min(256, chunkSize)];
+            // Grow with the compressed output, including large rasters that compress to a tiny PNG, and keep the
+            // grown buffer for the next image this thread writes.
+            _buffer = _spareBuffer is { } spare && spare.Length <= chunkSize ? spare : new byte[Math.Min(256, chunkSize)];
+            _spareBuffer = null;
         }
 
         public override bool CanRead => false;
@@ -224,6 +227,8 @@ internal static partial class OfficePngWriter {
             if (_completed) return;
             FlushChunk();
             _completed = true;
+            _spareBuffer = _buffer;
+            _buffer = Array.Empty<byte>();
         }
 
         public override void Flush() => _destination.Flush();
@@ -266,13 +271,7 @@ internal static partial class OfficePngWriter {
 
         private void FlushChunk() {
             if (_count == 0) return;
-            if (_count == _buffer.Length) {
-                WriteChunk(_destination, "IDAT", _buffer);
-            } else {
-                var chunk = new byte[_count];
-                Buffer.BlockCopy(_buffer, 0, chunk, 0, _count);
-                WriteChunk(_destination, "IDAT", chunk);
-            }
+            WriteChunk(_destination, "IDAT", _buffer, _count);
             _count = 0;
         }
     }

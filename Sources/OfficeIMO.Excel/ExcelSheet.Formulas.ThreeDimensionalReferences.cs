@@ -81,19 +81,13 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             span.Reference.GetBounds(out int top, out int left, out int bottom, out int right);
-            if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out int count)) return false;
-            int worksheets = 0;
-            for (int index = span.First; index <= span.Last; index++)
-                if (span.Sheets[index].IsWorksheet) worksheets++;
-            if ((long)count * worksheets > remainingCellBudget) return false;
-
             for (int index = span.First; index <= span.Last; index++) {
                 ExcelFormulaSheetEntry entry = span.Sheets[index];
                 if (!entry.IsWorksheet) continue;
                 ExcelSheet target = string.Equals(entry.Name, Name, StringComparison.OrdinalIgnoreCase)
                     ? this : CreateFormulaReferenceSheet(entry);
                 if (!TryReadFormulaRangeValues(target, top, left, bottom, right, out var cells, ref remainingCellBudget)) return false;
-                foreach (FormulaArgumentValue cell in cells) {
+                foreach (FormulaArgumentValue cell in GetAggregateValues(cells)) {
                     if (cell.IsUnresolvedFormula || cell.IsUnevaluatedFormulaCache) return false;
                     values.Add(cell);
                 }

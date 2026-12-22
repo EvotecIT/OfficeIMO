@@ -286,6 +286,14 @@ namespace OfficeIMO.Excel {
             return TryEvaluateScalarNodeBody(node, ref state, out value);
         }
 
+        // An operator takes one value from each side, which a range in an ordinary formula gives by its position.
+        private bool TryEvaluateScalarOperand(ScalarExpressionNode node, ref ScalarEvaluationState state, out FormulaArgumentValue value) {
+            if (TryEvaluateScalarNode(node, ref state, out value)) return true;
+            while (node.Kind == ScalarExpressionNodeKind.Parentheses) node = node.Left!;
+            return node.Kind is ScalarExpressionNodeKind.Atom or ScalarExpressionNodeKind.ShapeCellReference
+                && t_formulaArrayMode == FormulaArrayMode.Ordinary && TryIntersectRange(node.Text!, out value, out _);
+        }
+
         private bool TryEvaluateScalarNodeBody(ScalarExpressionNode node, ref ScalarEvaluationState state, out FormulaArgumentValue value) {
             switch (node.Kind) {
                 case ScalarExpressionNodeKind.Error:
@@ -310,7 +318,7 @@ namespace OfficeIMO.Excel {
                 case ScalarExpressionNodeKind.Atom:
                     return TryResolveFormulaArgument(node.Text!, out value, allowScalarExpression: false);
                 case ScalarExpressionNodeKind.Unary:
-                    if (!TryEvaluateScalarNode(node.Left!, ref state, out value)) return false;
+                    if (!TryEvaluateScalarOperand(node.Left!, ref state, out value)) return false;
                     value = ScalarFormulaParser.NumericUnary(this, value, node.Number);
                     state.LastOperationWasAddition = false;
                     return true;
@@ -319,14 +327,14 @@ namespace OfficeIMO.Excel {
                     state.LastOperationWasAddition = false;
                     return true;
                 case ScalarExpressionNodeKind.Chain:
-                    if (!TryEvaluateScalarNode(node.Left!, ref state, out value)) return false;
+                    if (!TryEvaluateScalarOperand(node.Left!, ref state, out value)) return false;
                     foreach (ScalarExpressionStep step in node.Steps!) {
                         if (step.Right == null) {
                             value = ScalarFormulaParser.NumericUnary(this, value, 0.01);
                             state.LastOperationWasAddition = false;
                             continue;
                         }
-                        if (!TryEvaluateScalarNode(step.Right, ref state, out FormulaArgumentValue right)
+                        if (!TryEvaluateScalarOperand(step.Right, ref state, out FormulaArgumentValue right)
                             || !ScalarFormulaParser.ApplyOperator(this, value, step.Operator, right, out value,
                                 ref state.LastOperationWasAddition, ref state.LastLeft, ref state.LastRight)) return false;
                     }

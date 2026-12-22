@@ -350,6 +350,9 @@ try {
     & dotnet run --project $project --framework net10.0 --configuration Release --no-build -- verify-markdown-contract
     if ($LASTEXITCODE -ne 0) { throw "Dynamic Markdown contract failed with exit code $LASTEXITCODE." }
 
+    & dotnet run --project $project --framework net10.0 --configuration Release --no-build -- verify-excel-formula-contract
+    if ($LASTEXITCODE -ne 0) { throw "Excel formula contract failed with exit code $LASTEXITCODE." }
+
     & dotnet run --project $project --framework net10.0 --configuration Release --no-build -- run `
         --input $inputDirectory --json (Join-Path $scratch 'unknown/report.json') --markdown (Join-Path $scratch 'unknown/report.md') `
         --max-totalx 1 *> $null

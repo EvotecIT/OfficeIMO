@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
     /// formulas reads markup, so every markup lookup (<see cref="MarkupCells"/>, <see cref="FindMarkupCell(int)"/>,
     /// <see cref="FindCompactCell"/>, <see cref="Cells"/>) first turns the stored formulas it would pass into markup.
     /// Only readers that handle stored formulas themselves use <see cref="MarkupCellsBesideStoredFormulas"/> and
-    /// <see cref="FindStoredCell"/>.
+    /// <see cref="FindStoredCell(int)"/>.
     /// </remarks>
     internal sealed class ExcelGridRow {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
@@ -243,16 +243,40 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Returns a compact cell index, stored formulas included, or the complement of its insertion position.</summary>
-        internal int FindStoredCell(int column) {
-            int count = CompactCount;
-            if (count > 0 && _compact[count - 1].Column <= column) {
-                return _compact[count - 1].Column == column ? count - 1 : ~count;
+        internal int FindStoredCell(int column) => FindStoredCell(_compact, CompactCount, column);
+
+        /// <summary>
+        /// Copies the compact cell in a column. Another reader can turn compact cells into markup meanwhile, which moves
+        /// the cells after them, so an index is not safe to hold across a read; a copy that overlaps one is taken again.
+        /// </summary>
+        internal bool TryReadStoredCell(int column, out ExcelStoredCell cell) {
+            int version = Volatile.Read(ref _markupVersion);
+            if ((version & 1) == 0) {
+                bool found = CopyStoredCell(column, out cell);
+                Interlocked.MemoryBarrier();
+                if (Volatile.Read(ref _markupVersion) == version) return found;
+            }
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            return CopyStoredCell(column, out cell);
+        }
+
+        private bool CopyStoredCell(int column, out ExcelStoredCell cell) {
+            // The array and its count change one after the other, so the count is held to the array that was read.
+            ExcelStoredCell[] cells = Volatile.Read(ref _compact);
+            int index = FindStoredCell(cells, Math.Min(CompactCount, cells.Length), column);
+            cell = index >= 0 ? cells[index] : default;
+            return index >= 0;
+        }
+
+        private static int FindStoredCell(ExcelStoredCell[] cells, int count, int column) {
+            if (count > 0 && cells[count - 1].Column <= column) {
+                return cells[count - 1].Column == column ? count - 1 : ~count;
             }
 
             int low = 0, high = count - 1;
             while (low <= high) {
                 int middle = low + ((high - low) >> 1);
-                int candidate = _compact[middle].Column;
+                int candidate = cells[middle].Column;
                 if (candidate == column) return middle;
                 if (candidate < column) low = middle + 1;
                 else high = middle - 1;

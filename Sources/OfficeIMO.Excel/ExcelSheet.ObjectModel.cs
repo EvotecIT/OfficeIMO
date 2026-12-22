@@ -59,8 +59,8 @@ namespace OfficeIMO.Excel {
         }
 
         private ExcelCellData ReadCellValueSnapshot(int row, int column) {
-            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
-            return storedRow != null ? GetStoredCellValueSnapshot(storedRow.CompactCellAt(storedIndex)) : GetCellValueSnapshot(cell);
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
+            return storedRow != null ? GetStoredCellValueSnapshot(stored) : GetCellValueSnapshot(cell);
         }
 
         /// <summary>Reads a cell as <typeparamref name="T"/> under one read lock: a stored number or text directly, anything else through its snapshot.</summary>
@@ -181,12 +181,9 @@ namespace OfficeIMO.Excel {
             using Locking.ReadScope read = EnterCellReadLock();
             var value = ReadCellValueSnapshot(row, column);
             provider ??= CultureInfo.CurrentCulture;
-            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
             uint? explicitStyle = cell?.StyleIndex;
-            if (storedRow != null) {
-                var stored = storedRow.CompactCellAt(storedIndex);
-                explicitStyle = stored.HasStyle ? stored.Style : (uint?)null;
-            }
+            if (storedRow != null) explicitStyle = stored.HasStyle ? stored.Style : (uint?)null;
             uint styleIndex = ResolveDisplayStyleIndex(explicitStyle, storedRow ?? cell?.Row ?? TryGetRowElement(row, column), column);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument));
             OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);

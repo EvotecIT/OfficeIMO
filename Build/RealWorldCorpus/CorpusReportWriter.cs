@@ -86,7 +86,9 @@ internal static class CorpusReportWriter {
                 .Append(report.Totals.SkippedDeadline).AppendLine(" files were classified or measured; they are counted as `skipped-deadline`.");
         }
 
-        if (report.OpenXmlLanes != null) {
+        if (report.ExcelFormulas != null) {
+            RenderExcelFormulas(text, report, report.ExcelFormulas);
+        } else if (report.OpenXmlLanes != null) {
             RenderOpenXmlDifferential(text, report);
         } else {
             RenderPdfDepth(text, report);
@@ -142,6 +144,74 @@ internal static class CorpusReportWriter {
             .Append(" | ").Append(report.Totals.PdfMutationPlans)
             .Append(" | ").Append(report.Totals.PdfDeclaredComplianceClaims)
             .Append(" | ").Append(report.Totals.PdfClaimableComplianceClaims).AppendLine(" |");
+    }
+
+    private const int MaxFormulaCauses = 60;
+
+    private static void RenderExcelFormulas(StringBuilder text, CorpusReport report, CorpusExcelFormulaSummary summary) {
+        text.AppendLine().AppendLine("## Excel formula results").AppendLine();
+        text.Append("Engine: ").Append(E(summary.Engine)).AppendLine(".").AppendLine();
+        text.AppendLine("Each workbook's saved formula results are discarded, the workbook is recalculated and every formula cell is compared with the value Excel saved. " +
+                        "Kinds must agree: a number never matches text, and an empty text is not a missing value. Text and errors match exactly. Numbers match with tolerance when they differ by at most " +
+                        summary.RelativeTolerance.ToString("0E0", CultureInfo.InvariantCulture) + " of the larger one, or by at most " +
+                        summary.AbsoluteTolerance.ToString("0E0", CultureInfo.InvariantCulture) + ".").AppendLine();
+        text.AppendLine("| Measure | Value |");
+        text.AppendLine("| --- | ---: |");
+        Row("Workbooks selected", summary.Workbooks);
+        Row("Workbooks with formulas", summary.WorkbooksWithFormulas);
+        Row("Workbooks compared", summary.WorkbooksCompared);
+        Row("Workbooks where every testable formula matched", summary.WorkbooksFullyMatching);
+        Row("Workbooks the engine did not finish", summary.WorkbooksFailed);
+        Row("Workbooks whose formulas could not be inspected for volatile functions and external links", summary.WorkbooksNotInspected);
+        Row("Formula cells", summary.Formulas);
+        Row("Testable formulas", summary.Testable);
+        Row("Exact match", summary.Exact);
+        Row("Match with tolerance", summary.Tolerant);
+        Row("Mismatch", summary.Mismatch);
+        Row("No value produced", summary.NoValue);
+        Row("Unsupported function", summary.UnsupportedFunction);
+        Row("Formula not loaded", summary.NotLoaded);
+        Row("Saved results in workbooks the engine did not finish", summary.FormulasInFailedWorkbooks);
+        Row("Array and data table cells not compared", summary.UncomparedArrayMembers);
+        text.AppendLine().AppendLine("| Rate | Matches / formulas | Percent |");
+        text.AppendLine("| --- | ---: | ---: |");
+        int matched = summary.Exact + summary.Tolerant, overall = summary.Testable + summary.FormulasInFailedWorkbooks;
+        text.Append("| Exact | ").Append(summary.Exact).Append(" / ").Append(summary.Testable).Append(" | ").Append(Percent(summary.ExactRate)).AppendLine(" |");
+        text.Append("| Exact or with tolerance | ").Append(matched).Append(" / ").Append(summary.Testable).Append(" | ").Append(Percent(summary.AccuracyRate)).AppendLine(" |");
+        text.Append("| Overall, counting workbooks the engine did not finish as wrong | ").Append(matched).Append(" / ").Append(overall).Append(" | ").Append(Percent(summary.OverallRate)).AppendLine(" |");
+
+        RenderTally(text, "Not testable", "Reason", "Formulas", summary.NotTestable);
+        RenderTally(text, "Workbooks the engine did not finish", "Stage and error", "Workbooks", summary.FailuresByStage);
+        RenderTally(text, "Workbooks whose saved results were not read", "Reason", "Workbooks", summary.WorkbooksNotRead);
+
+        text.AppendLine().AppendLine("### Causes").AppendLine();
+        text.AppendLine("A failure starts at a formula whose own inputs were right. `Formulas` counts it together with the failed formulas that read it, directly or through others.").AppendLine();
+        if (summary.Causes.Count == 0) {
+            text.AppendLine("None.");
+            return;
+        }
+        text.AppendLine("| Formulas | Starting points | Workbooks | Kind | Saved | Calculated | Functions | Features |");
+        text.AppendLine("| ---: | ---: | ---: | --- | --- | --- | --- | --- |");
+        foreach (CorpusExcelFormulaCause cause in summary.Causes.Take(MaxFormulaCauses)) {
+            text.Append("| ").Append(cause.Formulas).Append(" | ").Append(cause.Roots).Append(" | ").Append(cause.Workbooks).Append(" | ").Append(cause.Kind)
+                .Append(" | ").Append(E(cause.Saved)).Append(" | ").Append(E(cause.Calculated)).Append(" | ").Append(E(string.Join(", ", cause.Functions)))
+                .Append(" | ").Append(E(string.Join(", ", cause.Features))).AppendLine(" |");
+        }
+        if (summary.Causes.Count > MaxFormulaCauses) {
+            text.AppendLine().Append("The JSON report lists the other ").Append(summary.Causes.Count - MaxFormulaCauses).AppendLine(" causes.");
+        }
+
+        void Row(string name, int value) => text.Append("| ").Append(name).Append(" | ").Append(value).AppendLine(" |");
+    }
+
+    private static string Percent(double? rate) => rate is double value ? (value * 100).ToString("0.00", CultureInfo.InvariantCulture) + "%" : "n/a";
+
+    private static void RenderTally(StringBuilder text, string title, string key, string unit, IReadOnlyDictionary<string, int> values) {
+        if (values.Count == 0) return;
+        text.AppendLine().Append("### ").AppendLine(title).AppendLine();
+        text.Append("| ").Append(key).Append(" | ").Append(unit).AppendLine(" |");
+        text.AppendLine("| --- | ---: |");
+        foreach ((string name, int count) in values) text.Append("| ").Append(E(name)).Append(" | ").Append(count).AppendLine(" |");
     }
 
     private const int MaxDifferenceRows = 300;

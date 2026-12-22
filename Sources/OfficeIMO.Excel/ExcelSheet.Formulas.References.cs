@@ -290,7 +290,8 @@ namespace OfficeIMO.Excel {
             out int c1,
             out int r2,
             out int c2,
-            bool allowLexicalBinding = true) {
+            bool allowLexicalBinding = true,
+            bool allowWholeRange = true) {
             if (allowLexicalBinding && _formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
                 (sheet, r1, c1, r2, c2) = lexical.Reference ?? (this, 0, 0, 0, 0);
                 return lexical.Reference.HasValue;
@@ -347,6 +348,11 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            if (allowWholeRange && token.IndexOf(':') >= 0
+                && TryParseQualifiedFormulaWholeRange(token, null, out sheet, out r1, out c1, out r2, out c2, out _)) {
+                return true;
+            }
+
             if (TryResolveTableReferenceRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2)) {
                 return true;
             }
@@ -358,7 +364,7 @@ namespace OfficeIMO.Excel {
             return TryResolveDefinedNameRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2);
         }
 
-        private bool TryResolveTableReferenceRange(
+        internal bool TryResolveTableReferenceRange(
             string token,
             int? currentRow,
             out ExcelSheet sheet,
@@ -977,6 +983,21 @@ namespace OfficeIMO.Excel {
         /// and column. Sheets are numbered by name, ignoring case, so every wrapper of one sheet shares its keys.
         /// </summary>
         private long GetFormulaEvaluationCacheKey(string reference) {
+            int sheet = GetFormulaEvaluationKeySheet();
+            string? normalized = IsCanonicalCellReference(reference) ? reference : NormalizeFormulaCellReference(reference);
+            int row = 0, column = 0;
+            if (normalized != null) ExcelA1.TryParseCellReferenceFast(normalized, out row, out column);
+            return FormulaEvaluationResults.Key(sheet, row, column);
+        }
+
+        private long GetFormulaEvaluationCacheKey(ExcelFormulaCell cell, string reference) => cell.Record is ExcelXmlFormulaCellRecord record
+            ? FormulaEvaluationResults.Key(GetFormulaEvaluationKeySheet(), record.Row, record.Column) : GetFormulaEvaluationCacheKey(reference);
+
+        // The XML model accepts only cells whose reference is the canonical one of their position.
+        private static string? GetNormalizedReference(ExcelFormulaCell cell) =>
+            cell.Record is ExcelXmlFormulaCellRecord record ? record.Reference : NormalizeFormulaCellReference(cell.Reference);
+
+        private int GetFormulaEvaluationKeySheet() {
             FormulaEvaluationResults results = _formulaEvaluationCache
                 ?? throw new InvalidOperationException("Formula evaluation keys belong to a calculation pass.");
             // The pass number, not the results themselves, so a sheet does not keep a finished pass's values alive.
@@ -984,10 +1005,7 @@ namespace OfficeIMO.Excel {
                 _formulaEvaluationKeySheet = results.GetSheetNumber(Name);
                 _formulaEvaluationKeyPass = results.Pass;
             }
-            string? normalized = IsCanonicalCellReference(reference) ? reference : NormalizeFormulaCellReference(reference);
-            int row = 0, column = 0;
-            if (normalized != null) ExcelA1.TryParseCellReferenceFast(normalized, out row, out column);
-            return FormulaEvaluationResults.Key(_formulaEvaluationKeySheet, row, column);
+            return _formulaEvaluationKeySheet;
         }
 
         private static bool TryParseFormulaErrorLiteral(string token, out string errorCode) {

@@ -128,7 +128,7 @@ internal static class MsgPropertyReader {
             case MapiPropertyType.String8:
                 return encoding.Decode(bytes, state.Diagnostics, location).TrimEnd('\0');
             case MapiPropertyType.Unicode:
-                return Encoding.Unicode.GetString(bytes, 0, bytes.Length - bytes.Length % 2).TrimEnd('\0');
+                return MsgBinary.ReadUnicode(bytes);
             case MapiPropertyType.Time:
                 return DecodeFileTime(MsgBinary.ReadInt64(bytes, 0));
             case MapiPropertyType.Guid:

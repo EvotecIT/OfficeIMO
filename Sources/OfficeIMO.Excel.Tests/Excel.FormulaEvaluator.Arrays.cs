@@ -282,12 +282,14 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_ArrayCalculation_UnqualifiedMixedComparisonStaysDeferred() {
+        public void Test_ArrayCalculation_NumberNeverEqualsText() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
             sheet.Cell(1, 1).Value(1d);
             sheet.SetArrayFormula("H1:H1", "FILTER(A1:A1,A1:A1=\"1\",\"none\")");
-            Assert.Equal(0, document.Calculate());
+            Assert.Equal(1, document.Calculate());
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 8, out string? cached));
+            Assert.Equal("none", cached);
         }
 
         [Fact]

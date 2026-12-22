@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
                 value = new FormulaArrayValue(1, 1, new FormulaArgumentValue[1], isScalarArgument: true);
                 return true;
             }
-            return TryEvaluateArrayValue(token, depth + 1, out value, preserveScalarValue: true);
+            return TryEvaluateArrayOperand(token, depth + 1, out value);
         }
 
         private static FormulaArgumentValue EvaluateModElement(FormulaArgumentValue number, FormulaArgumentValue divisor) {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using OfficeIMO.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -21,6 +22,8 @@ namespace OfficeIMO.Excel {
             }
 
             if (function == "CONCAT" || function == "CONCATENATE") {
+                // Only CONCAT joins every cell of a range.
+                if (function == "CONCATENATE" && t_formulaArrayMode == FormulaArrayMode.Ordinary && tokens.Any(token => YieldsArray(token))) return false;
                 if (tokens.Count == 0 || !TryResolveTextArgumentValues(tokens, out var parts, out string? error)) return false;
                 result = error != null ? FormulaArgumentValue.Error(error) : CombineFormulaText(parts, string.Empty);
                 return true;
@@ -54,10 +57,7 @@ namespace OfficeIMO.Excel {
                 if (value.IsError && !_formulaReferenceError.IsError) _formulaReferenceError = value;
                 if (!TryResolveTextArgument(tokens[1], out string format)) return false;
                 if (_formulaReferenceError.IsError) return true;
-                if (!TryFormatTextFunctionValue(NormalizeLookupResult(value), format, out string formatted)) return false;
-
-                result = new FormulaArgumentValue(null, formatted);
-                return true;
+                return TryFormatTextFunctionValue(NormalizeLookupResult(value), format, out result);
             }
 
             if (function == "TEXTBEFORE" || function == "TEXTAFTER") {
@@ -219,9 +219,12 @@ namespace OfficeIMO.Excel {
             if (function == "REPT") {
                 if (tokens.Count != 2
                     || !TryResolveTextArgument(tokens[0], out string text)
-                    || !TryGetTextWholeNumberArgument(tokens[1], out int count)) {
+                    || !TryResolveFormulaValueArgument(tokens[1], out FormulaArgumentValue repeats)) {
                     return false;
                 }
+                if (repeats.IsError) { result = repeats; return true; }
+                if (!IsFiniteFormulaNumber(repeats)) return false;
+                double count = Math.Truncate(repeats.Number!.Value);
 
                 if (count < 0) {
                     result = FormulaArgumentValue.Error("#VALUE!");
@@ -235,12 +238,15 @@ namespace OfficeIMO.Excel {
                     result = FormulaArgumentValue.Error("#VALUE!");
                     return true;
                 }
-                result = new FormulaArgumentValue(null, string.Concat(Enumerable.Repeat(text, count)));
+                result = new FormulaArgumentValue(null, string.Concat(Enumerable.Repeat(text, (int)count)));
                 return true;
             }
 
             return false;
         }
+
+        /// <summary>The first serial after December 31, 9999.</summary>
+        private double DateSerialLimit => _excelDocument.DateSystem == ExcelDateSystem.NineteenFour ? 2957004D : 2958466D;
 
         private static FormulaArgumentValue CombineFormulaText(IReadOnlyList<string> parts, string delimiter) {
             long length = (long)delimiter.Length * Math.Max(0, parts.Count - 1);
@@ -396,7 +402,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateMatchValue(string function, string args, out FormulaArgumentValue result,
-            FormulaArgumentValue? suppliedLookup = null) {
+            FormulaArgumentValue? suppliedLookup = null, FormulaLookupSource? lookupSource = null) {
             result = default;
             var tokens = SplitFormulaArguments(args, preserveEmpty: true);
             FormulaArgumentValue lookupValue = suppliedLookup.GetValueOrDefault();
@@ -423,7 +429,8 @@ namespace OfficeIMO.Excel {
                 && !TryGetModernLookupMode(tokens[3], search: true, out searchMode, out modeError)) return false;
 
             int budget = MaxResolvedFormulaRangeCells;
-            if (!TryResolveLookupSource(tokens[1], ref budget, out FormulaLookupSource lookupValues)) return false;
+            FormulaLookupSource lookupValues = lookupSource!;
+            if (lookupSource == null && !TryResolveLookupSource(tokens[1], ref budget, out lookupValues)) return false;
             if (_formulaReferenceError.IsError) return true;
             if (lookupValues.Columns != 1 && lookupValues.Rows != 1) {
                 result = FormulaArgumentValue.Error("#N/A");
@@ -436,7 +443,7 @@ namespace OfficeIMO.Excel {
             if (matchError.IsError) { result = matchError; return true; }
             if (modeError.IsError) { result = modeError; return true; }
             if (lookupValues.Error.IsError) { result = lookupValues.Error; return true; }
-            if (!TryFindLookupPosition(lookupValue, lookupValues, lookupMode, searchMode, out int position,
+            if (!TryFindLookupPosition(lookupValue, lookupValues.WithPlainValues(), lookupMode, searchMode, out int position,
                 out FormulaArgumentValue searchFailure, sortedApproximate: !modern && matchMode != 0)) {
                 if (searchFailure.IsUnresolvedFormula) return false;
                 if (searchFailure.IsError) { result = searchFailure; return true; }
@@ -448,151 +455,58 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TryFormatTextFunctionValue(FormulaArgumentValue value, string format, out string formatted) {
-            formatted = string.Empty;
-            const string englishLocale = "[$-409]";
-            if (format.StartsWith(englishLocale, StringComparison.OrdinalIgnoreCase)) format = format.Substring(englishLocale.Length);
-            if (format.IndexOf("[$-", StringComparison.Ordinal) >= 0) return false;
-            if (string.IsNullOrWhiteSpace(format)) {
-                return false;
-            }
-
-            if (format == "@") {
-                formatted = FormulaValueToText(value);
+        /// <summary>Formats a value for TEXT with the number-format engine displayed cells use, in invariant English.</summary>
+        private bool TryFormatTextFunctionValue(FormulaArgumentValue value, string format, out FormulaArgumentValue result) {
+            result = default;
+            if (format.Length > 0 && !SpreadsheetNumberFormatSyntax.Parse(format).IsValid) return false;
+            format = SpreadsheetNumberFormatDisplay.JoinAdjacentQuotes(format);
+            double number;
+            if (value.IsBoolean) {
+                // A logical is text to a number format, so the text section applies to it.
+                result = new FormulaArgumentValue(null, SpreadsheetNumberFormatDisplay.FormatTextValue(FormulaValueToText(value), format));
                 return true;
             }
-
-            if (LooksLikeDateTextFormat(format)) {
-                if (!value.Number.HasValue || !TryGetDateTimeFromSerial(value.Number.Value, out DateTime date)) {
-                    return false;
-                }
-
-                string dotNetFormat = ConvertExcelDateTextFormat(format);
-                try {
-                    formatted = FormatFormulaDateText(value.Number.Value, date, dotNetFormat);
+            if (value.Number.HasValue && value.SourceCellKind != ExcelCellDataKind.Text) {
+                number = value.Number.Value;
+            } else {
+                // Text that reads as a number or date is formatted as that number, unless the format only repeats text.
+                string text = FormulaValueToText(value);
+                FormulaArgumentValue converted = text.Trim().Length == 0 || format == "@"
+                    ? FormulaArgumentValue.Error("#VALUE!") : ConvertFormulaValue(new FormulaArgumentValue(null, text));
+                if (!converted.Number.HasValue) {
+                    result = new FormulaArgumentValue(null, SpreadsheetNumberFormatDisplay.FormatTextValue(text, format));
                     return true;
-                } catch (FormatException) {
-                    formatted = string.Empty;
-                    return false;
                 }
+                number = converted.Number.Value;
             }
+            if (!IsFinite(number)) return false;
 
-            if (!value.Number.HasValue || !IsSupportedTextNumericFormat(format)) {
-                return false;
-            }
-
-            try {
-                formatted = value.Number.Value.ToString(format, CultureInfo.InvariantCulture);
-                return true;
-            } catch (FormatException) {
+            string? formatted;
+            if (format.Length == 0) {
                 formatted = string.Empty;
-                return false;
-            }
-        }
-
-        private static bool LooksLikeDateTextFormat(string format) {
-            bool inQuote = false;
-            for (int index = 0; index < format.Length; index++) {
-                char ch = format[index];
-                if (ch == '"') {
-                    inQuote = !inQuote;
-                    continue;
-                }
-
-                if (!inQuote && (ch == 'y' || ch == 'Y' || ch == 'd' || ch == 'D' || ch == 'h' || ch == 'H' || ch == 's' || ch == 'S')) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static string ConvertExcelDateTextFormat(string format) {
-            var builder = new StringBuilder(format.Length);
-            bool inQuote = false;
-            for (int index = 0; index < format.Length; index++) {
-                char ch = format[index];
-                if (ch == '"') {
-                    inQuote = !inQuote;
-                    builder.Append(ch);
-                    continue;
-                }
-
-                if (!inQuote && (ch == 'm' || ch == 'M')) {
-                    int start = index;
-                    while (index + 1 < format.Length && (format[index + 1] == 'm' || format[index + 1] == 'M')) {
-                        index++;
+            } else {
+                string section = SpreadsheetNumberFormatDisplay.SelectNumberFormatSection(format,
+                    number < 0 ? 1 : number == 0 ? 2 : 0, number, out _);
+                bool elapsed = SpreadsheetNumberFormatDisplay.HasElapsedTimeToken(section);
+                if (elapsed || !SpreadsheetNumberFormatDisplay.TryFindGeneralToken(section, out _)
+                    && SpreadsheetNumberFormatDisplay.IsDateTimeSection(section)) {
+                    if (number < 0 && _excelDocument.DateSystem == ExcelDateSystem.NineteenHundred || number >= DateSerialLimit) {
+                        // Excel has no date for these serials: a cell shows ##### and TEXT returns an error.
+                        result = FormulaArgumentValue.Error("#VALUE!");
+                        return true;
                     }
-
-                    int count = index - start + 1;
-                    bool minute = IsMinuteTextFormatToken(format, start, index);
-                    builder.Append(new string(minute ? 'm' : 'M', count));
-                    continue;
-                }
-
-                if (!inQuote && (ch == 'h' || ch == 'H')) {
-                    int start = index;
-                    while (index + 1 < format.Length && (format[index + 1] == 'h' || format[index + 1] == 'H')) {
-                        index++;
+                    if (elapsed) {
+                        if (!SpreadsheetNumberFormatDisplay.TryFormatElapsedValue(number, format, out formatted)) return false;
+                    } else {
+                        formatted = FormatWorksheetDateText(number, section, _excelDocument.DateSystem);
                     }
-
-                    builder.Append(new string('H', index - start + 1));
-                    continue;
-                }
-
-                builder.Append(ch);
-            }
-
-            return builder.ToString();
-        }
-
-        private static bool IsMinuteTextFormatToken(string format, int start, int end) {
-            char? previous = PreviousNonSpaceCharacter(format, start - 1);
-            char? next = NextNonSpaceCharacter(format, end + 1);
-            return previous == ':' || next == ':';
-        }
-
-        private static char? PreviousNonSpaceCharacter(string value, int start) {
-            for (int index = start; index >= 0; index--) {
-                if (!char.IsWhiteSpace(value[index])) {
-                    return value[index];
+                } else {
+                    formatted = format == "@" ? FormulaValueToText(value) : SpreadsheetNumberFormatDisplay.FormatFunctionText(number, format);
                 }
             }
-
-            return null;
-        }
-
-        private static char? NextNonSpaceCharacter(string value, int start) {
-            for (int index = start; index < value.Length; index++) {
-                if (!char.IsWhiteSpace(value[index])) {
-                    return value[index];
-                }
-            }
-
-            return null;
-        }
-
-        private static bool IsSupportedTextNumericFormat(string format) {
-            bool inQuote = false;
-            foreach (char ch in format) {
-                if (ch == '"') {
-                    inQuote = !inQuote;
-                    continue;
-                }
-
-                if (inQuote) {
-                    continue;
-                }
-
-                if (ch == '0' || ch == '#' || ch == '.' || ch == ',' || ch == '%' || ch == '$'
-                    || ch == '-' || ch == '+' || ch == '(' || ch == ')' || ch == ' ') {
-                    continue;
-                }
-
-                return false;
-            }
-
-            return !inQuote && format.IndexOfAny(new[] { '0', '#' }) >= 0;
+            if (formatted == null) return false;
+            result = new FormulaArgumentValue(null, formatted);
+            return true;
         }
 
         // A position outside the text is #VALUE!, unless the text argument is already an error.

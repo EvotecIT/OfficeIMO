@@ -133,8 +133,8 @@ internal sealed class PstTableContextReader {
         int levels = header[3];
         uint root = PstBinary.UInt32(header, 4);
         var indexes = new List<int>();
-        foreach (byte[] record in _heap.EnumerateBthLeafRecords(root, 4, valueSize, levels)) {
-            int index = _isUnicode ? PstBinary.Int32(record, 4) : PstBinary.UInt16(record, 4);
+        foreach (ArraySegment<byte> record in _heap.EnumerateBthLeafRecords(root, 4, valueSize, levels)) {
+            int index = _isUnicode ? PstBinary.Int32(record.Array!, record.Offset + 4) : PstBinary.UInt16(record.Array!, record.Offset + 4);
             if (index < 0) throw new InvalidDataException("A PST table row index is negative.");
             indexes.Add(index);
         }
@@ -205,7 +205,7 @@ internal sealed class PstTableContextReader {
         return new MapiProperty(id, type, value) { RawData = rawData };
     }
 
-    private sealed class PstTableColumn {
+    private readonly struct PstTableColumn {
         internal PstTableColumn(uint tag, int dataOffset, int dataSize, int bitIndex) {
             Tag = tag;
             DataOffset = dataOffset;

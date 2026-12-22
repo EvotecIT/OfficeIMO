@@ -186,7 +186,8 @@ internal sealed partial class OfficeXmlTree {
         OfficeXmlTree tree = copied ? CopyElementForWriting(this, element) : this;
         var stream = new MemoryStream();
         try {
-            var writer = new OfficeXmlUtf8Writer(4096) { Target = stream };
+            // Most elements written on their own are short; the stream takes whatever the buffer does not hold.
+            var writer = new OfficeXmlUtf8Writer(512) { Target = stream };
             writer.ResetScope();
             tree.WriteNode(writer, tree.Root);
             writer.Flush();

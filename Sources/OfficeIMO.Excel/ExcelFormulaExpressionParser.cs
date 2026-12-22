@@ -12,6 +12,9 @@ namespace OfficeIMO.Excel {
             IsTextFunction = textFunction;
             IsLegacyStatistic = UpperName is "STDEV" or "STDEVP" or "VAR" or "VARP" or "PERCENTILE"
                 or "QUARTILE" or "PERCENTRANK" or "RANK" or "FORECAST";
+            IsStoredByOwnName = name[0] != '_';
+            CanReturnReference = name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase) || name.Equals("INDEX", StringComparison.OrdinalIgnoreCase);
         }
 
         internal string Name { get; }
@@ -20,6 +23,17 @@ namespace OfficeIMO.Excel {
         internal bool IsLegacyStatistic { get; }
         internal bool IsBuiltIn { get; }
         internal bool IsTextFunction { get; }
+        /// <summary>Whether the name has no storage prefix such as <c>_xlfn.</c>, so the text needs no rewriting.</summary>
+        internal bool IsStoredByOwnName { get; }
+        /// <summary>Whether the call can select a cell or range: OFFSET, INDIRECT or INDEX.</summary>
+        internal bool CanReturnReference { get; }
+        /// <summary>
+        /// Set once an evaluation found that no typed function handles this call, only the numeric core. The routing depends
+        /// on the name and arguments alone, so later evaluations of the same text go straight there.
+        /// </summary>
+        internal bool IsNumericCoreCall { get; set; }
+        /// <summary>The array mode the function gives its arguments, kept by the evaluator; zero until it is looked up.</summary>
+        internal byte ArgumentArrayMode { get; set; }
         internal string Arguments { get; }
         internal int NameStart { get; }
         internal int NameLength { get; }

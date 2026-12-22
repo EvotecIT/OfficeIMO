@@ -14,6 +14,7 @@ internal static class CorpusProgram {
                 "run" => await RunCorpusAsync(CorpusCommandLine.ParseRun(args[1..])).ConfigureAwait(false),
                 "fetch-sources" => await CorpusSources.FetchAsync(args[1..]).ConfigureAwait(false),
                 "verify-markdown-contract" => CorpusMarkdownContract.Run(),
+                "verify-excel-formula-contract" => ExcelFormulaContract.Run(),
                 "classify-file" => RunWorker(args[1..]),
                 "probe-file" => RunWorker(args[1..]),
                 _ => throw new ArgumentException($"Unknown command '{args[0]}'.")
@@ -32,6 +33,11 @@ internal static class CorpusProgram {
         foreach (CorpusOpenXmlLaneSummary lane in report.OpenXmlLanes ?? Array.Empty<CorpusOpenXmlLaneSummary>()) {
             Console.WriteLine($"{lane.Lane}: {lane.Match}/{lane.Compared} match, {lane.Mismatch} mismatch, {lane.OurError} our-error, {lane.SdkError} sdk-error, {lane.BothReject} both-reject, {lane.Unavailable} unavailable");
         }
+        if (report.ExcelFormulas is { } formulas) {
+            Console.WriteLine($"{formulas.Engine}: {formulas.Exact + formulas.Tolerant}/{formulas.Testable} testable formulas match ({formulas.Exact} exactly), " +
+                $"{formulas.Mismatch} mismatch, {formulas.NoValue} no value, {formulas.UnsupportedFunction} unsupported function, {formulas.NotLoaded} not loaded; " +
+                $"{formulas.FormulasInFailedWorkbooks} more in {formulas.WorkbooksFailed} workbooks that did not finish");
+        }
         Console.WriteLine($"JSON: {options.JsonReportPath}");
         Console.WriteLine($"Markdown: {options.MarkdownReportPath}");
         return 0;
@@ -43,9 +49,11 @@ internal static class CorpusProgram {
         try {
             result = options.Stage == CorpusOutcomes.Classification
                 ? CorpusWorker.Classify(options.InputPath, options.MaxFileBytes)
-                : options.Operation == CorpusOperations.OpenXmlDifferential
-                    ? CorpusWorker.ProbeOpenXml(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!, options.IncludeDifferenceText, options.SaveRoundTrip)
-                    : CorpusWorker.Probe(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!);
+                : options.Operation switch {
+                    CorpusOperations.OpenXmlDifferential => CorpusWorker.ProbeOpenXml(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!, options.IncludeDifferenceText, options.SaveRoundTrip),
+                    CorpusOperations.ExcelFormulas => CorpusWorker.ProbeExcelFormulas(options),
+                    _ => CorpusWorker.Probe(options.InputPath, options.MaxFileBytes, options.ExpectedSha256!)
+                };
         } catch (Exception exception) {
             result = CorpusWorkerResult.Failure(options.Stage, exception);
         }
@@ -61,7 +69,7 @@ internal static class CorpusProgram {
         Console.WriteLine();
         Console.WriteLine("Usage:");
         Console.WriteLine("  dotnet run --project Build/RealWorldCorpus/OfficeIMO.RealWorldCorpus.Tool.csproj --framework net10.0 -- run \\");
-        Console.WriteLine("    --input <directory> --json <report.json> --markdown <report.md> [--operation reader|openxml-differential] [--save-round-trip] [options]");
+        Console.WriteLine("    --input <directory> --json <report.json> --markdown <report.md> [--operation reader|openxml-differential|excel-formulas] [--save-round-trip] [--formula-engine officeimo|onedocument] [options]");
         Console.WriteLine("  dotnet run --project Build/RealWorldCorpus/OfficeIMO.RealWorldCorpus.Tool.csproj --framework net10.0 -- fetch-sources \\");
         Console.WriteLine("    --manifest Build/RealWorldCorpus/openxml-corpus-sources.json --output <directory> [--sources id,...] [--print-pins]");
         Console.WriteLine();

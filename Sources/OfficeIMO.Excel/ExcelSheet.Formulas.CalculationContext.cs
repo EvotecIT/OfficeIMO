@@ -19,6 +19,23 @@ namespace OfficeIMO.Excel {
             internal Dictionary<(object Part, int R1, int C1, int R2, int C2), (FormulaArgumentValue[] Values, int Depth)> Ranges { get; } = new();
             /// <summary>Lookup ranges that hold formulas or array output, which lookups keep reading cell by cell.</summary>
             internal HashSet<(object Part, int R1, int C1, int R2, int C2)> LazyRanges { get; } = new();
+            private const int MaximumRememberedCells = 8 * 1024 * 1024;
+            private int _rememberedCells;
+
+            /// <summary>Keeps a resolved range for the pass while all kept ranges stay within a fixed amount of memory.</summary>
+            internal bool RememberRange((object Part, int R1, int C1, int R2, int C2) key, FormulaArgumentValue[] values, int depth) {
+                if (values.Length > MaximumRememberedCells - _rememberedCells) return false;
+                _rememberedCells += values.Length;
+                Ranges[key] = (values, depth);
+                return true;
+            }
+
+            /// <summary>Forgets the kept ranges after an iteration changed the values they were read from.</summary>
+            internal void ForgetRanges() {
+                Ranges.Clear();
+                _rememberedCells = 0;
+            }
+
             private SharedStringCache? _sharedStrings;
             private long _sharedStringMutationVersion;
             private FormulaDefinedNameResolutionCatalog? _definedNames;
@@ -27,7 +44,6 @@ namespace OfficeIMO.Excel {
             internal bool CircularGroupCandidate { get; set; }
             internal bool CircularGroupsAttempted { get; set; }
             internal HashSet<long>? CircularSweepInputs { get; set; }
-            internal HashSet<long>? CircularGroupCells { get; set; }
             internal Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>? IterationPreview { get; set; }
 
             private FormulaIterationOptions? _iterationOptions;
@@ -111,6 +127,11 @@ namespace OfficeIMO.Excel {
                     evaluated = TryEvaluateScalarExpression(NormalizeSupportedFunctionPrefix(formula), out result);
                 } else {
                     evaluated = TryEvaluateFormulaValueCore(formula, out result);
+                    if (!evaluated && t_formulaArrayMode == FormulaArrayMode.Ordinary
+                        && ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)) {
+                        _formulaReferenceError = default;
+                        evaluated = TryEvaluateIntersectedCall(call!, out result);
+                    }
                 }
                 // A reference error is a result only after the owning expression
                 // qualifies every required input. It must never turn an unsupported
