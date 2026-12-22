@@ -902,12 +902,14 @@ namespace OfficeIMO.Word.Pdf {
 
         private static readonly System.Threading.AsyncLocal<NativeContentControlNames?> NativeContentControlNameState = new();
 
-        // The content-control names one conversion has counted and the field names it has given out.
+        // The content-control names one conversion has counted and the field names it has given out,
+        // and which paragraphs holding controls it found math in.
         private sealed class NativeContentControlNames {
             internal Dictionary<OfficeXmlNode, Dictionary<string, int>> CountsByPart { get; } = new();
             internal Dictionary<OfficeXmlNode, string> ByControl { get; } = new();
             internal HashSet<string> Taken { get; } = new(StringComparer.Ordinal);
             internal Dictionary<string, int> LastNumber { get; } = new(StringComparer.Ordinal);
+            internal Dictionary<OfficeXmlNode, bool> MathParagraphs { get; } = new();
         }
 
         private sealed class NativeContentControlNameScope : IDisposable {

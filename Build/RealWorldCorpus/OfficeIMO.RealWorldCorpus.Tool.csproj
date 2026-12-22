@@ -21,4 +21,12 @@
     <!-- The Open XML SDK is a comparison lane and an independent check of written packages here; OfficeIMO does not use it. -->
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
   </ItemGroup>
+  <!-- Opt-in: -p:OneDocumentComparison=true measures the published OneDocument engine on the same workbooks. The normal
+       build and restore do not reference it. -->
+  <PropertyGroup Condition="'$(OneDocumentComparison)' == 'true'">
+    <DefineConstants>$(DefineConstants);ONEDOCUMENT_COMPARISON</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OneDocumentComparison)' == 'true'">
+    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.0.1" />
+  </ItemGroup>
 </Project>

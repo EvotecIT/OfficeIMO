@@ -29,4 +29,4 @@ The runner records the mask in benchmark provenance. Affinity reduces scheduler 
 
 Every timed decode returns the same managed RGBA output shape. The suites record no allocation column: BenchmarkDotNet counts managed allocations only, and SkiaSharp and Magick.NET do their work in native memory, so a managed-allocation comparison would show them allocating almost nothing. Use process or native-memory profiling before drawing memory conclusions across engines.
 
-Lossless WebP encoding is recorded as its own comparison and not published. The engines do not produce equivalent output: for the 512x512 pattern OfficeIMO writes about 80 KB, OneImage 7.4 KB and Magick.NET 1.8 KB, so the timings compare different amounts of compression work. The decode comparison is unaffected.
+Lossless WebP encoding is recorded as its own comparison and not published. The engines do not produce equivalent output: for the 512x512 pattern OfficeIMO and Magick.NET write about 1.8 KB and OneImage 7.4 KB, so the timings compare different amounts of compression work. The decode comparison is unaffected.

@@ -14,10 +14,8 @@ internal static partial class OfficeWebpCodec {
         private const ulong CopyFlag = 1UL << 63;
         private ulong[] _items;
 
-        internal Vp8lTokens(int capacity) => _items = new ulong[Math.Max(16, capacity)];
-
-        // Takes ownership of tokens already in stream order.
-        internal Vp8lTokens(ulong[] items, int count) {
+        // Takes ownership of the array, whose first tokens are already in stream order.
+        internal Vp8lTokens(ulong[] items, int count = 0) {
             _items = items;
             Count = count;
         }
@@ -27,6 +25,14 @@ internal static partial class OfficeWebpCodec {
         internal static ulong Copy(int length, int distanceCode) => CopyFlag | (ulong)length << 32 | (uint)distanceCode;
 
         internal int Count { get; private set; }
+
+        // Gives the array back; the tokens must not be used afterwards.
+        internal ulong[] Release() {
+            ulong[] items = _items;
+            _items = Array.Empty<ulong>();
+            Count = 0;
+            return items;
+        }
 
         internal void AddLiteral(uint color) => Add(Literal(color));
 
@@ -62,15 +68,15 @@ internal static partial class OfficeWebpCodec {
         private readonly int _attempts;
         private readonly int[] _planeCodes;
 
-        internal Vp8lMatcher(uint[] pixels, int width, int attempts) {
+        internal Vp8lMatcher(uint[] pixels, int width, int attempts, Vp8lWorkspace workspace) {
             int hashBits = GetVp8lMatchHashBits(pixels.Length);
-            _heads = new int[1 << hashBits];
+            _heads = workspace.ClearedHeads(1 << hashBits);
             _hashShift = 32 - hashBits;
             _pixels = pixels;
-            _previous = new int[pixels.Length];
+            _previous = workspace.Previous(pixels.Length);
             _width = width;
             _attempts = attempts;
-            _planeCodes = CreateVp8lPlaneCodes(width);
+            _planeCodes = workspace.PlaneCodes(width);
         }
 
         // The chains are only needed while searching; distance codes need only the plane table.
@@ -128,8 +134,17 @@ internal static partial class OfficeWebpCodec {
         private int MatchLength(int candidate, int position, int maximum) {
             uint[] pixels = _pixels;
             int length = 0;
+#if NET8_0_OR_GREATER
+            // Most candidates differ within a few pixels; only longer matches are worth a vector compare.
+            int near = Math.Min(4, maximum);
+            while (length < near && pixels[candidate + length] == pixels[position + length]) length++;
+            if (length < near || length == maximum) return length;
+            return length + pixels.AsSpan(candidate + length, maximum - length)
+                .CommonPrefixLength(pixels.AsSpan(position + length, maximum - length));
+#else
             while (length < maximum && pixels[candidate + length] == pixels[position + length]) length++;
             return length;
+#endif
         }
 
         private int Hash(int position) {
@@ -156,9 +171,10 @@ internal static partial class OfficeWebpCodec {
     }
 
     /// <summary>Greedy parse: the longest match wherever it is at least three pixels, or two for the cheap distances.</summary>
-    private static Vp8lTokens CreateVp8lTokens(uint[] pixels, int width, int attempts, CancellationToken cancellationToken) {
-        var matcher = new Vp8lMatcher(pixels, width, attempts);
-        var tokens = new Vp8lTokens(Math.Min(pixels.Length, 1 << 16));
+    private static Vp8lTokens CreateVp8lTokens(uint[] pixels, int width, int attempts, Vp8lWorkspace workspace,
+        CancellationToken cancellationToken) {
+        var matcher = new Vp8lMatcher(pixels, width, attempts, workspace);
+        var tokens = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(pixels.Length)));
         int position = 0, checkpoint = 0;
         while (position < pixels.Length) {
             // Copies step over many pixels at once, so the check runs whenever a boundary is passed.
@@ -179,6 +195,8 @@ internal static partial class OfficeWebpCodec {
         }
         return tokens;
     }
+
+    private static int Vp8lTokenCapacity(int pixels) => Math.Max(16, Math.Min(pixels, 1 << 16));
 
     private static void GetVp8lPrefix(
         int value,
