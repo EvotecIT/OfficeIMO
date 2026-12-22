@@ -50,7 +50,7 @@ namespace OfficeIMO.Archives {
             ReserveZipRead(record);
             byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, ref _zipWorkBytes, token);
             if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw ArchiveCorruption.Create("ZIP directory member has content.");
-            return new MemoryStream(bytes, writable: false);
+            return new ArchiveMemberContent(bytes);
         }
 
         private void ReserveZipRead(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {

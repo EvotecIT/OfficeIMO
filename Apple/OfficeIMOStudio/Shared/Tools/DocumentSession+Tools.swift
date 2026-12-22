@@ -8,6 +8,7 @@ extension DocumentSession {
         case .fillForm: canFillForms
         case .signWithCertificate: canSignWithCertificate
         case .verifySignatures, .compress, .standard, .health: canCheck
+        case .compare: canCompare
         case .exportPDF: canExportDocument
         case .makeSearchable: canMakeSearchable
         // The page list itself says which changes a document allows.
@@ -46,6 +47,7 @@ extension DocumentSession {
         case .password: securitySheet = .protect
         case .redact: structureSheet = .redact
         case .flatten: structureSheet = .flatten
+        case .compare: isComparing = true
         case .standard: structureSheet = .standard
         case .health: structureSheet = .health
         case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: break

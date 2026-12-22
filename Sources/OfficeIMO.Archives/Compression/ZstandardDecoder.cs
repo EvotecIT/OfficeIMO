@@ -23,14 +23,22 @@ internal sealed class ZstandardDecoder {
     private readonly Stream _source;
     private readonly Stream _destination;
     private readonly ZstandardDecoderSettings _settings;
-    private readonly byte[] _block = new byte[MaxBlockSize];
-    private readonly byte[] _literals = new byte[MaxBlockSize];
+    // Word copies and the block's first bytes may be read a little past the end of short content.
+    private const int Slack = 16;
+    private const int LargestPooledHistory = 1024 * 1024;
+    // Sized by the blocks seen, so a small frame costs no full block.
+    private byte[] _block = Array.Empty<byte>();
+    private byte[] _literals = Array.Empty<byte>();
     private readonly byte[] _small = new byte[8];
     private readonly byte[] _one = new byte[1];
     private readonly int[] _repeats = new int[3];
     private readonly ZstandardBackwardBits _bits = new();
     private readonly XxHash64 _checksum = new();
+    // The first history comes from the shared pool and can be longer than the size this decoder uses of it.
     private byte[] _history = Array.Empty<byte>();
+    private int _historySize;
+    private int _historyUsed;
+    private bool _historyRented;
     private long _offset;
     private long _total;
 
@@ -56,7 +64,33 @@ internal sealed class ZstandardDecoder {
     }
 
     internal static ZstandardDecodeResult Decode(Stream source, Stream destination, ZstandardDecoderSettings settings) =>
-        new ZstandardDecoder(source, destination, settings).DecodeAll();
+        new ZstandardDecoder(source, destination, settings).DecodeAndRelease();
+
+    private ZstandardDecodeResult DecodeAndRelease() {
+        bool completed = false;
+        try {
+            ZstandardDecodeResult result = DecodeAll();
+            completed = true;
+            return result;
+        } finally {
+            // A failed block can have written past the last complete one, so then everything is cleared.
+            ReleaseHistory(completed ? Math.Max(_historyUsed, _position) + Slack : int.MaxValue);
+        }
+    }
+
+    /// <summary>Returns a pooled history without the decoded content it held.</summary>
+    private void ReleaseHistory(int used) {
+        byte[] history = _history;
+        _history = Array.Empty<byte>();
+        if (!_historyRented) return;
+        _historyRented = false;
+        Array.Clear(history, 0, Math.Min(history.Length, used));
+        System.Buffers.ArrayPool<byte>.Shared.Return(history);
+    }
+
+    private static void Hold(ref byte[] buffer, int size) {
+        if (buffer.Length < size + Slack) buffer = new byte[Math.Max(size, Math.Min(2 * buffer.Length, MaxBlockSize)) + Slack];
+    }
 
     internal static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
@@ -199,6 +233,7 @@ internal sealed class ZstandardDecoder {
                     for (int index = 0; index < size; index++) _history[_position++] = value;
                     break;
                 default:
+                    Hold(ref _block, size);
                     ReadExact(_block, 0, size, blockOffset + 3, "the compressed block content");
                     DecodeCompressedBlock(size, blockOffset + 3);
                     break;
@@ -238,7 +273,14 @@ internal sealed class ZstandardDecoder {
         // charged before the history is allocated, so a refused frame allocates nothing.
         if (content.Length > 0) Charge(0, content.Length);
         int initial = (int)Math.Min(_capacity, content.Length + 2L * MaxBlockSize);
-        if (_history.Length < initial) _history = new byte[initial];
+        _historyUsed = Math.Max(_historyUsed, _position);
+        if (_historySize < initial) {
+            ReleaseHistory(_historyUsed + Slack);
+            _historyRented = initial <= LargestPooledHistory;
+            _history = _historyRented ? System.Buffers.ArrayPool<byte>.Shared.Rent(initial) : new byte[initial];
+            _historySize = initial;
+            _historyUsed = 0;
+        }
         Buffer.BlockCopy(content, 0, _history, 0, content.Length);
         _position = content.Length;
         _frameProduced = 0;
@@ -264,20 +306,25 @@ internal sealed class ZstandardDecoder {
     /// <summary>Makes room for one more block, growing the history towards its capacity and then sliding it so the
     /// last window of output stays addressable.</summary>
     private void EnsureRoom(int needed) {
-        if (_history.Length - _position >= needed) return;
-        if (_history.Length < _capacity) {
-            long grown = Math.Min(_capacity, Math.Max(2L * _history.Length, (long)_position + needed));
+        if (_historySize - _position >= needed) return;
+        if (_historySize < _capacity) {
+            long grown = Math.Min(_capacity, Math.Max(2L * _historySize, (long)_position + needed));
             // Growing copies the whole buffer, so the copy is charged as work first. Doubling keeps the copies below the output.
-            Charge(0, _history.Length);
-            Array.Resize(ref _history, (int)grown);
-            if (_history.Length - _position >= needed) return;
+            Charge(0, _historySize);
+            var history = new byte[(int)grown];
+            Buffer.BlockCopy(_history, 0, history, 0, _position);
+            ReleaseHistory(Math.Max(_historyUsed, _position) + Slack);
+            _history = history;
+            _historySize = history.Length;
+            if (_historySize - _position >= needed) return;
         }
         int keep = (int)Math.Min(_position, _window);
         Charge(0, keep);
         Buffer.BlockCopy(_history, _position - keep, _history, 0, keep);
+        _historyUsed = Math.Max(_historyUsed, _position);
         _position = keep;
         // Only a frame that outgrows its declared content can run out of history capacity.
-        if (_history.Length - _position < needed)
+        if (_historySize - _position < needed)
             throw Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");
     }
 
@@ -414,6 +461,7 @@ internal sealed class ZstandardDecoder {
         if (regenerated > _blockMaximum) throw Corrupt(offset, $"at most {_blockMaximum} literals in a block");
         // RFC 8878 erratum 7297: four Huffman streams carry at least six literals, as the reference decoder requires.
         if (streams == 4 && regenerated < 6) throw Corrupt(offset, "at least 6 literals in four Huffman streams");
+        Hold(ref _literals, regenerated);
         switch (type) {
             case 0:
                 if (regenerated > size - headerBytes) throw Corrupt(offset + headerBytes, $"{regenerated} raw literals");

@@ -31,6 +31,8 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     private const int Record = 20 * Block;
     // Largest value of an eleven-digit octal field (077777777777 octal); C# has no octal literals.
     private const long OctalSizeLimit = 8_589_934_591L;
+    private const int CopyBytes = 81920;
+    private static readonly byte[] Zeros = new byte[Block];
 
     private readonly Stream _destination;
     private readonly Stream _output;
@@ -38,6 +40,9 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     private readonly TarArchiveWriterOptions _options;
     private readonly ArchivePaths _paths;
     private readonly HashSet<string> _files = new(StringComparer.Ordinal);
+    // Refilled for every member.
+    private readonly byte[] _header = new byte[Block];
+    private byte[] _copyBuffer = Array.Empty<byte>();
     private long _written;
     private bool _finished;
     private bool _faulted;
@@ -105,7 +110,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         }
 
         using var staged = new ArchiveSpillStream();
-        var buffer = new byte[81920];
+        byte[] buffer = CopyBuffer(CopyBytes);
         while (true) {
             token.ThrowIfCancellationRequested();
             int read = content.Read(buffer, 0, buffer.Length);
@@ -137,6 +142,17 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         }
         Guard(() => {
             cancellationToken.ThrowIfCancellationRequested();
+            if (entry.Content is { } bytes) {
+                _files.Add(path);
+                WriteHeader(path, '0', bytes.Length, entry.LastWriteTime, entry.Mode, extensions: entry.TarExtensions);
+                for (int offset = 0, count; offset < bytes.Length; offset += count) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    count = Math.Min(CopyBytes, bytes.Length - offset);
+                    Write(bytes, offset, count);
+                }
+                Pad(bytes.Length);
+                return;
+            }
             using Stream content = entry.OpenContent();
             WriteFile(path, content, entry.LastWriteTime, cancellationToken, entry.Mode, entry.TarExtensions);
         });
@@ -185,26 +201,31 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         byte[]? extensions = null) {
         long seconds = (_options.Resolve(lastWriteTime) ?? DateTimeOffset.FromUnixTimeSeconds(0)).ToUnixTimeSeconds();
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
-        bool ascii = nameBytes.All(value => value < 128);
+        bool ascii = IsAscii(nameBytes);
         bool split = TrySplit(nameBytes, out int prefixLength);
         var pax = new List<TarPaxRecord>();
         if (!ascii || !split) pax.Add(new TarPaxRecord("path", nameBytes));
         if (size > OctalSizeLimit) pax.Add(DecimalRecord("size", size));
         if (seconds < 0 || seconds > OctalSizeLimit) pax.Add(DecimalRecord("mtime", seconds));
         byte[]? linkBytes = linkName == null ? null : Encoding.UTF8.GetBytes(linkName);
-        bool linkFits = linkBytes == null || linkBytes.Length <= 100 && linkBytes.All(value => value < 128);
+        bool linkFits = linkBytes == null || linkBytes.Length <= 100 && IsAscii(linkBytes);
         if (!linkFits) pax.Add(new TarPaxRecord("linkpath", linkBytes!));
         if (pax.Count > 0 || extensions != null) {
             byte[] records = PaxRecords(pax, extensions);
             string baseName = name.TrimEnd('/');
             baseName = baseName.Substring(baseName.LastIndexOf('/') + 1);
             WriteBlock(Header(Placeholder("PaxHeaders/" + baseName), 'x', records.Length, seconds, 0x1a4, 0));
-            Write(records, records.Length);
+            Write(records, 0, records.Length);
             Pad(records.Length);
         }
         byte[]? linkField = linkBytes == null ? null : linkFits ? linkBytes : Placeholder(linkName!);
         if (ascii && split) WriteBlock(Header(nameBytes, type, size, seconds, mode, prefixLength, linkField));
         else WriteBlock(Header(Placeholder(name), type, size, seconds, mode, 0, linkField));
+    }
+
+    private static bool IsAscii(byte[] text) {
+        foreach (byte value in text) if (value >= 128) return false;
+        return true;
     }
 
     private static bool TrySplit(byte[] name, out int prefixLength) {
@@ -246,8 +267,9 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         return output.ToArray();
     }
 
-    private static byte[] Header(byte[] name, char type, long size, long seconds, int mode, int prefixLength, byte[]? linkName = null) {
-        var block = new byte[Block];
+    private byte[] Header(byte[] name, char type, long size, long seconds, int mode, int prefixLength, byte[]? linkName = null) {
+        byte[] block = _header;
+        Array.Clear(block, 0, Block);
         if (prefixLength > 0) {
             Array.Copy(name, 0, block, 345, prefixLength);
             Array.Copy(name, prefixLength + 1, block, 0, name.Length - prefixLength - 1);
@@ -263,7 +285,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         Octal(block, 136, 12, seconds < 0 || seconds > OctalSizeLimit ? 0 : seconds);
         block[156] = (byte)type;
         if (linkName != null) Array.Copy(linkName, 0, block, 157, linkName.Length);
-        Encoding.ASCII.GetBytes("ustar\0").CopyTo(block, 257);
+        block[257] = (byte)'u'; block[258] = (byte)'s'; block[259] = (byte)'t'; block[260] = (byte)'a'; block[261] = (byte)'r';
         block[263] = (byte)'0'; block[264] = (byte)'0';
         Octal(block, 329, 8, 0);
         Octal(block, 337, 8, 0);
@@ -276,23 +298,31 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     private static void Octal(byte[] block, int offset, int length, long value) {
-        string text = Convert.ToString(value, 8).PadLeft(length - 1, '0');
-        if (text.Length > length - 1) throw new InvalidOperationException("A TAR header value does not fit its octal field.");
-        for (int index = 0; index < length - 1; index++) block[offset + index] = (byte)text[index];
+        for (int index = length - 2; index >= 0; index--) {
+            block[offset + index] = (byte)('0' + (int)(value & 7));
+            value >>= 3;
+        }
+        if (value != 0) throw new InvalidOperationException("A TAR header value does not fit its octal field.");
         block[offset + length - 1] = 0;
     }
 
     private long Copy(Stream source, long length, CancellationToken token) {
-        var buffer = new byte[81920];
+        byte[] buffer = CopyBuffer(length);
         long copied = 0;
         while (copied < length) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, length - copied));
             if (read == 0) break;
-            Write(buffer, read);
+            Write(buffer, 0, read);
             copied += read;
         }
         return copied;
+    }
+
+    private byte[] CopyBuffer(long length) {
+        int size = (int)Math.Min(CopyBytes, length);
+        if (_copyBuffer.Length < size) _copyBuffer = new byte[size];
+        return _copyBuffer;
     }
 
     private void Pad(long length) {
@@ -301,18 +331,17 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     private void WriteZeros(long count) {
-        var zeros = new byte[Block];
         while (count > 0) {
             int chunk = (int)Math.Min(count, Block);
-            Write(zeros, chunk);
+            Write(Zeros, 0, chunk);
             count -= chunk;
         }
     }
 
-    private void WriteBlock(byte[] block) => Write(block, block.Length);
+    private void WriteBlock(byte[] block) => Write(block, 0, block.Length);
 
-    private void Write(byte[] buffer, int count) {
-        _output.Write(buffer, 0, count);
+    private void Write(byte[] buffer, int offset, int count) {
+        _output.Write(buffer, offset, count);
         _written += count;
     }
 

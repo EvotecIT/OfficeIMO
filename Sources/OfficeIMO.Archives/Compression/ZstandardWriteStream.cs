@@ -20,9 +20,10 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     private readonly List<(uint Compressed, uint Plain, uint Checksum)>? _frames;
     private readonly byte _windowDescriptor;
     private readonly ZstandardDictionaryData? _dictionary;
-    // The first block, before the encoder exists.
+    // The first block, before the encoder exists, grown as it fills so a small frame costs no full block.
     private byte[]? _first;
     private ZstandardBlockEncoder? _encoder;
+    private const int MinimumFirstBlock = 4096;
     private int _count;
     private bool _faulted;
     private bool _disposed;
@@ -101,7 +102,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                 return;
             }
             while (count > 0) {
-                ArraySegment<byte> target = Target();
+                ArraySegment<byte> target = Target(count);
                 int take = Math.Min(count, _blockSize - _count);
                 Buffer.BlockCopy(buffer, offset, target.Array!, target.Offset + _count, take);
                 _count += take;
@@ -125,8 +126,9 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
             }
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
-                ArraySegment<byte> target = Target();
-                int read = source.Read(target.Array!, target.Offset + _count, _blockSize - _count);
+                // A source that knows its length needs no more room than that; one byte shows its end.
+                ArraySegment<byte> target = Target(source.CanSeek ? (int)Math.Max(1, Math.Min(_blockSize, source.Length - source.Position)) : _blockSize);
+                int read = source.Read(target.Array!, target.Offset + _count, Math.Min(_blockSize, target.Count) - _count);
                 // A cancellation requested during the read stops before the block it filled is written.
                 cancellationToken.ThrowIfCancellationRequested();
                 if (read == 0) return;
@@ -260,14 +262,17 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         output.WriteByte((byte)(value >> 24));
     }
 
-    private ArraySegment<byte> Target() {
+    /// <summary>The block being filled, with room for the next <paramref name="count"/> bytes as far as the block has it.</summary>
+    private ArraySegment<byte> Target(int count) {
         if (_encoder != null) return _encoder.Input;
-        _first ??= new byte[_blockSize];
-        return new ArraySegment<byte>(_first);
+        int needed = count > _blockSize - _count ? _blockSize : _count + count;
+        if (_first == null || _first.Length < needed)
+            Array.Resize(ref _first, Math.Min(_blockSize, Math.Max(needed, Math.Max(MinimumFirstBlock, 2 * _count))));
+        return new ArraySegment<byte>(_first!);
     }
 
     private void EmitBlock(bool final) {
-        ArraySegment<byte> block = Target();
+        ArraySegment<byte> block = Target(0);
         byte[] data = block.Array!;
         int start = block.Offset;
         _checksum.Append(data, start, _count);

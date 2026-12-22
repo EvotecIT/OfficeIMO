@@ -124,7 +124,7 @@ public sealed class SevenZipArchiveWriterTests {
             .Select(index => ArchiveWriteEntry.File($"reports/2026/quarterly/region-{index:D3}.txt", Encoding.ASCII.GetBytes("r" + index),
                 new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)))
             .Append(ArchiveWriteEntry.Directory("reports/empty")).ToArray();
-        byte[] plain = Write(entries, new() { Compression = method, Solid = solid });
+        byte[] plain = Write(entries, new() { Compression = method, Solid = solid, CompressHeader = false });
         byte[] coded = Write(entries, new() { Compression = method, Solid = solid, CompressHeader = true });
 
         Assert.Equal(coded, Write(entries, new() { Compression = method, Solid = solid, CompressHeader = true }));

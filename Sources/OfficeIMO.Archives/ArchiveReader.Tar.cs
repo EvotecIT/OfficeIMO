@@ -74,7 +74,7 @@ public sealed partial class ArchiveReader {
         using var payload = OpenTarPayload(entry, token);
         TarArchiveContent.ReadExactly(payload, bytes, token);
         RecordSeekableRead(payload);
-        return new MemoryStream(bytes, writable: false);
+        return new ArchiveMemberContent(bytes);
     }
 
     private void CopyTarMember(int ordinal, Stream destination, CancellationToken token, bool reserved = false) {

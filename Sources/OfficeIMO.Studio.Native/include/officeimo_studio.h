@@ -480,6 +480,21 @@ int32_t officeimo_document_check_json(officeimo_document document, const char *r
                                       char **json, char **error);
 
 /*
+ * Compares the document with another open one, changing neither. Returns { "abiVersion", "revision", "otherRevision",
+ * "isTextComplete", "differences": [ { "kind", "page", "otherPage", "areas", "otherAreas", "text", "otherText" } ] } in
+ * reading order; no differences means the documents match. "Added" is only in the other document and "removed" only in
+ * this one. kind is "pageAdded", "pageRemoved", "pageMoved", "pageSizeChanged", "textAdded", "textRemoved", "textChanged",
+ * "textMoved", "imageAdded", "imageRemoved", "imageChanged", "imageMoved", "layoutChanged" (the same text sits
+ * differently), "appearanceChanged" (looks different for another reason) or "unconfirmed" (content that can't be drawn
+ * exactly). Text pushed to another line or page by an edit before it isn't a text difference. Areas are { "x", "y",
+ * "width", "height" } in points of the page as displayed, from its top-left corner. page or otherPage is null where that
+ * document has no matching page. isTextComplete is false when the texts differ too much to align all of them. Returns
+ * OFFICEIMO_UNSUPPORTED when a document doesn't allow its text to be read or the documents are too large to compare.
+ */
+int32_t officeimo_document_compare_json(officeimo_document document, officeimo_document other, officeimo_cancellation cancellation,
+                                        char **json, char **error);
+
+/*
  * Redaction, described as JSON naming exactly one of:
  *   "find": { "text", "regex", "matchCase", "pages" } -> { "marks": [ { "page", "bounds", "preview" } ] }: the found text's
  *     own glyphs, in points of the page as displayed; the document is unchanged.

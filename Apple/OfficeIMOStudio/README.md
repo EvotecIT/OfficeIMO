@@ -27,6 +27,7 @@ The `Shared` folder is synchronized with both targets, so new files need no proj
 | `Shared/Tools` | `StudioTool`, the one list of tools the start screens, the tools gallery and the Tools menus share, and passing a tool to the document chosen for it. |
 | `Shared/Conversion` | Convert: choosing what a document should become among the engine's conversions, with progress, Cancel and saving or sharing the result, from the start screen and the File menu; conversion to PDF for Shortcuts; and combining files. `Shared/State/ConversionFormats.swift` reads the engine's list of conversions. |
 | `Shared/Viewer` | Viewing Word, Excel, PowerPoint, RTF, Markdown and OpenDocument files that Files, Finder or the document browser open in the app: a read-only window of their PDF conversion, with Edit as PDF and Save as PDF. `Shared/State/ViewerFormats.swift` lists the types both Info.plists declare with the Viewer role. |
+| `Shared/Compare` | Compare Documents: choosing the other PDF, the list of differences, and both pages with each difference marked, side by side or one at a time in compact width. `Shared/State/DocumentDifferences.swift` reads the engine's differences and keeps the place in the list. |
 | `Shared/Forms` | Filling form fields in the Read task: the engine's fields per page, the text, check box, radio and choice editors over the page in UIKit and AppKit, and each value as one undoable change. |
 | `Shared/Signatures` | Handwritten signatures kept on the device, the pad for drawing one, and placing one on a page as ink. |
 | `Shared/Intents` | Shortcuts actions and their Siri and Spotlight phrases, over `DocumentActions`, which the unattended journey also runs. |
@@ -70,6 +71,6 @@ Debug builds for iPad and iPhone accept `-OfficeIMOOpen <file>`, which opens `Do
 xcrun simctl launch booted com.evotec.officeimo.studio -OfficeIMOOpen sample.pdf
 ```
 
-Copy the PDF into the container first; `xcrun simctl get_app_container booted com.evotec.officeimo.studio data` prints its folder. The harness shows the same window as a system document but saves nothing back. `-OfficeIMOConvert <file>` shows **Convert** for the file instead.
+Copy the PDF into the container first; `xcrun simctl get_app_container booted com.evotec.officeimo.studio data` prints its folder. The harness shows the same window as a system document but saves nothing back. `-OfficeIMOConvert <file>` shows **Convert** for the file instead, and `-OfficeIMOCompare <file>`, also on the Mac, opens **Compare Documents** for the open document with that file.
 
 `-OfficeIMOScanFromPhotos` shows the **PDF from Images** tool's photo picker on its own and opens the scan it makes in the same kind of window. Add a photo of a printed page with `xcrun simctl addmedia booted <image>` first; the simulator has no document camera.
