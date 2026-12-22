@@ -241,6 +241,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     case 0x46:
                     case 0x66:
                         if (!TrySkipMemAreaHeader(formulaPayload, ref offset, endOffset)) return false;
+                        SkipMemAreaRectangles(formulaPayload, ref extraOffset);
+                        break;
+                    case 0x27:
+                    case 0x47:
+                    case 0x67:
+                    case 0x28:
+                    case 0x48:
+                    case 0x68:
+                        if (!TrySkipMemAreaHeader(formulaPayload, ref offset, endOffset)) return false;
                         break;
                     case 0x29:
                     case 0x49:
@@ -453,7 +462,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         ushort fixedFunctionId = BiffRecordReader.ReadUInt16(formulaPayload, offset);
                         offset += 2;
                         if (!BiffFormulaFunctionMetadata.TryGetFixedFunctionMetadata(fixedFunctionId, out string? fixedFunctionName, out int fixedParameterCount)) {
-                            BiffFormulaFunctionMetadata.TryGetKnownFunctionName(fixedFunctionId, out string? knownFunctionName);
+                            BiffFormulaFunctionMetadata.TryGetFunctionName(fixedFunctionId, out string? knownFunctionName);
                             return BiffFormulaReadFailure.UnsupportedFixedFunction(fixedFunctionId, knownFunctionName, token, tokenOffset);
                         }
 
@@ -483,11 +492,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                                 break;
                             }
 
-                            BiffFormulaFunctionMetadata.TryGetKnownFunctionName(functionId, out string? knownFunctionName);
+                            BiffFormulaFunctionMetadata.TryGetFunctionName(functionId, out string? knownFunctionName);
                             return BiffFormulaReadFailure.UnsupportedVariableFunction(functionId, knownFunctionName, isCetabFunction, token, tokenOffset);
                         }
 
-                        if (!BiffFormulaFunctionMetadata.IsSupportedVariableFunctionArgumentCount(functionId, parameterCount)) {
+                        if (!BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, parameterCount)) {
                             return BiffFormulaReadFailure.UnsupportedFunctionArguments(functionId, parameterCount, token, tokenOffset);
                         }
 
@@ -535,6 +544,18 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     case 0x66:
                         if (!TrySkipMemAreaHeader(formulaPayload, ref offset, endOffset)) {
                             return BiffFormulaReadFailure.InvalidPayload("Formula mem-area token ended early.", token, tokenOffset);
+                        }
+
+                        SkipMemAreaRectangles(formulaPayload, ref extraOffset);
+                        break;
+                    case 0x27:
+                    case 0x47:
+                    case 0x67:
+                    case 0x28:
+                    case 0x48:
+                    case 0x68:
+                        if (!TrySkipMemAreaHeader(formulaPayload, ref offset, endOffset)) {
+                            return BiffFormulaReadFailure.InvalidPayload("Formula mem-error token ended early.", token, tokenOffset);
                         }
 
                         break;
@@ -667,6 +688,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
+        /// <summary>Skips the PtgExtraMem block of a PtgMemArea, which shares the trailing data with array constants.</summary>
+        private static void SkipMemAreaRectangles(byte[] formulaPayload, ref int extraOffset) {
+            if (extraOffset + 2 > formulaPayload.Length) return;
+            int length = 2 + BiffRecordReader.ReadUInt16(formulaPayload, extraOffset) * 8;
+            extraOffset = Math.Min(formulaPayload.Length, extraOffset + length);
+        }
+
         private static bool TrySkipMemFuncHeader(byte[] formulaPayload, ref int offset, int endOffset) {
             if (offset + 2 > endOffset) {
                 return false;
@@ -734,7 +762,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             offset += 2;
-            if (attribute == 0x01 || attribute == 0x02 || attribute == 0x08 || attribute == 0x10 || attribute == 0x40 || attribute == 0x41) {
+            if (attribute == 0x01 || attribute == 0x02 || attribute == 0x08 || attribute == 0x10 || attribute == 0x20 || attribute == 0x21 || attribute == 0x40 || attribute == 0x41) {
                 return true;
             }
 
@@ -815,7 +843,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             offset += 2;
-            if (attribute == 0x01 || attribute == 0x02 || attribute == 0x08 || attribute == 0x40 || attribute == 0x41) {
+            if (attribute == 0x01 || attribute == 0x02 || attribute == 0x08 || attribute == 0x20 || attribute == 0x21 || attribute == 0x40 || attribute == 0x41) {
                 return true;
             }
 
@@ -912,7 +940,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (isCetabFunction
                 || !BiffFormulaFunctionMetadata.TryGetFunctionName(functionId, out string? functionName)
-                || !BiffFormulaFunctionMetadata.IsSupportedVariableFunctionArgumentCount(functionId, parameterCount)
+                || !BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, parameterCount)
                 || stack.Count < parameterCount) {
                 return false;
             }

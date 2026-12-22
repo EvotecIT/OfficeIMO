@@ -51,4 +51,43 @@ public sealed class DrawingWebpTransformTests {
         Assert.Equal(expected, source.GetPixels());
     }
 
+    [Fact]
+    public void EveryLosslessPredictorRunMatchesThePixelFormulaAndRestoresThePixels() {
+        // 23 pixels leave a tail after every vector width; the last one takes its top-right
+        // neighbour from the start of its own row.
+        const int width = 23, height = 40;
+        var random = new Random(23);
+        var pixels = new uint[width * height];
+        for (int index = 0; index < pixels.Length; index++) {
+            // Small steps around a shared colour make ties and negative half steps common; noise reaches the clamps.
+            pixels[index] = index % 3 == 0
+                ? (uint)random.Next(1 << 16) << 16 | (uint)random.Next(1 << 16)
+                : 0x80408020U + (uint)random.Next(4) * 0x01000100U + (uint)random.Next(4) * 0x00010001U;
+        }
+        for (int mode = 0; mode < 14; mode++) {
+            var residuals = new uint[pixels.Length];
+            var greenResiduals = new uint[pixels.Length];
+            var restored = (uint[])pixels.Clone();
+            for (int y = 1; y < height; y++) {
+                int row = y * width;
+                OfficeWebpCodec.WriteVp8lResiduals(pixels, width, y, 1, width, mode, false, residuals, row + 1);
+                OfficeWebpCodec.WriteVp8lResiduals(pixels, width, y, 1, width, mode, true, greenResiduals, row + 1);
+                for (int index = row + 1; index < row + width; index++) {
+                    uint prediction = OfficeWebpCodec.PredictVp8l(mode, pixels[index - 1], pixels[index - width],
+                        pixels[index - width - 1], pixels[index - width + 1]);
+                    uint expected = 0;
+                    for (int shift = 0; shift < 32; shift += 8) {
+                        expected |= (((pixels[index] >> shift) - (prediction >> shift)) & 255U) << shift;
+                    }
+                    Assert.Equal(expected, residuals[index]);
+                    uint green = (expected >> 8) & 255U;
+                    Assert.Equal((expected & 0xFF00FF00U) | (((expected >> 16) - green) & 255U) << 16 | ((expected - green) & 255U),
+                        greenResiduals[index]);
+                    restored[index] = residuals[index];
+                }
+                OfficeWebpCodec.PredictVp8lRun(restored, mode, row + 1, row + width, width);
+            }
+            Assert.Equal(pixels, restored);
+        }
+    }
 }

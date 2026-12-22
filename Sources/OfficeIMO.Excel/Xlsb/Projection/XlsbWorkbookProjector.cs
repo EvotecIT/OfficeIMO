@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                         relatedParts.ProjectChartSheet(sourceSheet);
                         continue;
                     }
-                    ExcelSheet targetSheet = document.AddSheet(sourceSheet.Name);
+                    ExcelSheet targetSheet = document.AddImportedSheet(sourceSheet.Name, ExcelSheetNameValidationMode.Sanitize);
                     ProjectCellsThroughModel(targetSheet, sourceSheet, cancellationToken);
 
                     ApplyRichText(targetSheet, sourceSheet, workbook.Stylesheet, cancellationToken);

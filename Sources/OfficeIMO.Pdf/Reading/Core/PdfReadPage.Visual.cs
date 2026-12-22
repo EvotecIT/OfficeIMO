@@ -161,7 +161,7 @@ public sealed partial class PdfReadPage {
             FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true
         };
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
-        var invocationTextClippingBudget = new PdfTextClippingBudget(_limits);
+        var invocationTextClippingBudget = new PdfTextClippingBudget(_limits) { ClipsToGlyphOutlines = true };
         var patternTextClippingBudget = new PdfTextClippingBudget(_limits);
         cancellationToken.ThrowIfCancellationRequested();
         var registeredFonts = new Dictionary<(string Family, OfficeFontStyle Style), PdfFontResource>();
@@ -170,20 +170,16 @@ public sealed partial class PdfReadPage {
         ConfigureDrawingFonts(drawing, registeredFonts, pageContentBudget);
 
         cancellationToken.ThrowIfCancellationRequested();
-        var actualTextScopes = new List<TextContentParser.DrawingActualTextScope>();
-        List<PdfPageDrawingElement> pageElements = GetOrderedPageDrawingElements(size.Width, size.Height, pageTransform, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, actualTextScopes, cancellationToken);
+        var drawingScopes = new List<TextContentParser.DrawingScope>();
+        List<PdfPageDrawingElement> pageElements = GetOrderedPageDrawingElements(size.Width, size.Height, pageTransform, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, drawingScopes, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        AddPaintedGlyphMappings(drawing, registeredFonts, pageElements, paintedGlyphMaps, pageContentBudget, cancellationToken);
+        AddPaintedGlyphMappings(drawing, registeredFonts, pageElements, drawingScopes, paintedGlyphMaps, pageContentBudget, cancellationToken);
         IReadOnlyList<PdfPageDrawingEffectTransition> effects = GetGraphicsEffectTransitions(pageTransform, size.Height, pageContentBudget);
         var softMasks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
         var activeSoftMasks = pageContentBudget.ActiveSoftMasks;
-        ReplayDrawingElements(drawing, pageElements, actualTextScopes, (destination, source) => {
+        if (effects.Count > 0) OverlayDrawingEffects(pageElements, effects);
+        ReplayDrawingElements(drawing, size.Height, pageElements, drawingScopes, pageContentBudget, (destination, element) => {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfPageDrawingElement element = effects.Count == 0 ? source : source.WithEffect(
-                source.Effect.OverlayOn(ResolveDrawingEffect(
-                    effects,
-                    source.PaintOrder,
-                    contentOrderKey: source.ContentOrderKey)));
             bool isRootPagePrimitive = element.Kind == PdfPageDrawingElementKind.Primitive &&
                 (element.ContentOrderKey == null || element.ContentOrderKey.Depth <= 1);
             AddDrawingElement(destination, size.Height, pageTransform, element, softMasks, activeSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, allowRedundantPageClipRemoval: isRootPagePrimitive, cancellationToken);
@@ -233,13 +229,14 @@ public sealed partial class PdfReadPage {
     private static void AddPaintedGlyphMappings(OfficeDrawing drawing,
         Dictionary<(string Family, OfficeFontStyle Style), PdfFontResource> registeredFonts,
         List<PdfPageDrawingElement> elements,
+        List<TextContentParser.DrawingScope> drawingScopes,
         Dictionary<(string Family, OfficeFontStyle Style), PaintedGlyphMap> maps,
         PageContentBudget pageContentBudget,
         CancellationToken cancellationToken,
         bool deferFontRegistration = false) {
         SplitAlternateGlyphRuns(elements, registeredFonts, pageContentBudget, cancellationToken);
         MapPaintedGlyphs(registeredFonts, elements, maps);
-        RemoveUnresolvedPlaceholders(elements);
+        RemoveUnresolvedPlaceholders(elements, drawingScopes);
         if (!deferFontRegistration) ApplyPaintedGlyphMappings(drawing, registeredFonts, maps);
     }
 
@@ -253,7 +250,7 @@ public sealed partial class PdfReadPage {
             cancellationToken.ThrowIfCancellationRequested();
             PdfPageDrawingElement element = elements[index];
             if (element.Kind != PdfPageDrawingElementKind.Text || element.TextSpan is not PdfTextSpan span ||
-                !span.IsVisible || span.Color?.A == 0 ||
+                !DrawsGlyphOutlines(span) ||
                 span.DrawingFontFamily == null || !registeredFonts.TryGetValue(PaintedFontKey(span), out PdfFontResource? registered) ||
                 registered.DrawingProgram is not PdfDrawingFontProgram program) {
                 expanded?.Add(element);
@@ -285,7 +282,7 @@ public sealed partial class PdfReadPage {
         for (int index = 0; index < elements.Count; index++) {
             PdfPageDrawingElement element = elements[index];
             if (element.Kind != PdfPageDrawingElementKind.Text || element.TextSpan is not PdfTextSpan span ||
-                !span.IsVisible || span.Color?.A == 0 ||
+                !DrawsGlyphOutlines(span) ||
                 span.Text.Length == 0 || span.Text.Length == 1 && char.IsSurrogate(span.Text[0]) ||
                 span.DrawingFontFamily == null ||
                 span.GlyphBytes is not { Count: 1 } glyphBytes || glyphBytes[0].Length is < 1 or > 4 ||
@@ -332,14 +329,23 @@ public sealed partial class PdfReadPage {
         }
     }
 
+    private PdfFontResource? FindFontResource(PdfDictionary? resources, string name) =>
+        resources != null && _fontResourceCache.GetOrCreate(resources, _objects).Fonts.TryGetValue(name, out PdfFontResource? font) ? font : null;
+
+    // Clipping text needs its painted glyphs even when nothing fills or strokes them.
+    private static bool DrawsGlyphOutlines(PdfTextSpan span) =>
+        span.IsVisible && span.Color?.A != 0 || span.TextRenderingMode >= 4;
+
     private static (string Family, OfficeFontStyle Style) PaintedFontKey(PdfTextSpan span) =>
         (span.DrawingFontFamily!, ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic).Style);
 
     // A placeholder for an undecoded glyph that no embedded program could name must not be drawn.
-    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements) {
+    private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements, List<TextContentParser.DrawingScope> drawingScopes) {
+        HashSet<PdfContentOrderKey>? incompleteClips = null;
         for (int index = elements.Count - 1; index >= 0; index--) {
             if (elements[index].Kind != PdfPageDrawingElementKind.Text || elements[index].TextSpan is not PdfTextSpan span ||
                 span.Text.IndexOf(PdfPaintedGlyphRuns.UndecodedGlyph) < 0) continue;
+            if (span is { TextRenderingMode: >= 4, TextObjectOrderKey: { } textObject }) (incompleteClips ??= new()).Add(textObject);
             string text = span.Text.Replace(PdfPaintedGlyphRuns.UndecodedGlyphText, string.Empty);
             if (string.IsNullOrWhiteSpace(text)) elements.RemoveAt(index);
             else {
@@ -350,6 +356,10 @@ public sealed partial class PdfReadPage {
                 elements[index] = PdfPageDrawingElement.FromText(visual, elements[index].Sequence)
                     .WithEffect(elements[index].Effect);
             }
+        }
+        if (incompleteClips == null) return;
+        foreach (TextContentParser.DrawingScope scope in drawingScopes) {
+            if (scope is TextContentParser.DrawingTextClipScope clip && incompleteClips.Contains(clip.TextObject)) clip.HasUnnamedGlyph = true;
         }
     }
 
@@ -470,7 +480,7 @@ public sealed partial class PdfReadPage {
         Type3GlyphBudget type3GlyphBudget,
         PdfTextClippingBudget invocationTextClippingBudget,
         PdfTextClippingBudget patternTextClippingBudget,
-        List<TextContentParser.DrawingActualTextScope> actualTextScopes,
+        List<TextContentParser.DrawingScope> drawingScopes,
         CancellationToken cancellationToken = default) {
         var elements = new List<PdfPageDrawingElement>();
         var renderedType3PaintOrders = new RenderedType3TextTracker();
@@ -496,14 +506,15 @@ public sealed partial class PdfReadPage {
         }
 
         IReadOnlyList<PdfTextSpan> spans = GetVisualTextSpans(pageHeight, pageTransform, textOutputBudget, pageContentBudget,
-            cancellationCheck: cancellationToken.ThrowIfCancellationRequested, onCompletedDrawingActualText: actualTextScopes.Add);
+            cancellationCheck: cancellationToken.ThrowIfCancellationRequested, onCompletedDrawingScope: drawingScopes.Add);
         elements.Capacity = Math.Max(elements.Capacity, elements.Count + spans.Count);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
             elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
         }
 
-        IReadOnlyList<PdfImagePlacement> placements = GetVisualImagePlacements(pageHeight, pageTransform, pageContentBudget);
+        IReadOnlyList<PdfImagePlacement> placements = GetVisualImagePlacements(pageHeight, pageTransform, pageContentBudget,
+            new PdfTextClippingBudget(_limits) { ClipsToGlyphOutlines = invocationTextClippingBudget.ClipsToGlyphOutlines });
         if (placements.Count > 0) {
             IReadOnlyList<PdfExtractedImage> images = GetImages(0, placements, colorizeImageMasks: true, pageContentBudget, cancellationToken: cancellationToken);
             for (int i = 0; i < placements.Count; i++) {
@@ -549,7 +560,7 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        if (element.Kind == PdfPageDrawingElementKind.Group &&
+        if (element.TextClip == null && element.Kind == PdfPageDrawingElementKind.Group &&
             element.GroupDrawing != null &&
             element.GroupTransform.TryInvert(out OfficeTransform inverseGroupTransform)) {
             OfficeDrawingSoftMask? groupSoftMask = null;
@@ -599,6 +610,14 @@ public sealed partial class PdfReadPage {
         isolated.Fonts.AddRange(drawing.Fonts);
         AddDrawingElementCore(isolated, pageHeight, element, invocationTextClippingBudget, pageContentBudget, allowRedundantPageClipRemoval: false, cancellationToken);
         if (isolated.Elements.Count == 0) return;
+        if (element.TextClip != null) {
+            OfficeDrawing content = isolated;
+            isolated = new OfficeDrawing(drawing.Width, drawing.Height) {
+                TextShapingProvider = drawing.TextShapingProvider,
+                TextShapingLanguage = drawing.TextShapingLanguage
+            };
+            isolated.AddClippedDrawing(content, 0D, 0D, element.TextClip);
+        }
         OfficeDrawingSoftMask? softMask = element.Effect.SoftMask == null
             ? null
             : GetOrCreateSoftMask(
@@ -2650,6 +2669,7 @@ public sealed partial class PdfReadPage {
             visibleColorSpaceVisitor: name => RegisterSelection(name, painted: true),
             formColorSpaceVisitor: name => RegisterSelection(name, painted: false),
             hiddenXObjectVisitor: names.RecordHiddenXObject,
+            clipFontResolver: name => FindFontResource(resources, name),
             operatorVisitor: names.ObserveOperator,
             operationCheck: operationCheck,
             textClippingBudget: new PdfTextClippingBudget(_limits),
@@ -3074,7 +3094,7 @@ public sealed partial class PdfReadPage {
         // Collect all appearance aliases before rebuilding the root font. Otherwise a page with
         // many distinct annotation glyphs rebuilds the entire cmap once per appearance.
         var appearanceBatches = new List<(List<PdfPageDrawingElement> Elements, Matrix2D Transform,
-            List<TextContentParser.DrawingActualTextScope> ActualTextScopes)>();
+            List<TextContentParser.DrawingScope> DrawingScopes)>();
         for (int i = 0; i < annotations.Items.Count; i++) {
             using IDisposable projectionScope = pageContentBudget.BeginTransparencyGroupProjectionScope();
             cancellationToken.ThrowIfCancellationRequested();
@@ -3128,7 +3148,7 @@ public sealed partial class PdfReadPage {
             }
 
             var textSpans = new List<PdfTextSpan>();
-            var appearanceActualTextScopes = new List<TextContentParser.DrawingActualTextScope>();
+            var appearanceDrawingScopes = new List<TextContentParser.DrawingScope>();
             Dictionary<string, Func<byte[], int, string>> appearanceDecoders = MergeDecoders(
                 pageDecoders,
                 ResourceResolver.GetBudgetedFontDecodersForForm(appearanceStream.Dictionary, _objects));
@@ -3152,7 +3172,7 @@ public sealed partial class PdfReadPage {
                 contentOrderPrefix: PdfContentOrderKey.Root,
                 contentOrderOffset: -transformedAppearanceContentOffset,
                 cancellationCheck: cancellationToken.ThrowIfCancellationRequested,
-                onCompletedDrawingActualText: appearanceActualTextScopes.Add);
+                onCompletedDrawingScope: appearanceDrawingScopes.Add);
             PdfPaintedGlyphRuns.SplitComplexRuns(textSpans, pageContentBudget.ChargePositionedTextWorkCharacters,
                 cancellationToken);
             PdfArabicPaintedForms.Apply(textSpans, cancellationToken);
@@ -3208,17 +3228,17 @@ public sealed partial class PdfReadPage {
             OverlayDrawingEffects(elements, appearanceEffects);
 
             SortDrawingElements(elements);
-            AddPaintedGlyphMappings(drawing, registeredFonts, elements, paintedGlyphMaps, pageContentBudget, cancellationToken,
+            AddPaintedGlyphMappings(drawing, registeredFonts, elements, appearanceDrawingScopes, paintedGlyphMaps, pageContentBudget, cancellationToken,
                 deferFontRegistration: true);
-            appearanceBatches.Add((elements, appearanceTransform, appearanceActualTextScopes));
+            appearanceBatches.Add((elements, appearanceTransform, appearanceDrawingScopes));
         }
         ApplyPaintedGlyphMappings(drawing, registeredFonts, paintedGlyphMaps);
         foreach ((List<PdfPageDrawingElement> elements, Matrix2D appearanceTransform,
-            List<TextContentParser.DrawingActualTextScope> actualTextScopes) in appearanceBatches) {
+            List<TextContentParser.DrawingScope> drawingScopes) in appearanceBatches) {
             cancellationToken.ThrowIfCancellationRequested();
             var appearanceSoftMasks = new Dictionary<(PdfStream Group, PdfDictionary? ParentResources, OfficeSoftMaskMode Mode, OfficeColor Backdrop, Matrix2D Transform, double Width, double Height, OfficeIccRenderingIntent Intent), OfficeDrawingSoftMask>();
             var activeAppearanceSoftMasks = new HashSet<PdfStream>();
-            ReplayDrawingElements(drawing, elements, actualTextScopes, (destination, element) =>
+            ReplayDrawingElements(drawing, pageHeight, elements, drawingScopes, pageContentBudget, (destination, element) =>
                 AddDrawingElement(destination, pageHeight, appearanceTransform, element, appearanceSoftMasks, activeAppearanceSoftMasks, textOutputBudget, pageContentBudget, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, allowRedundantPageClipRemoval: false, cancellationToken), cancellationToken);
         }
         // A nested group may merge its own font collection into the root during replay.
@@ -3380,7 +3400,7 @@ public sealed partial class PdfReadPage {
         bool includeArtifactText = false,
         Action<int>? onTextSpan = null,
         Action? cancellationCheck = null,
-        Action<TextContentParser.DrawingActualTextScope>? onCompletedDrawingActualText = null,
+        Action<TextContentParser.DrawingScope>? onCompletedDrawingScope = null,
         Action<PdfUnsupportedTextMappingException, int?>? onUnmappableText = null) {
         cancellationCheck?.Invoke();
         textOutputBudget ??= CreateTextOutputBudget();
@@ -3413,7 +3433,7 @@ public sealed partial class PdfReadPage {
                 contentOrderOffset: -transformedContentOffset,
                 onTextSpan: onTextSpan,
                 cancellationCheck: cancellationCheck,
-                onCompletedDrawingActualText: onCompletedDrawingActualText,
+                onCompletedDrawingScope: onCompletedDrawingScope,
                 onUnmappableText: onUnmappableText);
         }
 
@@ -3522,7 +3542,8 @@ public sealed partial class PdfReadPage {
         AddImagePlacements(drawing, pageHeight, placements, images);
     }
 
-    private IReadOnlyList<PdfImagePlacement> GetVisualImagePlacements(double pageHeight, Matrix2D pageTransform, PageContentBudget? pageContentBudget = null) {
+    private IReadOnlyList<PdfImagePlacement> GetVisualImagePlacements(double pageHeight, Matrix2D pageTransform, PageContentBudget? pageContentBudget = null,
+        PdfTextClippingBudget? textClippingBudget = null) {
         pageContentBudget ??= new PageContentBudget(this);
         var placements = new List<PdfImagePlacement>();
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
@@ -3538,6 +3559,7 @@ public sealed partial class PdfReadPage {
                 pageHeight,
                 placements,
                 activeForms,
+                textClippingBudget: textClippingBudget,
                 pageContentBudget: pageContentBudget,
                 contentOrderPrefix: PdfContentOrderKey.Root,
                 invokedResourceNames: GetRootInvokedResourceNames(content, pageResources,
@@ -4011,7 +4033,8 @@ public sealed partial class PdfReadPage {
             OfficeDrawing? groupDrawing,
             OfficeTransform groupTransform,
             PdfContentOrderKey? groupContentOrderKey,
-            PdfPageDrawingEffect effect) {
+            PdfPageDrawingEffect effect,
+            OfficeClipPath? textClip = null) {
             Kind = kind;
             PaintOrder = paintOrder;
             Sequence = sequence;
@@ -4023,6 +4046,7 @@ public sealed partial class PdfReadPage {
             GroupTransform = groupTransform;
             GroupContentOrderKey = groupContentOrderKey;
             Effect = effect;
+            TextClip = textClip;
         }
 
         public static PdfPageDrawingElement FromPrimitive(PdfPageVisualPrimitive primitive, int sequence) =>
@@ -4063,6 +4087,9 @@ public sealed partial class PdfReadPage {
 
         public PdfPageDrawingEffect Effect { get; }
 
+        /// <summary>Glyph outlines, in page coordinates, that clip an element painted with an effect.</summary>
+        public OfficeClipPath? TextClip { get; }
+
         internal PdfContentOrderKey? ContentOrderKey => Kind switch {
             PdfPageDrawingElementKind.Primitive => Primitive.ContentOrderKey,
             PdfPageDrawingElementKind.Text => TextSpan?.ContentOrderKey,
@@ -4072,7 +4099,10 @@ public sealed partial class PdfReadPage {
         };
 
         public PdfPageDrawingElement WithEffect(PdfPageDrawingEffect effect) =>
-            new PdfPageDrawingElement(Kind, PaintOrder, Sequence, _primitive, TextSpan, ImagePlacement, Image, GroupDrawing, GroupTransform, GroupContentOrderKey, effect);
+            new PdfPageDrawingElement(Kind, PaintOrder, Sequence, _primitive, TextSpan, ImagePlacement, Image, GroupDrawing, GroupTransform, GroupContentOrderKey, effect, TextClip);
+
+        public PdfPageDrawingElement WithTextClip(OfficeClipPath textClip) =>
+            new PdfPageDrawingElement(Kind, PaintOrder, Sequence, _primitive, TextSpan, ImagePlacement, Image, GroupDrawing, GroupTransform, GroupContentOrderKey, Effect, textClip);
     }
 
 }

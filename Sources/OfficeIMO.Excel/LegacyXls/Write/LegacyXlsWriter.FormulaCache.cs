@@ -22,11 +22,13 @@ internal static partial class LegacyXlsWriter {
         WriteCellRecords(output, 0, new[] { converted }, new LegacyXlsSharedStringTable(Array.Empty<LegacyXlsSharedStringEntry>(), 0));
         var result = BiffRecordReader.ReadRecords(output.ToArray(), new()).ToList();
         result[0].Payload[14] = payload[14]; result[0].Payload[15] = payload[15];
+        // The retained Array, Table and ShrFmla records come before the String record of a text result.
+        int followUp = 1;
         bool stringContinuation = false;
         foreach (var record in original.Skip(1)) {
             if (record.Type == 0x0207) { stringContinuation = true; continue; }
             if (stringContinuation && record.Type == 0x003c) continue;
-            stringContinuation = false; result.Add(record);
+            stringContinuation = false; result.Insert(followUp++, record);
         }
         return result;
     }

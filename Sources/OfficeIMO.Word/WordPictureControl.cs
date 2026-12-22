@@ -36,7 +36,7 @@ namespace OfficeIMO.Word {
                     if (!run.Is(WordXml.W, "r") || run.AncestorOrSelf(WordXml.W, "p") != paragraph) continue;
                     OfficeXmlNode visible = visibility.GetVisibleRun(run, out var children);
                     if (visible.IsNone || run.AncestorOrSelf(WordXml.W, "sdt") != Node) continue;
-                    foreach (OfficeXmlNode child in children ?? run.Elements()) {
+                    foreach (OfficeXmlNode child in children ?? (IEnumerable<OfficeXmlNode>)run.Elements()) {
                         if (TryWrapDrawing(child, run) is { } direct) return direct;
                         foreach (OfficeXmlNode nested in WordFieldInventory.EnumerateFieldContent(child)) {
                             if (TryWrapDrawing(nested, run) is { } drawing) return drawing;

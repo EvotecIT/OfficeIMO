@@ -295,12 +295,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 out string sheetName,
                 out string parsedReference,
                 allowExternalWorkbookReferences: false)) {
-                for (int index = 0; index < sheets.Count; index++) {
-                    if (SheetNameLookup.Matches(sheets[index].Name, sheetName)) {
-                        sheetIndex = index;
-                        break;
-                    }
-                }
+                sheetIndex = SheetNameLookup.IndexOf(sheets, sheetName, static sheet => sheet.Name);
                 if (sheetIndex < 0) {
                     reason = "it refers to a sheet outside the workbook";
                     return false;

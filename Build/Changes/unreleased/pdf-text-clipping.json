@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4605,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF pages rendered to PNG or SVG clip paths, images, shadings and forms to the glyphs of text drawn in rendering modes 4 to 7, instead of painting the whole area. When glyph outlines are unavailable, the paint is clipped to the text's frame and `render.text.clip-simplified` is reported."
+}

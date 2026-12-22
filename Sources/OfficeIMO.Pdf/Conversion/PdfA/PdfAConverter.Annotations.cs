@@ -154,19 +154,42 @@ internal sealed partial class PdfAConverter {
             }
             return;
         }
-        bool buttonWidget = subtype == "Widget" && GetInheritedFieldType(annotation) == "Btn";
-        if (buttonWidget || normal is not PdfDictionary states) return;
         string? selected = GetName(annotation, "AS");
+        if (subtype == "Widget" && GetInheritedFieldType(annotation) == "Btn") {
+            if (normal is PdfStream) {
+                if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
+                        "Stored the button's appearance as the appearance of its current state, because PDF/A requires buttons to have a state dictionary.", annotation)) {
+                    selected ??= "Off";
+                    var buttonStates = new PdfDictionary();
+                    buttonStates.Items[selected] = n!;
+                    SetNormalAppearance(annotation, appearances, buttonStates);
+                    annotation.Items["AS"] = new PdfName(selected);
+                }
+            } else if (normal is not PdfDictionary buttonAppearances || !buttonAppearances.Items.Values.Any(state => Resolve(state) is PdfStream)) {
+                AddViolation(PdfAConversionRefusalReason.AnnotationAppearanceMissing, location,
+                    "The button's normal appearance has no appearance stream for any state; PDF/A requires one.", annotation);
+            }
+            return;
+        }
+        if (normal is not PdfDictionary states) return;
         if (selected is not null && states.Items.TryGetValue(selected, out PdfObject? selectedAppearance) && Resolve(selectedAppearance) is PdfStream) {
             if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
                     "Replaced the appearance state dictionary with the selected state's appearance, as PDF/A requires for this annotation type.", annotation)) {
-                appearances.Items["N"] = selectedAppearance;
+                SetNormalAppearance(annotation, appearances, selectedAppearance);
                 annotation.Items.Remove("AS");
             }
             return;
         }
         AddViolation(PdfAConversionRefusalReason.AnnotationAppearanceMissing, location,
             "The annotation's normal appearance is a state dictionary with no selected state; PDF/A requires a single appearance stream.", annotation);
+    }
+
+    /// <summary>Annotations may share one appearance dictionary, so the state of this one goes into its own copy.</summary>
+    private static void SetNormalAppearance(PdfDictionary annotation, PdfDictionary appearances, PdfObject normal) {
+        var copy = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> entry in appearances.Items) copy.Items[entry.Key] = entry.Value;
+        copy.Items["N"] = normal;
+        annotation.Items["AP"] = copy;
     }
 
     /// <summary>Builds the appearance the renderer and viewers draw for an annotation without one.</summary>

@@ -124,6 +124,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         AutoFilterInfo = 0x009D,
         AutoFilter = 0x009E,
         Array = 0x0221,
+        Table = 0x0236,
         HfPicture = 0x0866,
         ObjProtect = 0x0063,
         Rk = 0x027E,

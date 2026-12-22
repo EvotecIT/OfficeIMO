@@ -8,6 +8,7 @@ struct DocumentWindow: View {
     @State private var isAddingNote = false
     /// The tool this window was opened for, until the PDF is ready. Closing the window drops it.
     @State private var requestedTool: StudioTool?
+    @State private var toolLaunch: Task<Void, Never>?
     #if os(macOS)
     @Environment(\.newDocument) private var newDocument
     @Environment(\.dismissWindow) private var dismissWindow
@@ -41,7 +42,10 @@ struct DocumentWindow: View {
     private func startRequestedTool() {
         guard session.toolReadiness != .waiting, let tool = requestedTool else { return }
         requestedTool = nil
-        if session.toolReadiness == .ready { Task { await session.startRequested(tool) } }
+        guard session.toolReadiness == .ready else { return }
+        // The tool asked for last wins.
+        toolLaunch?.cancel()
+        toolLaunch = Task { await session.startRequested(tool) }
     }
 
     #if os(macOS)
@@ -79,6 +83,7 @@ struct DocumentWindow: View {
             .onAppear { dismissWindow(id: StartWindow.id) }
             .onChange(of: ToolRequest.shared.id) { takeToolForOpenWindow() }
             #endif
+            .onDisappear { toolLaunch?.cancel() }
             .focusedSceneValue(\.documentSession, session)
             .task {
                 if session.isPageListShown == nil { session.isPageListShown = !isCompact }

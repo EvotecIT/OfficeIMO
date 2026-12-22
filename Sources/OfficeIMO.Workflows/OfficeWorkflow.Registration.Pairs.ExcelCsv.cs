@@ -14,7 +14,13 @@ public static partial class OfficeWorkflow {
                 using ExcelDocument workbook = await ExcelDocument.LoadAsync(input, OfficeConverter.ExcelInputOptions(options), token).ConfigureAwait(false);
                 if (workbook.Sheets.Count == 0) throw new InvalidDataException("The workbook has no worksheets to export as CSV.");
                 var export = new ExcelCsvExportOptions { LossPolicy = options.LossPolicy };
-                return await RetainSourceAsync(workbook.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
+                OfficeConversionReport source = workbook.CreateLoadReport(options.SourceName!, TimeSpan.Zero);
+                if (workbook.Sheets.Count > 1) source = source.WithAddedDiagnostics(new[] {
+                    new OfficeDiagnostic("EXCEL_CSV_SHEETS_OMITTED", OfficeDiagnosticSeverity.Warning,
+                        $"CSV holds one table, so only the first of {workbook.Sheets.Count} worksheets was exported.",
+                        workbook.Sheets[0].Name, "Excel.Csv", OfficeConversionLossKind.Omission)
+                });
+                return await RetainSourceAsync(source,
                     () => workbook.Sheets[0].SaveAsCsvAsync(output, export, token), options.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             bool tabSeparated = string.Equals(Path.GetExtension(options.SourceName), ".tsv", StringComparison.OrdinalIgnoreCase);

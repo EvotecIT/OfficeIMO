@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb.Biff12;
 
@@ -120,25 +121,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 return true;
             }
 
-            if (LegacyXlsFormulaFunctionWriterMetadata.TryGetVariableFunction(text, out ushort variableId, out _)) {
-                if (!LegacyXlsFormulaFunctionWriterMetadata.IsSupportedVariableFunctionArgumentCount(variableId, arguments.Count)) {
+            if (LegacyXlsFormulaFunctionWriterMetadata.TryGetFunction(text, out ushort functionId, out bool isFixed, out _)) {
+                if (!BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, arguments.Count)) {
                     reason = $"Formula function {name.ToUpperInvariant()} does not accept {arguments.Count} arguments.";
                     return false;
                 }
                 if (!TryEncodeArguments(arguments, depth, scope, output, extraOutput, out reason)) return false;
-                output.WriteByte(0x42); // PtgFuncVar
-                output.WriteByte(checked((byte)arguments.Count));
-                WriteUInt16(output, variableId);
-                return true;
-            }
-            if (LegacyXlsFormulaFunctionWriterMetadata.TryGetFixedFunction(text, out ushort fixedId, out int parameterCount, out _)) {
-                if (arguments.Count != parameterCount) {
-                    reason = $"Formula function {name.ToUpperInvariant()} requires {parameterCount} arguments.";
-                    return false;
-                }
-                if (!TryEncodeArguments(arguments, depth, scope, output, extraOutput, out reason)) return false;
-                output.WriteByte(0x41); // PtgFunc
-                WriteUInt16(output, fixedId);
+                output.WriteByte(isFixed ? (byte)0x41 : (byte)0x42); // PtgFunc or PtgFuncVar
+                if (!isFixed) output.WriteByte(checked((byte)arguments.Count));
+                WriteUInt16(output, functionId);
                 return true;
             }
             return false;

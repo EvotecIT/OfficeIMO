@@ -302,7 +302,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             ushort functionId = (ushort)(functionBits & 0x7FFF);
             if (functionId == 0x00FF) return ApplyFutureFunction(stack, count & 0x7F);
             if (!BiffFormulaFunctionMetadata.TryGetFunctionName(functionId, out string? name)
-                || !BiffFormulaFunctionMetadata.IsSupportedVariableFunctionArgumentCount(functionId, count)
+                || !BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, count)
                 || stack.Count < count) return false;
             return ApplyFunction(stack, name!, count);
         }

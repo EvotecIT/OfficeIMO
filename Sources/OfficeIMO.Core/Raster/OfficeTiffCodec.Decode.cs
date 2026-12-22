@@ -149,7 +149,15 @@ internal static partial class OfficeTiffCodec {
                 }
                 int orientedWidth = orientation >= 5 ? height : width;
                 int orientedHeight = orientation >= 5 ? width : height;
-                byte[] rgba = OfficeRasterGuards.AllocateRgba32(orientedWidth, orientedHeight, "TIFF decoded pixels exceed the managed limit.");
+                byte[] rgba = OfficeRasterGuards.AllocateRgba32Uninitialized(orientedWidth, orientedHeight, "TIFF decoded pixels exceed the managed limit.");
+                if (orientation == 1 && jpegColor == null && !floating && sampleBytes == 1 && sampleBits == 8 &&
+                    packedBits == 0 && colorProfile == null && photometric == 2 && samples == 3) {
+                    for (int y = 0; y < height; y++) {
+                        OfficePngReader.ExpandRgb8Row(source, y * width * 3, rgba, y * width * 4, width, effective.CancellationToken);
+                    }
+                    image = OfficeRasterImage.FromOwnedRgba32(width, height, rgba);
+                    return true;
+                }
                 for (int y = 0; y < height; y++) {
                     if ((y & 31) == 0) effective.CancellationToken.ThrowIfCancellationRequested();
                     for (int x = 0; x < width; x++) {

@@ -30,16 +30,18 @@ public partial class WordParagraph {
         if (run.IsNone && IsCheckBox) return null;
         OfficeXmlNode element = run.IsNone ? InlineControl : run;
         if (element.IsNone) element = InlineHyperlinkNode;
-        var breaks = new Dictionary<int, WordBreakType>();
+        Dictionary<int, WordBreakType> breaks;
         if (element.IsNone && Field?.CurrentNodes() is { } field) {
             element = field.SimpleField;
             if (element.IsNone) {
                 if (!field.Runs.Any(ContainsNonTextWrappingBreak)) return null;
+                breaks = new Dictionary<int, WordBreakType>();
                 ReadComplexFieldResultText(field.Runs, breaks);
                 return breaks.Count == 0 ? null : breaks;
             }
         }
         if (element.IsNone || !ContainsNonTextWrappingBreak(element)) return null;
+        breaks = new Dictionary<int, WordBreakType>();
         AppendVisibleText(new StringBuilder(), element, breaks);
         return breaks.Count == 0 ? null : breaks;
     }

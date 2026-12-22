@@ -520,15 +520,10 @@ namespace OfficeIMO.Excel {
             string sheetQuoted = $"'{EscapeSheetName(scope.Name)}'!";
             return NormalizeRange(sheetQuoted + range, validationMode);
         }
-        private string NormalizeSheetPrefix(string sheetToken, ExcelDefinedNameValidationMode validationMode) {
-            if (string.IsNullOrWhiteSpace(sheetToken)) {
-                return sheetToken;
-            }
-
-            string trimmedToken = sheetToken.Trim();
-            string requestedSheetName = UnquoteSheetName(trimmedToken);
-            if (requestedSheetName.Length == 0) {
-                return trimmedToken;
+        private string NormalizeSheetPrefix(string requestedSheetName, ExcelDefinedNameValidationMode validationMode) {
+            // The caller has removed the quotes, so spaces at either end belong to the sheet name.
+            if (string.IsNullOrWhiteSpace(requestedSheetName)) {
+                return requestedSheetName;
             }
 
             string effectiveSheetName = validationMode == ExcelDefinedNameValidationMode.Sanitize
@@ -538,15 +533,6 @@ namespace OfficeIMO.Excel {
                 : requestedSheetName;
 
             return $"'{EscapeSheetName(effectiveSheetName)}'";
-        }
-
-        private static string UnquoteSheetName(string sheetToken) {
-            string trimmedToken = sheetToken.Trim();
-            if (trimmedToken.Length >= 2 && trimmedToken[0] == '\'' && trimmedToken[trimmedToken.Length - 1] == '\'') {
-                return trimmedToken.Substring(1, trimmedToken.Length - 2).Replace("''", "'");
-            }
-
-            return trimmedToken;
         }
 
         /// <summary>

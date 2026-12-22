@@ -429,6 +429,11 @@ public sealed class ReaderChunkDiagnostics {
 /// Generic location metadata used across supported formats.
 /// </summary>
 public sealed class ReaderLocation {
+    // Line ranges and heading sections come from Markdown and similar sources, so the locations of other formats, of
+    // which a document can have thousands, do not carry their fields.
+    private SectionDetails? _section;
+    private SectionDetails EnsureSection() => _section ??= new SectionDetails();
+
     /// <summary>Explicit native reading-order position across physical containers. Null retains canonical container order.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? LogicalOrder { get; set; }
@@ -451,22 +456,34 @@ public sealed class ReaderLocation {
     /// <summary>
     /// Optional 1-based source start line number when the reader can map it accurately.
     /// </summary>
-    public int? StartLine { get; set; }
+    public int? StartLine {
+        get => _section?.StartLine;
+        set { if (value != null || _section != null) EnsureSection().StartLine = value; }
+    }
 
     /// <summary>
     /// Optional 1-based source end line number when the reader can map it accurately.
     /// </summary>
-    public int? EndLine { get; set; }
+    public int? EndLine {
+        get => _section?.EndLine;
+        set { if (value != null || _section != null) EnsureSection().EndLine = value; }
+    }
 
     /// <summary>
     /// Optional 1-based normalized markdown start line used for parser-aware markdown provenance.
     /// </summary>
-    public int? NormalizedStartLine { get; set; }
+    public int? NormalizedStartLine {
+        get => _section?.NormalizedStartLine;
+        set { if (value != null || _section != null) EnsureSection().NormalizedStartLine = value; }
+    }
 
     /// <summary>
     /// Optional 1-based normalized markdown end line used for parser-aware markdown provenance.
     /// </summary>
-    public int? NormalizedEndLine { get; set; }
+    public int? NormalizedEndLine {
+        get => _section?.NormalizedEndLine;
+        set { if (value != null || _section != null) EnsureSection().NormalizedEndLine = value; }
+    }
 
     /// <summary>
     /// Optional heading path label (for example "H1 &gt; H2").
@@ -478,15 +495,24 @@ public sealed class ReaderLocation {
     /// <see cref="HeadingPath"/> as the original display value. This value is transported so a
     /// serialized read result can reproduce the same hierarchy as the in-memory result.
     /// </summary>
-    public string? HierarchyHeadingPath { get; set; }
+    public string? HierarchyHeadingPath {
+        get => _section?.HierarchyHeadingPath;
+        set { if (value != null || _section != null) EnsureSection().HierarchyHeadingPath = value; }
+    }
 
     /// <summary>Display-path snapshot associated with <see cref="HierarchyHeadingPath"/>.</summary>
-    internal string? HierarchyHeadingDisplayPath { get; set; }
+    internal string? HierarchyHeadingDisplayPath {
+        get => _section?.HierarchyHeadingDisplayPath;
+        set { if (value != null || _section != null) EnsureSection().HierarchyHeadingDisplayPath = value; }
+    }
 
     /// <summary>
     /// Optional unique slug/anchor for the active heading section.
     /// </summary>
-    public string? HeadingSlug { get; set; }
+    public string? HeadingSlug {
+        get => _section?.HeadingSlug;
+        set { if (value != null || _section != null) EnsureSection().HeadingSlug = value; }
+    }
 
     /// <summary>
     /// Optional source block kind label (for example "heading", "paragraph", "code").
@@ -525,4 +551,14 @@ public sealed class ReaderLocation {
     /// Optional 0-based table index within the closest source container, such as a PDF page or spreadsheet sheet.
     /// </summary>
     public int? TableIndex { get; set; }
+
+    private sealed class SectionDetails {
+        internal int? StartLine;
+        internal int? EndLine;
+        internal int? NormalizedStartLine;
+        internal int? NormalizedEndLine;
+        internal string? HierarchyHeadingPath;
+        internal string? HierarchyHeadingDisplayPath;
+        internal string? HeadingSlug;
+    }
 }

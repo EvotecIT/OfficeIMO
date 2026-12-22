@@ -81,7 +81,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeParagraphStyleDefaults GetNativeParagraphStyleDefaults(WordParagraph paragraph) {
             NativeStyleLookupCache? cache = GetNativeStyleLookupCache(paragraph._document);
-            string? resolvedStyleId = cache?.ResolveParagraphStyleId(paragraph.StyleId);
+            string? styleId = WordRunFormatting.GetParagraphStyleId(paragraph);
+            string? resolvedStyleId = cache?.ResolveParagraphStyleId(styleId);
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId) && cache.ParagraphDefaults.TryGetValue(resolvedStyleId!, out NativeParagraphStyleDefaults cachedDefaults)) {
                 return cachedDefaults;
             }
@@ -91,7 +92,7 @@ namespace OfficeIMO.Word.Pdf {
             bool? documentBidi = ReadNativeOnOff(documentParagraph.WChild("bidi"));
             bool? suppressAutoHyphens = ReadNativeOnOff(documentParagraph.WChild("suppressAutoHyphens"));
             bool? suppressLineNumbers = ReadNativeOnOff(documentParagraph.WChild("suppressLineNumbers"));
-            IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId);
+            IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
                 return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers };
             }

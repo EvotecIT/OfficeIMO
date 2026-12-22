@@ -149,7 +149,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         using MemoryStream? codedHeader = options.CompressHeader && plainHeader.Length != 0
             ? EncodeHeader(plainHeader, out headerDictionary, cancellationToken) : null;
         SevenZipWriterHeader.Encryption? headerAes = null;
-        using MemoryStream? encryptedHeader = encryption.Header
+        using MemoryStream? encryptedHeader = encryption.Header && plainHeader.Length != 0
             ? EncryptHeader(codedHeader ?? plainHeader, key!, out headerAes) : null;
         MemoryStream? storedHeader = encryptedHeader ?? codedHeader;
         using MemoryStream? encodedHeader = storedHeader == null ? null : SevenZipWriterHeader.CreateEncoded(payloads.Length,

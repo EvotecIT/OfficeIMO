@@ -217,9 +217,14 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 ex.Message,
                 OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
-                new Dictionary<string, string>(StringComparer.Ordinal) {
-                    ["exceptionType"] = failure.GetType().Name
-                }));
+                failure is OfficePasswordException password
+                    ? new Dictionary<string, string>(StringComparer.Ordinal) {
+                        ["exceptionType"] = failure.GetType().Name,
+                        ["passwordReason"] = password.Reason.ToString()
+                    }
+                    : new Dictionary<string, string>(StringComparer.Ordinal) {
+                        ["exceptionType"] = failure.GetType().Name
+                    }));
             return new OfficeWorkflowResult(
                 validated?.Id ?? prepared.Id,
                 validated?.Operation ?? prepared.Operation,
@@ -652,6 +657,17 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 using (ExcelDocument document = await ExcelDocument.LoadAsync(
                     stream,
                     cancellationToken: cancellationToken).ConfigureAwait(false)) { }
+                break;
+            case ".csv":
+                using (FileStream stream = OpenStagedArtifact(stagingPath)) {
+                    // Reading every record is the check; the output may have no records, as an empty worksheet has none.
+                    OfficeIMO.Csv.CsvLoadOptions csvLoad = OfficeIMO.Csv.CsvProfiles.CreateLoadOptions(OfficeIMO.Csv.CsvProfile.Spreadsheet);
+                    csvLoad.MaxInputBytes = request.Limits.MaxOutputBytes;
+                    // The export writes commas; guessing would take a heading such as "Notes (a; b; c)" for more columns.
+                    csvLoad.DetectDelimiter = false;
+                    using OfficeIMO.Csv.CsvDocument document = await OfficeIMO.Csv.CsvDocument.LoadAsync(
+                        stream, csvLoad, cancellationToken).ConfigureAwait(false);
+                }
                 break;
             case ".pptx":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))

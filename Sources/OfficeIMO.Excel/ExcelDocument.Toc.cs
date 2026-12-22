@@ -132,9 +132,9 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode root = workbook.Root;
                 OfficeXmlNode sheets = root.Child(TocMarkup, "sheets");
                 List<OfficeXmlNode> tabs = GetWorkbookTabs(root);
-                OfficeXmlNode target = tabs.Find(tab => SheetNameLookup.Matches(tab.Attribute("name"), sheetName));
-                int oldIndex = tabs.IndexOf(target);
+                int oldIndex = SheetNameLookup.IndexOf(tabs, sheetName, static tab => tab.Attribute("name"));
                 if (oldIndex <= 0) return;
+                OfficeXmlNode target = tabs[oldIndex];
 
                 target.Remove();
                 sheets.InsertBefore(target, sheets.FirstChild);
@@ -162,10 +162,10 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 OfficeXmlNode root = workbook.Root;
                 List<OfficeXmlNode> tabs = GetWorkbookTabs(root);
-                OfficeXmlNode tab = tabs.Find(item => SheetNameLookup.Matches(item.Attribute("name"), sheetName));
-                if (tab.IsNone) return;
+                int removedIndex = SheetNameLookup.IndexOf(tabs, sheetName, static item => item.Attribute("name"));
+                if (removedIndex < 0) return;
 
-                int removedIndex = tabs.IndexOf(tab);
+                OfficeXmlNode tab = tabs[removedIndex];
                 string? relationshipId = tab.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 ExcelPartRef part = string.IsNullOrEmpty(relationshipId) ? default : workbook.GetPartById(relationshipId!);
                 if (part.Kind != ExcelPartKind.Worksheet) {

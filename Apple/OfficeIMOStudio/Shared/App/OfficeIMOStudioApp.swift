@@ -68,7 +68,7 @@ struct OfficeIMOStudioApp: App {
         #if os(iOS)
         // The start view covers this title and these buttons, which show only if it can't be placed.
         DocumentGroupLaunchScene(Text("What would you like to do?")) {
-            Button("Convert to PDF") { LaunchDocuments.start(.convertToPDF) }
+            Button("Convert") { LaunchDocuments.start(.convert) }
             Button("All Tools") { ToolGallerySheet.present() }
         } background: {
             Color(uiColor: .systemGroupedBackground)
@@ -92,7 +92,7 @@ struct StudioCommands: Commands {
         CommandGroup(after: .newItem) {
             Button("Project Schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
-            Button("Convert to PDF…") { ConversionSources.newDocumentFromFile(newDocument) }
+            Button("Convert…") { ConversionSources.convert(newDocument) }
             Button("Combine Files…") { ConversionSources.newDocumentFromFiles(newDocument) }
             Button("Try a Sample PDF") { SampleDocument.open(newDocument) }
         }
@@ -101,6 +101,7 @@ struct StudioCommands: Commands {
             Button("All Tools") {
                 // The start window that is already open, as its window group would open another.
                 if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("\(StartWindow.id)-") == true && ($0.isVisible || $0.isMiniaturized) }) {
+                    window.deminiaturize(nil)
                     window.makeKeyAndOrderFront(nil)
                 } else {
                     openWindow(id: StartWindow.id)

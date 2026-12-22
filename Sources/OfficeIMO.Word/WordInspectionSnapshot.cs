@@ -100,6 +100,8 @@ namespace OfficeIMO.Word {
         /// <summary>Gets body paragraphs and tables in document order.</summary>
         public IReadOnlyList<WordBlockInfo> Elements => _elements;
 
+        internal void ReserveElements(int count) => _elements.Capacity = Math.Max(_elements.Count, count);
+
         internal void AddElement(WordBlockInfo element) {
             ArgumentNullException.ThrowIfNull(element);
             _elements.Add(element);
@@ -122,9 +124,15 @@ namespace OfficeIMO.Word {
     /// <summary>Text, formatting, list, border, bookmark, and pagination state for one paragraph.</summary>
     public sealed class WordParagraphInfo : WordBlockInfo {
         internal int? AuthoredHeadingLevel { get; set; }
-        private readonly List<WordRunInfo> _runs = new List<WordRunInfo>();
-        private readonly List<WordInlineFieldInfo> _fields = new List<WordInlineFieldInfo>();
-        private readonly List<WordTabStopInfo> _tabStops = new List<WordTabStopInfo>();
+        // Most paragraphs are not list items, and text reads take no formatting, so each group is created when first set.
+        private List<WordRunInfo>? _runs;
+        private List<WordInlineFieldInfo>? _fields;
+        private List<WordTabStopInfo>? _tabStops;
+        private ListDetails? _list;
+        private FormattingDetails? _format;
+
+        private ListDetails List => _list ??= new ListDetails();
+        private FormattingDetails Format => _format ??= new FormattingDetails();
 
         internal WordParagraphInfo() : base("paragraph") {
         }
@@ -138,86 +146,212 @@ namespace OfficeIMO.Word {
         /// <summary>Gets whether the paragraph participates in numbering.</summary>
         public bool IsListItem { get; internal set; }
         /// <summary>Gets whether list numbering is ordered, or <see langword="null"/> when not resolved.</summary>
-        public bool? IsOrderedList { get; internal set; }
+        public bool? IsOrderedList {
+            get => _list?.IsOrderedList;
+            internal set => List.IsOrderedList = value;
+        }
         /// <summary>Gets the zero-based list nesting level.</summary>
-        public int? ListLevel { get; internal set; }
+        public int? ListLevel {
+            get => _list?.ListLevel;
+            internal set => List.ListLevel = value;
+        }
         /// <summary>Gets the resolved portable marker text, without its following tab or space, for a body or header/footer list item. An invisible marker is empty; an unresolved or non-list paragraph returns <see langword="null"/>.</summary>
-        public string? ListMarker { get; internal set; }
-        internal WordNumberFormat? CounterFormat { get; set; }
-        internal string? CounterPattern { get; set; }
-        internal WordListLevelSuffix? CounterSeparator { get; set; }
+        public string? ListMarker {
+            get => _list?.ListMarker;
+            internal set => List.ListMarker = value;
+        }
+        internal WordNumberFormat? CounterFormat {
+            get => _list?.CounterFormat;
+            set => List.CounterFormat = value;
+        }
+        internal string? CounterPattern {
+            get => _list?.CounterPattern;
+            set => List.CounterPattern = value;
+        }
+        internal WordListLevelSuffix? CounterSeparator {
+            get => _list?.CounterSeparator;
+            set => List.CounterSeparator = value;
+        }
         /// <summary>Gets the resolved ordered-list counter at this nesting level, accounting for continuation and explicit restarts, or <see langword="null"/> for unordered or unresolved paragraphs.</summary>
-        public int? ListIndex { get; internal set; }
+        public int? ListIndex {
+            get => _list?.ListIndex;
+            internal set => List.ListIndex = value;
+        }
         /// <summary>Gets the OfficeIMO list-style classification.</summary>
-        public string? ListStyleName { get; internal set; }
+        public string? ListStyleName {
+            get => _list?.ListStyleName;
+            internal set => List.ListStyleName = value;
+        }
         /// <summary>Gets the paragraph alignment authored directly on the paragraph, without resolving inherited styles.</summary>
-        public OfficeAlignment? Alignment { get; internal set; }
+        public OfficeAlignment? Alignment {
+            get => _format?.Alignment;
+            internal set => Format.Alignment = value;
+        }
         /// <summary>Gets the Word-specific justification variant, such as kashida elongation, authored with the alignment.</summary>
-        public WordJustificationVariant? JustificationVariant { get; internal set; }
+        public WordJustificationVariant? JustificationVariant {
+            get => _format?.JustificationVariant;
+            internal set => Format.JustificationVariant = value;
+        }
         /// <summary>Gets leading indentation.</summary>
-        public OfficeLength? IndentStart { get; internal set; }
+        public OfficeLength? IndentStart {
+            get => _format?.IndentStart;
+            internal set => Format.IndentStart = value;
+        }
         /// <summary>Gets trailing indentation.</summary>
-        public OfficeLength? IndentEnd { get; internal set; }
+        public OfficeLength? IndentEnd {
+            get => _format?.IndentEnd;
+            internal set => Format.IndentEnd = value;
+        }
         /// <summary>Gets first-line indentation.</summary>
-        public OfficeLength? FirstLineIndent { get; internal set; }
+        public OfficeLength? FirstLineIndent {
+            get => _format?.FirstLineIndent;
+            internal set => Format.FirstLineIndent = value;
+        }
         /// <summary>Gets hanging indentation of lines after the first.</summary>
-        public OfficeLength? HangingIndent { get; internal set; }
+        public OfficeLength? HangingIndent {
+            get => _format?.HangingIndent;
+            internal set => Format.HangingIndent = value;
+        }
         /// <summary>Gets spacing above the paragraph.</summary>
-        public OfficeLength? SpaceAbove { get; internal set; }
+        public OfficeLength? SpaceAbove {
+            get => _format?.SpaceAbove;
+            internal set => Format.SpaceAbove = value;
+        }
         /// <summary>Gets spacing below the paragraph.</summary>
-        public OfficeLength? SpaceBelow { get; internal set; }
+        public OfficeLength? SpaceBelow {
+            get => _format?.SpaceBelow;
+            internal set => Format.SpaceBelow = value;
+        }
         /// <summary>Gets the raw Word line-spacing value.</summary>
-        internal int? LineSpacingValue { get; set; }
+        internal int? LineSpacingValue {
+            get => _format?.LineSpacingValue;
+            set => Format.LineSpacingValue = value;
+        }
         /// <summary>Gets the authored line-spacing rule.</summary>
-        internal string? LineSpacingRule { get; set; }
+        internal string? LineSpacingRule {
+            get => _format?.LineSpacingRule;
+            set => Format.LineSpacingRule = value;
+        }
         /// <summary>Gets directly authored spacing in line multiples or physical height.</summary>
-        public OfficeLineSpacing? LineSpacing { get; internal set; }
+        public OfficeLineSpacing? LineSpacing {
+            get => _format?.LineSpacing;
+            internal set => Format.LineSpacing = value;
+        }
         /// <summary>Gets the authored paragraph-shading fill color; automatic fills read as <see langword="null"/>.</summary>
-        public OfficeColor? ParagraphFillColor { get; internal set; }
+        public OfficeColor? ParagraphFillColor {
+            get => _format?.ParagraphFillColor;
+            internal set => Format.ParagraphFillColor = value;
+        }
         /// <summary>Paragraph shading pattern, when explicitly authored.</summary>
-        public WordShadingPattern? ShadingPattern { get; internal set; }
+        public WordShadingPattern? ShadingPattern {
+            get => _format?.ShadingPattern;
+            internal set => Format.ShadingPattern = value;
+        }
         /// <summary>Gets the left paragraph border.</summary>
-        public WordParagraphBorderInfo? LeftBorder { get; internal set; }
+        public WordParagraphBorderInfo? LeftBorder {
+            get => _format?.LeftBorder;
+            internal set => Format.LeftBorder = value;
+        }
         /// <summary>Gets the right paragraph border.</summary>
-        public WordParagraphBorderInfo? RightBorder { get; internal set; }
+        public WordParagraphBorderInfo? RightBorder {
+            get => _format?.RightBorder;
+            internal set => Format.RightBorder = value;
+        }
         /// <summary>Gets the top paragraph border.</summary>
-        public WordParagraphBorderInfo? TopBorder { get; internal set; }
+        public WordParagraphBorderInfo? TopBorder {
+            get => _format?.TopBorder;
+            internal set => Format.TopBorder = value;
+        }
         /// <summary>Gets the bottom paragraph border.</summary>
-        public WordParagraphBorderInfo? BottomBorder { get; internal set; }
+        public WordParagraphBorderInfo? BottomBorder {
+            get => _format?.BottomBorder;
+            internal set => Format.BottomBorder = value;
+        }
         /// <summary>Gets directly authored right-to-left layout without resolving paragraph styles.</summary>
-        public bool IsRightToLeft { get; internal set; }
+        public bool IsRightToLeft {
+            get => _format?.IsRightToLeft ?? false;
+            internal set => Format.IsRightToLeft = value;
+        }
         /// <summary>Gets directly authored keep-with-next formatting without resolving paragraph styles.</summary>
-        public bool KeepWithNext { get; internal set; }
+        public bool KeepWithNext {
+            get => _format?.KeepWithNext ?? false;
+            internal set => Format.KeepWithNext = value;
+        }
         /// <summary>Gets directly authored keep-lines-together formatting without resolving paragraph styles.</summary>
-        public bool KeepLinesTogether { get; internal set; }
+        public bool KeepLinesTogether {
+            get => _format?.KeepLinesTogether ?? false;
+            internal set => Format.KeepLinesTogether = value;
+        }
         /// <summary>Gets directly authored widow and orphan control without resolving paragraph styles.</summary>
-        public bool AvoidWidowAndOrphan { get; internal set; }
+        public bool AvoidWidowAndOrphan {
+            get => _format?.AvoidWidowAndOrphan ?? false;
+            internal set => Format.AvoidWidowAndOrphan = value;
+        }
         /// <summary>Gets directly authored page-break-before formatting without resolving paragraph styles.</summary>
-        public bool PageBreakBefore { get; internal set; }
+        public bool PageBreakBefore {
+            get => _format?.PageBreakBefore ?? false;
+            internal set => Format.PageBreakBefore = value;
+        }
         /// <summary>Gets the first bookmark name associated with the paragraph.</summary>
         public string? BookmarkName { get; internal set; }
         /// <summary>Gets the first bookmark identifier associated with the paragraph.</summary>
         public int? BookmarkId { get; internal set; }
         /// <summary>Gets text runs in source order.</summary>
-        public IReadOnlyList<WordRunInfo> Runs => _runs;
+        public IReadOnlyList<WordRunInfo> Runs => _runs ?? (IReadOnlyList<WordRunInfo>)Array.Empty<WordRunInfo>();
         /// <summary>Simple fields and their positions among the paragraph's ordinary runs.</summary>
-        public IReadOnlyList<WordInlineFieldInfo> InlineFields => _fields;
+        public IReadOnlyList<WordInlineFieldInfo> InlineFields => _fields ?? (IReadOnlyList<WordInlineFieldInfo>)Array.Empty<WordInlineFieldInfo>();
         /// <summary>Gets explicit paragraph tab stops.</summary>
-        public IReadOnlyList<WordTabStopInfo> TabStops => _tabStops;
+        public IReadOnlyList<WordTabStopInfo> TabStops => _tabStops ?? (IReadOnlyList<WordTabStopInfo>)Array.Empty<WordTabStopInfo>();
 
         internal void AddRun(WordRunInfo run) {
             ArgumentNullException.ThrowIfNull(run);
-            _runs.Add(run);
+            (_runs ??= new List<WordRunInfo>()).Add(run);
         }
 
         internal void AddInlineField(WordInlineFieldInfo field) {
             ArgumentNullException.ThrowIfNull(field);
-            _fields.Add(field);
+            (_fields ??= new List<WordInlineFieldInfo>()).Add(field);
         }
 
         internal void AddTabStop(WordTabStopInfo tabStop) {
             ArgumentNullException.ThrowIfNull(tabStop);
-            _tabStops.Add(tabStop);
+            (_tabStops ??= new List<WordTabStopInfo>()).Add(tabStop);
+        }
+
+        private sealed class ListDetails {
+            internal bool? IsOrderedList;
+            internal int? ListLevel;
+            internal string? ListMarker;
+            internal WordNumberFormat? CounterFormat;
+            internal string? CounterPattern;
+            internal WordListLevelSuffix? CounterSeparator;
+            internal int? ListIndex;
+            internal string? ListStyleName;
+        }
+
+        private sealed class FormattingDetails {
+            internal OfficeAlignment? Alignment;
+            internal WordJustificationVariant? JustificationVariant;
+            internal OfficeLength? IndentStart;
+            internal OfficeLength? IndentEnd;
+            internal OfficeLength? FirstLineIndent;
+            internal OfficeLength? HangingIndent;
+            internal OfficeLength? SpaceAbove;
+            internal OfficeLength? SpaceBelow;
+            internal int? LineSpacingValue;
+            internal string? LineSpacingRule;
+            internal OfficeLineSpacing? LineSpacing;
+            internal OfficeColor? ParagraphFillColor;
+            internal WordShadingPattern? ShadingPattern;
+            internal WordParagraphBorderInfo? LeftBorder;
+            internal WordParagraphBorderInfo? RightBorder;
+            internal WordParagraphBorderInfo? TopBorder;
+            internal WordParagraphBorderInfo? BottomBorder;
+            internal bool IsRightToLeft;
+            internal bool KeepWithNext;
+            internal bool KeepLinesTogether;
+            internal bool AvoidWidowAndOrphan;
+            internal bool PageBreakBefore;
         }
     }
 
