@@ -21,9 +21,11 @@ Bouncy Castle AES implementation. The embedded sRGB profile terms are in
 The embedded Adobe CJK character mappings use the BSD 3-Clause License. Their
 license texts and pinned source provenance are in `AdobeCMaps/`, and
 `OfficeIMO.Pdf-THIRD-PARTY-NOTICES.md` identifies their role in PDF text reading.
-Studio for Windows includes the Tesseract text recognition engine (Apache License 2.0)
-and the image libraries linked into it. Their license texts are in `tesseract/licenses/`
-and their exact versions in `tesseract/runtime.json`, in the installation folder.
+Studio for Windows includes the Tesseract text recognition engine and its English and
+page-direction data from `tesseract-ocr/tessdata_fast` (both Apache License 2.0), and the
+image libraries linked into the engine. The license texts are in `tesseract/licenses/`
+(`tesseract.txt` holds the Apache License for the engine and the data). The exact library
+versions and the data revision are in `tesseract/runtime.json`, in the installation folder.
 Apple packages also include `THIRD_PARTY_NOTICES.txt` and
 `runtime-package-inventory.json`, generated from the exact published dependency
 graph and reviewed license texts. Packaging fails when a runtime package version

@@ -192,9 +192,9 @@ public static class TesseractRuntime {
             string adjacent = Path.Combine(directory!, "tessdata");
             if (Directory.Exists(adjacent)) return adjacent;
         }
-        string? prefix = Environment.GetEnvironmentVariable("TESSDATA_PREFIX");
+        string? prefix = Environment.GetEnvironmentVariable("TESSDATA_PREFIX")?.Trim().Trim('"');
         if (!string.IsNullOrWhiteSpace(prefix)) {
-            string direct = Path.GetFullPath(Environment.ExpandEnvironmentVariables(prefix!.Trim().Trim('"')));
+            string direct = Path.GetFullPath(Environment.ExpandEnvironmentVariables(prefix!));
             string nested = Path.Combine(direct, "tessdata");
             if (Directory.Exists(nested)) return nested;
             if (Directory.Exists(direct)) return direct;

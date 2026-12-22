@@ -33,12 +33,13 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
     }
 
     public string InstallationCommand => TesseractRuntime.GetInstallationCommand();
-    /// <summary>Installing is explained only where no engine is included or installed.</summary>
-    public bool ShowsInstallationHelp => !IsReady && !TesseractRuntime.TryDiscover(null, out _);
+    /// <summary>Installing is explained only where no engine is included, installed or saved. A saved engine does not help automatic discovery.</summary>
+    public bool ShowsInstallationHelp => !IsReady && !TesseractRuntime.TryDiscover(null, out _) &&
+        (string.IsNullOrWhiteSpace(ExecutablePath) || !TesseractRuntime.TryDiscover(_savedPath, out _));
     public string LanguageHelp => T("LanguageHelp");
     public bool CanCheck => !_disposed && !IsBusy;
 
-    [ObservableProperty] private string _executablePath;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsInstallationHelp))] private string _executablePath;
     [ObservableProperty] private string _status;
     [ObservableProperty] private string? _detectedExecutable;
     [ObservableProperty] private string? _version;
@@ -110,6 +111,7 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
         if (next == _savedPath) return;
         bool hasDraft = ExecutablePath != _savedPath;
         _savedPath = next;
+        OnPropertyChanged(nameof(ShowsInstallationHelp));
         if (!IsBusy && !hasDraft) ExecutablePath = next;
     }
     public void Dispose() {

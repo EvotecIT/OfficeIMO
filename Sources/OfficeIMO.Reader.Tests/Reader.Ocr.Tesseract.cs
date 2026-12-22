@@ -219,6 +219,10 @@ public sealed class ReaderOcrTesseractTests {
             TesseractRuntimeInfo runtime = TesseractRuntime.Discover(executable);
 
             Assert.Equal(tessdata, runtime.TessdataDirectory);
+
+            // A prefix of nothing but quotes counts as not set.
+            Environment.SetEnvironmentVariable("TESSDATA_PREFIX", "\"\"");
+            Assert.True(TesseractRuntime.TryDiscover(executable, out _));
         } finally {
             Environment.SetEnvironmentVariable("TESSDATA_PREFIX", previous);
             Directory.Delete(root, recursive: true);
