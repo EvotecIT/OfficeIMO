@@ -135,8 +135,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         OfficeDrawing snapshot = drawing.Clone();
         OfficeImageInfo info = new(OfficeImageFormat.Svg,
             Math.Max(1, (int)Math.Ceiling(snapshot.Width)), Math.Max(1, (int)Math.Ceiling(snapshot.Height)));
-        Block = new ImageBlock(OfficeDrawingSvgExporter.ToSvgBytes(snapshot), frameWidth, frameHeight, info, style,
-            useDataSnapshot: true, svgDrawing: snapshot);
+        Block = new ImageBlock(snapshot, frameWidth, frameHeight, info, style);
         Fit = style.Fit;
         _drawing = snapshot;
     }
