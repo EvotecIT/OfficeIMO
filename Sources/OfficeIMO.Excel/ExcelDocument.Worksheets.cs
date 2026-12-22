@@ -79,6 +79,25 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        /// <summary>
+        /// Adds a worksheet under the name its source file gives it. Formulas refer to that name, so one Excel accepts keeps
+        /// its outer spaces and repeated underscores; any other name goes through <paramref name="fallback"/>.
+        /// </summary>
+        internal ExcelSheet AddImportedSheet(string name, ExcelSheetNameValidationMode fallback) =>
+            AddSheet(name, IsUsableSourceSheetName(name) && !SheetNameExists(name) ? ExcelSheetNameValidationMode.None : fallback);
+
+        private static bool IsUsableSourceSheetName(string name) =>
+            !string.IsNullOrWhiteSpace(name)
+            && name.Length <= 31
+            && name[0] != '\''
+            && name[name.Length - 1] != '\''
+            && name.IndexOfAny(new[] { ':', '\\', '/', '?', '*', '[', ']' }) < 0
+            && !name.Any(char.IsControl)
+            && ExcelTextValidation.FindUnpairedSurrogate(name) == null;
+
+        private bool SheetNameExists(string name) =>
+            Sheets.Any(sheet => string.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase));
+
         internal ExcelSheet? GetOrCreateDeferredDirectTabularSheet(string worksheetName) {
             ArgumentException.ThrowIfNullOrEmpty(worksheetName);
 
