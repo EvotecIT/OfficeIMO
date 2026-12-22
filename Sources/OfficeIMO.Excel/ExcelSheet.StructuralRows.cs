@@ -24,7 +24,15 @@ namespace OfficeIMO.Excel {
         /// </exception>
         public void InsertRows(int firstRow, int count = 1) {
             ValidateStructuralRowArguments(firstRow, count);
-            WriteLockConditional(() => ShiftRowsDown(firstRow, count));
+            void Insert() {
+                MaterializeDeferredDataSetImportKeepingPendingCells();
+                if (!CanShiftPendingCells()) MaterializeDeferredDataSetImportIfNeeded();
+                ShiftRowsDown(firstRow, count);
+                MarkRequiresSavePreparation();
+            }
+
+            if (_isBatchOperation || Locking.IsNoLock) Insert();
+            else Locking.ExecuteWrite(_excelDocument.EnsureLock(), Insert);
         }
 
         /// <summary>
@@ -111,6 +119,7 @@ namespace OfficeIMO.Excel {
 
             using ExcelWorksheetScan.FormulaScope formulaScope = ExcelWorksheetScan.BeginFormulaScope();
             cancellationToken.ThrowIfCancellationRequested();
+            PreflightPendingDirectCellsForRowInsertion(firstRow, count);
             PreflightRowInsertion(firstRow, count);
             cancellationToken.ThrowIfCancellationRequested();
             MaterializeWorkbookSharedFormulasForStructuralEdit();
@@ -128,6 +137,7 @@ namespace OfficeIMO.Excel {
 
             cancellationToken.ThrowIfCancellationRequested();
             RewriteWorksheetFormulaReferences(firstRow, count);
+            ShiftPendingCellsDown(firstRow, count);
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedRowMetadata(firstRow, count, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();

@@ -24,7 +24,8 @@ The `Shared` folder is synchronized with both targets, so new files need no proj
 | `Shared/Document` | `StudioDocument`, the system document over a private working copy that the engine edits, and `DocumentSession`, a window's state: the open engine document, facts, task, page, zoom, selection and undo registration. |
 | `Shared/Canvas` | The page view: the page layout in PDF points, the tile renderer, and its hosts in `UIScrollView` and `NSScrollView`. |
 | `Shared/Views` | The document window, toolbar, page list, Pages task and inspector. |
-| `Shared/Conversion` | Converting Word, Excel, PowerPoint and other documents to PDF with the engine, from the launch screen, the File menu and Shortcuts. |
+| `Shared/Tools` | `StudioTool`, the one list of tools the start screens, the tools gallery and the Tools menus share, and passing a tool to the document chosen for it. |
+| `Shared/Conversion` | Converting Word, Excel, PowerPoint and other documents to PDF with the engine, from the start screen, the File menu and Shortcuts. |
 | `Shared/Viewer` | Viewing Word, Excel, PowerPoint, RTF, Markdown and OpenDocument files that Files, Finder or the document browser open in the app: a read-only window of their PDF conversion, with Edit as PDF and Save as PDF. `Shared/State/ViewerFormats.swift` lists the types both Info.plists declare with the Viewer role. |
 | `Shared/Forms` | Filling form fields in the Read task: the engine's fields per page, the text, check box, radio and choice editors over the page in UIKit and AppKit, and each value as one undoable change. |
 | `Shared/Signatures` | Handwritten signatures kept on the device, the pad for drawing one, and placing one on a page as ink. |
@@ -71,4 +72,4 @@ xcrun simctl launch booted com.evotec.officeimo.studio -OfficeIMOOpen sample.pdf
 
 Copy the PDF into the container first; `xcrun simctl get_app_container booted com.evotec.officeimo.studio data` prints its folder. The harness shows the same window as a system document but saves nothing back.
 
-`-OfficeIMOScanFromPhotos` shows **New PDF…**'s **New PDF from Photos** action on its own and opens the scan it makes in the same kind of window. Add a photo of a printed page with `xcrun simctl addmedia booted <image>` first; the simulator has no document camera.
+`-OfficeIMOScanFromPhotos` shows the **PDF from Images** tool's photo picker on its own and opens the scan it makes in the same kind of window. Add a photo of a printed page with `xcrun simctl addmedia booted <image>` first; the simulator has no document camera.
