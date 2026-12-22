@@ -138,7 +138,7 @@ public static class HtmlUrlPolicyEvaluator {
             return false;
         }
 
-        return !policy.RestrictUrlSchemes || policy.AllowedUrlSchemes.Contains(scheme);
+        return !policy.RestrictUrlSchemes || policy.AllowsScheme(scheme);
     }
 
     private static bool ContainsUrlControlCharacter(string value) {
