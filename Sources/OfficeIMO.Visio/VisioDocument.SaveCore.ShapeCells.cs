@@ -27,26 +27,31 @@ namespace OfficeIMO.Visio {
             }
         }
 
+        // A master definition is saved without the master its shapes came from, so there it also writes what they inherited.
+        private bool _writingMasterDefinition;
+
+        private bool WritesLineOrFillCell(bool isLocal) => isLocal || _writingMasterDefinition;
+
         // Inherited line and fill values stay inherited: a local copy would override the master,
         // style and theme with the values the loader resolved.
-        private static void WriteLineAndFillCells(XmlWriter writer, string ns, VisioShape shape) {
-            if (shape.HasExplicitLineWeight) {
+        private void WriteLineAndFillCells(XmlWriter writer, string ns, VisioShape shape) {
+            if (WritesLineOrFillCell(shape.HasExplicitLineWeight)) {
                 WriteCell(writer, ns, "LineWeight", shape.LineWeight);
             }
 
-            if (shape.HasExplicitLinePattern) {
+            if (WritesLineOrFillCell(shape.HasExplicitLinePattern)) {
                 WriteCell(writer, ns, "LinePattern", shape.LinePattern);
             }
 
-            if (shape.HasExplicitLineColor) {
+            if (WritesLineOrFillCell(shape.HasExplicitLineColor)) {
                 WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
             }
 
-            if (shape.HasExplicitFillPattern) {
+            if (WritesLineOrFillCell(shape.HasExplicitFillPattern)) {
                 WriteCell(writer, ns, "FillPattern", shape.FillPattern);
             }
 
-            if (shape.HasExplicitFillColor) {
+            if (WritesLineOrFillCell(shape.HasExplicitFillColor)) {
                 WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
             }
         }
@@ -120,27 +125,27 @@ namespace OfficeIMO.Visio {
                     WriteCell(writer, ns, "Angle", shape.Angle);
                     return true;
                 case "LineWeight":
-                    if (shape.HasExplicitLineWeight) {
+                    if (WritesLineOrFillCell(shape.HasExplicitLineWeight)) {
                         WriteCell(writer, ns, "LineWeight", shape.LineWeight);
                     }
                     return true;
                 case "LinePattern":
-                    if (shape.HasExplicitLinePattern) {
+                    if (WritesLineOrFillCell(shape.HasExplicitLinePattern)) {
                         WriteCell(writer, ns, "LinePattern", shape.LinePattern);
                     }
                     return true;
                 case "LineColor":
-                    if (shape.HasExplicitLineColor) {
+                    if (WritesLineOrFillCell(shape.HasExplicitLineColor)) {
                         WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
                     }
                     return true;
                 case "FillPattern":
-                    if (shape.HasExplicitFillPattern) {
+                    if (WritesLineOrFillCell(shape.HasExplicitFillPattern)) {
                         WriteCell(writer, ns, "FillPattern", shape.FillPattern);
                     }
                     return true;
                 case "FillForegnd":
-                    if (shape.HasExplicitFillColor) {
+                    if (WritesLineOrFillCell(shape.HasExplicitFillColor)) {
                         WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
                     }
                     return true;

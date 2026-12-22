@@ -590,12 +590,6 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(nameU);
             ArgumentNullException.ThrowIfNull(shape);
 
-            // A master definition is saved without the master its shapes came from, so it keeps what they inherited.
-            void KeepLineAndFill(VisioShape item) {
-                item.KeepResolvedLineAndFill();
-                foreach (VisioShape child in item.Children) KeepLineAndFill(child);
-            }
-            KeepLineAndFill(shape);
             VisioMaster master = new(id ?? Guid.NewGuid().ToString("N"), nameU, shape);
             return RegisterMaster(master);
         }

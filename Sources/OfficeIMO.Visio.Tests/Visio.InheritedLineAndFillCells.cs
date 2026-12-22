@@ -135,12 +135,15 @@ public class VisioInheritedLineAndFillCells {
         foreach (string cell in PaintCells) Assert.Equal((string?)Cell(source, cell)?.Attribute("V"), (string?)Cell(written, cell)?.Attribute("V"));
     }
 
-    [Fact]
-    public void ALoadedShapeRegisteredAsAMasterKeepsTheFillItInherited() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALoadedShapeRegisteredAsAMasterKeepsTheFillItInherited(bool asMaster) {
         VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
         VisioShape circle = document.Pages[0].Shapes.Single(_ => _.Id == "3");
         OfficeColor fill = circle.FillColor;
-        document.RegisterMaster("Registered circle", circle);
+        if (asMaster) document.RegisterMaster(new VisioMaster("registered", "Registered circle", circle));
+        else document.RegisterMaster("Registered circle", circle);
         document.Pages[0].AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(3), circle.Width, circle.Height).Master = document.GetMaster("Registered circle");
 
         byte[] saved = document.ToBytes();
@@ -149,6 +152,8 @@ public class VisioInheritedLineAndFillCells {
             .Where(_ => _.StartsWith("visio/masters/master", StringComparison.Ordinal) && _.EndsWith(".xml", StringComparison.Ordinal) && !_.EndsWith("masters.xml", StringComparison.Ordinal))
             .Select(_ => PackageEntries.ReadXml(saved, _).Descendants(Ns + "Shape").First()).ToArray();
         Assert.Contains(definitions, _ => string.Equals((string?)Cell(_, "FillForegnd")?.Attribute("V"), fill.ToVisioHex(), StringComparison.OrdinalIgnoreCase) && Cell(_, "LineWeight") != null);
+        XElement instance = PackageEntries.ReadXml(saved, "visio/pages/page1.xml").Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == "3");
+        Assert.Null(Cell(instance, "FillForegnd"));
     }
 
     private static XElement? Cell(XElement shape, string name) =>
