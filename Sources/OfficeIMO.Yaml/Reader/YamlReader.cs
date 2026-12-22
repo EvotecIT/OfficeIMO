@@ -177,6 +177,7 @@ public sealed partial class YamlReader : IDisposable {
             _event = default;
             return false;
         }
+        if (TryReadDirect()) return true;
         try {
             ReadCore();
         } catch (YamlException exception) when (_streamSource is null && exception.AttachSource(_memory.ToString())) {

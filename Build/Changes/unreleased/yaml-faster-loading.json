@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Yaml"],
+  "description": "Reading and loading YAML takes about half the time for typical files, and walking a loaded document allocates less."
+}

@@ -320,6 +320,7 @@ internal ref partial struct YamlScanner {
         // Content lines.
         int lastContentEnd = -1, lastContentLine = 0, lastContentColumn = 0;
         while (true) {
+            SkipBlockScalarLines(indent, start, ref lastContentEnd, ref lastContentLine, ref lastContentColumn);
             int lineStart = c.Pos;
             int spaces = 0;
             while (spaces < indent && At(c.Pos) == ' ') { Advance(1); spaces++; }
@@ -375,6 +376,55 @@ internal ref partial struct YamlScanner {
             return BlockScalarToken(style, chomping, start, startLine, startColumn, contentStart, end, indent, c.Line, c.Column);
         }
         return BlockScalarToken(style, chomping, start, startLine, startColumn, contentStart, c.Pos, indent, c.Line, c.Column);
+    }
+
+    /// <summary>
+    /// Moves over complete lines of a block scalar at the start of one: content lines and empty lines, up to the first
+    /// line that is indented less, ends with the text at hand or holds a control character, which the caller reads.
+    /// </summary>
+    private readonly void SkipBlockScalarLines(int indent, int start, ref int lastContentEnd, ref int lastContentLine, ref int lastContentColumn) {
+        // Without indentation a line may be a document marker.
+        if (indent == 0) return;
+        YamlScanContext c = _c;
+        ReadOnlySpan<char> text = _text;
+        int pos = c.Pos, line = c.Line, contentEnd = -1, contentLine = 0;
+        while (true) {
+            int p = pos;
+            int limit = Math.Min(text.Length, p + indent);
+            while (p < limit && text[p] == ' ') p++;
+            if ((uint)p >= (uint)text.Length) break;
+            bool content = p - pos == indent && !YamlChars.IsBreak(text[p]);
+            if (content) {
+                int length = YamlChars.IndexOfLineEnd(text.Slice(p));
+                if (length < 0) break;
+                p += length;
+            }
+            char ch = text[p];
+            if (ch == '\n') {
+                p++;
+            } else if (ch == '\r' && (uint)(p + 1) < (uint)text.Length) {
+                p += text[p + 1] == '\n' ? 2 : 1;
+            } else {
+                break;
+            }
+            // The caller reports a scalar past the length limit at the line that exceeds it.
+            if (content && p - start > c.MaxScalarLength) break;
+            pos = p;
+            line++;
+            if (content) {
+                contentEnd = pos;
+                contentLine = line;
+            }
+        }
+        // Without a complete line the position may be the end of the last one, not a line start.
+        if (pos == c.Pos) return;
+        c.Pos = pos;
+        c.Line = line;
+        c.Column = 0;
+        if (contentEnd < 0) return;
+        lastContentEnd = contentEnd;
+        lastContentLine = contentLine;
+        lastContentColumn = 0;
     }
 
     private void RewindTo(int pos, int line, int column) {

@@ -42,6 +42,7 @@ public sealed partial class YamlReader {
         _diagnostics = null;
         _state = YamlParserState.StreamStart;
         _stateCount = _depth = _lastEnd = _lastEndLine = _lastEndColumn = 0;
+        _nextFrom = _keyStart = -1;
         _implicitDocumentAllowed = true;
         _documentSchema = YamlSchema.Core;
         _versionMajor = _versionMinor = -1;
