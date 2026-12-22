@@ -61,26 +61,55 @@ internal static class WordXml {
     }
 
     /// <summary>Immediate content, with matching compatibility branches flattened and extension lists skipped.</summary>
-    internal static IEnumerable<OfficeXmlNode> SelectedChildren(this OfficeXmlNode element) {
-        OfficeXmlNode child = element.FirstChild;
-        while (!child.IsNone) {
-            if (child.Is(Mc, "AlternateContent")) {
-                OfficeXmlNode selected = WordAlternateContentResolver.SelectBranch(child).FirstChild;
-                if (!selected.IsNone) {
-                    child = selected;
-                    continue;
+    internal static SelectedChildSequence SelectedChildren(this OfficeXmlNode element) => new(element);
+
+    /// <summary>The children <see cref="SelectedChildren"/> reads, enumerated by <c>foreach</c> without an allocation.</summary>
+    internal readonly struct SelectedChildSequence(OfficeXmlNode element) : IEnumerable<OfficeXmlNode> {
+        private readonly OfficeXmlNode _element = element;
+
+        public Enumerator GetEnumerator() => new(_element);
+        IEnumerator<OfficeXmlNode> IEnumerable<OfficeXmlNode>.GetEnumerator() => GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        internal struct Enumerator(OfficeXmlNode element) : IEnumerator<OfficeXmlNode> {
+            private bool _started;
+
+            public OfficeXmlNode Current { get; private set; }
+            readonly object System.Collections.IEnumerator.Current => Current;
+
+            public bool MoveNext() {
+                if (_started && Current.IsNone) return false;
+                OfficeXmlNode child = _started ? Next(Current) : element.FirstChild;
+                _started = true;
+                while (!child.IsNone) {
+                    if (child.Is(Mc, "AlternateContent")) {
+                        OfficeXmlNode selected = WordAlternateContentResolver.SelectBranch(child).FirstChild;
+                        if (!selected.IsNone) {
+                            child = selected;
+                            continue;
+                        }
+                    } else if (child.LocalName != "extLst") {
+                        Current = child;
+                        return true;
+                    }
+                    child = Next(child);
                 }
-            } else if (child.LocalName != "extLst") {
-                yield return child;
+                Current = default;
+                return false;
             }
 
-            while (child.NextSibling.IsNone && child.Parent != element) {
-                OfficeXmlNode branch = child.Parent;
-                if (branch.IsNone) yield break;
-                child = branch.Parent;
-                if (child.IsNone) yield break;
+            private readonly OfficeXmlNode Next(OfficeXmlNode child) {
+                while (child.NextSibling.IsNone && child.Parent != element) {
+                    OfficeXmlNode branch = child.Parent;
+                    if (branch.IsNone) return default;
+                    child = branch.Parent;
+                    if (child.IsNone) return default;
+                }
+                return child.NextSibling;
             }
-            child = child.NextSibling;
+
+            public readonly void Reset() => throw new NotSupportedException();
+            public readonly void Dispose() { }
         }
     }
 

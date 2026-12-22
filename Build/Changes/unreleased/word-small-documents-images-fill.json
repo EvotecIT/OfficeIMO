@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4612,
+  "packages": ["OfficeIMO.Word"],
+  "description": "Creating a small Word document costs less, because new documents copy the default parts already read instead of parsing them again. Adding images and saving copies each image fewer times, and repeated `ReplaceAll` calls that fill a template read the text once."
+}
