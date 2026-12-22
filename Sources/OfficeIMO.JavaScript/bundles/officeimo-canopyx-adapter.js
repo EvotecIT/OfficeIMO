@@ -12,7 +12,7 @@ const _c3 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c4 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c5 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c6 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c7 = _core("d4b83e537d6573b938373dec4fda58b18a182fe2b260f1c16fcc1ee2ddd98e63");
+const _c7 = _core("0af8bfee9b426764c7be42eb050541333881cd09ffb5c8ac466bb52f45eebd1c");
 const _c8 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
 const _c9 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c10 = _core("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422");
@@ -1052,7 +1052,7 @@ _modules.set("ea3f27869ea3768b0dc4c12b96a28fd91a61cca668bcd421f9e18c112ebec96f",
 return _exports;
 })();
 
-const _m22 = _modules.get("7f1f6a95908e078e23901fe43259fb4bc5e426997072e943eb3ce203674aa58b") ?? (() => {
+const _m22 = _modules.get("22a4e4ea033279d556e0f1d44a6ab04444fbe91de3956439d5723fe28567a6ac") ?? (() => {
 const { differentialXml } = _c14;
 
 const { captureRules } = _m24;
@@ -1222,6 +1222,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             stops[last] = { ...stops[last], threshold: { type: "number", value: at + Math.max(Math.abs(at), 1) * 1e-12 } };
         }
         if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max"))
+            return unsupported("UNSUPPORTED_SCALE_STOPS");
+        // Percentages of an extreme range, or the step after an extreme number, can leave the range of finite numbers.
+        if (stops.some(({ threshold }) => threshold.type === "number" && !Number.isFinite(threshold.value)))
             return unsupported("UNSUPPORTED_SCALE_STOPS");
         return { type: "colorScale", range: { column: id }, stops: stops };
     };
@@ -1445,7 +1448,7 @@ function cellOutcomes({ style, column }, context, numericColumn) {
     });
 }
 const _exports = Object.freeze({ canopyRules: canopyRules });
-_modules.set("7f1f6a95908e078e23901fe43259fb4bc5e426997072e943eb3ce203674aa58b", _exports);
+_modules.set("22a4e4ea033279d556e0f1d44a6ab04444fbe91de3956439d5723fe28567a6ac", _exports);
 return _exports;
 })();
 
@@ -1821,7 +1824,7 @@ _modules.set("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6",
 return _exports;
 })();
 
-const _m35 = _modules.get("9305225150f5f83ad44bd0c1d27d3512b383254cbe7169e9c6d9e9d29dab84c4") ?? (() => {
+const _m35 = _modules.get("76ff72c759a78b8b88008c987b9bbe2afe6332775dff66b377e563e63780bba2") ?? (() => {
 const { Workbook, addGroupedXlsx } = _c7;
 
 const { portableWorkbook } = _c20;
@@ -1880,7 +1883,7 @@ async function writeCanopyWorkbook(source, captured, destination, options, label
     });
 }
 const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
-_modules.set("9305225150f5f83ad44bd0c1d27d3512b383254cbe7169e9c6d9e9d29dab84c4", _exports);
+_modules.set("76ff72c759a78b8b88008c987b9bbe2afe6332775dff66b377e563e63780bba2", _exports);
 return _exports;
 })();
 
@@ -2122,7 +2125,7 @@ _modules.set("dd282f13dddd597a578d81fb10fa05c7976bdfdb8892fed9a7b43cc7b73e258a",
 return _exports;
 })();
 
-const _m0 = _modules.get("3e3d3efa7651b67e94635962e2ebdac652c35b02c1fa6a900747be1dcb1caecb") ?? (() => {
+const _m0 = _modules.get("6974a5f36aedfabcae65d8f3eab5cb727c5f63b95927334604bdab3b13673433") ?? (() => {
 const { BlobByteSink } = _c0;
 
 const { notifyProgress, notifySynchronously } = _c1;
@@ -2272,7 +2275,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c22.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("3e3d3efa7651b67e94635962e2ebdac652c35b02c1fa6a900747be1dcb1caecb", _exports);
+_modules.set("6974a5f36aedfabcae65d8f3eab5cb727c5f63b95927334604bdab3b13673433", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

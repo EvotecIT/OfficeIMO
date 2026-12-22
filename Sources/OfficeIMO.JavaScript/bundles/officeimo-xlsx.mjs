@@ -2937,10 +2937,20 @@ function threshold(value, position) {
         throw new RangeError("Conditional percent/percentile thresholds must be from 0 through 100.");
     return '<cfvo type="' + (value.type === "number" ? "num" : value.type) + '" val="' + number + '"/>';
 }
+/** Cells, whole columns and whole rows; the dollar signs are captured. Quoted text, function names and longer names do not count. */
+const references = /(?<![\p{L}\p{N}_.$\\])(?:(\$?)[A-Z]{1,3}(\$?)\d+(?![\p{L}\p{N}_.(!])|(\$?)[A-Z]{1,3}:(\$?)[A-Z]{1,3}(?![\p{L}\p{N}_.(!$])|(\$?)\d+:(\$?)\d+(?![\p{L}\p{N}_.]))/giu;
+/** The Excel 2010 form does not allow relative references, although the plain bar does. */
+function absoluteFormula(value) {
+    const text = formula(value);
+    for (const [reference, ...marks] of text.replace(/"[^"]*"/g, '""').replace(/'[^']*'/g, "''").matchAll(references))
+        if (marks.includes(""))
+            throw new TypeError("Data bars with a gradient or length setting require absolute references in threshold formulas, such as $B$2 instead of " + reference + ".");
+    return text;
+}
 function extendedThreshold(value) {
     if (!("value" in value))
         return '<x14:cfvo type="' + value.type + '"/>';
-    const text = value.type === "formula" ? escapeXml(formula(value.value), "reject") : finite(value.value);
+    const text = value.type === "formula" ? escapeXml(absoluteFormula(value.value), "reject") : finite(value.value);
     return '<x14:cfvo type="' + (value.type === "number" ? "num" : value.type) + '"><xm:f>' + text + '</xm:f></x14:cfvo>';
 }
 function barLength(value, fallback, name) {

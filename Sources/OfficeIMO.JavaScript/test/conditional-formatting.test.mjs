@@ -190,6 +190,16 @@ test("solid data bars write matching plain and Excel 2010 forms, and a style-les
   assert.throws(() => new Workbook().addWorksheet("Invalid", { columns, conditionalFormats: [{ type: "expression", range: "A1", formula: "TRUE" }] }), /stopIfTrue: true/);
 });
 
+test("extended data bars reject relative references in threshold formulas", () => {
+  const add = (value, more = { gradient: false }) => new Workbook().addWorksheet("Bars", { columns, conditionalFormats: [{ type: "dataBar", range: { column: "amount" }, color: "9DC3E6", minimum: { type: "number", value: 0 }, maximum: { type: "formula", value }, ...more }] });
+  for (const value of ["$B2", "B$2", "=B2", "MAX(B:B)", "MAX($B:B)", "MAX(2:3)", "MAX($B$2:$B3)", "'Rates B$1'!$B2", "Rates!B$2"]) {
+    assert.throws(() => add(value), /absolute references/, value);
+    assert.throws(() => add(value, { maximumLength: 100 }), /absolute references/, value);
+    assert.doesNotThrow(() => add(value, {}), value);
+  }
+  for (const value of ["$B$2", "MAX($B$2:$B$3)", "MAX($B:$B)", "MAX($2:$3)", "'Rates B2'!$B$2", 'LEN("B2")', "LOG10(1000)", "Target2026", "Tax_2+1"]) assert.doesNotThrow(() => add(value), value);
+});
+
 test("rules over many separate detail runs continue in further blocks unless they read the whole range", () => {
   const runs = Array.from({ length: 5000 }, (_, index) => ({ firstRow: index * 3 + 2, lastRow: index * 3 + 3 })), scale = (...types) => ({ type: "colorScale", range: { column: 2 },
     stops: types.map((type, index) => ({ threshold: type === "number" ? { type, value: index } : { type }, color: "FFFFFF" })) });

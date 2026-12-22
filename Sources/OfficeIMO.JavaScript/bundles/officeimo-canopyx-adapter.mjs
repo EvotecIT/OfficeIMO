@@ -8,7 +8,7 @@ const _c3 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3
 const _c4 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c5 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c6 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c7 = _core("d4b83e537d6573b938373dec4fda58b18a182fe2b260f1c16fcc1ee2ddd98e63");
+const _c7 = _core("0af8bfee9b426764c7be42eb050541333881cd09ffb5c8ac466bb52f45eebd1c");
 const _c8 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
 const _c9 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
 const _c10 = _core("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422");
@@ -1208,6 +1208,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             stops[last] = { ...stops[last], threshold: { type: "number", value: at + Math.max(Math.abs(at), 1) * 1e-12 } };
         }
         if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max"))
+            return unsupported("UNSUPPORTED_SCALE_STOPS");
+        // Percentages of an extreme range, or the step after an extreme number, can leave the range of finite numbers.
+        if (stops.some(({ threshold }) => threshold.type === "number" && !Number.isFinite(threshold.value)))
             return unsupported("UNSUPPORTED_SCALE_STOPS");
         return { type: "colorScale", range: { column: id }, stops: stops };
     };

@@ -387,7 +387,7 @@ test("Canopy patterns see the Turkish capital as i and a dot", async () => {
 test("Canopy colour scales give equal stops the colour the grid shows", async () => {
   const stop = (type, tone, value) => ({ type, tone, ...(value === undefined ? {} : { value }) }), low = stop("min", "success"), high = stop("max", "danger");
   const stops = async (list, minimum, maximum) => {
-    const { rules, codes } = await view(capture([column("n", "number")], [row("a", { n: maximum ?? 5 })], [rule("shade", "n", undefined, { scale: { stops: list } })], { formatContext: { bounds: minimum === undefined ? {} : { n: { minimum, maximum } } } }));
+    const { rules, codes } = await view(capture([column("n", "number")], [row("a", { n: Math.min(maximum ?? 5, 1000) })], [rule("shade", "n", undefined, { scale: { stops: list } })], { formatContext: { bounds: minimum === undefined ? {} : { n: { minimum, maximum } } } }));
     return codes.length ? codes : [...rules[0].body.matchAll(/val="([^"]+)"/g)].map(match => Math.round(match[1] * 1e6) / 1e6).concat([...rules[0].body.matchAll(/rgb="FF(\w+)"/g)].map(match => match[1]));
   };
   // The number itself takes the second stop's tone.
@@ -398,6 +398,10 @@ test("Canopy colour scales give equal stops the colour the grid shows", async ()
   const last = await view(capture([column("n", "number")], [row("a", { n: 90 })], [rule("shade", "n", undefined, { scale: { stops: [low, stop("number", "warning", 90), high] } })], { formatContext: { bounds: { n: { minimum: 1, maximum: 90 } } } }));
   const [, middle, top] = [...last.rules[0].body.matchAll(/val="([^"]+)"/g)].map(match => +match[1]); assert.ok(middle === 90 && top > 90);
   assert.deepEqual(await stops([stop("percent", "success", 50), stop("percent", "danger", 50)]), ["UNSUPPORTED_SCALE_STOPS:shade"]);
+  // No finite number lies after the largest one, and the extent of the whole number range is not finite either.
+  const most = Number.MAX_VALUE;
+  assert.deepEqual(await stops([stop("number", "success", most), stop("number", "danger", most)]), ["UNSUPPORTED_SCALE_STOPS:shade"]);
+  assert.deepEqual(await stops([low, stop("percent", "warning", 50), high], -most, most), ["UNSUPPORTED_SCALE_STOPS:shade"]);
 });
 
 test("Canopy rule tones replace the fill a cell has of its own", async () => {

@@ -160,6 +160,8 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       stops[last] = { ...stops[last]!, threshold: { type: "number", value: at + Math.max(Math.abs(at), 1) * 1e-12 } };
     }
     if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max")) return unsupported("UNSUPPORTED_SCALE_STOPS");
+    // Percentages of an extreme range, or the step after an extreme number, can leave the range of finite numbers.
+    if (stops.some(({ threshold }) => threshold.type === "number" && !Number.isFinite(threshold.value))) return unsupported("UNSUPPORTED_SCALE_STOPS");
     return { type: "colorScale", range: { column: id }, stops: stops as [ConditionalColorStop, ConditionalColorStop] };
   };
   columns.forEach((column, index) => {
