@@ -16,36 +16,36 @@ public sealed partial class YamlReader {
     /// escapes are decoded, and the non-specific tag is <c>!</c>. Untagged nodes return <see langword="null"/> even when the
     /// schema would resolve them; use the typed accessors for resolution.
     /// </summary>
-    public string? Tag {
-        get {
-            if (!_event.HasTag || _event.Type is not (YamlTokenType.Scalar or YamlTokenType.SequenceStart or YamlTokenType.MappingStart)) return null;
-            string prefix = _event.TagPrefix!;
-            ReadOnlySpan<char> suffix = Slice(_event.TagSuffixStart, _event.TagSuffixEnd);
-            _tagCachePrefix ??= new string?[TagCacheSize];
-            _tagCacheSuffix ??= new string?[TagCacheSize];
-            _tagCacheValue ??= new string?[TagCacheSize];
-            for (int i = 0; i < TagCacheSize; i++) {
-                if ((object?)_tagCachePrefix[i] == prefix && suffix.SequenceEqual(_tagCacheSuffix[i].AsSpan())) return _tagCacheValue[i];
-            }
-            string value = (_event.TagFlags & YamlTokenFlags.PercentEscapes) != 0 ? prefix + DecodePercent(suffix) : string.Concat(prefix, suffix.ToString());
-            int slot = _tagCacheNext++ & (TagCacheSize - 1);
-            _tagCachePrefix[slot] = prefix;
-            _tagCacheSuffix[slot] = suffix.ToString();
-            _tagCacheValue[slot] = value;
-            return value;
+    public string? Tag => _event.HasTag ? ResolveTag() : null;
+
+    private string? ResolveTag() {
+        if (_event.Type is not (YamlTokenType.Scalar or YamlTokenType.SequenceStart or YamlTokenType.MappingStart)) return null;
+        string prefix = _event.TagPrefix!;
+        ReadOnlySpan<char> suffix = Slice(_event.TagSuffixStart, _event.TagSuffixEnd);
+        _tagCachePrefix ??= new string?[TagCacheSize];
+        _tagCacheSuffix ??= new string?[TagCacheSize];
+        _tagCacheValue ??= new string?[TagCacheSize];
+        for (int i = 0; i < TagCacheSize; i++) {
+            if ((object?)_tagCachePrefix[i] == prefix && suffix.SequenceEqual(_tagCacheSuffix[i].AsSpan())) return _tagCacheValue[i];
         }
+        string value = (_event.TagFlags & YamlTokenFlags.PercentEscapes) != 0 ? prefix + DecodePercent(suffix) : string.Concat(prefix, suffix.ToString());
+        int slot = _tagCacheNext++ & (TagCacheSize - 1);
+        _tagCachePrefix[slot] = prefix;
+        _tagCacheSuffix[slot] = suffix.ToString();
+        _tagCacheValue[slot] = value;
+        return value;
     }
 
     /// <summary>
     /// Gets the anchor name of the current node (without <c>&amp;</c>), the name an alias refers to (without <c>*</c>),
     /// or <see langword="null"/>. Repeated names return the same string instance.
     /// </summary>
-    public string? Anchor {
-        get {
-            if (_event.AnchorStart < 0 || _event.Type is not (YamlTokenType.Scalar or YamlTokenType.SequenceStart or YamlTokenType.MappingStart or YamlTokenType.Alias)) return null;
-            return Strings.Get(Slice(_event.AnchorStart, _event.AnchorEnd));
-        }
-    }
+    public string? Anchor => _event.AnchorStart < 0 ? null : ReadAnchor();
+
+    private string? ReadAnchor() =>
+        _event.Type is YamlTokenType.Scalar or YamlTokenType.SequenceStart or YamlTokenType.MappingStart or YamlTokenType.Alias
+            ? Strings.Get(Slice(_event.AnchorStart, _event.AnchorEnd))
+            : null;
 
     private YamlStringCache Strings => _strings ??= YamlStringCache.Rent();
 

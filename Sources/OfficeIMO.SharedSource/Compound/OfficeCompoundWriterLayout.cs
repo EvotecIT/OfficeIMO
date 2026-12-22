@@ -7,8 +7,11 @@ namespace OfficeIMO.Core.Internal {
         private static readonly char[] ReservedCharacters = { '/', '\\', ':', '!' };
         private readonly List<OfficeCompoundWriterEntry> _entries = new List<OfficeCompoundWriterEntry>();
 
+        private OfficeCompoundWriterEntry _lastStorage;
+
         private OfficeCompoundWriterLayout(OfficeCompoundWriterEntry root) {
             Root = root;
+            _lastStorage = root;
         }
 
         internal OfficeCompoundWriterEntry Root { get; }
@@ -92,31 +95,47 @@ namespace OfficeIMO.Core.Internal {
         private void AddStream(OfficeCompoundStream stream) {
             string normalized = stream.Name.Replace('\\', '/').Trim('/');
             if (normalized.Length == 0) throw new ArgumentException("Compound stream path is required.", nameof(stream));
+            // Writers add the streams of one storage together, so the last storage is usually the right one.
+            int separator = normalized.LastIndexOf('/');
+            if (separator < 0) {
+                AddStreamEntry(Root, normalized, normalized, stream);
+                return;
+            }
+            if (separator == _lastStorage.Path.Length && normalized.StartsWith(_lastStorage.Path, StringComparison.Ordinal)) {
+                AddStreamEntry(_lastStorage, normalized.Substring(separator + 1), normalized, stream);
+                return;
+            }
             string[] segments = normalized.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
             OfficeCompoundWriterEntry parent = Root;
             string path = string.Empty;
-            for (int i = 0; i < segments.Length; i++) {
+            for (int i = 0; i + 1 < segments.Length; i++) {
                 string name = segments[i];
                 ValidateName(name);
-                bool isStream = i + 1 == segments.Length;
-                path = path.Length == 0 ? name : isStream && normalized.Length == path.Length + 1 + name.Length
-                    ? normalized
-                    : string.Concat(path, "/", name);
+                path = path.Length == 0 ? name : string.Concat(path, "/", name);
                 OfficeCompoundWriterEntry? existing = parent.FindChild(name);
-                if (existing != null) {
-                    if (isStream || existing.ObjectType != 1) {
-                        throw new ArgumentException(string.Concat("Duplicate or conflicting compound path '", path, "'."), nameof(stream));
-                    }
-                    parent = existing;
-                    continue;
+                if (existing == null) {
+                    existing = new OfficeCompoundWriterEntry(name, path, 1, null);
+                    parent.AddChild(existing);
+                } else if (existing.ObjectType != 1) {
+                    throw CreateConflict(path);
                 }
-
-                var created = new OfficeCompoundWriterEntry(name, path, isStream ? (byte)2 : (byte)1,
-                    isStream ? stream : (OfficeCompoundStream?)null);
-                parent.AddChild(created);
-                parent = created;
+                parent = existing;
             }
+            string streamName = segments[segments.Length - 1];
+            AddStreamEntry(parent, streamName, normalized.Length == path.Length + 1 + streamName.Length
+                ? normalized
+                : string.Concat(path, "/", streamName), stream);
+            _lastStorage = parent;
         }
+
+        private static void AddStreamEntry(OfficeCompoundWriterEntry storage, string name, string path, OfficeCompoundStream stream) {
+            ValidateName(name);
+            if (storage.FindChild(name) != null) throw CreateConflict(path);
+            storage.AddChild(new OfficeCompoundWriterEntry(name, path, 2, stream));
+        }
+
+        private static ArgumentException CreateConflict(string path) =>
+            new ArgumentException(string.Concat("Duplicate or conflicting compound path '", path, "'."), "stream");
 
         private void AssignDirectoryEntries() {
             _entries.Clear();
@@ -131,6 +150,31 @@ namespace OfficeIMO.Core.Internal {
             entry.SortChildren();
             foreach (OfficeCompoundWriterEntry child in entry.Children) AssignDirectoryEntry(child);
         }
+
+        /// <summary>
+        /// Visits the streams in the order of their paths without regard to case, which is the order of their sectors.
+        /// Sorting one storage at a time gives that order and compares the names only.
+        /// </summary>
+        internal void VisitStreamsByPath(Action<OfficeCompoundWriterEntry> visit) => VisitStreamsByPath(Root, visit);
+
+        private static void VisitStreamsByPath(OfficeCompoundWriterEntry storage, Action<OfficeCompoundWriterEntry> visit) {
+            OfficeCompoundWriterEntry[] children = storage.Children.ToArray();
+            Array.Sort(children, ComparePaths);
+            foreach (OfficeCompoundWriterEntry child in children) {
+                if (child.ObjectType == 2) visit(child);
+                else VisitStreamsByPath(child, visit);
+            }
+        }
+
+        /// <summary>Compares siblings as their paths compare, where the name of a storage is followed by a slash.</summary>
+        private static int ComparePaths(OfficeCompoundWriterEntry left, OfficeCompoundWriterEntry right) {
+            int common = Math.Min(left.Name.Length, right.Name.Length);
+            int order = string.Compare(left.Name, 0, right.Name, 0, common, StringComparison.OrdinalIgnoreCase);
+            return order != 0 ? order : GetPathCharacter(left, common).CompareTo(GetPathCharacter(right, common));
+        }
+
+        private static int GetPathCharacter(OfficeCompoundWriterEntry entry, int index) =>
+            index < entry.Name.Length ? entry.Name[index] : entry.ObjectType == 1 ? '/' : -1;
 
         private void AssignTreeLinks(OfficeCompoundWriterEntry storage) {
             // The directory entries were numbered in this order.

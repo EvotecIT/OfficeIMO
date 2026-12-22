@@ -177,7 +177,11 @@ public sealed partial class YamlReader : IDisposable {
             _event = default;
             return false;
         }
-        if (TryReadDirect()) return true;
+        return TryReadDirect() || ReadScanned();
+    }
+
+    /// <summary>Reads the next event through the scanner, apart from <see cref="Read"/> so that a direct read enters no exception region.</summary>
+    private bool ReadScanned() {
         try {
             ReadCore();
         } catch (YamlException exception) when (_streamSource is null && exception.AttachSource(_memory.ToString())) {

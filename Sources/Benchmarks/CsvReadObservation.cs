@@ -22,13 +22,11 @@ internal struct CsvObservationAccumulator {
 
         _cells++;
         _characters += value.Length;
-        foreach (char character in value) {
-            _checksum ^= character;
-            _checksum *= ChecksumPrime;
-        }
-
-        _checksum ^= (ulong)value.Length;
-        _checksum *= ChecksumPrime;
+        // The running value stays in a local. Written back per character, its cost depends on whether the JIT keeps the
+        // field in a register at each call site, which can outweigh the reader under measurement.
+        ulong checksum = _checksum;
+        foreach (char character in value) checksum = (checksum ^ character) * ChecksumPrime;
+        _checksum = (checksum ^ (ulong)value.Length) * ChecksumPrime;
     }
 
     internal CsvReadObservation ToObservation(int rows) =>

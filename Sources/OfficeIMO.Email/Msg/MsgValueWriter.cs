@@ -55,9 +55,7 @@ internal static class MsgValueWriter {
 
     /// <summary>Encodes PT_STRING8 text with the code page declared by the owning MSG or TNEF artifact.</summary>
     internal static byte[] EncodeString8(string value, int codePage) {
-        Encoding encoding = OfficeCodePages.GetEncoding(codePage,
-            EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-        return encoding.GetBytes(value);
+        return MapiStringEncodingContext.GetStrictEncoding(codePage).GetBytes(value);
     }
 
     internal static byte[] EncodeString8WithReplacement(string value, int codePage) {
@@ -78,11 +76,16 @@ internal static class MsgValueWriter {
 
     internal static MapiPropertyType GetMultipleItemType(MapiPropertyType type) => (MapiPropertyType)((ushort)type & 0x0fff);
 
-    internal static byte[] EncodeFixedValue(MapiProperty property) {
-        byte[] value = EncodeScalar(property);
-        byte[] result = new byte[8];
-        Buffer.BlockCopy(value, 0, result, 0, Math.Min(result.Length, value.Length));
-        return result;
+    /// <summary>Writes a fixed-size value to the eight zeroed bytes at <paramref name="offset"/>.</summary>
+    internal static void WriteFixedValue(MapiProperty property, byte[] destination, int offset) {
+        if (property.PropertyType == MapiPropertyType.Integer32 && property.Value is int number) {
+            MsgBinary.WriteUInt32(destination, offset, unchecked((uint)number));
+        } else if (property.PropertyType == MapiPropertyType.Boolean && property.Value is bool flag) {
+            MsgBinary.WriteUInt16(destination, offset, flag ? (ushort)1 : (ushort)0);
+        } else {
+            byte[] value = EncodeScalar(property);
+            Buffer.BlockCopy(value, 0, destination, offset, Math.Min(8, value.Length));
+        }
     }
 
     private static DateTime ConvertDateTime(object? value) {
