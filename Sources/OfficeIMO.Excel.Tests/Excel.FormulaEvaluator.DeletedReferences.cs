@@ -13,6 +13,7 @@ namespace OfficeIMO.Tests {
         [InlineData("SUM(Data!#REF!:Data!#REF!)", "#REF!")]
         [InlineData("SUM('It''s here'!A1:Data!#REF!,A1)", "#REF!")]
         [InlineData("SUM(T[Cost+Tax]:Data!#REF!)", "#REF!")]
+        [InlineData("SUM(INDEX(A1:A2,1):Data!#REF!)", "#REF!")]
         [InlineData("VLOOKUP(A1,Data!#REF!,2,FALSE)", "#REF!")]
         [InlineData("Broken*2", "#REF!")]
         [InlineData("COUNT(Data!#REF!,A1)", "1")]

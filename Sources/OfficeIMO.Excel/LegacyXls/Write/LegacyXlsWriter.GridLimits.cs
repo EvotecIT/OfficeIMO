@@ -30,10 +30,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelColumnInfo? lastColumn = columns.LastOrDefault(static column =>
                 column.StartIndex <= Biff8MaxColumns && column.EndIndex >= Biff8MaxColumns);
             int continuedTo = lastColumn?.EndIndex ?? 0;
+            int previousEnd = 0;
+            bool overlapping = false;
             foreach (ExcelColumnInfo column in columns.OrderBy(static column => column.StartIndex)) {
                 if (column.StartIndex == continuedTo + 1 && column.StyleIndex == lastColumn?.StyleIndex) continuedTo = column.EndIndex;
+                overlapping |= column.StartIndex <= previousEnd;
+                previousEnd = Math.Max(previousEnd, column.EndIndex);
             }
-            bool continuesToTheEnd = continuedTo >= ExcelA1.MaxColumns;
+            // Where definitions overlap, the first in the file decides, so a run of one format cannot be told from its ranges.
+            bool continuesToTheEnd = !overlapping && continuedTo >= ExcelA1.MaxColumns;
             foreach (ExcelColumnInfo column in columns) {
                 if (column.EndIndex <= Biff8MaxColumns || !styleTable.ShowsOnBlankCells(column.StyleIndex)) continue;
                 if (continuesToTheEnd && lastColumn!.StyleIndex == column.StyleIndex) continue;

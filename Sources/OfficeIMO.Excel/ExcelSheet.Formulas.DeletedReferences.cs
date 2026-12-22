@@ -14,8 +14,9 @@ namespace OfficeIMO.Excel {
 
             var reduced = new StringBuilder(formula.Length);
             int index = 0;
-            // Where the operand being copied starts, counting quoted names and table columns as part of it.
+            // Where the operand being copied starts, counting quoted names, table columns and call arguments as part of it.
             int operandStart = 0;
+            var openOperands = new Stack<int>();
             while (index < formula.Length) {
                 char value = formula[index];
                 if (value is '"' or '\'') {
@@ -33,15 +34,15 @@ namespace OfficeIMO.Excel {
                 }
                 if (value != '#' || !IsDeletedReferenceAt(formula, index)) {
                     reduced.Append(value);
-                    if (!char.IsLetterOrDigit(value) && value is not ('!' or ':' or '$' or '_' or '.' or '\\')) operandStart = reduced.Length;
+                    if (value == '(') openOperands.Push(operandStart);
+                    if (value == ')' && openOperands.Count > 0) operandStart = openOperands.Pop();
+                    else if (!char.IsLetterOrDigit(value) && value is not ('!' or ':' or '$' or '_' or '.' or '\\')) operandStart = reduced.Length;
                     index++;
                     continue;
                 }
 
-                // The error replaces its sheet name and the first half of its range. A function that returns that half,
-                // as in INDEX(...):Data!#REF!, is still an operand of the range.
+                // The error replaces its sheet name and the first half of its range, also when a function returns that half.
                 if (reduced.Length == 0 || reduced[reduced.Length - 1] is not ('!' or ':')) operandStart = reduced.Length;
-                else if (reduced[operandStart] == ':') operandStart++;
                 reduced.Length = operandStart;
                 reduced.Append(DeletedReference);
                 index += DeletedReference.Length;
