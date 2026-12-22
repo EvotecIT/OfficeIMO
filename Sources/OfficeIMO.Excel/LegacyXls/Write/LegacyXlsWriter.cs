@@ -807,7 +807,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (arrayFormulaTable.TryGetDefinition(row, column, out LegacyXlsArrayFormulaDefinition arrayDefinition)
                 && (arrayDefinition.AnchorRow != row || arrayDefinition.AnchorColumn != column)) {
-                return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn), Array.Empty<byte>(), null, null, ToA1Address(row, column));
+                return ConvertCachedFormulaCell(sheet, cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn, arrayDefinition.IsDataTable), Array.Empty<byte>(), null, null, ToA1Address(row, column));
             }
 
             if (dataType == "b") {
@@ -910,13 +910,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            bool isArrayFormula = formulaType == "array";
+            bool isDataTable = formulaType == "dataTable";
+            bool isArrayFormula = isDataTable || formulaType == "array";
             LegacyXlsArrayFormulaDefinition arrayDefinition = default;
             if (isArrayFormula && !arrayFormulaTable.TryGetDefinition(row, column, out arrayDefinition)) {
-                return OmitFormula($"Native XLS saving could not find an array formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
+                return OmitFormula($"Native XLS saving could not find {(isDataTable ? "a data table" : "an array formula")} definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
             }
 
-            if (!LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out byte[] tokens, out byte[] formulaExtraData, out string? reason)) {
+            byte[] tokens = Array.Empty<byte>();
+            byte[] formulaExtraData = Array.Empty<byte>();
+            string? reason = null;
+            if (!isDataTable && !LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formulaText, formulaNameIndex, sheetIndex, out tokens, out formulaExtraData, out reason)) {
                 return OmitFormula($"Native XLS saving does not yet support formula '{formulaText}' at {address}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
             }
 
@@ -928,7 +932,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (isArrayFormula) {
                 arrayFormulaPayload = arrayDefinition.Payload;
-                tokens = BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn);
+                tokens = BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn, arrayDefinition.IsDataTable);
                 formulaExtraData = Array.Empty<byte>();
             }
 
@@ -1274,9 +1278,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payload;
         }
 
-        private static byte[] BuildFormulaReferenceTokens(ushort row, ushort column) {
+        private static byte[] BuildFormulaReferenceTokens(ushort row, ushort column, bool dataTable = false) {
             byte[] tokens = new byte[5];
-            tokens[0] = 0x01;
+            tokens[0] = dataTable ? (byte)0x02 : (byte)0x01; // PtgTbl or PtgExp
             WriteUInt16(tokens, 1, row);
             WriteUInt16(tokens, 3, column);
             return tokens;
@@ -2128,7 +2132,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void WriteFormulaFollowUpRecords(Stream stream, LegacyXlsCell cell) {
             if (cell.ArrayFormulaPayload.Length > 0) {
-                WriteRecord(stream, 0x0221, cell.ArrayFormulaPayload);
+                WriteRecord(stream, cell.FormulaTokens[0] == 0x02 ? (ushort)0x0236 : (ushort)0x0221, cell.ArrayFormulaPayload);
             }
 
             if (cell.SharedFormulaPayload.Length > 0) {

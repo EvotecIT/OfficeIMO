@@ -576,6 +576,23 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        /// <summary>Marks the first cell of an imported data table as its owner. Every cell keeps the result it was saved with.</summary>
+        internal void SetImportedDataTable(LegacyXls.Model.LegacyXlsDataTable dataTable) {
+            WriteLock(() => {
+                GetCell(dataTable.FirstRow, dataTable.FirstColumn).CellFormula = new ExcelGridFormula {
+                    FormulaType = ExcelFormulaKind.DataTable,
+                    Reference = dataTable.Range,
+                    CalculateCell = dataTable.AlwaysCalculate ? true : null,
+                    DataTable2D = dataTable.TwoInputs,
+                    DataTableRow = dataTable.TwoInputs || dataTable.RowInput,
+                    R1 = dataTable.Input1,
+                    Input1Deleted = dataTable.Input1 == null ? true : null,
+                    R2 = dataTable.Input2,
+                    Input2Deleted = dataTable.TwoInputs && dataTable.Input2 == null ? true : null
+                };
+            });
+        }
+
         /// <summary>
         /// Clears an array formula whose reference overlaps the supplied range or cell.
         /// </summary>

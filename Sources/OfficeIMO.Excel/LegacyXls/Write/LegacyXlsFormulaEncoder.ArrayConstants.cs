@@ -178,38 +178,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             out byte[] extraData) {
             tokens = Array.Empty<byte>();
             extraData = Array.Empty<byte>();
-            if (!formulaText.EndsWith(")", StringComparison.Ordinal)) {
-                return false;
-            }
-
-            bool isVariable = LegacyXlsFormulaFunctionWriterMetadata.TryGetVariableFunction(formulaText, out ushort functionId, out int argumentStart);
-            int fixedParameterCount = 0;
-            if (!isVariable
-                && !LegacyXlsFormulaFunctionWriterMetadata.TryGetFixedFunction(formulaText, out functionId, out fixedParameterCount, out argumentStart)) {
-                return false;
-            }
-
-            string argumentText = formulaText.Substring(argumentStart, formulaText.Length - argumentStart - 1).Trim();
-            IReadOnlyList<string> arguments;
-            if (!isVariable && fixedParameterCount == 0 && argumentText.Length == 0) {
-                arguments = Array.Empty<string>();
-            } else if (!isVariable
-                && fixedParameterCount == 1
-                && argumentText.Length == 0
-                && LegacyXlsFormulaFunctionWriterMetadata.AllowsMissingReferenceArgument(functionId)) {
-                arguments = new[] { string.Empty };
-            } else if (!TrySplitFunctionArguments(argumentText, out IReadOnlyList<string>? parsedArguments)) {
-                return false;
-            } else {
-                arguments = parsedArguments!;
-            }
-
-            if (isVariable) {
-                if (arguments.Count == 0
-                    || !LegacyXlsFormulaFunctionWriterMetadata.IsSupportedVariableFunctionArgumentCount(functionId, arguments.Count)) {
-                    return false;
-                }
-            } else if (arguments.Count != fixedParameterCount) {
+            if (!TryGetBuiltInFunctionArguments(formulaText, out ushort functionId, out bool isFixed, out IReadOnlyList<string> arguments)) {
                 return false;
             }
 
@@ -224,16 +193,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 extraStream.Write(argumentExtra, 0, argumentExtra.Length);
             }
 
-            if (!isVariable && LegacyXlsFormulaFunctionWriterMetadata.IsVolatileFixedFunction(functionId)) {
-                WriteVolatileAttribute(tokenStream);
-            }
-
-            tokenStream.WriteByte(isVariable ? (byte)0x42 : (byte)0x41);
-            if (isVariable) {
-                tokenStream.WriteByte(checked((byte)arguments.Count));
-            }
-
-            WriteUInt16(tokenStream, functionId);
+            WriteBuiltInFunction(tokenStream, functionId, isFixed, arguments.Count);
             tokens = tokenStream.ToArray();
             extraData = extraStream.ToArray();
             return true;

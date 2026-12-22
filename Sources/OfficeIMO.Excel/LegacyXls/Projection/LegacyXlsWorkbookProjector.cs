@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 foreach (LegacyXlsSheetProjectionEntry sheetEntry in EnumerateSheetsInWorkbookOrder(workbook, cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sheetEntry.Worksheet != null) {
-                        ExcelSheet sheet = document.AddSheet(sheetEntry.Worksheet.Name);
+                        ExcelSheet sheet = document.AddImportedSheet(sheetEntry.Worksheet.Name, ExcelSheetNameValidationMode.Sanitize);
                         projectedSheets[sheetEntry.Worksheet] = sheet;
                         ProjectWorksheet(workbook, sheetEntry.Worksheet, sheet, cancellationToken);
                     } else if (sheetEntry.ChartSheet != null) {
@@ -391,6 +391,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     if (formulaCell != null) {
                         currentSheet.SetLegacyArrayFormula(arrayFormula.Range, formulaCell.FormulaText!);
                     }
+                }
+
+                foreach (LegacyXlsDataTable dataTable in legacySheet.DataTables) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    currentSheet.SetImportedDataTable(dataTable);
                 }
 
                 if (legacySheet.DefaultColumnWidth.HasValue) {

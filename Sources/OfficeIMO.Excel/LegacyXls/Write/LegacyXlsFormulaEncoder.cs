@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Excel.LegacyXls.Biff;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>
@@ -61,11 +62,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeVariableFunction(normalized, nameIndex, formulaSheetIndex, out tokens)) {
-                return true;
-            }
-
-            if (TryEncodeFixedFunction(normalized, nameIndex, formulaSheetIndex, out tokens)) {
+            if (TryEncodeBuiltInFunction(normalized, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 
@@ -380,30 +377,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return false;
         }
 
-        private static bool TryEncodeVariableFunction(
+        private static bool TryEncodeBuiltInFunction(
             string formulaText,
             LegacyXlsFormulaNameIndex nameIndex,
             int formulaSheetIndex,
             out byte[] tokens) {
             tokens = Array.Empty<byte>();
-            if (!LegacyXlsFormulaFunctionWriterMetadata.TryGetVariableFunction(formulaText, out ushort functionId, out int argumentStart)
-                || !formulaText.EndsWith(")", StringComparison.Ordinal)) {
+            if (!TryGetBuiltInFunctionArguments(formulaText, out ushort functionId, out bool isFixed, out IReadOnlyList<string> arguments)) {
                 return false;
-            }
-
-            string argumentText = formulaText.Substring(argumentStart, formulaText.Length - argumentStart - 1).Trim();
-            IReadOnlyList<string> arguments;
-            if (argumentText.Length == 0) {
-                if (!LegacyXlsFormulaFunctionWriterMetadata.IsSupportedVariableFunctionArgumentCount(functionId, 0)) {
-                    return false;
-                }
-
-                arguments = Array.Empty<string>();
-            } else if (!TrySplitFunctionArguments(argumentText, out IReadOnlyList<string>? parsedArguments)
-                || !LegacyXlsFormulaFunctionWriterMetadata.IsSupportedVariableFunctionArgumentCount(functionId, parsedArguments!.Count)) {
-                return false;
-            } else {
-                arguments = parsedArguments;
             }
 
             using var stream = new MemoryStream();
@@ -415,56 +396,40 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 stream.Write(argumentTokens, 0, argumentTokens.Length);
             }
 
-            stream.WriteByte(0x42);
-            stream.WriteByte(checked((byte)arguments.Count));
-            WriteUInt16(stream, functionId);
+            WriteBuiltInFunction(stream, functionId, isFixed, arguments.Count);
             tokens = stream.ToArray();
             return true;
         }
 
-        private static bool TryEncodeFixedFunction(
-            string formulaText,
-            LegacyXlsFormulaNameIndex nameIndex,
-            int formulaSheetIndex,
-            out byte[] tokens) {
-            tokens = Array.Empty<byte>();
-            if (!LegacyXlsFormulaFunctionWriterMetadata.TryGetFixedFunction(formulaText, out ushort functionId, out int parameterCount, out int argumentStart)
+        /// <summary>Splits a call to a built-in function and checks that BIFF8 can hold its parameter count.</summary>
+        private static bool TryGetBuiltInFunctionArguments(string formulaText, out ushort functionId, out bool isFixed, out IReadOnlyList<string> arguments) {
+            arguments = Array.Empty<string>();
+            if (!LegacyXlsFormulaFunctionWriterMetadata.TryGetFunction(formulaText, out functionId, out isFixed, out int argumentStart)
                 || !formulaText.EndsWith(")", StringComparison.Ordinal)) {
                 return false;
             }
 
             string argumentText = formulaText.Substring(argumentStart, formulaText.Length - argumentStart - 1).Trim();
-            IReadOnlyList<string> arguments;
-            if (parameterCount == 0 && argumentText.Length == 0) {
-                arguments = Array.Empty<string>();
-            } else if (parameterCount == 1
-                && argumentText.Length == 0
-                && LegacyXlsFormulaFunctionWriterMetadata.AllowsMissingReferenceArgument(functionId)) {
-                arguments = new[] { string.Empty };
-            } else if (!TrySplitFunctionArguments(argumentText, out IReadOnlyList<string>? parsedArguments)
-                || parsedArguments!.Count != parameterCount) {
-                return false;
-            } else {
-                arguments = parsedArguments;
+            if (argumentText.Length != 0) {
+                if (!TrySplitFunctionArguments(argumentText, out IReadOnlyList<string>? parsedArguments)) return false;
+                arguments = parsedArguments!;
             }
 
-            using var stream = new MemoryStream();
-            foreach (string argument in arguments) {
-                if (!TryEncodeFunctionArgument(argument, allowArea: true, nameIndex, formulaSheetIndex, out byte[] argumentTokens)) {
-                    return false;
-                }
+            return BiffFormulaFunctionMetadata.IsSupportedArgumentCount(functionId, arguments.Count, binary12: false);
+        }
 
-                stream.Write(argumentTokens, 0, argumentTokens.Length);
-            }
-
+        /// <summary>Writes PtgFunc for a function with a fixed parameter count and PtgFuncVar for any other, as the format requires.</summary>
+        private static void WriteBuiltInFunction(Stream stream, ushort functionId, bool isFixed, int argumentCount) {
             if (LegacyXlsFormulaFunctionWriterMetadata.IsVolatileFixedFunction(functionId)) {
                 WriteVolatileAttribute(stream);
             }
 
-            stream.WriteByte(0x41);
+            stream.WriteByte(isFixed ? (byte)0x41 : (byte)0x42);
+            if (!isFixed) {
+                stream.WriteByte(checked((byte)argumentCount));
+            }
+
             WriteUInt16(stream, functionId);
-            tokens = stream.ToArray();
-            return true;
         }
 
         private static bool TryEncodeFunctionArgument(
@@ -753,11 +718,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeVariableFunction(text, nameIndex, formulaSheetIndex, out tokens)) {
-                return true;
-            }
-
-            if (TryEncodeFixedFunction(text, nameIndex, formulaSheetIndex, out tokens)) {
+            if (TryEncodeBuiltInFunction(text, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 

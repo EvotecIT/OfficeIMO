@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Opening an `.xls` workbook keeps formulas that used to load as their saved values: all formulas of Excel 5.0/95 workbooks, `ROW`, `COLUMN`, `TRUNC`, `FIXED`, `DOLLAR`, `STDEVP`, `VARP`, `SUMXMY2`, `SUMX2MY2` and `SUMX2PY2`, references to deleted sheets, and what-if data tables, which are also written back to `.xls`. Sheet names keep outer spaces, so references to them resolve. An `.xls` page break outside the sheet and an `.xlsx` or `.xlsm` sheet entry without a part no longer stop the load."
+}
