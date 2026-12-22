@@ -183,9 +183,9 @@ internal static class ExcelFormulaContract {
         // Where an OFFSET starts, and what ROW is asked about, is not read.
         string[] miss = {
             "INDIRECT(\"B2\")", "INDIRECT(\"B\"&C2+1)", "OFFSET(B2,1,0)", "INDIRECT(\"R2C2\",FALSE)", "OFFSET(B1,0,2)", "OFFSET(B1,1,0)+OFFSET((B1),2,0)", "OFFSET(INDIRECT(C1),1,0)",
-            "OFFSET(OFFSET(B2,-1,0),1,0)", "OFFSET(Clock,1,0)+ROW(B1)", "SUM(Below)", "ROW(INDIRECT(\"1:\"&C2))", "ROW(B1:OFFSET(B1,1,0))", "LET(Clock,B5,Clock*2)+OFFSET(Clock,1,0)"
+            "OFFSET(OFFSET(B2,-1,0),1,0)", "OFFSET(Clock,1,0)+ROW(B1)", "SUM(Below)", "ROW(INDIRECT(\"1:\"&C2))", "ROW(B1:OFFSET(B1,1,0))", "SUM(B2:B5)", "LET(Clock,B5,Clock*2)+OFFSET(Clock,1,0)"
         };
-        string[] unknown = { "INDIRECT(LOWER(C1))", "OFFSET(B2,ABS(C2),0)", "SUM(B2:OFFSET(B2,3,0))", "SUM(B2:(OFFSET(B2,3,0)))" };
+        string[] unknown = { "INDIRECT(LOWER(C1))", "OFFSET(B2,ABS(C2),0)", "SUM(B2:OFFSET(B2,3,0))", "SUM(B2:(OFFSET(B2,3,0)))", "SUM(B2:INDEX(B3:B5,1))", "SUM(INDEX(B3:B5,1):B2)", "LET(last,B3,SUM(B2:last))" };
         string?[] reasons = Reasons(names, null, reach.Concat(miss).Concat(unknown).ToArray(), clock, constant);
         Require(reasons.Take(reach.Length).All(reason => reason == ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction), "a dynamic reference was not followed to the clock: " + Describe(reasons));
         Require(reasons.Skip(reach.Length).Take(miss.Length).All(reason => reason == null), "a dynamic reference to a constant was left out: " + Describe(reasons));

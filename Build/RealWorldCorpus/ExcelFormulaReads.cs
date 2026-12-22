@@ -144,6 +144,8 @@ internal sealed partial class ExcelFormulaReader {
                     } else if (place.IsCell) {
                         // The inspection gives a cell's direct references, but not those inside a definition.
                         if (located) direct.Add((sheet, area));
+                        // In B1:INDEX(B3:B5,1) the cells in between are only known once the other end is calculated.
+                        if (IsRangeEnd(text, start, position)) found.Reads.Unresolved.Add(SheetOf(reference.Reference, place));
                     } else if (located && IsAbsolute(reference.Reference) && !reference.Text.EndsWith('#')) {
                         found.Reads.Areas.Add((sheet, area));
                     } else {
