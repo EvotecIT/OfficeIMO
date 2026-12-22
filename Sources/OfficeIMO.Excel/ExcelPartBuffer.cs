@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
             // which for a large worksheet would be a run of large-object allocations.
             var member = source as OfficeZipMemberReadStream;
             if (source.CanSeek || member != null) {
-                long remaining = (member?.AttainableLength ?? source.Length) - source.Position;
+                long remaining = (member?.ReservableLength ?? source.Length) - source.Position;
                 if (remaining > 0 && remaining < int.MaxValue - 1 - _length) EnsureCapacity((int)remaining + _length + 1);
             }
             while (true) {

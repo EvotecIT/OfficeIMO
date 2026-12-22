@@ -27,11 +27,11 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     public override bool CanWrite => false;
     public override long Length => _length;
     /// <summary>
-    /// The declared size, or less when the compressed bytes cannot hold that much: Deflate expands at most 1,032 times.
-    /// Room reserved for this many bytes is in proportion to the file, whatever its headers say.
+    /// The declared size, or less when it is far more than parts of this compressed size usually hold. Room reserved for
+    /// this many bytes is in proportion to the file, whatever its headers say; a reader of an unusual part grows it.
     /// </summary>
-    internal long AttainableLength => Math.Min(_length, ReferenceEquals(_reader, _compressed)
-        ? _compressed.Length : _compressed.Length * 1032L);
+    internal long ReservableLength => Math.Min(_length, ReferenceEquals(_reader, _compressed)
+        ? _compressed.Length : _compressed.Length * 64L);
     public override long Position {
         get => _position;
         set => throw new NotSupportedException();
@@ -63,6 +63,8 @@ internal sealed class OfficeZipMemberReadStream : Stream {
         if (_compressed is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> segment)) {
             return TryInflateWhole(segment.Array!, segment.Offset, segment.Count, buffer);
         }
+        // Payloads larger than their content are damaged or padded, and are read in small pieces instead.
+        if (_compressed.Length > _length + _length / 8 + 1024) return false;
         int size = (int)_compressed.Length;
         byte[] payload = ArrayPool<byte>.Shared.Rent(size);
         try {
