@@ -10,7 +10,7 @@
   <!-- Comparison libraries stay in this opt-in project; OfficeIMO runtime projects never reference them. -->
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="YamlDotNet" Version="18.0.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="CsvHelper" Version="33.1.0" />
     <PackageReference Include="Tomlyn" Version="2.10.1" />
