@@ -15,9 +15,10 @@
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
   </ItemGroup>
-  <!-- OneImage ships net10.0 only, so its comparison lanes compile only for that target. -->
+  <!-- OneImage and Meziantou.Framework.Imaging target net10.0 and later, so their lanes compile only for that target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneImage" Version="1.11.1" />
+    <PackageReference Include="Meziantou.Framework.Imaging" Version="1.2.30" />
+    <PackageReference Include="RecursiveAI.OneImage" Version="1.13.0" />
   </ItemGroup>
 
   <ItemGroup>

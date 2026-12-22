@@ -14,22 +14,23 @@ internal static class PstAllocationMapTestSupport {
     internal static void RegisterThrough(PstWriterFile file, long end) =>
         typeof(PstWriterFile).GetMethod("RegisterMapPagesThrough", PrivateInstance)!.Invoke(file, new object[] { end });
 
-    internal static CountingFileStream CountMapWrites(PstWriterFile file) {
+    internal static CountingMapPages CountMapWrites(PstWriterFile file) {
         PstWriterAllocationMap map = Field<PstWriterAllocationMap>(file, "_allocationMap");
-        FileStream original = Field<FileStream>(map, "_stream");
-        string path = original.Name;
+        PstWriterWorkingFile original = Field<PstWriterWorkingFile>(map, "_pages");
+        // Count the real map writes without adding an instrumentation API to the library.
+        var counted = new CountingMapPages(Path.Combine(Path.GetTempPath(), "officeimo-amap-" + Guid.NewGuid().ToString("N")));
+        original.Position = 0;
+        original.CopyTo(counted);
         original.Dispose();
-        var counted = new CountingFileStream(path);
-        // Count the real map-file writes without adding an instrumentation API to the library.
-        typeof(PstWriterAllocationMap).GetField("_stream", PrivateInstance)!.SetValue(map, counted);
+        counted.WriteCalls = 0;
+        typeof(PstWriterAllocationMap).GetField("_pages", PrivateInstance)!.SetValue(map, counted);
         return counted;
     }
 
-    internal sealed class CountingFileStream : FileStream {
-        internal long WriteCalls { get; private set; }
+    internal sealed class CountingMapPages : PstWriterWorkingFile {
+        internal long WriteCalls { get; set; }
 
-        internal CountingFileStream(string path) : base(path, FileMode.Open, FileAccess.ReadWrite,
-            FileShare.Read, 16 * 1024, FileOptions.RandomAccess) { }
+        internal CountingMapPages(string path) : base(path) { }
 
         public override void Write(byte[] buffer, int offset, int count) {
             WriteCalls++;

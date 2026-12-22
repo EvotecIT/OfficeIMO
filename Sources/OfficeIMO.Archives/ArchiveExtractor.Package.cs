@@ -13,12 +13,11 @@ internal static partial class ArchiveExtractor {
             string? authored = format == ArchiveFormatKind.Cpio ? CpioArchiveDirectory.RelativeName(entry.RawName) : entry.RawName;
             if (entry.IsDirectory) {
                 if (authored == null) continue;
-                string directory = paths.AddDirectory(authored.TrimEnd('/'));
-                if (limits.Include == null) directories.Add((directory, entry.LastWriteTime));
+                if (paths.Select(authored.TrimEnd('/'), ArchiveEntryKind.Directory) is { } directory)
+                    directories.Add((directory, entry.LastWriteTime));
                 continue;
             }
-            string path = paths.Add(authored ?? entry.RawName);
-            if (!limits.Select(path)) continue;
+            if (paths.Select(authored ?? entry.RawName, entry.Kind) is not { } path) continue;
             if (entry.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
                 string? target = entry.LinkTarget;
                 if (format == ArchiveFormatKind.Cpio && entry.Kind == ArchiveEntryKind.HardLink && target != null)

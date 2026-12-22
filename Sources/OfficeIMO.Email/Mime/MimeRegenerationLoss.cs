@@ -30,7 +30,6 @@ internal static partial class MimeParser {
     private static void RecordAddressRegenerationLosses(EmailDocument document, IReadOnlyList<EmailHeader> headers) {
         foreach (EmailHeader header in headers) {
             string value = header.RawValue ?? header.Value;
-            if (value.IndexOf(':') < 0 && value.IndexOf(',') < 0) continue;
             EmailRecipientKind? recipientKind = null;
             switch (header.Name.ToUpperInvariant()) {
                 case "FROM":

@@ -1,5 +1,6 @@
 using MimeKit;
 #if NET10_0_OR_GREATER
+using MeziantouEmail = Meziantou.Framework.Email;
 using OneMailComposition = RecursiveAI.OneMail.Composition;
 #endif
 
@@ -95,6 +96,30 @@ internal static class EmailMimeComparisonCorpus {
 
     /// <summary>Builds the MIME tree from the prepared message and serializes it, as the other lanes do from their models.</summary>
     internal static byte[] WriteOneMail(OneMailComposition.OutgoingMessage message) => message.ToEntity().ToArray();
+
+    internal static MeziantouEmail.EmailMessage CreateMeziantouMessage(EmailMimeBenchmarkScale scale) {
+        var message = new MeziantouEmail.EmailMessage {
+            Subject = "OfficeIMO MIME comparison " + scale.Name,
+            From = new MeziantouEmail.MailboxAddress("Benchmark Sender", "sender@example.test"),
+            MessageId = "officeimo-mime-" + scale.Name.ToLowerInvariant() + "@example.test",
+            Date = new DateTimeOffset(2026, 8, 24, 9, 30, 0, TimeSpan.Zero),
+            TextBody = CreateText(scale.TextCharacters),
+            HtmlBody = CreateHtml(scale.HtmlCharacters)
+        };
+        message.To.Add(new MeziantouEmail.MailboxAddress("Benchmark Reader", "reader@example.test"));
+        message.Cc.Add(new MeziantouEmail.MailboxAddress("Benchmark Archive", "archive@example.test"));
+        for (int index = 0; index < scale.AttachmentCount; index++) {
+            message.Attachments.Add(new MeziantouEmail.EmailAttachment {
+                FileName = $"payload-{index + 1:D2}.bin",
+                ContentType = "application/octet-stream",
+                Content = CreateAttachment(index, scale.AttachmentBytes)
+            });
+        }
+        return message;
+    }
+
+    /// <summary>Builds the MIME tree from the prepared message and serializes it, as the OneMail lane does.</summary>
+    internal static byte[] WriteMeziantou(MeziantouEmail.EmailMessage message) => message.ToMime().ToByteArray();
 
 #endif
     /// <summary>

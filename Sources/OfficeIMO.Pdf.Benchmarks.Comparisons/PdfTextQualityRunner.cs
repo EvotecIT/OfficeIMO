@@ -25,6 +25,7 @@ internal static class PdfTextQualityRunner {
         };
 #if NET10_0_OR_GREATER
         engines.Add(("OnePdf (reading order)", OnePdfComparisonEngines.ExtractPages));
+        engines.Add(("Meziantou.Framework.Pdf (content order)", MeziantouPdfComparisonEngines.ExtractPages));
 #endif
         var report = new StringBuilder();
         report.AppendLine("| Producer | Scale | Reader | Pages | Content error % | Order error % |");

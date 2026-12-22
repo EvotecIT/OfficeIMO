@@ -19,6 +19,9 @@ public sealed class ReaderArchiveOptions {
     /// <summary>Code page for ZIP names without the UTF-8 flag. Defaults to IBM437.</summary>
     public int? ZipLegacyCodePage { get; set; }
 
+    /// <summary>Code page for TAR names that are not valid UTF-8. Without one, such an archive is refused.</summary>
+    public int? TarLegacyCodePage { get; set; }
+
     /// <summary>Maximum archive size in bytes. Defaults to 512 MiB.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
