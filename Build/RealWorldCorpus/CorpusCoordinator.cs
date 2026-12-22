@@ -37,7 +37,7 @@ internal static class CorpusCoordinator {
                     file.Outcome = CorpusOutcomes.SkippedDeadline;
                     return;
                 }
-                await ProbeAsync(file, options, token).ConfigureAwait(false);
+                await ProbeAsync(file, options, deadline.Token, token).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
         return BuildReport(options, files, started, DateTimeOffset.UtcNow);
@@ -179,7 +179,7 @@ internal static class CorpusCoordinator {
         } while (madeProgress);
     }
 
-    private static async Task ProbeAsync(CorpusFileRecord file, CorpusRunOptions options, CancellationToken cancellationToken) {
+    private static async Task ProbeAsync(CorpusFileRecord file, CorpusRunOptions options, CancellationToken deadline, CancellationToken cancellationToken) {
         CorpusProcessResult process = await CorpusProcess.RunAsync(
             "probe-file",
             CorpusOutcomes.Probe,
@@ -194,7 +194,7 @@ internal static class CorpusCoordinator {
         if (process.IsTimedOut) {
             file.Outcome = CorpusOutcomes.TimedOut;
             file.FailureStage = process.TimedOutStage == null ? CorpusOutcomes.Probe : CorpusOutcomes.Probe + ":" + process.TimedOutStage;
-            await CountUnmeasuredFormulasAsync(file, options, process.TimedOutStage ?? CorpusOutcomes.Probe, CorpusOutcomes.TimedOut, cancellationToken).ConfigureAwait(false);
+            await CountUnmeasuredFormulasAsync(file, options, process.TimedOutStage ?? CorpusOutcomes.Probe, CorpusOutcomes.TimedOut, deadline, cancellationToken).ConfigureAwait(false);
             return;
         }
         CorpusWorkerResult? worker = process.Worker;
@@ -205,7 +205,7 @@ internal static class CorpusCoordinator {
                 : CorpusOutcomes.Failed;
             file.FailureStage = CorpusOutcomes.Probe;
             file.ExceptionType = exceptionType ?? process.FailureCode;
-            await CountUnmeasuredFormulasAsync(file, options, CorpusOutcomes.Probe, file.ExceptionType ?? "unknown", cancellationToken).ConfigureAwait(false);
+            await CountUnmeasuredFormulasAsync(file, options, CorpusOutcomes.Probe, file.ExceptionType ?? "unknown", deadline, cancellationToken).ConfigureAwait(false);
             return;
         }
         if (worker.ExcelFormulaEvidence is { } formulas) {
@@ -235,9 +235,10 @@ internal static class CorpusCoordinator {
     }
 
     // A workbook whose measurement timed out or crashed still counts against the engine, so its saved results are counted
-    // by a second worker that runs no engine.
-    private static async Task CountUnmeasuredFormulasAsync(CorpusFileRecord file, CorpusRunOptions options, string stage, string exceptionType, CancellationToken cancellationToken) {
-        if (options.Operation != CorpusOperations.ExcelFormulas) return;
+    // by a second worker that runs no engine. That is new work, so it does not start once the run's deadline has passed:
+    // the report then lists the workbook as not read, with its outcome.
+    internal static async Task CountUnmeasuredFormulasAsync(CorpusFileRecord file, CorpusRunOptions options, string stage, string exceptionType, CancellationToken deadline, CancellationToken cancellationToken) {
+        if (options.Operation != CorpusOperations.ExcelFormulas || deadline.IsCancellationRequested) return;
         CorpusProcessResult process = await CorpusProcess.RunAsync("probe-file", CorpusOutcomes.Probe, file.FullPath, options.MaxFileBytes, file.Sha256,
             TimeSpan.FromSeconds(options.TimeoutSeconds), cancellationToken,
             new[] { "--operation", options.Operation, "--formula-inventory-only" }, options.WorkerHeapLimitMegabytes).ConfigureAwait(false);

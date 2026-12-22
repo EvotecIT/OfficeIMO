@@ -231,7 +231,7 @@ internal sealed partial class ExcelFormulaAnalysis {
 
     private static string? ReasonFromNames(string searchable, ExcelNameScopes names, string? scope, Dictionary<ExcelNamedRangeInfo, string?> known, int depth) {
         if (names.IsEmpty || depth > 16) return null;
-        foreach (Match token in NameToken().Matches(searchable)) {
+        foreach (Match token in NameToken().Matches(WithoutTableFields(searchable))) {
             // Sheet1!Rate is the name as Sheet1 sees it. A sheet name before a cell is not a name.
             if (!token.Groups["name"].Success) continue;
             string? from = token.Groups["sheet"] is { Success: true } sheet ? SheetKey(sheet.Value.Replace("''", "'")) : scope;
@@ -247,6 +247,16 @@ internal sealed partial class ExcelFormulaAnalysis {
             if (reason != null) return reason;
         }
         return null;
+    }
+
+    // Amount in Table1[Amount] and Table1[[#This Row],[Amount]] is a column, whatever the workbook's names are.
+    private static string WithoutTableFields(string searchable) {
+        while (searchable.Contains('[')) {
+            string masked = BracketedName().Replace(searchable, string.Empty);
+            if (masked.Length == searchable.Length) break;
+            searchable = masked;
+        }
+        return searchable;
     }
 
     /// <summary>Defined names as a formula sees them: a name of its own sheet hides the workbook's name of the same spelling.</summary>

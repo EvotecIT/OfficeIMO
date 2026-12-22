@@ -11,8 +11,13 @@ internal static class ExcelFormulaContract {
         CheckComparison();
         CheckClassification();
         CheckNameScope();
+        CheckTableFields();
         CheckArrayMembers();
-        foreach (string engine in ExcelFormulaEngines.Available) CheckLostFormulas(engine);
+        foreach (string engine in ExcelFormulaEngines.Available) {
+            CheckLostFormulas(engine);
+            CheckDataTableMembers(engine);
+        }
+        CheckUnmeasuredWorkbooks().GetAwaiter().GetResult();
         CheckLegacyResults();
         Console.WriteLine("Excel formula results are compared and classified as documented.");
         return 0;
@@ -37,6 +42,19 @@ internal static class ExcelFormulaContract {
         foreach ((ExcelFormulaValue saved, ExcelFormulaValue actual, ExcelFormulaMatch expected) in cases) {
             Require(ExcelFormulaComparison.Compare(saved, actual) == expected, $"{saved} against {actual} is not {expected}");
         }
+        Require(ExcelFormulaValue.FromError("#N/A").Describe() == "#N/A" && ExcelFormulaValue.FromError("private text").Describe() == "other error",
+            "text stored as an error reached the report");
+    }
+
+    // Amount is a volatile name and also a table column. Reading the column is testable; reading the name is not.
+    private static void CheckTableFields() {
+        const string cells = """
+            <c r="A1"><f>SUM(Table1[Amount])+SUM(Table1[[#Data],[Amount]])</f><v>1</v></c>
+            <c r="A2"><f>SUM(Table1[Amount])+Amount</f><v>1</v></c>
+            """;
+        CorpusExcelFormulaEvidence evidence = ExcelFormulaLane.Probe(Workbook(cells, "Microsoft Excel", string.Empty, """<definedName name="Amount">NOW()</definedName>"""), ExcelFormulaEngines.OfficeImo, false, false);
+        Require(evidence is { Testable: 1, InspectionException: null } && evidence.NotTestable.GetValueOrDefault(ExcelFormulaAnalysis.VolatileFunction) == 1,
+            "a table column was taken for a defined name: " + JsonSerializer.Serialize(evidence, CorpusJson.Options));
     }
 
     // A1 holds 2 and A4 a wrong saved result that A5 reads, so A4 and A5 are one failure with one starting point.
@@ -140,6 +158,51 @@ internal static class ExcelFormulaContract {
             bool lost = formula.Column == 1;
             Require(engine.HasFormula(formula) != lost, $"{engineName} reports R{formula.Row}C{formula.Column} as {(lost ? "loaded" : "lost")}");
             if (!lost) Require(engine.Read(formula) is { Kind: ExcelFormulaValueKind.Number, Number: 1D }, $"{engineName} calculated {engine.Read(formula)} from the saved result of a lost formula");
+        }
+    }
+
+    // F2:F3 is a data table over E2:E3, and G3 reads its second cell, whose saved result is wrong on purpose.
+    private static void CheckDataTableMembers(string engineName) {
+        const string cells = """
+            <c r="A1"><v>2</v></c><c r="F1"><f>A1*2</f><v>4</v></c>
+            <c r="E2"><v>3</v></c><c r="F2"><f t="dataTable" ref="F2:F3" dt2D="0" dtr="0" r1="A1"/><v>6</v></c>
+            <c r="E3"><v>4</v></c><c r="F3"><v>98</v></c><c r="G3"><f>F3+1</f><v>99</v></c>
+            """;
+        byte[] content = Workbook(cells, "Microsoft Excel", string.Empty);
+        ExcelSavedWorkbook saved = ExcelSavedFormulas.Read(content) ?? throw new InvalidOperationException("The results were not read.");
+        Require(saved.Members is [{ Row: 3, Column: 6, OwnerRow: 2, OwnerColumn: 6 }], "the second cell of a data table was not found");
+        using IExcelFormulaEngine engine = ExcelFormulaEngines.Create(engineName);
+        engine.Load(content);
+        engine.DiscardResults(saved);
+        engine.Calculate();
+        ExcelFormulaValue result = engine.Read(saved.Formulas.Single(formula => formula.Column == 7));
+        Require(result is not { Number: 99D }, $"{engineName} calculated {result} from the saved result of a data table");
+    }
+
+    // The package has more parts than the policy allows, so it is not measured, but its saved result still counts.
+    private static async Task CheckUnmeasuredWorkbooks() {
+        using var stream = new MemoryStream();
+        stream.Write(Workbook("""<c r="A1"><f>1+1</f><v>2</v></c>""", "Microsoft Excel", string.Empty));
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            for (int part = 0; part < 4100; part++) archive.CreateEntry($"custom/{part}.bin");
+        }
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-corpus-contract-" + Guid.NewGuid().ToString("N") + ".xlsx");
+        await File.WriteAllBytesAsync(path, stream.ToArray()).ConfigureAwait(false);
+        try {
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream.ToArray())).ToLowerInvariant();
+            var options = new CorpusRunOptions { Operation = CorpusOperations.ExcelFormulas, TimeoutSeconds = 300 };
+            CorpusFileRecord Record() => new() { FullPath = path, Sha256 = hash };
+            try {
+                CorpusWorker.ProbeExcelFormulas(new CorpusWorkerOptions { InputPath = path, MaxFileBytes = options.MaxFileBytes, ExpectedSha256 = hash });
+                throw new InvalidOperationException("The package policy accepted 4100 extra parts.");
+            } catch (OfficeLimitExceededException) { }
+            CorpusFileRecord rejected = Record(), late = Record();
+            await CorpusCoordinator.CountUnmeasuredFormulasAsync(rejected, options, CorpusOutcomes.Probe, "limit", CancellationToken.None, CancellationToken.None).ConfigureAwait(false);
+            Require(rejected.ExcelFormulaEvidence is { WithSavedValue: 1, Testable: 0, FailureStage: not null }, "the saved results of a workbook over a package limit were not counted");
+            await CorpusCoordinator.CountUnmeasuredFormulasAsync(late, options, CorpusOutcomes.Probe, "limit", new CancellationToken(canceled: true), CancellationToken.None).ConfigureAwait(false);
+            Require(late.ExcelFormulaEvidence == null, "a second worker was started after the run's deadline");
+        } finally {
+            File.Delete(path);
         }
     }
 

@@ -96,7 +96,9 @@ internal static class CorpusWorker {
         if (!string.Equals(actualSha256, options.ExpectedSha256, StringComparison.Ordinal)) {
             throw new CorpusInputChangedException();
         }
-        ValidatePackage(snapshot, Path.GetFileName(options.InputPath), options.MaxFileBytes);
+        // A workbook over a package limit still has saved results to count. Counting streams the worksheets without loading
+        // the package, within the worker's own time and heap limits.
+        if (!options.FormulaInventoryOnly) ValidatePackage(snapshot, Path.GetFileName(options.InputPath), options.MaxFileBytes);
         return new CorpusWorkerResult {
             Stage = CorpusOutcomes.Probe,
             Succeeded = true,

@@ -22,9 +22,17 @@ internal readonly struct ExcelFormulaValue {
     internal static ExcelFormulaValue FromBoolean(bool value) => new(ExcelFormulaValueKind.Boolean, value ? 1D : 0D, null);
     internal static ExcelFormulaValue FromError(string value) => new(ExcelFormulaValueKind.Error, 0D, value);
 
-    /// <summary>The kind for reports. An error names which error it is: those come from a fixed set, so they are not cell content.</summary>
+    private static readonly HashSet<string> ExcelErrors = new(StringComparer.Ordinal) {
+        "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA", "#SPILL!", "#CALC!", "#FIELD!", "#BLOCKED!",
+        "#CONNECT!", "#BUSY!", "#UNKNOWN!", "#EXTERNAL!", "#PYTHON!", "#TIMEOUT!"
+    };
+
+    /// <summary>
+    /// The kind for reports. An error names which error it is when Excel has that error; a file can store any other text as
+    /// an error, and that would be cell content.
+    /// </summary>
     internal string Describe() => Kind switch {
-        ExcelFormulaValueKind.Error => Text!,
+        ExcelFormulaValueKind.Error => ExcelErrors.Contains(Text!) ? Text! : "other error",
         ExcelFormulaValueKind.Text when Text!.Length == 0 => "empty text",
         _ => Kind.ToString().ToLowerInvariant()
     };
