@@ -145,8 +145,7 @@ public sealed class EmailMsgRoundTripTests {
         }
 
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(bytes).Document;
-        Assert.Equal(new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            roundTrip.MessageMetadata.CreatedDate);
+        Assert.Null(roundTrip.MessageMetadata.CreatedDate);
         Assert.Equal(1, roundTrip.MapiProperties.Single(property => property.PropertyId == 0x1016).Value);
         MapiProperty sideEffects = Assert.Single(roundTrip.MapiProperties, property =>
             property.Name?.PropertySet == MsgProjection.PsetidCommon && property.Name.LocalId == 0x8510);

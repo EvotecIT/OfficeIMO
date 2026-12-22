@@ -75,7 +75,8 @@ and [minimum object requirements](https://learn.microsoft.com/en-us/openspecs/of
 
 The public writer is incremental at the item boundary and new-file-only. Allocation maps, block/node records,
 page levels, table rows, data-tree indexes, and conversion mappings are disk-backed journals with bounded sort
-runs rather than store-cardinality managed collections. Integrity-checked checkpoints record exact journal lengths,
+runs rather than store-cardinality managed collections. The writer's journals keep a fixed number of pages in memory
+and become files only when they outgrow them or a checkpoint has to keep them. Integrity-checked checkpoints record exact journal lengths,
 folder state, counters, named properties, and diagnostics; resume truncates every writer-owned artifact back to
 that committed boundary before continuing. The final PST still commits through a same-directory temporary file.
 

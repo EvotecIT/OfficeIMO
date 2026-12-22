@@ -39,6 +39,7 @@ public class PdfReadBenchmarks {
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
         Validate(nameof(OnePdfParallel), OnePdfParallel());
+        Validate(nameof(Meziantou), Meziantou());
 #endif
     }
 
@@ -70,6 +71,11 @@ public class PdfReadBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Parallel")]
     public PdfReadObservation OnePdfParallel() => OnePdfComparisonEngines.ReadParallel(_pdf);
+
+    /// <summary>Meziantou.Framework.Pdf's page text, in content order, which is its default.</summary>
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Pdf", "case:Default")]
+    public PdfReadObservation Meziantou() => MeziantouPdfComparisonEngines.Read(_pdf);
 
 #endif
     // Extracted text, normalised to upper-case letters and digits, must hold the page count, one report marker per

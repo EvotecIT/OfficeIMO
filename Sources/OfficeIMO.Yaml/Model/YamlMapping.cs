@@ -50,7 +50,6 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// </summary>
     internal int[]? _slots;
     internal int _count;
-    internal int _contentStart;
     private YamlKeyIndex? _keyIndex;
 
     internal override YamlDocumentPart? _part { get; set; }

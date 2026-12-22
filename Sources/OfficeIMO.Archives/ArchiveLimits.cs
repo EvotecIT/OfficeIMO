@@ -13,6 +13,8 @@ internal sealed partial class ArchiveLimits {
         }
         if (options.ZipLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ZipLegacyCodePage));
         ZipLegacyCodePage = options.ZipLegacyCodePage;
+        if (options.TarLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.TarLegacyCodePage));
+        TarLegacyCodePage = options.TarLegacyCodePage;
         Rar5Dictionary = Positive(options.MaxRar5DictionaryBytes, nameof(options.MaxRar5DictionaryBytes));
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = SevenZipPassword = Rar5Password = options.Password;
@@ -49,6 +51,9 @@ internal sealed partial class ArchiveLimits {
             Overwrite = extraction.FileConflict;
             UnixPermissions = extraction.UnixPermissions;
             Links = extraction.Links;
+            if (!Enum.IsDefined(typeof(ArchiveUnsupportedMember), extraction.UnsupportedMembers))
+                throw new ArgumentOutOfRangeException(nameof(extraction.UnsupportedMembers));
+            UnsupportedMembers = extraction.UnsupportedMembers;
         }
         Progress = options.Progress;
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxTemporaryBytes, nameof(options.MaxTemporaryBytes));
@@ -61,6 +66,7 @@ internal sealed partial class ArchiveLimits {
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
+    internal int? TarLegacyCodePage { get; }
     internal long Rar5Dictionary { get; }
     internal long Window { get; }
     internal string? ZipPassword { get; }
@@ -89,6 +95,9 @@ internal sealed partial class ArchiveLimits {
     internal Func<string, bool>? Include { get; }
     internal ArchiveExtractionPermission UnixPermissions { get; }
     internal ArchiveExtractionLink Links { get; }
+    internal ArchiveUnsupportedMember UnsupportedMembers { get; }
+    /// <summary>Members left out or moved by the unsupported member policy of the current extraction.</summary>
+    internal List<ArchiveExtractionAdjustment> Adjusted { get; } = new();
     /// <summary>Link members staged by the current extraction, created after its files are published.</summary>
     internal ArchiveLinkPlan LinkPlan { get; }
     internal ArchiveExtractionConflict Overwrite { get; }

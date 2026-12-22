@@ -55,7 +55,7 @@ internal static class EmailTransportIntegrity {
                 EmailAttachment attachment = attachments[index];
                 ReportPayloadHeaders(attachment.MimeHeaders, item.Path + "/attachment/" + index);
                 // MIME cleanup can keep an embedded message's exact payload while rewriting its parent.
-                if (writesMime && attachment.EmbeddedDocument != null && MimeWriter.CanPreservePartHeaders(attachment)) continue;
+                if (writesMime && attachment.EmbeddedDocument != null && MimeWriter.WritesRetainedPart(attachment)) continue;
                 EmailDocument? child = attachment.EmbeddedDocument;
                 if (child != null) pending.Push((child, item.Path + "/attachment/" + index, item.Depth + 1));
             }

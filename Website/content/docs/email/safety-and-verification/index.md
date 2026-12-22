@@ -42,7 +42,7 @@ var options = new EmailLoadOptions {
     }
 };
 
-// Load throws after the report is delivered when the reader found an error.
+// Load keeps a message with damaged parts and reports them as errors. It throws when no message could be read.
 using EmailDocument message = await EmailDocument.LoadAsync("message.msg", options);
 Console.WriteLine(message.Subject);
 ```

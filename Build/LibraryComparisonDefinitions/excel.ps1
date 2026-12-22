@@ -122,7 +122,7 @@ $booleans = @('False', 'True')
         Area = 'excel'
         Title = 'XLSX formula recalculation'
         # EPPlus is restricted by the library policy: published and default runs drop its case.
-        Libraries = @('OfficeIMO', 'ClosedXML', 'EPPlus')
+        Libraries = @('OfficeIMO', 'ClosedXML', 'EPPlus', 'OneDocument.Spreadsheets')
         ExpectedPlatforms = $platforms
         PublishRestriction = 'None'
         CatalogEligible = $true
@@ -130,7 +130,7 @@ $booleans = @('False', 'True')
         Filter = '*.ExcelFormulaRecalculationBenchmarks.*'
         ComparisonId = 'excel-formula-recalculation'
         Suite = 'OfficeIMO.Excel.FormulaRecalculation'
-        ExpectedCases = @(New-ExcelExpectedCases -Methods @('OfficeIMO', 'ClosedXML', 'EPPlus') -Parameters ([ordered]@{
+        ExpectedCases = @(New-ExcelExpectedCases -Methods @('OfficeIMO', 'ClosedXML', 'EPPlus', 'OneDocument') -Parameters ([ordered]@{
                     Rows = @(2000)
                     Shape = @('RowFormulas', 'ConditionalTotals')
                 }))

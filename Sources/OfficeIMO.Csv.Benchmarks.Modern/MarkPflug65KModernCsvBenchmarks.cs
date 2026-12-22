@@ -20,7 +20,7 @@ public class MarkPflug65KModernCsvBenchmarks {
         _expected = new CsvReadObservation(MarkPflug65KFixture.ExpectedRows,
             MarkPflug65KFixture.ExpectedRows * MarkPflug65KFixture.ExpectedColumns,
             MarkPflug65KFixture.ExpectedCsvCharacters, MarkPflug65KFixture.ExpectedCsvChecksum);
-        OfficeIMO(); Sep(); CsvHelper(); FourLambda();
+        OfficeIMO(); Sep(); CsvHelper(); FourLambda(); Meziantou();
     }
 
     [Benchmark]
@@ -75,6 +75,20 @@ public class MarkPflug65KModernCsvBenchmarks {
         while (reader.ReadNext()) {
             int count = reader.FieldCount;
             for (int column = 0; column < count; column++) values.Add(reader.GetString(column));
+            rows++;
+        }
+        return Validate(values.ToObservation(rows));
+    }
+
+    [Benchmark]
+    public CsvReadObservation Meziantou() {
+        using var reader = global::Meziantou.Framework.Csv.Utf8CsvReader.CreateFromFile(MarkPflug65KFixture.CsvPath);
+        var values = new CsvObservationAccumulator();
+        int rows = 0;
+        while (reader.Read()) {
+            var record = reader.Current;
+            int count = record.ColumnCount;
+            for (int column = 0; column < count; column++) values.Add(record[column].ToString());
             rows++;
         }
         return Validate(values.ToObservation(rows));

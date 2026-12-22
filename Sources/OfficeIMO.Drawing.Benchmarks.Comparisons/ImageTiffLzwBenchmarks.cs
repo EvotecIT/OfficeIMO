@@ -10,6 +10,7 @@ public class ImageTiffLzwEncodeBenchmarks {
     private MagickImage _magick = null!;
 #if NET10_0_OR_GREATER
     private global::OneImage.Image _oneImage = null!;
+    private global::Meziantou.Framework.Imaging.Image<global::Meziantou.Framework.Imaging.Rgba32> _meziantou = null!;
 #endif
 
     [GlobalSetup]
@@ -21,8 +22,10 @@ public class ImageTiffLzwEncodeBenchmarks {
         byte[] magickEncoded = ImageComparisonAdapters.EncodeMagickTiffLzw(_magick);
 #if NET10_0_OR_GREATER
         _oneImage = OneImageComparisonAdapters.CreateImage(_image.GetPixels(), _image.Width, _image.Height);
+        _meziantou = MeziantouImageComparisonAdapters.CreateImage(_image.GetPixels(), _image.Width, _image.Height);
         ImageComparisonValidation.ValidateLosslessEncode(
-            "TIFF LZW", _image, officeEncoded, magickEncoded, OfficeImageFormat.Tiff, OneImageEncode());
+            "TIFF LZW", _image, officeEncoded, magickEncoded, OfficeImageFormat.Tiff,
+            (ImageComparisonValidation.OneImageLibrary, OneImageEncode()), (ImageComparisonValidation.MeziantouLibrary, MeziantouEncode()));
 #else
         ImageComparisonValidation.ValidateLosslessEncode(
             "TIFF LZW", _image, officeEncoded, magickEncoded, OfficeImageFormat.Tiff);
@@ -30,7 +33,12 @@ public class ImageTiffLzwEncodeBenchmarks {
     }
 
     [GlobalCleanup]
-    public void Cleanup() => _magick.Dispose();
+    public void Cleanup() {
+        _magick.Dispose();
+#if NET10_0_OR_GREATER
+        _meziantou.Dispose();
+#endif
+    }
 
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:OfficeIMO", "case:Encode")]
@@ -44,6 +52,10 @@ public class ImageTiffLzwEncodeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:Encode")]
     public byte[] OneImageEncode() => OneImageComparisonAdapters.EncodeTiffLzw(_oneImage);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:Encode")]
+    public byte[] MeziantouEncode() => MeziantouImageComparisonAdapters.EncodeTiffLzw(_meziantou);
 #endif
 }
 
@@ -74,5 +86,9 @@ public class ImageTiffLzwDecodeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:DecodeExternal")]
     public byte[] OneImageDecodeExternal() => OneImageComparisonAdapters.DecodeRgba(_magickEncoded);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:DecodeExternal")]
+    public byte[] MeziantouDecodeExternal() => MeziantouImageComparisonAdapters.DecodeRgba(_magickEncoded);
 #endif
 }

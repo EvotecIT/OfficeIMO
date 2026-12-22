@@ -238,8 +238,9 @@ public sealed class HtmlDataUri {
     }
 
     private static bool ContainsAsciiWhitespace(string value) {
-        foreach (char character in value) {
-            if (IsAsciiWhitespace(character)) return true;
+        // Everything before the first character outside the alphabet is known not to be whitespace.
+        for (int index = HtmlInlinePayload.Base64End(value, 0); index < value.Length; index++) {
+            if (IsAsciiWhitespace(value[index])) return true;
         }
         return false;
     }

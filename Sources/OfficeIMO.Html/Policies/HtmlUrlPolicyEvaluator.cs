@@ -142,6 +142,9 @@ public static class HtmlUrlPolicyEvaluator {
     }
 
     private static bool ContainsUrlControlCharacter(string value) {
+#if NET8_0_OR_GREATER
+        return value.AsSpan().IndexOfAnyInRange('\0', '\u001F') >= 0 || value.Contains('\u007F');
+#else
         for (int i = 0; i < value.Length; i++) {
             char c = value[i];
             if (c <= '\u001F' || c == '\u007F') {
@@ -150,6 +153,7 @@ public static class HtmlUrlPolicyEvaluator {
         }
 
         return false;
+#endif
     }
 
     private static bool LooksLikeWindowsDrivePath(string value) {

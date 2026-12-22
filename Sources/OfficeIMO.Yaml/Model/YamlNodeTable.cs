@@ -446,7 +446,7 @@ internal sealed class YamlNodeTable {
         YamlNode node;
         switch (r.Kind) {
             case YamlRecordKind.Scalar:
-                node = new YamlScalar(part, parent, r.Style, r.Start, r.End, r.ValueStart, r.ValueEnd, r.Count, r.Chomping, r.Flags);
+                node = new YamlScalar(part, parent, r.Style, r.Start, r.End, r.ValueStart, r.Count, r.Chomping, r.Flags);
                 break;
             case YamlRecordKind.Mapping:
                 node = new YamlMapping(part, parent, r.Style, r.Start, r.End, r.ValueStart, r.Count);
@@ -462,7 +462,9 @@ internal sealed class YamlNodeTable {
         node._index = position;
         if (r.Props >= 0) {
             ref YamlRecordProperties p = ref Properties[r.Props];
-            node._properties = new YamlNodeProperties { Anchor = p.AnchorStart < 0 ? null : _source.Substring(p.AnchorStart, p.AnchorLength), Tag = p.Tag };
+            YamlNodeProperties properties = node._properties ??= new YamlNodeProperties();
+            properties.Anchor = p.AnchorStart < 0 ? null : _source.Substring(p.AnchorStart, p.AnchorLength);
+            properties.Tag = p.Tag;
             if (p.Aliased) {
                 node._state |= YamlNodeState.Aliased;
                 if (_firstAnchor is null || _firstAnchorRecord == record) {

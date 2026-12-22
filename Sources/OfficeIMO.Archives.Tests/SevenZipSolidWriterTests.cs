@@ -113,6 +113,45 @@ public sealed class SevenZipSolidWriterTests {
         Assert.Equal(new byte[] { 42 }, stream.ToArray());
     }
 
+    [Fact]
+    public void AFolderLargerThan256MiBIsLimitedOnlyByTheCaller() {
+        const long Large = 257L * 1024 * 1024;
+        byte[] tail = { 7, 1, 7 };
+        using var archive = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.SevenZip, archive, new[] {
+            ArchiveWriteEntry.File("large.bin", () => new ZeroStream(Large)), ArchiveWriteEntry.File("tail.bin", tail)
+        }, new SevenZipArchiveWriterOptions { Solid = true, Compression = ArchiveCompression.Lzma2, CompressionLevel = ArchiveCompressionLevel.Fastest });
+
+        // The default member limit still refuses the declared size before anything is decoded.
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(archive)).LimitName);
+        var options = new ArchiveReaderOptions();
+        options.UseTrustedInputLimits();
+        using ArchiveReader reader = ArchiveReader.Open(archive, options);
+        Assert.Equal(Large, reader.Entries[0].Length);
+        Assert.Equal(tail, ReadAll(reader.OpenRead(1)));
+    }
+
+    /// <summary>A long run of zero bytes that occupies no memory.</summary>
+    private sealed class ZeroStream(long length) : Stream {
+        private long _position;
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = (int)Math.Min(count, length - _position);
+            Array.Clear(buffer, offset, read);
+            _position += read;
+            return read;
+        }
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => _position; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     private static byte[] ReadAll(Stream stream) {
         using var output = new MemoryStream();
         stream.CopyTo(output);

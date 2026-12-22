@@ -297,6 +297,72 @@ public sealed class TarArchiveTests {
         Assert.Equal(2, result.MemberCount);
     }
 
+    [Fact]
+    public void BinaryPaxValuesAreReadAndSurviveAnEdit() {
+        // bsdtar and container tools store extended attributes as raw bytes, newlines included.
+        byte[] capability = { 0x01, 0x00, 0x00, 0x02, 0xff, 0x0a, 0x80, 0x00 };
+        byte[] record = PaxRecord("SCHILY.xattr.security.capability", capability);
+        byte[] records = PaxRecord("hdrcharset", Encoding.ASCII.GetBytes("BINARY")).Concat(PaxRecord("uid", new[] { (byte)'7' })).Concat(record).ToArray();
+        using var fixture = new ArchiveFixtures();
+        string path = fixture.Package(Build((TarHeader("PaxHeaders/ping", 'x', records.Length), records),
+            (TarHeader("ping", '0', 3), Encoding.ASCII.GetBytes("ELF")), (TarHeader("other", '0', 0), null)));
+
+        ArchiveEditor.Update(path, edits => { edits.Rename(0, "bin/ping"); edits.Remove(1); });
+
+        byte[] edited = File.ReadAllBytes(path);
+        using ArchiveReader reader = ArchiveReader.Open(path);
+        ArchiveEntry entry = Assert.Single(reader.Entries);
+        Assert.Equal("bin/ping", entry.Path);
+        using Stream content = reader.OpenRead(0);
+        Assert.Equal("ELF", new StreamReader(content).ReadToEnd());
+        Assert.Equal(record, edited.Skip(512).Take(record.Length));
+    }
+
+    [Fact]
+    public void LegacyNamesOpenOnlyWithTheirCodePage() {
+        byte[] header = TarHeader("caf?.txt", '0', 2), link = TarHeader("lien", '2', 0, "caf?.txt");
+        header[3] = 0xe9; link[157 + 3] = 0xe9;
+        Checksum(header); Checksum(link);
+        byte[] archive = Build((header, Encoding.ASCII.GetBytes("ok")), (link, null), (TarHeader("zażółć", '0', 0), null));
+
+        var refused = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(archive)));
+        Assert.Contains(nameof(ArchiveReaderOptions.TarLegacyCodePage), refused.Message);
+        using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { TarLegacyCodePage = 28591 });
+        Assert.Equal(new[] { "café.txt", "lien", "zażółć" }, reader.Entries.Select(entry => entry.Path));
+        Assert.Equal("café.txt", reader.Entries[1].LinkTarget);
+    }
+
+    [Fact]
+    public void OldGnuSparseMembersExpandTheirHoles() {
+        // Five data blocks with a hole after each: four are mapped in the header, the fifth in an extension block.
+        const int Data = 512, Gap = 2 * Data, Regions = 5;
+        byte[] header = TarHeader("sparse.bin", 'S', Regions * Data, gnu: true), extension = new byte[512];
+        for (int region = 0; region < Regions; region++) {
+            byte[] block = region < 4 ? header : extension;
+            int offset = region < 4 ? 386 + region * 24 : 0;
+            Octal(block, offset, 12, region * Gap); Octal(block, offset + 12, 12, Data);
+        }
+        header[482] = 1;
+        Octal(header, 483, 12, Regions * Gap);
+        Checksum(header);
+        byte[] stored = Enumerable.Range(0, Regions * Data).Select(index => (byte)('a' + index / Data)).ToArray();
+        byte[] archive = Build((header.Concat(extension).ToArray(), stored),
+            (TarHeader("after", '0', 1), new[] { (byte)'!' }));
+
+        using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(archive));
+        var expected = new byte[Regions * Gap];
+        for (int region = 0; region < Regions; region++) Array.Copy(stored, region * Data, expected, region * Gap, Data);
+        using var content = new MemoryStream();
+        reader.OpenRead(0).CopyTo(content);
+        Assert.Equal(expected, content.ToArray());
+        Assert.Equal("after", reader.Entries[1].Path);
+    }
+
+    private static byte[] PaxRecord(string key, byte[] value) {
+        int body = key.Length + value.Length + 3, length = body + 1 + (body > 8 ? 1 : 0);
+        return Encoding.ASCII.GetBytes(length + " " + key + "=").Concat(value).Concat(new[] { (byte)'\n' }).ToArray();
+    }
+
     internal static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, TarArchiveWriterOptions? options = null) {
         using var output = new MemoryStream();
         TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, options?.Compression ?? ArchiveCompression.Stored), output, entries, options);
@@ -309,7 +375,7 @@ public sealed class TarArchiveTests {
         return output.ToArray();
     }
 
-    private static byte[] TarHeader(string name, char type, long size, string? link = null, bool gnu = false) {
+    internal static byte[] TarHeader(string name, char type, long size, string? link = null, bool gnu = false) {
         var block = new byte[512];
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
         Array.Copy(nameBytes, block, Math.Min(100, nameBytes.Length));
@@ -322,7 +388,7 @@ public sealed class TarArchiveTests {
         return block;
     }
 
-    private static byte[] Build(params (byte[] Header, byte[]? Data)[] members) {
+    internal static byte[] Build(params (byte[] Header, byte[]? Data)[] members) {
         var output = new MemoryStream();
         foreach (var (header, data) in members) {
             output.Write(header, 0, header.Length);

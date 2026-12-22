@@ -2,8 +2,8 @@
 
 This opt-in .NET 10 console project measures editable-workbook workloads that
 ordinary read/write benchmarks leave out. It compares OfficeIMO with ClosedXML,
-EPPlus, NPOI, XLibur and, where it can do the same work, the Open XML SDK. It
-stays outside the normal solution, so the comparison libraries never reach
+EPPlus, NPOI, XLibur, OneDocument.Spreadsheets 1.0.1 and, where it can do the
+same work, the Open XML SDK. It stays outside the normal solution, so the comparison libraries never reach
 OfficeIMO's runtime dependencies.
 
 Each process runs one library and one lane:
@@ -13,7 +13,8 @@ dotnet build Sources/Benchmarks/ExcelEditableScale -c Release -o <output-directo
 <output-directory>/ExcelEditableScale.Benchmarks.exe <library> <lane> <iterations> [workbook.xlsx]
 ```
 
-`library` is `officeimo`, `closedxml`, `epplus`, `npoi`, `xlibur` or `sdk`.
+`library` is `officeimo`, `closedxml`, `epplus`, `npoi`, `xlibur`,
+`onedocument` or `sdk`.
 Running one pair per process keeps the peak working set specific to that
 library and workload. The output line reports the median and minimum time,
 allocated megabytes per operation, the process peak working set, the output
@@ -53,4 +54,7 @@ the expected value computed from the same inputs.
 Libraries are used as their documentation shows for each task. NPOI creates
 each style once and assigns it, and merges through `AddMergedRegionUnsafe`,
 because its checked `AddMergedRegion` compares each region with every earlier
-one and does not finish at this scale.
+one and does not finish at this scale. OneDocument registers each format once and
+assigns its index, and has no column autofit, so `autofit` does not apply to it.
+Its `Recalculate` calculates everything on the first call after opening, like
+the other libraries' full recalculation.

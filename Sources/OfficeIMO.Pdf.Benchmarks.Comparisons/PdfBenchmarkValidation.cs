@@ -39,6 +39,7 @@ internal static partial class PdfBenchmarkValidation {
         "PdfSharp" => "PDFsharp",
         "OnePdf" or "OnePdfParallel" or "OnePdfLayout" => "OnePDF",
         "MiPdf" => "miPDFlib",
+        "Meziantou" => "Meziantou.Framework.Pdf",
         _ => lane
     };
 

@@ -37,7 +37,34 @@ internal sealed class HtmlResourceIdentityComparer : IEqualityComparer<string> {
         internal int Value { get; }
     }
 
+    private const string DataPrefix = "data:";
+    private static readonly int DataAuthorityHash = AuthorityHash(new Uri("data:,", UriKind.Absolute));
+
+    // A data URI made only of characters that URI parsing leaves alone is already in its escaped form,
+    // so its hash needs no parse. It equals the hash of any other spelling of the same identity.
+    private static bool IsCanonicalDataUri(string value) {
+        if (!value.StartsWith(DataPrefix, StringComparison.Ordinal)) return false;
+        int comma = value.IndexOf(',');
+        // A leading slash can introduce an authority or a rooted path instead of a media type.
+        if (comma < 0 || value[DataPrefix.Length] == '/' || HtmlInlinePayload.Base64End(value, comma + 1) != value.Length) return false;
+        for (int index = DataPrefix.Length; index < comma; index++) {
+            char current = value[index];
+            if (!(current is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '/' or '+' or '-' or ';' or '=')) return false;
+        }
+        return true;
+    }
+
+    private static int AuthorityHash(Uri uri) {
+        unchecked {
+            int hash = StringComparer.OrdinalIgnoreCase.GetHashCode(uri.Scheme);
+            hash = (hash * 397) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(uri.IdnHost);
+            hash = (hash * 397) ^ uri.Port;
+            return (hash * 397) ^ StringComparer.Ordinal.GetHashCode(uri.UserInfo);
+        }
+    }
+
     private static int ComputeHashCode(string value) {
+        if (IsCanonicalDataUri(value)) return unchecked((DataAuthorityHash * 397) ^ PathHash(value, DataPrefix.Length));
         if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)) {
             return StringComparer.Ordinal.GetHashCode(value);
         }
@@ -45,14 +72,16 @@ internal sealed class HtmlResourceIdentityComparer : IEqualityComparer<string> {
             return StringComparer.OrdinalIgnoreCase.GetHashCode(uri.AbsoluteUri);
         }
         unchecked {
-            int hash = StringComparer.OrdinalIgnoreCase.GetHashCode(uri.Scheme);
-            hash = (hash * 397) ^ StringComparer.OrdinalIgnoreCase.GetHashCode(uri.IdnHost);
-            hash = (hash * 397) ^ uri.Port;
-            hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(uri.UserInfo);
-            hash = (hash * 397) ^ StringComparer.Ordinal.GetHashCode(
-                uri.GetComponents(UriComponents.PathAndQuery, UriFormat.UriEscaped));
-            return hash;
+            return (AuthorityHash(uri) * 397) ^ PathHash(uri.GetComponents(UriComponents.PathAndQuery, UriFormat.UriEscaped), 0);
         }
+    }
+
+    private static int PathHash(string text, int start) {
+#if NET8_0_OR_GREATER
+        return string.GetHashCode(text.AsSpan(start));
+#else
+        return StringComparer.Ordinal.GetHashCode(start == 0 ? text : text.Substring(start));
+#endif
     }
 
     internal static bool Equals(Uri left, Uri right) {
