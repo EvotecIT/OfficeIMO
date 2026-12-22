@@ -8,14 +8,15 @@ on:
         required: true
         type: string
       delivery-release-id:
-        description: Existing public immutable release ID on downloads.officeimo.com.
-        required: true
+        description: Required for Store or all. Enter the immutable downloads.officeimo.com release ID.
+        required: false
+        default: ''
         type: string
       channel:
         required: true
         type: choice
         options: [all, winget, store]
-        default: all
+        default: winget
       execute:
         description: Submit after preflight; false only prepares and verifies the update.
         required: true
@@ -37,7 +38,7 @@ permissions:
 
 jobs:
   catalog:
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-catalog-update.yml@371daf0d7106b37657b5be7971e52fdaba7110ae
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-catalog-update.yml@6cfd943b69d77cbe50216ff1ec255ee1611ee680
     with:
       environment-name: studio-catalog
       profile-path: Build/Studio/powerforge.catalog.json
