@@ -6,9 +6,9 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfPageAttributeIncrementalTests {
     [Theory]
-    [InlineData("Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf")]
-    [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf")]
-    public void RotateResult_AppendsOnlySelectedPageAndReopensIndependentProducer(string fixture) {
+    [InlineData("Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf", PdfMutationExecutionMode.FullRewrite)]
+    [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf", PdfMutationExecutionMode.AppendOnly)]
+    public void RotateResult_ChangesOnlySelectedPageAndReopensIndependentProducer(string fixture, PdfMutationExecutionMode expectedMode) {
         byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fixture));
         PdfDocument original = PdfDocument.Load(source);
         PdfDocumentInfo before = original.Inspect();
@@ -19,20 +19,22 @@ public class PdfPageAttributeIncrementalTests {
         PdfDocument rotated = result.RequireValue();
         byte[] output = rotated.ToBytes();
 
-        Assert.Equal(PdfMutationExecutionMode.AppendOnly, result.MutationPlan!.ExecutionMode);
-        Assert.Contains(result.MutationPlan.Diagnostics, text => text.Contains("because"));
+        Assert.Equal(expectedMode, result.MutationPlan!.ExecutionMode);
         Assert.True(result.MutationPlan.AppendOnlyReport.CanAppendPageAttributes);
-        AssertRevision(source, output, pageObjectNumber);
+        if (expectedMode == PdfMutationExecutionMode.AppendOnly) {
+            Assert.Contains(result.MutationPlan.Diagnostics, text => text.Contains("because"));
+            AssertRevision(source, output, pageObjectNumber);
+            Assert.Equal(pageObjectNumber, PdfReadDocument.Open(output).Pages[0].ObjectNumber);
+        }
         PdfDocumentInfo after = PdfDocument.Load(output).Inspect();
         Assert.Equal(90, after.Pages[0].RotationDegrees);
         Assert.Equal(before.HasTaggedContent, after.HasTaggedContent);
         Assert.Equal(before.PageCount, after.PageCount);
-        Assert.Equal(pageObjectNumber, PdfReadDocument.Open(output).Pages[0].ObjectNumber);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(output);
         Assert.Equal(before.PageCount, independent.NumberOfPages);
         Assert.Equal(90, independent.GetPage(1).Rotation.Value);
         PdfOperationResult<PdfDocument> selectorResult = original.Pages.RotateResult(90, OfficePageSelector.Parse("1"));
-        Assert.Equal(PdfMutationExecutionMode.AppendOnly, selectorResult.MutationPlan!.ExecutionMode);
+        Assert.Equal(expectedMode, selectorResult.MutationPlan!.ExecutionMode);
         Assert.Equal(90, selectorResult.RequireValue().Inspect().Pages[0].RotationDegrees);
         Assert.Equal(PdfMutationOperation.RotatePages, rotated.Pipeline.Steps.Last().MutationOperation);
 
@@ -49,8 +51,9 @@ public class PdfPageAttributeIncrementalTests {
     [InlineData(PdfPageBoundaryBox.BleedBox)]
     [InlineData(PdfPageBoundaryBox.ArtBox)]
     public void SetPageBoxResult_AppendsBoundaryWithoutChangingContent(PdfPageBoundaryBox box) {
-        byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf"));
+        // An earlier revision has to be preserved, so the box is appended behind it.
+        byte[] source = PdfIncrementalUpdater.UpdateMetadata(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
+            "Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf")), title: "Revised");
         PdfDocument original = PdfDocument.Load(source);
         int pageObjectNumber = PdfReadDocument.Open(source).Pages[0].ObjectNumber;
         PdfOperationResult<PdfDocument> result = original.Pages.SetPageBoxResult(box, 10, 20, 200, 300, PdfPageSelection.From(1));

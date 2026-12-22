@@ -780,17 +780,6 @@ internal static class PdfMutationPlanner {
             if ((operation == PdfMutationOperation.ImportPages || operation == PdfMutationOperation.OrganizePages ||
                 operation == PdfMutationOperation.ExtractPages || operation == PdfMutationOperation.NormalizePageRotation) &&
                 preflight.UncheckedDocumentInfo?.AcroFormXfa is not null) Add(blockers, "FullRewrite.XfaPageOwnership");
-            // Catalog-rooted page writers normalize cross-reference and object streams, so they are never the reason
-            // such an operation is blocked.
-            bool normalizesCrossReferences = NormalizesCrossReferenceStreams(operation);
-            if (security.HasXrefStreams && !normalizesCrossReferences) {
-                Add(blockers, "FullRewrite.XrefStreamPreservation");
-            }
-
-            if (security.HasObjectStreams && !normalizesCrossReferences) {
-                Add(blockers, "FullRewrite.ObjectStreamPreservation");
-            }
-
             if (RequiresAppendOnlyForOperation(security, operation)) {
                 Add(blockers, "FullRewrite.AppendOnlyRequired");
             }
@@ -894,8 +883,6 @@ internal static class PdfMutationPlanner {
             } else {
                 string reason = RequiresAppendOnlyForOperation(security, operation)
                     ? "the input requires prior bytes and revisions to be preserved"
-                    : security.HasXrefStreams || security.HasObjectStreams
-                        ? "full rewrite cannot preserve the input cross-reference or object streams"
                     : fullRewriteCapability
                         ? "append-only mutation is the safer available path"
                         : "full rewrite is blocked for this document structure";
@@ -1086,9 +1073,7 @@ internal static class PdfMutationPlanner {
     private static bool CanFullRewriteUnsignedSignatureFields(PdfDocumentSecurityInfo security) =>
         HasOnlyUnsignedSignatureFields(security) &&
         !security.HasEncryption &&
-        !security.HasUsageRights &&
-        !security.HasXrefStreams &&
-        !security.HasObjectStreams;
+        !security.HasUsageRights;
 
     private static bool CanNormalizeObjectGraphSource(PdfDocumentPreflight preflight, PdfMutationOperation operation) {
         PdfDocumentSecurityInfo security = preflight.Probe.Security;
@@ -1175,10 +1160,6 @@ internal static class PdfMutationPlanner {
 
         return true;
     }
-
-    private static bool NormalizesCrossReferenceStreams(PdfMutationOperation operation) =>
-        operation == PdfMutationOperation.ExtractPages || operation == PdfMutationOperation.OrganizePages ||
-        operation == PdfMutationOperation.ImportPages || operation == PdfMutationOperation.NormalizePageRotation;
 
     internal static bool IsFullRewriteBlockerForOperation(PdfRewriteBlockerKind blocker, PdfMutationOperation operation) {
         // These writers retain the catalog-rooted graph and maintain their affected owners explicitly. Page extraction
