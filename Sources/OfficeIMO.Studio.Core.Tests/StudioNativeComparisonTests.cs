@@ -128,7 +128,26 @@ public sealed class StudioNativeComparisonTests : IDisposable {
     }
 
     [Fact]
-    public async Task Content_that_cannot_be_drawn_is_mentioned_beside_a_text_edit() {
+    public async Task An_image_change_on_an_edited_page_is_mentioned_when_a_page_is_added_beside_it() {
+        string Build(string name, string word, byte red, bool addPage) {
+            string path = Path.Combine(_root, name);
+            PdfDocument.Create(document => {
+                document.Page(page => page.Size(Points(400), Points(300)).Canvas(canvas => canvas
+                    .Text(First.Replace("thirty", word), Points(40), Points(40), Points(340), Points(25)).Image(Png(red), Points(40), Points(150), Points(60), Points(60))));
+                if (addPage) document.Page(page => page.Size(Points(400), Points(300)).Content(content => content.Item(column => column.Paragraph(p => p.AddText(Second)))));
+            }).Save(path);
+            return path;
+        }
+        string before = Build("image-before.pdf", "thirty", 20, false);
+        async Task<string[]> Kinds(string name, byte red) =>
+            (await CompareAsync(before, Build(name, "sixty", red, true))).Differences.Select(difference => difference.Kind).Order(StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(["appearanceChanged", "pageAdded", "textChanged"], await Kinds("image-changed.pdf", 220));
+        Assert.Equal(["pageAdded", "textChanged"], await Kinds("image-kept.pdf", 20));
+    }
+
+    [Fact]
+    public async Task Content_that_cannot_be_drawn_is_mentioned_beside_other_differences() {
         string Raw(string name, string word, string paint) {
             string content = $"BT /F1 12 Tf 20 100 Td ({word}) Tj ET {paint}", path = Path.Combine(_root, name);
             File.WriteAllText(path, string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
@@ -142,5 +161,8 @@ public sealed class StudioNativeComparisonTests : IDisposable {
         StudioNativeComparison result = await CompareAsync(Raw("paint-a.pdf", "Original", "UnknownPaint"), Raw("paint-b.pdf", "Revised", "UnknownPaint"));
 
         Assert.Equal(["textChanged", "unconfirmed"], result.Differences.Select(difference => difference.Kind));
+
+        StudioNativeComparison drawn = await CompareAsync(Raw("paint-c.pdf", "Original", "UnknownPaint"), Raw("paint-d.pdf", "Original", "20 20 40 40 re f UnknownPaint"));
+        Assert.Equal(["appearanceChanged", "unconfirmed"], drawn.Differences.Select(difference => difference.Kind).Order(StringComparer.Ordinal));
     }
 }

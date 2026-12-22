@@ -100,17 +100,19 @@ internal static class PdfDocumentComparison {
                 else AddPair(pair, hasText, shared.MostWordsAreElsewhere(pair.ExpectedPageNumber, pair.ActualPageNumber));
             }
 
-            // Pages without a counterpart whose words are all in the other document: an edit before them moved the text on.
+            // Pages without a counterpart whose words are in the other document: an edit before them moved the text on,
+            // or a page was added or removed beside them.
+            var covered = new HashSet<int>();
             foreach (PdfPageChange change in alignment) {
-                if (change.Kind == PdfPageChangeKind.Deleted && change.ExpectedPageNumber is { } page && !removed.Contains(page) && described.Add(page)) {
-                    int? target = _pageMap.TryGetValue(page, out int mapped) ? mapped : null;
-                    if (target is { } covered) otherDescribed.Add(covered);
-                    Add(PdfDifferenceKind.AppearanceChanged, page, target);
-                }
+                if (change.Kind != PdfPageChangeKind.Deleted || change.ExpectedPageNumber is not { } page || removed.Contains(page)) continue;
+                int? target = _pageMap.TryGetValue(page, out int mapped) ? mapped : null;
+                if (target is { } reached) covered.Add(reached);
+                AddUnpaired(page, target, described.Contains(page) || target is { } there && otherDescribed.Contains(there));
             }
             foreach (PdfPageChange change in alignment) {
-                if (change.Kind == PdfPageChangeKind.Inserted && change.ActualPageNumber is { } page && !added.Contains(page) && otherDescribed.Add(page))
-                    Add(PdfDifferenceKind.AppearanceChanged, _otherPageMap.TryGetValue(page, out int mapped) ? mapped : null, page);
+                if (change.Kind != PdfPageChangeKind.Inserted || change.ActualPageNumber is not { } page || added.Contains(page) || covered.Contains(page)) continue;
+                int? source = _otherPageMap.TryGetValue(page, out int mapped) ? mapped : null;
+                AddUnpaired(source, page, otherDescribed.Contains(page) || source is { } here && described.Contains(here));
             }
             return new PdfComparisonResult(_differences.OrderBy(Position).ThenBy(Top).ToArray(), changes.IsComplete);
         }
@@ -152,6 +154,18 @@ internal static class PdfDocumentComparison {
             }
         }
 
+        /// <summary>Text edits can explain why the pages differ, so only what they leave unexplained is mentioned beside them.</summary>
+        private void AddUnpaired(int? page, int? otherPage, bool hasText) {
+            if (hasText && page is { } expected && otherPage is { } actual) {
+                cancellationToken.ThrowIfCancellationRequested();
+                try {
+                    AddPair(PdfReviewComparer.ComparePages(document, expected, other, actual, Options(), cancellationToken), hasText: true, isReflowed: true);
+                    return;
+                } catch (OfficeLimitExceededException) { }
+            }
+            Add(PdfDifferenceKind.AppearanceChanged, page, otherPage);
+        }
+
         private void AddPair(PdfReviewPageComparison pair, bool hasText, bool isReflowed) {
             int page = pair.ExpectedPageNumber, otherPage = pair.ActualPageNumber;
             int before = _differences.Count;
@@ -173,7 +187,8 @@ internal static class PdfDocumentComparison {
                 IReadOnlyList<StudioRectangle> areas = !hasText && !isReflowed && pair.Visual?.ChangedBounds is { } bounds
                     ? [new StudioRectangle(bounds.X, bounds.Y, bounds.Width, bounds.Height)] : [];
                 _differences.Add(new PdfDifference(PdfDifferenceKind.AppearanceChanged, page, otherPage, areas, areas));
-            } else if (pair.Changes.Any(static change => change.Kind == PdfReviewChangeKind.RenderUncertain)) {
+            }
+            if (pair.Changes.Any(static change => change.Kind == PdfReviewChangeKind.RenderUncertain)) {
                 Add(PdfDifferenceKind.Unconfirmed, page, otherPage);
             } else if (!hasText && _differences.Count == before) {
                 Add(pair.Visual?.IsMatch != false ? PdfDifferenceKind.Unconfirmed : PdfDifferenceKind.LayoutChanged, page, otherPage);
