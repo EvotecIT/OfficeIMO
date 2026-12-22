@@ -161,14 +161,14 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
+            List<HyperlinkArea> areas = ReadHyperlinkAreas(worksheetHyperlinks);
             var links = new ExcelHyperlinkInfo?[rowCount, columnCount];
             bool hasAnyLink = false;
             for (int row = 0; row < rowCount; row++) {
                 int sourceRow = visibility?.RowOffsets[row] ?? row;
                 for (int column = 0; column < columnCount; column++) {
                     int sourceColumn = visibility?.ColumnOffsets[column] ?? column;
-                    string reference = ExcelA1.CellReference(firstRow + sourceRow, firstColumn + sourceColumn);
-                    if (TryGetHyperlink(worksheetHyperlinks, reference, out ExcelHyperlinkInfo? hyperlink) &&
+                    if (TryGetHyperlink(worksheetHyperlinks, areas, firstRow + sourceRow, firstColumn + sourceColumn, out ExcelHyperlinkInfo? hyperlink) &&
                         IsSupportedPdfHyperlink(hyperlink, workbookSheet.Name)) {
                         links[row, column] = hyperlink;
                         hasAnyLink = true;
@@ -188,26 +188,54 @@ namespace OfficeIMO.Excel.Pdf {
             return TryParseInternalSheetName(hyperlink.Target, currentSheetName, out _);
         }
 
-        private static bool TryGetHyperlink(IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinks, string cellReference, out ExcelHyperlinkInfo hyperlink) {
-            if (hyperlinks.TryGetValue(cellReference, out ExcelHyperlinkInfo? direct)) {
+        private static bool TryGetHyperlink(IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinks, List<HyperlinkArea> areas, int row, int column, out ExcelHyperlinkInfo hyperlink) {
+            if (hyperlinks.TryGetValue(ExcelA1.CellReference(row, column), out ExcelHyperlinkInfo? direct)) {
                 hyperlink = direct;
                 return true;
             }
 
-            foreach (KeyValuePair<string, ExcelHyperlinkInfo> entry in hyperlinks) {
-                (int Row, int Col) cell = ExcelA1.ParseCellRef(cellReference);
-                if (ExcelA1.TryParseRange(entry.Key, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) &&
-                    cell.Row >= firstRow &&
-                    cell.Row <= lastRow &&
-                    cell.Col >= firstColumn &&
-                    cell.Col <= lastColumn) {
-                    hyperlink = entry.Value;
+            foreach (HyperlinkArea area in areas) {
+                if (row >= area.FirstRow &&
+                    row <= area.LastRow &&
+                    column >= area.FirstColumn &&
+                    column <= area.LastColumn) {
+                    hyperlink = area.Hyperlink;
                     return true;
                 }
             }
 
             hyperlink = null!;
             return false;
+        }
+
+        // The links whose reference is a range, in the order the worksheet lists them. They are read once per sheet:
+        // reading them for each exported cell without a link of its own read every link of the worksheet, so a sheet
+        // with a link on each of n rows took time in proportion to n squared.
+        private static List<HyperlinkArea> ReadHyperlinkAreas(IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinks) {
+            var areas = new List<HyperlinkArea>();
+            foreach (KeyValuePair<string, ExcelHyperlinkInfo> entry in hyperlinks) {
+                if (ExcelA1.TryParseRange(entry.Key, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                    areas.Add(new HyperlinkArea(firstRow, firstColumn, lastRow, lastColumn, entry.Value));
+                }
+            }
+
+            return areas;
+        }
+
+        private readonly struct HyperlinkArea {
+            internal HyperlinkArea(int firstRow, int firstColumn, int lastRow, int lastColumn, ExcelHyperlinkInfo hyperlink) {
+                FirstRow = firstRow;
+                FirstColumn = firstColumn;
+                LastRow = lastRow;
+                LastColumn = lastColumn;
+                Hyperlink = hyperlink;
+            }
+
+            internal int FirstRow { get; }
+            internal int FirstColumn { get; }
+            internal int LastRow { get; }
+            internal int LastColumn { get; }
+            internal ExcelHyperlinkInfo Hyperlink { get; }
         }
 
     }
