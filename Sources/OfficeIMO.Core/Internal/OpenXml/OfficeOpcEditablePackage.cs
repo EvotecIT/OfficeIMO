@@ -165,6 +165,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return package;
     }
 
+    /// <summary>
+    /// Changes whenever a part is added, deleted or given other content. Edits inside a part's tree raise that tree's
+    /// version instead, so a caller can keep what it found by part name while both stay the same.
+    /// </summary>
+    internal int PartsVersion { get; private set; }
+
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted;
 
     /// <summary><paramref name="stem"/> + <paramref name="extension"/> when no part has that name, otherwise the first
@@ -559,6 +565,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     // Drops a part's tree, writer, source bytes and content, returning whatever came from the array pool.
     private void ReleaseStorage(Part part) {
+        PartsVersion++;
         if (_poolTrees) part.Tree?.ReleasePooledStorage();
         part.Tree = null;
         part.ProcessedXmlVersion = 0;
@@ -586,6 +593,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
+        PartsVersion++;
         // Parsed XML may still have handles. A deleted binary part no longer needs its stored content.
         if (part.Tree == null) {
             ReturnContent(part);
@@ -1031,6 +1039,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     private void Add(Part part) {
+        PartsVersion++;
         _parts.Add(part);
         _byIdentity[OfficeOpcPackage.GetPartIdentity(part.Name)] = part;
     }
