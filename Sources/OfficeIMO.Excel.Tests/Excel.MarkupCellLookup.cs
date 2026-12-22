@@ -55,6 +55,30 @@ public sealed class ExcelMarkupCellLookupTests {
     }
 
     [Fact]
+    public void AReadThatExpandsACellDoesNotChangeWhatAnotherReaderFinds() {
+        // Odd columns hold formulas, kept as markup; reading the rich text of a plain cell between them adds markup.
+        const int columns = 400;
+        var cells = new StringBuilder();
+        for (int column = 1; column <= columns; column++) {
+            string formula = column % 2 == 1 ? $"<f>{column}*10</f>" : string.Empty;
+            cells.Append($"<c r=\"{ExcelA1.CellReference(1, column)}\">{formula}<v>{column * 10}</v></c>");
+        }
+        string xml = $"<row r=\"1\">{cells}</row>";
+        for (int round = 0; round < 20; round++) {
+            using ExcelDocument document = Load(xml);
+            ExcelSheet sheet = document.Sheets[0];
+            ExcelGridRow row = sheet.GetOrCreateSheetData().FindRow(1)!;
+            Parallel.For(0, 8, worker => {
+                for (int step = 0; step < columns; step++) {
+                    int column = 1 + (step * 37 + worker * 50) % columns;
+                    if (column % 2 == 0) sheet.GetRichText(1, column);
+                    else Assert.Equal(ExcelA1.CellReference(1, column), row.FindMarkupCell(column)?.Reference);
+                }
+            });
+        }
+    }
+
+    [Fact]
     public void OrderedRowFindsACellWithoutAReferenceByItsPlace() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
