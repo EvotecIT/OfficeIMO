@@ -209,6 +209,22 @@ namespace OfficeIMO.Word.Pdf {
             return available > 0D ? available : null;
         }
 
+        /// <summary>The width a display equation may fill in a table cell: the cell's own width, or its columns in the stored grid, inside the margins.</summary>
+        private static double? ResolveNativeCellEquationWidth(WordTable table, TableLayout layout, WordTableCell cell, int column, int columnSpan,
+            PdfCore.PdfCellPadding? padding, NativeTableStyleDefaults cellStyleDefaults, double? contentWidth) {
+            // The lines of rotated text follow the height of the row, which is not known yet.
+            if (GetNativeCellTextRotation(cell.TextDirection) != 0) return null;
+            double? width = WordTableWidthNative.AbsoluteCellPoints(cell);
+            if (width is not > 0D) width = layout.ColumnWidths.Skip(column).Take(columnSpan).Sum(value => (double)value);
+            if (width is not > 0D) width = contentWidth;
+            const double DefaultMargin = 5.4D;
+            (_, _, double? left, double? right) = ReadNativeTableCellMarginDefault(table.PropertiesNode().WChild("tblCellMar"));
+            double available = (width ?? 0D)
+                - (padding?.Left?.ToPoints() ?? left ?? cellStyleDefaults.CellPadding?.Left?.ToPoints() ?? DefaultMargin)
+                - (padding?.Right?.ToPoints() ?? right ?? cellStyleDefaults.CellPadding?.Right?.ToPoints() ?? DefaultMargin);
+            return available > 0D ? available : null;
+        }
+
         // Multiple line spacing adds its share of the font's line below a tall formula, not a share of the formula's height.
         private static double ResolveNativeEquationLineShare(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults) =>
             ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults) is { Value: { } value, Rule: null or "auto" }

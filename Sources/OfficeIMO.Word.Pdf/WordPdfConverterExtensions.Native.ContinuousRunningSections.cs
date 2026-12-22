@@ -85,6 +85,8 @@ public static partial class WordPdfConverterExtensions {
         page.Margin(GetNativeMargins(section, options, expansion));
         page.MirrorMargins(ShouldMirrorNativeMargins(section, options));
         page.StartOnPageParity(null);
+        page.AlignContentVertically(section.VerticalAlignment);
+        ConfigureNativeLineNumbers(page, section, defaults, fontMap);
         // Numbering changes are not admitted here; retain continuing visible
         // numbering while the PDF owner measures the new physical frame.
         ConfigureNativeHeaderFooter(page, section, options, expansion.Header, expansion.Footer, fontMap, listMarkers);
