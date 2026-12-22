@@ -427,10 +427,10 @@ namespace OfficeIMO.Tests.Pdf {
                 "<< /Type /StructElem /S /Document /P 3 0 R /K [6 0 R 7 0 R] /Lang <656E2D5553> >>\n",
                 PdfStructTreeRootDictionaryBuilder.BuildDocumentStructElement(3, new[] { 6, 7 }, "en-US"));
             Assert.Equal(
-                "<< /Type /StructElem /S /Link /P 3 0 R /Pg 4 0 R /K [<< /Type /MCR /Pg 4 0 R /MCID 5 >> << /Type /OBJR /Obj 9 0 R >>] >>\n",
+                "<< /Type /StructElem /S /Link /P 3 0 R /Pg 4 0 R /K [5 << /Type /OBJR /Obj 9 0 R >>] >>\n",
                 PdfStructTreeRootDictionaryBuilder.BuildAnnotationStructElement(3, 4, 9, 5));
             Assert.Equal(
-                "<< /Type /StructElem /S /Link /P 3 0 R /Pg 4 0 R /K [<< /Type /MCR /Pg 4 0 R /MCID 5 >> << /Type /MCR /Pg 4 0 R /MCID 6 >> << /Type /OBJR /Obj 9 0 R >>] >>\n",
+                "<< /Type /StructElem /S /Link /P 3 0 R /Pg 4 0 R /K [5 6 << /Type /OBJR /Obj 9 0 R >>] >>\n",
                 PdfStructTreeRootDictionaryBuilder.BuildAnnotationStructElement(3, 4, 9, 5, new[] { 6 }));
             Assert.Equal("<< /Type /StructTreeRoot /K [6 0 R 7 0 R] /ParentTree 8 0 R /ParentTreeNextKey 2 /RoleMap << >> >>\n", root);
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -464,8 +464,7 @@ namespace OfficeIMO.Tests.Pdf {
                 additionalContentStreamObjectIds: new int?[] { null, 12 });
 
             Assert.Contains("/Stm 11 0 R /MCID 0", element, StringComparison.Ordinal);
-            Assert.Contains("/Pg 5 0 R /MCID 1", element, StringComparison.Ordinal);
-            Assert.DoesNotContain("/Stm 11 0 R /MCID 1", element, StringComparison.Ordinal);
+            Assert.Contains("/MCID 0 >> 1 << /Type /MCR", element, StringComparison.Ordinal);
             Assert.Contains("/Stm 12 0 R /MCID 2", element, StringComparison.Ordinal);
         }
 

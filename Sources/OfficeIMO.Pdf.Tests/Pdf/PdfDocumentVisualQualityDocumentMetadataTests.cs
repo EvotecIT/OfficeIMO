@@ -54,9 +54,10 @@ public partial class PdfDocumentVisualQualityTests {
         }.Clone();
 
         Assert.Contains("/ToUnicode", raw, StringComparison.Ordinal);
-        Assert.Contains("/CMapName /OfficeIMO-WinAnsi-UCS", raw, StringComparison.Ordinal);
-        Assert.Contains("<80> <20AC>", raw, StringComparison.Ordinal);
-        Assert.Contains("<E9> <00E9>", raw, StringComparison.Ordinal);
+        string decoded = PdfTestContentText.ReadDecoded(bytes);
+        Assert.Contains("/CMapName /OfficeIMO-WinAnsi-UCS", decoded, StringComparison.Ordinal);
+        Assert.Contains("<80> <20AC>", decoded, StringComparison.Ordinal);
+        Assert.Contains("<E9> <00E9>", decoded, StringComparison.Ordinal);
         Assert.Contains("Cafe é and Euro", text, StringComparison.Ordinal);
         Assert.Contains("€", text, StringComparison.Ordinal);
         Assert.True(clone.IncludeStandardFontToUnicodeMaps);

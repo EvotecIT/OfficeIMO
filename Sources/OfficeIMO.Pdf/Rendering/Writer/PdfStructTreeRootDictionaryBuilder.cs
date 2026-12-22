@@ -75,9 +75,9 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
     }
 
     /// <summary>Writes a text element dictionary without its closing delimiter, so metadata can follow it.</summary>
-    internal static void AppendTextStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, int markedContentId, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, IReadOnlyList<int>? additionalMarkedContentIds = null, int? contentStreamObjectId = null, IReadOnlyList<int?>? additionalContentStreamObjectIds = null, IReadOnlyList<string>? tableHeaders = null, string? alternativeText = null) {
+    internal static void AppendTextStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, int markedContentId, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, IReadOnlyList<int>? additionalMarkedContentIds = null, int? contentStreamObjectId = null, IReadOnlyList<int?>? additionalContentStreamObjectIds = null, IReadOnlyList<string>? tableHeaders = null, string? alternativeText = null, Func<string, int?>? shareTableAttributes = null) {
         Guard.NotNullOrWhiteSpace(structureType, nameof(structureType));
-        AppendStructElementBody(sb, parentId, pageId, structureType, markedContentId, alternativeText, tableHeaderScope, tableColumnSpan, tableRowSpan, additionalMarkedContentIds, contentStreamObjectId, additionalContentStreamObjectIds, tableHeaders);
+        AppendStructElementBody(sb, parentId, pageId, structureType, markedContentId, alternativeText, tableHeaderScope, tableColumnSpan, tableRowSpan, additionalMarkedContentIds, contentStreamObjectId, additionalContentStreamObjectIds, tableHeaders, shareTableAttributes);
     }
 
     internal static string BuildContainerStructElement(int parentId, int pageId, string structureType, IReadOnlyList<int> childElementIds, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, string? alternativeText = null, bool includePageReference = true, IReadOnlyList<int>? associatedFileIds = null, string? elementId = null, IReadOnlyList<string>? tableHeaders = null) {
@@ -87,7 +87,7 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
     }
 
     /// <summary>Writes a container element dictionary without its closing delimiter, so metadata can follow it.</summary>
-    internal static void AppendContainerStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, IReadOnlyList<int> childElementIds, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, string? alternativeText = null, bool includePageReference = true, IReadOnlyList<int>? associatedFileIds = null, string? elementId = null, IReadOnlyList<string>? tableHeaders = null) {
+    internal static void AppendContainerStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, IReadOnlyList<int> childElementIds, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, string? alternativeText = null, bool includePageReference = true, IReadOnlyList<int>? associatedFileIds = null, string? elementId = null, IReadOnlyList<string>? tableHeaders = null, Func<string, int?>? shareTableAttributes = null) {
         Guard.NotNullOrWhiteSpace(structureType, nameof(structureType));
         Guard.NotNull(childElementIds, nameof(childElementIds));
         sb.Append("<< /Type /StructElem /S /")
@@ -102,7 +102,7 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
         sb.Append(" /K ");
         AppendReferenceArray(sb, childElementIds);
         if (ShouldEmitTableAttributes(structureType, tableHeaderScope, tableColumnSpan, tableRowSpan, tableHeaders)) {
-            AppendTableAttributes(sb, structureType, tableHeaderScope, tableColumnSpan, tableRowSpan, tableHeaders);
+            AppendTableAttributes(sb, structureType, tableHeaderScope, tableColumnSpan, tableRowSpan, tableHeaders, shareTableAttributes);
         }
 
         if (!string.IsNullOrWhiteSpace(alternativeText)) {
@@ -205,19 +205,23 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
             throw new ArgumentOutOfRangeException(nameof(markedContentId), markedContentId, "PDF marked-content id must be non-negative.");
         }
 
-        sb.Append("<< /Type /MCR /Pg ");
-        PdfSyntaxEscaper.AppendIndirectReference(sb, pageId);
-        if (contentStreamObjectId.HasValue) {
-            sb.Append(" /Stm ");
-            PdfSyntaxEscaper.AppendIndirectReference(sb, contentStreamObjectId.Value);
+        string id = markedContentId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (!contentStreamObjectId.HasValue) {
+            // The element's own /Pg already names the page, so its page content is referenced by the bare identifier.
+            sb.Append(id);
+            return;
         }
 
+        sb.Append("<< /Type /MCR /Pg ");
+        PdfSyntaxEscaper.AppendIndirectReference(sb, pageId);
+        sb.Append(" /Stm ");
+        PdfSyntaxEscaper.AppendIndirectReference(sb, contentStreamObjectId.Value);
         sb.Append(" /MCID ")
-            .Append(markedContentId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Append(id)
             .Append(" >>");
     }
 
-    private static void AppendStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, int markedContentId, string? alternativeText, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, IReadOnlyList<int>? additionalMarkedContentIds = null, int? contentStreamObjectId = null, IReadOnlyList<int?>? additionalContentStreamObjectIds = null, IReadOnlyList<string>? tableHeaders = null) {
+    private static void AppendStructElementBody(StringBuilder sb, int parentId, int pageId, string structureType, int markedContentId, string? alternativeText, string tableHeaderScope = "", int tableColumnSpan = 1, int tableRowSpan = 1, IReadOnlyList<int>? additionalMarkedContentIds = null, int? contentStreamObjectId = null, IReadOnlyList<int?>? additionalContentStreamObjectIds = null, IReadOnlyList<string>? tableHeaders = null, Func<string, int?>? shareTableAttributes = null) {
         sb.Append("<< /Type /StructElem /S /")
             .Append(structureType)
             .Append(" /P ");
@@ -244,7 +248,7 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
         }
 
         if (ShouldEmitTableAttributes(structureType, tableHeaderScope, tableColumnSpan, tableRowSpan, tableHeaders)) {
-            AppendTableAttributes(sb, structureType, tableHeaderScope, tableColumnSpan, tableRowSpan, tableHeaders);
+            AppendTableAttributes(sb, structureType, tableHeaderScope, tableColumnSpan, tableRowSpan, tableHeaders, shareTableAttributes);
         }
     }
 
@@ -265,8 +269,10 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
             tableRowSpan > 1 || tableHeaders?.Count > 0;
     }
 
-    private static void AppendTableAttributes(StringBuilder sb, string structureType, string tableHeaderScope, int tableColumnSpan, int tableRowSpan, IReadOnlyList<string>? tableHeaders) {
-        sb.Append(" /A << /O /Table");
+    private static void AppendTableAttributes(StringBuilder sb, string structureType, string tableHeaderScope, int tableColumnSpan, int tableRowSpan, IReadOnlyList<string>? tableHeaders, Func<string, int?>? shareTableAttributes) {
+        sb.Append(" /A ");
+        int start = sb.Length;
+        sb.Append("<< /O /Table");
         if (tableHeaders != null && tableHeaders.Count > 0) {
             sb.Append(" /Headers [");
             foreach (string header in tableHeaders) sb.Append(PdfSyntaxEscaper.TextString(header)).Append(' ');
@@ -288,6 +294,10 @@ internal static partial class PdfStructTreeRootDictionaryBuilder {
         }
 
         sb.Append(" >>");
+        if (shareTableAttributes?.Invoke(sb.ToString(start, sb.Length - start)) is { } sharedId) {
+            sb.Length = start;
+            PdfSyntaxEscaper.AppendIndirectReference(sb, sharedId);
+        }
     }
 
     internal static string BuildParentTree(IReadOnlyList<ParentTreeEntry> entries) {

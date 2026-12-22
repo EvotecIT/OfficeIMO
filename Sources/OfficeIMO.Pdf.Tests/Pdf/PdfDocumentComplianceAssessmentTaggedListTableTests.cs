@@ -199,7 +199,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         Assert.Contains("/Type /StructElem /S /TD", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Link", content, StringComparison.Ordinal);
         Assert.Matches(@"/Type /StructElem /S /TD /P \d+ 0 R /Pg \d+ 0 R /K \[\d+ 0 R\]", content);
-        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[<< /Type /MCR /Pg \d+ 0 R /MCID \d+ >> << /Type /OBJR /Obj \d+ 0 R >>\]", content);
+        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[\d+ << /Type /OBJR /Obj \d+ 0 R >>\]", content);
         Assert.Matches(@"/Nums \[0 \[[^\]]+\] 1 (?<link>\d+) 0 R\]", content);
     }
 
@@ -230,7 +230,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         Assert.Contains("/Type /StructElem /S /TD", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Link", content, StringComparison.Ordinal);
         Assert.Matches(@"/Type /StructElem /S /TD /P \d+ 0 R /Pg \d+ 0 R /K \[\d+ 0 R\]", content);
-        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[<< /Type /MCR /Pg \d+ 0 R /MCID \d+ >> << /Type /OBJR /Obj \d+ 0 R >>\]", content);
+        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[\d+ << /Type /OBJR /Obj \d+ 0 R >>\]", content);
     }
 
     [Fact]
