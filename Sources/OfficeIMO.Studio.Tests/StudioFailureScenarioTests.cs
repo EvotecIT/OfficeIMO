@@ -116,7 +116,6 @@ public sealed class StudioFailureScenarioTests {
         try {
             IReadOnlyList<string> files = [input];
             using var model = new ConversionWorkbenchViewModel(_ => Task.FromResult(files), _ => Task.FromResult<string?>(root.Path), new OfficeWorkflowRunner());
-            model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "txt-pdf");
             model.SelectedConflict = model.ConflictPolicies.Single(choice => choice.Value == OfficeFileConflictPolicy.Replace);
             await model.AddFilesCommand.ExecuteAsync(null);
             string[] before = Directory.GetFiles(root.Path);

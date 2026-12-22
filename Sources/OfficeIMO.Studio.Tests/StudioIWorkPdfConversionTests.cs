@@ -34,8 +34,8 @@ public sealed partial class StudioIWorkConversionTests {
             }
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == route);
             Assert.True(queue.AddDroppedPaths([source]));
+            queue.ConvertAllTo(route);
             ConversionJobViewModel job = Assert.Single(queue.Jobs);
             Assert.Equal(route, job.Route.Route.Id);
             Assert.False(job.SupportsIWorkOptions); // The PDF route enforces complete editable content.
@@ -73,8 +73,8 @@ public sealed partial class StudioIWorkConversionTests {
             byte[] original = File.ReadAllBytes(source);
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == "keynote-pdf");
             Assert.True(queue.AddDroppedPaths([source]));
+            queue.ConvertAllTo("keynote-pdf");
             ConversionJobViewModel job = Assert.Single(queue.Jobs);
             await queue.RunQueueCommand.ExecuteAsync(null);
             Assert.Equal(ConversionJobState.Failed, job.State);

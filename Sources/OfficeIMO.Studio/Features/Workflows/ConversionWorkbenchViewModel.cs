@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OfficeIMO.Internal;
+using OfficeIMO.Studio.Features.Conversion;
 using OfficeIMO.Studio.Infrastructure.Localization;
 using OfficeIMO.Studio.Infrastructure;
 using OfficeIMO.Workflows;
@@ -42,7 +43,11 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         _runner = runner ?? OfficeIMO.Workflows.IWork.IWorkWorkflow.CreateRunner();
         _publicationGuard = publicationGuard;
         _localizer = localizer ?? StudioLocalization.Current;
-        Jobs.CollectionChanged += (_, _) => { if (_lossJobs.Count > 0) RefreshLossNotice(); };
+        Jobs.CollectionChanged += (_, change) => {
+            foreach (ConversionJobViewModel job in change.NewItems?.OfType<ConversionJobViewModel>() ?? []) job.PropertyChanged += OnJobChanged;
+            foreach (ConversionJobViewModel job in change.OldItems?.OfType<ConversionJobViewModel>() ?? []) job.PropertyChanged -= OnJobChanged;
+            if (_lossJobs.Count > 0) RefreshLossNotice();
+        };
         BatchExport = new PdfBatchExportViewModel(pickOutputFolder, publicationGuard, () => IsBusy, _localizer, jobHistory,
             fileDialogs);
         BatchExport.PropertyChanged += (_, change) => {
@@ -57,18 +62,16 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         Routes = _runner.ConversionRoutes.Where(route => !route.RequiresImageCodec)
             .Select(route => new ConversionRouteChoice(route, _localizer)).ToArray();
         Profiles = [
-            new(OfficeConversionProfile.Faithful, T("Profile.Faithful.Label", "Faithful"), T("Profile.Faithful.Description", "Preserve authored content and visual features where the format owner supports them.")),
-            new(OfficeConversionProfile.Lightweight, T("Profile.Lightweight.Label", "Lightweight"), T("Profile.Lightweight.Description", "Prefer smaller, simpler output while retaining useful structure.")),
-            new(OfficeConversionProfile.PrintReady, T("Profile.PrintReady.Label", "Print ready"), T("Profile.PrintReady.Description", "Prefer pagination and document setup intended for printing.")),
-            new(OfficeConversionProfile.TextOnly, T("Profile.TextOnly.Label", "Text focused"), T("Profile.TextOnly.Description", "Prefer text and tables over decorative visual content."))
+            new(OfficeConversionProfile.Faithful, T("Profile.Faithful.Label", "Faithful"), T("Profile.Faithful.Description", "Keeps the content and look as close to the original as possible.")),
+            new(OfficeConversionProfile.Lightweight, T("Profile.Lightweight.Label", "Lightweight"), T("Profile.Lightweight.Description", "Makes a smaller, simpler file.")),
+            new(OfficeConversionProfile.PrintReady, T("Profile.PrintReady.Label", "Print ready"), T("Profile.PrintReady.Description", "Arranges the pages for printing.")),
+            new(OfficeConversionProfile.TextOnly, T("Profile.TextOnly.Label", "Text focused"), T("Profile.TextOnly.Description", "Keeps text and tables, and leaves out decoration."))
         ];
         ConflictPolicies = [
-            new(OfficeFileConflictPolicy.Rename, T("Conflict.Rename.Label", "Create numbered copy"), T("Conflict.Rename.Description", "Keep the existing file and add a numbered suffix.")),
-            new(OfficeFileConflictPolicy.Fail, T("Conflict.Fail.Label", "Stop that job"), T("Conflict.Fail.Description", "Report the collision without changing the existing file.")),
-            new(OfficeFileConflictPolicy.Replace, T("Conflict.Replace.Label", "Replace after validation"), T("Conflict.Replace.Description", "Replace only after the new artifact passes reopen validation."))
+            new(OfficeFileConflictPolicy.Rename, T("Conflict.Rename.Label", "Keep both files"), T("Conflict.Rename.Description", "The new file gets a number in its name.")),
+            new(OfficeFileConflictPolicy.Fail, T("Conflict.Fail.Label", "Skip that file"), T("Conflict.Fail.Description", "The existing file stays as it is, and that conversion is reported as failed.")),
+            new(OfficeFileConflictPolicy.Replace, T("Conflict.Replace.Label", "Replace the old file"), T("Conflict.Replace.Description", "The old file is replaced only after the new one has been checked."))
         ];
-        SelectedRoute = Routes.Single(route => route.Route.Id == "docx-pdf");
-        SelectedProfile = Profiles[0];
         SelectedConflict = ConflictPolicies[0];
         _introductoryStatus = T("Status.FilesFirst", "Add files or drop them here. Studio lists the conversions available for them.");
         Status = _introductoryStatus;
@@ -80,23 +83,18 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
 
     public IReadOnlyList<WorkflowProfileChoice> Profiles { get; }
 
-    public IReadOnlyList<WorkflowProfileChoice> AvailableProfiles => Profiles.Where(profile => SelectedRoute.Route.SupportedOutputProfiles.Contains(profile.Value)).ToArray();
+    /// <summary>The purposes the selected file's conversion can be tuned for.</summary>
+    public IReadOnlyList<WorkflowProfileChoice> AvailableProfiles => SelectedJob is { } job
+        ? Profiles.Where(profile => job.OutputProfiles.Contains(profile.Value)).ToArray() : [];
 
-    partial void OnSelectedRouteChanged(ConversionRouteChoice value) {
-        OnPropertyChanged(nameof(AvailableProfiles));
-        OnPropertyChanged(nameof(UnmatchedInputMessage));
-        SelectedProfile = AvailableProfiles.First();
+    public WorkflowProfileChoice? SelectedProfile {
+        get => Profiles.FirstOrDefault(profile => profile.Value == SelectedJob?.OutputProfile);
+        set { if (value is not null && SelectedJob is { CanEditOptions: true } job && job.OutputProfiles.Contains(value.Value)) job.OutputProfile = value.Value; }
     }
 
     public IReadOnlyList<WorkflowConflictChoice> ConflictPolicies { get; }
 
     public ObservableCollection<ConversionJobViewModel> Jobs { get; } = new();
-
-    [ObservableProperty]
-    private ConversionRouteChoice _selectedRoute = null!;
-
-    [ObservableProperty]
-    private WorkflowProfileChoice _selectedProfile = null!;
 
     [ObservableProperty]
     private WorkflowConflictChoice _selectedConflict = null!;
@@ -130,8 +128,10 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
     public bool HasRunBar => !IsFolderJobReviewVisible && (HasJobs || IsBusy || !string.Equals(Status, _introductoryStatus, StringComparison.Ordinal));
 
     partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(HasRunBar));
-    public bool CanRun => CanEditQueue && Jobs.Any(job => job.State == ConversionJobState.Queued);
-    public bool CanRetryFailed => CanEditQueue && Jobs.Any(job => job.CanRetry);
+    public bool CanRun => CanEditQueue && Jobs.Any(job => job.IsPending);
+    public string RunLabel => Jobs.Count(job => job.IsPending) is var pending && pending > 1
+        ? _localizer.FormatOrDefault("Conversion.Run.Many", "Convert {0:N0} files", pending) : T("Run.One", "Convert");
+    public bool CanRetryFailed => CanEditQueue && Jobs.Any(job => job.OffersRetry);
     public bool CanCancel => IsBusy;
     public bool CanChooseConflictPolicy => string.IsNullOrWhiteSpace(OutputFolder) || OfficeStorageIdentity.GetLocalPath(OutputFolder) is not null;
     partial void OnOutputFolderChanged(string value) {
@@ -163,9 +163,8 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         IReadOnlyList<string> paths = await _pickFiles(cancellationToken).ConfigureAwait(true);
         if (IsBusy) return;
         if (paths.Count == 0) return;
-        // Chosen files work like dropped ones: each file gets the conversion its format supports, and only
-        // formats with several possible results wait for the user to pick one.
-        AddPaths(_unmatchedInputs.Concat(paths).Distinct(StringComparer.Ordinal).ToArray(), matchAnyRoute: true);
+        // Chosen files work like dropped ones: each starts as the format people want most, and a PDF waits for the choice.
+        AddPaths(_unmatchedInputs.Concat(paths).Distinct(StringComparer.Ordinal).ToArray());
     }
 
     [RelayCommand(CanExecute = nameof(CanEditQueue))]
@@ -183,33 +182,45 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
     /// <summary>Queues files dropped onto Studio through the same route matching as the file picker.</summary>
     internal bool AddDroppedPaths(IReadOnlyList<string> paths) {
         if (IsBusy || !CanEditQueue || paths.Count == 0) return false;
-        AddPaths(_unmatchedInputs.Concat(paths).Distinct(StringComparer.Ordinal).ToArray(), matchAnyRoute: true);
+        AddPaths(_unmatchedInputs.Concat(paths).Distinct(StringComparer.Ordinal).ToArray());
         return true;
     }
 
     /// <summary>Queues one file for the route that turns its format into the requested target extension.</summary>
     internal bool QueueForTarget(string path, string targetExtension) {
         if (IsBusy || !CanEditQueue) return false;
-        string name = _storage?.Describe(path).Name ?? Path.GetFileName(path);
-        var preferred = OfficeWorkflowCatalog.Find(OfficeConversionCapabilityCatalog.GetSourceExtension(name), targetExtension, executableOnly: true);
-        ConversionRouteChoice? route = Routes.FirstOrDefault(choice => choice.Route.Id == preferred?.Id);
+        ConversionRouteChoice? route = TargetsFor(path).FirstOrDefault(choice =>
+            string.Equals(choice.Route.TargetExtension, NormalizeExtension(targetExtension), StringComparison.OrdinalIgnoreCase));
         if (route is null) return false;
-        SelectedRoute = route;
-        AddPaths([path]);
+        AddPaths([path], route);
         return true;
     }
 
-    private static ConversionRouteChoice? PreferredRoute(IReadOnlyList<ConversionRouteChoice> matches, string fileName, string targetExtension) {
-        var preferred = OfficeWorkflowCatalog.Find(OfficeConversionCapabilityCatalog.GetSourceExtension(fileName), targetExtension, executableOnly: true);
-        return matches.FirstOrDefault(choice => choice.Route.Id == preferred?.Id);
+    private string SourceExtension(string path) =>
+        OfficeConversionCapabilityCatalog.GetSourceExtension(_storage?.Describe(path).Name ?? Path.GetFileName(path));
+
+    /// <summary>What a file can become, one conversion per format, the most useful first.</summary>
+    private IReadOnlyList<ConversionRouteChoice> TargetsFor(string path) {
+        string extension = SourceExtension(path).ToLowerInvariant();
+        if (!_targets.TryGetValue(extension, out IReadOnlyList<ConversionRouteChoice>? targets)) {
+            _targets[extension] = targets = DocumentConversion.RoutesFrom(extension, Routes.Select(choice => choice.Route))
+                .Select(route => Routes.First(choice => ReferenceEquals(choice.Route, route))).ToArray();
+        }
+        return targets;
     }
 
-    private bool Accepts(ConversionRouteChoice route, string path) {
-        string extension = OfficeConversionCapabilityCatalog.GetSourceExtension(_storage?.Describe(path).Name ?? Path.GetFileName(path));
-        return route.Route.SourceExtensions.Any(item => string.Equals(NormalizeExtension(item), extension, StringComparison.OrdinalIgnoreCase));
-    }
+    private readonly Dictionary<string, IReadOnlyList<ConversionRouteChoice>> _targets = new(StringComparer.Ordinal);
 
-    private void AddPaths(IReadOnlyList<string> paths, bool matchAnyRoute = false) {
+    /// <summary>
+    /// The format a file starts with: the only one it has, an editable document for Pages, Numbers and Keynote, or PDF.
+    /// Files without any of these, such as PDFs, wait for the person to choose.
+    /// </summary>
+    private static ConversionRouteChoice? DefaultTarget(IReadOnlyList<ConversionRouteChoice> targets) =>
+        targets.Count == 1 ? targets[0]
+            : targets.FirstOrDefault(choice => ConversionJobViewModel.IsEditableIWorkRoute(choice.Route.Id))
+                ?? targets.FirstOrDefault(choice => choice.Route.TargetExtension == ".pdf");
+
+    private void AddPaths(IReadOnlyList<string> paths, ConversionRouteChoice? chosen = null) {
         var unmatched = new List<string>();
         int added = 0;
         int skipped = 0;
@@ -225,24 +236,9 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         }
         foreach (string path in paths) {
             string fileName = _storage?.Describe(path).Name ?? Path.GetFileName(path);
-            ConversionRouteChoice? route = Accepts(SelectedRoute, path) ? SelectedRoute : null;
-            if (route is null && matchAnyRoute) {
-                ConversionRouteChoice[] matches = Routes.Where(choice => Accepts(choice, path)).ToArray();
-                if (matches.Length == 1) route = matches[0];
-                else if (matches.Length > 1 && matches.All(choice => choice.Route.TargetExtension == matches[0].Route.TargetExtension)) {
-                    route = PreferredRoute(matches, fileName, matches[0].Route.TargetExtension);
-                } else {
-                    // Keep the established editable iWork intake default when a PDF route is also available.
-                    // An explicitly selected matching PDF route was already chosen above.
-                    route = matches.SingleOrDefault(choice => ConversionJobViewModel.IsEditableIWorkRoute(choice.Route.Id));
-                    // Other formats that convert to several targets default to PDF; other targets are chosen
-                    // from the route list. Formats without a PDF route, such as PDF itself, wait for a choice.
-                    if (route is null) {
-                        ConversionRouteChoice[] pdf = matches.Where(choice => choice.Route.TargetExtension == ".pdf").ToArray();
-                        route = pdf.Length == 1 ? pdf[0] : pdf.Length > 1 ? PreferredRoute(pdf, fileName, ".pdf") : null;
-                    }
-                }
-            }
+            IReadOnlyList<ConversionRouteChoice> targets = TargetsFor(path);
+            ConversionRouteChoice? route = chosen is null ? DefaultTarget(targets)
+                : targets.FirstOrDefault(choice => choice.Route.TargetExtension == chosen.Route.TargetExtension);
             if (route is null) {
                 unmatched.Add(path);
                 skipped++;
@@ -263,9 +259,8 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                 skippedForLimit++;
                 continue;
             }
-            var job = new ConversionJobViewModel(fullPath, route, _localizer, fileName) {
-                OutputProfile = route.Route.SupportedOutputProfiles.Contains(SelectedProfile.Value)
-                    ? SelectedProfile.Value : route.Route.SupportedOutputProfiles.First()
+            var job = new ConversionJobViewModel(fullPath, route, _localizer, fileName, targets) {
+                OutputProfile = route.Route.SupportedOutputProfiles.First()
             };
             Jobs.Add(job);
             SelectedJob ??= job;
@@ -278,7 +273,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             : HasUnmatchedInputs
             ? UnmatchedInputMessage
             : added == 0
-            ? _localizer.FormatOrDefault("Conversion.Add.NoNewFiles", "No files matched {0} that could be added; files already queued for this route were skipped.", SelectedRoute.Route.Source)
+            ? _localizer.FormatOrDefault("Conversion.Add.NoNewFiles", "These files are already in the list.")
             : skipped == 0
                 ? _localizer.FormatOrDefault("Conversion.Add.Success", "Added {0:N0} {1}.", added, added == 1 ? T("Queue.File", "file") : T("Queue.Files", "files"))
                 : _localizer.FormatOrDefault("Conversion.Add.SkippedInputs", "Added {0:N0}; skipped {1:N0} duplicate, unsupported, or uninspectable file(s).", added, skipped);
@@ -302,6 +297,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
     [RelayCommand(CanExecute = nameof(CanEditQueue))]
     private void ClearQueue() {
         if (IsBusy) return;
+        foreach (ConversionJobViewModel job in Jobs) job.PropertyChanged -= OnJobChanged;
         Jobs.Clear();
         SetUnmatchedInputs([]);
         SelectedJob = null;
@@ -311,10 +307,19 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private Task RunQueueAsync() => RunJobsAsync(Jobs.Where(job => job.State == ConversionJobState.Queued).ToArray());
+    private Task RunQueueAsync() => RunJobsAsync(Jobs.Where(job => job.IsPending).ToArray());
+
+    /// <summary>Counts only what happened, such as “3 converted · 1 failed”.</summary>
+    private string DescribeOutcomes() => string.Join(" · ", new (string Key, string Text, int Count)[] {
+        ("Completed", "{0:N0} converted", Jobs.Count(job => job.State == ConversionJobState.Completed)),
+        ("Password", "{0:N0} waiting for a password", Jobs.Count(job => job.State == ConversionJobState.Failed && job.NeedsPassword)),
+        ("Failed", "{0:N0} failed", Jobs.Count(job => job.State == ConversionJobState.Failed && !job.NeedsPassword)),
+        ("Cancelled", "{0:N0} cancelled", Jobs.Count(job => job.State == ConversionJobState.Cancelled)),
+        ("Unconfirmed", "{0:N0} to check", Jobs.Count(job => job.State == ConversionJobState.Unconfirmed))
+    }.Where(outcome => outcome.Count > 0).Select(outcome => _localizer.FormatOrDefault("Conversion.Outcome." + outcome.Key, outcome.Text, outcome.Count)));
 
     [RelayCommand(CanExecute = nameof(CanRetryFailed))]
-    private Task RetryFailedAsync() => RunJobsAsync(Jobs.Where(job => job.CanRetry).ToArray());
+    private Task RetryFailedAsync() => RunJobsAsync(Jobs.Where(job => job.OffersRetry).ToArray());
 
     private async Task RunJobsAsync(ConversionJobViewModel[] candidates) {
         if (IsBusy || candidates.Length == 0) return;
@@ -381,13 +386,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                 }
             }
             ReportLoss(candidates);
-            Status = _localizer.FormatOrDefault(
-                "Conversion.Queue.Outcomes",
-                "{0:N0} completed · {1:N0} failed · {2:N0} cancelled · {3:N0} need checking",
-                Jobs.Count(job => job.State == ConversionJobState.Completed),
-                Jobs.Count(job => job.State == ConversionJobState.Failed),
-                Jobs.Count(job => job.State == ConversionJobState.Cancelled),
-                Jobs.Count(job => job.State == ConversionJobState.Unconfirmed));
+            Status = DescribeOutcomes();
             ProgressFraction = 1D;
         } catch (Exception exception) {
             string message = T("Job.UnconfirmedOutput", "The runner stopped without a result. Check the output folder before starting another attempt.");
@@ -441,6 +440,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             InputDirectoryPackage = package,
             OutputPath = outputPath,
             ConversionRouteId = job.Route.Route.Id,
+            PdfPassword = job.IsPdfSource && job.Password.Length > 0 ? job.Password : null,
             OutputProfile = job.OutputProfile,
             ConversionOptions = options,
             RouteOptions = routeOptions,
@@ -451,10 +451,13 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
 
     private void NotifyQueueChanged() {
         OnPropertyChanged(nameof(HasJobs));
+        OnPropertyChanged(nameof(ShowsInvitation));
         OnPropertyChanged(nameof(HasRunBar));
         OnPropertyChanged(nameof(CanRun));
         OnPropertyChanged(nameof(CanRetryFailed));
         OnPropertyChanged(nameof(QueueSummary));
+        OnPropertyChanged(nameof(RunLabel));
+        RefreshSharedTargets();
         RunQueueCommand.NotifyCanExecuteChanged();
         RetryFailedCommand.NotifyCanExecuteChanged();
     }

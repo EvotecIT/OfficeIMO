@@ -29,7 +29,6 @@ public sealed class ConversionIntakeVisualTests {
             try {
                 window.Show();
                 var conversion = model.ConversionWorkbench;
-                Assert.Equal("docx-pdf", conversion.SelectedRoute.Route.Id);
                 await conversion.AddFilesCommand.ExecuteAsync(null);
                 Assert.True(conversion.HasUnmatchedInputs);
                 Assert.Empty(conversion.Jobs);
@@ -86,8 +85,8 @@ public sealed class ConversionIntakeVisualTests {
             var services = ((App)Application.Current!).Services;
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             var conversion = model.ConversionWorkbench;
-            conversion.SelectedRoute = conversion.Routes.Single(choice => choice.Route.Id == "pdf-epub");
             Assert.True(conversion.AddDroppedPaths([files.Source]));
+            conversion.ConvertAllTo("pdf-epub");
             ConversionJobViewModel job = Assert.Single(conversion.Jobs);
             var view = new ConversionWorkbenchView { DataContext = model };
             var window = new Window { Content = view, Width = 960, Height = 720 };
@@ -97,6 +96,8 @@ public sealed class ConversionIntakeVisualTests {
                 ComboBox layout = Assert.Single(view.GetVisualDescendants().OfType<ComboBox>(),
                     control => control.IsEffectivelyVisible && control.SelectedItem is PdfEpubLayout);
                 Assert.Equal(PdfEpubLayout.Auto, layout.SelectedItem);
+                view.FindControl<Expander>("ConversionDetails")!.IsExpanded = true;
+                window.UpdateLayout();
                 Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
                     label => label.IsEffectivelyVisible && label.Text == "Reflowable text or fixed page images");
                 Capture(window, "conversion-pdf-epub-auto-layout.png");

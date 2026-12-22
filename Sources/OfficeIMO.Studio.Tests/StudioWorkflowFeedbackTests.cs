@@ -140,7 +140,6 @@ public sealed class StudioWorkflowFeedbackTests {
             string path = Path.Combine(Path.GetTempPath(), "selected-invoice.pdf");
             using var model = new ConversionWorkbenchViewModel(_ => Task.FromResult<IReadOnlyList<string>>([path]),
                 _ => Task.FromResult<string?>(null));
-            Assert.Equal("docx-pdf", model.SelectedRoute.Route.Id);
             await model.AddFilesCommand.ExecuteAsync(null);
             Assert.Empty(model.Jobs);
             Assert.True(model.HasUnmatchedInputs);

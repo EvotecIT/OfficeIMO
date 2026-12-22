@@ -36,13 +36,14 @@ public sealed class StudioSavedFolderJobTests {
             var window = new Window { Width = width, Height = height, Content = view };
             try {
                 window.Show();
-                var folderPanel = view.FindControl<Expander>("BatchExportPanel")!;
-                folderPanel.IsExpanded = true;
+                var folderPanel = view.FindControl<Border>("SetupPanel")!;
+                window.UpdateLayout();
+                Assert.False(folderPanel.IsEffectivelyVisible);
+                model.ConversionWorkbench.IsFolderJobReviewVisible = true; window.UpdateLayout();
                 await ClickAsync(window, view, batch.SaveJobCommand);
                 Assert.True(model.ConversionWorkbench.IsFolderJobReviewVisible);
                 Assert.True(view.FindControl<Grid>("FolderJobReviewPanel")!.IsEffectivelyVisible);
                 Assert.False(view.FindControl<Grid>("QueuePanel")!.IsEffectivelyVisible);
-                Assert.False(view.FindControl<ComboBox>("OrdinaryQueueRoute")!.IsEffectivelyVisible);
                 Assert.False(model.ConversionWorkbench.HasRunBar);
                 Assert.True(File.Exists(jobPath), batch.Status);
                 Assert.False(Directory.Exists(output)); Assert.False(Directory.Exists(state));
@@ -75,12 +76,12 @@ public sealed class StudioSavedFolderJobTests {
                 Assert.Single(Directory.GetFiles(output));
                 await ClickAsync(window, view, batch.CopyPowerShellCommand);
                 Assert.Equal(OfficeBatchCommands.GetPowerShellCommand(jobPath), copied);
-                folderPanel.IsExpanded = false; window.UpdateLayout();
+                model.ConversionWorkbench.IsFolderJobReviewVisible = false; window.UpdateLayout();
                 Assert.True(view.FindControl<Grid>("QueuePanel")!.IsEffectivelyVisible);
-                Assert.True(view.FindControl<ComboBox>("OrdinaryQueueRoute")!.IsEffectivelyVisible);
+                Assert.False(folderPanel.IsEffectivelyVisible);
                 Assert.Same(retainedQueueJob, Assert.Single(model.ConversionWorkbench.Jobs));
                 Assert.Equal(ConversionJobState.Queued, retainedQueueJob.State);
-                folderPanel.IsExpanded = true; window.UpdateLayout();
+                model.ConversionWorkbench.IsFolderJobReviewVisible = true; window.UpdateLayout();
                 Assert.True(view.FindControl<Grid>("FolderJobReviewPanel")!.IsEffectivelyVisible);
                 Assert.Contains("Selected 1", counts.Text);
                 Capture(window, $"saved-job-finished-{width}.png");

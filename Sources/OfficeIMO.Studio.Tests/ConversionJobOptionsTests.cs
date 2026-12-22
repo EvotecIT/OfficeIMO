@@ -16,13 +16,14 @@ public sealed class ConversionJobOptionsTests {
             IReadOnlyList<string> files = [word];
             var runner = new CapturingRunner();
             using var model = new ConversionWorkbenchViewModel(_ => Task.FromResult(files), _ => Task.FromResult<string?>(root), runner);
-            model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "docx-pdf");
+            await model.AddFilesCommand.ExecuteAsync(null);
             model.SelectedProfile = model.AvailableProfiles.Single(profile => profile.Value == OfficeConversionProfile.PrintReady);
-            await model.AddFilesCommand.ExecuteAsync(null);
             files = [pdf];
-            model.SelectedRoute = model.Routes.Single(route => route.Route.Id == "pdf-docx");
-            Assert.Single(model.AvailableProfiles);
             await model.AddFilesCommand.ExecuteAsync(null);
+            model.UseInputRouteCommand.Execute(model.MatchingInputRoutes.Single(route => route.Route.Id == "pdf-docx"));
+            model.SelectedJob = model.Jobs[1];
+            Assert.Single(model.AvailableProfiles);
+            model.SelectedJob = model.Jobs[0];
             var pdfJob = model.Jobs[1];
             pdfJob.PageRanges = "2"; pdfJob.WordMode = WordPdfImportMode.VisualPages; pdfJob.RasterDpi = 72;
             Task run = model.RunQueueCommand.ExecuteAsync(null);

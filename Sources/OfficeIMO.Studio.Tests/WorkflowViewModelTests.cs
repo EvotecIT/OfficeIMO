@@ -190,8 +190,8 @@ public sealed class WorkflowViewModelTests {
                 using var queue = new ConversionWorkbenchViewModel(
                     _ => Task.FromResult<IReadOnlyList<string>>([file]),
                     _ => Task.FromResult<string?>(Directory.CreateDirectory(Path.Combine(scope.Path, folder)).FullName));
-                queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == route);
                 await queue.AddFilesCommand.ExecuteAsync(null);
+                queue.ConvertAllTo(route);
                 await queue.ChooseOutputFolderCommand.ExecuteAsync(null);
                 await queue.RunQueueCommand.ExecuteAsync(null);
                 var job = Assert.Single(queue.Jobs);
@@ -224,7 +224,6 @@ public sealed class WorkflowViewModelTests {
             using var viewModel = new ConversionWorkbenchViewModel(
                 _ => Task.FromResult<IReadOnlyList<string>>([input]),
                 _ => Task.FromResult<string?>(scope.Path));
-            viewModel.SelectedRoute = viewModel.Routes.Single(route => route.Route.Id == "html-pdf");
 
             await viewModel.AddFilesCommand.ExecuteAsync(null);
             await viewModel.ChooseOutputFolderCommand.ExecuteAsync(null);
@@ -235,7 +234,7 @@ public sealed class WorkflowViewModelTests {
             Assert.NotNull(job.OutputPath);
             Assert.True(File.Exists(job.OutputPath));
             Assert.Contains(job.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
-            Assert.Contains("1 completed", viewModel.Status, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("1 converted", viewModel.Status, StringComparison.OrdinalIgnoreCase);
             return true;
         }, CancellationToken.None);
     }
@@ -250,7 +249,6 @@ public sealed class WorkflowViewModelTests {
         using var viewModel = new ConversionWorkbenchViewModel(
             _ => Task.FromResult<IReadOnlyList<string>>([text, unknown]),
             _ => Task.FromResult<string?>(scope.Path));
-        viewModel.SelectedRoute = viewModel.Routes.Single(route => route.Route.Id == "docx-pdf");
 
         await viewModel.AddFilesCommand.ExecuteAsync(null);
 
@@ -288,23 +286,19 @@ public sealed class WorkflowViewModelTests {
         Assert.Empty(viewModel.Jobs);
     }
 
-    [Theory]
-    [InlineData("docx-pdf", "txt-pdf")]
-    [InlineData("html-pdf", "html-pdf")]
-    [InlineData("txt-pdf", "txt-pdf")]
-    public void DroppedConvertibleInputsUseTheirExecutableRoutes(string selectedRoute, string textRoute) {
+    [Fact]
+    public void DroppedConvertibleInputsUseTheirExecutableRoutes() {
         using var scope = new TestDirectory();
         using var viewModel = new ConversionWorkbenchViewModel(
             _ => Task.FromResult<IReadOnlyList<string>>([]),
             _ => Task.FromResult<string?>(scope.Path));
-        viewModel.SelectedRoute = viewModel.Routes.Single(route => route.Route.Id == selectedRoute);
         string html = Path.Combine(scope.Path, "page.html");
         string text = Path.Combine(scope.Path, "notes.txt");
 
         Assert.True(viewModel.AddDroppedPaths([html, text]));
 
         Assert.Equal(2, viewModel.Jobs.Count);
-        Assert.Equal(textRoute, viewModel.Jobs.Single(job => job.InputPath == text).Route.Route.Id);
+        Assert.Equal("txt-pdf", viewModel.Jobs.Single(job => job.InputPath == text).Route.Route.Id);
         Assert.Equal("html-pdf", viewModel.Jobs.Single(job => job.InputPath == html).Route.Route.Id);
         Assert.All(viewModel.Jobs, job => Assert.Contains(
             Path.GetExtension(job.InputPath), job.Route.Route.SourceExtensions, StringComparer.OrdinalIgnoreCase));
@@ -333,7 +327,6 @@ public sealed class WorkflowViewModelTests {
         using var viewModel = new ConversionWorkbenchViewModel(
             _ => Task.FromResult<IReadOnlyList<string>>([]),
             _ => Task.FromResult<string?>(scope.Path));
-        viewModel.SelectedRoute = viewModel.Routes.Single(route => route.Route.Id == "docx-pdf");
 
         Assert.True(viewModel.AddDroppedPaths([Path.Combine(scope.Path, "report.pdf")]));
 
@@ -350,7 +343,6 @@ public sealed class WorkflowViewModelTests {
         using var viewModel = new ConversionWorkbenchViewModel(
             _ => Task.FromResult<IReadOnlyList<string>>(paths),
             _ => Task.FromResult<string?>(null));
-        viewModel.SelectedRoute = viewModel.Routes.Single(route => route.Route.Id == "docx-pdf");
 
         await viewModel.AddFilesCommand.ExecuteAsync(null);
 
@@ -430,7 +422,6 @@ public sealed class WorkflowViewModelTests {
             _ => Task.FromResult<IReadOnlyList<string>>([input]),
             _ => Task.FromResult<string?>(scope.Path),
             runner);
-        viewModel.SelectedRoute = viewModel.Routes.Single(route => route.Route.Id == "html-pdf");
         await viewModel.AddFilesCommand.ExecuteAsync(null);
 
         Task run = viewModel.RunQueueCommand.ExecuteAsync(null);

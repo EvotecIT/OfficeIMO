@@ -22,7 +22,6 @@ public sealed class StudioAccessConversionTests {
             var original = File.ReadAllBytes(blocked);
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == "accdb-mdb");
             Assert.False(queue.HasJobs);
             Assert.False(queue.RunQueueCommand.CanExecute(null));
             Assert.True(queue.AddDroppedPaths([blocked, source]));
@@ -72,8 +71,8 @@ public sealed class StudioAccessConversionTests {
             File.WriteAllText(Path.ChangeExtension(locked, extension == ".mdb" ? ".ldb" : ".laccdb"), "open");
             using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services);
             var queue = model.ConversionWorkbench;
-            queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == route);
             Assert.True(queue.AddDroppedPaths([source, locked]));
+            queue.ConvertAllTo(route);
             var view = new ConversionWorkbenchView { DataContext = model };
             var window = new Window { Width = width, Height = width > 1000 ? 800 : 600, Content = view };
             try {

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using OfficeIMO.Workflows;
+using OfficeIMO.Studio.Features.Conversion;
 using OfficeIMO.Studio.Infrastructure.Localization;
 
 namespace OfficeIMO.Studio.Features.Workflows;
@@ -25,20 +26,42 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
 
     public ConversionJobViewModel(string inputPath, ConversionRouteChoice route) : this(inputPath, route, null) { }
 
-    internal ConversionJobViewModel(string inputPath, ConversionRouteChoice route, IStudioLocalizer? localizer, string? fileName = null) {
+    internal ConversionJobViewModel(string inputPath, ConversionRouteChoice route, IStudioLocalizer? localizer, string? fileName = null,
+        IReadOnlyList<ConversionRouteChoice>? targets = null) {
         Id = Guid.NewGuid().ToString("N");
         InputPath = inputPath;
         FileName = fileName ?? Path.GetFileName(inputPath);
-        Route = route;
+        _route = route;
+        Targets = targets ?? [route];
         _localizer = localizer ?? StudioLocalization.Current;
-        Status = _localizer.GetOrDefault("Conversion.Job.Queued", "Queued");
+        Status = _localizer.GetOrDefault("Conversion.Job.Queued", "Ready");
     }
 
     public string Id { get; }
     public string InputPath { get; }
     public string FileName { get; }
-    public ConversionRouteChoice Route { get; }
-    public string RouteLabel => Route.Route.Source + " → " + Route.Route.Target;
+
+    /// <summary>What this file can become, one conversion per format.</summary>
+    public IReadOnlyList<ConversionRouteChoice> Targets { get; }
+
+    private ConversionRouteChoice _route;
+
+    /// <summary>What this file becomes. It can change until the file is converted; a failed file then waits to be converted again.</summary>
+    public ConversionRouteChoice Route {
+        get => _route;
+        set {
+            // A combo box clears its selection while its list is replaced.
+            if (value is null || ReferenceEquals(value, _route) || !Targets.Contains(value) || !CanEditOptions) return;
+            _route = value;
+            if (!value.Route.SupportedOutputProfiles.Contains(OutputProfile)) OutputProfile = value.Route.SupportedOutputProfiles.First();
+            if (State != ConversionJobState.Queued) PrepareAttempt();
+            // Every option, limit and label follows the format.
+            OnPropertyChanged(string.Empty);
+        }
+    }
+
+    /// <summary>True while the format can still be chosen from several.</summary>
+    public bool CanChooseTarget => CanEditOptions && Targets.Count > 1;
     public string Engine => Route.Engine;
     public string Fidelity {
         get {
@@ -51,7 +74,8 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
     }
     public string KnownLimitations => Route.KnownLimitations;
 
-    public OfficeConversionProfile OutputProfile { get; internal set; } = OfficeConversionProfile.Faithful;
+    [ObservableProperty]
+    private OfficeConversionProfile _outputProfile = OfficeConversionProfile.Faithful;
 
     [ObservableProperty]
     private string _status = string.Empty;
@@ -70,7 +94,14 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
     public bool HasSummary => !string.IsNullOrWhiteSpace(Summary);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Notices))]
+    [NotifyPropertyChangedFor(nameof(RoutineDiagnostics))]
     private IReadOnlyList<OfficeDiagnostic> _diagnostics = Array.Empty<OfficeDiagnostic>();
+
+    /// <summary>What the person should know about the result; routine steps stay under the details.</summary>
+    public IEnumerable<OfficeDiagnostic> Notices => Diagnostics.Where(IsNotice);
+    public IEnumerable<OfficeDiagnostic> RoutineDiagnostics => Diagnostics.Where(item => !IsNotice(item));
+    private bool IsNotice(OfficeDiagnostic item) => item.Severity != OfficeDiagnosticSeverity.Information && !NeedsPassword;
 
     public bool HasWarnings => Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Warning);
 
@@ -106,11 +137,17 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
     /// <summary>Completed, but the conversion's fidelity evidence reports approximated or omitted content.</summary>
     public bool HasLoss => State == ConversionJobState.Completed && ConversionEvidence?.HasLoss == true;
 
+    /// <summary>Waiting to be converted: queued, or protected and now given a password.</summary>
+    internal bool IsPending => State == ConversionJobState.Queued || CanRetry && NeedsPassword && Password.Length > 0;
+
     internal bool CanRetry => State is ConversionJobState.Failed or ConversionJobState.Cancelled;
+
+    /// <summary>Trying again as is could work; a protected document needs its password first.</summary>
+    internal bool OffersRetry => CanRetry && !NeedsPassword;
 
     internal void PrepareAttempt() {
         State = ConversionJobState.Queued;
-        Status = T("Queued", "Queued");
+        Status = T("Queued", "Ready");
         ProgressFraction = 0D;
         OutputPath = null;
         Summary = null;
@@ -153,11 +190,22 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
         ConversionEvidence = result.ConversionEvidence;
         OnPropertyChanged(nameof(SourceFingerprint));
         ProgressFraction = result.Status == OfficeWorkflowStatus.Canceled ? ProgressFraction : 1D;
+        OfficePasswordFailureReason? password = State == ConversionJobState.Failed ? DocumentConversion.PasswordFailure(result, Password.Length > 0) : null;
+        NeedsPassword = password is OfficePasswordFailureReason.Required or OfficePasswordFailureReason.Incorrect;
+        if (NeedsPassword) {
+            Summary = password == OfficePasswordFailureReason.Incorrect
+                ? T("PasswordIncorrect", "That password doesn’t open this document for conversion. Try again.")
+                : T("PasswordRequired", "This document is protected. Enter its password, then convert it again.");
+        }
+        if (IsSucceeded) Summary = T("Done", "Converted. The new file opened correctly when checked.");
+        OnPropertyChanged(nameof(Notices));
+        OnPropertyChanged(nameof(RoutineDiagnostics));
         Status = result.Status switch {
             OfficeWorkflowStatus.Completed when HasWarnings || HasLoss => T("CompletedWithWarnings", "Completed with warnings"),
             OfficeWorkflowStatus.Completed => T("Completed", "Completed"),
             OfficeWorkflowStatus.Canceled => T("Cancelled", "Cancelled"),
             OfficeWorkflowStatus.Unconfirmed => T("Unconfirmed", "Check output"),
+            _ when NeedsPassword => T("PasswordNeeded", "Password needed"),
             _ => T("Failed", "Failed")
         };
         OnPropertyChanged(nameof(HasWarnings));
