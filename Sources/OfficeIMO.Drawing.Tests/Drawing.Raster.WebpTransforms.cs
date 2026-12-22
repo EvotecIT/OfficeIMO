@@ -90,4 +90,41 @@ public sealed class DrawingWebpTransformTests {
             Assert.Equal(pixels, restored);
         }
     }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void MixedPredictorBlocksRestoreFromEveryBatchOfRows(int sizeBits) {
+        const int width = 75, height = 41;
+        var random = new Random(75 + sizeBits);
+        var pixels = new uint[width * height];
+        for (int index = 0; index < pixels.Length; index++) {
+            pixels[index] = random.Next(3) == 0 ? (uint)random.Next() * 2U : 0x80408020U + (uint)random.Next(4) * 0x01010101U;
+        }
+        int blocksWide = (width + (1 << sizeBits) - 1) >> sizeBits;
+        var modes = new uint[blocksWide * ((height + (1 << sizeBits) - 1) >> sizeBits)];
+        for (int block = 0; block < modes.Length; block++) modes[block] = (uint)random.Next(14) << 8;
+        var residuals = new uint[pixels.Length];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int index = y * width + x;
+                int mode = (int)(modes[(y >> sizeBits) * blocksWide + (x >> sizeBits)] >> 8);
+                // The first row predicts from the left and the first column from above, whatever the block says.
+                uint prediction = index == 0 ? 0xFF000000U : y == 0 ? pixels[index - 1] : x == 0 ? pixels[index - width]
+                    : OfficeWebpCodec.PredictVp8l(mode, pixels[index - 1], pixels[index - width], pixels[index - width - 1], pixels[index - width + 1]);
+                for (int shift = 0; shift < 32; shift += 8) {
+                    residuals[index] |= (((pixels[index] >> shift) - (prediction >> shift)) & 255U) << shift;
+                }
+            }
+        }
+        var transform = new OfficeWebpCodec.Vp8lTransform(0, width, width, sizeBits, modes, blocksWide);
+        foreach (int batch in new[] { 1, 4, 7 }) {
+            var restored = (uint[])residuals.Clone();
+            for (int y = 0; y < height; y += batch) {
+                OfficeWebpCodec.ApplyVp8lPredictorRows(restored, width, y, Math.Min(height, y + batch), transform);
+            }
+            Assert.Equal(pixels, restored);
+        }
+    }
 }
