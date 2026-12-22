@@ -1392,7 +1392,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 if (TryCreateNativeEquationRuns(segment, sourceRun, paragraph, NativeTableRunStyleDefaults.Empty, nativeDefaults, nativeFontMap,
-                    options?.CancellationToken ?? default, out List<PdfCore.PdfTextRun?> equationRuns)) {
+                    out List<PdfCore.PdfTextRun?> equationRuns)) {
                     foreach (PdfCore.PdfTextRun? equationRun in equationRuns) {
                         if (equationRun != null) builder.AddRuns(new[] { equationRun });
                         else AddNativeRun(builder, "\n", sourceRun, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);

@@ -482,7 +482,7 @@ public static partial class OfficeMathRenderer {
                 heights[row] = baselines[row] + descents[row];
             }
             bool aligned = expression.LayoutHint == OfficeMathLayoutHint.AlignedColumns;
-            if (WordLayout && expression.Kind == OfficeMathKind.EquationArray) return WordGrid(cells, widths, baselines, descents, aligned, scale);
+            if (WordLayout && expression.Kind == OfficeMathKind.EquationArray) return WordGrid(expression.Children, cells, widths, baselines, descents, aligned, scale);
             double gap = _options.MatrixGap * scale;
             // Columns pair up around each alignment point; only the space between pairs is a column gap.
             double columnGap = aligned ? 0D : gap;

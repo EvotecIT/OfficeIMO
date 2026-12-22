@@ -8,12 +8,15 @@ using Expr = OfficeIMO.Drawing.OfficeMath;
 namespace OfficeIMO.Word {
     /// <summary>One stretch of an equation that is set on a single line; a long equation offers several.</summary>
     internal sealed class WordEquationLayoutPiece {
-        internal WordEquationLayoutPiece(OfficeMathExpression expression, string text, bool startsLine, bool startsRelation, OfficeMathExpression lineStart) {
+        internal WordEquationLayoutPiece(OfficeMathExpression expression, string text, bool startsLine, bool startsRelation, bool hasManualBreak, bool isAlignmentPoint,
+            OfficeMathExpression lineStart) {
             Expression = expression;
             LineStart = lineStart;
             Text = text;
             StartsLine = startsLine;
             StartsRelation = startsRelation;
+            HasManualBreak = hasManualBreak;
+            IsAlignmentPoint = isAlignmentPoint;
         }
 
         internal OfficeMathExpression Expression { get; }
@@ -25,6 +28,10 @@ namespace OfficeIMO.Word {
         internal bool StartsLine { get; }
         /// <summary>Whether the piece opens with a relation such as "=", where Word rather breaks a display equation.</summary>
         internal bool StartsRelation { get; }
+        /// <summary>Whether the author chose this operator to break at. Word breaks there only when the equation is too long for its line.</summary>
+        internal bool HasManualBreak { get; }
+        /// <summary>Whether the piece opens at the point its line is aligned by with the document's other lines.</summary>
+        internal bool IsAlignmentPoint { get; }
     }
 
     // How Word sets OMML on the page: letter shapes, spacing around operators, limits and hidden parts.
@@ -34,6 +41,8 @@ namespace OfficeIMO.Word {
         private const string Relations = "=<>:∷∣∥⊂⊃⊆⊇⊥⊢⊣⊨∝∈∉∋";
         private const string BinaryOperators = "+-−±∓×÷*∗·⋅∘∙∪∩∧∨⊕⊖⊗⊙∖⊎⊓⊔";
         private const string Integrals = "∫∬∭∮∯∰∱∲∳";
+        // Far more than a page holds. Rows of different lengths are padded, so a small file can describe an enormous grid.
+        private const int MaximumLayoutGridCells = 10_000;
 
         private enum MathAtom { Ordinary, Binary, Relation, Opening, Closing, Punctuation, Break, Alignment }
 
@@ -47,6 +56,8 @@ namespace OfficeIMO.Word {
             internal MathAtom Atom { get; set; }
             internal OfficeMathExpression? Expression { get; set; }
             internal string Text { get; }
+            internal bool HasManualBreak { get; set; }
+            internal bool IsAlignmentPoint { get; set; }
         }
 
         private readonly struct LayoutContext {
@@ -72,9 +83,10 @@ namespace OfficeIMO.Word {
             double.TryParse(ReadMathValue(FindFirstChild(settings.Child(MathNamespaceId, "mathPr"), "wrapIndent")), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out double twips) && twips >= 0D ? twips / 20D : 72D;
 
-        /// <summary>The equation as pieces that may wrap between them, in reading order.</summary>
+        /// <summary>The equation as pieces that may wrap between them, in reading order; none when it holds a grid too large to lay out.</summary>
         internal static IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(OfficeXmlNode element, OfficeXmlNode settings, bool display) {
             EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
+            if (HasOversizedGrid(element)) return Array.Empty<WordEquationLayoutPiece>();
             OfficeXmlNode defaults = settings.Child(MathNamespaceId, "mathPr");
             var context = new LayoutContext(display, display, false,
                 ReadMathValue(FindFirstChild(defaults, "intLim")) != "undOvr",
@@ -96,7 +108,8 @@ namespace OfficeIMO.Word {
                         lineStart = Collapse(current);
                     }
                     pieces.Add(new WordEquationLayoutPiece(piece, string.Concat(current.Select(item => item.Text)), startsLine,
-                        current[0].Atom == MathAtom.Relation, lineStart));
+                        current[0].Atom == MathAtom.Relation, IsOperator(current[0]) && current[0].HasManualBreak,
+                        IsOperator(current[0]) && current[0].IsAlignmentPoint, lineStart));
                     current.Clear();
                     startsLine = false;
                 }
@@ -109,8 +122,8 @@ namespace OfficeIMO.Word {
                         continue;
                     }
                     // Word breaks a long equation at an operator that no fence encloses: before it in a display equation, after it in a line of text.
-                    bool breaks = depth == 0 && item.Atom is (MathAtom.Relation or MathAtom.Binary);
-                    if (breaks && display && current.Count > 0) Flush();
+                    bool breaks = depth == 0 && IsOperator(item);
+                    if ((breaks || IsOperator(item) && item.HasManualBreak) && display && current.Count > 0) Flush();
                     if (item.Atom == MathAtom.Opening) depth++;
                     else if (item.Atom == MathAtom.Closing && depth > 0) depth--;
                     current.Add(item);
@@ -121,6 +134,19 @@ namespace OfficeIMO.Word {
             return pieces;
         }
 
+        private static bool IsOperator(MathItem item) => item.Atom is MathAtom.Relation or MathAtom.Binary;
+
+        private static bool HasOversizedGrid(OfficeXmlNode equation) => equation.DescendantElements().Any(node => {
+            bool array = node.Is(MathNamespaceId, "eqArr");
+            if (!array && !node.Is(MathNamespaceId, "m")) return false;
+            long rows = 0, columns = 1;
+            foreach (OfficeXmlNode row in FindChildren(node, array ? "e" : "mr")) {
+                rows++;
+                columns = Math.Max(columns, array ? 1L + LinearText(row).Count(character => character == '&') : FindChildren(row, "e").Count());
+            }
+            return rows * columns > MaximumLayoutGridCells;
+        });
+
         private static bool IsMathProperties(OfficeXmlNode node) =>
             node.NamespaceId == MathNamespaceId && node.LocalName.EndsWith("Pr", StringComparison.Ordinal);
 
@@ -130,9 +156,9 @@ namespace OfficeIMO.Word {
             return builder.ToString();
         }
 
-        private static List<MathItem> LayoutItems(OfficeXmlNode container, LayoutContext context) {
+        private static List<MathItem> LayoutItems(OfficeXmlNode container, LayoutContext context, bool arrayRow = false) {
             var items = new List<MathItem>();
-            AppendLayoutItems(items, container, context);
+            AppendLayoutItems(items, container, context, arrayRow);
             // A sign without a left operand belongs to what follows it, and one without a right operand to what precedes it.
             MathAtom previous = MathAtom.Opening;
             for (int index = 0; index < items.Count; index++) {
@@ -173,25 +199,36 @@ namespace OfficeIMO.Word {
             return paint == null ? value : value.WithPaintText(paint);
         }
 
-        private static void AppendLayoutItems(List<MathItem> items, OfficeXmlNode container, LayoutContext context) {
+        private static void AppendLayoutItems(List<MathItem> items, OfficeXmlNode container, LayoutContext context, bool arrayRow) {
             foreach (OfficeXmlNode child in MathChildren(container)) {
                 if (IsMathProperties(child)) continue;
                 if (child.Is(MathNamespaceId, "r")) {
-                    AppendRunItems(items, child);
+                    AppendRunItems(items, child, arrayRow);
                 } else if (child.NamespaceId != MathNamespaceId || child.LocalName is "oMath" or "oMathPara" or "box") {
                     if (child.IsW("br") || child.IsW("cr")) items.Add(new MathItem(MathAtom.Break, null, string.Empty));
-                    else AppendLayoutItems(items, child.Is(MathNamespaceId, "box") ? FindFirstChild(child, "e") : child, context);
+                    else if (child.Is(MathNamespaceId, "box")) {
+                        int first = items.Count;
+                        AppendLayoutItems(items, FindFirstChild(child, "e"), context, arrayRow: false);
+                        MarkFirst(items, first, FindFirstChild(FindFirstChild(child, "boxPr"), "brk").Exists, alignmentPoint: false);
+                    } else AppendLayoutItems(items, child, context, arrayRow);
                 } else if (child.LocalName != "t") {
                     items.Add(new MathItem(MathAtom.Ordinary, LayoutComposite(child, context), LinearText(child)));
                 }
             }
         }
 
-        private static void AppendRunItems(List<MathItem> items, OfficeXmlNode run) {
+        private static void MarkFirst(List<MathItem> items, int start, bool manualBreak, bool alignmentPoint) {
+            while (start < items.Count && items[start].Atom == MathAtom.Break) start++;
+            if (start == items.Count) return;
+            items[start].HasManualBreak |= manualBreak;
+            items[start].IsAlignmentPoint |= alignmentPoint;
+        }
+
+        private static void AppendRunItems(List<MathItem> items, OfficeXmlNode run, bool arrayRow) {
+            int first = items.Count;
             OfficeXmlNode properties = FindFirstChild(run, "rPr");
             OfficeXmlNode format = run.Child(WordXml.W, "rPr");
             bool normal = FindFirstChild(properties, "nor") is { Exists: true } nor && IsOn(nor);
-            bool literal = FindFirstChild(properties, "lit") is { Exists: true } lit && IsOn(lit);
             string? style = ReadMathValue(FindFirstChild(properties, "sty"));
             bool bold = normal ? format.Child(WordXml.W, "b") is { Exists: true } b && b.OnOff() == true : style is "b" or "bi";
             bool italic = normal ? format.Child(WordXml.W, "i") is { Exists: true } i && i.OnOff() == true : style is not ("p" or "b");
@@ -203,7 +240,6 @@ namespace OfficeIMO.Word {
                 "monospace" => OfficeMathAlphabet.Monospace,
                 _ => OfficeMathAlphabet.Roman
             };
-            if (FindFirstChild(properties, "aln").Exists) items.Add(new MathItem(MathAtom.Alignment, null, string.Empty));
             foreach (OfficeXmlNode child in run.SelectedChildren()) {
                 if (child.IsW("br") || child.IsW("cr")) {
                     items.Add(new MathItem(MathAtom.Break, null, string.Empty));
@@ -212,15 +248,16 @@ namespace OfficeIMO.Word {
                     if (normal) {
                         if (text.Length > 0) items.Add(new MathItem(MathAtom.Ordinary, Token(OfficeMathKind.Text, text, text, alphabet, bold, italic), text));
                     } else {
-                        AppendTokens(items, text, alphabet, bold, italic, literal);
+                        AppendTokens(items, text, alphabet, bold, italic, arrayRow);
                     }
                 }
             }
+            MarkFirst(items, first, FindFirstChild(properties, "brk").Exists, FindFirstChild(properties, "aln") is { Exists: true } aligned && IsOn(aligned));
         }
 
         private static bool IsOn(OfficeXmlNode node) => ReadMathValue(node) is not ("0" or "false" or "off");
 
-        private static void AppendTokens(List<MathItem> items, string text, OfficeMathAlphabet alphabet, bool bold, bool italic, bool literal) {
+        private static void AppendTokens(List<MathItem> items, string text, OfficeMathAlphabet alphabet, bool bold, bool italic, bool arrayRow) {
             for (int start = 0; start < text.Length;) {
                 char value = text[start];
                 int end = start + 1;
@@ -245,7 +282,8 @@ namespace OfficeIMO.Word {
                     items.Add(new MathItem(MathAtom.Ordinary, Token(OfficeMathKind.Identifier, letters, letters, alphabet, bold, italic), letters));
                 } else {
                     string symbol = value.ToString();
-                    MathAtom atom = literal ? MathAtom.Ordinary : Classify(value);
+                    // An ampersand marks an alignment point only in the runs of an equation array's row; elsewhere it is a character.
+                    MathAtom atom = arrayRow && value == '&' ? MathAtom.Alignment : Classify(value);
                     if (atom == MathAtom.Alignment) {
                         items.Add(new MathItem(atom, null, symbol));
                     } else {
@@ -264,7 +302,6 @@ namespace OfficeIMO.Word {
         private static bool IsCombining(char value) => value is >= '\u0300' and <= '\u036f' or >= '\u20d0' and <= '\u20ff';
 
         private static MathAtom Classify(char value) {
-            if (value == '&') return MathAtom.Alignment;
             if (value is ',' or ';') return MathAtom.Punctuation;
             if (value is '(' or '[' or '{' or '⟨' or '⌊' or '⌈') return MathAtom.Opening;
             if (value is ')' or ']' or '}' or '⟩' or '⌋' or '⌉' or '!') return MathAtom.Closing;
@@ -308,6 +345,10 @@ namespace OfficeIMO.Word {
         private static bool IsHidden(OfficeXmlNode element, string property) =>
             FindFirstChild(element.LocalName == "rad" ? FindFirstChild(element, "radPr") : FindFirstChild(element, "naryPr"), property)
                 is { Exists: true } node && IsOn(node);
+
+        // Word shows a phantom unless its properties turn that off.
+        private static bool IsHiddenPhantom(OfficeXmlNode element) =>
+            FindFirstChild(FindFirstChild(element, "phantPr"), "show") is { Exists: true } show && !IsOn(show);
 
         private static OfficeMathExpression LayoutComposite(OfficeXmlNode element, LayoutContext context) {
             LayoutContext script = context.InScript;
@@ -368,9 +409,8 @@ namespace OfficeIMO.Word {
                 case "borderBox":
                     return Expr.Box(LayoutChild(element, "e", context));
                 case "phant":
-                    OfficeXmlNode show = FindFirstChild(FindFirstChild(element, "phantPr"), "show");
                     OfficeMathExpression content = LayoutChild(element, "e", context);
-                    return show.Exists && !IsOn(show) ? Expr.Phantom(content) : content;
+                    return IsHiddenPhantom(element) ? Expr.Phantom(content) : content;
                 default:
                     return Collapse(LayoutItems(element, context));
             }
@@ -420,7 +460,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode row in FindChildren(element, "e")) {
                 var cells = new List<OfficeMathExpression>();
                 var current = new List<MathItem>();
-                foreach (MathItem item in LayoutItems(row, context)) {
+                foreach (MathItem item in LayoutItems(row, context, arrayRow: true)) {
                     if (item.Atom == MathAtom.Alignment) {
                         cells.Add(Collapse(current));
                         current.Clear();

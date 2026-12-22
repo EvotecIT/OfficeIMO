@@ -741,7 +741,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (token.HasValue) emittedNoteTokens.Add(token.Value);
                     continue;
                 }
-                if (TryCreateNativeEquationRuns(segment, sourceRun, paragraph, tableStyleDefaults.RunStyle, nativeDefaults, nativeFontMap, default,
+                if (TryCreateNativeEquationRuns(segment, sourceRun, paragraph, tableStyleDefaults.RunStyle, nativeDefaults, nativeFontMap,
                     out List<PdfCore.PdfTextRun?> equationRuns)) {
                     foreach (PdfCore.PdfTextRun? equationRun in equationRuns) {
                         if (equationRun != null) target.Add(equationRun);

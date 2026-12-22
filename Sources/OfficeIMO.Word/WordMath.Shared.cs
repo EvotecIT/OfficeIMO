@@ -75,7 +75,7 @@ namespace OfficeIMO.Word {
                 case "borderBox":
                     return OfficeIMO.Drawing.OfficeMath.Box(ExpressionFromChild(element, "e"));
                 case "phant":
-                    return OfficeIMO.Drawing.OfficeMath.Phantom(ExpressionFromChild(element, "e"));
+                    return IsHiddenPhantom(element) ? OfficeIMO.Drawing.OfficeMath.Phantom(ExpressionFromChild(element, "e")) : ExpressionFromChild(element, "e");
                 default:
                     return CollapseExpressions(MathChildren(element)
                         .Where(child => !child.LocalName.EndsWith("Pr", StringComparison.Ordinal))
@@ -185,7 +185,7 @@ namespace OfficeIMO.Word {
                     parent.Add(Composite("borderBox", Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Phantom:
-                    parent.Add(Composite("phant", Container("e", expression.Children[0])));
+                    parent.Add(Composite("phant", CharacterProperties("phantPr", "show", "0"), Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Stack:
                 case OfficeMathKind.StretchStack:

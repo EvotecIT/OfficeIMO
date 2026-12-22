@@ -12,10 +12,11 @@ namespace OfficeIMO.Word.Pdf {
         // Loads the document's math font once per export and lets PDF drawings embed the face that measured the layout.
         private static void PrepareNativeMathFont(WordDocument document, PdfCore.PdfCreateOptions pdfOptions, NativeFontMap nativeFontMap,
             CancellationToken cancellationToken) {
+            nativeFontMap.CancellationToken = cancellationToken;
             if (!pdfOptions.ResourcePolicy.AllowSystemFontEmbedding) return;
             if (!EnumerateNativeRevisionRoots(document).Any(root => root.HasDescendant(WordXml.M, "oMath"))) return;
 
-            string? authored = document.SettingsNode().Child(WordXml.M, "mathPr").Child(WordXml.M, "mathFont").Attribute(WordXml.M, "val");
+            string? authored = !pdfOptions.ResourcePolicy.AllowDocumentFontEmbedding ? null : document.SettingsNode().Child(WordXml.M, "mathPr").Child(WordXml.M, "mathFont").Attribute(WordXml.M, "val");
             foreach (string family in new[] { authored, "Cambria Math", "math" }.OfType<string>()
                          .Where(name => name.Trim().Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)) {
                 var fonts = new OfficeFontFaceCollection();
@@ -54,9 +55,11 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static bool TryCreateNativeEquationRuns(WordEquationContentSegment segment, WordParagraph sourceRun, WordParagraph paragraph,
             NativeTableRunStyleDefaults tableRunStyle, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
-            CancellationToken cancellationToken, out List<PdfCore.PdfTextRun?> runs) {
+            out List<PdfCore.PdfTextRun?> runs) {
             runs = new List<PdfCore.PdfTextRun?>();
             if (segment.Equation is not { } equation || nativeFontMap?.MathFonts is not { } fonts || segment.EquationElement.IsNone) return false;
+            // Headers and footers, their tables included, are laid out while the PDF is written, after equations left as text are reported.
+            if (nativeDefaults.RunningContentContext != null) return false;
             // A link needs text to click, and shown revisions need text to strike or underline.
             if (sourceRun.IsHyperlink || ShowsNativeRevisionMarkup && HasNativeEquationRevision(segment.EquationElement)) return false;
             string text = equation.Text;
@@ -78,7 +81,7 @@ namespace OfficeIMO.Word.Pdf {
                 Fonts = fonts
             };
             var layout = new NativeEquationLayout(renderOptions, nativeFontMap, new PdfCore.PdfInlineEquation(text),
-                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), cancellationToken);
+                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), nativeFontMap.CancellationToken);
             // Text that does not split along the layout stays whole on the first piece.
             bool readable = string.Equals(string.Concat(pieces.Select(piece => piece.Text)), text, StringComparison.Ordinal);
             string? PieceText(IEnumerable<WordEquationLayoutPiece> line, bool first) =>
@@ -86,6 +89,7 @@ namespace OfficeIMO.Word.Pdf {
 
             if (equation.IsDisplay && ResolveNativeDisplayMathAlign(paragraph) is { } align) {
                 List<NativeEquationLine> lines = BreakNativeDisplayEquation(pieces, layout, ResolveNativeEquationWidth(paragraph, nativeDefaults, nativeFontMap), equation.WrapIndent);
+                if (align != OfficeAlignment.Right && !IsNativeEquationCentredByLine(paragraph)) AlignNativeEquationLines(lines);
                 double width = align == OfficeAlignment.Center && !IsNativeEquationCentredByLine(paragraph)
                     ? lines.Max(line => line.Indent + line.Width) : 0D;
                 double full = lines.Any(line => line.Indent > 0D) && width == 0D && align != OfficeAlignment.Left
@@ -114,7 +118,19 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
-        private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent);
+        private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent) {
+            /// <summary>Where the line's alignment point is, when it has one and the line holds a whole line of the document.</summary>
+            internal double? AlignmentPoint { get; init; }
+        }
+
+        // Word lines up the marked operators of the lines the document itself breaks.
+        private static void AlignNativeEquationLines(List<NativeEquationLine> lines) {
+            if (lines.Count(line => line.AlignmentPoint.HasValue) < 2) return;
+            double furthest = lines.Max(line => line.AlignmentPoint ?? 0D);
+            for (int index = 0; index < lines.Count; index++) {
+                if (lines[index].AlignmentPoint is { } point) lines[index] = lines[index] with { Indent = furthest - point };
+            }
+        }
 
         /// <summary>
         /// Fills the lines of a display equation as Word does: at the last relation that fits, otherwise at the last operator,
@@ -123,12 +139,27 @@ namespace OfficeIMO.Word.Pdf {
         private static List<NativeEquationLine> BreakNativeDisplayEquation(IReadOnlyList<WordEquationLayoutPiece> pieces, NativeEquationLayout layout,
             double? available, double wrapIndent) {
             var lines = new List<NativeEquationLine>();
-            for (int start = 0; start < pieces.Count;) {
+            // Manual breaks count only when the equation does not fit: then every one of them is taken, before the lines are filled.
+            var authored = new List<(int Start, int End, NativeEquationLine Line)>();
+            for (int start = 0; start < pieces.Count; start = authored[authored.Count - 1].End) {
                 int end = start + 1;
                 while (end < pieces.Count && !pieces[end].StartsLine) end++;
+                authored.Add((start, end, Measure(start, end, 0D)));
+            }
+            bool TooWide(NativeEquationLine line) => available is { } bound && line.FitWidth > bound + 0.01D;
+            bool wraps = authored.Any(line => TooWide(line.Line));
+            foreach ((int first, int last, NativeEquationLine whole) in authored) {
+                if (!TooWide(whole) && !(wraps && whole.Pieces.Skip(1).Any(piece => piece.HasManualBreak))) {
+                    int point = first;
+                    while (point < last && !pieces[point].IsAlignmentPoint) point++;
+                    lines.Add(point == last ? whole : whole with { AlignmentPoint = point == first ? 0D : Measure(first, point, 0D).Width });
+                    continue;
+                }
                 bool continues = false;
-                while (start < end) {
-                    double indent = continues ? wrapIndent : 0D;
+                for (int start = first; start < last;) {
+                    int end = start + 1;
+                    while (end < last && !pieces[end].HasManualBreak) end++;
+                    double indent = continues && TooWide(whole) ? wrapIndent : 0D;
                     int fits = start + 1, relation = -1;
                     NativeEquationLine line = Measure(start, end, indent);
                     if (available is { } limit && indent + line.FitWidth > limit + 0.01D) {
@@ -161,8 +192,8 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeMathExpression[] row = part.Select((piece, index) => index == 0 && from > 0 ? piece.LineStart : piece.Expression).ToArray();
                 OfficeMathExpression expression = row.Length == 1 ? row[0] : global::OfficeIMO.Drawing.OfficeMath.Row(row);
                 double width = layout.MeasureWidth(expression);
-                // Word fills the line as if the operator that opens it still had its space.
-                double space = from > 0 ? layout.MeasureWidth(part[0].Expression) - layout.MeasureWidth(part[0].LineStart) : 0D;
+                // Word fills the line as if the operator that opens it still had its space, unless the break before it is manual.
+                double space = from > 0 && !part[0].HasManualBreak ? layout.MeasureWidth(part[0].Expression) - layout.MeasureWidth(part[0].LineStart) : 0D;
                 return new NativeEquationLine(part, expression, width, width + space, indent);
             }
         }

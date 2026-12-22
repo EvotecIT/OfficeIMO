@@ -20,6 +20,8 @@ namespace OfficeIMO.Word.Pdf {
             public OfficeOpenTypeLineMetrics? MathLineMetrics { get; set; }
             /// <summary>The equations drawn as typeset math; the rest are written as text and reported.</summary>
             public HashSet<OfficeXmlNode> DrawnEquations { get; } = new();
+            /// <summary>The export's cancellation, which every equation observes while it is laid out.</summary>
+            public System.Threading.CancellationToken CancellationToken { get; set; }
 
             public NativeFontMap() : this(null) { }
 

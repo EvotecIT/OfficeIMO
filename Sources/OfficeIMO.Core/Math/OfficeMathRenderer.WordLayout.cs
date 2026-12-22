@@ -37,7 +37,7 @@ public static partial class OfficeMathRenderer {
         /// <summary>
         /// Rows of a matrix or equation array: at least one line of text apart, and never closer than a third of an em.
         /// </summary>
-        private LayoutBox WordGrid(LayoutBox[,] cells, double[] widths, double[] baselines, double[] descents, bool aligned, double scale) {
+        private LayoutBox WordGrid(IReadOnlyList<OfficeMathExpression> content, LayoutBox[,] cells, double[] widths, double[] baselines, double[] descents, bool aligned, double scale) {
             int rows = baselines.Length, columns = widths.Length;
             double em = FontSize(scale), line = em * 1.18D, clearance = em * 0.34D;
             var positions = new double[rows];
@@ -46,17 +46,35 @@ public static partial class OfficeMathRenderer {
                     : positions[row - 1] + Math.Max(line, descents[row - 1] + clearance + baselines[row]);
             }
             double height = positions[rows - 1] + descents[rows - 1];
-            double width = Sum(widths) + (aligned ? em * ((columns - 1) / 2) : em * (columns - 1));
+            // A row that marks no alignment point is centred over the others and takes no part in their columns.
+            var centred = new bool[rows];
+            if (aligned && columns > 1) {
+                bool IsEmpty(int row, int column) =>
+                    content[row * columns + column] is { Kind: OfficeMathKind.Text, Text: null or "" };
+                Array.Clear(widths, 0, columns);
+                for (int row = 0; row < rows; row++) {
+                    centred[row] = !IsEmpty(row, 0) && Enumerable.Range(1, columns - 1).All(column => IsEmpty(row, column));
+                    for (int column = 0; !centred[row] && column < columns; column++)
+                        if (!IsEmpty(row, column)) widths[column] = Math.Max(widths[column], cells[row, column].Width);
+                }
+            }
+            double block = Sum(widths) + (aligned ? 0D : em * (columns - 1)), width = block;
+            for (int row = 0; row < rows; row++)
+                if (centred[row]) width = Math.Max(width, cells[row, 0].Width);
             var table = new LayoutBox(width, height, height / 2D + MathAxis(scale));
             for (int row = 0; row < rows; row++) {
-                double x = 0D;
+                if (centred[row]) {
+                    table.Add(cells[row, 0], (width - cells[row, 0].Width) / 2D, positions[row] - cells[row, 0].Baseline);
+                    continue;
+                }
+                double x = (width - block) / 2D;
                 for (int column = 0; column < columns; column++) {
                     LayoutBox cell = cells[row, column];
                     double free = widths[column] - cell.Width;
-                    // Columns pair up around each alignment point; a row without one is centred.
+                    // Columns pair up around each alignment point, and Word leaves no gap between the pairs.
                     double offset = !aligned || columns == 1 ? free / 2D : column % 2 == 0 ? free : 0D;
                     table.Add(cell, x + offset, positions[row] - cell.Baseline);
-                    x += widths[column] + (!aligned || column % 2 == 1 ? em : 0D);
+                    x += widths[column] + (aligned ? 0D : em);
                 }
             }
             return table;
