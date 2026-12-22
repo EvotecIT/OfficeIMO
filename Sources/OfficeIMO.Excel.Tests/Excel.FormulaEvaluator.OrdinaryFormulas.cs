@@ -249,6 +249,7 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("CONCAT(A4:XFD100000)", "TRUE8")]
     [InlineData("TEXTJOIN(\",\",FALSE,A4:XFD100000)", "#VALUE!")]
     [InlineData("TEXT(0.125,\"0.00E+00%\")", "1.25E+01%")]
+    [InlineData("TEXT(123456789012,\"[Red]General\")", "1.23457E+11")]
     public void Values_keep_their_type_in_criteria_and_totals(string formula, string? expected) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -267,13 +268,16 @@ public sealed class ExcelOrdinaryFormulaTests {
         Assert.Equal(expected, Calculate(document, sheet, 1));
     }
 
-    [Fact]
-    public void An_array_formula_averages_every_row_below_the_last_stored_one() {
+    [Theory]
+    [InlineData("AVERAGEIFS(IF(A1:A5000=\"\",2,10),A1:A5000,\"<>never\")", "2.0016")]
+    [InlineData("AVERAGEIF(IF(A1:A5000=\"\",2,10),\"<>never\")", "2.0016")]
+    [InlineData("SUMIF(IF(A1:A5000=\"\",2,10),\"<>never\")", "10008")]
+    public void An_array_formula_uses_every_row_below_the_last_stored_one(string formula, string expected) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value(1d);
-        sheet.SetArrayFormula("G1:G1", "AVERAGEIFS(IF(A1:A5000=\"\",2,10),A1:A5000,\"<>never\")");
-        Assert.Equal("2.0016", Calculate(document, sheet, 1));
+        sheet.SetArrayFormula("G1:G1", formula);
+        Assert.Equal(expected, Calculate(document, sheet, 1));
     }
 
     [Fact]

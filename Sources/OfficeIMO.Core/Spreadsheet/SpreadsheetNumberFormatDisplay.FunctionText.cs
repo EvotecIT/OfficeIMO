@@ -34,7 +34,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         if (section.Length == 0) return string.Empty;
         string sign = value < 0 && selected != 1 ? "-" : string.Empty;
         double magnitude = Math.Abs(value);
-        if (string.Equals(section, "General", StringComparison.OrdinalIgnoreCase)) return sign + FormatGeneralFunctionText(magnitude);
+        if (string.Equals(WithoutLeadingDirectives(section), "General", StringComparison.OrdinalIgnoreCase)) return sign + FormatGeneralFunctionText(magnitude);
         if (TryFindGeneralToken(section, out _)) return FormatNumericValue(value, formatCode);
 
         SpreadsheetNumberFormatSyntax syntax = SpreadsheetNumberFormatSyntax.Parse(section);
@@ -135,6 +135,13 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             }
         }
         return !fraction || !exponent && !grouped && percents == 0 && scalingCommas == 0;
+    }
+
+    // A color or a condition, as in [Red]General, does not change the text.
+    private static string WithoutLeadingDirectives(string section) {
+        while (section.Length > 0 && section[0] == '[' && section.IndexOf(']') is int end && end > 0
+            && (IsColorDirective(section.Substring(1, end - 1)) || TryGetSectionCondition(section.Substring(0, end + 1), out _, out _))) section = section.Substring(end + 1);
+        return section;
     }
 
     private static bool IsColorDirective(string directive) =>

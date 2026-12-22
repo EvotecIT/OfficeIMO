@@ -187,6 +187,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> tokens = SplitFormulaArguments(args);
             values = new List<FormulaArgumentValue>(tokens.Count);
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
+            long rangePositions = 0;
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                 string trimmed = tokens[tokenIndex];
                 bool directSheetSpan = allowThreeDimensionalRanges && MayBeDirectFormulaSheetSpan(trimmed);
@@ -209,8 +210,8 @@ namespace OfficeIMO.Excel {
                         && TryParseQualifiedFormulaCellReference(trimmed, out _, out _, out _)) continue;
                     if (keepBlankPositions) {
                         // The caller counts positions, so the blank rows an aggregate skips stay in the list.
-                        long positions = rangeValues is FormulaSparseRange sparse ? (long)sparse.Rows * sparse.Columns : rangeValues.Count;
-                        if (values.Count + positions > MaxResolvedFormulaRangeCells) { values.Clear(); return false; }
+                        rangePositions += rangeValues is FormulaSparseRange sparse ? (long)sparse.Rows * sparse.Columns : rangeValues.Count;
+                        if (rangePositions > MaxResolvedFormulaRangeCells) { values.Clear(); return false; }
                         values.AddRange(rangeValues);
                     } else {
                         values.AddRange(GetAggregateValues(rangeValues));

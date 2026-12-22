@@ -490,30 +490,33 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            var matched = new List<FormulaArgumentValue>();
+            double sum = 0;
+            long numbers = 0;
             for (int index = 0; index < walk.Count; index++) {
-                // The rows after the last stored one are blank and add nothing to a sum or an average.
-                if (MatchesCriteria(criteriaValues[index], criteria)) {
-                    matched.Add(aggregateValues[index]);
+                if (!MatchesCriteria(criteriaValues[index], criteria)) continue;
+                FormulaArgumentValue value = aggregateValues[index];
+                // Selected errors survive aggregation; unmatched errors remain irrelevant.
+                if (value.IsError) {
+                    error = value;
+                    return false;
                 }
+                if (!value.IsNumericAggregateValue) continue;
+                // An array value can repeat its last stored row to the end of the range.
+                sum += value.Number!.Value * walk.Weight(index);
+                numbers += walk.Weight(index);
             }
 
-            // Selected errors survive aggregation; unmatched errors remain irrelevant.
-            error = matched.FirstOrDefault(value => value.IsError);
-            if (error.IsError) return false;
-
-            var numbers = matched.Where(value => value.IsNumericAggregateValue).Select(value => value.Number!.Value).ToList();
             if (function == "SUMIF") {
-                result = numbers.Sum();
+                result = sum;
                 return true;
             }
 
-            if (numbers.Count == 0) {
+            if (numbers == 0) {
                 error = FormulaArgumentValue.Error("#DIV/0!");
                 return false;
             }
 
-            result = numbers.Average();
+            result = sum / numbers;
             return true;
         }
     }
