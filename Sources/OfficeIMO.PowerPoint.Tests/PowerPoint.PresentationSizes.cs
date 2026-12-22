@@ -123,6 +123,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(960, presentation.SlideSize.Width.ToPoints(), 6);
 
             presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9, portrait: true);
+            Assert.Equal(6858000, presentation.SlideSize.Width.ToEmus());
             Assert.Equal(12192000, presentation.SlideSize.Height.ToEmus());
         }
 
