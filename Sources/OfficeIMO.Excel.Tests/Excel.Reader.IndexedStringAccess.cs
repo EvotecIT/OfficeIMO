@@ -73,6 +73,46 @@ public partial class Excel {
     }
 
     [Theory]
+    [InlineData("", false)]
+    [InlineData("fr-FR", false)]
+    [InlineData("", true)]
+    [InlineData("fr-FR", true)]
+    public void OpenDataReader_NumberAndDateTextKeepsSignPrecisionAndDateSystem(string cultureName, bool date1904) {
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        string Number(string text) => text.Replace(".", culture.NumberFormat.NumberDecimalSeparator);
+        string Date(DateTime date) => (date1904 ? date.AddDays(1462) : date).ToString(culture);
+        (string Cell, string Text)[] cells = {
+            ("<c><v>-0</v></c>", "-0"),
+            ("<c><v>0.30000000000000004</v></c>", Number("0.30000000000000004")),
+            ("<c><v>-1.7976931348623157E308</v></c>", Number("-1.7976931348623157E+308")),
+            ("<c><v>4.9406564584124654E-324</v></c>", "5E-324"),
+            ("<c><v>123456789012345678</v></c>", Number("1.2345678901234568E+17")),
+            ("<c><f>5/2</f><v>2.5</v></c>", Number("2.5")),
+            ("<c s=\"1\"><v>45292.25</v></c>", Date(new DateTime(2024, 1, 1, 6, 0, 0))),
+            ("<c s=\"1\"><f>TODAY()</f><v>45292</v></c>", Date(new DateTime(2024, 1, 1))),
+            ("<c s=\"1\"><v>2958466</v></c>", "2958466"),
+            ("<c t=\"b\"><v>1</v></c>", "True"),
+            ("<c t=\"e\"><v>#DIV/0!</v></c>", "#DIV/0!"),
+        };
+        string path = CreateXmlCellOrderWorkbook(multipleSheets: false, date1904);
+        try {
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(WindowedIndexWorksheet(
+                "<row>" + string.Concat(cells.Select(cell => cell.Cell)) + "</row>", "A1:K1")));
+            using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { HasHeaderRow = false, Culture = culture });
+            Assert.True(reader.Read());
+            for (int column = 0; column < cells.Length; column++) {
+                Assert.Equal(cells[column].Text, reader.GetString(column));
+                // Reading the value afterwards, and the text again, sees the same cell.
+                _ = reader.GetValue(column);
+                Assert.Equal(cells[column].Text, reader.GetString(column));
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void OpenDataReader_IndexedStringRetainsNullAndNonstringConversion(bool useCachedFormula) {
