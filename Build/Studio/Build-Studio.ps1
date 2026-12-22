@@ -22,6 +22,12 @@ if ($Runtime) {
 }
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# Windows packages include the text recognition engine; an unchanged one is not built again.
+if ($IsWindows -and $Target -ne 'Studio.Linux' -and -not $Validate -and -not $Plan) {
+    $tesseractRuntimes = if ($Runtime) { $Runtime } else { @('win-x64', 'win-arm64') }
+    & (Join-Path $PSScriptRoot 'Tesseract/Build-StudioTesseract.ps1') -Runtime $tesseractRuntimes
+}
+
 $configPath = Join-Path $PSScriptRoot 'powerforge.dotnetpublish.json'
 $previousNuGetPackages = $env:NUGET_PACKAGES
 try {

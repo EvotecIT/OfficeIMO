@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4656,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks with many `SUMIF`, `SUMIFS`, `COUNTIF`, `COUNTIFS`, `AVERAGEIF`, `AVERAGEIFS`, `MINIFS` or `MAXIFS` formulas over the same columns calculate faster. Formulas that look for equal values find their rows directly instead of reading the whole column each time."
+}

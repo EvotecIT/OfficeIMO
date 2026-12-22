@@ -137,6 +137,41 @@ public sealed class ReaderOcrTesseractTests {
     }
 
     [Fact]
+    public void TesseractRuntime_UsesTheCopyShippedWithTheApplicationUnlessTheEnvironmentNamesAnother() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-tesseract-application-" + Guid.NewGuid().ToString("N"));
+        string Create(string folder) {
+            string directory = Path.Combine(root, folder);
+            Directory.CreateDirectory(Path.Combine(directory, "tessdata"));
+            string executable = Path.Combine(directory, Environment.OSVersion.Platform == PlatformID.Win32NT ? "tesseract.exe" : "tesseract");
+            File.WriteAllBytes(executable, Array.Empty<byte>());
+#if NET8_0_OR_GREATER
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+#endif
+            return executable;
+        }
+        string[] variables = { "OFFICEIMO_TESSERACT_PATH", "TESSERACT_PATH", "PATH" };
+        string?[] previous = variables.Select(Environment.GetEnvironmentVariable).ToArray();
+        try {
+            string shipped = Create("tesseract"), installed = Create("installed");
+            Environment.SetEnvironmentVariable("OFFICEIMO_TESSERACT_PATH", null);
+            Environment.SetEnvironmentVariable("TESSERACT_PATH", null);
+            Environment.SetEnvironmentVariable("PATH", Path.GetDirectoryName(installed));
+
+            Assert.True(TesseractRuntime.TryDiscover(null, root, out TesseractRuntimeInfo? runtime));
+            Assert.Equal(TesseractRuntimeSource.Application, runtime!.Source);
+            Assert.Equal(shipped, runtime.ExecutablePath);
+            Assert.Equal(Path.Combine(root, "tesseract", "tessdata"), runtime.TessdataDirectory);
+
+            Environment.SetEnvironmentVariable("OFFICEIMO_TESSERACT_PATH", installed);
+            Assert.True(TesseractRuntime.TryDiscover(null, root, out runtime));
+            Assert.Equal(installed, runtime!.ExecutablePath);
+        } finally {
+            for (int index = 0; index < variables.Length; index++) Environment.SetEnvironmentVariable(variables[index], previous[index]);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void TesseractRuntime_PathSearchSkipsNonExecutableUnixFiles() {
 #if NET8_0_OR_GREATER
         if (OperatingSystem.IsWindows()) return;
@@ -184,6 +219,10 @@ public sealed class ReaderOcrTesseractTests {
             TesseractRuntimeInfo runtime = TesseractRuntime.Discover(executable);
 
             Assert.Equal(tessdata, runtime.TessdataDirectory);
+
+            // A prefix of nothing but quotes counts as not set.
+            Environment.SetEnvironmentVariable("TESSDATA_PREFIX", "\"\"");
+            Assert.True(TesseractRuntime.TryDiscover(executable, out _));
         } finally {
             Environment.SetEnvironmentVariable("TESSDATA_PREFIX", previous);
             Directory.Delete(root, recursive: true);

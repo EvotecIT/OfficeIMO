@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Ocr.Tesseract"],
+  "description": "Applications can ship Tesseract in a tesseract folder beside their executable. Discovery finds that copy after the environment variables and before the search path, and reports it as TesseractRuntimeSource.Application."
+}

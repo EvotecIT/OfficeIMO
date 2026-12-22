@@ -55,7 +55,7 @@ public static partial class OfficeMathRenderer {
                     : positions[row - 1] + Math.Max(line, descents[row - 1] + clearance + baselines[row]);
             }
             double height = positions[rows - 1] + descents[rows - 1];
-            // A row that marks no alignment point is centred over the others and takes no part in their columns.
+            // A row that marks no alignment point is centred over the first pair of columns, and widens the pair on both sides when it is longer.
             var centred = new bool[rows];
             if (aligned && columns > 1) {
                 Array.Clear(widths, 0, columns);
@@ -65,23 +65,24 @@ public static partial class OfficeMathRenderer {
                         if (!IsEmpty(row, column)) widths[column] = Math.Max(widths[column], cells[row, column].Width);
                 }
             }
-            double block = Sum(widths) + (aligned ? 0D : em * (columns - 1)), width = block;
+            double pair = columns > 1 ? widths[0] + widths[1] : 0D, widest = pair;
             for (int row = 0; row < rows; row++)
-                if (centred[row]) width = Math.Max(width, cells[row, 0].Width);
-            var table = new LayoutBox(width, height, height / 2D + MathAxis(scale));
+                if (centred[row]) widest = Math.Max(widest, cells[row, 0].Width);
+            double side = (widest - pair) / 2D;
+            var table = new LayoutBox(Sum(widths) + (aligned ? 0D : em * (columns - 1)) + side * 2D, height, height / 2D + MathAxis(scale));
             for (int row = 0; row < rows; row++) {
                 if (centred[row]) {
-                    table.Add(cells[row, 0], (width - cells[row, 0].Width) / 2D, positions[row] - cells[row, 0].Baseline);
+                    table.Add(cells[row, 0], (widest - cells[row, 0].Width) / 2D, positions[row] - cells[row, 0].Baseline);
                     continue;
                 }
-                double x = (width - block) / 2D;
+                double x = side;
                 for (int column = 0; column < columns; column++) {
                     LayoutBox cell = cells[row, column];
                     double free = widths[column] - cell.Width;
                     // Columns pair up around each alignment point, and Word leaves no gap between the pairs.
                     double offset = !aligned || columns == 1 ? free / 2D : column % 2 == 0 ? free : 0D;
                     table.Add(cell, x + offset, positions[row] - cell.Baseline);
-                    x += widths[column] + (aligned ? 0D : em);
+                    x += widths[column] + (aligned ? 0D : em) + (column == 1 ? side : 0D);
                 }
             }
             return table;

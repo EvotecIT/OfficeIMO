@@ -33,15 +33,18 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
     }
 
     public string InstallationCommand => TesseractRuntime.GetInstallationCommand();
+    /// <summary>Installing is explained only where no engine is included, installed or saved. A saved engine does not help automatic discovery.</summary>
+    public bool ShowsInstallationHelp => !IsReady && !TesseractRuntime.TryDiscover(null, out _) &&
+        (string.IsNullOrWhiteSpace(ExecutablePath) || !TesseractRuntime.TryDiscover(_savedPath, out _));
     public string LanguageHelp => T("LanguageHelp");
     public bool CanCheck => !_disposed && !IsBusy;
 
-    [ObservableProperty] private string _executablePath;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsInstallationHelp))] private string _executablePath;
     [ObservableProperty] private string _status;
     [ObservableProperty] private string? _detectedExecutable;
     [ObservableProperty] private string? _version;
     [ObservableProperty] private string? _installedLanguages;
-    [ObservableProperty] private bool _isReady;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsInstallationHelp))] private bool _isReady;
     [ObservableProperty] private bool _isBusy;
     partial void OnIsBusyChanged(bool value) => NotifyCommands();
     partial void OnExecutablePathChanged(string value) {
@@ -90,7 +93,8 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
             or InvalidOperationException or TimeoutException or NotSupportedException or System.ComponentModel.Win32Exception) {
             if (_disposed) return;
             _diagnostics.Write(StudioDiagnosticLevel.Warning, "Ocr", "RuntimeSetupFailed", error);
-            Status = error is FileNotFoundException ? T("Missing") : _localizer.Format("OcrSetup.CheckFailed", error.Message);
+            OnPropertyChanged(nameof(ShowsInstallationHelp)); // The engine may have been removed since Settings opened.
+            Status = error is FileNotFoundException ? T(ShowsInstallationHelp ? "Missing" : "ChosenMissing") : _localizer.Format("OcrSetup.CheckFailed", error.Message);
         } finally {
             if (!_disposed) IsBusy = false;
         }
@@ -107,6 +111,7 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
         if (next == _savedPath) return;
         bool hasDraft = ExecutablePath != _savedPath;
         _savedPath = next;
+        OnPropertyChanged(nameof(ShowsInstallationHelp));
         if (!IsBusy && !hasDraft) ExecutablePath = next;
     }
     public void Dispose() {

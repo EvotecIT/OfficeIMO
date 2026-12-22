@@ -4,7 +4,9 @@ PowerForge owns Studio publishing, signing, checksums, portable archives, the ge
 
 ## Scoop manifest
 
-The wrapper requires a PowerForge.Build release containing [`release prepare-scoop`](https://github.com/EvotecIT/PSPublishModule/pull/1245). Do not run it with PowerForge.Build 3.0.189: that version does not support the subcommand and can start the ordinary release workflow instead. Wait for the containing PowerForge release before using these instructions.
+Publishing a stable `Studio-v<version>` release triggers **Prepare Studio WinGet and Scoop manifests**. Run it manually with the same tag to recover a missed event. The read-only job verifies GitHub digests for six Windows assets and checks both MSI signatures and timestamps. Download the `studio-catalogs-<tag>` artifact for the three WinGet manifests and `officeimo-studio.json`. This job has no publishing credentials. Track [Scoop Extras #19317](https://github.com/ScoopInstaller/Extras/issues/19317) before submitting a manifest.
+
+Local Scoop preparation requires stable PowerForge.Build 3.0.191 or later. The preview pins 3.0.211.
 
 `Prepare-StudioScoop.ps1` delegates manifest generation to `powerforge release prepare-scoop`. Download `windows-release-manifest.json`, `windows-SHA256SUMS.txt`, and both Windows portable ZIPs from the selected public `Studio-v<version>` release into one directory, then run:
 
@@ -34,6 +36,8 @@ CI checks the configured four-runtime, self-contained, single-file, ReadyToRun r
 ./Build/Studio/Build-StudioLinuxRelease.ps1 -Validate
 ./Build/Studio/Build-StudioLinuxRelease.ps1 -Plan
 ```
+
+Studio for Windows includes Tesseract, so text recognition needs no separate install. [`Tesseract/Build-StudioTesseract.ps1`](Tesseract/Build-StudioTesseract.ps1) builds it on Windows from the sources pinned by one vcpkg commit, without its network and archive readers, and adds English and page-direction data with pinned checksums. The build scripts run it before packaging and reuse the result while the recipe is unchanged; it needs Git, the Windows SDK and the Visual Studio C++ build tools, with the ARM64 tools for `win-arm64`. The output under `Artifacts/Studio/Tesseract` is not committed. `tesseract/licenses` and `tesseract/runtime.json` in the package list the license and version of every linked library. To update, change the vcpkg commit in the script, rebuild, and check recognition on both architectures. The Debian package depends on the distribution's `tesseract-ocr` instead; the Linux archives use an installed Tesseract.
 
 Always pair a target with its compatible runtime when narrowing the release matrix. Do not use `-SkipBuild`: each runtime needs its own project-reference outputs before PowerForge performs the no-build publish and packages the result.
 
@@ -87,6 +91,8 @@ Windows binaries and the MSI use the existing OfficeIMO Authenticode certificate
 MSI updates install a newer signed artifact over the existing identity. The MSI installs for all users under `Program Files`; installation, upgrades and removal require administrator approval. Studio runs as a normal user. Microsoft Store distribution through an MSI keeps the installer-based update model. Building artifacts does not publish them.
 
 ## WinGet and Microsoft Store catalogs
+
+For WinGet alone, dispatch **Update Studio catalogs** with the Studio tag, channel `winget` and an empty delivery ID. Leave execution disabled for preflight. The workflow checks for an existing version or open PR before reserving a submission. Store or combined runs need a delivery ID. A later Store run can extend a WinGet receipt for the same verified release. A WinGet retry that omits the ID reuses the combined receipt’s original delivery ID and revalidates the Store assets.
 
 Reuse the signed MSI assets from a published Studio release. Download its two
 Windows MSIs, `windows-release-manifest.json` and `windows-SHA256SUMS.txt` into one

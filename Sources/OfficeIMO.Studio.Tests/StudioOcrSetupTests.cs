@@ -96,6 +96,19 @@ public sealed class StudioOcrSetupTests {
     }
 
     [Fact]
+    public async Task SavedExecutableNeedsNoInstallationHelpWhenAReplacementIsMissing() {
+        var preferences = new StudioPreferencesService(new MemoryPreferences());
+        preferences.Update(p => p with { OcrExecutablePath = Environment.ProcessPath });
+        using var model = new StudioOcrSetupViewModel(preferences, English(), new NoDiagnostics(),
+            inspect: (_, _) => throw new FileNotFoundException());
+        Assert.False(model.ShowsInstallationHelp);
+        model.ExecutablePath = Path.GetFullPath("missing-engine");
+        await model.CheckCommand.ExecuteAsync(null);
+        Assert.False(model.ShowsInstallationHelp);
+        Assert.Contains("chosen copy", model.Status);
+    }
+
+    [Fact]
     public async Task AutomaticDiscoveryClearsExplicitPreferenceOnlyAfterSuccessfulCheck() {
         var store = new MemoryPreferences();
         var preferences = new StudioPreferencesService(store);

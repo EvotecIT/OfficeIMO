@@ -281,8 +281,8 @@
           "detail": "Recognized text becomes searchable and selectable",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
-            "windows": "Uses an installed Tesseract, with a word-by-word review.",
-            "linux": "Uses an installed Tesseract, with a word-by-word review.",
+            "windows": "Tesseract is included, with a word-by-word review.",
+            "linux": "The Debian package installs Tesseract; the portable archive uses an installed one. With a word-by-word review.",
             "mac": "Recognized on the device with the Vision framework.",
             "ipad": "Recognized on the device with the Vision framework.",
             "iphone": "Recognized on the device with the Vision framework."
@@ -560,8 +560,8 @@
           "detail": "Finds the recognition engine and downloads verified language data",
           "support": { "windows": "available", "linux": "available", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" },
           "notes": {
-            "windows": "Checks for an installed Tesseract; 28 recognition languages.",
-            "linux": "Checks for an installed Tesseract; 28 recognition languages.",
+            "windows": "The engine and English are included; data for 27 more languages downloads when first needed.",
+            "linux": "Finds Tesseract, which the Debian package installs; 28 recognition languages.",
             "mac": "The built-in Vision framework needs no setup.",
             "ipad": "The built-in Vision framework needs no setup.",
             "iphone": "The built-in Vision framework needs no setup."

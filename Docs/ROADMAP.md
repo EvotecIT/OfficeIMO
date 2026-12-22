@@ -389,7 +389,6 @@ Every Studio release builds each available platform from one source commit and o
 
 ### Phase 5: desktop acceptance and distribution
 
-- [ ] Evaluate app-local OCR runtime distribution for Windows and Linux through the existing optional Tesseract provider and PowerForge packaging. Adopt exact engine/dependency versions, per-architecture assets, checksums, notices, update policy and clean-host recognition evidence before bundling binaries. Keep core packages independent of native executable installation and keep language-data provisioning checksum verified.
 - [ ] Define a direct-download update policy only when its feed, artifact signatures, source/version binding, rollback and failed-update recovery are adopted. Preserve manual updates and store-managed updates as explicit supported paths; WinGet manifest preparation, catalog acceptance and shipped portable archives are separate states.
 - [ ] Evaluate sidebar docking and additional presentation customization from concrete user demand after compact layout, focus, accessibility and translated labels pass the supported-window matrix. Reuse shared workspace preferences rather than introducing separate per-screen presentation state.
 - [ ] Validate title bars, full screen, focus restoration, Windows keyboard/mnemonics, and Linux GNOME/KDE dialogs and font fallback on the chosen X11/Wayland backend.
