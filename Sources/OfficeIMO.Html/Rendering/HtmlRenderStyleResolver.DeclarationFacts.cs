@@ -15,8 +15,10 @@ internal sealed partial class HtmlRenderStyleResolver {
             computed.HasCascadeStateMatching(IsLogicalPropertyName),
             computed.HasCascadeStateMatching(IsOptionalLayoutGroupProperty),
             computed.HasCascadeStateMatching(IsPaintProperty),
-            computed.Properties.Any(pair =>
-                !pair.Key.StartsWith("--", StringComparison.Ordinal) && pair.Value.IndexOf('%') >= 0));
+            // Background percentages resolve against the painted box. A background shorthand always carries some.
+            computed.Properties.Any(pair => pair.Value.IndexOf('%') >= 0
+                && !pair.Key.StartsWith("--", StringComparison.Ordinal)
+                && !pair.Key.StartsWith("background", StringComparison.OrdinalIgnoreCase)));
         if (_declarationFacts.Count < MaximumDeclarationFacts) _declarationFacts.Add(identity, facts);
         return facts;
     }
