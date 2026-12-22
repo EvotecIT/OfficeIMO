@@ -3,10 +3,11 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     internal readonly struct DirectFormulaCellValue {
-        internal DirectFormulaCellValue(string formula, string? formulaXml = null, string? cachedValue = null) {
+        internal DirectFormulaCellValue(string formula, string? formulaXml = null, string? cachedValue = null, bool calculateCell = false) {
             Formula = formula;
             FormulaXml = formulaXml;
             CachedValue = cachedValue;
+            CalculateCell = calculateCell;
         }
 
         internal string Formula { get; }
@@ -14,6 +15,9 @@ namespace OfficeIMO.Excel {
         internal string? FormulaXml { get; }
 
         internal string? CachedValue { get; }
+
+        /// <summary>Whether Excel calculates the cell when it opens the workbook, as after a structural edit.</summary>
+        internal bool CalculateCell { get; }
 
         public override string ToString() => Formula;
     }

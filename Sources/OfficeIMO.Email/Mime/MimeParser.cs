@@ -473,7 +473,15 @@ internal static partial class MimeParser {
         IList<EmailDiagnostic> diagnostics, string location) {
         string? received = MimeHeaderParser.GetValues(headers, "Received").FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(received)) {
-            int separator = received!.LastIndexOf(';');
+            // A comment can hold a semicolon too.
+            received = MimeDateParser.RemoveComments(received!);
+            // One that is never closed is still there, and the date usually comes before it.
+            int unclosed = received.IndexOf('(');
+            int separator = unclosed < 0 ? -1 : received.LastIndexOf(';', unclosed);
+            if (separator >= 0 && MimeDateParser.TryParse(received.Substring(separator + 1), out DateTimeOffset beforeComment)) {
+                return beforeComment;
+            }
+            separator = received.LastIndexOf(';');
             if (separator >= 0) {
                 return ParseDate(received.Substring(separator + 1), diagnostics,
                     string.Concat(location, "/Received"), false);
@@ -495,7 +503,7 @@ internal static partial class MimeParser {
     private static DateTimeOffset? ParseDate(string? value, IList<EmailDiagnostic> diagnostics, string location,
         bool reportInvalid = true) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        if (DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset result)) {
+        if (MimeDateParser.TryParse(value, out DateTimeOffset result)) {
             return result;
         }
         if (reportInvalid) {

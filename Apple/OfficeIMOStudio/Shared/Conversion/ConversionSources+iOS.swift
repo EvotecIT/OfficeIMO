@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// converted PDF opens as a new document.
 @MainActor
 enum ConversionSources {
-    /// A new PDF converted from a document the user picks, for the launch screen's Convert to PDF.
+    /// A new PDF converted from a document the user picks, for Convert to PDF.
     static func newDocumentFromFile() async throws -> URL? {
         let types = try await DocumentConversion.contentTypes()
         guard let input = await DocumentPickerSession(types: types, allowsMultiple: false).run().first else { return nil }
@@ -16,7 +16,7 @@ enum ConversionSources {
         return output
     }
 
-    /// One new PDF from the files the user picks, for New PDF…'s Combine Files.
+    /// One new PDF from the files the user picks, for Combine Files.
     static func newDocumentFromFiles() async throws -> URL? {
         let inputs = await DocumentPickerSession(types: PageSources.contentTypes, allowsMultiple: true).run()
         guard !inputs.isEmpty, let ordered = await chooseOrder(CombineOrderView.sorted(inputs)) else { return nil }
@@ -46,23 +46,25 @@ enum ConversionSources {
     }
 }
 
+/// The system document picker. It hands over a copy the app owns, unless the file is to be opened in place.
 @MainActor
-private final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate {
+final class DocumentPickerSession: NSObject, UIDocumentPickerDelegate {
     private let types: [UTType]
     private let allowsMultiple: Bool
+    private let asCopy: Bool
     private var continuation: CheckedContinuation<[URL], Never>?
     private var keepAlive: DocumentPickerSession?
 
-    init(types: [UTType], allowsMultiple: Bool) {
+    init(types: [UTType], allowsMultiple: Bool, asCopy: Bool = true) {
         self.types = types
         self.allowsMultiple = allowsMultiple
+        self.asCopy = asCopy
     }
 
     func run() async -> [URL] {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
-            // A copy, so the conversion reads a file the app owns.
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: asCopy)
             picker.delegate = self
             picker.allowsMultipleSelection = allowsMultiple
             keepAlive = self

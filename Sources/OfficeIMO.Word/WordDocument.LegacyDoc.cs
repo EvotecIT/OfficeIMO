@@ -88,7 +88,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));
             }
 
-            byte[] package = LegacyDocDocxWriter.Write(legacyDocument, DefaultDocumentPackage.Value, cancellationToken);
+            byte[] package = LegacyDocDocxWriter.Write(legacyDocument, DefaultDocumentPackage.Value.Bytes, cancellationToken);
             // Custom properties are written through the property API, which needs an editable document.
             bool writeCustomProperties = legacyDocument.DocumentProperties.CustomProperties.Count > 0;
             WordDocument document = LoadProjectedLegacyDocPackage(package, readOnly && !writeCustomProperties);

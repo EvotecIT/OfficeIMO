@@ -43,7 +43,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets or sets the presentation format description.
+        ///     Gets or sets the presentation format description. Saving describes the slide size here, unless a
+        ///     value has been set, which is kept.
         /// </summary>
         public string PresentationFormat {
             get => _document.ReadApplicationProperty("PresentationFormat");

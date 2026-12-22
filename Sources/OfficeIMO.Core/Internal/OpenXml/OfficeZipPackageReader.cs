@@ -75,6 +75,20 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         return new OfficeZipPackageReader(source, leaveOpen, buffer, bufferOrigin, records.ToArray(), entries, maximumEntryLength);
     }
 
+    /// <summary>
+    /// A reader over <paramref name="source"/>, a readable stream holding the same archive bytes from its start, that
+    /// reuses this reader's directory instead of scanning the archive again.
+    /// </summary>
+    internal OfficeZipPackageReader Reopen(MemoryStream source, bool leaveOpen) {
+        byte[]? buffer = null;
+        int bufferOrigin = 0;
+        if (source.TryGetBuffer(out ArraySegment<byte> segment) && segment.Array != null) {
+            buffer = segment.Array;
+            bufferOrigin = segment.Offset;
+        }
+        return new OfficeZipPackageReader(source, leaveOpen, buffer, bufferOrigin, _records, _entries, _maximumEntryLength);
+    }
+
     /// <summary>Member names in central-directory order.</summary>
     internal IEnumerable<string> Names => _entries.Keys;
 
