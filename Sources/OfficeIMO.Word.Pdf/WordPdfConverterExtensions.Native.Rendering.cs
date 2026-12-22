@@ -563,7 +563,7 @@ namespace OfficeIMO.Word.Pdf {
                         return;
                     }
                     images ??= new List<PdfCore.PdfTableCellImage>();
-                    AddNativeTableCellImage(images, image, options, ResolveNativeTableCellImageAnchor(cell, paragraphElement, drawing, image.Rotation ?? 0D));
+                    AddNativeTableCellImage(images, image, options, ResolveNativeTableCellImageAnchor(cell, drawing, image.Rotation ?? 0D));
                 }
                 foreach (WordImage image in EnumerateNativeParagraphImages(paragraph, options?.CancellationToken ?? default))
                     AddImage(image);
@@ -710,8 +710,9 @@ namespace OfficeIMO.Word.Pdf {
         /// The place of a picture without wrapping that Word lays out inside its cell, measured from the first
         /// paragraph's corner. Other anchors keep the picture in the cell's flow.
         /// </summary>
-        private static PdfCore.PdfTableCellImageAnchor? ResolveNativeTableCellImageAnchor(WordTableCell cell, OfficeXmlNode paragraph, OfficeXmlNode drawing,
-            double rotation) {
+        private static PdfCore.PdfTableCellImageAnchor? ResolveNativeTableCellImageAnchor(WordTableCell cell, OfficeXmlNode drawing, double rotation) {
+            // A picture inside a text box is anchored to a paragraph of that box, not of the cell.
+            OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
             OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
             if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
                 paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl")) ||

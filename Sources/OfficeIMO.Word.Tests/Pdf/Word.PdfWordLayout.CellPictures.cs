@@ -147,4 +147,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(1, figure.MarkedContentReferenceCount);
         Assert.Equal("TH", Assert.Single(elements, element => element.ObjectNumber == figure.ParentObjectNumber).StructureType);
     }
+
+    // The anchor belongs to a paragraph of the text box, so the picture's offsets do not start at the cell.
+    [Fact]
+    public void SaveAsPdf_PictureAnchoredInATextBoxOfACellStaysInTheCellFlow() {
+        string picture = AnchoredPicture(60D, 20D, 30D, 6D, "<wp:wrapNone/>", 0, "column");
+        string box = "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:120pt;height:40pt\"><v:textbox><w:txbxContent>"
+            + Paragraph("BOX", 240, picture) + "</w:txbxContent></v:textbox></v:shape></w:pict></w:r>";
+        double Left(string content) {
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Paragraph("CELL", 240, content)), 60D)));
+            return Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Left;
+        }
+
+        Assert.Equal(30D, Left(picture) - Left(box), 1);
+    }
 }
