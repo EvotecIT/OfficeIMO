@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4678,
   "packages": [
     "OfficeIMO.Email"
   ],
