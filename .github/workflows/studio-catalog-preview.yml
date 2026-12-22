@@ -1,0 +1,46 @@
+name: Prepare Studio WinGet and Scoop manifests
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable Studio release tag, for example Studio-v0.1.9767
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: >-
+      github.repository == 'EvotecIT/OfficeIMO' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (!github.event.release.prerelease && !github.event.release.draft && startsWith(github.event.release.tag_name, 'Studio-v')))
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Check release selection and unsupported tool handling
+        shell: pwsh
+        run: ./Build/Studio/Test-StudioCatalogPreview.ps1 -ScratchRoot $env:RUNNER_TEMP
+      - name: Verify published binaries and generate manifests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_ID: ${{ github.event.release.id || '0' }}
+        run: |
+          ./Build/Studio/Prepare-StudioCatalogPreview.ps1 -Tag $env:RELEASE_TAG -ReleaseId $env:RELEASE_ID -Workspace "$env:RUNNER_TEMP/studio-preview"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: studio-catalogs-${{ github.event.release.tag_name || inputs.tag }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/studio-preview/catalog/Winget/**/*.yaml
+            ${{ runner.temp }}/studio-preview/scoop/officeimo-studio.json
