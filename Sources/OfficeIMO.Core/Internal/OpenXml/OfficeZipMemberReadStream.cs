@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.IO.Compression;
 using OfficeIMO.Drawing;
 
@@ -25,6 +26,12 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     public override bool CanSeek => false;
     public override bool CanWrite => false;
     public override long Length => _length;
+    /// <summary>
+    /// The declared size, or less when it is far more than parts of this compressed size usually hold. Room reserved for
+    /// this many bytes is in proportion to the file, whatever its headers say; a reader of an unusual part grows it.
+    /// </summary>
+    internal long ReservableLength => Math.Min(_length, ReferenceEquals(_reader, _compressed)
+        ? _compressed.Length : _compressed.Length * 64L);
     public override long Position {
         get => _position;
         set => throw new NotSupportedException();
@@ -34,6 +41,7 @@ internal sealed class OfficeZipMemberReadStream : Stream {
         ArgumentNullException.ThrowIfNull(buffer);
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(offset));
 #if NET8_0_OR_GREATER
+        if (offset == 0 && TryReadWhole(buffer, count)) return (int)_length;
         return Read(buffer.AsSpan(offset, count));
 #else
         int requested = GetReadLength(count);
@@ -45,6 +53,40 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     }
 
 #if NET8_0_OR_GREATER
+    /// <summary>
+    /// Decodes and validates the member in one pass when the caller has room for all of it. Returns false with nothing
+    /// consumed when it cannot, or when the payload is damaged: the ordinary read then reports what is wrong.
+    /// </summary>
+    private bool TryReadWhole(byte[] buffer, int count) {
+        if (_disposed || _position != 0 || _length == 0 || count < _length || ReferenceEquals(_reader, _compressed)
+            || _compressed.Position != 0 || _compressed.Length > int.MaxValue) return false;
+        if (_compressed is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> segment)) {
+            return TryInflateWhole(segment.Array!, segment.Offset, segment.Count, buffer);
+        }
+        // Payloads larger than their content are damaged or padded, and are read in small pieces instead.
+        if (_compressed.Length > _length + _length / 8 + 1024) return false;
+        int size = (int)_compressed.Length;
+        byte[] payload = ArrayPool<byte>.Shared.Rent(size);
+        try {
+            bool complete = _compressed.ReadAtLeast(payload.AsSpan(0, size), size, throwOnEndOfStream: false) == size;
+            _compressed.Position = 0;
+            return complete && TryInflateWhole(payload, 0, size, buffer);
+        } finally {
+            ArrayPool<byte>.Shared.Return(payload);
+        }
+    }
+
+    private bool TryInflateWhole(byte[] payload, int offset, int size, byte[] buffer) {
+        int length = (int)_length;
+        if (!OfficeDeflateStreamValidator.TryInflateExact(payload, offset, size, buffer, length, publish: null)) return false;
+        uint crc = OfficeCrc32.Append(_crc, buffer.AsSpan(0, length));
+        if (OfficeCrc32.Complete(crc) != _expectedCrc) return false;
+        _crc = crc;
+        _position = length;
+        _valid = true;
+        return true;
+    }
+
     public override int Read(Span<byte> buffer) {
         int requested = GetReadLength(buffer.Length);
         int read = requested == 0 ? 0 : _reader.Read(buffer.Slice(0, requested));

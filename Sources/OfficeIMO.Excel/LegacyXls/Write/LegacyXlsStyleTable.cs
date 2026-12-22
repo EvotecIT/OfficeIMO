@@ -28,6 +28,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal IReadOnlyList<byte[]> StyleRecords { get; }
 
+        private HashSet<uint> VisibleOnBlankCells { get; init; } = new();
+
+        /// <summary>Whether a style shows on a cell without a value: it has a fill or a border.</summary>
+        internal bool ShowsOnBlankCells(uint? openXmlStyleIndex) => VisibleOnBlankCells.Contains(openXmlStyleIndex ?? 0U);
+
         internal static LegacyXlsStyleTable Create(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, LegacyXlsFontTable fontTable,
             IEnumerable<uint>? referencedStyleIndexes = null) {
             ArgumentNullException.ThrowIfNull(document);
@@ -62,6 +67,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var map = new Dictionary<uint, ushort>();
             var formatRecordsById = new Dictionary<ushort, byte[]>();
             var cellFormatRecords = new List<byte[]>(BuildRequiredStyleXfPayloads());
+            var visibleOnBlankCells = new HashSet<uint>();
 
             foreach (uint openXmlStyleIndex in openXmlStyleIndexes) {
                 OfficeXmlNode cellFormat = openXmlStyleIndex < openXmlCellFormats.Count
@@ -81,6 +87,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 AlignmentInfo alignment = ResolveAlignment(openXmlStyleIndex, cellFormat, parentCellFormat);
                 BorderInfo border = ResolveBorder(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlBorders, fontTable);
                 ProtectionInfo protection = ResolveProtection(cellFormat, parentCellFormat);
+                if (fill.HasFill || border.HasBorder) visibleOnBlankCells.Add(openXmlStyleIndex);
                 map[openXmlStyleIndex] = checked((ushort)cellFormatRecords.Count);
                 cellFormatRecords.Add(BuildXfPayload(numberFormatId, fontIndex, applyFont, fill, alignment, border, protection));
             }
@@ -89,7 +96,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 map,
                 formatRecordsById.OrderBy(pair => pair.Key).Select(pair => pair.Value).ToArray(),
                 cellFormatRecords,
-                [BuildNormalStylePayload()]);
+                [BuildNormalStylePayload()]) { VisibleOnBlankCells = visibleOnBlankCells };
         }
 
         private static List<OfficeXmlNode> ReadStyleCollection(OfficeXmlNode stylesheet, string collection, string element) {
@@ -273,14 +280,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             OfficeXmlNode foregroundColor = StyleCollection(patternFill, "fgColor");
             OfficeXmlNode backgroundColor = StyleCollection(patternFill, "bgColor");
-            if (foregroundColor.IsNone) foregroundColor = backgroundColor;
-            if (backgroundColor.IsNone) backgroundColor = foregroundColor;
-            if (foregroundColor.IsNone) {
-                return FillInfo.None;
+            if (pattern == 1) {
+                if (foregroundColor.IsNone) foregroundColor = backgroundColor;
+                if (backgroundColor.IsNone) backgroundColor = foregroundColor;
+                if (foregroundColor.IsNone) {
+                    return FillInfo.None;
+                }
             }
 
-            ushort foregroundIndex = ResolveFillColorIndex(openXmlStyleIndex, foregroundColor, "foreground", fontTable);
-            ushort backgroundIndex = ResolveFillColorIndex(openXmlStyleIndex, backgroundColor, "background", fontTable);
+            // A pattern without one of its colors draws it in the automatic color.
+            ushort foregroundIndex = foregroundColor.IsNone ? (ushort)0x0040 : ResolveFillColorIndex(openXmlStyleIndex, foregroundColor, "foreground", fontTable);
+            ushort backgroundIndex = backgroundColor.IsNone ? (ushort)0x0041 : ResolveFillColorIndex(openXmlStyleIndex, backgroundColor, "background", fontTable);
             return new FillInfo(pattern, foregroundIndex, backgroundIndex);
         }
 

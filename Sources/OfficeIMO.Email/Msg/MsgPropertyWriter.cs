@@ -48,8 +48,7 @@ internal static class MsgPropertyWriter {
                         MsgBinary.WriteUInt32(propertyStream, offset + 8, size);
                     }
                 } else {
-                    byte[] value = MsgValueWriter.EncodeFixedValue(property);
-                    Buffer.BlockCopy(value, 0, propertyStream, offset + 8, 8);
+                    MsgValueWriter.WriteFixedValue(property, propertyStream, offset + 8);
                 }
             } catch (Exception ex) when (ex is ArgumentException || ex is InvalidCastException ||
                 ex is FormatException || ex is NotSupportedException || ex is OverflowException) {

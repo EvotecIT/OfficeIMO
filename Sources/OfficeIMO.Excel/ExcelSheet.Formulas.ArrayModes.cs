@@ -19,6 +19,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>The mode a function gives all its arguments when the formula around it is an ordinary one.</summary>
+        private static FormulaArrayMode GetArgumentArrayMode(ExcelFormulaFunctionCallSyntax call) =>
+            // The byte holds the mode plus one; zero means it is not looked up yet.
+            (FormulaArrayMode)((call.ArgumentArrayMode != 0 ? call.ArgumentArrayMode
+                : call.ArgumentArrayMode = (byte)(GetArgumentArrayMode(call.UpperName) + 1)) - 1);
+
+        /// <inheritdoc cref="GetArgumentArrayMode(ExcelFormulaFunctionCallSyntax)"/>
         private static FormulaArrayMode GetArgumentArrayMode(string function) {
             switch (function) {
                 case "SUMPRODUCT": case "MODE": case "MODE.SNGL": case "MODE.MULT": case "SUMXMY2": case "SUMX2MY2": case "SUMX2PY2":

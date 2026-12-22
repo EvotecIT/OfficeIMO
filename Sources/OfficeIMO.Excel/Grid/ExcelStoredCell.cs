@@ -13,37 +13,67 @@ namespace OfficeIMO.Excel {
     /// A cell kept outside the DOM: its column, style, <c>t</c> attribute and value text. A formula cell keeps its
     /// formula text instead, with no type, value or formula attributes; it reads as a cell without a value.
     /// </summary>
+    /// <remarks>
+    /// A value whose text is the invariant spelling of its number is kept as the number, which costs no string; its text is
+    /// spelled when asked for. Column, style and flags share eight bytes, so a cell takes 24 bytes.
+    /// </remarks>
     internal struct ExcelStoredCell {
         private const byte TypeMask = 0x07;
         private const byte HasStyleFlag = 0x08;
         private const byte HasValueFlag = 0x10;
         private const byte HasFormulaFlag = 0x20;
+        private const byte HasNumberFlag = 0x40;
 
         internal ExcelStoredCell(int column, uint style, bool hasStyle, ExcelStoredCellType type, string? value) {
-            Column = column;
+            _column = checked((ushort)column);
             Style = style;
             Kind = (byte)((byte)type | (hasStyle ? HasStyleFlag : 0) | (value != null ? HasValueFlag : 0));
             _text = value;
+            _number = 0D;
         }
 
-        private ExcelStoredCell(int column, uint style, byte kind, string? text) {
-            Column = column;
+        /// <summary>A cell whose value text is <see cref="InvariantNumberText.Get(double)"/> of a finite <paramref name="number"/>.</summary>
+        internal ExcelStoredCell(int column, uint style, bool hasStyle, ExcelStoredCellType type, double number) {
+            _column = checked((ushort)column);
+            Style = style;
+            Kind = (byte)((byte)type | (hasStyle ? HasStyleFlag : 0) | HasValueFlag | HasNumberFlag);
+            _text = null;
+            // Negative zero is spelled 0, so it reads back as zero.
+            _number = number == 0D ? 0D : number;
+        }
+
+        private ExcelStoredCell(int column, uint style, byte kind, string? text, double number) {
+            _column = checked((ushort)column);
             Style = style;
             Kind = kind;
             _text = text;
+            _number = number;
         }
 
         /// <summary>A cell holding only a formula: <c>&lt;c r s&gt;&lt;f&gt;text&lt;/f&gt;&lt;/c&gt;</c>.</summary>
         internal static ExcelStoredCell Formula(int column, uint style, bool hasStyle, string text) =>
-            new ExcelStoredCell(column, style, (byte)(HasFormulaFlag | (hasStyle ? HasStyleFlag : 0)), text);
+            new ExcelStoredCell(column, style, (byte)(HasFormulaFlag | (hasStyle ? HasStyleFlag : 0)), text, 0D);
 
-        internal int Column;
+        private readonly string? _text;
+        private readonly double _number;
         internal uint Style;
+        private ushort _column;
         internal byte Kind;
-        private string? _text;
+
+        internal int Column {
+            readonly get => _column;
+            set => _column = checked((ushort)value);
+        }
 
         /// <summary>The value text; a formula cell has none.</summary>
-        internal readonly string? Value => HasFormula ? null : _text;
+        internal readonly string? Value => (Kind & (HasFormulaFlag | HasNumberFlag)) == 0 ? _text
+            : HasFormula ? null : InvariantNumberText.Get(_number);
+
+        /// <summary>Gets the number behind <see cref="Value"/> when the cell keeps it as one; its text is the number's invariant spelling.</summary>
+        internal readonly bool TryGetNumber(out double number) {
+            number = _number;
+            return (Kind & HasNumberFlag) != 0;
+        }
 
         internal readonly string? FormulaText => HasFormula ? _text : null;
 
@@ -57,7 +87,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The same cell with another style.</summary>
         internal readonly ExcelStoredCell WithStyle(uint style, bool hasStyle) =>
-            new ExcelStoredCell(Column, style, (byte)((Kind & ~HasStyleFlag) | (hasStyle ? HasStyleFlag : 0)), _text);
+            new ExcelStoredCell(Column, style, (byte)((Kind & ~HasStyleFlag) | (hasStyle ? HasStyleFlag : 0)), _text, _number);
         private static readonly string[] TypeNames = { string.Empty, "s", "str", "n", "b", "e" };
 
         internal readonly ExcelCellValueType? ValueType => Type switch {

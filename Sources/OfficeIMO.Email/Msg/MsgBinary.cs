@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 internal static class MsgBinary {
@@ -38,6 +40,13 @@ internal static class MsgBinary {
         byte[] result = new byte[count];
         Buffer.BlockCopy(bytes, offset, result, 0, count);
         return result;
+    }
+
+    /// <summary>Decodes UTF-16 text without its trailing nulls.</summary>
+    internal static string ReadUnicode(byte[] bytes) {
+        int length = bytes.Length - bytes.Length % 2;
+        while (length > 0 && bytes[length - 1] == 0 && bytes[length - 2] == 0) length -= 2;
+        return OfficeCompoundFileReader.ReadUtf16(bytes, 0, length);
     }
 
     internal static void WriteUInt16(byte[] bytes, int offset, ushort value) {

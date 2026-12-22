@@ -24,6 +24,9 @@ internal sealed partial class OfficeXmlPullReader {
         return false;
     }
 
+    /// <summary>The undecoded bytes after the current node, for recognizing simple content before it is read.</summary>
+    internal ReadOnlySpan<byte> Remaining => new(_data, _position, _end - _position);
+
     /// <summary>Returns the decoded text of the current text node.</summary>
     internal string GetText() {
         if (!_textNeedsDecoding) return Decode(_textStart, _textLength);

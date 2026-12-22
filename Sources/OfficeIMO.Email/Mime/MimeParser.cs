@@ -282,9 +282,7 @@ internal static partial class MimeParser {
                     inlineDisposition || additionalInlineBody, attachmentDisposition, null, decodedLength,
                     isRelatedSibling);
                 if (embeddedMessage) skipped.MapiAttachMethod = 5;
-                skipped.MimeDecodingWasAmbiguous = state.Diagnostics
-                    .Skip(payloadDiagnosticStart)
-                    .Any(IsAmbiguousMimeDecodingDiagnostic);
+                skipped.MimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
                 document.AttachmentList.Add(skipped);
                 return;
             }
@@ -323,12 +321,8 @@ internal static partial class MimeParser {
                     document.Body.IsHtmlRelatedRoot = isRelatedSibling && isPreferredRelatedBody;
                     document.Body.HtmlTransferEncoding = transferEncoding;
                     document.Body.HtmlDecodedBytes = decoded;
-                    document.Body.HtmlMimeDecodingWasAmbiguous = state.Diagnostics
-                        .Skip(payloadDiagnosticStart)
-                        .Any(IsAmbiguousMimeDecodingDiagnostic);
-                    document.Body.HtmlMimeTransferDecodingWasAmbiguous = state.Diagnostics
-                        .Skip(payloadDiagnosticStart)
-                        .Any(IsAmbiguousMimeTransferDecodingDiagnostic);
+                    document.Body.HtmlMimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
+                    document.Body.HtmlMimeTransferDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeTransferDecodingDiagnostic);
                     CopyHeaders(headers, document.Body.HtmlMimeHeaders);
                 }
             } else if (document.Body.Text == null) {
@@ -343,10 +337,8 @@ internal static partial class MimeParser {
                 inlineDisposition, attachmentDisposition, state.Options.IncludeAttachmentContent ? decoded : null,
                 decoded.LongLength, isRelatedSibling);
             embedded.MapiAttachMethod = 5;
-            embedded.MimeDecodingWasAmbiguous = state.Diagnostics
-                .Skip(payloadDiagnosticStart)
-                .Any(IsAmbiguousMimeDecodingDiagnostic);
-            bool undecoded = state.Diagnostics.Skip(payloadDiagnosticStart).Any(IsUndecodedPayloadDiagnostic);
+            embedded.MimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
+            bool undecoded = state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic);
             if (!state.Options.IncludeEmbeddedMessages) {
                 // The caller requested only the parent representation.
             } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth) {
@@ -366,10 +358,8 @@ internal static partial class MimeParser {
             inlineDisposition || additionalInlineBody, attachmentDisposition,
             state.Options.IncludeAttachmentContent || semanticBodyPart ? decoded : null, decoded.LongLength,
             isRelatedSibling);
-        attachment.MimeDecodingWasAmbiguous = state.Diagnostics
-            .Skip(payloadDiagnosticStart)
-            .Any(IsAmbiguousMimeDecodingDiagnostic);
-        if (state.Diagnostics.Skip(payloadDiagnosticStart).Any(IsUndecodedPayloadDiagnostic)) attachment.MarkContentUndecoded();
+        attachment.MimeDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeDecodingDiagnostic);
+        if (state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic)) attachment.MarkContentUndecoded();
         if (semanticBodyPart) attachment.IsMimeBodyPart = true;
         string? semanticCharset = contentType.GetParameter("charset");
         int semanticDiagnosticStart = state.Diagnostics.Count;
@@ -377,7 +367,7 @@ internal static partial class MimeParser {
         string? semanticText = shouldProjectSemantic
             ? MimeTextCodec.DecodeText(decoded, semanticCharset, state.Diagnostics, location)
             : null;
-        bool semanticCharsetFallback = state.Diagnostics.Skip(semanticDiagnosticStart).Any(diagnostic =>
+        bool semanticCharsetFallback = state.HasDiagnosticSince(semanticDiagnosticStart, diagnostic =>
             diagnostic.Code == "EMAIL_MIME_CHARSET_UNSUPPORTED");
         if (calendarContent && attachment.IsMimeBodyPart && IcsCalendarCodec.TryProject(
                 semanticText!, document, state.Diagnostics, location, contentType.GetParameter("method"))) {

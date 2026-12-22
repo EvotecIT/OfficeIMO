@@ -11,8 +11,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int rowOffset = source.IncludeHeaderRow ? 1 : 0;
             int totalRows = checked(rows.RowCount + rowOffset);
             int columnCount = rows.ColumnCount;
-            if (totalRows > 65_536 || columnCount > 256) {
-                throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+            if (totalRows > Biff8MaxRows || columnCount > Biff8MaxColumns) {
+                throw CreateOutsideGridException();
             }
 
             var firstColumns = new ushort[totalRows];
