@@ -204,8 +204,8 @@ A budget you pass keeps counting across every read that uses it, so create a new
 
 | Container | Supported profile |
 |---|---|
-| ZIP | Single-disk archives with stored, Deflate, Deflate64, bzip2, LZMA, Zstandard or XZ members, ZIP64 and UTF-8 names. Stored and Deflate members can use ZipCrypto or WinZip AES when `Password` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
-| 7z | Copy, LZMA and LZMA2, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers, read and written; solid folders and split volumes. `ArchiveReader.Open` lists the file table and `ReadFiles` returns complete verified files. |
+| ZIP | Single-disk archives with stored, Deflate, Deflate64, bzip2, LZMA, Zstandard, XZ or PPMd members, ZIP64 and UTF-8 names. Stored, Deflate and PPMd members can use ZipCrypto or WinZip AES when `Password` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
+| 7z | Copy, LZMA, LZMA2 and PPMd, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers, read and written; PPMd is read-only; solid folders and split volumes. `ArchiveReader.Open` lists the file table and `ReadFiles` returns complete verified files. |
 | RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB. `ArchiveReader.Open` lists entries and the archive comment, and `ReadFiles` returns verified data. Pass the paths in volume order to `ArchiveReader.Extract` for extraction. |
 | CAB | Single cabinets with Store, MSZIP and LZX compression |
 | TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links are created on request, devices are listed only. Names that are not UTF-8 need an explicit `TarLegacyCodePage` |

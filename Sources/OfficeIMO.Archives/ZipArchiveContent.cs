@@ -140,7 +140,7 @@ internal static partial class ZipArchiveContent {
             ArchiveLimits.Check(historySize, limits.Window, nameof(ArchiveDecompressionOptions.MaxWindowBytes));
         }
         Stream decoded = IsFramedMethod(scheme.Method)
-            ? OpenFramedMember(source, record, scheme, limits, ref work, token)
+            ? OpenFramedMember(source, record, scheme, limits, name, ref work, token)
             : ZipEncryption.Open(source, record, scheme, limits.ZipPassword, name, token);
         return new ZipMemberStream(decoded, record, scheme, name, token);
     }
@@ -173,7 +173,7 @@ internal static partial class ZipArchiveContent {
         if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
             var scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
             using var checkedOutput = new ZipChecksumOutput(destination);
-            DecodeFramedMember(source, record, scheme, limits, checkedOutput, ref work, token);
+            DecodeFramedMember(source, record, scheme, limits, name, checkedOutput, ref work, token);
             if (checkedOutput.Crc32 != record.Crc32)
                 throw ArchiveCorruption.Create("ZIP member checksum does not match: " + name);
             return;
@@ -229,6 +229,10 @@ internal static partial class ZipArchiveContent {
         return result;
     }
 
+    private static OfficePasswordException PasswordOrDamage(Exception error, string name) =>
+        new(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
+            $"The password does not open ZIP member '{name}', or the member is damaged.", error, name);
+
     /// <summary>Forwards a member's decoded bytes while enforcing its declared length and accumulating the ZIP (IEEE)
     /// CRC-32 shared with PNG. For traditional ZipCrypto, whose password check is a single byte, a decode failure
     /// after the check passed is reported as a wrong password or damaged member.</summary>
@@ -260,13 +264,9 @@ internal static partial class ZipArchiveContent {
             try {
                 return action();
             } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException) {
-                throw PasswordOrDamage(error);
+                throw PasswordOrDamage(error, _name);
             }
         }
-
-        private OfficePasswordException PasswordOrDamage(Exception error) =>
-            new(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Incorrect,
-                $"The password does not open ZIP member '{_name}', or the member is damaged.", error, _name);
 
         public override bool CanRead => true;
         public override bool CanSeek => false;
@@ -277,7 +277,7 @@ internal static partial class ZipArchiveContent {
             _token.ThrowIfCancellationRequested();
             int read;
             try { read = _inner.Read(buffer, offset, count); }
-            catch (Exception error) when ((error is InvalidDataException or OfficeInvalidFileException) && _scheme.Cipher == ZipCipher.ZipCrypto) { throw PasswordOrDamage(error); }
+            catch (Exception error) when ((error is InvalidDataException or OfficeInvalidFileException) && _scheme.Cipher == ZipCipher.ZipCrypto) { throw PasswordOrDamage(error, _name); }
             if (read > _record.UncompressedSize - _read) throw ArchiveCorruption.Create("ZIP member exceeds its declared length.");
             _read += read;
             if (read > 0) _crc = OfficeCrc32.Append(_crc, buffer, offset, read);

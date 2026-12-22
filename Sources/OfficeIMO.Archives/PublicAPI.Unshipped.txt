@@ -18,6 +18,7 @@ OfficeIMO.Archives.ArchiveCompression.Deflate = 1 -> OfficeIMO.Archives.ArchiveC
 OfficeIMO.Archives.ArchiveCompression.Deflate64 = 2 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.GZip = 9 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Implode = 22 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Ppmd = 23 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lz4 = 8 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzip = 10 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzma = 4 -> OfficeIMO.Archives.ArchiveCompression
