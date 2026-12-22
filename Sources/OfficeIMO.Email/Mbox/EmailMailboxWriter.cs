@@ -300,7 +300,7 @@ public sealed class EmailMailboxWriter {
                 ?? NormalizePortableEnvelopeSender(EmailSmtpAddress.SelectPortableEnvelopeAddress(
                     entry.Document.Sender, entry.Document.Headers, "Sender")?.Address);
         }
-        DateTimeOffset date = entry.EnvelopeDate ?? entry.Document.Date ??
+        DateTimeOffset date = entry.EnvelopeDate ?? entry.Document.Date ?? entry.Document.ReceivedDate ??
             new DateTimeOffset(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
         return Encoding.ASCII.GetBytes(string.Concat("From ", SanitizeSender(sender ?? "MAILER-DAEMON"), " ",
             date.UtcDateTime.ToString("ddd MMM dd HH:mm:ss yyyy", CultureInfo.InvariantCulture), "\n"));
