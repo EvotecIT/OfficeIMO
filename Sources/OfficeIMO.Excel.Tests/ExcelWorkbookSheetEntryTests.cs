@@ -24,6 +24,9 @@ public sealed class ExcelWorkbookSheetEntryTests {
 
         package.Position = 0;
         using ExcelDocument document = ExcelDocument.Load(package);
+        Assert.Equal(new[] { ("First", 0), ("Second", 2) }, document.Inspect().Worksheets.Select(sheet => (sheet.Name, sheet.Index)));
+        document.Sheets[1].InsertRows(1);
+        document.Sheets[1].DeleteRows(1, 1);
         document.Sheets[1].Cell(1, 2).Value(3D);
         using var output = new MemoryStream();
         document.Save(output);

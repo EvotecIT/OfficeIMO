@@ -233,7 +233,12 @@ namespace OfficeIMO.Excel {
                 ? value
                 : null;
 
-        private static string? ReadSheetRelationshipId(OfficeXmlNode sheet) => sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+        /// <summary>
+        /// The relationship id of a sheet entry, or null for an entry without a part. Excel writes an empty id for such a sheet,
+        /// for example an Excel 5.0/95 Visual Basic module.
+        /// </summary>
+        private static string? ReadSheetRelationshipId(OfficeXmlNode sheet) =>
+            sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") is { Length: > 0 } relationshipId ? relationshipId : null;
 
         private void UpdateSheetIdCache(List<OfficeXmlNode> elements)
         {
@@ -252,10 +257,9 @@ namespace OfficeIMO.Excel {
             List<ExcelSheet> listExcel = new List<ExcelSheet>(elements.Count);
             ExcelPartRef workbook = OpenWorkbookPartOrNone;
             foreach (OfficeXmlNode s in elements) {
-                // Excel writes an empty id for a sheet without a part, such as an Excel 5.0/95 Visual Basic module. The entry
-                // stays in the workbook, because defined names count sheets by position.
+                // An entry without a part stays in the workbook, because defined names count sheets by position.
                 string? relationshipId = ReadSheetRelationshipId(s);
-                if (string.IsNullOrEmpty(relationshipId) || workbook.IsNone) continue;
+                if (relationshipId == null || workbook.IsNone) continue;
                 ExcelPartRef sheetPart = workbook.GetPartById(relationshipId);
                 // A relationship id that resolves to no part fails here, as the workbook is malformed.
                 if (!sheetPart.Exists) {

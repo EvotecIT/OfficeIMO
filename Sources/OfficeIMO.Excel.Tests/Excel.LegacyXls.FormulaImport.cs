@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Biff;
@@ -53,7 +54,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_DataTableKeepsItsInputCellsAndResultsInXlsxAndXls() {
             byte[] member = { 0x02, 2, 0, 2, 0 }; // PtgTbl to C3
-            byte[] table = { 2, 0, 3, 0, 2, 3, 0x0c, 0, 0, 0, 1, 0, 1, 0, 1, 0 }; // C3:D4, row input B1, column input B2
+            byte[] table = { 2, 0, 3, 0, 2, 3, 0x0c, 0, 0, 0, 1, 0, 0xff, 0xff, 1, 0 }; // C3:D4, row input B1, column input B65536
             byte[] bytes = LegacyXlsTestWorkbookBuilder.CreateFormulaImportWorkbook(false, Array.Empty<(ushort, byte[])>(),
                 ("Data", new (ushort, byte[])[] {
                     LegacyXlsTestWorkbookBuilder.FormulaTextRecord(2, 2, member),
@@ -71,7 +72,7 @@ namespace OfficeIMO.Tests {
             foreach (ExcelSheet sheet in new[] { document.Sheets[0], xlsx.Sheets[0], xls.Sheets[0] }) {
                 ExcelGridFormula formula = ImportedFormula(sheet, 3, 3)!;
                 Assert.Equal(ExcelFormulaKind.DataTable, formula.FormulaType);
-                Assert.Equal(("C3:D4", "B1", "B2"), (formula.Reference, formula.R1, formula.R2));
+                Assert.Equal(("C3:D4", "B1", "B65536"), (formula.Reference, formula.R1, formula.R2));
                 Assert.True(formula.DataTable2D);
                 Assert.Equal("low", sheet.Cell(3, 3).GetValue<string>());
                 Assert.Equal(13d, sheet.Cell(4, 4).GetValue<double>());
@@ -80,19 +81,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_GroupDefinitionComesBeforeTheTextResultOfItsFirstCell() {
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.Cell(1, 1).Value("low");
+            sheet.SetArrayFormula("A1:A2", "CONCATENATE(\"lo\",\"w\")");
+            sheet.Cell(2, 1).Value("low");
+            byte[] written = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            using ExcelDocument native = ExcelDocument.Load(new MemoryStream(written));
+            ExcelGridCell first = native.Sheets[0].TryGetExistingCell(1, 1)!;
+            first.ValueType = ExcelCellValueType.String;
+            first.ValueText = "high";
+            byte[] edited = native.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+
+            Assert.Equal("high", LegacyXlsWorkbook.Load(edited).Worksheets[0].Cells[0].Value);
+            foreach (byte[] bytes in new[] { written, edited }) {
+                Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out string? error), error);
+                List<BiffRecord> records = BiffRecordReader.ReadRecords(file!.Streams["Workbook"], new()).ToList();
+                int formula = records.FindIndex(record => record.Type == 0x0006);
+                Assert.Equal(new ushort[] { 0x0006, 0x0221, 0x0207 }, records.Skip(formula).Take(3).Select(record => record.Type));
+            }
+        }
+
+        [Theory]
+        [InlineData("LOOKUP(1,A1:A3,B1:B3,C1)")]
+        [InlineData("MATCH(1,A1:A3,0,C1)")]
+        [InlineData("TREND(A1:A3,B1:B3,B4,TRUE,C1)")]
+        [InlineData("GROWTH(A1:A3,B1:B3,B4,TRUE,C1)")]
+        public void LegacyXls_CallWithMoreArgumentsThanTheFunctionHasIsNotWritten(string formula) =>
+            Assert.False(LegacyXlsFormulaEncoder.TryEncode(formula, out _, out _));
+
+        [Fact]
         public void LegacyXls_SheetNameKeepsTheOuterSpacesItsReferencesUse() {
             byte[] bytes = LegacyXlsTestWorkbookBuilder.CreateFormulaImportWorkbook(false,
-                new[] { LegacyXlsTestWorkbookBuilder.OwnSheets((0, 0)), LegacyXlsTestWorkbookBuilder.NameRecord("Rate", 0) },
+                new[] { LegacyXlsTestWorkbookBuilder.OwnSheets((1, 1)), LegacyXlsTestWorkbookBuilder.NameRecord("Rate", 0) },
+                ("Data", new[] { LegacyXlsTestWorkbookBuilder.FormulaRecord(0, 0, 5d, new byte[] { 0x1e, 5, 0 }) }),
                 ("Data ", new[] { LegacyXlsTestWorkbookBuilder.FormulaRecord(0, 0, 7d, new byte[] { 0x1e, 7, 0 }) }),
                 ("Sum", new[] { LegacyXlsTestWorkbookBuilder.FormulaRecord(0, 0, 0d, new byte[] { 0x5a, 0, 0, 0, 0, 0, 0xc0 }) }));
 
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes));
             using ExcelDocument xlsb = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
+            using ExcelDocument xls = ExcelDocument.Load(new MemoryStream(xlsb.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
 
-            foreach (ExcelDocument workbook in new[] { document, xlsb }) {
-                workbook.Sheets[1].Calculate();
-                Assert.Equal("Data ", workbook.Sheets[0].Name);
-                Assert.Equal(7d, workbook.Sheets[1].Cell(1, 1).GetValue<double>());
+            foreach (ExcelDocument workbook in new[] { document, xlsb, xls }) {
+                workbook.Sheets[2].Calculate();
+                Assert.Equal(new[] { "Data", "Data ", "Sum" }, workbook.Sheets.Select(sheet => sheet.Name));
+                Assert.Equal(7d, workbook.Sheets[2].Cell(1, 1).GetValue<double>());
                 Assert.Equal("'Data '!$A$1", workbook.GetNamedRanges().Single(name => name.Name == "Rate").Reference);
             }
         }
