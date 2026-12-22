@@ -36,8 +36,12 @@ namespace OfficeIMO.Excel {
             if (_formulaReferenceError.IsError) return true;
             if (lookupValue.IsError) { result = lookupValue; return true; }
             if (modeValue.IsError) { result = modeValue; return true; }
-            // An error as the column or row number counts as one the table lacks.
-            if (indexError.IsError) { result = FormulaArgumentValue.Error("#REF!"); return true; }
+            if (indexError.IsError) {
+                // An error as the column or row number counts as one the table lacks, while text is no number.
+                result = TryResolveFormulaArgument(tokens[2], out FormulaArgumentValue index) && index.IsError
+                    ? FormulaArgumentValue.Error("#REF!") : indexError;
+                return true;
+            }
             if (source.Error.IsError) { result = source.Error; return true; }
             lookupValue = NormalizeLookupResult(lookupValue);
             bool vertical = function == "VLOOKUP", approximate = modeValue.Number != 0d;

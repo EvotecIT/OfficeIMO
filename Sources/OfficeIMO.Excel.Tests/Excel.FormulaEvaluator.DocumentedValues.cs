@@ -53,6 +53,31 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal(expected, Evaluate(document, formula));
     }
 
+    [Fact]
+    public void A_hidden_row_that_reads_the_aggregate_does_not_stop_it() {
+        using ExcelDocument document = CreateColumns(new object?[] { 10d });
+        ExcelSheet data = document["Data"];
+        data.Cell(2, 1).Formula("Calc!A1");
+        data.RowHidden(2, true);
+        Assert.Equal("10", Evaluate(document, "AGGREGATE(9,5,Data!A1:A2)"));
+    }
+
+    [Fact]
+    public void Forecast_reads_series_longer_than_a_calculated_array() {
+        const int rows = 100_001;
+        using ExcelDocument document = CreateColumns();
+        document["Data"].InsertDataTable(Series(rows));
+        Assert.Equal("7", Evaluate(document, $"FORECAST.LINEAR(3,Data!B2:B{rows + 1},Data!A2:A{rows + 1})"));
+
+        static System.Data.DataTable Series(int count) {
+            var table = new System.Data.DataTable();
+            table.Columns.Add("X", typeof(double));
+            table.Columns.Add("Y", typeof(double));
+            for (int row = 0; row < count; row++) table.Rows.Add(row % 10, row % 10 * 2 + 1);
+            return table;
+        }
+    }
+
     [Theory]
     [InlineData("COUNTIF(Data!A1:A6,\"*\")", "2")]
     [InlineData("COUNTIF(Data!A1:A6,\"<>\")", "5")]
@@ -92,6 +117,9 @@ public sealed class ExcelDocumentedFormulaValueTests {
     [InlineData("CORREL(Data!A1:A10,Data!B1:B9)", "#N/A")]
     [InlineData("COUNT(Data!A1:A12,Data!B1)", "11")]
     [InlineData("SLOPE(Data!C1:C5,Data!D1:D5)", "2")]
+    [InlineData("VAR.S({1,2,\"x\"})", "0.5")]
+    [InlineData("VAR.S(1,2,\"x\")", "#VALUE!")]
+    [InlineData("SUMX2MY2({100000000,1},{100000000,0})", "1")]
     public void Statistics_skip_blanks_and_report_their_documented_errors(string formula, string expected) {
         using ExcelDocument document = CreateColumns(
             new object?[] { 13d, 12d, 11d, 8d, 4d, 3d, 2d, 1d, 1d, 1d, null, "text" },
@@ -105,6 +133,8 @@ public sealed class ExcelDocumentedFormulaValueTests {
     [InlineData("MATCH(5,Data!A1:A5)", "3")]
     [InlineData("VLOOKUP(3,Data!A1:B5,2)", "2")]
     [InlineData("VLOOKUP(3,Data!A1:B5,3)", "#REF!")]
+    [InlineData("VLOOKUP(3,Data!A1:B5,NA())", "#REF!")]
+    [InlineData("VLOOKUP(3,Data!A1:B5,\"bad\")", "#VALUE!")]
     public void Approximate_lookups_halve_the_range(string formula, string expected) {
         using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 4d, 9d, 5d }, new object?[] { 1d, 2d, 3d, 4d, 5d });
         Assert.Equal(expected, Evaluate(document, formula));
@@ -126,6 +156,7 @@ public sealed class ExcelDocumentedFormulaValueTests {
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
     [InlineData("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)", "=LET(x,1,x+1)")]
     [InlineData("SUM(_xlfn.ANCHORARRAY(Data!A1))", "=SUM(Data!A1#)")]
+    [InlineData("_xlfn.LET(_xlpm.single,1,_xlpm.single+SUM(Data!A1:A2))", "=LET(single,1,single+SUM(Data!A1:A2))")]
     public void FormulaText_shows_the_formula_as_typed(string stored, string expected) {
         using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d });
         document["Calc"].Cell(1, 2).Formula(stored);

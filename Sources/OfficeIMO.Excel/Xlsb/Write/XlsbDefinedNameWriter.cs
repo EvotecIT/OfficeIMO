@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     sheets,
                     out byte[]? formulaTokens,
                     out string? reason,
-                    keepRelative: !openXmlName.StartsWith("_", StringComparison.Ordinal))
+                    keepRelative: !openXmlName.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase))
                     && !TryEncodeExpressionFormula(formulaText, localSheetIndex, sheets, formulas, out formulaTokens, out formulaExtra, ref reason)) {
                     throw new NotSupportedException($"Native XLSB generation cannot write defined name '{openXmlName}': {reason}.");
                 }
@@ -236,7 +236,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
                 ushort externalSheetIndex = checked((ushort)(sheetIndex + 2));
                 (int first, int last) = keepRelative && ExcelReference.TryParse(references[index], out ExcelReference? parsed)
-                    ? (RelativeBits(parsed!.Start), RelativeBits(parsed.End)) : (0, 0);
+                    ? RelativeBits(parsed!) : (0, 0);
                 WriteReferenceToken(output, externalSheetIndex, bounds, first, last);
                 if (index > 0) output.WriteByte(0x10); // PtgUnion
             }
@@ -365,10 +365,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private static int RelativeBits(ExcelReferencePoint point) => (point.ColumnAbsolute ? 0 : 0x4000) | (point.RowAbsolute ? 0 : 0x8000);
+        /// <summary>The relative flags of the first and last corner, which follow their coordinate when the corners were written in another order.</summary>
+        private static (int First, int Last) RelativeBits(ExcelReference reference) {
+            ExcelReferencePoint start = reference.Start, end = reference.End;
+            bool swapColumns = start.Column > end.Column, swapRows = start.Row > end.Row;
+            return (Bits(swapColumns ? end : start, swapRows ? end : start), Bits(swapColumns ? start : end, swapRows ? start : end));
+
+            static int Bits(ExcelReferencePoint column, ExcelReferencePoint row) =>
+                (column.ColumnAbsolute ? 0 : 0x4000) | (row.RowAbsolute ? 0 : 0x8000);
+        }
 
         private static void WriteReferenceToken(Stream output, ushort externalSheetIndex, ReferenceBounds bounds, int firstRelative, int lastRelative) {
-            if (bounds.IsSingleCell) {
+            // $A$1:A1 grows with the cell that uses the name, so it stays a range.
+            if (bounds.IsSingleCell && firstRelative == lastRelative) {
                 output.WriteByte(0x3A); // PtgRef3dV
                 WriteUInt16(output, externalSheetIndex);
                 WriteUInt32(output, checked((uint)bounds.FirstRow));

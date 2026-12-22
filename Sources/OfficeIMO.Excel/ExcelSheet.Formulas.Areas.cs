@@ -39,12 +39,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Reads the cells of a union, as in SUM((A1:A3,C1:C3)), or of an intersection of several blocks, area by area.</summary>
-        private bool TryResolveUnionValues(string token, out List<FormulaArgumentValue> values, ref int budget) {
+        private bool TryResolveUnionValues(string token, out List<FormulaArgumentValue> values, ref int budget,
+            bool keepBlankPositions = false) {
             values = new List<FormulaArgumentValue>();
             if (!TryResolveOperatorAreas(token, out List<FormulaArea> areas)) return _formulaReferenceError.IsError && HasReferenceOperator(token);
             foreach (FormulaArea area in areas) {
                 if (!TryReadFormulaRangeValues(area.Sheet, area.Top, area.Left, area.Bottom, area.Right, out var cells, ref budget)) return false;
-                values.AddRange(GetAggregateValues(cells));
+                if (keepBlankPositions && (long)values.Count + cells.Count > MaxResolvedFormulaRangeCells) return false;
+                values.AddRange(keepBlankPositions ? cells : GetAggregateValues(cells));
             }
             return true;
         }

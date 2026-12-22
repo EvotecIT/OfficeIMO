@@ -26,8 +26,7 @@ namespace OfficeIMO.Excel {
 
             int dataIndex = numberIndex == 0 ? 1 : 0;
             if (function == "FORECAST")
-                return TryEvaluateArrayValue(tokens[1], 0, out FormulaArrayValue known, preserveScalarValue: true)
-                    && TryEvaluateCompatibilityForecast(tokens[2], number, known, numberError, out result, out error);
+                return TryEvaluateCompatibilityForecast(tokens[1], tokens[2], number, numberError, out result, out error);
             IReadOnlyList<FormulaArgumentValue> data;
             // Unions and ranges longer than a calculated array are read cell by cell.
             if (TryEvaluateArrayValue(tokens[dataIndex], 0, out FormulaArrayValue array, preserveScalarValue: true)) data = array.Values;
@@ -101,19 +100,20 @@ namespace OfficeIMO.Excel {
             return IsFinite(result) || CompatibilityStatisticError("#NUM!", out error);
         }
 
-        private bool TryEvaluateCompatibilityForecast(string xArgument, double x, FormulaArrayValue data,
+        private bool TryEvaluateCompatibilityForecast(string yArgument, string xArgument, double x,
             FormulaArgumentValue numberError, out double result, out FormulaArgumentValue error) {
             result = 0;
             error = default;
-            if (!TryEvaluateArrayValue(xArgument, 0, out FormulaArrayValue predictors, preserveScalarValue: true)
-                || data.Length + predictors.Length > MaxFormulaArrayCells) return false;
+            int budget = MaxResolvedFormulaRangeCells;
+            if (!TryReadForecastSeries(yArgument, ref budget, out IReadOnlyList<FormulaArgumentValue> data)
+                || !TryReadForecastSeries(xArgument, ref budget, out IReadOnlyList<FormulaArgumentValue> predictors)) return false;
             if (numberError.IsError) { error = numberError; return false; }
-            if (data.Length != predictors.Length) return CompatibilityStatisticError("#N/A", out error);
+            if (data.Count != predictors.Count) return CompatibilityStatisticError("#N/A", out error);
             FormulaArgumentValue pendingError = default;
-            var knownX = new List<double>(data.Length);
-            var knownY = new List<double>(data.Length);
-            for (int i = 0; i < data.Length; i++) {
-                FormulaArgumentValue yValue = data.Values[i], xValue = predictors.Values[i];
+            var knownX = new List<double>();
+            var knownY = new List<double>();
+            for (int i = 0; i < data.Count; i++) {
+                FormulaArgumentValue yValue = data[i], xValue = predictors[i];
                 if (yValue.IsUnresolvedFormula || xValue.IsUnresolvedFormula || yValue.IsUnevaluatedFormulaCache
                     || xValue.IsUnevaluatedFormulaCache) return false;
                 if (yValue.IsError || xValue.IsError) {
@@ -132,6 +132,14 @@ namespace OfficeIMO.Excel {
                 return CompatibilityStatisticError("#NUM!", out error);
             result = intercept + slope * x;
             return IsFinite(result) || CompatibilityStatisticError("#NUM!", out error);
+        }
+
+        private bool TryReadForecastSeries(string token, ref int budget, out IReadOnlyList<FormulaArgumentValue> values) {
+            if (!TryEvaluateArrayValue(token, 0, out FormulaArrayValue array, preserveScalarValue: true))
+                return TryReadStatisticalInput(token, ref budget, out values, out _);
+            values = array.Values;
+            budget -= array.Length;
+            return true;
         }
 
         private static bool TryCollectCompatibilityNumbers(IReadOnlyList<FormulaArgumentValue> values,

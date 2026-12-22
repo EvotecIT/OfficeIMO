@@ -238,7 +238,8 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (TryResolveUnionValues(trimmed, out List<FormulaArgumentValue> unionValues, ref remainingCellBudget)) {
+                if (TryResolveUnionValues(trimmed, out List<FormulaArgumentValue> unionValues, ref remainingCellBudget, keepBlankPositions)) {
+                    if (keepBlankPositions && (rangePositions += unionValues.Count) > MaxResolvedFormulaRangeCells) { values.Clear(); return false; }
                     values.AddRange(unionValues);
                     continue;
                 }

@@ -126,20 +126,29 @@ namespace OfficeIMO.Excel {
 
         private bool TryCollectAggregateArea(ExcelSheet sheet, int top, int left, int bottom, int right, FormulaHiddenRows hidden, bool ignoreNested,
             List<FormulaArgumentValue> values, ref int budget) {
+            if (hidden == FormulaHiddenRows.Include) return TryCollectAggregateRows(sheet, top, left, bottom, right, ignoreNested, values, ref budget);
+            // Hidden rows are left out before anything in them is calculated.
+            int first = top, last = GetStoredRangeBottom(sheet, top, left, bottom, right);
+            for (int row = top; row <= last; row++) {
+                if (sheet.TryGetRowElement(row, left)?.Hidden != true || hidden != FormulaHiddenRows.Ignore && !IsFilteredRow(sheet, row)) continue;
+                if (first < row && !TryCollectAggregateRows(sheet, first, left, row - 1, right, ignoreNested, values, ref budget)) return false;
+                first = row + 1;
+            }
+            return first > bottom || TryCollectAggregateRows(sheet, first, left, bottom, right, ignoreNested, values, ref budget);
+        }
+
+        private bool TryCollectAggregateRows(ExcelSheet sheet, int top, int left, int bottom, int right, bool ignoreNested,
+            List<FormulaArgumentValue> values, ref int budget) {
             if (!TryReadFormulaRangeValues(sheet, top, left, bottom, right, out var cells, ref budget)) return false;
             IReadOnlyList<FormulaArgumentValue> stored = GetAggregateValues(cells);
-            if (hidden == FormulaHiddenRows.Include && !ignoreNested) {
+            if (!ignoreNested) {
                 values.AddRange(stored);
                 return true;
             }
             int columns = right - left + 1;
-            bool skipRow = false;
             for (int cell = 0; cell < stored.Count; cell++) {
-                int row = top + cell / columns, column = left + cell % columns;
-                if (column == left) skipRow = hidden != FormulaHiddenRows.Include && sheet.TryGetRowElement(row, left)?.Hidden == true
-                    && (hidden == FormulaHiddenRows.Ignore || IsFilteredRow(sheet, row));
                 // Subtotals inside the range are already part of the values they add up.
-                if (!skipRow && !(ignoreNested && stored[cell].HasValue && IsNestedAggregate(sheet, row, column))) values.Add(stored[cell]);
+                if (!(stored[cell].HasValue && IsNestedAggregate(sheet, top + cell / columns, left + cell % columns))) values.Add(stored[cell]);
             }
             return true;
         }

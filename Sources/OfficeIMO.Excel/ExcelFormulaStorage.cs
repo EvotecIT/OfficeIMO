@@ -64,6 +64,8 @@ internal static class ExcelFormulaStorage {
             if (prefix == 0) continue;
             result.Append(formula, copied, start - copied);
             copied = start + prefix;
+            // A LET or LAMBDA name may be spelled like one of these wrappers.
+            if (node is not ExcelFormulaFunctionSyntax || !text.StartsWith("_xlfn.", StringComparison.OrdinalIgnoreCase)) continue;
             string name = text.Substring(prefix).TrimEnd();
             bool anchor = name.Equals("ANCHORARRAY", StringComparison.OrdinalIgnoreCase);
             if (!anchor && !name.Equals("SINGLE", StringComparison.OrdinalIgnoreCase)) continue;
