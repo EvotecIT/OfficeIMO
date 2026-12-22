@@ -22,6 +22,28 @@ public sealed class DrawingCompoundFileTests {
     }
 
     [Fact]
+    public void WriterFindsNamesThatDifferOnlyLateOrByCaseAndRejectsConflicts() {
+        const string longPrefix = "__substg1.0_";
+        string[] paths = {
+            "b", "B1", "a", "Zażółć", "zażółd", longPrefix + "0037001F", longPrefix + "0037001E", longPrefix + "1000001F",
+            "__recip_version1.0_#00000001/x", "__recip_version1.0_#00000000/x", "__recip_version1.0_#00000000/X1", "a1/b", "a1/b c"
+        };
+        OfficeCompoundStream[] streams = paths
+            .Select((path, index) => new OfficeCompoundStream(path, new byte[] { (byte)index, 7 })).ToArray();
+
+        byte[] compound = OfficeCompoundFileWriter.Write(streams);
+
+        Assert.True(OfficeCompoundFileReader.TryRead(compound, out OfficeCompoundFile? file, out string? error), error);
+        Assert.Equal(paths.Length, file!.Streams.Count);
+        for (int index = 0; index < paths.Length; index++) Assert.Equal(new byte[] { (byte)index, 7 }, file.Streams[paths[index]]);
+
+        Assert.Throws<ArgumentException>(() => OfficeCompoundFileWriter.Write(
+            streams.Append(new OfficeCompoundStream(longPrefix.ToUpperInvariant() + "0037001f", new byte[1])).ToArray()));
+        Assert.Throws<ArgumentException>(() => OfficeCompoundFileWriter.Write(
+            streams.Append(new OfficeCompoundStream("A1", new byte[1])).ToArray()));
+    }
+
+    [Fact]
     public void RewritePreservesStreamsEmptyStoragesAndDirectoryMetadata() {
         Guid rootClassId = new Guid("64818D10-4F9B-11CF-86EA-00AA00B929E8");
         Guid storageClassId = new Guid("00020820-0000-0000-C000-000000000046");

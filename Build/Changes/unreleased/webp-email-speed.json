@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Core", "OfficeIMO.Email"],
+  "description": "Lossy WebP encoding is about four times faster and writes the same files. Lossless WebP encoding of photographs takes about half the time, with the same pixels and nearly the same file size. Outlook MSG files are read and written with less memory, and PST and OST stores are read faster and with about a quarter less memory."
+}
