@@ -26,6 +26,12 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     public override bool CanSeek => false;
     public override bool CanWrite => false;
     public override long Length => _length;
+    /// <summary>
+    /// The declared size, or less when the compressed bytes cannot hold that much: Deflate expands at most 1,032 times.
+    /// Room reserved for this many bytes is in proportion to the file, whatever its headers say.
+    /// </summary>
+    internal long AttainableLength => Math.Min(_length, ReferenceEquals(_reader, _compressed)
+        ? _compressed.Length : _compressed.Length * 1032L);
     public override long Position {
         get => _position;
         set => throw new NotSupportedException();

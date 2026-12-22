@@ -27,8 +27,9 @@ namespace OfficeIMO.Excel {
         internal void ReadFrom(Stream source) {
             // A part stream that knows its length gets one array of that size instead of a doubling series,
             // which for a large worksheet would be a run of large-object allocations.
-            if (source.CanSeek || source is OfficeZipMemberReadStream) {
-                long remaining = source.Length - source.Position;
+            var member = source as OfficeZipMemberReadStream;
+            if (source.CanSeek || member != null) {
+                long remaining = (member?.AttainableLength ?? source.Length) - source.Position;
                 if (remaining > 0 && remaining < int.MaxValue - 1 - _length) EnsureCapacity((int)remaining + _length + 1);
             }
             while (true) {
