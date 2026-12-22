@@ -7,12 +7,42 @@ internal readonly partial struct PdfPageClipPath {
     internal const long MaximumClippingIntersectionWork = 1_000_000L;
     internal const long MaximumTextClippingIntersectionWork = MaximumClippingIntersectionWork;
     private const int CurveFlatteningPointCount = 24;
-    private readonly bool _canServeAsExactPathClip;
-    private readonly bool _isPrimaryExact;
-    // Set when a rectangular primary is stored as a path so rectangle shortcuts cannot ignore the intersections.
-    private readonly bool _rectangularPrimary;
-    // Absolute page-space paths, without intersections of their own, that renderers also clip by; usually null.
-    private readonly IntersectionChain? _renderingIntersections;
+    // The parser copies the active clip with every saved state and text run, so the fields live in one shared
+    // immutable object. A default clip has none and reads as an empty path.
+    private readonly State? _state;
+
+    private bool _canServeAsExactPathClip => _state?.CanServeAsExactPathClip ?? false;
+    private bool _isPrimaryExact => _state?.IsPrimaryExact ?? false;
+    private bool _rectangularPrimary => _state?.RectangularPrimary ?? false;
+    private IntersectionChain? _renderingIntersections => _state?.RenderingIntersections;
+
+    private sealed class State {
+        internal State(double x, double y, double width, double height, bool isRectangle, OfficeFillRule fillRule,
+            IReadOnlyList<OfficePathCommand> commands, bool isPrimaryExact, bool containsTextClipping,
+            bool canServeAsExactPathClip, IntersectionChain? renderingIntersections, bool rectangularPrimary) {
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+            IsRectangle = isRectangle;
+            FillRule = fillRule;
+            Commands = commands;
+            IsPrimaryExact = isPrimaryExact;
+            ContainsTextClipping = containsTextClipping;
+            CanServeAsExactPathClip = canServeAsExactPathClip;
+            RenderingIntersections = renderingIntersections;
+            RectangularPrimary = rectangularPrimary;
+        }
+
+        internal readonly double X, Y, Width, Height;
+        internal readonly bool IsRectangle, IsPrimaryExact, ContainsTextClipping, CanServeAsExactPathClip;
+        // Set when a rectangular primary is stored as a path so rectangle shortcuts cannot ignore the intersections.
+        internal readonly bool RectangularPrimary;
+        internal readonly OfficeFillRule FillRule;
+        internal readonly IReadOnlyList<OfficePathCommand> Commands;
+        // Absolute page-space paths, without intersections of their own, that renderers also clip by; usually null.
+        internal readonly IntersectionChain? RenderingIntersections;
+    }
 
     private PdfPageClipPath(
         double x,
@@ -27,35 +57,10 @@ internal readonly partial struct PdfPageClipPath {
         bool? canServeAsExactPathClip = null,
         IntersectionChain? renderingIntersections = null,
         bool rectangularPrimary = false) {
-        X = x;
-        Y = y;
-        Width = width;
-        Height = height;
-        IsRectangle = isRectangle;
-        FillRule = fillRule;
-        Commands = commands;
-        _isPrimaryExact = isExact;
-        ContainsTextClipping = containsTextClipping;
-        _canServeAsExactPathClip = canServeAsExactPathClip ??
-            ComputeCanServeAsExactPathClip(isRectangle, isExact, commands);
-        _renderingIntersections = renderingIntersections;
-        _rectangularPrimary = rectangularPrimary;
+        _state = new State(x, y, width, height, isRectangle, fillRule, commands, isExact, containsTextClipping,
+            canServeAsExactPathClip ?? ComputeCanServeAsExactPathClip(isRectangle, isExact, commands),
+            renderingIntersections, rectangularPrimary);
     }
-
-    /// <summary>True when every field matches bit for bit and both share the same command list.</summary>
-    internal bool IsIdenticalTo(PdfPageClipPath other) =>
-        BitConverter.DoubleToInt64Bits(X) == BitConverter.DoubleToInt64Bits(other.X) &&
-        BitConverter.DoubleToInt64Bits(Y) == BitConverter.DoubleToInt64Bits(other.Y) &&
-        BitConverter.DoubleToInt64Bits(Width) == BitConverter.DoubleToInt64Bits(other.Width) &&
-        BitConverter.DoubleToInt64Bits(Height) == BitConverter.DoubleToInt64Bits(other.Height) &&
-        IsRectangle == other.IsRectangle &&
-        FillRule == other.FillRule &&
-        ReferenceEquals(Commands, other.Commands) &&
-        _isPrimaryExact == other._isPrimaryExact &&
-        ContainsTextClipping == other.ContainsTextClipping &&
-        _canServeAsExactPathClip == other._canServeAsExactPathClip &&
-        ReferenceEquals(_renderingIntersections, other._renderingIntersections) &&
-        _rectangularPrimary == other._rectangularPrimary;
 
     public static PdfPageClipPath Rectangle(double x, double y, double width, double height) =>
         new PdfPageClipPath(x, y, width, height, true, OfficeFillRule.EvenOdd, Array.Empty<OfficePathCommand>());
@@ -974,24 +979,24 @@ internal readonly partial struct PdfPageClipPath {
         return closes;
     }
 
-    public double X { get; }
+    public double X => _state?.X ?? 0D;
 
-    public double Y { get; }
+    public double Y => _state?.Y ?? 0D;
 
-    public double Width { get; }
+    public double Width => _state?.Width ?? 0D;
 
-    public double Height { get; }
+    public double Height => _state?.Height ?? 0D;
 
-    public bool IsRectangle { get; }
+    public bool IsRectangle => _state?.IsRectangle ?? false;
 
-    public OfficeFillRule FillRule { get; }
+    public OfficeFillRule FillRule => _state?.FillRule ?? default;
 
-    public IReadOnlyList<OfficePathCommand> Commands { get; }
+    public IReadOnlyList<OfficePathCommand> Commands => _state?.Commands!;
 
     /// <summary>True when <see cref="Commands"/> or the rectangle alone is the exact clip; otherwise it is a superset.</summary>
     internal bool IsExact => _isPrimaryExact && _renderingIntersections == null;
 
-    internal bool ContainsTextClipping { get; }
+    internal bool ContainsTextClipping => _state?.ContainsTextClipping ?? false;
 
     /// <summary>How many further paths renderers clip by on top of the primary geometry.</summary>
     internal int RenderingIntersectionCount => _renderingIntersections?.Count ?? 0;
