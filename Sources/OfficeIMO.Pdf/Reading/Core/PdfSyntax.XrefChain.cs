@@ -55,6 +55,8 @@ internal static partial class PdfSyntax {
             if (!visited.Add(current)) break;
             ThrowIfXrefChainTooLong(sections.Count, limits);
             if (byOffset.TryGetValue(current, out var section)) {
+                // A later section may free this object; following the chain again then finds the same stream.
+                scanBudget.FormerXrefStreams[current] = new PdfIndirectObject(section.ObjectNumber, 0, section.Stream);
                 sections.Add(new XrefSection(section.ObjectNumber, section.Stream));
                 offset = GetPreviousXrefOffset(section.Stream.Dictionary);
             } else if (TryParseClassicXrefTable(text, current, out var entries, out int? previous, out _, out int? hybridStreamOffset, cancellationToken)) {

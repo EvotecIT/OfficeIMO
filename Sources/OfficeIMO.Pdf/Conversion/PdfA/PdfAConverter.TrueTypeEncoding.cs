@@ -172,11 +172,10 @@ internal sealed partial class PdfAConverter {
         if (!constructed) return name;
         foreach (string encoding in new[] { "WinAnsiEncoding", "MacRomanEncoding", "StandardEncoding" }) {
             foreach (string? listed in PdfFontEncodingNames.Get(encoding)!) {
-                if (listed is null || !ResourceResolver.TryDecodeStandardGlyphName(listed, out string? listedText)) continue;
-                // The list gives these names to the mathematical signs; the Symbol encoding uses them for the Greek letters.
-                if (listed == "Delta") listedText = "\u2206";
-                else if (listed == "Omega") listedText = "\u2126";
-                if (string.Equals(text, listedText, StringComparison.Ordinal)) return listed;
+                // The list gives these names to the mathematical signs and the Symbol encoding to the Greek letters, so viewers
+                // disagree on the glyph they select.
+                if (listed is null or "Delta" or "Omega") continue;
+                if (ResourceResolver.TryDecodeStandardGlyphName(listed, out string? listedText) && string.Equals(text, listedText, StringComparison.Ordinal)) return listed;
             }
         }
         return null;
