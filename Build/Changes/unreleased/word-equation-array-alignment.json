@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4655,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Equation arrays created with OfficeIMO.Word line up their columns in Microsoft Word, and arrays written by Word are read as columns. The column markers no longer show up as `&` in the text, LaTeX, MathML, EQ field and `.doc` output, and a real ampersand in an equation stays one. An integral stored without its character is saved to `.doc` as an integral instead of a sum."
+}

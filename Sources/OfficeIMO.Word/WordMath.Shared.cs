@@ -17,7 +17,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeMathExpression ProjectExpression(OfficeXmlNode element) {
-            if (element.Is(MathNamespaceId, "t")) return ClassifyToken(element);
+            if (element.Is(MathNamespaceId, "t")) return ClassifyToken(element, MathTokenText(element));
 
             switch (element.LocalName) {
                 case "f":
@@ -242,8 +242,14 @@ namespace OfficeIMO.Word {
             for (int row = 0; row < expression.RowCount; row++) {
                 var rowExpression = new XElement(OmmlNamespace + "e");
                 for (int column = 0; column < expression.ColumnCount; column++) {
-                    if (column > 0) rowExpression.Add(AlignmentRun());
-                    AppendOmml(rowExpression, expression.Children[row * expression.ColumnCount + column]);
+                    if (column > 0) rowExpression.Add(ArrayMarkerRun());
+                    var cell = new XElement(OmmlNamespace + "e");
+                    AppendOmml(cell, expression.Children[row * expression.ColumnCount + column]);
+                    foreach (XElement child in cell.Elements()) {
+                        // Word shows an ampersand of the row's own runs only as a marker, and as a character inside a box.
+                        rowExpression.Add(child.Name == OmmlNamespace + "r" && child.Value.IndexOf(ArrayMarker) >= 0
+                            ? Composite("box", new XElement(OmmlNamespace + "e", child)) : child);
+                    }
                 }
                 array.Add(rowExpression);
             }
@@ -299,31 +305,24 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeMathExpression EquationArrayExpression(OfficeXmlNode element) {
-            List<OfficeXmlNode> rows = FindChildren(element, "e").ToList();
+            List<List<List<ArrayRowPart>>> rows = SplitArrayRows(element);
             if (rows.Count == 0) return OfficeIMO.Drawing.OfficeMath.EquationArray(1, 1, OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
-            var splitRows = new List<IReadOnlyList<OfficeMathExpression>>(rows.Count);
-            int columns = 1;
-            foreach (OfficeXmlNode row in rows) {
-                var cells = new List<OfficeMathExpression>();
-                var current = new List<OfficeMathExpression>();
-                foreach (OfficeXmlNode child in MathChildren(row)) {
-                    if (IsAlignmentRun(child)) {
-                        cells.Add(CollapseExpressions(current));
-                        current.Clear();
-                    } else if (!child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) current.Add(ProjectExpression(child));
+            int columns = CountArrayColumns(rows);
+            var cells = new List<OfficeMathExpression>(rows.Count * columns);
+            foreach (List<List<ArrayRowPart>> row in rows) {
+                if (columns == 1) {
+                    cells.Add(ArrayCellExpression(row.SelectMany(cell => cell)));
+                    continue;
                 }
-                cells.Add(CollapseExpressions(current));
-                columns = Math.Max(columns, cells.Count);
-                splitRows.Add(cells);
-            }
-            var flattened = new List<OfficeMathExpression>(rows.Count * columns);
-            foreach (IReadOnlyList<OfficeMathExpression> row in splitRows) {
                 for (int column = 0; column < columns; column++) {
-                    flattened.Add(column < row.Count ? row[column] : OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
+                    cells.Add(column < row.Count ? ArrayCellExpression(row[column]) : OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
                 }
             }
-            return OfficeIMO.Drawing.OfficeMath.EquationArray(rows.Count, columns, flattened.ToArray());
+            return OfficeIMO.Drawing.OfficeMath.EquationArray(rows.Count, columns, cells.ToArray());
         }
+
+        private static OfficeMathExpression ArrayCellExpression(IEnumerable<ArrayRowPart> parts) =>
+            CollapseExpressions(parts.Select(part => part.Text == null ? ProjectExpression(part.Node) : ClassifyToken(part.Node, part.Text)));
 
         private static bool IsAlignmentRun(OfficeXmlNode element) {
             if (element.NamespaceUri != MathNamespace) return false;
@@ -345,8 +344,7 @@ namespace OfficeIMO.Word {
             return values.Length == 1 ? values[0] : OfficeIMO.Drawing.OfficeMath.Row(values);
         }
 
-        private static OfficeMathExpression ClassifyToken(OfficeXmlNode element) {
-            string value = MathTokenText(element);
+        private static OfficeMathExpression ClassifyToken(OfficeXmlNode element, string value) {
             string? serializedKind = element.Parent.Attributes()
                 .FirstOrDefault(attribute => attribute.LocalName == OfficeImoTokenKindAttribute &&
                     attribute.NamespaceUri == OfficeImoMathNamespace.NamespaceName).Value;
@@ -390,9 +388,7 @@ namespace OfficeIMO.Word {
             return new XElement(OmmlNamespace + "r", new XAttribute(OfficeImoMathNamespace + OfficeImoTokenKindAttribute, kind), text);
         }
 
-        private static XElement AlignmentRun() =>
-            new XElement(OmmlNamespace + "r",
-                new XElement(OmmlNamespace + "rPr", new XElement(OmmlNamespace + "aln")),
-                new XElement(OmmlNamespace + "t", string.Empty));
+        private static XElement ArrayMarkerRun() =>
+            new XElement(OmmlNamespace + "r", new XElement(OmmlNamespace + "t", ArrayMarker.ToString()));
     }
 }

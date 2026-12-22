@@ -138,6 +138,15 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_CentresARowWithoutMarkersOverTheFirstPairOfColumns() {
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p><m:oMathPara><m:oMath><m:eqArr>" +
+            "<m:e><m:r><m:t>a&amp;=b&amp;cccccccccccc&amp;=dddddddddddd</m:t></m:r></m:e><m:e><m:r><m:t>x</m:t></m:r></m:e></m:eqArr></m:oMath></m:oMathPara></w:p>");
+        if (lines == null) return;
+        // "a=b" is about 25 points wide and the whole array well over 100.
+        Assert.InRange(lines[1].Left, lines[0].Left + 2D, lines[0].Left + 20D);
+    }
+
+    [Fact]
     public void SaveAsPdf_KeepsAnEnormousIrregularMatrixAsReportedText() {
         string cells = string.Concat(Enumerable.Repeat("<m:e><m:r><m:t>1</m:t></m:r></m:e>", 200));
         string rows = string.Concat(Enumerable.Repeat("<m:mr><m:e/></m:mr>", 200));

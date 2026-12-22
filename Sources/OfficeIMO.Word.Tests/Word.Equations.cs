@@ -181,21 +181,61 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SharedMultiColumnEquationArrayRoundTripsThroughNativeAlignmentMarks() {
+        public void EquationArrayColumnsRoundTripThroughWordsAmpersandMarkers() {
+            // The second cell holds a real ampersand, on its own and inside text.
             OfficeMathExpression expression = SharedMath.EquationArray(2, 2,
-                SharedMath.Identifier("left"), SharedMath.Identifier("right"),
-                SharedMath.Identifier("next"), SharedMath.Fraction(SharedMath.Number("1"), SharedMath.Number("2")));
+                SharedMath.Identifier("left"), SharedMath.Row(SharedMath.Text("R&D"), SharedMath.Operator("&"), SharedMath.Identifier("x")),
+                SharedMath.Identifier("next"), SharedMath.Fraction(SharedMath.Number("1"), SharedMath.Text("a&b")));
 
             string omml = WordMathMarkup.ToOmml(expression, display: true);
-            OfficeMathExpression parsed = WordMathMarkup.FromOmml(omml);
 
-            Assert.Equal(expression, parsed);
-            Assert.Equal(2, parsed.ColumnCount);
-            Assert.Equal(2, parsed.RowCount);
-            Assert.Equal(2, omml.Split(new[] { "<m:aln" }, StringSplitOptions.None).Length - 1);
+            Assert.Equal(expression, WordMathMarkup.FromOmml(omml));
+            Assert.DoesNotContain("<m:aln", omml, StringComparison.Ordinal);
+            // Word takes an ampersand in a row's own runs for a marker, so only the two markers may stand there.
+            System.Xml.Linq.XNamespace m = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+            Assert.Equal(new[] { "&", "&" }, System.Xml.Linq.XElement.Parse(omml).Descendants(m + "eqArr")
+                .SelectMany(array => array.Elements(m + "e")).SelectMany(row => row.Elements(m + "r")).Select(run => run.Value).Where(text => text.Contains("&")));
             using WordDocument document = WordDocument.Create();
             document.AddEquation(expression);
             Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void EquationArrayWrittenByWordIsReadAndProjectedByItsColumns() {
+            // Two alignment points with a column gap between them, a shorter row with quoted text, and a marker of a nested array.
+            const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:eqArr>" +
+                "<m:e><m:r><m:t>a&amp;=b&amp;c&amp;=d</m:t></m:r></m:e>" +
+                "<m:e><m:r><m:rPr><m:nor/></m:rPr><m:t>R&amp;D</m:t></m:r><m:r><m:t>&amp;=</m:t></m:r>" +
+                "<m:eqArr><m:e><m:r><m:t>x&amp;y</m:t></m:r></m:e></m:eqArr></m:e></m:eqArr></m:oMath>";
+
+            OfficeMathExpression parsed = WordMathMarkup.FromOmml(omml);
+            Assert.Equal((2, 4), (parsed.RowCount, parsed.ColumnCount));
+            Assert.Equal(new[] { "a", "=b", "c", "=d", "R&D" }, parsed.Children.Take(5).Select(cell => cell.ToPlainText()));
+
+            string docx = Path.Combine(_directoryWithFiles, "EquationArrayMarkers.docx"), doc = Path.ChangeExtension(docx, ".doc");
+            using (WordDocument document = WordDocument.Create(docx)) {
+                WordEquation equation = document.AddParagraph().AddEquation(omml);
+                const string text = "eqarray(a=b c=d;R&D=eqarray(xy))";
+                Assert.Equal(text, equation.Text);
+                Assert.Equal("\\begin{aligned}a & =b & c & =d \\\\ R\\&D & =\\begin{aligned}x & y\\end{aligned}\\end{aligned}", equation.ToLatex());
+                Assert.Contains("<mtd><mtext>a</mtext></mtd><mtd><mtext>=b</mtext></mtd><mtd><mtext>c</mtext></mtd><mtd><mtext>=d</mtext></mtd>", equation.ToMathMl(), StringComparison.Ordinal);
+                Assert.Contains("columnalign=\"right left right left\"", equation.ToMathMl(), StringComparison.Ordinal);
+                const string field = "\\a\\co4(a,=b,c,=d,R&D,=\\a\\co2(x,y),,)";
+                Assert.Contains(field, equation.ToEquationFieldInstruction(), StringComparison.Ordinal);
+                document.Save(doc);
+                using WordDocument legacy = WordDocument.Load(doc);
+                WordEquation saved = Assert.Single(legacy.Equations);
+                Assert.Equal(text, saved.Text);
+                Assert.Contains(field, saved.FieldInstruction, StringComparison.Ordinal);
+            }
+        }
+
+        [Fact]
+        public void EquationArrayKeepsReadingColumnsSeparatedByEmptyMarkedRuns() {
+            const string mark = "<m:r><m:rPr><m:aln/></m:rPr><m:t></m:t></m:r>";
+            OfficeMathExpression parsed = WordMathMarkup.FromOmml("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:eqArr>" +
+                "<m:e><m:r><m:t>left</m:t></m:r>" + mark + "<m:r><m:t>right</m:t></m:r></m:e></m:eqArr></m:oMath>");
+            Assert.Equal(SharedMath.EquationArray(1, 2, SharedMath.Identifier("left"), SharedMath.Identifier("right")), parsed);
         }
 
         [Fact]
@@ -210,7 +250,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void NestedEquationArrayKeepsItsOwnAlignmentRunsInsideTheOuterCell() {
+        public void NestedEquationArrayKeepsItsOwnMarkersInsideTheOuterCell() {
             OfficeMathExpression nested = SharedMath.EquationArray(1, 2,
                 SharedMath.Identifier("left"),
                 SharedMath.Identifier("right"));
@@ -466,6 +506,10 @@ namespace OfficeIMO.Tests {
             Assert.Contains("(c│d)", field, StringComparison.Ordinal);
             Assert.Contains("(ef)", field, StringComparison.Ordinal);
             Assert.Equal("∫", equation.ToExpression().Children[2].Character);
+            string doc = Path.Combine(_directoryWithFiles, "EquationCharacterDefaults.doc");
+            document.Save(doc);
+            using WordDocument legacy = WordDocument.Load(doc);
+            Assert.Contains("\\i(i,n,z)", Assert.Single(legacy.Equations).FieldInstruction, StringComparison.Ordinal);
         }
 
         [Fact]
