@@ -13,14 +13,7 @@ public partial class WordDocument {
     /// The package as it stands, written out without the save pipeline: no field updates, metadata stamping or
     /// save-time checks, and the document itself is left as it is.
     /// </summary>
-    internal byte[] CurrentPackageBytes() => OwnedPackageBytes(Model);
-
-    private static byte[] OwnedPackageBytes(WordPackageModel model) {
-        if (!model.IsChanged) return model.SourceBytes;
-        using var buffer = new MemoryStream(model.SaveCapacity);
-        model.Save(buffer);
-        return buffer.ToArray();
-    }
+    internal byte[] CurrentPackageBytes() => Model.ToBytes();
 
     /// <summary>
     /// A writable copy of the document as it stands, carrying the in-memory table and table-of-contents state a save
@@ -29,7 +22,7 @@ public partial class WordDocument {
     internal WordDocument CreateWritableSnapshot() => CreateWritableSnapshot(preserveGeneratedToc: true);
 
     internal WordDocument CreateWritableSnapshot(bool preserveGeneratedToc) {
-        byte[] bytes = OwnedPackageBytes(Model);
+        byte[] bytes = Model.ToBytes();
         // The copy may keep reading the stream it was loaded from, so it stays open with the copy.
         var ownedSnapshot = new MemoryStream(bytes, writable: false);
         // The copy keeps the source's XML limits, so a part edited past them fails here.

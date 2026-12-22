@@ -77,6 +77,7 @@ namespace OfficeIMO.Word {
                     _disposedOpenSettings = _loadState?.PackageOptions;
                 }
                 model.Dispose();
+                _simpleBodyText = null;
                 _ownedModel = null;
                 _packageView = null;
             }

@@ -340,6 +340,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Joined", paragraph.Text);
         }
     
+        [Fact]
+        public void ReplaceAll_FindsTextWrittenSinceThePreviousCall() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph first = document.AddParagraph("{name} and {place}");
+            WordParagraph second = document.AddParagraph("nothing");
+
+            Assert.Equal(1, document.ReplaceAll("{name}", " {place} "));
+            Assert.Equal(2, document.ReplaceAll("{place}", "Oslo"));
+            second.Text = "{name}";
+            document.AddParagraph("{name}");
+            Assert.Equal(2, document.ReplaceAll("{name}", "Ada"));
+            document.ToBytes();
+            second.Remove();
+            Assert.Equal(1, document.ReplaceAll("Ada", "Eve"));
+
+            Assert.Equal(new[] { " Oslo  and Oslo", "Eve" }, document.Paragraphs.Select(paragraph => paragraph.Text));
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

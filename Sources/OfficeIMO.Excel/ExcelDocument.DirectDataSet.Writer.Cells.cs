@@ -318,8 +318,8 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static void WriteFormulaCellValue(TextWriter writer, string formula) {
-                writer.Write("><f>");
+            private static void WriteFormulaCellValue(TextWriter writer, string formula, bool calculateCell = false) {
+                writer.Write(calculateCell ? "><f ca=\"1\">" : "><f>");
                 WriteEscaped(writer, formula);
                 writer.Write("</f></c>");
             }
@@ -338,7 +338,7 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
-                WriteFormulaCellValue(writer, formula.Formula);
+                WriteFormulaCellValue(writer, formula.Formula, formula.CalculateCell);
             }
 
             private static void WriteTypedCellValue(TextWriter writer, DirectTypedCellValue typed) {

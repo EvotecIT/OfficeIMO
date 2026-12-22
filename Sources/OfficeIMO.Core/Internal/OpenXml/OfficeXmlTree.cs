@@ -71,6 +71,40 @@ internal sealed partial class OfficeXmlTree {
         else _encodingStart = _encodingEnd = -1;
     }
 
+    // Copies the records of a parsed tree nobody edits. The source bytes are read-only, so both trees share them.
+    private OfficeXmlTree(OfficeXmlTree template, OfficeXmlNamespaces.Table namespaces, bool pooled)
+        : this(namespaces, template._nodeCount + CopyHeadroom, template._attrCount + CopyHeadroom, pooled) {
+        _sharesSource = true;
+        _source = template._source;
+        _sourceLength = template._sourceLength;
+        _prologEnd = template._prologEnd;
+        _epilogStart = template._epilogStart;
+        _encodingStart = template._encodingStart;
+        _encodingEnd = template._encodingEnd;
+        _nodeCount = _sourceNodeCount = template._nodeCount;
+        _attrCount = template._attrCount;
+        _spans = Allocate<Span>(_nodes.Length);
+        Array.Copy(template._nodes, _nodes, _nodeCount);
+        Array.Copy(template._spans, _spans, _nodeCount);
+        Array.Copy(template._attrs, _attrs, _attrCount);
+        Root = template.Root;
+    }
+
+    private const int CopyHeadroom = 32;
+    private readonly bool _sharesSource;
+
+    /// <summary>
+    /// An independent tree with the content of this one, which must be as it was parsed and stay unedited. Any number of
+    /// threads may copy it at once.
+    /// </summary>
+    /// <param name="namespaces">A table from <see cref="OfficeXmlNamespaces.Table.Copy"/> of this tree's table.</param>
+    /// <param name="pooled">Whether the copy rents its storage, as <see cref="ParsePooled"/> does.</param>
+    internal OfficeXmlTree CopyParsed(OfficeXmlNamespaces.Table namespaces, bool pooled) => new(this, namespaces, pooled);
+
+    // A copied tree makes its decoder when something first reads text or an attribute from the source bytes.
+    private OfficeXmlPullReader Decoder =>
+        _decoder ??= new OfficeXmlPullReader(_source!, _sourceLength, Namespaces, processMarkupCompatibility: false);
+
     /// <summary>Namespace ids shared with the other parts of the package.</summary>
     internal OfficeXmlNamespaces.Table Namespaces { get; }
 
@@ -85,7 +119,8 @@ internal sealed partial class OfficeXmlTree {
 
     /// <summary>Copies the input buffer when held nodes must survive the package that lent it to this tree.</summary>
     internal void RetainSourceBytes() {
-        if (_source == null || _decoder is { Transcoded: true }) return;
+        // A copied tree's bytes belong to the template and are never returned to a pool.
+        if (_source == null || _sharesSource || _decoder is { Transcoded: true }) return;
         var copy = new byte[_sourceLength];
         Buffer.BlockCopy(_source, 0, copy, 0, _sourceLength);
         // Lazy text and attribute reads must also use the retained bytes.
@@ -366,7 +401,7 @@ internal sealed partial class OfficeXmlTree {
         ref Span span = ref _spans[node];
         int start = span.StartTagStart + (cdata ? 9 : 0);
         int length = span.StartTagEnd - span.StartTagStart - (cdata ? 12 : 0);
-        return _decoder!.DecodeTextValue(start, length, cdata);
+        return Decoder.DecodeTextValue(start, length, cdata);
     }
 
     /// <summary>The text of the element's text children, joined, or an empty string.</summary>
@@ -598,7 +633,7 @@ internal sealed partial class OfficeXmlTree {
     }
 
     private string AttributeValue(ref Attr attribute) =>
-        attribute.Value ??= _decoder!.DecodeAttributeValue(attribute.ValueStart, attribute.ValueLength);
+        attribute.Value ??= Decoder.DecodeAttributeValue(attribute.ValueStart, attribute.ValueLength);
 
     private int AppendAttribute(int node) {
         ref Node record = ref _nodes[node];
