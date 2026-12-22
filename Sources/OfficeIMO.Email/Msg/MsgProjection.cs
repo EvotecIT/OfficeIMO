@@ -99,11 +99,12 @@ internal static class MsgProjection {
         string? replyTo = properties.GetValueOrDefault(MapiKnownProperties.PidTag.ReplyRecipientNames);
         if (string.IsNullOrWhiteSpace(replyTo)) return;
 
+        var seen = new HashSet<string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (EmailRecipient recipient in document.Recipients) {
+            if (recipient.Kind == EmailRecipientKind.ReplyTo) seen.Add(recipient.Address.Address);
+        }
         foreach (EmailAddress address in MimeAddressParser.ParseMany(replyTo)) {
-            if (document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.ReplyTo &&
-                string.Equals(recipient.Address.Address, address.Address, StringComparison.OrdinalIgnoreCase))) {
-                continue;
-            }
+            if (!seen.Add(address.Address)) continue;
             document.RecipientList.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, address));
         }
     }

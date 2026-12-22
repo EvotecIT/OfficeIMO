@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "MSG files with a long reply-to list load much faster. Each reply-to address was compared with every address read before it, so 64,000 addresses took about 50 seconds to load; they now take about a tenth of a second."
+}
