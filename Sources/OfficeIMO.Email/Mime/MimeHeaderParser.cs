@@ -327,6 +327,7 @@ internal static class MimeHeaderParser {
         return null;
     }
 
+    /// <inheritdoc cref="GetRawValue(IReadOnlyList{EmailHeader}, string)"/>
     internal static string? GetRawValue(IEnumerable<EmailHeader> headers, string name) {
         EmailHeader? header = headers.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
         return header?.RawValue ?? header?.Value;
