@@ -317,8 +317,8 @@ internal sealed class AdfJsonReader {
         if (_valuesLength == 0) return;
         _values[_valuesLength++] = (byte)']';
         var reader = new Utf8JsonReader(new ReadOnlySpan<byte>(_values, 0, _valuesLength), readerOptions);
-        // This document owns exactly sized arrays rather than pooled ones, so the model never has to dispose it.
-        JsonElement values = JsonDocument.ParseValue(ref reader).RootElement;
+        // The element owns exactly sized arrays rather than pooled ones, so the model has nothing to dispose.
+        JsonElement values = JsonElement.ParseValue(ref reader);
         int index = 0;
         foreach (JsonElement value in values.EnumerateArray()) {
             ValueTarget target = _targets.Items[index++];
