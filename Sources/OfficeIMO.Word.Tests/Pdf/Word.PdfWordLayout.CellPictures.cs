@@ -161,4 +161,16 @@ public sealed partial class WordPdfWordLayoutTests {
 
         Assert.Equal(30D, Left(picture) - Left(box), 1);
     }
+
+    // A content control before the paragraph holds the cell's first paragraph.
+    [Fact]
+    public void SaveAsPdf_PictureAnchoredAfterAContentControlOfACellStaysInTheCellFlow() {
+        string picture = Paragraph("CELL", 240, AnchoredPicture(60D, 20D, 30D, 6D, "<wp:wrapNone/>", 0, "column"));
+        double Left(string content) {
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, content), 60D)));
+            return Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Left;
+        }
+
+        Assert.Equal(30D, Left(picture) - Left("<w:sdt><w:sdtContent>" + Paragraph("FIRST", 240) + "</w:sdtContent></w:sdt>" + picture), 1);
+    }
 }

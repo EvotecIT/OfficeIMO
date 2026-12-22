@@ -715,7 +715,7 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
             OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
             if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
-                paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl")) ||
+                paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) ||
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
                 layout.WrapKind != WordDrawingWrapKind.None || layout.HorizontalRelativeFrom != "column" || layout.VerticalRelativeFrom != "paragraph" ||
                 layout.HorizontalOffsetPoints is not { } x || layout.VerticalOffsetPoints is not { } y ||
