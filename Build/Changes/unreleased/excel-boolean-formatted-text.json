@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4613,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "`GetFormattedText()` shows a logical cell value as `TRUE` or `FALSE`, as Excel and image export do, instead of `True` or `False`."
+}

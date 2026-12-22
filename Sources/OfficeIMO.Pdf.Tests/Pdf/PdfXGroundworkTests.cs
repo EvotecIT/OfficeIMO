@@ -1209,9 +1209,58 @@ public class PdfXGroundworkTests {
 
     [Theory]
     [InlineData("D:20260824130000Z")]
+    [InlineData("D:20260824130000Z00'00'")]
     [InlineData("D:20260824130000+05'30'")]
     public void PdfDateCodecAcceptsCompleteProductionOffsets(string value) {
         Assert.True(PdfDateCodec.TryParseProductionDate(value, out _));
+    }
+
+    [Theory]
+    [InlineData("D:20260824130000Z00'00'")]
+    [InlineData("D:20260824130000Z00'00")]
+    [InlineData("D:20260824130000Z00'")]
+    [InlineData("D:20260824130000Z00")]
+    [InlineData("D:20260824130000Z0000")]
+    [InlineData("D:20260824130000Z05'30'")]
+    public void PdfDateCodecReadsZuluFollowedByAnOffsetAsUniversalTime(string value) {
+        DateTimeOffset? parsed = PdfDateCodec.TryParse(value);
+        Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), parsed);
+        Assert.Equal(TimeSpan.Zero, parsed!.Value.Offset);
+    }
+
+    [Theory]
+    [InlineData("D:20260824130000+0530", 330)]
+    [InlineData("D:20260824130000-0800", -480)]
+    [InlineData("D:20260824130000+0000", 0)]
+    public void PdfDateCodecReadsOffsetsWithoutApostrophes(string value, int offsetMinutes) {
+        DateTimeOffset? parsed = PdfDateCodec.TryParse(value);
+        Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.FromMinutes(offsetMinutes)), parsed);
+        Assert.Equal(TimeSpan.FromMinutes(offsetMinutes), parsed!.Value.Offset);
+        Assert.False(PdfDateCodec.TryParseProductionDate(value, out _));
+    }
+
+    [Theory]
+    [InlineData("D:20260824130000Z00'60'")]
+    [InlineData("D:20260824130000Z0")]
+    [InlineData("D:20260824130000+05'3")]
+    [InlineData("D:20260824130000+053")]
+    [InlineData("D:20260824130000+05x0")]
+    public void PdfDateCodecRejectsMalformedOffsets(string value) {
+        Assert.Null(PdfDateCodec.TryParse(value));
+    }
+
+    [Fact]
+    public void PdfReadsInfoDatesThatFollowZuluWithAnOffset() {
+        byte[] pdf = BuildProductionDateReconciliationPdf(
+            "D:20260824130000Z00'00'",
+            "D:20260824130500Z00'00'");
+
+        PdfDocumentInfo info = PdfInspector.Inspect(pdf);
+
+        Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), info.Properties.Created);
+        Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 5, 0, TimeSpan.Zero), info.Properties.Modified);
+        PdfComplianceReadinessReport report = PdfComplianceAnalyzer.AssessReadback(PdfComplianceProfile.PdfX4, pdf);
+        Assert.NotEqual(PdfComplianceRequirementStatus.Missing, report.FindRequirement("readback-pdfx-production-dates")!.Status);
     }
 
     [Fact]

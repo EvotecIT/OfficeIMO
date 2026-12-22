@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4614,
+  "packages": ["OfficeIMO.PowerPoint"],
+  "description": "Saving a presentation keeps a `PresentationFormat` set through `ApplicationProperties`, instead of replacing it with a description of the slide size such as `Widescreen`."
+}
