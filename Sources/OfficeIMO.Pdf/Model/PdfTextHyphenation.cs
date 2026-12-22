@@ -28,6 +28,16 @@ internal sealed class PdfTextHyphenation {
         if (SkipCapitals && string.Equals(token, token.ToUpperInvariant(), StringComparison.Ordinal)) return Array.Empty<int>();
         int end = token.Length;
         while (end > 0 && char.IsPunctuation(token[end - 1])) end--;
-        return OfficeTextHyphenationPatterns.GetBreakpoints(token, Language).Where(point => end - point >= TrailingLetters).ToArray();
+        return OfficeTextHyphenationPatterns.GetBreakpoints(token, Language).Where(point => CountLetters(token, point, end) >= TrailingLetters).ToArray();
+    }
+
+    // An accent written as a combining mark belongs to its letter, so both spellings of a word break alike.
+    private static int CountLetters(string token, int start, int end) {
+        int count = 0;
+        for (int index = start; index < end; index++) {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(token[index]) is not (System.Globalization.UnicodeCategory.NonSpacingMark
+                or System.Globalization.UnicodeCategory.SpacingCombiningMark)) count++;
+        }
+        return count;
     }
 }

@@ -95,6 +95,7 @@ internal static partial class PdfWriter {
         PdfStandardFont currentRunFont = baseFont;
         double currentRunScriptLineBoxSize = 0D;
         PdfTextHyphenation? currentRunHyphenation = null;
+        string resumedWordStart = string.Empty;
         int hyphenationLine = 0, hyphenationSegment = 0;
         double CurrentRunLineBoxSize(double size) => ResolveScriptLineBoxSize(size, currentRunScriptLineBoxSize, lineSpacing);
         double RunLineHeight(double size) => !currentRunContributesDescent ? 0D
@@ -311,6 +312,18 @@ internal static partial class PdfWriter {
                 if (++consecutive >= currentRunHyphenation.ConsecutiveLimit) return null;
             }
             return currentRunHyphenation;
+        }
+
+        // The document's hyphenation limits apply to each line; the caller's own callback has none and plans a whole word at once.
+        bool HyphenatesByLine() => currentRunHyphenation != null && options?.TextHyphenationCallbackSnapshot == null;
+
+        // The rest of a word wider than its line is laid out as the next word: it can still be wider than the next line.
+        int ResumeWord(string text, string wordStart, int tokenStart, int consumed) {
+            oversizedWordContinuation = false;
+            int next = tokenStart + consumed;
+            // After an authored hyphen the next part is a word of its own.
+            if (!char.IsPunctuation(text[next - 1])) resumedWordStart = text.Substring(tokenStart - wordStart.Length, wordStart.Length + consumed);
+            return next;
         }
 
         // The spaces of a justified line shrink for part of a word as they do for a whole one.
@@ -883,6 +896,8 @@ internal static partial class PdfWriter {
             int idx = 0;
             while (idx < text.Length) {
                 int tokenStart = idx;
+                string wordStart = resumedWordStart;
+                resumedWordStart = string.Empty;
                 int nextWs = text.IndexOfAny(TokenSplitChars, idx);
                 bool hadNewline = false;
                 string token;
@@ -1046,7 +1061,7 @@ internal static partial class PdfWriter {
                             (pendingLeadingSeparator ? pendingLeadingAdvance : runKerning.MeasureBoundary(lastLine, tokenProbe)), options,
                         whitespaceMode == PdfTextWhitespaceMode.Preserve,
                         part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
-                        out _, out _, out _, out _, LineEndHyphenation(), cancellationToken);
+                        out _, out _, out _, out _, LineEndHyphenation(), wordStart, cancellationToken);
                 if (!startsHyphenated && !completeWordFits && (tokenW > (continuesOversizedWord ? currentMaxWidth : wordCapacity) + RichTextWidthTolerance ||
                     continuesOversizedWord && lineWidth + tokenW + continuationBoundary > currentMaxWidth + RichTextWidthTolerance)) {
                     if (lastLine.Count > 0 && !continuesOversizedWord) { StartNewLine(); lastLine = lines[lines.Count - 1]; }
@@ -1077,8 +1092,10 @@ internal static partial class PdfWriter {
                         continue;
                     }
 
-                    if (TryAppendHyphenatedLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline)) {
-                        if (hadNewline) {
+                    if (TryAppendHyphenatedLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, wordStart, out int hyphenatedLength)) {
+                        if (hyphenatedLength < token.Length) {
+                            idx = ResumeWord(text, wordStart, tokenStart, hyphenatedLength);
+                        } else if (hadNewline) {
                         oversizedWordContinuation = false;
                             MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont));
                             StartNewLine(forceRow: true);
@@ -1110,7 +1127,10 @@ internal static partial class PdfWriter {
                         && (options?.TextShapingProviderSnapshot == null || ReferenceEquals(options.TextShapingProviderSnapshot, OfficeManagedTextShapingProvider.Instance));
                     bool measureKernedChunks = mayMeasureBoundary && !OfficeManagedTextShaper.RequiresComplexLayout(token);
                     long remainingKernedChunkWork = Math.Max(4096L, 64L * token.Length);
-                    while (pos < token.Length) {
+                    // The document's limits are checked again on every line, so after a line that may not end in a hyphen the next one can.
+                    bool resumesHyphenation = HyphenatesByLine() && GetValidHyphenationBreakpoints(token, options, currentRunHyphenation, wordStart).Length > 0;
+                    bool brokeLine = false;
+                    while (pos < token.Length && !(resumesHyphenation && brokeLine)) {
                         cancellationToken.ThrowIfCancellationRequested();
                         int take = 0;
                         double chunkW = 0;
@@ -1166,7 +1186,11 @@ internal static partial class PdfWriter {
                         RegisterLineHeight(runLineBoxSize);
                         lineWidth += chunkW;
                         pos += take;
-                        if (pos < token.Length) { StartNewLine(); lastLine = lines[lines.Count - 1]; }
+                        if (pos < token.Length) { StartNewLine(); lastLine = lines[lines.Count - 1]; brokeLine = true; }
+                    }
+                    if (pos < token.Length) {
+                        idx = ResumeWord(text, wordStart, tokenStart, pos);
+                        continue;
                     }
                     if (hadNewline) {
                         oversizedWordContinuation = false;
@@ -1203,7 +1227,7 @@ internal static partial class PdfWriter {
                             (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), options,
                         whitespaceMode == PdfTextWhitespaceMode.Preserve,
                         part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
-                        out string splitHead, out double splitHeadWidth, out int splitConsumed, out bool splitAddsHyphen, LineEndHyphenation(), cancellationToken)) {
+                        out string splitHead, out double splitHeadWidth, out int splitConsumed, out bool splitAddsHyphen, LineEndHyphenation(), wordStart, cancellationToken)) {
                     bool splitLeadingSpace = pendingLeadingSeparator && lineWidth != 0D;
                     double splitLeadingAdvance = splitLeadingSpace ? pendingLeadingAdvance : 0D;
                     lastLine.Add(new RichSeg(splitHead, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, splitHeadWidth, splitLeadingSpace, splitLeadingAdvance, pendingLeadingIsExpandable, PdfTabLeaderStyle.None, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, sourceText: currentTextRun?.SourceText, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference, leadingUnderlineStyle: splitLeadingSpace ? pendingLeadingUnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, leadingDecorationColor: pendingLeadingDecorationColor, leadingDecorationFontSize: pendingLeadingDecorationFontSize, leadingDecorationTextRise: pendingLeadingDecorationTextRise, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: splitLeadingSpace && pendingLeadingIsOrdinarySpace));
@@ -1213,9 +1237,7 @@ internal static partial class PdfWriter {
                     ResetPendingLeading();
                     StartNewLine();
                     if (startsHyphenated) {
-                        // The rest is laid out as the next word: it can still be wider than its line.
-                        oversizedWordContinuation = false;
-                        idx = tokenStart + splitConsumed;
+                        idx = ResumeWord(text, wordStart, tokenStart, splitConsumed);
                         continue;
                     }
                     token = token.Substring(splitConsumed);
@@ -1397,11 +1419,27 @@ internal static partial class PdfWriter {
             string? contents,
             PdfStandardFont font,
             double runFontSize,
-            OfficeTextBaseline baseline) {
-            var plannedChunks = PlanLongTokenChunks(token, GetValidHyphenationBreakpoints(token, options, currentRunHyphenation),
-                part => MeasureRichText(part, font, currentRunNamedFont, runFontSize, baseline, options,
-                    currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing), appendHyphen: true);
+            OfficeTextBaseline baseline,
+            string wordStart,
+            out int consumed) {
+            consumed = token.Length;
+            Func<string, double> measure = part => MeasureRichText(part, font, currentRunNamedFont, runFontSize, baseline, options,
+                currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
+            List<PdfTextTokenChunk>? plannedChunks;
+            if (HyphenatesByLine()) {
+                int[] breakpoints = GetValidHyphenationBreakpoints(token, options, LineEndHyphenation(), wordStart);
+                int position = 0, nextBreakpoint = 0;
+                long work = Math.Max(4096L, 64L * token.Length);
+                if (breakpoints.Length == 0 || !TrySelectTokenChunk(token, breakpoints, measure, Math.Max(0D, CurrentMaxWidth() - lineWidth),
+                        lines[lines.Count - 1].Count > 0 ? MeasureLongTokenBoundary : null, appendHyphen: true, allowFinalOverflow: false,
+                        ref position, ref nextBreakpoint, ref work, cancellationToken, out PdfTextTokenChunk chunk)) return false;
+                plannedChunks = new List<PdfTextTokenChunk> { chunk };
+                consumed = position;
+            } else {
+                plannedChunks = PlanLongTokenChunks(token, GetValidHyphenationBreakpoints(token, options), measure, appendHyphen: true);
+            }
             if (plannedChunks == null) return false;
+            bool continues = consumed < token.Length;
 
             for (int chunkIndex = 0; chunkIndex < plannedChunks.Count; chunkIndex++) {
                 PdfTextTokenChunk planned = plannedChunks[chunkIndex];
@@ -1410,10 +1448,10 @@ internal static partial class PdfWriter {
                 PrepareLineFrame(RunLineHeight(CurrentRunLineBoxSize(runFontSize)), measuredWidth);
                 double boundaryAdvance = MeasureLongTokenBoundary(selectedText);
                 lines[lines.Count - 1].Add(new RichSeg(selectedText, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, measuredWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, sourceText: currentTextRun?.SourceText, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
-                lines[lines.Count - 1][lines[lines.Count - 1].Count - 1].EndsWithAddedHyphen = chunkIndex < plannedChunks.Count - 1;
+                lines[lines.Count - 1][lines[lines.Count - 1].Count - 1].EndsWithAddedHyphen = continues || chunkIndex < plannedChunks.Count - 1;
                 RegisterLineHeight(CurrentRunLineBoxSize(runFontSize));
                 lineWidth += measuredWidth + boundaryAdvance;
-                if (chunkIndex < plannedChunks.Count - 1) {
+                if (continues || chunkIndex < plannedChunks.Count - 1) {
                     StartNewLine();
                 }
             }

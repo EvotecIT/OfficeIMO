@@ -35,6 +35,13 @@ internal static partial class PdfWriter {
                         continue;
                     }
 
+                    // A word broken over lines goes back together: in the next frame it may break elsewhere, or not at all.
+                    if (segmentIndex == 0 && lineIndex > 0 && lines[start + lineIndex - 1] is { Count: > 0 } previous &&
+                        segment.ContinuesHyphenatedWord(previous[previous.Count - 1])) {
+                        runs[runs.Count - 1] = runs[runs.Count - 1].WithText(runs[runs.Count - 1].Text + segment.AuthoredText);
+                        continue;
+                    }
+
                     runs.Add(BuildTextRunFromWrappedSegment(text, segment));
                 }
 
@@ -53,8 +60,7 @@ internal static partial class PdfWriter {
         }
 
         private static PdfTextRun BuildTextRunFromWrappedSegment(string text, RichSeg segment, bool preserveFootnote = true, bool preserveTab = false) {
-            // The word goes back together: its continuation may break elsewhere, or not at all.
-            if (segment.EndsWithAddedHyphen && ReferenceEquals(text, segment.Text)) text = text.Substring(0, text.Length - 1);
+            if (ReferenceEquals(text, segment.Text)) text = segment.AuthoredText;
             var run = new PdfTextRun(
                 text,
                 segment.Bold,

@@ -8,6 +8,8 @@ namespace OfficeIMO.Word.Pdf {
             double? KerningMinimumFontSize = null, string? LigatureSetting = null, double? Position = null) {
             /// <summary>The proofing language, which selects hyphenation patterns.</summary>
             public string? Language { get; init; }
+            /// <summary>Whether the text is left out of proofing, which Word never hyphenates; it inherits apart from the language.</summary>
+            public bool? NoProof { get; init; }
             public PdfCore.PdfTextHyphenation? Hyphenation { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
@@ -15,17 +17,19 @@ namespace OfficeIMO.Word.Pdf {
                 WordXml.ParseInt32(properties.WChild("spacing").WVal()) / 20D,
                 WordXml.ParseUInt32(properties.WChild("kern").WVal()) / 2D,
                 ReadNativeLigatureSetting(properties),
-                ReadNativeTextPosition(properties.WChild("position"))) { Language = ReadNativeProofingLanguage(properties) });
+                ReadNativeTextPosition(properties.WChild("position"))) {
+                    Language = properties.WChild("lang").WVal(), NoProof = ReadNativeOnOff(properties.WChild("noProof"))
+                });
 
             public NativeTextSpacing Merge(NativeTextSpacing overrides) => new(
                 overrides.WidthPercentage ?? WidthPercentage,
                 overrides.CharacterSpacing ?? CharacterSpacing,
                 overrides.KerningMinimumFontSize ?? KerningMinimumFontSize,
                 overrides.LigatureSetting ?? LigatureSetting,
-                overrides.Position ?? Position) { Language = overrides.Language ?? Language };
+                overrides.Position ?? Position) { Language = overrides.Language ?? Language, NoProof = overrides.NoProof ?? NoProof };
 
             public NativeTextSpacing Resolve(bool openTypeFeaturesEnabled = true) => new(WidthPercentage ?? 100D, CharacterSpacing ?? 0D,
-                KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) { Language = Language };
+                KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) { Language = Language, NoProof = NoProof };
 
             // Word uses half-points for the minimum size; zero explicitly disables
             // kerning. Missing formatting inherits, and an entirely absent setting

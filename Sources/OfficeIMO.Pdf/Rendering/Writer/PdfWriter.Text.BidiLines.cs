@@ -237,7 +237,7 @@ internal static partial class PdfWriter {
         if (segments.Count < 2 || !CanReorderRichBidiLine(segments) || options.TextShapingProviderSnapshot != null) return null;
         for (int i = 0; i < segments.Count; i++) {
             var word = segments[i];
-            if (word.Text.Length == 0 || word.IsLineBoxStrut || word.SourceText != null || word.PreservesPaintedGlyphs ||
+            if (word.Text.Length == 0 || word.IsLineBoxStrut || word.ReplacementText != null || word.PreservesPaintedGlyphs ||
                 word.FormField != null || word.LayoutAnchor != null || word.LeadingIsTab || word.LeadingTabLeader != PdfTabLeaderStyle.None ||
                 word.LeadingUnderlineStyle != OfficeTextDecorationStyle.None || word.LeadingSpace != (i != 0) ||
                 i > 0 && (word.LeadingSpaceCount != 1 || layout.VisualX[i] >= layout.VisualX[i - 1])) return null;
@@ -267,7 +267,7 @@ internal static partial class PdfWriter {
             if (segment.InlineElement != null || segment.Uri != null || segment.DestinationName != null ||
                 segment.PreservesPaintedGlyphs) return null;
             if (segment.LeadingSpace) text.Append(' ', segment.LeadingSpaceCount);
-            text.Append(segment.SourceText ?? segment.Text);
+            text.Append(segment.ReplacementText ?? segment.Text);
         }
         if (segments.Any(segment => segment.EndsWithTextSeparator)) text.Append(' ');
         return text.Length == 0 ? null : WithoutOptionalBreaks(text.ToString());

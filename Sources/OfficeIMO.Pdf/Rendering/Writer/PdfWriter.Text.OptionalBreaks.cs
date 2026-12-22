@@ -19,7 +19,7 @@ internal static partial class PdfWriter {
         if (runIndex == block.Runs.Count) return false;
         string source = string.Concat(block.Runs.Select(run => run.Text));
         if (source.IndexOf('\u200B') < 0 || source.Any(char.IsWhiteSpace) || block.Runs.Any(run => run.InlineElement != null)) return false;
-        string logicalText = string.Concat(lines.SelectMany(line => line).Select(segment => segment.SourceText ?? segment.Text)).Replace("\u200B", string.Empty);
+        string logicalText = string.Concat(lines.SelectMany(line => line).Select(segment => segment.SourceText ?? segment.AuthoredText)).Replace("\u200B", string.Empty);
         if (logicalText.Length == 0) return false;
         sb.Append("/Span << /ActualText ").Append(PdfSyntaxEscaper.TextString(logicalText)).Append(" >> BDC\n");
         PdfStandardFont font = ChooseNormal(options.DefaultFont);
@@ -29,7 +29,7 @@ internal static partial class PdfWriter {
     }
     private static void EndOptionalBreakText(StringBuilder sb, RichParagraphBlock block, List<List<RichSeg>> lines,
         PdfCreateOptions options, double x, double y, double width, double height) {
-        string logicalText = string.Concat(lines.SelectMany(line => line).Select(segment => segment.SourceText ?? segment.Text)).Replace("\u200B", string.Empty);
+        string logicalText = string.Concat(lines.SelectMany(line => line).Select(segment => segment.SourceText ?? segment.AuthoredText)).Replace("\u200B", string.Empty);
         PdfStandardFont font = ChooseNormal(options.DefaultFont);
         string fontResource = GetFontResourceName(font, null, font);
         ContentStreamBuilder anchor = WriteLogicalTextAnchor(sb, options, font, fontResource, x, y, logicalText, width, height);

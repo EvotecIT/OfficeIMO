@@ -117,7 +117,7 @@ internal static partial class PdfWriter {
                     }
                 }
 
-                PdfTextShowCommand textCommand = EncodeRichSegmentText(s, opts, null, null).WithSourceText(s.SourceText);
+                PdfTextShowCommand textCommand = EncodeRichSegmentText(s, opts, null, null).WithSourceText(s.ReplacementText);
                 if (opts.UseFontUnitTextLayout) content.TextMatrix(lineXOrigin + xCursor, lineY);
                 content.ShowText(textCommand, runFontSize, textRise, false);
                 xCursor += GetRichSegmentWidth(s);

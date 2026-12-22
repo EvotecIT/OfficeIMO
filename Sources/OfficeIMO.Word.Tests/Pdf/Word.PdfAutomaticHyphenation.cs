@@ -21,6 +21,14 @@ public partial class Word {
         Assert.Contains(limited, line => line.EndsWith("-", StringComparison.Ordinal));
         Assert.DoesNotContain(limited.Zip(limited.Skip(1), (first, second) => first.EndsWith("-", StringComparison.Ordinal) && second.EndsWith("-", StringComparison.Ordinal)), pair => pair);
 
+        // A word wider than the text column keeps to the limit as well: the line that may not end in a hyphen just breaks.
+        const string wide = "Rechtsschutzversicherungsgesellschaftenrechtsschutzversicherungsgesellschaften";
+        List<string> narrow = HyphenatedLines(settings => settings.ConsecutiveHyphenLimit = 1, wide, "de-DE");
+        Assert.True(narrow.Count > 3);
+        Assert.Contains(narrow, line => line.EndsWith("-", StringComparison.Ordinal));
+        Assert.DoesNotContain(narrow.Zip(narrow.Skip(1), (first, second) => first.EndsWith("-", StringComparison.Ordinal) && second.EndsWith("-", StringComparison.Ordinal)), pair => pair);
+        Assert.Equal(wide, string.Concat(narrow).Replace("-", string.Empty));
+
         // No line is this short of its end, so a zone as wide as the text keeps every word whole.
         Assert.DoesNotContain(HyphenatedLines(settings => settings.HyphenationZone = OfficeLength.Points(140D), mode: WordCompatibilityMode.Word2010), line => line.EndsWith("-", StringComparison.Ordinal));
         // Word 2013 and later lay a current document out with their own zone, whatever the file states.
@@ -38,6 +46,45 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ReportsAHeaderLanguageWithoutHyphenationPatterns() {
+        using WordDocument document = WordDocument.Create();
+        document.Settings.AutoHyphenation = true;
+        document.AddParagraph("Body");
+        document.PageSetup.Header.AddParagraph("Odpowiedzialność").Language = "pl-PL";
+        // Read before the PDF is written, which is when headers are laid out.
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
+        Assert.Contains("pl-PL", Assert.Single(report.Diagnostics, item => item.Code == "automatic-hyphenation-unavailable").Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_LeavesOnlyAuthoredHyphensInTheText(bool inTableCell) {
+        const string text = "A well-known internationalization characteristically long-lived responsibilities";
+        byte[] bytes = Array.Empty<byte>();
+        List<string> lines = HyphenatedLines(_ => { }, text, saved: pdf => bytes = pdf, inTableCell: inTableCell);
+        Assert.Contains(lines, line => line.EndsWith("-", StringComparison.Ordinal) && !line.EndsWith("well-", StringComparison.Ordinal) && !line.EndsWith("long-", StringComparison.Ordinal));
+
+        PdfDocument saved = PdfDocument.Load(new MemoryStream(bytes));
+        string extracted = saved.ExtractText();
+        Assert.Equal(2, extracted.Count(character => character == '-'));
+        Assert.Contains("\u00AD", extracted);
+        Assert.NotEmpty(saved.TextEditor.Find("internationalization"));
+        Assert.NotEmpty(saved.TextEditor.Find("responsibilities"));
+    }
+
+    [Fact]
+    public void SaveAsPdf_HyphenatesTheWholeRestOfAWordInTheNextColumn() {
+        // Both columns are narrower than the word, which the second one lays out again.
+        const string word = "Rechtsschutzversicherungsgesellschaftenrechtsschutzversicherungsgesellschaften";
+        string columns = "<w:cols w:num=\"2\" w:equalWidth=\"0\"><w:col w:w=\"1600\" w:space=\"1200\"/><w:col w:w=\"2100\"/></w:cols>";
+        List<string> lines = HyphenatedLines(_ => { }, word, "de-DE", sectionProperties: columns, pageHeightTwips: 2880 + 640);
+        Assert.True(lines.Count > 3);
+        Assert.All(lines.Take(lines.Count - 1), line => Assert.EndsWith("-", line, StringComparison.Ordinal));
+        Assert.Equal(word, string.Concat(lines).Replace("-", string.Empty));
+    }
+
+    [Fact]
     public void SaveAsPdf_ContinuesAHyphenatedWordInAWiderColumnWithoutItsHyphen() {
         // The first column holds two lines, so the paragraph is wrapped again for the wider second column.
         string columns = "<w:cols w:num=\"2\" w:equalWidth=\"0\"><w:col w:w=\"2400\" w:space=\"400\"/><w:col w:w=\"6000\"/></w:cols>";
@@ -47,18 +94,21 @@ public partial class Word {
     }
 
     private static List<string> HyphenatedLines(Action<WordSettings> configure, string text = HyphenationWords, string language = "en-US",
-        string paragraphProperties = "", string sectionProperties = "", int pageHeightTwips = 15840, WordCompatibilityMode? mode = null, Action<OfficeConversionReport>? inspect = null) {
+        string paragraphProperties = "", string sectionProperties = "", int pageHeightTwips = 15840, WordCompatibilityMode? mode = null, Action<OfficeConversionReport>? inspect = null,
+        Action<byte[]>? saved = null, bool inTableCell = false) {
         // Text is 2400 twips (120 points) wide unless the section sets columns.
         int right = sectionProperties.Length == 0 ? 8400 : 2000;
-        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:pPr>" + paragraphProperties + "</w:pPr><w:r><w:rPr><w:lang w:val=\"" + language +
-            "\"/></w:rPr><w:t>" + text + "</w:t></w:r></w:p>", sectionXml: "<w:pgSz w:w=\"12240\" w:h=\"" + pageHeightTwips +
+        using WordDocument document = LoadReviewMarkupDocument((inTableCell ? "<w:tbl><w:tblPr><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/></w:tblGrid><w:tr><w:tc>" : string.Empty) + "<w:p><w:pPr>" + paragraphProperties + "</w:pPr><w:r><w:rPr><w:lang w:val=\"" + language +
+            "\"/></w:rPr><w:t>" + text + "</w:t></w:r></w:p>" + (inTableCell ? "</w:tc></w:tr></w:tbl><w:p/>" : string.Empty), sectionXml: "<w:pgSz w:w=\"12240\" w:h=\"" + pageHeightTwips +
             "\"/><w:pgMar w:top=\"1440\" w:right=\"" + right + "\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>" + sectionProperties);
         document.Settings.AutoHyphenation = true;
         if (mode is { } value) document.CompatibilitySettings.CompatibilityMode = value;
         configure(document.Settings);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
         inspect?.Invoke(report);
-        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        byte[] bytes = export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        saved?.Invoke(bytes);
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         return pdf.GetPages().SelectMany(page => page.GetWords().GroupBy(word => (Column: word.BoundingBox.Left > 200D && sectionProperties.Length > 0,
                 Line: Math.Round(word.Letters[0].StartBaseLine.Y)))
             .OrderBy(line => line.Key.Column).ThenByDescending(line => line.Key.Line)

@@ -4,12 +4,6 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
-        // Text marked "do not check spelling or grammar" has no language to hyphenate by.
-        private const string NativeNoProofingLanguage = "x-none";
-
-        private static string? ReadNativeProofingLanguage(OfficeXmlNode properties) =>
-            ReadNativeOnOff(properties.WChild("noProof")) == true ? NativeNoProofingLanguage : properties.WChild("lang").WVal();
-
         /// <summary>The document's automatic hyphenation settings, applied per run by its proofing language.</summary>
         private sealed class NativeHyphenation {
             // Word's zone when the document does not state one, and always in the current layout mode, which ignores a stated zone.
@@ -35,10 +29,10 @@ namespace OfficeIMO.Word.Pdf {
             internal static NativeHyphenation? Create(WordDocument? document, string? defaultLanguage) =>
                 document?.Settings is { AutoHyphenation: true } ? new NativeHyphenation(document, defaultLanguage) : null;
 
-            internal PdfCore.PdfTextHyphenation? For(string? language, WordParagraph run, WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults) {
+            internal PdfCore.PdfTextHyphenation? For(NativeTextSpacing text, WordParagraph run, WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults) {
                 if ((ReadNativeDirectParagraphOnOff(paragraph, "suppressAutoHyphens") ?? styleDefaults.SuppressAutoHyphens) == true) return null;
-                language ??= _defaultLanguage;
-                if (string.IsNullOrWhiteSpace(language) || language == NativeNoProofingLanguage) return null;
+                string? language = text.Language ?? _defaultLanguage;
+                if (text.NoProof == true || string.IsNullOrWhiteSpace(language) || string.Equals(language, "x-none", StringComparison.OrdinalIgnoreCase)) return null;
                 if (!_languages.TryGetValue(language!, out PdfCore.PdfTextHyphenation? hyphenation)) {
                     hyphenation = OfficeTextHyphenationPatterns.SupportsLanguage(language)
                         ? new PdfCore.PdfTextHyphenation(language!, _zone, _limit, _skipCapitals) : null;

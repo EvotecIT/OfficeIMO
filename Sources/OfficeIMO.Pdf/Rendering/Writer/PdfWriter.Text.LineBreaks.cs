@@ -124,7 +124,7 @@ internal static partial class PdfWriter {
     // that fits the space left on the line. Word-style text breaks inside a word only after a hyphen or dash.
     private static bool TrySplitTokenAtLineEnd(string token, double available, PdfCreateOptions? options, bool dashBreaksOnly,
         Func<string, double> measure, out string head, out double headWidth, out int consumed, out bool addedHyphen,
-        PdfTextHyphenation? hyphenation = null,
+        PdfTextHyphenation? hyphenation = null, string wordStart = "",
         System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         head = string.Empty;
@@ -146,7 +146,7 @@ internal static partial class PdfWriter {
                     candidates[index + 1] = false;
             }
         }
-        foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation)) {
+        foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation, wordStart)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
         // Composed text keeps identifiers such as invoice numbers whole; Word breaks after their hyphens.

@@ -602,7 +602,7 @@ internal static partial class PdfWriter {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 double segmentStartX = xCursor;
-                PdfTextShowCommand textCommand = (visualRtl?[si] ?? bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null)).WithSourceText(s.SourceText);
+                PdfTextShowCommand textCommand = (visualRtl?[si] ?? bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null)).WithSourceText(s.ReplacementText);
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate
                 // across paint boundaries or reach later inline decorations.

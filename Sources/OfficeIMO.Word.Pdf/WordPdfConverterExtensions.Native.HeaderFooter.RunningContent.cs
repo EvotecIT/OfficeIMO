@@ -356,9 +356,13 @@ public static partial class WordPdfConverterExtensions {
         // operation report is captured. Discover approximation diagnostics now.
         if (story != null)
             foreach (OfficeXmlNode source in EnumerateNativeRunningStoryParagraphs(story)) {
-                if (source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
                 WordParagraph paragraph = story.Document.ParagraphView(source);
                 List<WordParagraph> runs = GetNativeRuns(paragraph);
+                // Resolving a run records a language that has no hyphenation patterns.
+                if (defaults.Hyphenation != null)
+                    foreach (WordParagraph run in runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)))
+                        ResolveNativeTextRunStyle(run, paragraph, nativeDefaults: defaults, nativeFontMap: fontMap);
+                if (source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
                 // Box frames are qualified from geometry and paint, not from the
                 // paragraph's text, so field results cannot change the decision.
                 if (!TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options, out _, out _,

@@ -60,7 +60,7 @@ public class RichParagraphWrappingHyphenationTests {
             .ToBytes();
 
         string extracted = PdfReadDocument.Open(bytes).ExtractText();
-        Assert.Contains("typographymile-", extracted, StringComparison.Ordinal);
+        Assert.Contains("typographymile\u00AD", extracted, StringComparison.Ordinal);
         Assert.Contains("stone", extracted, StringComparison.Ordinal);
     }
 
@@ -104,7 +104,7 @@ public class RichParagraphWrappingHyphenationTests {
         Assert.True(callbackCalls > 0);
         Assert.Contains("7479706F6772617068792D", raw, StringComparison.Ordinal);
         Assert.Contains("6D696C6573746F6E65", raw, StringComparison.Ordinal);
-        Assert.Contains("typography-", extracted, StringComparison.Ordinal);
+        Assert.Contains("typography\u00AD", extracted, StringComparison.Ordinal);
         Assert.Contains("milestone", extracted, StringComparison.Ordinal);
     }
 
