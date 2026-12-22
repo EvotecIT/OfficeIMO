@@ -1,0 +1,66 @@
+{
+  "producer": "7-Zip (z) 26.06 (arm64)",
+  "source": "https://www.7-zip.org/download.html",
+  "generator": "../../../../Build/Archives/New-PpmdFixtures.py",
+  "verification": "7zz t applied to each untouched archive.",
+  "note": "Encrypted archives use a random salt, so their bytes change with every run.",
+  "inputs": {
+    "letters.txt": {
+      "length": 60000,
+      "crc32": "be709b2d",
+      "sha256": "5dc67801276609fb27168ed0ab79dfc8d33aa1eef1af4c4dcfca916586d77cef"
+    },
+    "letters-short.txt": {
+      "length": 30000,
+      "crc32": "f387696c",
+      "sha256": "9231f4527e061c608b125d130ca1c69373e6df33c23305f0fa80c7350aec9d5e"
+    },
+    "lines.txt": {
+      "length": 11359,
+      "crc32": "bdbe631a",
+      "sha256": "7a24a7de5473c4c025d968490f4a6229f4b31555118c99fa2cc98f212d03dcf9"
+    },
+    "ramp.bin": {
+      "length": 8192,
+      "crc32": "7ddadfdd",
+      "sha256": "446fb67ba65e70328598cba033567e7a36e3088dbc1b1906a377eb343be42f1d"
+    }
+  },
+  "fixtures": [
+    {
+      "file": "variant-h-solid.7z",
+      "command": "7zz a -t7z -mhc=off -mmt=off -mtm=off -m0=PPMd:o=16:mem=64k -ms=on variant-h-solid.7z letters-short.txt lines.txt ramp.bin",
+      "sha256": "c8a817e7653fb7601c02b46c24fd96033fe2786a6311d93bfcf5d77e773f4622"
+    },
+    {
+      "file": "variant-h-delta.7z",
+      "command": "7zz a -t7z -mhc=off -mmt=off -mtm=off -m0=Delta:2 -m1=PPMd:o=2:mem=1m variant-h-delta.7z ramp.bin",
+      "sha256": "8c0caeafc64ccb24742d1da47fac0373c81fc29c68b22915fc2d36a4f3730c53"
+    },
+    {
+      "file": "variant-h-aes.7z",
+      "command": "7zz a -t7z -mhc=off -mmt=off -mtm=off -m0=PPMd:o=8:mem=1m -mhe=on -pfixture variant-h-aes.7z lines.txt",
+      "sha256": "6c3a8eed6860133c5f634fc3c2b95abc0cc12211347e4e762a4d6cfce6644123"
+    },
+    {
+      "file": "variant-i-restart.zip",
+      "command": "7zz a -tzip -mm=PPMd -mmt=off -mtc=off -mo=16 -mmem=1m -mx=5 variant-i-restart.zip letters.txt lines.txt",
+      "sha256": "ad93bf50fdc585bde86ab34a6df9a5d9aa2e794e61261c6f14f17afbe91956c1"
+    },
+    {
+      "file": "variant-i-trim.zip",
+      "command": "7zz a -tzip -mm=PPMd -mmt=off -mtc=off -mo=16 -mmem=1m -mx=9 variant-i-trim.zip letters.txt",
+      "sha256": "88304c42cb1b25dbcaf951f594426fb8228fba42aca8980e99bc754129508bde"
+    },
+    {
+      "file": "variant-i-zipcrypto.zip",
+      "command": "7zz a -tzip -mm=PPMd -mmt=off -mtc=off -mo=6 -mmem=1m -mem=ZipCrypto -pfixture variant-i-zipcrypto.zip lines.txt",
+      "sha256": "f1eb90615caa0c54c88edeff8350b3ebd353d0bcaf658641e27473eb9b6b8082"
+    },
+    {
+      "file": "variant-i-aes.zip",
+      "command": "7zz a -tzip -mm=PPMd -mmt=off -mtc=off -mo=6 -mmem=1m -mem=AES256 -pfixture variant-i-aes.zip lines.txt",
+      "sha256": "13720714a52c41e0526a280efc66a6d1472e90a1d1f23c8c440df13c95238439"
+    }
+  ]
+}

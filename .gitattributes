@@ -299,6 +299,10 @@ Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentUnixCompress/* -text
 Build/Archives/UnixCompress/evidence/* -text
 Build/Archives/UnixCompress/*.py text eol=lf
 
+# PPMd producer fixtures are decoded byte for byte.
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentPpmd/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentPpmd/manifest.json text eol=lf diff
+
 # ZIP XZ evidence preserves oracle and fixture bytes across platforms.
 Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/* -text
 Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/README.md text
