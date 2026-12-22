@@ -698,14 +698,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (TryEncodeUnaryTerm(text, allowArea, nameIndex, formulaSheetIndex, out tokens)) {
-                return true;
-            }
-
-            if (TryEncodePostfixPercentTerm(text, allowArea, nameIndex, formulaSheetIndex, out tokens)) {
-                return true;
-            }
-
             if (TryEncodeParenthesizedTerm(text, allowArea, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
@@ -723,6 +715,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (TryEncodeBinary(text, nameIndex, formulaSheetIndex, out tokens)) {
+                return true;
+            }
+
+            // Signs and percent bind tighter than binary operators, so a split comes first: -A1+1 is (-A1)+1 and A1<=100% compares with 100%.
+            if (TryEncodeUnaryTerm(text, allowArea, nameIndex, formulaSheetIndex, out tokens)) {
+                return true;
+            }
+
+            if (TryEncodePostfixPercentTerm(text, allowArea, nameIndex, formulaSheetIndex, out tokens)) {
                 return true;
             }
 
