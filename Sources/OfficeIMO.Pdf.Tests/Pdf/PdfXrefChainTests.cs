@@ -50,6 +50,51 @@ public sealed class PdfXrefChainTests {
         Assert.False(document.Objects.ContainsKey(7));
     }
 
+    // Strict reading and other viewers need the /Prev of an update to name a readable section, so an update to a file
+    // without one brings an index of the file's objects along.
+    [Theory]
+    [InlineData("lost section, table")]
+    [InlineData("lost section, stream")]
+    [InlineData("no section")]
+    public void IncrementalUpdateOfAFileWithAnUnreadableChainOpensStrictly(string kind) {
+        byte[] source = kind == "no section"
+            ? Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+                "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] >>\nendobj\n4 0 obj\n<< /Title (Old) >>\nendobj\n" +
+                "trailer\n<< /Root 1 0 R /Info 4 0 R /Size 5 >>\nstartxref\n123\n%%EOF")
+            : BuildUpdatedPdf(Previous.Lost, updateUsesTable: kind == "lost section, table");
+        string text = PdfReadDocument.Open(source).ExtractText();
+
+        byte[] updated = PdfIncrementalUpdater.UpdateMetadata(source, title: "New");
+
+        var strict = new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict };
+        PdfDocumentInfo info = PdfInspector.Inspect(updated, strict);
+        Assert.Equal("New", info.Properties.Title);
+        Assert.True(info.Security.HasIncrementalUpdates);
+        Assert.True(updated.AsSpan(0, source.Length).SequenceEqual(source));
+        PdfReadDocument document = PdfReadDocument.Open(updated, strict);
+        Assert.Equal(text, document.ExtractText());
+        Assert.Equal(300D, Assert.Single(document.Pages).ToDrawing().Width);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FileWithManyUpdatesIsReadCompletelyWithinTheRevisionLimit(bool usesTables) {
+        const int updates = 70;
+        byte[] pdf = usesTables ? PdfDocument.Create().Paragraph(static paragraph => paragraph.AddText("Updated")).ToBytes()
+            : BuildUpdatedPdf(Previous.Exact, updateUsesTable: false);
+        for (int update = 1; update <= updates; update++) pdf = PdfIncrementalUpdater.UpdateMetadata(pdf, title: "Update " + update);
+        int revisions = PdfInspector.Inspect(pdf).Security.RevisionCount;
+
+        PdfReadDocument Open(int limit) => PdfReadDocument.Open(pdf, new PdfLoadOptions {
+            ParsingMode = PdfParsingMode.Strict, Limits = new PdfReadLimits { MaxRevisions = limit }
+        });
+
+        Assert.True(revisions > updates);
+        Assert.Equal("Updated", Open(revisions).ExtractText().Trim());
+        Assert.Equal(nameof(PdfReadLimits.MaxRevisions), Assert.Throws<OfficeLimitExceededException>(() => Open(revisions - 1)).LimitName);
+    }
+
     private static byte[] BuildUpdatedPdf(Previous previous, bool updateUsesTable, int firstPointer = 0, bool freesFirstSection = false) {
         var file = new MemoryStream();
         var offsets = new Dictionary<int, int>();

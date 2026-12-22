@@ -46,6 +46,21 @@ public class PdfParsingModeTests {
         Assert.Equal(data.TrimEnd(), PdfEncoding.Latin1GetString(Assert.IsType<PdfStream>(objects[4].Value).Data));
     }
 
+    [Theory]
+    [InlineData("", "", "missing-stream-length")]
+    [InlineData("/Length 5", "", "incorrect-stream-length")]
+    [InlineData("/Length 5", "0 0 10 10 re f", "incorrect-stream-length")]
+    public void StreamWithoutAMatchingLengthEndsAtItsClosingKeywordOrIsRejectedByPolicy(string length, string data, string code) {
+        byte[] pdf = PdfEncoding.Latin1GetBytes(PdfEncoding.Latin1GetString(BuildStreamPdf(length, "@" + data)).Replace("@" + (data.Length == 0 ? "\n" : ""), string.Empty));
+
+        PdfReadDocument document = PdfReadDocument.Open(pdf);
+
+        Assert.Contains(document.RepairReport.Diagnostics, diagnostic => diagnostic.Code == code);
+        Assert.Equal(data, PdfEncoding.Latin1GetString(Assert.IsType<PdfStream>(document.Objects[4].Value).Data));
+        Assert.Equal(code, Assert.Throws<OfficeInvalidFileException>(() =>
+            PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict })).Code);
+    }
+
     [Fact]
     public void MissingStreamLengthIsReportedOrRejectedByPolicy() {
         byte[] pdf = BuildStreamPdf(string.Empty);

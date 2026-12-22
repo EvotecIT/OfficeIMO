@@ -236,7 +236,7 @@ internal static partial class PdfSyntax {
                                 : FindEndStreamBeforeEndObject(text, dataStart, end, cancellationToken);
                         if (endStream > dataStart) streamDataRanges.Add((dataStart, endStream));
                         if (hasResolvedLength &&
-                            endStream > dataStart &&
+                            endStream >= dataStart &&
                             !DeclaredStreamLengthEndsAt(text, dataStart, byteLen, endStream)) {
                             int recoveredLength = GetRecoveredStreamLength(text, dataStart, endStream);
                             HandleStructuralDefect(
@@ -250,7 +250,7 @@ internal static partial class PdfSyntax {
                             byteLen = recoveredLength;
                         } else if (!hasResolvedLength &&
                             !dict.Items.ContainsKey("Length") &&
-                            endStream > dataStart) {
+                            endStream >= dataStart) {
                             byteLen = GetRecoveredStreamLength(text, dataStart, endStream);
                             HandleStructuralDefect(
                                 parsingMode,
@@ -259,7 +259,7 @@ internal static partial class PdfSyntax {
                                 "Stream object " + id.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                                 " has no /Length; lenient parsing used its endstream boundary.",
                                 id);
-                        } else if (byteLen < 0 && endStream >= dataStart) {
+                        } else if (byteLen < 0 && (endStream > dataStart || endStream == dataStart && dict.Get<PdfReference>("Length") is not null)) {
                             byteLen = GetRecoveredStreamLength(text, dataStart, endStream);
                         }
                         if (byteLen >= 0) {
@@ -314,7 +314,7 @@ internal static partial class PdfSyntax {
         cancellationToken.ThrowIfCancellationRequested();
         appliedXrefStreamEntries = ApplyXrefStreamEntries(map, text, parsedOffsets, limits, xrefScanBudget, decodedStreamBudget, ReportIncompleteXref, cancellationToken) || appliedXrefStreamEntries;
         cancellationToken.ThrowIfCancellationRequested();
-        string trailerRaw = GetActiveTrailerRaw(text, map, parsedOffsets, limits.MaxObjectCharacters, cancellationToken);
+        string trailerRaw = GetActiveTrailerRaw(text, map, parsedOffsets, limits, cancellationToken);
         if (IndexOfSecurityMarker(trailerRaw, "/Prev", 0, cancellationToken) < 0) {
             foreach (KeyValuePair<(int Id, int Generation), int> definition in definitionCounts) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -336,7 +336,7 @@ internal static partial class PdfSyntax {
 
         // Objects of a lost section are recovered by scanning. The readable sections stay authoritative
         // for the objects they describe, so an update is never undone by an earlier version.
-        HashSet<int>? readableChainObjects = GetObjectsOfBrokenXrefChain(map, text, parsedOffsets, xrefScanBudget, decodedStreamBudget, cancellationToken);
+        HashSet<int>? readableChainObjects = GetObjectsOfBrokenXrefChain(map, text, parsedOffsets, xrefScanBudget, limits, decodedStreamBudget, cancellationToken);
         if (readableChainObjects is not null) {
             HandleStructuralDefect(parsingMode, repairDiagnostics, "broken-xref-chain",
                 "An earlier cross-reference section named by /Prev could not be read; lenient parsing recovered its objects with a bounded scan.", null);

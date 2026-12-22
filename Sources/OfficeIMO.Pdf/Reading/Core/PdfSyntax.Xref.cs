@@ -53,6 +53,11 @@ internal static partial class PdfSyntax {
                 throw PdfReadLimit.Exceeded(nameof(limits.MaxRawStreamBytes), limits.MaxRawStreamBytes, byteLen);
             }
 
+            // A length that does not lead to the stream's end was already corrected from its endstream boundary.
+            if (!TryGetDeclaredEndStreamIndex(text, byteStart, byteLen, text.Length, out _)) {
+                continue;
+            }
+
             PdfStream corrected = text.CreateStream(stream.Dictionary, byteStart, byteLen, retainSourceSlices,
                 cancellationToken, stream.DecodingFailed, stream.DecodingError);
             map[streamLocation.Id] = new PdfIndirectObject(streamLocation.Id, streamLocation.Generation, corrected);
@@ -75,7 +80,7 @@ internal static partial class PdfSyntax {
             return false;
         }
 
-        var tables = GetClassicXrefTableChain(text, activeXrefOffset, cancellationToken);
+        var tables = GetClassicXrefTableChain(text, activeXrefOffset, limits, cancellationToken);
         if (tables.Count == 0) {
             return false;
         }
@@ -154,15 +159,15 @@ internal static partial class PdfSyntax {
         }
     }
 
-    private static List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)> GetClassicXrefTableChain(PdfByteContentText text, int activeXrefOffset,
+    private static List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)> GetClassicXrefTableChain(PdfByteContentText text, int activeXrefOffset, PdfReadLimits limits,
         System.Threading.CancellationToken cancellationToken = default) {
         var newestToOldest = new List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)>();
         var visited = new HashSet<int>();
         int currentOffset = SkipXrefPadding(text, activeXrefOffset);
         while (visited.Add(currentOffset) &&
-            newestToOldest.Count < 64 &&
             TryParseClassicXrefTable(text, currentOffset, out var entries, out int? previousOffset, out _, out int? xrefStreamOffset, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfXrefChainTooLong(newestToOldest.Count, limits);
             newestToOldest.Add((currentOffset, entries, xrefStreamOffset));
             if (!previousOffset.HasValue) {
                 break;
@@ -189,7 +194,8 @@ internal static partial class PdfSyntax {
         }
 
         if (!memo.TryGet(offset, requireComplete, out ClassicXrefSection section)) {
-            bool parsed = ParseClassicXrefTable(text, offset, out entries, out previousOffset, out trailerRaw, out xrefStreamOffset, requireComplete, cancellationToken);
+            bool parsed = ParseClassicXrefTable(text, offset, out entries, out previousOffset, out trailerRaw, out xrefStreamOffset, requireComplete, cancellationToken) &&
+                memo.TryRetainTrailer(trailerRaw.Length, text.Length);
             section = new ClassicXrefSection(parsed, entries, previousOffset, trailerRaw, xrefStreamOffset);
             memo.Add(offset, requireComplete, section);
         }
@@ -383,7 +389,7 @@ internal static partial class PdfSyntax {
 
         cancellationToken.ThrowIfCancellationRequested();
         SortXrefStreams(xrefStreams, cancellationToken);
-        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, out _, cancellationToken);
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, limits, out _, cancellationToken);
         if (!sections.Exists(static section => section.Stream is not null)) return false;
 
         var parsedObjectsByOffset = new Dictionary<int, PdfIndirectObject?>();
@@ -421,7 +427,7 @@ internal static partial class PdfSyntax {
 
         cancellationToken.ThrowIfCancellationRequested();
         SortXrefStreams(xrefStreams, cancellationToken);
-        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, out _, cancellationToken);
+        List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, limits, out _, cancellationToken);
         if (sections.Count == 0) return false;
         int entryCapacity = 0;
         foreach (XrefSection section in sections) if (section.Stream is not null) entryCapacity = Math.Max(entryCapacity, GetXrefEntryCapacity(section.Stream.Dictionary, limits, maximumRows: UndecodedXrefPresizeLimit));
@@ -1026,6 +1032,7 @@ internal static partial class PdfSyntax {
         [ThreadStatic] private static ClassicXrefSectionMemo? _current;
         private readonly ClassicXrefSectionMemo? _previous;
         private readonly Dictionary<(int Offset, bool RequireComplete), ClassicXrefSection> _sections = new();
+        private long _trailerCharacters;
 
         private ClassicXrefSectionMemo(object source, ClassicXrefSectionMemo? previous) {
             Source = source;
@@ -1043,6 +1050,10 @@ internal static partial class PdfSyntax {
 
         internal void Add(int offset, bool requireComplete, ClassicXrefSection section) =>
             _sections[(offset, requireComplete)] = section;
+
+        // Trailers of real sections do not overlap, so together they are no longer than the file. Allowing twice that covers
+        // sections read in both modes and keeps a long chain of trailers nested in each other from being copied each time.
+        internal bool TryRetainTrailer(int characters, int sourceLength) => (_trailerCharacters += characters) <= 2L * sourceLength;
 
         public void Dispose() {
             if (ReferenceEquals(_current, this)) _current = _previous;

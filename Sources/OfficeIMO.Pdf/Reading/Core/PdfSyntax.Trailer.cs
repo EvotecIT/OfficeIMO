@@ -215,11 +215,11 @@ internal static partial class PdfSyntax {
         PdfByteContentText text,
         Dictionary<int, PdfIndirectObject> map,
         Dictionary<int, int> parsedOffsets,
-        int maximumTrailerCharacters,
+        PdfReadLimits limits,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (TryGetLatestStartXrefOffset(text, out int activeXrefOffset, cancellationToken)) {
-            if (TryGetTrailerChainRaw(text, map, parsedOffsets, activeXrefOffset, out string trailerRaw, cancellationToken)) {
+            if (TryGetTrailerChainRaw(text, map, parsedOffsets, activeXrefOffset, limits, out string trailerRaw, cancellationToken)) {
                 return trailerRaw;
             }
         }
@@ -227,7 +227,7 @@ internal static partial class PdfSyntax {
         int trailerIdx = LastIndexOfTrailerMarker(text, "trailer", ignoreCase: true, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return trailerIdx >= 0
-            ? SafeSliceCancellable(text, trailerIdx, text.Length - trailerIdx, maximumTrailerCharacters, cancellationToken)
+            ? SafeSliceCancellable(text, trailerIdx, text.Length - trailerIdx, limits.MaxObjectCharacters, cancellationToken)
             : string.Empty;
     }
 
@@ -237,6 +237,7 @@ internal static partial class PdfSyntax {
         Dictionary<int, PdfIndirectObject> map,
         Dictionary<int, int> parsedOffsets,
         int activeXrefOffset,
+        PdfReadLimits limits,
         out string trailerRaw,
         CancellationToken cancellationToken) {
         trailerRaw = string.Empty;
@@ -244,7 +245,7 @@ internal static partial class PdfSyntax {
         var trailers = new List<string>();
         var visited = new HashSet<int>();
         int? offset = activeXrefOffset;
-        while (offset.HasValue && visited.Count < MaximumXrefChainSections) {
+        while (offset.HasValue && visited.Count < limits.MaxRevisions) {
             cancellationToken.ThrowIfCancellationRequested();
             int current = SkipXrefPadding(text, offset.Value);
             if (!visited.Add(current)) break;
