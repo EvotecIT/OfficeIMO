@@ -90,7 +90,7 @@ MSI updates install a newer signed artifact over the existing identity. The MSI 
 
 ## WinGet and Microsoft Store catalogs
 
-For WinGet alone, dispatch **Update Studio catalogs** with the Studio tag, channel `winget` and an empty delivery ID. Leave execution disabled for preflight. The workflow checks for an existing version or open PR before reserving a submission. Store or combined runs need a delivery ID. A later Store run can extend a WinGet receipt for the same verified release. If a combined receipt already exists, keep using its original delivery ID.
+For WinGet alone, dispatch **Update Studio catalogs** with the Studio tag, channel `winget` and an empty delivery ID. Leave execution disabled for preflight. The workflow checks for an existing version or open PR before reserving a submission. Store or combined runs need a delivery ID. A later Store run can extend a WinGet receipt for the same verified release. A WinGet retry that omits the ID reuses the combined receipt’s original delivery ID and revalidates the Store assets.
 
 Reuse the signed MSI assets from a published Studio release. Download its two
 Windows MSIs, `windows-release-manifest.json` and `windows-SHA256SUMS.txt` into one

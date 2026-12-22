@@ -46,6 +46,14 @@ function powerforge {
 }
 foreach ($action in 'Prepare', 'Submit') {
     $forwarded = & "$PSScriptRoot/Invoke-StudioCatalog.ps1" -Action $action -Channel WinGet -AssetRoot $ScratchRoot -OutputPath $workspace -DeliveryReleaseId '   '
+    if ($forwarded[0] -cne 'release' -or $forwarded[1] -cne 'catalog' -or $forwarded[2] -cne $action.ToLowerInvariant()) {
+        throw "Unexpected catalog subcommand for $action."
+    }
+    foreach ($option in '--manifest', '--checksums', '--asset-root') {
+        if (($forwarded -contains $option) -ne ($action -eq 'Prepare')) {
+            throw "Unexpected $option handling for $action."
+        }
+    }
     $index = [array]::IndexOf($forwarded, '--channel')
     if ($index -lt 0 -or $forwarded[$index + 1] -cne 'winget' -or $forwarded -contains '--delivery-release') {
         throw "Unexpected WinGet arguments for $action."
