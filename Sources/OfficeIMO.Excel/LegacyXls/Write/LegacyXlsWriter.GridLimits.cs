@@ -29,9 +29,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static void LeaveOutColumnFormattingOutsideGrid(ExcelSheet sheet, IReadOnlyList<ExcelColumnInfo> columns, LegacyXlsStyleTable styleTable) {
             ExcelColumnInfo? lastColumn = columns.LastOrDefault(static column =>
                 column.StartIndex <= Biff8MaxColumns && column.EndIndex >= Biff8MaxColumns);
+            int continuedTo = lastColumn?.EndIndex ?? 0;
+            foreach (ExcelColumnInfo column in columns) {
+                if (column.StartIndex == continuedTo + 1 && column.StyleIndex == lastColumn?.StyleIndex) continuedTo = column.EndIndex;
+            }
+            bool continuesToTheEnd = continuedTo >= ExcelA1.MaxColumns;
             foreach (ExcelColumnInfo column in columns) {
                 if (column.EndIndex <= Biff8MaxColumns || !styleTable.ShowsOnBlankCells(column.StyleIndex)) continue;
-                if (column.EndIndex >= ExcelA1.MaxColumns && lastColumn != null && lastColumn.StyleIndex == column.StyleIndex) continue;
+                if (continuesToTheEnd && lastColumn!.StyleIndex == column.StyleIndex) continue;
                 OmitFormattingOutsideGrid(sheet, ExcelA1.ColumnIndexToLetters(Math.Max(column.StartIndex, Biff8MaxColumns + 1))
                     + ":" + ExcelA1.ColumnIndexToLetters(column.EndIndex));
             }

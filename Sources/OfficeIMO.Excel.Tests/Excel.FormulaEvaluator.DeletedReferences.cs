@@ -35,5 +35,21 @@ namespace OfficeIMO.Tests {
             AssertFormulaCache(sheet, 1, 4, expected);
             Assert.Equal(formula, sheet.GetFormulaText(1, 4));
         }
+
+        [Fact]
+        public void FormulaEvaluator_TableColumnNamesWithErrorTextAreNotDeletedReferences() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Main");
+            sheet.Cell(1, 1).Value("#REF!A1+1");
+            sheet.Cell(1, 2).Value("#REF!+1");
+            sheet.Cell(2, 1).Value(3);
+            sheet.Cell(2, 2).Value(100);
+            sheet.AddTable("A1:B2", name: "T");
+            sheet.Cell(4, 1).Formula("SUM(T['#REF!A1+1],T['#REF!A1+1])");
+
+            Assert.Equal(1, document.Calculate());
+
+            AssertFormulaCache(sheet, 4, 1, "6");
+        }
     }
 }

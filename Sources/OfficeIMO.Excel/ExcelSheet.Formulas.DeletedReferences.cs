@@ -22,6 +22,12 @@ namespace OfficeIMO.Excel {
                     index = end;
                     continue;
                 }
+                // Table column names may contain quotes and "#REF!" themselves.
+                if (value == '[' && TryFindStructuredReferenceEnd(formula, index, out int referenceEnd)) {
+                    reduced.Append(formula, index, referenceEnd - index);
+                    index = referenceEnd;
+                    continue;
+                }
                 if (value != '#' || !IsDeletedReferenceAt(formula, index)) {
                     reduced.Append(value);
                     index++;

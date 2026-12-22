@@ -56,6 +56,47 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_SeparateColumnFormatAtTheSheetEndIsReportedAsLost() {
+            var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xls };
+            foreach (bool separate in new[] { true, false }) {
+                using ExcelDocument created = ExcelDocument.Create();
+                created.AddSheet("Grid").Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#FF0000"));
+                using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                    Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+                    uint style = worksheet.Descendants<Cell>().Single().StyleIndex!.Value;
+                    worksheet.GetFirstChild<Columns>()?.Remove();
+                    worksheet.InsertBefore(separate
+                        ? new Columns(new Column { Min = 256, Max = 256, Style = style }, new Column { Min = 16384, Max = 16384, Style = style })
+                        : new Columns(new Column { Min = 256, Max = 256, Style = style }, new Column { Min = 257, Max = 16384, Style = style }),
+                        worksheet.GetFirstChild<SheetData>());
+                });
+                if (separate) Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
+                else Assert.NotEmpty(document.ToBytes(options));
+            }
+        }
+
+        [Fact]
+        public void LegacyXls_ThemeFontIsSavedWithTheTypefaceOfTheCurrentTheme() {
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("Data").Cell(1, 1).Value("Text");
+            global::OfficeIMO.OfficeTheme theme = global::OfficeIMO.OfficeTheme.Modern;
+            created.ApplyTheme(theme.WithFonts(theme.Fonts.With(body: new global::OfficeIMO.OfficeThemeFont("Georgia", new[] { "serif" }))));
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                Font font = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().First();
+                font.RemoveAllChildren<FontName>();
+                font.RemoveAllChildren<FontScheme>();
+                font.Append(new FontName { Val = "Calibri" }, new FontScheme { Val = FontSchemeValues.Minor });
+            });
+
+            byte[] stream = ReadWorkbookStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+
+            string[] names = BiffRecordReader.ReadRecords(stream, new()).Where(record => record.Type == 0x0031)
+                .Select(record => record.Payload[15] == 0 ? System.Text.Encoding.ASCII.GetString(record.Payload, 16, record.Payload[14])
+                    : System.Text.Encoding.Unicode.GetString(record.Payload, 16, record.Payload[14] * 2)).ToArray();
+            Assert.Contains("Georgia", names);
+        }
+
+        [Fact]
         public void LegacyXls_SheetWithoutIndexRecordsAndWithAddInFunctionsCanBeEdited() {
             byte[] stream = LegacyXlsTestWorkbookBuilder.CreateFormulaAddInUserDefinedFunctionWorkbookStream();
             // Some producers fill the stream up with zeros after its last record.
