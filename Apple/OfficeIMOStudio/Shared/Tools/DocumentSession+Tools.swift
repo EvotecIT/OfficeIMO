@@ -81,10 +81,10 @@ extension DocumentSession {
     private func startFillingForm() async {
         guard let engine else { return }
         let opened = revision
-        let chosen = task
+        let choices = taskChoices
         for page in 1...max(pageCount, 1) {
             // Choosing another task while a long form is read takes precedence.
-            guard let form = try? await engine.formFields(page: page), revision == opened, task == chosen, isReady else { return }
+            guard let form = try? await engine.formFields(page: page), revision == opened, taskChoices == choices, isReady else { return }
             if form.fields.contains(where: \.isFillable) {
                 // Marked areas aren't saved anywhere else, so only the person who marked them can drop them.
                 guard redactionAreas?.isEmpty != false else {

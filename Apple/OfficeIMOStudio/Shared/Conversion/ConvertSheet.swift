@@ -232,12 +232,11 @@ final class ConvertModel {
                     return
                 }
                 let folder = converted.url.deletingLastPathComponent()
-                // Another app may still be reading a shared file after the sheet closes.
-                StudioTemporaryFiles.markReturnedOutput(converted.url)
                 var seen = Set<String>()
                 let notes = converted.result.notes.map(\.message).filter { seen.insert($0).inserted }.joined(separator: "\n")
                 phase = .finished(Result(url: converted.url, file: ExportedFile(
-                    document: try ExportedDocument(url: converted.url, stagingFolder: folder), contentType: target.contentType,
+                    document: try ExportedDocument(url: converted.url, stagingFolder: folder, canBeShared: true),
+                    contentType: target.contentType,
                     name: converted.url.lastPathComponent, folder: folder, notes: notes.isEmpty ? nil : notes)))
             } catch {
                 guard attempt == current else { return }

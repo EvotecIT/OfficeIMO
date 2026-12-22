@@ -19,13 +19,14 @@ struct ExportedDocument: FileDocument {
     private let source: URL
     private let staging: ExportStaging
 
-    init(url: URL, stagingFolder: URL) throws {
+    /// A file that can also be shared is kept for a day after its last use here, as another app may still be reading it.
+    init(url: URL, stagingFolder: URL, canBeShared: Bool = false) throws {
         guard url.deletingLastPathComponent().standardizedFileURL == stagingFolder.standardizedFileURL else {
             throw CocoaError(.fileWriteInvalidFileName)
         }
         _ = try url.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey])
         source = url
-        staging = ExportStaging(folder: stagingFolder)
+        staging = ExportStaging(source: url, folder: stagingFolder, canBeShared: canBeShared)
     }
 
     init(configuration: ReadConfiguration) throws {
@@ -76,9 +77,15 @@ private final class StagedExportFileWrapper: FileWrapper {
 
 /// An immutable lease shared by document values and wrappers, released after the last export consumer finishes.
 private final class ExportStaging: Sendable {
+    let source: URL
     let folder: URL
-    init(folder: URL) { self.folder = folder }
+    let canBeShared: Bool
+    init(source: URL, folder: URL, canBeShared: Bool) {
+        self.source = source
+        self.folder = folder
+        self.canBeShared = canBeShared
+    }
     deinit {
-        if !StudioTemporaryFiles.isReturnedOutput(folder) { try? FileManager.default.removeItem(at: folder) }
+        if canBeShared { StudioTemporaryFiles.markReturnedOutput(source) } else { try? FileManager.default.removeItem(at: folder) }
     }
 }

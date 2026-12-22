@@ -36,10 +36,6 @@ enum StudioTemporaryFiles {
         try? Data().write(to: folder.appending(path: ".returned"), options: .atomic)
     }
 
-    static func isReturnedOutput(_ folder: URL) -> Bool {
-        FileManager.default.fileExists(atPath: folder.appending(path: ".returned").path)
-    }
-
     private static func returnedOutputFolder(_ url: URL) -> URL? {
         let folder = url.deletingLastPathComponent()
         guard folder.path.hasPrefix(root.path + "/"), UUID(uuidString: folder.lastPathComponent) != nil,

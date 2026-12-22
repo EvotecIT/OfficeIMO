@@ -42,7 +42,10 @@ struct DocumentWindow: View {
     private func startRequestedTool() {
         guard session.toolReadiness != .waiting, let tool = requestedTool else { return }
         requestedTool = nil
-        if session.toolReadiness == .ready { toolLaunch = Task { await session.startRequested(tool) } }
+        guard session.toolReadiness == .ready else { return }
+        // The tool asked for last wins.
+        toolLaunch?.cancel()
+        toolLaunch = Task { await session.startRequested(tool) }
     }
 
     #if os(macOS)
