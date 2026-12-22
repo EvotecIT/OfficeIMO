@@ -81,6 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? caption = null;
         IElement? headerGroup = null;
         IElement? footerGroup = null;
+        var repeatedStyles = new HtmlRenderStyleResolver.RepeatedTableStyles();
         AppendRows(table, anonymousNodes ?? table.ChildNodes.ToArray(), tableStyle, null, null, depth,
             includeGeneratedContent: anonymousNodes == null);
         return new TableFormattingStructure(table, rows, caption, anonymousNodes != null, headerGroup, footerGroup);
@@ -119,7 +120,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
                 if (node is not IElement child || ShouldSkipElement(child)) continue;
-                HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, parentStyle,
+                HtmlRenderBoxStyle childStyle = _styleResolver.ResolveRepeated(child, width, parentStyle, repeatedStyles,
                     out HtmlRenderStyleResolver.WidthIndependentResolution? widthIndependent);
                 if (childStyle.Display == "none") continue;
                 if (childStyle.Display is "table-row-group" or "table-header-group" or "table-footer-group") {
@@ -174,7 +175,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (node is IText text && string.IsNullOrWhiteSpace(text.Data)) continue;
                 if (node is IElement child) {
                     if (ShouldSkipElement(child)) continue;
-                    HtmlRenderBoxStyle childStyle = _styleResolver.Resolve(child, width, rowStyle,
+                    HtmlRenderBoxStyle childStyle = _styleResolver.ResolveRepeated(child, width, rowStyle, repeatedStyles,
                         out HtmlRenderStyleResolver.WidthIndependentResolution? widthIndependent);
                     if (childStyle.Display == "none") continue;
                     if (childStyle.Display == "table-cell") {

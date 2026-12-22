@@ -13,11 +13,11 @@ internal static partial class PdfWriter {
             try {
                 if (item.Opacity >= 1D && item.BlendMode == OfficeBlendMode.Normal && !item.Isolated) {
                     OfficeTransform transform = ConvertTopLeftCanvasTransform(item.Transform, currentOpts.PageHeight.ToPoints());
-                    RenderOpaqueEffectGroupInline(transform, () => RenderCanvasBlock(new PdfCanvasBlock(item.Items)));
+                    RenderOpaqueEffectGroupInline(transform, () => RenderCanvasItems(item.Items));
                     return;
                 }
 
-                RenderEffectGroup(item.Transform, item.Opacity, item.BlendMode, () => RenderCanvasBlock(new PdfCanvasBlock(item.Items)),
+                RenderEffectGroup(item.Transform, item.Opacity, item.BlendMode, () => RenderCanvasItems(item.Items),
                     forceForm: item.Isolated);
             } finally {
                 _diagnosticPaintHidden = previousHidden;

@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4651,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf", "OfficeIMO.Pdf"],
+  "description": "Converting HTML to PDF allocates less memory: about a sixth less for a document that is mostly one table, and about a quarter less for a long report that repeats images and tables and embeds its fonts. Table cells with the same style share one resolved style, a :first-child or :last-child rule no longer turns off style reuse for the rest of the document, and pages with images stay in bytes until they are written. The PDFs are unchanged."
+}

@@ -280,7 +280,16 @@ internal static partial class HtmlPdfRenderedConverter {
         ISet<string> activeWebFontFamilies,
         ISet<PdfCore.PdfStandardFont> reservedFontSlots,
         CancellationToken cancellationToken) {
-        var textRuns = EnumerateUsedText(rendered.Pages.SelectMany(page => page.Visuals)).ToList();
+        // Coverage depends only on the characters and style, so each distinct run is kept once per family.
+        var familyTexts = new Dictionary<string, HashSet<(string Text, bool Bold, bool Italic)>>(StringComparer.OrdinalIgnoreCase);
+        var familyOrder = new List<string>();
+        foreach ((string text, OfficeFontInfo font) in EnumerateUsedText(rendered.Pages.SelectMany(page => page.Visuals))) {
+            if (!familyTexts.TryGetValue(font.FamilyName, out HashSet<(string Text, bool Bold, bool Italic)>? texts)) {
+                familyTexts.Add(font.FamilyName, texts = new HashSet<(string Text, bool Bold, bool Italic)>());
+                familyOrder.Add(font.FamilyName);
+            }
+            texts.Add((text, font.IsBold, font.IsItalic));
+        }
         int loadedFamilyCount = 0;
         var attemptedFaces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -299,9 +308,8 @@ internal static partial class HtmlPdfRenderedConverter {
         }
 
         var attemptedFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var group in textRuns.GroupBy(run => run.Font.FamilyName, StringComparer.OrdinalIgnoreCase)) {
-            var familyRuns = group.ToList();
-            foreach (string familyName in EnumerateBoundedSystemFamilies(group.Key)) {
+        foreach (string familyNames in familyOrder) {
+            foreach (string familyName in EnumerateBoundedSystemFamilies(familyNames)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (activeWebFontFamilies.Contains(familyName)) continue;
                 if (!pdf.Options.HasNamedFontFamily(familyName)) {
@@ -314,8 +322,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     loadedFamilyCount++;
                 }
                 // Stop after a face covers this stack's runs rather than loading every installed substitute.
-                if (familyRuns.All(run => NamedFontCoversTextWithStyleFallback(pdf.Options, familyName,
-                        run.Text, run.Font.IsBold, run.Font.IsItalic))) break;
+                if (familyTexts[familyNames].All(run => NamedFontCoversTextWithStyleFallback(pdf.Options, familyName,
+                        run.Text, run.Bold, run.Italic))) break;
             }
         }
     }

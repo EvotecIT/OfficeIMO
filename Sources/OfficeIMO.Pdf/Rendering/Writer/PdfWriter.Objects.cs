@@ -465,6 +465,16 @@ internal static partial class PdfWriter {
         public int ObjectId { get; set; }
         public IReadOnlyList<PdfEmbeddedFile> AssociatedFiles { get; set; } = Array.Empty<PdfEmbeddedFile>();
         public IReadOnlyList<int> AssociatedFileIds { get; set; } = Array.Empty<int>();
+
+        // Set by LinkStructureTree while the tree is written.
+        public LayoutResult.Page? TreePage { get; set; }
+        public bool IsOnSeveralPages { get; set; }
+        public PageStructElement? TreeParent { get; set; }
+        public int TreeChildCount { get; set; }
+        /// <summary>The parent that writes this merged leaf's marked content; null when the element writes its own object.</summary>
+        public PageStructElement? MergedInto { get; set; }
+        /// <summary>The merged leaf whose marked content this element writes.</summary>
+        public PageStructElement? MergedContent { get; set; }
     }
 
     private sealed class PageNumberInfo {
