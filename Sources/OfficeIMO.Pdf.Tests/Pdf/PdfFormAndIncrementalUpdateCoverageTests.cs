@@ -953,7 +953,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     }
 
     [Fact]
-    public void SecurityInfo_ReportsObjectStreamRewriteReadiness() {
+    public void SecurityInfo_ObjectStreamsDoNotBlockFullRewrite() {
         byte[] pdf = Encoding.ASCII.GetBytes(string.Join("\n", new[] {
             "%PDF-1.7",
             "1 0 obj",
@@ -978,7 +978,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
         PdfDocumentSecurityInfo security = PdfInspector.Probe(pdf).Security;
 
         Assert.True(security.HasObjectStreams);
-        Assert.True(security.BlocksOfficeIMOFullRewriteMutation);
+        Assert.False(security.BlocksOfficeIMOFullRewriteMutation);
     }
 
     [Fact]

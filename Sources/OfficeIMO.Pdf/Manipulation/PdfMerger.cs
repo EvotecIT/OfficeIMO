@@ -192,9 +192,9 @@ internal static partial class PdfMerger {
             ImportSource(primaryPdf, 0, primaryPageObjectNumbers, 0, primaryPageIndexMap, primaryReadOptions, primaryDocument, cancellationToken: cancellationToken),
             ImportSource(insertedPdf, 1, insertedPageObjectNumbers, insertBeforePageNumber - 1, null, insertedReadOptions, insertedDocument, cancellationToken: cancellationToken)
         };
-        byte[] output = WriteMerged(importedSources, primarySourceIndex: 0, outputOrder, out int outputObjectCount, cancellationToken);
+        byte[] output = WriteMerged(importedSources, primarySourceIndex: 0, outputOrder, out int outputObjectCount, out PdfFileForm outputForm, cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(primaryDocument.ReadOptions,
-            new[] { primaryDocument.ReadOptions, insertedDocument.ReadOptions }, output.LongLength, outputObjectCount);
+            new[] { primaryDocument.ReadOptions, insertedDocument.ReadOptions }, output, outputObjectCount, outputForm);
         return ApplyMergePolicy(output, importedSources, 0, PageImportMergeOptions(), outputReadOptions,
             outputOrder.Select(page => page.SourceIndex).ToArray(), cancellationToken).OwnedBytes;
     }
@@ -294,12 +294,13 @@ internal static partial class PdfMerger {
             ? "MergePolicy.TaggedStructure" : "MergePolicy.PageGraph";
         try {
             ValidateMergePolicy(importedSources, primarySourceIndex, options?.Policy ?? new PdfMergePolicy(), primaryPlan!);
-            byte[] merged = WriteMerged(importedSources, primarySourceIndex, outputOrder: null, out int mergedObjectCount, cancellationToken);
+            byte[] merged = WriteMerged(importedSources, primarySourceIndex, outputOrder: null, out int mergedObjectCount, out PdfFileForm mergedForm, cancellationToken);
             PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(
                 importedSources[primarySourceIndex].Document.ReadOptions,
                 importedSources.Select(static source => source.Document.ReadOptions),
-                merged.LongLength,
-                mergedObjectCount);
+                merged,
+                mergedObjectCount,
+                mergedForm);
             blocker = "MergePolicy.Catalog";
             return ApplyMergePolicy(merged, importedSources, primarySourceIndex, options, outputReadOptions, cancellationToken: cancellationToken);
         } catch (Exception error) when (error.Data[RefusalKey] is string code) {
@@ -632,6 +633,7 @@ internal static partial class PdfMerger {
         int primarySourceIndex,
         IReadOnlyList<OutputPageReference>? outputOrder,
         out int outputObjectCount,
+        out PdfFileForm form,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         GetMergeCollectionCounts(sources, outputOrder, out int retainedObjectCount, out int outputPageCount);
@@ -701,8 +703,10 @@ internal static partial class PdfMerger {
 
         outputObjectCount = objects.Count;
         PdfFileVersion fileVersion = sources.Max(source => source.FileVersion);
-        byte[] merged = PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, cancellationToken);
-        return CompleteTaggedMerge(merged, sources, primarySourceIndex, pagesId, catalogId, infoId, fileVersion, ref outputObjectCount, cancellationToken);
+        // The primary source supplies the catalog, so it also decides the file form.
+        form = PdfRewriteFileForm.Resolve(sources[primarySourceIndex].Document, fileVersion);
+        byte[] merged = PdfPageExtractor.Assemble(objects, catalogId, infoId, fileVersion, form, cancellationToken);
+        return CompleteTaggedMerge(merged, sources, primarySourceIndex, pagesId, catalogId, infoId, fileVersion, form, ref outputObjectCount, cancellationToken);
     }
 
     private static void GetMergeCollectionCounts(

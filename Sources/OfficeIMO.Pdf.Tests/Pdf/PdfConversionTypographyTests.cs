@@ -43,7 +43,7 @@ public sealed class PdfConversionTypographyTests {
             return;
         }
 
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = OfficeIMO.TestSupport.PdfSyntaxText.Read(pdf);
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
 
         Assert.Contains("/Subtype /Type0", raw, StringComparison.Ordinal);

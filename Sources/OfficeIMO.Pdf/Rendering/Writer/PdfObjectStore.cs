@@ -106,6 +106,11 @@ internal sealed class PdfObjectStore : IPdfObjectStore {
         return _entries[index].Length;
     }
 
+    internal bool IsStream(int index) {
+        ThrowIfDisposed();
+        return _entries[index].IsStream;
+    }
+
     internal void CopyTo(
         int index,
         Stream destination,
@@ -240,7 +245,7 @@ internal sealed class PdfObjectStore : IPdfObjectStore {
         stream.Position = stream.Length;
         long offset = stream.Position;
         stream.Write(bytes, 0, bytes.Length);
-        return Entry.Spilled(offset, bytes.Length);
+        return Entry.Spilled(offset, bytes.Length, PdfObjectBytes.IsStreamObject(bytes));
     }
 
     private Entry AppendSegmentsToSpill(byte[][] segments, int totalLength) {
@@ -251,7 +256,7 @@ internal sealed class PdfObjectStore : IPdfObjectStore {
             byte[] segment = segments[index];
             stream.Write(segment, 0, segment.Length);
         }
-        return Entry.Spilled(offset, totalLength);
+        return Entry.Spilled(offset, totalLength, PdfObjectBytes.IsStreamObject(segments));
     }
 
     #pragma warning disable CA1513 // Newer helper is unavailable on netstandard2.0 and net472.
@@ -271,19 +276,21 @@ internal sealed class PdfObjectStore : IPdfObjectStore {
     }
 
     private readonly struct Entry {
-        private Entry(byte[]? bytes, byte[][]? segments, long offset, int length) {
+        private Entry(byte[]? bytes, byte[][]? segments, long offset, int length, bool isStream) {
             Bytes = bytes;
             Segments = segments;
             Offset = offset;
             Length = length;
+            IsStream = isStream;
         }
 
         internal byte[]? Bytes { get; }
         internal byte[][]? Segments { get; }
         internal long Offset { get; }
         internal int Length { get; }
-        internal static Entry InMemory(byte[] bytes) => new Entry(bytes, null, 0L, bytes.Length);
-        internal static Entry InMemory(byte[][] segments, int length) => new Entry(null, segments, 0L, length);
-        internal static Entry Spilled(long offset, int length) => new Entry(null, null, offset, length);
+        internal bool IsStream { get; }
+        internal static Entry InMemory(byte[] bytes) => new Entry(bytes, null, 0L, bytes.Length, PdfObjectBytes.IsStreamObject(bytes));
+        internal static Entry InMemory(byte[][] segments, int length) => new Entry(null, segments, 0L, length, PdfObjectBytes.IsStreamObject(segments));
+        internal static Entry Spilled(long offset, int length, bool isStream) => new Entry(null, null, offset, length, isStream);
     }
 }

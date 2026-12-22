@@ -6,6 +6,7 @@ using OfficeIMO.TestAssets;
 using OfficeIMO.Tests;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Html.Tests;
 
@@ -40,7 +41,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
         PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(new HtmlPdfExportOptions());
         byte[] pdf = result.ToBytes();
-        string raw = System.Text.Encoding.GetEncoding(28591).GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
 
         Assert.Contains(text, PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.Contains("/FontFile3 ", raw, StringComparison.Ordinal);
@@ -92,7 +93,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
-        string raw = System.Text.Encoding.GetEncoding(28591).GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
         OfficeShape[] glyphs = PaintedShapes(pdf)
             .Select(item => item.Shape)
             .Where(shape => shape.FillColor.HasValue)

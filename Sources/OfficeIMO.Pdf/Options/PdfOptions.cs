@@ -78,7 +78,9 @@ public sealed partial class PdfCreateOptions {
     private PdfImageStyle? _defaultImageStyle;
     private PdfDrawingStyle? _defaultDrawingStyle;
     private PdfRowStyle? _defaultRowStyle;
-    private PdfFileVersion _fileVersion = PdfFileVersion.Pdf14;
+    // Null until a caller or a profile chooses a version.
+    private PdfFileVersion? _fileVersion;
+    private bool _packObjectStreams;
     private PdfComplianceProfile _complianceProfile;
     private PdfAIdentification? _pdfAIdentification;
     private PdfUaIdentification? _pdfUaIdentification;

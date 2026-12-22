@@ -11,6 +11,7 @@ internal static partial class PdfSyntax {
     /// </summary>
     internal static PdfDocumentSecurityInfo ReadRewrittenOutputSecurityInfo(
         byte[] pdf,
+        Dictionary<int, PdfIndirectObject> objects,
         string trailerRaw,
         PdfLoadOptions options,
         CancellationToken cancellationToken = default) {
@@ -28,15 +29,15 @@ internal static partial class PdfSyntax {
             throw new InvalidDataException("The canonical full rewrite did not contain a readable terminal cross-reference pointer.");
         }
 
-        return CreateSingleClassicXrefSecurityInfo(
-            trailerReferences.Second, trailerReferences.Third, startXrefOffset, hasTrailerId: true, cancellationToken);
+        return CreateSingleXrefSecurityInfo(
+            trailerReferences.Second, trailerReferences.Third, startXrefOffset, PdfRewriteFileForm.Read(objects), cancellationToken);
     }
 
-    private static PdfDocumentSecurityInfo CreateSingleClassicXrefSecurityInfo(
+    private static PdfDocumentSecurityInfo CreateSingleXrefSecurityInfo(
         PdfReference? rootReference,
         PdfReference? infoReference,
         int startXrefOffset,
-        bool hasTrailerId,
+        PdfFileForm form,
         CancellationToken cancellationToken) {
         IReadOnlyList<int> startXrefOffsets = new[] { startXrefOffset };
         IReadOnlyList<int> previousXrefOffsets = Array.Empty<int>();
@@ -74,15 +75,15 @@ internal static partial class PdfSyntax {
             rootReference?.Generation,
             infoReference?.ObjectNumber,
             infoReference?.Generation,
-            hasTrailerId,
+            hasTrailerId: true,
             startXrefCount: 1,
             lastStartXrefOffset: startXrefOffset,
             startXrefOffsets,
             previousXrefOffsets,
             revisions,
             hasPreviousRevision: false,
-            hasXrefStreams: false,
-            hasObjectStreams: false);
+            hasXrefStreams: form != PdfFileForm.ClassicTable,
+            hasObjectStreams: form == PdfFileForm.ObjectStreams);
     }
 
     internal static PdfDocumentSecurityInfo ReadDocumentSecurityInfo(

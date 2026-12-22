@@ -89,10 +89,7 @@ internal static partial class PdfStandardSecurityWriter {
         int encryptionObjectNumber = sourceObjects.Count + 1;
         var objects = new PdfObjectStore(objectMemoryLimitBytes);
         try {
-            for (int i = 0; i < sourceObjects.Count; i++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                objects.Add(EncryptIndirectObject(sourceObjects[i], i + 1, fileKey, cancellationToken));
-            }
+            AddEncryptedObjects(objects, sourceObjects, (source, objectNumber) => EncryptIndirectObject(source, objectNumber, fileKey, cancellationToken), cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
             objects.Add(PdfObjectBytes.WrapIndirectObject(encryptionObjectNumber, BuildEncryptionDictionary(ownerEntry, userEntry, options.Permissions)));
@@ -100,6 +97,19 @@ internal static partial class PdfStandardSecurityWriter {
         } catch {
             objects.Dispose();
             throw;
+        }
+    }
+
+    private static void AddEncryptedObjects(
+        PdfObjectStore objects,
+        IReadOnlyList<byte[]> sourceObjects,
+        Func<byte[], int, byte[]> encrypt,
+        CancellationToken cancellationToken) {
+        for (int i = 0; i < sourceObjects.Count; i++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            // An object packed into an object stream has no bytes of its own; the stream that holds it is encrypted.
+            byte[] source = sourceObjects[i];
+            objects.Add(source.Length == 0 ? source : encrypt(source, i + 1));
         }
     }
 

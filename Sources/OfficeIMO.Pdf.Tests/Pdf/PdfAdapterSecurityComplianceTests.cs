@@ -119,7 +119,7 @@ public class PdfAdapterSecurityComplianceTests {
     public void AdvertisedFormatAdaptersPreservePdfA2BGenerationRequirements(string route) {
         byte[] pdf = Convert(route, CreatePdfA2BOptions());
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = OfficeIMO.TestSupport.PdfSyntaxText.Read(pdf);
 
         Assert.Equal("1.7", info.HeaderVersion);
         Assert.True(info.HasXmpMetadata);

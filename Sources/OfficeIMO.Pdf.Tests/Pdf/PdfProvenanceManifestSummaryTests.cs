@@ -6,11 +6,11 @@ namespace OfficeIMO.Pdf.Tests;
 
 public sealed class PdfProvenanceManifestSummaryTests {
     [Fact]
-    public void CompressedFilespecAliasesRetainTheirIdentityAndReachTheMutationSafetyGate() {
+    public void CompressedFilespecAliasesRetainTheirIdentityAndAreRemovedTogether() {
         byte[] pdf = RevisionFixture(sameRevision: true, compressedAliases: true);
         var report = PdfProvenance.Inspect(pdf);
         Assert.Equal(3, report.Evidence.Count); // Two aliases plus the separate current store.
-        Assert.Throws<PdfMutationBlockedException>(() => PdfProvenance.Remove(pdf));
+        Assert.Empty(PdfProvenance.Inspect(PdfProvenance.Remove(pdf).ToBytes()).Evidence);
     }
 
     [Fact]

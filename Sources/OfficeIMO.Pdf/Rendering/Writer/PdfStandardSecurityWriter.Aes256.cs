@@ -36,17 +36,14 @@ internal static partial class PdfStandardSecurityWriter {
         int encryptionObjectNumber = sourceObjects.Count + 1;
         var objects = new PdfObjectStore(objectMemoryLimitBytes);
         try {
-            for (int i = 0; i < sourceObjects.Count; i++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                objects.Add(EncryptAesIndirectObject(
-                    sourceObjects[i],
-                    i + 1,
-                    fileKey,
-                    options.EncryptMetadata,
-                    deriveObjectKey: false,
-                    options.AesCryptographyProvider,
-                    cancellationToken));
-            }
+            AddEncryptedObjects(objects, sourceObjects, (source, objectNumber) => EncryptAesIndirectObject(
+                source,
+                objectNumber,
+                fileKey,
+                options.EncryptMetadata,
+                deriveObjectKey: false,
+                options.AesCryptographyProvider,
+                cancellationToken), cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
             objects.Add(PdfObjectBytes.WrapIndirectObject(

@@ -121,6 +121,10 @@ internal static partial class PdfPageExtractor {
     
     internal sealed class CatalogRewriteState {
         internal PdfSourceEncryptionContext? SourceEncryption { get; set; }
+
+        /// <summary>The file form of the source document, which the rewritten pages keep.</summary>
+        internal PdfFileForm SourceFileForm { get; set; }
+
         private const int MinimumIndexedDestinationCount = 128;
         public static readonly CatalogRewriteState Empty = new CatalogRewriteState(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 

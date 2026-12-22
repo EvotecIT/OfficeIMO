@@ -14,6 +14,14 @@ internal static partial class PdfWriter {
         return id;
     }
 
+    /// <summary>Adds an object that stays outside object streams, such as the document catalog.</summary>
+    private static int AddUnpackedObject(IPdfObjectStore list, string body) {
+        if (list is not PdfForwardOnlyObjectStore forwardOnlyStore) return AddObject(list, body);
+        int id = forwardOnlyStore.Count + 1;
+        forwardOnlyStore.AddUnpacked(PdfObjectBytes.WrapIndirectObject(id, body));
+        return id;
+    }
+
     private static int ReserveObject(System.Collections.Generic.IList<byte[]> list) {
         if (list is PdfForwardOnlyObjectStore forwardOnlyStore) {
             return forwardOnlyStore.Reserve();

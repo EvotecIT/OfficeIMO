@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -20,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderText heading = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(),
             item => item.Text == "Pale heading");
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions(options))).ToBytes();
-        string rawPdf = System.Text.Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
 
         Assert.Equal(51, heading.Color.A);
         Assert.Contains("/Type /ExtGState /ca 0.2 /CA 0.2", rawPdf, StringComparison.Ordinal);

@@ -225,7 +225,7 @@ public sealed class BrowserConversionServiceTests {
         PdfReadDocument readback = PdfReadDocument.Open(result.Bytes);
         Assert.Equal("ja", readback.CatalogLanguage);
         Assert.Contains(japanese, readback.ExtractText(), StringComparison.Ordinal);
-        Assert.Contains("OfficeIMOJapaneseCommon", Encoding.ASCII.GetString(result.Bytes), StringComparison.Ordinal);
+        Assert.Contains("OfficeIMOJapaneseCommon", OfficeIMO.TestSupport.PdfSyntaxText.Read(result.Bytes), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -370,7 +370,7 @@ public sealed class BrowserConversionServiceTests {
             warning.Contains("unsupported-complex-script-shaping", StringComparison.Ordinal));
         Assert.Equal("Faithful", result.FidelityStatus);
         Assert.NotNull(result.CompanionReport);
-        Assert.Contains("NotoSansArabic", Encoding.ASCII.GetString(result.Bytes), StringComparison.Ordinal);
+        Assert.Contains("NotoSansArabic", OfficeIMO.TestSupport.PdfSyntaxText.Read(result.Bytes), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -455,7 +455,7 @@ public sealed class BrowserConversionServiceTests {
         Assert.True(symbol.CanChangePagination);
         Assert.Contains("'Noto Sans Symbols 2'", symbol.Message, StringComparison.Ordinal);
         Assert.Equal("FaithfulWithSubstitutions", result.FidelityStatus);
-        Assert.Contains("NotoSansSymbols2", Encoding.ASCII.GetString(result.Bytes), StringComparison.Ordinal);
+        Assert.Contains("NotoSansSymbols2", OfficeIMO.TestSupport.PdfSyntaxText.Read(result.Bytes), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -476,7 +476,7 @@ public sealed class BrowserConversionServiceTests {
         Assert.Equal("Information", warning.Severity);
         Assert.False(warning.CanChangePagination);
         Assert.Equal("Faithful", result.FidelityStatus);
-        Assert.Contains("Carlito", Encoding.ASCII.GetString(result.Bytes), StringComparison.Ordinal);
+        Assert.Contains("Carlito", OfficeIMO.TestSupport.PdfSyntaxText.Read(result.Bytes), StringComparison.Ordinal);
         using JsonDocument manifest = JsonDocument.Parse(result.CompanionReport!.Bytes);
         JsonElement manifestWarning = Assert.Single(manifest.RootElement.GetProperty("warnings").EnumerateArray(),
             item => item.GetProperty("code").GetString() == "font-family-substitution");

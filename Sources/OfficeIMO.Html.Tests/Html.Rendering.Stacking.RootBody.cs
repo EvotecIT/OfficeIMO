@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -35,7 +36,7 @@ public sealed partial class HtmlRenderingTests {
         var result = HtmlConversionDocument.Parse(html).RenderPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         byte[] pdf = result.Value.ToBytes();
         var rendered = result.RenderResult.Document;
-        Assert.Contains("/ActualText", System.Text.Encoding.ASCII.GetString(pdf));
+        Assert.Contains("/ActualText", PdfSyntaxText.Read(pdf));
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
         Assert.Contains("ALPHA BETA", text);
         Assert.Equal(1, text.Split(new[] { "ALPHA" }, StringSplitOptions.None).Length - 1);

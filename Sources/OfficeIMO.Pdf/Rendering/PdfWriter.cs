@@ -172,7 +172,8 @@ internal static partial class PdfWriter {
                 outputStream = new PdfBoundedWriteStream(outputStream, opts.MaxGeneratedOutputBytes,
                     "Generated PDF exceeds the configured output byte limit.");
             }
-            forwardOnlyObjects = new PdfForwardOnlyObjectStore(outputStream, serializationFileVersion, cancellationToken);
+            forwardOnlyObjects = new PdfForwardOnlyObjectStore(
+                outputStream, serializationFileVersion, opts.ResolveFileForm(serializationFileVersion), cancellationToken);
         }
         using IPdfObjectStore objects = (IPdfObjectStore?)forwardOnlyObjects
             ?? new PdfObjectStore(opts.ObjectBufferMemoryLimitBytes);
@@ -1513,7 +1514,7 @@ internal static partial class PdfWriter {
             : null;
 
         // Catalog
-        catalogId = AddObject(objects, PdfCatalogDictionaryBuilder.BuildGeneratedCatalogDictionary(
+        catalogId = AddUnpackedObject(objects, PdfCatalogDictionaryBuilder.BuildGeneratedCatalogDictionary(
             pagesId,
             outlinesId,
             namedDestinationsId,
@@ -1578,6 +1579,7 @@ internal static partial class PdfWriter {
                 finalArtifactBuffered);
             return forwardBuffer?.ToArray();
         }
+        PdfFileForm fileForm = opts.ResolveFileForm(effectiveFileVersion);
         if (outputStream != null) {
             if (opts.MaxGeneratedOutputBytes.HasValue)
                 outputStream = new PdfBoundedWriteStream(outputStream, opts.MaxGeneratedOutputBytes,
@@ -1589,6 +1591,7 @@ internal static partial class PdfWriter {
                 infoId,
                 effectiveFileVersion,
                 opts.EncryptionSnapshot,
+                fileForm,
                 opts.ObjectBufferMemoryLimitBytes,
                 trailerIdEntry: null,
                 cancellationToken,
@@ -1608,6 +1611,7 @@ internal static partial class PdfWriter {
                 infoId,
                 effectiveFileVersion,
                 opts.EncryptionSnapshot,
+                fileForm,
                 opts.ObjectBufferMemoryLimitBytes,
                 trailerIdEntry: null,
                 cancellationToken,
@@ -1622,6 +1626,7 @@ internal static partial class PdfWriter {
             infoId,
             effectiveFileVersion,
             opts.EncryptionSnapshot,
+            fileForm,
             opts.ObjectBufferMemoryLimitBytes,
             cancellationToken,
             out PdfFileAssemblyBufferEvidence inMemoryBufferEvidence);

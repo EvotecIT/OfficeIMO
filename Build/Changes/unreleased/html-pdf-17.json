@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 4661,
+  "packages": [
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Mhtml.Pdf",
+    "OfficeIMO.Chm.Pdf",
+    "OfficeIMO.Epub.Image",
+    "OfficeIMO.Email.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "HTML to PDF writes PDF 1.7 with compressed object streams by default instead of PDF 1.4, so tagged reports are about a third of their former size. MHTML, CHM, EPUB and email conversion to PDF change with it. A version you set and the versions of compliance profiles are kept; set `PdfCreateOptions.FileVersion` to `PdfFileVersion.Pdf14` for the previous form."
+}
