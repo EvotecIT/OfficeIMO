@@ -229,6 +229,7 @@ internal sealed partial class ExcelFormulaAnalysis {
                     string target = separator < 0 ? sheet.Name : dependency[..separator].Trim('\'').Replace("''", "'");
                     if (ExcelCellArea.TryParse(dependency[(separator + 1)..], out ExcelCellArea area)) entry.Dependencies.Add((SheetKey(target), area));
                 }
+                entry.Dependencies.ExceptWith(reads.NotRead);
                 entry.Dependencies.UnionWith(reads.Areas);
                 facts[(scope, position.Top, position.Left)] = entry;
             }

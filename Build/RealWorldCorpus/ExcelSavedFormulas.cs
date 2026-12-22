@@ -116,13 +116,29 @@ internal static class ExcelSavedFormulas {
             }
         }
         if (areas.Count == 0) return;
-        foreach ((int memberRow, int memberColumn) in plainCells) {
-            foreach ((ExcelCellArea area, int ownerRow, int ownerColumn) in areas) {
-                if (!area.Contains(memberRow, memberColumn)) continue;
-                workbook.Members.Add(new ExcelSavedMember(sheet, memberRow, memberColumn, ownerRow, ownerColumn));
-                break;
-            }
+        int[] owners = FindAreas(plainCells, areas.ConvertAll(item => item.Area));
+        for (int index = 0; index < owners.Length; index++) {
+            if (owners[index] >= 0) workbook.Members.Add(new ExcelSavedMember(sheet, plainCells[index].Row, plainCells[index].Column, areas[owners[index]].Row, areas[owners[index]].Column));
         }
+    }
+
+    // The area each cell is in, or -1. Goes down the rows once and keeps the last area that began in each column, because the
+    // arrays and data tables of a sheet never overlap.
+    private static int[] FindAreas(List<(int Row, int Column)> cells, List<ExcelCellArea> areas) {
+        int[] found = new int[cells.Count], owners = new int[ExcelCellArea.MaxColumn + 1];
+        Array.Fill(found, -1);
+        Array.Fill(owners, -1);
+        int[] starts = Enumerable.Range(0, areas.Count).OrderBy(index => areas[index].Top).ToArray();
+        int next = 0;
+        foreach (int cell in Enumerable.Range(0, cells.Count).OrderBy(index => cells[index].Row)) {
+            (int row, int column) = cells[cell];
+            for (; next < starts.Length && areas[starts[next]].Top <= row; next++) {
+                ExcelCellArea area = areas[starts[next]];
+                Array.Fill(owners, starts[next], area.Left, area.Right - area.Left + 1);
+            }
+            if (column < owners.Length && owners[column] >= 0 && areas[owners[column]].Contains(row, column)) found[cell] = owners[column];
+        }
+        return found;
     }
 
     private static void ReadCell(ExcelSavedWorkbook workbook, string sheet, XmlReader xml, int row, int column, List<(ExcelCellArea, int, int)> areas, List<(int, int)> plainCells) {
@@ -307,20 +323,22 @@ internal static class ExcelSavedFormulas {
             }
         }
         var sharedReasons = new Dictionary<uint, string?>();
-        for (int index = 0; index < records.Count; index++) {
-            if (records[index].Type != Formula || records[index].Length < 20) continue;
+        int[] formulas = Enumerable.Range(0, records.Count).Where(index => records[index].Type == Formula && records[index].Length >= 20).ToArray();
+        int[] owners = areas.Count == 0 ? Array.Empty<int>() : FindAreas(formulas.Select(index => (BinaryPrimitives.ReadUInt16LittleEndian(stream.AsSpan(records[index].Offset)) + 1,
+            BinaryPrimitives.ReadUInt16LittleEndian(stream.AsSpan(records[index].Offset + 2)) + 1)).ToList(), areas.ConvertAll(item => item.Area));
+        for (int formula = 0; formula < formulas.Length; formula++) {
+            int index = formulas[formula];
             ReadOnlySpan<byte> data = stream.AsSpan(records[index].Offset, records[index].Length);
             int row = BinaryPrimitives.ReadUInt16LittleEndian(data) + 1, column = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]) + 1;
             bool array = false, dataTable = false;
             ExcelSavedMember? member = null;
             ExcelCellArea[] tableReads = Array.Empty<ExcelCellArea>();
-            foreach ((ExcelCellArea area, bool isTable, bool twoInputs) in areas) {
-                if (!area.Contains(row, column)) continue;
+            if (owners.Length > 0 && owners[formula] >= 0) {
+                (ExcelCellArea area, bool isTable, bool twoInputs) = areas[owners[formula]];
                 array = !isTable;
                 dataTable = isTable;
                 if (isTable) tableReads = AroundDataTable(area, twoInputs);
                 if (area.Top != row || area.Left != column) member = new ExcelSavedMember(sheet, row, column, area.Top, area.Left);
-                break;
             }
             if (member != null) workbook.Members.Add(member);
             else workbook.Formulas.Add(new ExcelSavedFormula(sheet, row, column, ReadBiffResult(stream, records, index, data.Slice(6, 8), biff8, ansi), array, dataTable, false) {

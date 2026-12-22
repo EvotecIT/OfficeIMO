@@ -13,6 +13,7 @@ internal static class ExcelFormulaContract {
         CheckNameScope();
         CheckTableFields();
         CheckArrayMembers();
+        CheckArrayAreas();
         CheckNamesInFormulas();
         CheckSheetNames();
         CheckExcludedPrecedents();
@@ -172,12 +173,18 @@ internal static class ExcelFormulaContract {
     // B1 is the clock and B2 a constant; C1 holds the text B1 and C2 the number 1.
     private static void CheckDynamicReferences() {
         const string clock = """<c r="B1"><f>NOW()</f><v>1</v></c><c r="C1" t="str"><v>B1</v></c>""", constant = """<c r="B2"><v>1</v></c><c r="C2"><v>1</v></c>""";
-        const string names = """<definedName name="Moving">OFFSET(Sheet1!$B$2,-Sheet1!$C$2,0)</definedName><definedName name="Clock">Sheet1!$B$1</definedName>""";
+        const string names = """<definedName name="Moving">OFFSET(Sheet1!$B$2,-Sheet1!$C$2,0)</definedName><definedName name="Clock">Sheet1!$B$1</definedName>"""
+            + """<definedName name="Pick">INDIRECT(Sheet1!$B$1)</definedName><definedName name="Below">OFFSET(Clock,1,0)+OFFSET(Sheet1!$B$1,2,0)</definedName>""";
         string[] reach = {
-            "INDIRECT(\"B1\")", "INDIRECT(\"Sheet1!B\"&C2)", "INDIRECT(C1)", "INDIRECT(\"R1C2\",FALSE)", "INDIRECT(\"R[-4]C[1]\",0)", "INDIRECT(\"Clock\")", "OFFSET(B2,-1,0)", "SUM(OFFSET(B2,0,0,-2,1))", "SUM(Moving)"
+            "INDIRECT(\"B1\")", "INDIRECT(\"Sheet1!B\"&C2)", "INDIRECT(C1)", "INDIRECT(\"R1C2\",FALSE)", "INDIRECT(\"R[-4]C[1]\",0)", "INDIRECT(\"Clock\")", "OFFSET(B2,-1,0)", "SUM(OFFSET(B2,0,0,-2,1))", "SUM(Moving)",
+            "OFFSET(B1,1,0)+B1", "OFFSET(B1,1,0)+OFFSET(B2,-1,0)", "OFFSET(INDIRECT(\"B2\"),-1,0)", "OFFSET(OFFSET(B2,1,0),-2,0)", "OFFSET(B2,B1,0)", "OFFSET(Clock,1,0)+Clock", "SUM(Pick)"
         };
-        string[] miss = { "INDIRECT(\"B2\")", "INDIRECT(\"B\"&C2+1)", "OFFSET(B2,1,0)", "INDIRECT(\"R2C2\",FALSE)" };
-        string[] unknown = { "INDIRECT(LOWER(C1))", "OFFSET(B2,ABS(C2),0)" };
+        // Where an OFFSET starts, and what ROW is asked about, is not read.
+        string[] miss = {
+            "INDIRECT(\"B2\")", "INDIRECT(\"B\"&C2+1)", "OFFSET(B2,1,0)", "INDIRECT(\"R2C2\",FALSE)", "OFFSET(B1,0,2)", "OFFSET(B1,1,0)+OFFSET((B1),2,0)", "OFFSET(INDIRECT(C1),1,0)",
+            "OFFSET(OFFSET(B2,-1,0),1,0)", "OFFSET(Clock,1,0)+ROW(B1)", "SUM(Below)", "ROW(INDIRECT(\"1:\"&C2))"
+        };
+        string[] unknown = { "INDIRECT(LOWER(C1))", "OFFSET(B2,ABS(C2),0)", "SUM(B2:OFFSET(B2,3,0))", "SUM(B2:(OFFSET(B2,3,0)))" };
         string?[] reasons = Reasons(names, null, reach.Concat(miss).Concat(unknown).ToArray(), clock, constant);
         Require(reasons.Take(reach.Length).All(reason => reason == ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction), "a dynamic reference was not followed to the clock: " + Describe(reasons));
         Require(reasons.Skip(reach.Length).Take(miss.Length).All(reason => reason == null), "a dynamic reference to a constant was left out: " + Describe(reasons));
@@ -220,6 +227,18 @@ internal static class ExcelFormulaContract {
     }
 
     private static string Describe(string?[] reasons) => string.Join(", ", reasons.Select(reason => reason ?? "testable"));
+
+    // Three arrays side by side, one of them longer, and one below the second cell of another, beside plain cells. The file lists row 3 first.
+    private static void CheckArrayAreas() {
+        const string cells = """
+            <c r="A3"><v>1</v></c><c r="B3"><v>1</v></c><c r="D3"><v>1</v></c>
+            <c r="A1"><f t="array" ref="A1:A2">{1;1}</f><v>1</v></c><c r="B1"><f t="array" ref="B1:B3">{1;1;1}</f><v>1</v></c><c r="C1"><f t="array" ref="C1:D1">{1,1}</f><v>1</v></c><c r="D1"><v>1</v></c>
+            <c r="A2"><v>1</v></c><c r="B2"><v>1</v></c><c r="C2"><v>1</v></c><c r="D2"><f t="array" ref="D2:D3">{1;1}</f><v>1</v></c>
+            """;
+        ExcelSavedWorkbook saved = ExcelSavedFormulas.Read(Workbook(cells, "Microsoft Excel", string.Empty)) ?? throw new InvalidOperationException("The results were not read.");
+        string owners = string.Join(" ", saved.Members.Select(member => $"R{member.Row}C{member.Column}:R{member.OwnerRow}C{member.OwnerColumn}"));
+        Require(owners == "R3C2:R1C2 R3C4:R2C4 R1C4:R1C3 R2C1:R1C1 R2C2:R1C2", "cells were given to the wrong array: " + owners);
+    }
 
     // The engine loads a workbook where A2, A3 and A4 hold only the results of the formulas the file has: a formula, and an
     // array of two cells. What reads them must not find those results.

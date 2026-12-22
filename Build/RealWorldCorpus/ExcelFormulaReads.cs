@@ -11,6 +11,8 @@ internal sealed class ExcelFormulaReads {
 
     internal string? Reason { get; set; }
     internal HashSet<(string Sheet, ExcelCellArea Area)> Areas { get; } = new();
+    /// <summary>References the formula writes down without reading them, unless a name it uses does.</summary>
+    internal HashSet<(string Sheet, ExcelCellArea Area)> NotRead { get; } = new();
     /// <summary>Sheets on which the formula reads cells that could not be told from the file.</summary>
     internal HashSet<string> Unresolved { get; } = new(StringComparer.Ordinal);
 
@@ -43,6 +45,11 @@ internal sealed partial class ExcelFormulaReader {
     private sealed class Inspection {
         internal ExcelFormulaReads Reads { get; } = new();
         internal List<ExcelNamedRangeInfo> Names { get; } = new();
+    }
+
+    /// <summary>What a reference points at. Known without an area is #REF!; when it is not known, the sheet may still be.</summary>
+    private readonly record struct Target(string Sheet, ExcelCellArea? Area, bool Known) {
+        internal static readonly Target Unknown = new(ExcelFormulaReads.AnySheet, null, false);
     }
 
     /// <summary>Where a text is read from. A definition has no cell, and a workbook name's definition has no sheet either.</summary>
@@ -90,12 +97,23 @@ internal sealed partial class ExcelFormulaReader {
         ExcelFormulaSyntaxTree tree = ExcelFormulaSyntaxTree.Parse(text);
         // The variables of LET and the parameters of LAMBDA hide names and functions of the same spelling.
         IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings = ExcelSheet.GetFormulaLexicalBindings(StringLiteral().Replace(text, literal => "\"" + new string(' ', literal.Length - 2) + "\""));
-        int position = 0, afterBase = 0;
+        // One rule for every reference, name and dynamic call: it is read unless it is, as a whole, the starting point of an
+        // OFFSET with a known result, or the argument of a function that only looks at its position or size.
+        var positions = new HashSet<(int Start, int End)>();
+        var direct = new HashSet<(string, ExcelCellArea)>();
+        int position = 0;
         foreach (ExcelFormulaSyntaxNode node in tree.Nodes) {
             int start = position;
             position += node.Text.Length;
             switch (node) {
-                case ExcelFormulaNameSyntax name when !IsBound(name.Name) && Find(name.Name, place.Sheet) is { } named: found.Names.Add(named); break;
+                case ExcelFormulaNameSyntax name when !IsBound(name.Name) && Find(name.Name, place.Sheet) is { } named:
+                    if (positions.Contains((start, position)) && Locate(named) is { Known: true } origin) {
+                        found.Reads.NotRead.Add((origin.Sheet, origin.Area!.Value));
+                        break;
+                    }
+                    found.Names.Add(named);
+                    if (IsRangeEnd(text, start, position)) found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
+                    break;
                 case ExcelFormulaFunctionSyntax call when !IsBound(call.Name):
                     string function = ExcelFormulaFunctions.Normalize(call.Name);
                     // A name that holds a LAMBDA is called like a function, and its code is in the workbook.
@@ -104,18 +122,52 @@ internal sealed partial class ExcelFormulaReader {
                         break;
                     }
                     functions.Add(function);
-                    if (function is "INDIRECT" or "OFFSET") afterBase = Math.Max(afterBase, ReadDynamic(text, start, position, function == "OFFSET", place, found));
+                    if (function is "INDIRECT" or "OFFSET" or "ROW" or "ROWS" or "COLUMN" or "COLUMNS") ReadCall(function, start, position);
                     break;
-                // The inspection gives a cell's direct references, but not those inside a definition. The first argument of
-                // OFFSET is where it starts counting, not a cell it reads.
-                case ExcelFormulaReferenceSyntax reference when !place.IsCell && start >= afterBase:
-                    if (IsAbsolute(reference.Reference) && !reference.Text.EndsWith('#') && TryLocate(reference.Reference, place, out string sheet, out ExcelCellArea area)) found.Reads.Areas.Add((sheet, area));
-                    else found.Reads.Unresolved.Add(SheetOf(reference.Reference, place));
+                case ExcelFormulaReferenceSyntax reference:
+                    bool located = TryLocate(reference.Reference, place, out string sheet, out ExcelCellArea area);
+                    if (positions.Contains((start, position))) {
+                        if (located) found.Reads.NotRead.Add((sheet, area));
+                    } else if (place.IsCell) {
+                        // The inspection gives a cell's direct references, but not those inside a definition.
+                        if (located) direct.Add((sheet, area));
+                    } else if (located && IsAbsolute(reference.Reference) && !reference.Text.EndsWith('#')) {
+                        found.Reads.Areas.Add((sheet, area));
+                    } else {
+                        found.Reads.Unresolved.Add(SheetOf(reference.Reference, place));
+                    }
                     break;
+            }
+
+            void ReadCall(string function, int start, int open) {
+                while (open < text.Length && text[open] != '(') open++;
+                List<string>? arguments = Split(text, open + 1, ',', out int close);
+                if (arguments == null || arguments.Count == 0) {
+                    found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
+                    return;
+                }
+                (int, int) first = Unwrap(text, open + 1, open + 1 + arguments[0].Length);
+                if (function is not ("INDIRECT" or "OFFSET")) {
+                    positions.Add(first);
+                    return;
+                }
+                Target target = Locate(function, arguments, place, bindings, out ExcelNamedRangeInfo? named, out bool external);
+                if (external) {
+                    found.Reads.Reason = ExcelFormulaAnalysis.ExternalWorkbook;
+                    return;
+                }
+                if (function == "OFFSET" && target.Known) positions.Add(first);
+                if (positions.Contains((start, close + 1)) && (target.Known || named == null)) return;
+                // A call at one end of a range, as in A1:OFFSET(A1,3,0), also reads the cells in between.
+                if (IsRangeEnd(text, start, close + 1)) found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
+                if (named != null) found.Names.Add(named);
+                else if (!target.Known) found.Reads.Unresolved.Add(target.Sheet);
+                else if (target.Area is { } read) found.Reads.Areas.Add((target.Sheet, read));
             }
 
             bool IsBound(string name) => bindings.Any(binding => binding.Shadows(name, start, node.Text.Length));
         }
+        found.Reads.NotRead.ExceptWith(direct);
         found.Reads.Reason = IsExternal(StringLiteral().Replace(text, "\"\"")) ? ExcelFormulaAnalysis.ExternalWorkbook
             : ExcelFormulaAnalysis.ReasonFor(functions) ?? found.Reads.Reason;
         return found;
@@ -133,62 +185,81 @@ internal sealed partial class ExcelFormulaReader {
         return false;
     }
 
-    // Finds what one INDIRECT or OFFSET call points at; returns where the first argument of OFFSET ends.
-    private int ReadDynamic(string text, int start, int open, bool offset, Place place, Inspection found) {
-        while (open < text.Length && text[open] != '(') open++;
-        List<string>? arguments = Split(text, open + 1, ',', out int close);
-        if (arguments == null || arguments.Count == 0) {
-            found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
-            return open;
-        }
-        // A call at one end of a range, as in A1:OFFSET(A1,3,0), also reads the cells in between.
-        if (text[..start].TrimEnd().EndsWith(':') || text[(close + 1)..].TrimStart().StartsWith(':')) found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
-        if (offset) ReadOffset(arguments, place, found);
-        else ReadIndirect(arguments, place, found);
-        return open + 1 + arguments[0].Length;
+    private Target Locate(string function, List<string> arguments, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings, out ExcelNamedRangeInfo? named, out bool external) {
+        named = null;
+        external = false;
+        return function == "OFFSET" ? LocateOffset(arguments, place, bindings) : LocateIndirect(arguments, place, out named, out external);
     }
 
-    private void ReadOffset(List<string> arguments, Place place, Inspection found) {
-        ExcelReference? origin = SingleReference(arguments[0]);
-        Place from = place;
-        if (origin == null && ExcelFormulaSyntaxTree.Parse(arguments[0].Trim()).Nodes is [ExcelFormulaNameSyntax name] && Find(name.Name, place.Sheet) is { } named) {
-            origin = SingleReference(named.Reference);
-            from = new Place(Scope(named), 0, 0);
-        }
-        if (origin == null || !from.IsCell && !IsAbsolute(origin) || !TryLocate(origin, from, out string sheet, out ExcelCellArea area)) {
-            found.Reads.Unresolved.Add(origin == null ? ExcelFormulaReads.AnySheet : SheetOf(origin, from));
-            return;
-        }
+    // The starting point of an OFFSET: a reference, a name for one, or another dynamic call.
+    private Target LocateOrigin(string text, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings) {
+        (int start, int end) = Unwrap(text, 0, text.Length);
+        text = text[start..end];
+        IReadOnlyList<ExcelFormulaSyntaxNode> nodes = ExcelFormulaSyntaxTree.Parse(text).Nodes;
+        if (nodes.Count == 0 || nodes[0] is ExcelFormulaNameSyntax variable && bindings.Any(binding => binding.Name.Equals(variable.Name, StringComparison.OrdinalIgnoreCase))) return Target.Unknown;
+        if (nodes is [ExcelFormulaReferenceSyntax reference]) return Locate(reference, place);
+        if (nodes is [ExcelFormulaNameSyntax name]) return Find(name.Name, place.Sheet) is { } named ? Locate(named) : Target.Unknown;
+        string? function = nodes[0] is ExcelFormulaFunctionSyntax call ? ExcelFormulaFunctions.Normalize(call.Name) : null;
+        return function is "INDIRECT" or "OFFSET" && Split(text, text.IndexOf('(') + 1, ',', out int close) is { Count: > 0 } arguments && close == text.Length - 1
+            ? Locate(function, arguments, place, bindings, out _, out _) : Target.Unknown;
+    }
+
+    private Target Locate(ExcelNamedRangeInfo name) =>
+        ExcelFormulaSyntaxTree.Parse(name.Reference.Trim().TrimStart('=')).Nodes is [ExcelFormulaReferenceSyntax reference] ? Locate(reference, new Place(Scope(name), 0, 0)) : Target.Unknown;
+
+    private Target Locate(ExcelFormulaReferenceSyntax reference, Place place) =>
+        TryLocate(reference.Reference, place, out string sheet, out ExcelCellArea area) && _sheets.ContainsKey(sheet) && (place.IsCell || IsAbsolute(reference.Reference)) && !reference.Text.EndsWith('#')
+            ? new Target(sheet, area, true) : new Target(sheet, null, false);
+
+    private Target LocateOffset(List<string> arguments, Place place, IReadOnlyList<ExcelSheet.FormulaLexicalBinding> bindings) {
+        Target origin = LocateOrigin(arguments[0], place, bindings);
+        if (origin.Area is not { } area) return origin;
         double? rows = Argument(1, 0), columns = Argument(2, 0), height = Argument(3, area.Bottom - area.Top + 1), width = Argument(4, area.Right - area.Left + 1);
-        if (arguments.Count is < 3 or > 5 || rows == null || columns == null || height == null || width == null) {
-            found.Reads.Unresolved.Add(sheet);
-            return;
-        }
+        if (arguments.Count is < 3 or > 5 || rows == null || columns == null || height == null || width == null) return new Target(origin.Sheet, null, false);
         // Excel drops fractions, and a negative size counts up or to the left. Outside the sheet the result is #REF!, which reads nothing.
         double top = area.Top + Math.Truncate(rows.Value), left = area.Left + Math.Truncate(columns.Value), down = Math.Truncate(height.Value), across = Math.Truncate(width.Value);
-        if (down == 0 || across == 0) return;
         double bottom = top + down - Math.Sign(down), right = left + across - Math.Sign(across);
-        if (Math.Min(top, bottom) < 1 || Math.Max(top, bottom) > ExcelCellArea.MaxRow || Math.Min(left, right) < 1 || Math.Max(left, right) > ExcelCellArea.MaxColumn) return;
-        found.Reads.Areas.Add((sheet, new ExcelCellArea((int)Math.Min(top, bottom), (int)Math.Min(left, right), (int)Math.Max(top, bottom), (int)Math.Max(left, right))));
+        if (down == 0 || across == 0 || Math.Min(top, bottom) < 1 || Math.Max(top, bottom) > ExcelCellArea.MaxRow || Math.Min(left, right) < 1 || Math.Max(left, right) > ExcelCellArea.MaxColumn) return new Target(origin.Sheet, null, true);
+        return new Target(origin.Sheet, new ExcelCellArea((int)Math.Min(top, bottom), (int)Math.Min(left, right), (int)Math.Max(top, bottom), (int)Math.Max(left, right)), true);
 
         double? Argument(int index, double missing) => index >= arguments.Count || index > 2 && string.IsNullOrWhiteSpace(arguments[index]) ? missing
             : string.IsNullOrWhiteSpace(arguments[index]) ? 0D : Number(Evaluate(arguments[index], place));
     }
 
-    private void ReadIndirect(List<string> arguments, Place place, Inspection found) {
+    private Target LocateIndirect(List<string> arguments, Place place, out ExcelNamedRangeInfo? named, out bool external) {
+        named = null;
+        external = false;
         string? target = Text(Evaluate(arguments[0], place))?.Trim();
         double? a1 = arguments.Count < 2 ? 1D : string.IsNullOrWhiteSpace(arguments[1]) ? 0D : Number(Evaluate(arguments[1], place));
-        if (target == null || a1 == null || a1 == 0D && !place.IsCell) {
-            found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
-        } else if (IsExternal(target)) {
-            found.Reads.Reason = ExcelFormulaAnalysis.ExternalWorkbook;
-        } else if (ExcelReference.TryParse(target, out ExcelReference? reference, a1 == 0D ? ExcelReferenceStyle.R1C1 : ExcelReferenceStyle.A1, Math.Max(place.Row, 1), Math.Max(place.Column, 1))) {
-            if (TryLocate(reference!, place, out string sheet, out ExcelCellArea area)) found.Reads.Areas.Add((sheet, area));
-            else found.Reads.Unresolved.Add(SheetOf(reference!, place));
-        } else if (ExcelFormulaSyntaxTree.Parse(target).Nodes is [ExcelFormulaNameSyntax name] && Find(name.Name, place.Sheet) is { } named) {
-            found.Names.Add(named);
-        } else {
-            found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
+        if (target == null || a1 == null || a1 == 0D && !place.IsCell) return Target.Unknown;
+        if (external = IsExternal(target)) return Target.Unknown;
+        if (ExcelReference.TryParse(target, out ExcelReference? reference, a1 == 0D ? ExcelReferenceStyle.R1C1 : ExcelReferenceStyle.A1, Math.Max(place.Row, 1), Math.Max(place.Column, 1))) {
+            return TryLocate(reference!, place, out string sheet, out ExcelCellArea area) ? new Target(sheet, area, true) : new Target(sheet, null, false);
+        }
+        if (ExcelFormulaSyntaxTree.Parse(target).Nodes is not [ExcelFormulaNameSyntax name] || (named = Find(name.Name, place.Sheet)) == null) return Target.Unknown;
+        return Locate(named);
+    }
+
+    // A reference in brackets is still that reference.
+    private static (int Start, int End) Unwrap(string text, int start, int end) {
+        while (true) {
+            while (start < end && char.IsWhiteSpace(text[start])) start++;
+            while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
+            if (end - start < 2 || text[start] != '(' || Split(text, start + 1, '\0', out int close) == null || close != end - 1) return (start, end);
+            start++;
+            end--;
+        }
+    }
+
+    private static bool IsRangeEnd(string text, int start, int end) {
+        while (true) {
+            while (start > 0 && char.IsWhiteSpace(text[start - 1])) start--;
+            while (end < text.Length && char.IsWhiteSpace(text[end])) end++;
+            if (start > 0 && text[start - 1] == ':' || end < text.Length && text[end] == ':') return true;
+            // Go on outside brackets that hold nothing else, but not outside those of a function.
+            if (start == 0 || end == text.Length || text[start - 1] != '(' || text[end] != ')' || start > 1 && (char.IsLetterOrDigit(text[start - 2]) || text[start - 2] is '_' or '.')) return false;
+            start--;
+            end++;
         }
     }
 
