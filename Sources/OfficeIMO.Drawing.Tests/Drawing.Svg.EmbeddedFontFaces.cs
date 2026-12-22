@@ -58,6 +58,31 @@ public sealed class DrawingSvgEmbeddedFontFaceTests {
         Assert.Equal(new[] { "Body 400 normal" }, EmbeddedFaces(OfficeDrawingSvgExporter.ToSvg(drawing)));
     }
 
+    // The nearest face lacks the letter and the next one may not be embedded, so the face that supplies it is kept.
+    [Fact]
+    public void RestrictedFaceDoesNotHideAnEmbeddableFaceThatHasTheGlyph() {
+        var drawing = new OfficeDrawing(320, 80);
+        drawing.Fonts.Add("Body", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontFaceDescriptor.Regular)
+            .Add("Body", DrawingFontEmbeddingPermissionsTests.WithFsType(Face(OfficeFontStyle.Bold), 0x0002), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
+            .Add("Body", Face(OfficeFontStyle.Italic), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic));
+        drawing.AddText("AB", 2, 2, 200, 30, new OfficeFontInfo("Body", 12));
+
+        Assert.Equal(new[] { "Body 400 normal", "Body 400 italic" }, EmbeddedFaces(OfficeDrawingSvgExporter.ToSvg(drawing)));
+    }
+
+    [Fact]
+    public void RelativeWeightCountsFromTheParentElement() {
+        var fonts = new OfficeFontFaceCollection();
+        foreach (int weight in new[] { 100, 400, 700 }) {
+            fonts.Add("Body", Face(OfficeFontStyle.Regular), new OfficeFontFaceDescriptor(weight, 100D, OfficeFontSlant.Normal, 0D));
+        }
+        var usage = new OfficeDrawingSvgExporter.SvgFontUsage(fonts);
+
+        usage.Observe(XElement.Parse("<text font-family=\"Body\" font-weight=\"700\" style=\"font-weight:lighter\">Review</text>"));
+
+        Assert.Equal(new[] { 100 }, fonts.Faces.Where(usage.Contains).Select(face => face.Descriptor.Weight));
+    }
+
     [Fact]
     public void RangedFaceKeepsItsResourceAndFamilyRules() {
         byte[] font = ManagedTextShapingTestAssets.CreateFont('A');

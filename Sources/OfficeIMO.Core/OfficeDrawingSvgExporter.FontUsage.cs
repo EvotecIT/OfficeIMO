@@ -12,7 +12,8 @@ internal static partial class OfficeDrawingSvgExporter {
         private readonly HashSet<(string Family, OfficeFontFaceDescriptor? Request)> _matched = new HashSet<(string, OfficeFontFaceDescriptor?)>();
         private bool _all;
 
-        internal SvgFontUsage(OfficeFontFaceCollection fonts) => _fonts = fonts;
+        // A face whose licence forbids embedding has no rule, so no reader of the SVG ever sees it.
+        internal SvgFontUsage(OfficeFontFaceCollection fonts) => _fonts = fonts.WithOutlineEmbeddingAllowed();
 
         internal bool Contains(OfficeFontFace face) => _all || _faces.Contains(face);
 
@@ -25,15 +26,17 @@ internal static partial class OfficeDrawingSvgExporter {
             string? families = null;
             OfficeFontFaceDescriptor? request = OfficeFontFaceDescriptor.Regular;
             foreach (XElement scope in element.AncestorsAndSelf().Reverse()) {
+                // Relative values such as lighter count from the parent, not from this element's other declaration.
+                OfficeFontFaceDescriptor? parent = request;
                 foreach (XAttribute attribute in scope.Attributes()) {
-                    if (attribute.Name.Namespace == XNamespace.None) Apply(attribute.Name.LocalName, attribute.Value, ref families, ref request);
+                    if (attribute.Name.Namespace == XNamespace.None) Apply(attribute.Name.LocalName, attribute.Value, parent, ref families, ref request);
                 }
                 // Declarations in a style attribute override presentation attributes.
                 string? style = scope.Attribute("style")?.Value;
                 if (style == null) continue;
                 foreach (string declaration in style.Split(';')) {
                     int colon = declaration.IndexOf(':');
-                    if (colon > 0) Apply(declaration.Substring(0, colon).Trim().ToLowerInvariant(), declaration.Substring(colon + 1), ref families, ref request);
+                    if (colon > 0) Apply(declaration.Substring(0, colon).Trim().ToLowerInvariant(), declaration.Substring(colon + 1), parent, ref families, ref request);
                 }
             }
             if (_all || families == null) return;
@@ -44,20 +47,20 @@ internal static partial class OfficeDrawingSvgExporter {
             if (request is not { } requested) return;
             foreach (OfficeFontFallbackRun run in _fonts.PlanFallbackRuns(text, families, requested)) {
                 if (!_fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, requested)
-                    || face is not { AllowsOutlineEmbedding: true } resolved) continue;
+                    || face is not { } resolved) continue;
                 // A face reached only through the collection's fallback families has no family in the markup.
                 if (names.Exists(family => Declares(resolved, family))) _faces.Add(resolved);
             }
         }
 
         // A value this cannot read leaves the request unknown, which keeps every face of its families.
-        private void Apply(string name, string value, ref string? families, ref OfficeFontFaceDescriptor? request) {
+        private void Apply(string name, string value, OfficeFontFaceDescriptor? parent, ref string? families, ref OfficeFontFaceDescriptor? request) {
             switch (name) {
                 case "font-family":
                     if (!value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase)) families = value;
                     break;
                 case "font-weight":
-                    if (request is { } weighted) request = OfficeFontFaceCssParser.TryWeight(value, weighted.Weight, out int weight)
+                    if (request is { } weighted && parent is { } inheritedWeight) request = OfficeFontFaceCssParser.TryWeight(value, inheritedWeight.Weight, out int weight)
                         ? new OfficeFontFaceDescriptor(weight, weighted.StretchPercent, weighted.Slant, weighted.ObliqueAngleDegrees) : null;
                     break;
                 case "font-style":
@@ -65,7 +68,7 @@ internal static partial class OfficeDrawingSvgExporter {
                         ? new OfficeFontFaceDescriptor(slanted.Weight, slanted.StretchPercent, slant, angle) : null;
                     break;
                 case "font-stretch":
-                    if (request is { } stretched) request = OfficeFontFaceCssParser.TryStretch(value, stretched.StretchPercent, out double stretch)
+                    if (request is { } stretched && parent is { } inheritedStretch) request = OfficeFontFaceCssParser.TryStretch(value, inheritedStretch.StretchPercent, out double stretch)
                         ? new OfficeFontFaceDescriptor(stretched.Weight, stretch, stretched.Slant, stretched.ObliqueAngleDegrees) : null;
                     break;
                 case "font":
@@ -76,10 +79,9 @@ internal static partial class OfficeDrawingSvgExporter {
         }
 
         private void Match(string family, OfficeFontFaceDescriptor? request) {
-            // A face whose licence forbids embedding has no rule, so the viewer never sees it.
             var faces = new List<OfficeFontFace>();
             foreach (OfficeFontFace face in _fonts.Faces) {
-                if (face.AllowsOutlineEmbedding && Declares(face, family)) faces.Add(face);
+                if (Declares(face, family)) faces.Add(face);
             }
             if (faces.Count == 0) return;
             if (request is not { } requested) {
