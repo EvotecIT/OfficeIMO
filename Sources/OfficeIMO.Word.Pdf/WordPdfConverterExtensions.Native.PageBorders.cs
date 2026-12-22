@@ -12,10 +12,10 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode settings = section._document.SettingsNode();
             page.PageBorder(new PdfCore.PdfPageBorder {
                 Frame = new PdfCore.PdfPageBorderFrame {
-                    Top = CreateNativePageBorderSide(borders.WChild("top")),
-                    Right = CreateNativePageBorderSide(borders.WChild("right")),
-                    Bottom = CreateNativePageBorderSide(borders.WChild("bottom")),
-                    Left = CreateNativePageBorderSide(borders.WChild("left")),
+                    Top = CreateNativePageBorderSide(borders.WChild("top"), section._document),
+                    Right = CreateNativePageBorderSide(borders.WChild("right"), section._document),
+                    Bottom = CreateNativePageBorderSide(borders.WChild("bottom"), section._document),
+                    Left = CreateNativePageBorderSide(borders.WChild("left"), section._document),
                     Space = (Space("top"), Space("right"), Space("bottom"), Space("left")),
                     MeasuredFromText = fromText,
                     // Unless the document turns it off, a border measured from the text goes around headers and footers too.
@@ -34,10 +34,11 @@ namespace OfficeIMO.Word.Pdf {
             double Space(string side) => borders.WChild(side).WUInt32("space") ?? 0U;
         }
 
-        private static PdfCore.PdfCellBorderSide? CreateNativePageBorderSide(OfficeXmlNode border) {
+        private static PdfCore.PdfCellBorderSide? CreateNativePageBorderSide(OfficeXmlNode border, WordDocument document) {
+            string? color = WordConverterNodes.ResolveBorderColorHex(border, document);
             // An art border stores its size in points, not eighths, and is drawn as a thin line in its place.
-            if (IsNativeArtBorder(border.WVal())) return CreateNativeCellBorderSide("single", border.WAttr("color"), 8U);
-            PdfCore.PdfCellBorderSide? side = CreateNativeCellBorderSide(border);
+            if (IsNativeArtBorder(border.WVal())) return CreateNativeCellBorderSide("single", color, 8U);
+            PdfCore.PdfCellBorderSide? side = CreateNativeCellBorderSide(border.WVal(), color, border.WUInt32("sz"));
             if (side != null) side.DashPattern = GetNativePageBorderDashes(border.WVal());
             return side;
         }
@@ -74,7 +75,7 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode borders = section.Node().WChild("pgBorders");
             return !HasNativePageBorders(borders) ? string.Empty : borders.WAttr("offsetFrom") + "|" + borders.WAttr("display") + "|" +
                 string.Join("|", NativePageBorderSides.Select(side => borders.WChild(side)).Select(border => string.Join(",",
-                    border.WVal(), border.WAttr("sz"), border.WAttr("space"), border.WAttr("color"))));
+                    border.WVal(), border.WAttr("sz"), border.WAttr("space"), WordConverterNodes.ResolveBorderColorHex(border, section._document))));
         }
     }
 }

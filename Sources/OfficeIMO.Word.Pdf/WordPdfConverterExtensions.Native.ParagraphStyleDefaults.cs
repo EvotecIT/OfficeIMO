@@ -86,11 +86,14 @@ namespace OfficeIMO.Word.Pdf {
                 return cachedDefaults;
             }
 
-            // The document default direction applies even without a paragraph style, as with a missing style.
-            bool? documentBidi = ReadNativeOnOff(WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr").WChild("bidi"));
+            // The document defaults apply even without a paragraph style, as with a missing style.
+            OfficeXmlNode documentParagraph = WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr");
+            bool? documentBidi = ReadNativeOnOff(documentParagraph.WChild("bidi"));
+            bool? suppressAutoHyphens = ReadNativeOnOff(documentParagraph.WChild("suppressAutoHyphens"));
+            bool? suppressLineNumbers = ReadNativeOnOff(documentParagraph.WChild("suppressLineNumbers"));
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId);
             if (styleChain.Count == 0) {
-                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi };
+                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers };
             }
 
             NativeDocumentDefaults documentDefaults = GetNativeDocumentDefaults(paragraph._document);
@@ -125,7 +128,6 @@ namespace OfficeIMO.Word.Pdf {
             bool? widowControl = null;
             bool? contextualSpacing = null;
             bool? bidi = documentBidi;
-            bool? suppressAutoHyphens = null, suppressLineNumbers = null;
             NativeParagraphSpacing paragraphSpacing = default;
             string? shadingFillColorHex = null;
             NativeParagraphBorders borders = NativeParagraphBorders.Empty;

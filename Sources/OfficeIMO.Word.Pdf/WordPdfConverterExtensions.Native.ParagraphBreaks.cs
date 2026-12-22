@@ -112,6 +112,8 @@ public static partial class WordPdfConverterExtensions {
         if (paragraph.GetBodySection() is not { VerticalAlignment: not OfficeSectionVerticalAlignment.Top }) return default;
         PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        // A hidden mark has no line.
+        if (!followsContent && !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) return default;
         return followsContent
             ? new PdfCore.PdfPageBreakMark(style.SpacingAfter?.ToPoints() ?? nativeDefaults.ParagraphSpacingAfter, false)
             : new PdfCore.PdfPageBreakMark(MeasureNativeEmptyParagraphHeight(paragraph, style, nativeDefaults, nativeFontMap), true);

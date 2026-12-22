@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         /// <summary>Only the document's own flow is numbered; stories inside it, such as text boxes and notes, are not.</summary>
         internal bool NumbersLines { get; init; }
-        private int? lastLineNumber;
+        private long? lastLineNumber;
 
         private void RestartLineNumbers(PdfLineNumberRestart boundary) {
             if (currentPageBaseOptions.LineNumbering?.Restart == boundary) lastLineNumber = null;
@@ -23,9 +23,19 @@ internal static partial class PdfWriter {
             }
         }
 
+        /// <summary>Advances past an empty line. A numbered one stands whole in its column, so its number does not run into the next line's.</summary>
+        private void ConsumeEmptyLine(SpacerBlock line) {
+            bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
+            if (numbered && !line.ClipsAtFrameEnd && line.Height > y - FootnoteBodyBottom + 0.001D && y < yStart - 0.001D && line.Height <= yStart - FootnoteBodyBottom)
+                NewPage();
+            ConsumeSpacer(line.ClipsAtFrameEnd ? Math.Min(line.Height, Math.Max(0D, y - FootnoteBodyBottom)) : line.Height);
+            // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
+            if (numbered) NumberLine(y + line.Height * .22D);
+        }
+
         private void NumberLine(double baseline) {
             if (!NumbersLines || currentPageBaseOptions.LineNumbering is not { } numbering) return;
-            int number = lastLineNumber.HasValue ? lastLineNumber.Value + 1 : numbering.Start;
+            long number = lastLineNumber.HasValue ? lastLineNumber.Value + 1 : numbering.Start;
             lastLineNumber = number;
             if (number % numbering.CountBy != 0) return;
 
