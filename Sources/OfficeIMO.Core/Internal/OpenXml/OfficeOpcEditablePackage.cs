@@ -36,13 +36,14 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     // Relationships part identity to the ids it uses, built on first use.
     private readonly Dictionary<string, RelationshipIds> _relationshipIds = new(OfficeAsciiIgnoreCaseComparer.Instance);
 
-    private OfficeOpcEditablePackage(OfficeZipPackageReader? zip, DateTime modified) {
+    private OfficeOpcEditablePackage(OfficeZipPackageReader? zip, DateTime modified, OfficeXmlNamespaces.Table? namespaces = null) {
         _zip = zip;
         _modified = modified;
+        Namespaces = namespaces ?? new OfficeXmlNamespaces.Table();
     }
 
     /// <summary>Namespace ids shared by every part of the package.</summary>
-    internal OfficeXmlNamespaces.Table Namespaces { get; } = new();
+    internal OfficeXmlNamespaces.Table Namespaces { get; }
 
     /// <summary>Sets a projection applied when an XML part is first parsed from the package.</summary>
     /// <param name="processor">The projection, given the part name and its tree.</param>
@@ -105,6 +106,20 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     /// <summary>
+    /// Opens the package <paramref name="template"/> holds, as opening its bytes with pooled trees would, without scanning
+    /// the archive or parsing the parts the template has parsed. <paramref name="source"/> holds those bytes.
+    /// </summary>
+    internal static OfficeOpcEditablePackage Open(OfficeOpcPackageTemplate template, MemoryStream source, bool leaveOpen) {
+        var package = new OfficeOpcEditablePackage(template.OpenZip(source, leaveOpen), DateTime.Now, template.CopyNamespaces()) { _poolTrees = true };
+        foreach (OfficeOpcPackageTemplate.Entry entry in template.Entries) {
+            var part = new Part(entry.Name, entry.Member) { FromSource = true, TemplateTree = entry.Tree };
+            package._parts.Add(part);
+            package._byIdentity[entry.Identity] = part;
+        }
+        return package;
+    }
+
+    /// <summary>
     /// Replaces parts stored as interleaved pieces with the logical parts they make up, within
     /// the default package size limits. A package without pieces is left as it is.
     /// </summary>
@@ -164,6 +179,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         package.AddDefaultContentType("xml", "application/xml");
         return package;
     }
+
+    /// <summary>
+    /// Changes whenever a part is added, deleted or given other content. Edits inside a part's tree raise that tree's
+    /// version instead, so a caller can keep what it found by part name while both stay the same.
+    /// </summary>
+    internal int PartsVersion { get; private set; }
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted;
 
@@ -339,6 +360,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
+        if (part.TemplateTree is { } parsed && part.FromSource && _processXmlPart == null && _understandsCompatibilityNamespace == null) {
+            OfficeXmlTree copy = parsed.CopyParsed(Namespaces, pooled: true);
+            part.ProcessedXmlVersion = copy.Version;
+            copy.Package = this;
+            part.Tree = copy;
+            return copy;
+        }
         if (part.Content != null) {
             if (enforceCharacterLimit && part.AssembledFromPieces) ValidateStoredXmlLength(part);
             part.Tree = Parse(part, part.Content, part.ContentLength);
@@ -559,6 +587,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     // Drops a part's tree, writer, source bytes and content, returning whatever came from the array pool.
     private void ReleaseStorage(Part part) {
+        PartsVersion++;
         if (_poolTrees) part.Tree?.ReleasePooledStorage();
         part.Tree = null;
         part.ProcessedXmlVersion = 0;
@@ -586,6 +615,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
+        PartsVersion++;
         // Parsed XML may still have handles. A deleted binary part no longer needs its stored content.
         if (part.Tree == null) {
             ReturnContent(part);
@@ -1031,6 +1061,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     private void Add(Part part) {
+        PartsVersion++;
         _parts.Add(part);
         _byIdentity[OfficeOpcPackage.GetPartIdentity(part.Name)] = part;
     }
@@ -1050,6 +1081,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         // A compatibility projection changes the read view. Only later edits change what gets saved.
         internal int ProcessedXmlVersion { get; set; }
         internal bool HasXmlEdits => Tree is { } tree && tree.Version != ProcessedXmlVersion;
+        // The stored content as a package template parsed it; copied on first use.
+        internal OfficeXmlTree? TemplateTree { get; init; }
         internal OfficePooledBytes? Source { get; set; }
         internal byte[]? Content { get; set; }
         internal Action<Stream>? Writer { get; set; }

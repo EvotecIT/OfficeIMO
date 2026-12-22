@@ -6,8 +6,8 @@ namespace OfficeIMO.Word.OpenXml;
 /// <summary>Builds Word's default package from its markup and style definitions.</summary>
 internal static class WordDefaultPackage {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
-    private const string Main = "/word/document.xml";
-    private const string Styles = "/word/styles.xml";
+    internal const string Main = "/word/document.xml";
+    internal const string Styles = "/word/styles.xml";
     private const string Theme = "/word/theme/theme1.xml";
     private const string WordType = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
     private const string Relationships = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;

@@ -239,7 +239,15 @@ namespace OfficeIMO.Visio {
 
             HashSet<string> emittedTokens = new(StringComparer.OrdinalIgnoreCase);
             bool wroteChildShapes = false;
+            bool wroteMissingCells = false;
             foreach (VisioShape.PreservedShapeChildEntry entry in shape.PreservedShapeChildren) {
+                // A shape's cells must come before its sections, text and child shapes,
+                // so cells the source did not have are written before the first of those.
+                if (!wroteMissingCells && IsNonCellShapeChild(entry.RawElement, entry.Token)) {
+                    WriteMissingStandaloneShapeCells(writer, ns, shape, isGroup, emittedTokens, width, height, locPinX, locPinY, persistedIds, layerIndexes);
+                    wroteMissingCells = true;
+                }
+
                 if (entry.RawElement != null) {
                     entry.RawElement.WriteTo(writer);
                     continue;
@@ -352,12 +360,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyList<PackageMasterEntry> packageMasters,
             IReadOnlyDictionary<string, int> layerIndexes,
             ref bool wroteChildShapes) {
-            if (!HasAnyShapeTransformCellTokens(emittedTokens) && emittedTokens.Add("XForm")) {
-                WriteXForm(writer, ns, shape.PinXInches, shape.PinYInches, width, height, locPinX, locPinY, shape.Angle);
-                MarkShapeTransformCellTokens(emittedTokens);
-            }
-
-            WriteRemainingModeledShapeCells(writer, ns, shape, isGroup, width, height, locPinX, locPinY, emittedTokens, persistedIds, layerIndexes);
+            WriteRemainingStandaloneShapeCells(writer, ns, shape, isGroup, emittedTokens, width, height, locPinX, locPinY, persistedIds, layerIndexes);
 
             if (emittedTokens.Add("Section:User")) {
                 WriteUserSection(writer, ns, shape.UserCellList);
@@ -395,6 +398,72 @@ namespace OfficeIMO.Visio {
                 WriteChildShapesContainer(writer, ns, shape, persistedIds, effectiveMasters, packageMasters, layerIndexes);
                 wroteChildShapes = true;
             }
+        }
+
+        private void WriteRemainingStandaloneShapeCells(
+            XmlWriter writer,
+            string ns,
+            VisioShape shape,
+            bool isGroup,
+            ISet<string> emittedTokens,
+            double width,
+            double height,
+            double locPinX,
+            double locPinY,
+            IReadOnlyDictionary<string, string> persistedIds,
+            IReadOnlyDictionary<string, int> layerIndexes) {
+            if (!HasAnyShapeTransformCellTokens(emittedTokens) && emittedTokens.Add("XForm")) {
+                WriteXForm(writer, ns, shape.PinXInches, shape.PinYInches, width, height, locPinX, locPinY, shape.Angle);
+                MarkShapeTransformCellTokens(emittedTokens);
+            }
+
+            WriteRemainingModeledShapeCells(writer, ns, shape, isGroup, width, height, locPinX, locPinY, emittedTokens, persistedIds, layerIndexes);
+        }
+
+        // Writes only the cells the source does not have: the ones it has stay where they are in its order.
+        private void WriteMissingStandaloneShapeCells(
+            XmlWriter writer,
+            string ns,
+            VisioShape shape,
+            bool isGroup,
+            ISet<string> emittedTokens,
+            double width,
+            double height,
+            double locPinX,
+            double locPinY,
+            IReadOnlyDictionary<string, string> persistedIds,
+            IReadOnlyDictionary<string, int> layerIndexes) {
+            HashSet<string> sourceTokens = new(StringComparer.OrdinalIgnoreCase);
+            foreach (VisioShape.PreservedShapeChildEntry entry in shape.PreservedShapeChildren) {
+                if (entry.Token is string token) {
+                    sourceTokens.Add(token);
+                }
+            }
+
+            if (sourceTokens.Contains("XForm")) {
+                MarkShapeTransformCellTokens(sourceTokens);
+            }
+
+            HashSet<string> handledTokens = new(emittedTokens, StringComparer.OrdinalIgnoreCase);
+            handledTokens.UnionWith(sourceTokens);
+            WriteRemainingStandaloneShapeCells(writer, ns, shape, isGroup, handledTokens, width, height, locPinX, locPinY, persistedIds, layerIndexes);
+            handledTokens.ExceptWith(sourceTokens);
+            emittedTokens.UnionWith(handledTokens);
+        }
+
+        // Whether a preserved child of a shape or connector is written as something other than cells.
+        private static bool IsNonCellShapeChild(XElement? rawElement, string? token) {
+            if (rawElement != null) {
+                return !string.Equals(rawElement.Name.LocalName, "Cell", StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (string.IsNullOrWhiteSpace(token)) {
+                return false;
+            }
+
+            return !string.Equals(token, "XForm", StringComparison.OrdinalIgnoreCase) &&
+                   !string.Equals(token, "XForm1D", StringComparison.OrdinalIgnoreCase) &&
+                   !token!.StartsWith("Cell:", StringComparison.OrdinalIgnoreCase);
         }
 
         private void WriteChildShapesContainer(

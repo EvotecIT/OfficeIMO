@@ -78,8 +78,9 @@ namespace OfficeIMO.PowerPoint {
             (OfficeLength width, OfficeLength height, PowerPointSlideSizeType type) = preset switch {
                 PowerPointSlideSizePreset.Screen4x3 =>
                     (OfficeLength.Inches(10), OfficeLength.Inches(7.5), PowerPointSlideSizeType.Screen4x3),
+                // 13 1/3 in (960 pt), PowerPoint's widescreen width and a new presentation's, which 13.333 in falls short of
                 PowerPointSlideSizePreset.Screen16x9 =>
-                    (OfficeLength.Inches(13.333), OfficeLength.Inches(7.5), PowerPointSlideSizeType.Screen16x9),
+                    (OfficeLength.Emus(12192000), OfficeLength.Inches(7.5), PowerPointSlideSizeType.Screen16x9),
                 PowerPointSlideSizePreset.Screen16x10 =>
                     (OfficeLength.Inches(10), OfficeLength.Inches(6.25), PowerPointSlideSizeType.Screen16x10),
                 _ => throw new ArgumentOutOfRangeException(nameof(preset))
