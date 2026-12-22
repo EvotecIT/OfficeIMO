@@ -14,7 +14,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private readonly Dictionary<SharedFormulaAnchor, SharedFormulaDefinition> _definitions = new();
         private readonly Dictionary<SharedFormulaAnchor, ArrayFormulaDefinition> _arrayDefinitions = new();
         private readonly List<PendingSharedFormulaCell> _pendingCells = new();
+        private readonly Biff5FormulaConverter? _biff5;
+        private readonly Dictionary<SharedFormulaAnchor, DataTableRange> _dataTables = new();
+        private readonly List<PendingSharedFormulaCell> _pendingDataTableCells = new();
         private PendingSharedFormulaCell? _lastSharedFormulaCell;
+        private PendingSharedFormulaCell? _lastDataTableCell;
 
         internal BiffSharedFormulaImportState(
             LegacyXlsWorksheet sheet,
@@ -24,8 +28,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             IReadOnlyList<string?> definedNames,
             List<LegacyXlsFormulaTokenRecord> formulaTokenRecords,
             List<XlsImportDiagnostic> diagnostics,
-            LegacyXlsImportOptions options) {
+            LegacyXlsImportOptions options,
+            Biff5FormulaConverter? biff5) {
             _sheet = sheet;
+            _biff5 = biff5;
             _externSheets = externSheets;
             _externalReferences = externalReferences;
             _sheetNames = sheetNames;
@@ -35,6 +41,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             _options = options;
         }
 
+        /// <summary>Gives the shared formula reader BIFF8 tokens, whichever BIFF version the workbook has.</summary>
+        internal byte[] ToBiff8(byte[] payload, int parsedFormulaOffset, int row, int column) =>
+            _biff5 == null ? payload : _biff5.Convert(payload, parsedFormulaOffset, row, column);
+
         internal static bool TryReadFormulaReference(byte[] formulaPayload, int parsedFormulaOffset, out BiffSharedFormulaReference reference) {
             reference = default;
             if (parsedFormulaOffset + 7 > formulaPayload.Length) {
@@ -42,23 +52,36 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             ushort expressionLength = BiffRecordReader.ReadUInt16(formulaPayload, parsedFormulaOffset);
-            if (expressionLength != 5 || formulaPayload[parsedFormulaOffset + 2] != 0x01) {
+            // PtgExp points at a shared or array formula, PtgTbl at a data table.
+            byte token = formulaPayload[parsedFormulaOffset + 2];
+            if (expressionLength != 5 || token is not (0x01 or 0x02)) {
                 return false;
             }
 
             reference = new BiffSharedFormulaReference(
                 BiffRecordReader.ReadUInt16(formulaPayload, parsedFormulaOffset + 3),
-                BiffRecordReader.ReadUInt16(formulaPayload, parsedFormulaOffset + 5));
+                BiffRecordReader.ReadUInt16(formulaPayload, parsedFormulaOffset + 5),
+                isDataTable: token == 0x02);
             return true;
         }
 
         internal void RegisterFormulaCell(int row, int column, BiffSharedFormulaReference? reference, int recordOffset) {
+            _lastSharedFormulaCell = null;
+            _lastDataTableCell = null;
             if (reference == null) {
-                _lastSharedFormulaCell = null;
                 return;
             }
 
             var pendingCell = new PendingSharedFormulaCell(row, column, reference.Value.Anchor, recordOffset);
+            if (reference.Value.IsDataTable) {
+                _lastDataTableCell = pendingCell;
+                if (!_dataTables.TryGetValue(reference.Value.Anchor, out DataTableRange range) || !range.Contains(pendingCell)) {
+                    _pendingDataTableCells.Add(pendingCell);
+                }
+
+                return;
+            }
+
             _lastSharedFormulaCell = pendingCell;
             if (_definitions.TryGetValue(reference.Value.Anchor, out SharedFormulaDefinition definition)) {
                 ResolveCell(pendingCell, definition);
@@ -72,6 +95,48 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             _pendingCells.Add(pendingCell);
+        }
+
+        /// <summary>Reads the Table record that follows the first cell of a data table.</summary>
+        internal bool TryReadDataTable(byte[] payload) {
+            PendingSharedFormulaCell? lastDataTableCell = _lastDataTableCell;
+            _lastDataTableCell = null;
+            if (payload.Length < 16 || lastDataTableCell == null) {
+                return false;
+            }
+
+            var range = new DataTableRange(
+                BiffRecordReader.ReadUInt16(payload, 0),
+                BiffRecordReader.ReadUInt16(payload, 2),
+                payload[4],
+                payload[5]);
+            if (!range.Contains(lastDataTableCell.Value)) {
+                return false;
+            }
+
+            ushort flags = BiffRecordReader.ReadUInt16(payload, 6);
+            bool twoInputs = (flags & 0x0008) != 0;
+            string? input1 = ReadInputCell(payload, 8, deleted: (flags & 0x0010) != 0);
+            string? input2 = twoInputs ? ReadInputCell(payload, 12, deleted: (flags & 0x0020) != 0) : null;
+            _dataTables[lastDataTableCell.Value.Anchor] = range;
+            _pendingDataTableCells.RemoveAll(cell => cell.Anchor.Equals(lastDataTableCell.Value.Anchor) && range.Contains(cell));
+            _sheet.AddDataTable(new LegacyXlsDataTable(
+                ExcelA1.CellReference(range.FirstRow + 1, range.FirstColumn + 1) + ":" + ExcelA1.CellReference(range.LastRow + 1, range.LastColumn + 1),
+                range.FirstRow + 1,
+                range.FirstColumn + 1,
+                alwaysCalculate: (flags & 0x0001) != 0,
+                twoInputs,
+                rowInput: (flags & 0x0004) != 0,
+                input1,
+                input2));
+            return true;
+        }
+
+        private string? ReadInputCell(byte[] payload, int offset, bool deleted) {
+            ushort row = BiffRecordReader.ReadUInt16(payload, offset);
+            ushort column = BiffRecordReader.ReadUInt16(payload, offset + 2);
+            // Excel 5.0/95 has no deleted flags and marks a deleted input cell with row -1. In BIFF8 that value is row 65536.
+            return deleted || (_biff5 != null && row == ushort.MaxValue) || column > byte.MaxValue ? null : ExcelA1.CellReference(row + 1, column + 1);
         }
 
         internal bool TryReadDefinition(byte[] payload, int recordOffset) {
@@ -101,7 +166,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte[] formulaPayload = new byte[checked(2 + expressionLength)];
             Buffer.BlockCopy(payload, 8, formulaPayload, 0, formulaPayload.Length);
             BiffFormulaTokenScanner.ScanLengthPrefixed(
-                formulaPayload,
+                ToBiff8(formulaPayload, 0, anchorCell.Row - 1, anchorCell.Column - 1),
                 0,
                 "SharedFormula",
                 _sheet.Name,
@@ -156,8 +221,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte[]? formulaPayloadForDefinition = null;
             if (matchingCells.Count > 0
                 && TryCreateArrayFormulaPayload(payload, out byte[] formulaPayload, out formulaTokenByteCount, out formulaExtraByteCount)) {
-                formulaPayloadForDefinition = formulaPayload;
                 PendingSharedFormulaCell formulaCell = lastSharedFormulaCell.Value;
+                formulaPayload = ToBiff8(formulaPayload, 0, formulaCell.Row - 1, formulaCell.Column - 1);
+                formulaPayloadForDefinition = formulaPayload;
                 string cellReference = ExcelA1.ColumnIndexToLetters(formulaCell.Column) + formulaCell.Row.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 BiffFormulaTokenScanner.ScanLengthPrefixed(
                     formulaPayload,
@@ -251,6 +317,19 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return;
             }
 
+            foreach (PendingSharedFormulaCell cell in _pendingDataTableCells) {
+                _diagnostics.Add(new XlsImportDiagnostic(
+                    OfficeDiagnosticSeverity.Information,
+                    "xls-biff-formula-tokens-unsupported",
+                    $"The data table of {ExcelA1.CellReference(cell.Row, cell.Column)} was not found; the cached result was imported without the table.",
+                    sheetName: _sheet.Name,
+                    recordOffset: cell.RecordOffset,
+                    recordType: (ushort)BiffRecordType.Formula,
+                    detailCode: "FormulaDataTableUnresolved",
+                    formulaContext: "CellFormula",
+                    formulaToken: 0x02));
+            }
+
             foreach (PendingSharedFormulaCell cell in _pendingCells) {
                 if (_definitions.ContainsKey(cell.Anchor)) {
                     continue;
@@ -293,7 +372,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             if (BiffFormulaTextReader.TryRead(
-                definition.FormulaPayload,
+                ToBiff8(definition.FormulaPayload, 0, cell.Row - 1, cell.Column - 1),
                 0,
                 cell.Row - 1,
                 cell.Column - 1,
@@ -481,6 +560,26 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
         }
 
+        private readonly struct DataTableRange {
+            internal DataTableRange(ushort firstRow, ushort lastRow, byte firstColumn, byte lastColumn) {
+                FirstRow = firstRow;
+                LastRow = lastRow;
+                FirstColumn = firstColumn;
+                LastColumn = lastColumn;
+            }
+
+            internal ushort FirstRow { get; }
+
+            internal ushort LastRow { get; }
+
+            internal byte FirstColumn { get; }
+
+            internal byte LastColumn { get; }
+
+            internal bool Contains(PendingSharedFormulaCell cell) =>
+                ContainsCell(FirstRow, LastRow, FirstColumn, LastColumn, cell.Row - 1, cell.Column - 1);
+        }
+
         private readonly struct PendingSharedFormulaCell {
             internal PendingSharedFormulaCell(int row, int column, SharedFormulaAnchor anchor, int recordOffset) {
                 Row = row;
@@ -500,9 +599,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     }
 
     internal readonly struct BiffSharedFormulaReference {
-        internal BiffSharedFormulaReference(ushort anchorRow, ushort anchorColumn) {
+        internal BiffSharedFormulaReference(ushort anchorRow, ushort anchorColumn, bool isDataTable) {
             Anchor = new SharedFormulaAnchor(anchorRow, anchorColumn);
+            IsDataTable = isDataTable;
         }
+
+        internal bool IsDataTable { get; }
 
         internal SharedFormulaAnchor Anchor { get; }
     }

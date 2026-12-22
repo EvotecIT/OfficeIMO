@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
                 if (!CanWriteMaterializedSimplePackage(document, workbookPart, out skipReason)) return false;
 
                 var sheets = sheetList.Children(Spreadsheet, "sheet").ToList();
-                if (sheets.Count == 0 || sheets.Any(sheet => sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") == null)) {
+                if (sheets.Count == 0 || sheets.Any(sheet => ReadSheetRelationshipId(sheet) == null)) {
                     skipReason = "Workbook has no sheets or has sheets without relationships.";
                     return false;
                 }

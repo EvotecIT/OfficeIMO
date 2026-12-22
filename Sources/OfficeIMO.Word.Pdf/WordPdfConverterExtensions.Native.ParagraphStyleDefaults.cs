@@ -79,14 +79,15 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeParagraphStyleDefaults GetNativeParagraphStyleDefaults(WordParagraph paragraph) {
             NativeStyleLookupCache? cache = GetNativeStyleLookupCache(paragraph._document);
-            string? resolvedStyleId = cache?.ResolveParagraphStyleId(paragraph.StyleId);
+            string? styleId = WordRunFormatting.GetParagraphStyleId(paragraph);
+            string? resolvedStyleId = cache?.ResolveParagraphStyleId(styleId);
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId) && cache.ParagraphDefaults.TryGetValue(resolvedStyleId!, out NativeParagraphStyleDefaults cachedDefaults)) {
                 return cachedDefaults;
             }
 
             // The document default direction applies even without a paragraph style, as with a missing style.
             bool? documentBidi = ReadNativeOnOff(WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr").WChild("bidi"));
-            IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId);
+            IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
                 return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi };
             }

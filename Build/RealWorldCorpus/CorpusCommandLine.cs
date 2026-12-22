@@ -9,19 +9,21 @@ internal static class CorpusCommandLine {
         "--max-per-format", "--max-total", "--max-file-bytes", "--max-traversal-entries",
         "--timeout-seconds", "--parallelism", "--include-source-names", "--formats",
         "--operation", "--include-difference-text", "--source-provenance", "--deadline-seconds",
-        "--worker-heap-limit-mb", "--save-round-trip"
+        "--worker-heap-limit-mb", "--save-round-trip", "--formula-engine"
     };
     private static readonly HashSet<string> WorkerOptionNames = new(StringComparer.OrdinalIgnoreCase) {
-        "--stage", "--input", "--max-file-bytes", "--expected-sha256", "--operation", "--include-difference-text", "--save-round-trip"
+        "--stage", "--input", "--max-file-bytes", "--expected-sha256", "--operation", "--include-difference-text", "--save-round-trip",
+        "--formula-engine", "--formula-inventory-only"
     };
     private static readonly HashSet<string> SwitchOptionNames = new(StringComparer.OrdinalIgnoreCase) {
-        "--include-source-names", "--include-difference-text", "--save-round-trip"
+        "--include-source-names", "--include-difference-text", "--save-round-trip", "--formula-inventory-only"
     };
     private static readonly ReaderInputKind[] OpenXmlFormats = {
         ReaderInputKind.Word,
         ReaderInputKind.Excel,
         ReaderInputKind.PowerPoint
     };
+    private static readonly ReaderInputKind[] ExcelFormulaFormats = { ReaderInputKind.Excel };
     private static readonly ReaderInputKind[] DefaultFormats = {
         ReaderInputKind.Word,
         ReaderInputKind.Excel,
@@ -52,6 +54,7 @@ internal static class CorpusCommandLine {
             Operation = operation,
             IncludeDifferenceText = values.ContainsKey("--include-difference-text"),
             SaveRoundTrip = values.ContainsKey("--save-round-trip"),
+            FormulaEngine = Optional(values, "--formula-engine") ?? ExcelFormulaEngines.OfficeImo,
             SourceProvenancePath = Optional(values, "--source-provenance") is { } provenance ? Path.GetFullPath(provenance) : null,
             DeadlineSeconds = values.ContainsKey("--deadline-seconds") ? PositiveInt(values, "--deadline-seconds", 0, 60, 86_400) : null,
             WorkerHeapLimitMegabytes = values.ContainsKey("--worker-heap-limit-mb") ? PositiveInt(values, "--worker-heap-limit-mb", 0, 256, 65_536) : null
@@ -62,9 +65,14 @@ internal static class CorpusCommandLine {
                     File.ReadAllText(options.SourceProvenancePath), CorpusJson.Options)
                 ?? throw new InvalidDataException("--source-provenance is empty.");
         }
-        if (options.IncludeDifferenceText && operation != CorpusOperations.OpenXmlDifferential) {
-            throw new ArgumentException("--include-difference-text applies only to --operation openxml-differential.");
+        if (options.IncludeDifferenceText && operation is not (CorpusOperations.OpenXmlDifferential or CorpusOperations.ExcelFormulas)) {
+            throw new ArgumentException("--include-difference-text applies only to --operation openxml-differential or excel-formulas.");
         }
+        if (values.ContainsKey("--formula-engine") && operation != CorpusOperations.ExcelFormulas) {
+            throw new ArgumentException("--formula-engine applies only to --operation excel-formulas.");
+        }
+        // Fails here, before any work, when the engine is not part of this build.
+        if (operation == CorpusOperations.ExcelFormulas) _ = ExcelFormulaEngines.Describe(options.FormulaEngine);
         if (options.SaveRoundTrip && operation != CorpusOperations.OpenXmlDifferential) {
             throw new ArgumentException("--save-round-trip applies only to --operation openxml-differential.");
         }
@@ -119,7 +127,9 @@ internal static class CorpusCommandLine {
             Stage = stage,
             Operation = ParseOperation(Optional(values, "--operation")),
             IncludeDifferenceText = values.ContainsKey("--include-difference-text"),
-            SaveRoundTrip = values.ContainsKey("--save-round-trip")
+            SaveRoundTrip = values.ContainsKey("--save-round-trip"),
+            FormulaEngine = Optional(values, "--formula-engine") ?? ExcelFormulaEngines.OfficeImo,
+            FormulaInventoryOnly = values.ContainsKey("--formula-inventory-only")
         };
     }
 
@@ -175,11 +185,16 @@ internal static class CorpusCommandLine {
     private static string ParseOperation(string? value) => value switch {
         null or CorpusOperations.ReaderRead => CorpusOperations.ReaderRead,
         CorpusOperations.OpenXmlDifferential => CorpusOperations.OpenXmlDifferential,
-        _ => throw new ArgumentException("--operation must be 'reader' or 'openxml-differential'.")
+        CorpusOperations.ExcelFormulas => CorpusOperations.ExcelFormulas,
+        _ => throw new ArgumentException("--operation must be 'reader', 'openxml-differential' or 'excel-formulas'.")
     };
 
     private static IReadOnlyList<ReaderInputKind> ParseFormats(string? value, string operation) {
-        ReaderInputKind[] supported = operation == CorpusOperations.OpenXmlDifferential ? OpenXmlFormats : DefaultFormats;
+        ReaderInputKind[] supported = operation switch {
+            CorpusOperations.OpenXmlDifferential => OpenXmlFormats,
+            CorpusOperations.ExcelFormulas => ExcelFormulaFormats,
+            _ => DefaultFormats
+        };
         if (string.IsNullOrWhiteSpace(value)) return supported;
         ReaderInputKind[] formats = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(item => Enum.TryParse(item, ignoreCase: true, out ReaderInputKind format)

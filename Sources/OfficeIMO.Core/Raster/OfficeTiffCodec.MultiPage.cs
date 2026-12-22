@@ -192,7 +192,9 @@ internal static partial class OfficeTiffCodec {
             case OfficeTiffCompression.CcittGroup4:
                 return OfficeFaxEncoder.EncodeGroup4(image, cancellationToken);
             case OfficeTiffCompression.Lzw:
-                return EncodeTiffLzw(pixels, image.Width, image.Height, options, cancellationToken);
+                using (TiffLzwBitWriter lzw = EncodeTiffLzw(pixels, image.Width, image.Height, options, cancellationToken)) {
+                    return lzw.ToArray();
+                }
             case OfficeTiffCompression.PackBits:
                 int length = EncodePackBitsRows(pixels, image.Width * 4, image.Height, null, 0, cancellationToken);
                 var packed = new byte[length];

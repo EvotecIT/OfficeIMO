@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         internal static bool TryReadFormula(
-            byte[] formulaBytes,
+            byte[] lengthPrefixedFormula,
             IReadOnlyList<BiffExternSheetReference> externSheets,
             IReadOnlyList<LegacyXlsExternalReference> externalReferences,
             IReadOnlyList<string> sheetNames,
@@ -85,14 +85,13 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             out BiffFormulaReadFailure? failure) {
             formulaText = null;
             failure = null;
-            if (formulaBytes.Length == 0) {
+            if (lengthPrefixedFormula.Length <= 2) {
                 failure = BiffFormulaReadFailure.InvalidPayload("Defined-name formula token stream was empty.");
                 return false;
             }
 
-            byte[] payload = PrefixFormulaLength(formulaBytes);
             return BiffFormulaTextReader.TryRead(
-                payload,
+                lengthPrefixedFormula,
                 parsedFormulaOffset: 0,
                 formulaRow: 0,
                 formulaColumn: 0,
@@ -212,14 +211,6 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         private static bool Is3dAreaToken(byte token) {
             return token == 0x3b || token == 0x5b || token == 0x7b;
-        }
-
-        private static byte[] PrefixFormulaLength(byte[] formulaBytes) {
-            byte[] payload = new byte[checked(formulaBytes.Length + 2)];
-            payload[0] = (byte)(formulaBytes.Length & 0xff);
-            payload[1] = (byte)((formulaBytes.Length >> 8) & 0xff);
-            Buffer.BlockCopy(formulaBytes, 0, payload, 2, formulaBytes.Length);
-            return payload;
         }
     }
 }

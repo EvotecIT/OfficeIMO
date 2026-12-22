@@ -78,6 +78,7 @@ namespace OfficeIMO.Spreadsheet {
             private readonly string _prefix;
             private readonly string _suffix;
             private readonly bool _currencyPrefix;
+            private readonly List<InteriorLiteral>? _interior;
 
             private NumericSectionPlan(string section) {
                 _empty = section.Length == 0;
@@ -109,6 +110,7 @@ namespace OfficeIMO.Spreadsheet {
                     _prefix = CleanLiteralAffix(_normalized);
                     _suffix = string.Empty;
                 }
+                _interior = _scientificCode == null ? FindInteriorLiterals(_normalized) : null;
                 _currencyPrefix = _prefix.Length > 0 && _prefix[0] is '$' or '€' or '£';
             }
 
@@ -121,7 +123,8 @@ namespace OfficeIMO.Spreadsheet {
                 if (_generalStart >= 0) return FormatGeneralSection(value, _section, _generalStart, selectedSection, provider);
                 if (_textPlaceholder) return value.ToString(provider);
                 if (_literalOnly) return _literal;
-                if (IsZeroValue(value) && _onlyOptional) return string.Empty;
+                if (IsZeroValue(value) && _onlyOptional)
+                    return Affix(InsertInteriorLiterals(string.Empty, _interior, NumberFormatInfo.GetInstance(provider)));
                 if (_fraction && TryFormatFraction(value, _normalized, selectedSection, out string fractionText)) {
                     return ApplyFractionAffixes(_normalized, fractionText);
                 }
@@ -139,13 +142,13 @@ namespace OfficeIMO.Spreadsheet {
                     ? RoundForDisplay(displayValue, _decimals.Maximum)
                     : displayValue;
                 var numberFormat = NumberFormatInfo.GetInstance(provider);
-                if (_decimals.Optional == 0 && _requiredIntegerDigits <= 1) {
+                if (_decimals.Optional == 0 && _requiredIntegerDigits <= 1 && _interior == null) {
                     return AffixFormatted(rounded, numberFormat);
                 }
                 string text = rounded.ToString(_numericFormat, numberFormat);
                 if (_decimals.Optional > 0) text = TrimOptionalDecimalPlaces(text, _decimals.Required, numberFormat);
                 text = PadRequiredIntegerDigits(text, _requiredIntegerDigits, _thousands, numberFormat);
-                return Affix(text);
+                return Affix(InsertInteriorLiterals(text, _interior, numberFormat));
             }
 
             private string Affix(string numericText) {

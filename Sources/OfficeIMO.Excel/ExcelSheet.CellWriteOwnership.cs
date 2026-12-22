@@ -642,7 +642,7 @@ namespace OfficeIMO.Excel {
             var anchors = new Dictionary<long, OriginalDynamicOwnerCaches>();
             var children = new Dictionary<long, OriginalDynamicOwnerCaches>();
             var states = new List<OriginalDynamicOwnerCaches>();
-            long remainingCells = MaxResolvedFormulaRangeCells;
+            long remainingCells = MaxFormulaArrayCells;
             foreach (FixedArrayOwner owner in sheetIndex.DynamicOwners) {
                 long count = (long)(owner.Bottom - owner.Top + 1) * (owner.Right - owner.Left + 1);
                 if (ownership.WrittenOwners.Contains(DynamicCellKey(owner.Top, owner.Left))

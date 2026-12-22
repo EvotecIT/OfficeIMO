@@ -10,7 +10,7 @@ internal static partial class LegacyXlsWriter {
                 _definitions = definitions;
             }
 
-            /// <summary>Collects the sheet's array formulas. One BIFF8 can't hold is left out, so its cells keep their cached results.</summary>
+            /// <summary>Collects the sheet's array formulas and data tables. One BIFF8 can't hold is left out, so its cells keep their cached results.</summary>
             internal static LegacyXlsArrayFormulaTable Create(OfficeXmlNode sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
                 var definitions = new List<LegacyXlsArrayFormulaDefinition>();
                 if (!HasArrayFormula(sheetData)) {
@@ -21,17 +21,29 @@ internal static partial class LegacyXlsWriter {
                 foreach (KeyValuePair<ulong, OfficeXmlNode> entry in cellsByAddress) {
                     OfficeXmlNode cell = entry.Value;
                     OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
-                    if (formula.Attribute("t") != "array") {
+                    bool dataTable = formula.Attribute("t") == "dataTable";
+                    if (!dataTable && formula.Attribute("t") != "array") {
                         continue;
                     }
 
+                    string kind = dataTable ? "data table" : "array formula";
                     DecodeCellKey(entry.Key, out ushort anchorRow, out ushort anchorColumn);
                     if (!TryParseFormulaRange(formula.Attribute("ref"), out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
                         || anchorRow < firstRow
                         || anchorRow > lastRow
                         || anchorColumn < firstColumn
                         || anchorColumn > lastColumn) {
-                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not support array formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not support {kind} range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                        continue;
+                    }
+
+                    if (dataTable) {
+                        if (!TryBuildDataTablePayload(formula, firstRow, firstColumn, lastRow, lastColumn, out byte[] tablePayload)) {
+                            OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not support the input cells of the data table at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove the data table before saving as .xls.", ToA1Address(anchorRow, anchorColumn));
+                            continue;
+                        }
+
+                        AddDefinition(new LegacyXlsArrayFormulaDefinition(anchorRow, anchorColumn, firstRow, firstColumn, lastRow, lastColumn, tablePayload, isDataTable: true));
                         continue;
                     }
 
@@ -46,22 +58,59 @@ internal static partial class LegacyXlsWriter {
                         continue;
                     }
                     EnsureSupportedArrayFormulaPayloadLength(formulaTokens, ToA1Address(anchorRow, anchorColumn));
-                    var definition = new LegacyXlsArrayFormulaDefinition(
+                    AddDefinition(new LegacyXlsArrayFormulaDefinition(
                         anchorRow,
                         anchorColumn,
                         firstRow,
                         firstColumn,
                         lastRow,
                         lastColumn,
-                        BuildArrayFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, formulaTokens));
-                    if (UnsupportedArrayFormulaCells(cellsByAddress, definition) is string unsupported) {
-                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, unsupported);
-                        continue;
-                    }
-                    definitions.Add(definition);
+                        BuildArrayFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, formulaTokens),
+                        isDataTable: false));
                 }
 
                 return new LegacyXlsArrayFormulaTable(definitions);
+
+                void AddDefinition(LegacyXlsArrayFormulaDefinition definition) {
+                    if (UnsupportedArrayFormulaCells(cellsByAddress, definition) is string unsupported) {
+                        OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, unsupported);
+                    } else {
+                        definitions.Add(definition);
+                    }
+                }
+            }
+
+            /// <summary>Builds the Table record of a data table ([MS-XLS] 2.4.313). A deleted input cell has row and column -1.</summary>
+            private static bool TryBuildDataTablePayload(OfficeXmlNode formula, ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, out byte[] payload) {
+                payload = new byte[16];
+                WriteUInt16(payload, 0, firstRow);
+                WriteUInt16(payload, 2, lastRow);
+                payload[4] = (byte)firstColumn;
+                payload[5] = (byte)lastColumn;
+                bool twoInputs = ExcelGridFormula.ReadBoolean(formula, "dt2D") == true;
+                int flags = (ExcelGridFormula.ReadBoolean(formula, "ca") == true ? 0x0001 : 0)
+                    | (twoInputs || ExcelGridFormula.ReadBoolean(formula, "dtr") == true ? 0x0004 : 0)
+                    | (twoInputs ? 0x0008 : 0);
+                if (!TryWriteInputCell(payload, 8, "r1", "del1", 0x0010) || twoInputs && !TryWriteInputCell(payload, 12, "r2", "del2", 0x0020)) {
+                    return false;
+                }
+
+                WriteUInt16(payload, 6, (ushort)flags);
+                return true;
+
+                bool TryWriteInputCell(byte[] record, int offset, string cellAttribute, string deletedAttribute, int deletedFlag) {
+                    ushort row = ushort.MaxValue, column = ushort.MaxValue;
+                    if (ExcelGridFormula.ReadBoolean(formula, deletedAttribute) == true) {
+                        flags |= deletedFlag;
+                    } else if (!TryParseFormulaRange(formula.Attribute(cellAttribute), out row, out column, out ushort inputLastRow, out ushort inputLastColumn)
+                        || row != inputLastRow || column != inputLastColumn) {
+                        return false;
+                    }
+
+                    WriteUInt16(record, offset, row);
+                    WriteUInt16(record, offset + 2, column);
+                    return true;
+                }
             }
 
             internal bool TryGetDefinition(ushort row, ushort column, out LegacyXlsArrayFormulaDefinition definition) {
@@ -79,7 +128,7 @@ internal static partial class LegacyXlsWriter {
             private static bool HasArrayFormula(OfficeXmlNode sheetData) {
                 foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
                     foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
-                        if (cell.Child(ViewNamespace, "f").Attribute("t") == "array") {
+                        if (cell.Child(ViewNamespace, "f").Attribute("t") is "array" or "dataTable") {
                             return true;
                         }
                     }
@@ -116,11 +165,11 @@ internal static partial class LegacyXlsWriter {
                         ushort currentRow = checked((ushort)row);
                         ushort currentColumn = checked((ushort)column);
                         if (!cellsByAddress.TryGetValue(EncodeCellKey(currentRow, currentColumn), out OfficeXmlNode cell)) {
-                            return $"Native XLS saving requires every member of array formula range {definition.Range}. Missing cell at {ToA1Address(currentRow, currentColumn)}.";
+                            return $"Native XLS saving requires every member of {definition.Kind} range {definition.Range}. Missing cell at {ToA1Address(currentRow, currentColumn)}.";
                         }
 
                         if ((currentRow != definition.AnchorRow || currentColumn != definition.AnchorColumn) && cell.Child(ViewNamespace, "f").Exists) {
-                            return $"Native XLS saving does not support non-anchor formulas inside array formula range {definition.Range}. Remove the formula at {ToA1Address(currentRow, currentColumn)} or save as .xlsx.";
+                            return $"Native XLS saving does not support non-anchor formulas inside {definition.Kind} range {definition.Range}. Remove the formula at {ToA1Address(currentRow, currentColumn)} or save as .xlsx.";
                         }
                     }
                 }
@@ -138,7 +187,8 @@ internal static partial class LegacyXlsWriter {
         }
 
         private readonly struct LegacyXlsArrayFormulaDefinition {
-            internal LegacyXlsArrayFormulaDefinition(ushort anchorRow, ushort anchorColumn, ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, byte[] payload) {
+            internal LegacyXlsArrayFormulaDefinition(ushort anchorRow, ushort anchorColumn, ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, byte[] payload, bool isDataTable) {
+                IsDataTable = isDataTable;
                 AnchorRow = anchorRow;
                 AnchorColumn = anchorColumn;
                 FirstRow = firstRow;
@@ -147,6 +197,10 @@ internal static partial class LegacyXlsWriter {
                 LastColumn = lastColumn;
                 Payload = payload;
             }
+
+            internal bool IsDataTable { get; }
+
+            internal string Kind => IsDataTable ? "data table" : "array formula";
 
             internal ushort AnchorRow { get; }
 

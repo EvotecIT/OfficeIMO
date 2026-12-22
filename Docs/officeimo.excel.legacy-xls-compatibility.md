@@ -67,7 +67,7 @@ getters retain the original serial after date getters.
 | Family | XLS to XLSX behavior |
 |---|---|
 | Worksheets, cells, types, cached values, and rich text | Projected |
-| Common formulas and shared/array formula structures | Projected or diagnosed when unsupported |
+| Common formulas, shared and array formulas, and what-if data tables, in Excel 5.0/95 and BIFF8 workbooks | Projected or diagnosed when unsupported |
 | Fonts, number formats, fills, borders, alignment, and protection | Projected |
 | Defined names and external-reference metadata | Projected where representable |
 | Comments, hyperlinks, merges, row/column layout, and panes/views | Projected |

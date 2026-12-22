@@ -1,6 +1,7 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private readonly record struct FormulaDatabaseRange(ExcelSheet Sheet, int Top, int Left, int Bottom, int Right) {
+        private readonly record struct FormulaDatabaseRange(ExcelSheet Sheet, int Top, int Left, int Bottom, int Right, int LogicalBottom) {
+            /// <summary>The rows to read: the last of them stands for the blank rows down to <see cref="LogicalBottom"/>.</summary>
             internal int RowCount => Bottom - Top + 1;
             internal int ColumnCount => Right - Left + 1;
         }
@@ -18,7 +19,7 @@ namespace OfficeIMO.Excel {
                 result = FormulaArgumentValue.Error("#VALUE!");
                 return true;
             }
-            if ((long)database.RowCount * (criteria.RowCount - 1) * criteria.ColumnCount > MaxResolvedFormulaRangeCells) return false;
+            if ((long)database.RowCount * (criteria.RowCount - 1) * criteria.ColumnCount > MaxFormulaArrayCells) return false;
 
             var headers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int column = database.Left; column <= database.Right; column++) {
@@ -33,13 +34,19 @@ namespace OfficeIMO.Excel {
                 return result.IsError;
             if (!TryReadDatabaseCriteria(criteria, headers, out var conditions)) return false;
 
+            // A computed criterion can tell blank records apart, so those that count are matched one by one.
+            if ((countingRows || function == "DGET") && conditions.Any(and => and.Any(condition => condition.Expression != null))) {
+                database = database with { Bottom = database.LogicalBottom };
+                if ((long)database.RowCount * (criteria.RowCount - 1) * criteria.ColumnCount > MaxFormulaArrayCells) return false;
+            }
+
             int matchedRows = 0, populated = 0;
             FormulaArgumentValue firstError = default, selected = default;
             var numbers = new List<double>();
             for (int row = database.Top + 1; row <= database.Bottom; row++) {
                 if (!TryMatchDatabaseRow(database, row, conditions, criteria.Sheet, out bool matches)) return false;
                 if (!matches) continue;
-                matchedRows++;
+                matchedRows += row == database.Bottom ? database.LogicalBottom - row + 1 : 1;
                 if (countingRows) continue;
                 FormulaArgumentValue value = ResolveFormulaDependency(database.Sheet, row, field);
                 if (!IsEvaluatedDatabaseOperand(value)) return false;
@@ -61,8 +68,10 @@ namespace OfficeIMO.Excel {
             if (reference.EndsWith("[]", StringComparison.Ordinal)) reference = reference.Substring(0, reference.Length - 2);
             if (TryResolveFormulaRangeReferenceWithError(reference, out ExcelSheet sheet, out int top, out int left,
                 out int bottom, out int right, out error)) {
+                int logicalBottom = bottom;
+                bottom = GetStoredRangeBottom(sheet, top, left, bottom, right);
                 if (!TryGetFormulaRangeCellCount(top, left, bottom, right, out _)) return false;
-                range = new FormulaDatabaseRange(sheet, top, left, bottom, right);
+                range = new FormulaDatabaseRange(sheet, top, left, bottom, right, logicalBottom);
                 return true;
             }
             if (error.IsError) return true;

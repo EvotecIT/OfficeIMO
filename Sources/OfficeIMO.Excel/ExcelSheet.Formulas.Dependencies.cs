@@ -593,7 +593,8 @@ namespace OfficeIMO.Excel {
             out int r2,
             out int c2,
             out string address) {
-            if (TryResolveFormulaRangeReference(token, sourceRow, out sheet, out r1, out c1, out r2, out c2)) {
+            // Dependencies keep whole columns and rows as written.
+            if (TryResolveFormulaRangeReference(token, sourceRow, out sheet, out r1, out c1, out r2, out c2, allowWholeRange: false)) {
                 string start = ExcelA1.CellReference(r1, c1);
                 string end = ExcelA1.CellReference(r2, c2);
                 address = r1 == r2 && c1 == c2 ? start : start + ":" + end;

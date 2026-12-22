@@ -149,14 +149,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return _externalSheetIndexes.TryGetValue(CreateExternalSheetKey(ResolveLinkNumber(externalTarget!, _linkTargets), externalSheetName!), out externSheetIndex);
             }
 
-            for (int i = 0; i < SheetNames.Length; i++) {
-                if (SheetNameLookup.Matches(SheetNames[i], sheetName)) {
-                    externSheetIndex = _preservedSheetIndexes == null ? checked((ushort)i) : _preservedSheetIndexes[i];
-                    return true;
-                }
-            }
-
-            return false;
+            int sheetIndex = SheetNameLookup.IndexOf(SheetNames, sheetName);
+            if (sheetIndex < 0) return false;
+            externSheetIndex = _preservedSheetIndexes == null ? checked((ushort)sheetIndex) : _preservedSheetIndexes[sheetIndex];
+            return true;
         }
 
         internal bool TryGetSheetRangeIndex(string firstSheetName, string lastSheetName, out ushort externSheetIndex) {
@@ -747,27 +743,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private bool TryFindSheetIndex(string sheetName, out int sheetIndex) {
-            sheetIndex = -1;
-            for (int i = 0; i < SheetNames.Length; i++) {
-                if (SheetNameLookup.Matches(SheetNames[i], sheetName)) {
-                    sheetIndex = i;
-                    return true;
-                }
-            }
-
-            return false;
+            sheetIndex = SheetNameLookup.IndexOf(SheetNames, sheetName);
+            return sheetIndex >= 0;
         }
 
         private static bool TryFindSheetIndex(IReadOnlyList<ExcelSheet> sheets, string sheetName, out int sheetIndex) {
-            sheetIndex = -1;
-            for (int i = 0; i < sheets.Count; i++) {
-                if (SheetNameLookup.Matches(sheets[i].Name, sheetName)) {
-                    sheetIndex = i;
-                    return true;
-                }
-            }
-
-            return false;
+            sheetIndex = SheetNameLookup.IndexOf(sheets, sheetName, static sheet => sheet.Name);
+            return sheetIndex >= 0;
         }
 
         private static string CreateRangeKey(int firstSheetIndex, int lastSheetIndex) {
@@ -923,13 +905,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return 0;
                 }
 
-                for (int i = 0; i < _sheetNames.Count; i++) {
-                    if (SheetNameLookup.Matches(_sheetNames[i], sheetName!)) {
-                        return checked((ushort)(i + 1));
-                    }
-                }
-
-                return 0;
+                return checked((ushort)(SheetNameLookup.IndexOf(_sheetNames, sheetName!) + 1));
             }
 
             internal void SetSupBookIndex(ushort supBookIndex) {

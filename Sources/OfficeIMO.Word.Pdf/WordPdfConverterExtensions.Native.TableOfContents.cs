@@ -126,11 +126,18 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static int GetNativeTableOfContentsHeadingLevel(WordParagraph paragraph) {
-            if (!paragraph.Style.HasValue) {
+            // Only a paragraph with a style is a heading, and runs ask for their paragraph's level,
+            // so the style is looked for once per paragraph.
+            if (WordRunFormatting.GetParagraphStyleId(paragraph) == null) {
                 return 0;
             }
 
-            return paragraph.Style.Value switch {
+            WordParagraphStyle? style = paragraph.Style;
+            if (!style.HasValue) {
+                return 0;
+            }
+
+            return style.Value switch {
                 WordParagraphStyle.Heading1 => 1,
                 WordParagraphStyle.Heading2 => 2,
                 WordParagraphStyle.Heading3 => 3,

@@ -290,7 +290,8 @@ namespace OfficeIMO.Excel {
             out int c1,
             out int r2,
             out int c2,
-            bool allowLexicalBinding = true) {
+            bool allowLexicalBinding = true,
+            bool allowWholeRange = true) {
             if (allowLexicalBinding && _formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
                 (sheet, r1, c1, r2, c2) = lexical.Reference ?? (this, 0, 0, 0, 0);
                 return lexical.Reference.HasValue;
@@ -347,6 +348,11 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            if (allowWholeRange && token.IndexOf(':') >= 0
+                && TryParseQualifiedFormulaWholeRange(token, null, out sheet, out r1, out c1, out r2, out c2, out _)) {
+                return true;
+            }
+
             if (TryResolveTableReferenceRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2)) {
                 return true;
             }
@@ -358,7 +364,7 @@ namespace OfficeIMO.Excel {
             return TryResolveDefinedNameRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2);
         }
 
-        private bool TryResolveTableReferenceRange(
+        internal bool TryResolveTableReferenceRange(
             string token,
             int? currentRow,
             out ExcelSheet sheet,

@@ -46,6 +46,18 @@ public class SpreadsheetNumberFormatDisplayContractsTests {
         Assert.Equal(expected, SpreadsheetNumberFormatDisplay.FormatNumericValue(value, format, CultureInfo.InvariantCulture));
     }
 
+    [Theory]
+    [InlineData(123456789d, "000-00-0000", "123-45-6789")]
+    [InlineData(5551234567d, "(000) 000-0000", "(555) 123-4567")]
+    [InlineData(-1234.56, "0\\ 000.0\"-\"0", "-1 234.5-6")]
+    [InlineData(12d, "###-####", "-12")]
+    [InlineData(0d, "##-##", "-")]
+    [InlineData(1234d, "#,##0.00", "1,234.00")]
+    public void LiteralsBetweenDigitPlaceholdersKeepTheirPlace(double value, string format, string expected) {
+        Assert.Equal(expected, SpreadsheetNumberFormatDisplay.FormatNumericValue(value, format, CultureInfo.InvariantCulture));
+        Assert.Equal(expected, SpreadsheetNumberFormatDisplay.NumericSectionPlan.Compile(format).Format(value, 0, CultureInfo.InvariantCulture));
+    }
+
     [Fact]
     public void FractionalSecondTimeFormatsStayTimes() {
         Assert.Equal("12:00:00.00", SpreadsheetNumberFormatDisplay.FormatSerialValue(0.5, "hh:mm:ss.00"));

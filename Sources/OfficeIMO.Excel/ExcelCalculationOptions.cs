@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelCalculationOptions {
-        private int _maximumDependencyDepth = 256;
+        private int _maximumDependencyDepth = int.MaxValue;
         private readonly object _customFunctionLock = new object();
         private readonly Dictionary<string, ExcelCustomFormulaFunction> _customFunctions = new(StringComparer.OrdinalIgnoreCase);
 
@@ -32,7 +32,8 @@ namespace OfficeIMO.Excel {
         /// Gets or sets the maximum number of nested formula cells OfficeIMO evaluates in one dependency chain.
         /// </summary>
         /// <remarks>
-        /// The default is 256. Formulas beyond the limit remain intact and are left for Excel-compatible applications to recalculate.
+        /// By default a chain can have any length. Set a limit to bound the work one formula may cause. Formulas beyond the
+        /// limit keep their last cached value and are marked for Excel-compatible applications to recalculate.
         /// </remarks>
         public int MaxDependencyDepth {
             get => _maximumDependencyDepth;

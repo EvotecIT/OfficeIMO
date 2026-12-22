@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
             Assert.True(deferred.State.HasFlag(ExcelFormulaStates.Deferred));
             Assert.False(deferred.State.HasFlag(ExcelFormulaStates.Cached));
 
-            Assert.Equal(1, sheet.Calculate());
+            Assert.Equal(2, sheet.Calculate());
             ExcelFormulaCellInfo evaluated = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
             Assert.True(evaluated.State.HasFlag(ExcelFormulaStates.Cached));
             Assert.True(evaluated.State.HasFlag(ExcelFormulaStates.Evaluated));

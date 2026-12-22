@@ -357,7 +357,7 @@ internal static partial class OfficeWebpCodec {
     /// Restores one run of pixels that share a predictor mode. The top-right neighbor of the last
     /// column is the first pixel of the current row, which is the next word after the previous row.
     /// </summary>
-    private static void PredictVp8lRun(Vp8lPixels p, int mode, int start, int end, int width) {
+    internal static void PredictVp8lRun(Vp8lPixels p, int mode, int start, int end, int width) {
         int index = start;
         switch (mode) {
             case 0:
@@ -408,6 +408,12 @@ internal static partial class OfficeWebpCodec {
                 }
                 return;
             case 11:
+#if NET8_0_OR_GREATER
+                if (System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported) {
+                    SelectVp8lRunArm(p, start, end, width);
+                    return;
+                }
+#endif
                 for (; index < end; index++) {
                     p[index] = left = AddArgb(p[index], SelectArgb(left, p[index - width], p[index - width - 1]));
                 }
@@ -461,17 +467,18 @@ internal static partial class OfficeWebpCodec {
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static uint ClampAddSubtractHalf(uint average, uint subtract) {
-        uint result = 0;
-        for (int shift = 0; shift <= 24; shift += 8) {
-            int a = (int)((average >> shift) & 255U);
-            int value = a + (a - (int)((subtract >> shift) & 255U)) / 2;
-            result |= (uint)ClampVp8lChannel(value) << shift;
-        }
-        return result;
-    }
+        return HalfStepLanes(average & 0x00FF00FFU, subtract & 0x00FF00FFU) |
+            HalfStepLanes((average >> 8) & 0x00FF00FFU, (subtract >> 8) & 0x00FF00FFU) << 8;
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static int ClampVp8lChannel(int value) => (value & ~255) == 0 ? value : (~value >> 31) & 255;
+        // Two channels in 16-bit lanes. The difference is biased by 256, so a clear bit 8 marks a negative
+        // one, which needs one added before halving to truncate toward zero. The half is then biased by 128.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        static uint HalfStepLanes(uint average, uint subtract) {
+            uint difference = average + 0x01000100U - subtract;
+            uint half = ((difference + (~(difference >> 8) & 0x00010001U)) >> 1) & 0x00FF00FFU;
+            return ClampBiasedVp8lLanes(average + half + 0x00800080U);
+        }
+    }
 
     internal static uint ApplyVp8lInverseColorTransform(uint color, uint transformData) {
         int green = (int)(color >> 8) & 255;

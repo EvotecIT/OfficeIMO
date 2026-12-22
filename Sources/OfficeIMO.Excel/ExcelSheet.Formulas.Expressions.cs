@@ -153,6 +153,8 @@ namespace OfficeIMO.Excel {
 
             internal static FormulaArgumentValue NumericUnary(ExcelSheet sheet, FormulaArgumentValue value, double factor) {
                 if (value.IsError || value.IsUnresolvedFormula) return value;
+                // A plus sign gives its operand unchanged, so text and logical values stay what they are.
+                if (factor == 1) return NormalizeLookupResult(value).AsScalarValue();
                 return TryNumber(value, out double number, sheet) ? Numeric(number * factor) : FormulaArgumentValue.Error("#VALUE!");
             }
 

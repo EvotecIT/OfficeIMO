@@ -245,7 +245,7 @@ namespace OfficeIMO.Excel {
         private static ExcelCellData PivotMaterializedText(string text) => new(ExcelCellDataKind.Text, text);
         private static string PivotMaterializedDateCaption(PivotFieldValue key, ExcelDateSystem dateSystem) {
             double serial = ExcelPivotCacheDateCodec.ToSerial(key.Date!.Value, dateSystem);
-            return FormatWorksheetDateText(serial, ExcelDateSystemConverter.FromSerial(serial, dateSystem), "yyyy-MM-dd HH:mm:ss", dateSystem);
+            return FormatWorksheetDateText(serial, "yyyy-mm-dd hh:mm:ss", dateSystem) ?? string.Empty;
         }
         private static string PivotMaterializedCaption(PivotFieldValue key, ExcelDateSystem dateSystem) => key.Kind switch {
             PivotFieldValueKind.Blank => "(blank)",

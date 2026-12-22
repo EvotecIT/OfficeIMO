@@ -14,10 +14,9 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateValueConversionArray(string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            if (tokens.Count != 1 || !TryEvaluateArrayValue(tokens[0], depth + 1, out FormulaArrayValue input,
-                preserveScalarValue: true)) return false;
+            if (tokens.Count != 1 || !TryEvaluateArrayOperand(tokens[0], depth + 1, out FormulaArrayValue input)) return false;
 
-            var converted = new FormulaArgumentValue[input.Values.Length];
+            var converted = new FormulaArgumentValue[input.Length];
             for (int i = 0; i < converted.Length; i++) converted[i] = ConvertFormulaValue(input.Values[i]);
             array = new FormulaArrayValue(input.Rows, input.Columns, converted, isScalarArgument: input.IsScalarArgument);
             return true;
