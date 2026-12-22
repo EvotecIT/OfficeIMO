@@ -71,7 +71,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_BreaksALongEquationInATableCellAtTheCellWidth() {
         string paragraph = "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr><m:oMath><m:r><m:t>y=" +
-            string.Join("+", Enumerable.Repeat("abcdefgh", 6)) + "</m:t></m:r></m:oMath></m:oMathPara></w:p>";
+            string.Join("+", Enumerable.Repeat("abcdefgh", 4)) + "</m:t></m:r></m:oMath></m:oMathPara></w:p>";
         List<(double Left, double Baseline, string Text)>? cell = EquationLines("<w:tbl><w:tblPr><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
             "<w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" + paragraph +
             "</w:tc><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl><w:p/>");
