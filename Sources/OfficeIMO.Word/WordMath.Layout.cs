@@ -142,7 +142,9 @@ namespace OfficeIMO.Word {
             long rows = 0, columns = 1;
             foreach (OfficeXmlNode row in FindChildren(node, array ? "e" : "mr")) {
                 rows++;
-                columns = Math.Max(columns, array ? 1L + LinearText(row).Count(character => character == '&') : FindChildren(row, "e").Count());
+                columns = Math.Max(columns, array
+                    ? 1L + LinearText(row).Count(character => character == '&') + row.DescendantElements().Count(IsAlignmentRun)
+                    : FindChildren(row, "e").Count());
             }
             return rows * columns > MaximumLayoutGridCells;
         });
@@ -203,7 +205,9 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode child in MathChildren(container)) {
                 if (IsMathProperties(child)) continue;
                 if (child.Is(MathNamespaceId, "r")) {
-                    AppendRunItems(items, child, arrayRow);
+                    // An equation array written by OfficeIMO separates its columns with empty marked runs.
+                    if (arrayRow && IsAlignmentRun(child)) items.Add(new MathItem(MathAtom.Alignment, null, string.Empty));
+                    else AppendRunItems(items, child, arrayRow);
                 } else if (child.NamespaceId != MathNamespaceId || child.LocalName is "oMath" or "oMathPara" or "box") {
                     if (child.IsW("br") || child.IsW("cr")) items.Add(new MathItem(MathAtom.Break, null, string.Empty));
                     else if (child.Is(MathNamespaceId, "box")) {
@@ -478,7 +482,8 @@ namespace OfficeIMO.Word {
             int columns = Math.Max(1, rows.Count == 0 ? 1 : rows.Max(row => row.Count));
             var cells = new List<OfficeMathExpression>();
             foreach (List<OfficeMathExpression> row in rows) {
-                for (int column = 0; column < columns; column++) cells.Add(column < row.Count ? row[column] : Expr.Text(string.Empty));
+                for (int column = 0; column < columns; column++) cells.Add(column < row.Count ? row[column]
+                    : Expr.Text(string.Empty).WithLayoutHint(OfficeMathLayoutHint.MissingCell));
             }
             if (cells.Count == 0) cells.Add(Expr.Text(string.Empty));
             return Expr.EquationArray(cells.Count / columns, columns, cells.ToArray());

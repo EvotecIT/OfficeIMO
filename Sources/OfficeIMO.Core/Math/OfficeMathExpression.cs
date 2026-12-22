@@ -68,7 +68,9 @@ internal enum OfficeMathLayoutHint {
     /// <summary>The accent character goes below its base and stretches to the base's width.</summary>
     AccentBelow = 1,
     /// <summary>The columns of an equation array meet at alignment points: they alternate right and left with no gap.</summary>
-    AlignedColumns = 2
+    AlignedColumns = 2,
+    /// <summary>The row ends before this column. An empty cell without this hint comes after an alignment point.</summary>
+    MissingCell = 3
 }
 
 /// <summary>An immutable node in a reusable mathematical expression tree.</summary>

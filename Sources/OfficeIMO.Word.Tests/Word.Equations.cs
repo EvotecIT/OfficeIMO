@@ -199,6 +199,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void EquationArrayKeepsTheTextOfARunMarkedForAlignment() {
+            const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:eqArr><m:e><m:r><m:t>a</m:t></m:r>" +
+                "<m:r><m:rPr><m:aln/></m:rPr><m:t>=</m:t></m:r><m:r><m:t>b</m:t></m:r></m:e></m:eqArr></m:oMath>";
+
+            OfficeMathExpression parsed = WordMathMarkup.FromOmml(omml);
+
+            Assert.Equal(1, parsed.ColumnCount);
+            Assert.Equal("a=b", parsed.Children[0].ToPlainText().Replace(" ", string.Empty));
+        }
+
+        [Fact]
         public void NestedEquationArrayKeepsItsOwnAlignmentRunsInsideTheOuterCell() {
             OfficeMathExpression nested = SharedMath.EquationArray(1, 2,
                 SharedMath.Identifier("left"),

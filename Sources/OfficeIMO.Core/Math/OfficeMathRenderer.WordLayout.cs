@@ -53,7 +53,7 @@ public static partial class OfficeMathRenderer {
                     content[row * columns + column] is { Kind: OfficeMathKind.Text, Text: null or "" };
                 Array.Clear(widths, 0, columns);
                 for (int row = 0; row < rows; row++) {
-                    centred[row] = !IsEmpty(row, 0) && Enumerable.Range(1, columns - 1).All(column => IsEmpty(row, column));
+                    centred[row] = content[row * columns + 1].LayoutHint == OfficeMathLayoutHint.MissingCell;
                     for (int column = 0; !centred[row] && column < columns; column++)
                         if (!IsEmpty(row, column)) widths[column] = Math.Max(widths[column], cells[row, column].Width);
                 }

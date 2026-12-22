@@ -92,6 +92,29 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_AlignsTheColumnsOfAnAuthoredEquationArray() {
+        string array = WordMathMarkup.ToOmml(OfficeIMO.Drawing.OfficeMath.EquationArray(2, 2,
+            OfficeIMO.Drawing.OfficeMath.Identifier("abcdef"), OfficeIMO.Drawing.OfficeMath.Identifier("g"),
+            OfficeIMO.Drawing.OfficeMath.Identifier("h"), OfficeIMO.Drawing.OfficeMath.Identifier("ijklmn")), display: true);
+        List<(double Left, string Text)>? lines = EquationLines("<w:p>" + array + "</w:p>");
+        if (lines == null) return;
+        Assert.Equal(new[] { "abcdefg", "hijklmn" }, lines.Select(line => line.Text));
+        // Centred rows would start almost together; aligned ones end their first column at the same point.
+        Assert.True(lines[1].Left > lines[0].Left + 20D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AlignsARowThatEndsAtItsAlignmentPoint() {
+        List<(double Left, string Text)>? Rows(string second) => EquationLines("<w:p><m:oMathPara><m:oMath><m:eqArr><m:e><m:r><m:t>b&amp;=cdefghijkl</m:t></m:r></m:e>" +
+            "<m:e><m:r><m:t>" + second + "</m:t></m:r></m:e></m:eqArr></m:oMath></m:oMathPara></w:p>");
+        List<(double Left, string Text)>? marked = Rows("a&amp;");
+        if (marked == null) return;
+        Assert.InRange(marked[1].Left, marked[0].Left - 3D, marked[0].Left + 3D);
+        List<(double Left, string Text)> unmarked = Rows("a")!;
+        Assert.True(unmarked[1].Left > unmarked[0].Left + 20D);
+    }
+
+    [Fact]
     public void SaveAsPdf_KeepsAnEnormousIrregularMatrixAsReportedText() {
         string cells = string.Concat(Enumerable.Repeat("<m:e><m:r><m:t>1</m:t></m:r></m:e>", 200));
         string rows = string.Concat(Enumerable.Repeat("<m:mr><m:e/></m:mr>", 200));

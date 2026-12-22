@@ -329,8 +329,9 @@ namespace OfficeIMO.Word {
             if (element.NamespaceUri != MathNamespace) return false;
             if (element.LocalName == "aln") return true;
             if (element.LocalName != "r") return false;
-            OfficeXmlNode properties = FindFirstChild(element, "rPr");
-            return !properties.IsNone && !FindFirstChild(properties, "aln").IsNone;
+            // A run that has text keeps it: Word marks no alignment point there.
+            return FindFirstChild(FindFirstChild(element, "rPr"), "aln") is { Exists: true } mark && IsOn(mark) &&
+                MathChildren(element).All(child => child.LocalName == "rPr" || child.Is(MathNamespaceId, "t") && MathTokenText(child).Length == 0);
         }
 
         private static OfficeMathExpression ExpressionFromChild(OfficeXmlNode element, string localName) {
