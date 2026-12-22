@@ -118,7 +118,7 @@ internal static partial class PdfWriter {
             int highlightAnnotationCount = artifactPage.HighlightAnnotations.Count;
             int formFieldCount = artifactPage.FormFields.Count;
             int bookmarkCount = artifactPage.Bookmarks.Count;
-            sb.Append("/Artifact << /Type /Layout >> BDC\n");
+            sb.Append(PdfPageContentCompactor.LayoutArtifactBegin);
             bool previousAccessibility = _suppressCanvasAccessibilityWrappers;
             bool previousStructure = _suppressCanvasStructureRegistration;
             _suppressCanvasAccessibilityWrappers = true;

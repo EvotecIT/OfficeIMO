@@ -41,7 +41,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         Assert.Contains("/Nums [0 [", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Document", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Figure", content, StringComparison.Ordinal);
-        Assert.Contains("/K << /Type /MCR", content, StringComparison.Ordinal);
+        Assert.Matches(@"/Type /StructElem /S /Figure /P \d+ 0 R /Pg \d+ 0 R /K 0 ", content);
         Assert.Contains("/MCID 0", content, StringComparison.Ordinal);
         Assert.Contains("/Alt <436F6D70616E79206C6F676F>", content, StringComparison.Ordinal);
     }
@@ -168,7 +168,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         Assert.Contains("/Type /StructElem /S /H1", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Link", content, StringComparison.Ordinal);
         Assert.Matches(@"/Type /StructElem /S /H1 /P \d+ 0 R /Pg \d+ 0 R /K \[\d+ 0 R\]", content);
-        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[<< /Type /MCR /Pg \d+ 0 R /MCID 0 >> << /Type /OBJR /Obj \d+ 0 R >>\]", content);
+        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[0 << /Type /OBJR /Obj \d+ 0 R >>\]", content);
         Assert.Contains("/Type /OBJR /Obj", content, StringComparison.Ordinal);
     }
 
@@ -190,7 +190,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         Assert.True(CountOccurrences(content, "/Subtype /Link") >= 2);
         Assert.Contains("/Type /StructElem /S /H1", content, StringComparison.Ordinal);
         Assert.Contains("/Type /StructElem /S /Link", content, StringComparison.Ordinal);
-        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[<< /Type /MCR /Pg \d+ 0 R /MCID 0 >> << /Type /OBJR /Obj \d+ 0 R >> << /Type /OBJR /Obj \d+ 0 R >>", content);
+        Assert.Matches(@"/Type /StructElem /S /Link /P \d+ 0 R /Pg \d+ 0 R /K \[0 << /Type /OBJR /Obj \d+ 0 R >> << /Type /OBJR /Obj \d+ 0 R >>", content);
         Assert.Matches(@"/Nums \[0 \[(?<link>\d+) 0 R\] 1 \k<link> 0 R 2 \k<link> 0 R", content);
     }
 

@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4657,
+  "packages": ["OfficeIMO.Html.Pdf", "OfficeIMO.Pdf"],
+  "description": "PDFs written from HTML tables and reports are about a quarter smaller and look the same. Table backgrounds and borders share their drawing state, tagged content uses shorter references, and table cells share their header information. Other tagged PDFs get smaller too."
+}

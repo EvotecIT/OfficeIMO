@@ -358,7 +358,7 @@ internal static partial class PdfWriter {
                         ? AddFlateStreamObject(objects, cidToGlyphMap)
                         : AddStreamObject(objects, cidToGlyphMap);
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType2DescendantObject(fontProgram, descriptorId, cidToGlyphMapId));
-                    int toUnicodeObjectId = AddStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(fontProgram));
+                    int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(fontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(fontProgram, descendantFontId, toUnicodeObjectId));
                     MaterializeSearchableFonts(objects, pendingSearchableFonts, pendingFont.ObjectId, fontProgram.SubsetFontName, descriptorId, trueType: true);
                     materializedTrueTypeFonts[pendingFont.ObjectId] = (fontProgram, fontFileId, cidToGlyphMapId, toUnicodeObjectId);
@@ -389,12 +389,12 @@ internal static partial class PdfWriter {
                         opts.CompressEmbeddedFonts, pendingFont.Options, "embedded-font:" + pendingFont.Font, cancellationToken);
                     int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType0DescendantObject(cffFontProgram, descriptorId, cffSubsetName));
-                    int toUnicodeObjectId = AddStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram));
+                    int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(cffFontProgram, descendantFontId, toUnicodeObjectId, cffSubsetName));
                     MaterializeSearchableFonts(objects, pendingSearchableFonts, pendingFont.ObjectId, cffSubsetName, descriptorId: descriptorId, descendantId: descendantFontId);
                 } else {
                     int toUnicodeObjectId = opts.IncludeStandardFontToUnicodeMaps
-                        ? AddStreamObject(objects, PdfToUnicodeCMapBuilder.BuildWinAnsiToUnicodeCMap())
+                        ? AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildWinAnsiToUnicodeCMap(), opts)
                         : 0;
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildStandardType1FontObject(pendingFont.Font, toUnicodeObjectId));
                     MaterializeSearchableFonts(objects, pendingSearchableFonts, pendingFont.ObjectId, pendingFont.Font.ToBaseFontName());
@@ -441,7 +441,7 @@ internal static partial class PdfWriter {
                         ? AddFlateStreamObject(objects, cidToGlyphMap)
                         : AddStreamObject(objects, cidToGlyphMap);
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType2DescendantObject(fontProgram, descriptorId, cidToGlyphMapId));
-                    int toUnicodeObjectId = AddStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(fontProgram));
+                    int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(fontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(fontProgram, descendantFontId, toUnicodeObjectId));
                 } else if (pendingFont.Options.TryGetNamedOpenTypeCffFontProgramForGeneration(pendingFont.Font, out PdfOpenTypeCffFontProgram? cffFontProgram) &&
                            cffFontProgram != null) {
@@ -464,7 +464,7 @@ internal static partial class PdfWriter {
                         opts.CompressEmbeddedFonts, pendingFont.Options, "named-font:" + pendingFont.Font.FaceKey, cancellationToken);
                     int descriptorId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildOpenTypeCffFontDescriptorObject(cffFontProgram, fontFileId, cffSubsetName));
                     int descendantFontId = AddObject(objects, PdfStandardFontDictionaryBuilder.BuildCidFontType0DescendantObject(cffFontProgram, descriptorId, cffSubsetName));
-                    int toUnicodeObjectId = AddStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram));
+                    int toUnicodeObjectId = AddToUnicodeStreamObject(objects, PdfToUnicodeCMapBuilder.BuildToUnicodeCMap(cffFontProgram), opts);
                     ReplaceObject(objects, pendingFont.ObjectId, PdfStandardFontDictionaryBuilder.BuildEmbeddedType0FontObject(cffFontProgram, descendantFontId, toUnicodeObjectId, cffSubsetName));
                 } else {
                     throw new InvalidOperationException("Named font resource '" + pendingFont.Font.FamilyName + "' could not be materialized.");

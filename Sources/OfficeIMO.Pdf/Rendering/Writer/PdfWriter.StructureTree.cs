@@ -27,6 +27,15 @@ internal static partial class PdfWriter {
         var tableHeaders = BuildTableHeaderAssociations(pages);
         var structureChildren = new StructureChildIndex(pages);
         var elementText = new StringBuilder(256);
+        // Cells of one column name the same headers. Attributes used again and again get an object of their own.
+        var tableAttributes = new Dictionary<string, (int Uses, int? ObjectId)>(StringComparer.Ordinal);
+        int? ShareTableAttributes(string attributes) {
+            tableAttributes.TryGetValue(attributes, out (int Uses, int? ObjectId) shared);
+            shared.Uses++;
+            if (shared.Uses == 3) shared.ObjectId = AddObject(objects, attributes + "\n");
+            tableAttributes[attributes] = shared;
+            return shared.ObjectId;
+        }
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             LayoutResult.Page page = pages[pageIndex];
             if (page.StructElements.Count == 0) {
@@ -92,7 +101,8 @@ internal static partial class PdfWriter {
                             additionalMarkedContentIds,
                             contentStreamObjectId,
                             additionalContentStreamObjectIds, tableHeaders: headers,
-                            alternativeText: element.StructureType == "Formula" && element.AlternativeText.Length > 0 ? element.AlternativeText : null);
+                            alternativeText: element.StructureType == "Formula" && element.AlternativeText.Length > 0 ? element.AlternativeText : null,
+                            shareTableAttributes: ShareTableAttributes);
                     }
                 } else {
                     PdfStructTreeRootDictionaryBuilder.AppendContainerStructElementBody(
@@ -107,7 +117,8 @@ internal static partial class PdfWriter {
                         element.AlternativeText,
                         includePageReference: !element.SpansPages,
                         associatedFileIds: element.AssociatedFileIds,
-                        tableHeaders: headers);
+                        tableHeaders: headers,
+                        shareTableAttributes: ShareTableAttributes);
                 }
 
                 string? language = element.Language;

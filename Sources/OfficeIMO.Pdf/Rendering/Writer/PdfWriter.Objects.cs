@@ -47,6 +47,10 @@ internal static partial class PdfWriter {
             content);
     }
 
+    // A character map is repetitive text, so it compresses with the content it describes.
+    private static int AddToUnicodeStreamObject(System.Collections.Generic.IList<byte[]> list, byte[] map, PdfCreateOptions options) =>
+        options.CompressContentStreams ? AddFlateStreamObject(list, map) : AddStreamObject(list, map);
+
     private static int AddCompressedFlateStreamObject(System.Collections.Generic.IList<byte[]> list, byte[] compressed) =>
         AddStreamObject(
             list,

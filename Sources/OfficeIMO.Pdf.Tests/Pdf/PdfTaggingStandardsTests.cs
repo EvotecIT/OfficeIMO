@@ -144,6 +144,30 @@ public sealed class PdfTaggingStandardsTests {
     }
 
     [Fact]
+    public void TableCellsShareTheirHeaderAttributesAndKeepTheirContent() {
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { Language = "en-US" }).TaggedPdfCatalogMarkers()
+            .Table(Enumerable.Range(0, 8).Select(row => new[] { row == 0 ? "Name" : "Item " + row, row == 0 ? "State" : "Ready " + row }),
+                style: new PdfTableStyle { HeaderRowCount = 1 })
+            .ToBytes();
+
+        var (objects, _) = PdfSyntax.ParseObjects(pdf);
+        PdfDictionary[] elements = objects.Values.Select(item => item.Value).OfType<PdfDictionary>()
+            .Where(item => item.Get<PdfName>("Type")?.Name == "StructElem").ToArray();
+        string[] headers = elements.Where(item => item.Get<PdfName>("S")?.Name == "TH")
+            .Select(item => item.Get<PdfStringObj>("ID")!.Value).ToArray();
+        PdfDictionary[] cells = elements.Where(item => item.Get<PdfName>("S")?.Name == "TD").ToArray();
+
+        Assert.Equal(14, cells.Length);
+        for (int index = 0; index < cells.Length; index++) {
+            var attributes = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(objects, cells[index].Items["A"]));
+            var names = Assert.IsType<PdfArray>(attributes.Items["Headers"]);
+            Assert.Equal(headers[index % 2], Assert.IsType<PdfStringObj>(Assert.Single(names.Items)).Value);
+        }
+        Assert.Equal(2, cells.Select(cell => cell.Items["A"]).OfType<PdfReference>().Select(reference => reference.ObjectNumber).Distinct().Count());
+        Assert.Contains("Ready 7", PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PublicSpanLanguageIsSnapshottedInheritedAndCanReturnToDocumentLanguage() {
         var french = new PdfCanvasStructureOptions { Language = "fr-FR" };
         var document = PdfDocument.Create(new PdfCreateOptions { Language = "en-US" }).TaggedPdfCatalogMarkers()
@@ -175,7 +199,7 @@ public sealed class PdfTaggingStandardsTests {
             }
         }
         var textSpans = elements.Values.Where(element => element.Value.Entries["S"].Text == "Span" &&
-            element.Value.Entries["K"].Kind == PdfRawValueKind.Dictionary).ToArray();
+            element.Value.Entries["K"].Kind == PdfRawValueKind.Number).ToArray();
         Assert.Equal(4, textSpans.Length);
         Assert.Equal(new[] { "fr-FR", "fr-FR", "en-US", "en-US" }, textSpans.Select(EffectiveLanguage));
         Assert.Equal("en-US", root.Value.Entries["Lang"].Text);
