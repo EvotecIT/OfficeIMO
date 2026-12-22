@@ -129,9 +129,8 @@ internal sealed partial class ExcelFormulaAnalysis {
             foreach ((string sheet, ExcelCellArea area) in (Facts[index]?.Dependencies ?? Enumerable.Empty<(string, ExcelCellArea)>()).Concat(_formulas[index].DataTableReads.Select(area => (own, area)))) {
                 if (!bySheet.TryGetValue(sheet, out var columns)) continue;
                 read++;
-                foreach ((int column, List<(int Row, int Index)> rows) in columns) {
-                    if (column < area.Left) continue;
-                    if (column > area.Right) break;
+                for (int next = FirstAtOrAfter(columns.Keys, area.Left); next < columns.Count && columns.Keys[next] <= area.Right; next++) {
+                    List<(int Row, int Index)> rows = columns.Values[next];
                     int position = rows.BinarySearch((area.Top, -1));
                     for (position = position < 0 ? ~position : position; position < rows.Count && rows[position].Row <= area.Bottom; position++) {
                         int precedent = rows[position].Index;
@@ -144,6 +143,16 @@ internal sealed partial class ExcelFormulaAnalysis {
                 }
             }
         }
+    }
+
+    private static int FirstAtOrAfter(IList<int> columns, int column) {
+        int low = 0, high = columns.Count;
+        while (low < high) {
+            int middle = (low + high) / 2;
+            if (columns[middle] < column) low = middle + 1;
+            else high = middle;
+        }
+        return low;
     }
 
     private int[] MeasureDepths(out HashSet<int> circular) {

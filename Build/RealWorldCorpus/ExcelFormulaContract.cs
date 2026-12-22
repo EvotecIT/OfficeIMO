@@ -12,6 +12,7 @@ internal static class ExcelFormulaContract {
         CheckClassification();
         CheckNameScope();
         CheckTableFields();
+        CheckTablesInNames();
         CheckArrayMembers();
         CheckArrayAreas();
         CheckNamesInFormulas();
@@ -334,6 +335,40 @@ internal static class ExcelFormulaContract {
         Require(Result(4) is { Kind: ExcelFormulaValueKind.Text, Text: "\u01412" }, "an XLS text was read as " + Result(4));
         Require(Result(5) is { Kind: ExcelFormulaValueKind.Error, Text: "#DIV/0!" }, "an XLS error was read as " + Result(5));
         Require(Result(6) is { Kind: ExcelFormulaValueKind.Boolean, Number: 1D }, "an XLS Boolean was read as " + Result(6));
+    }
+
+    // Names read a table: one its volatile column, one its constant column and one all of it.
+    private static void CheckTablesInNames() {
+        const string cells = """
+            <c r="A1"><f>Clock</f><v>1</v></c><c r="C1" t="str"><v>Amount</v></c><c r="D1" t="str"><v>Rate</v></c>
+            <c r="A2"><f>Constant</f><v>1</v></c><c r="C2"><f>NOW()</f><v>1</v></c><c r="D2"><v>1</v></c>
+            <c r="A3"><f>Whole</f><v>2</v></c>
+            """;
+        const string names = """<definedName name="Clock">SUM(Table1[Amount])</definedName><definedName name="Constant">SUM(Table1[Rate])</definedName><definedName name="Whole">SUM(Table1)</definedName>""";
+        const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        using var stream = new MemoryStream();
+        stream.Write(Workbook(cells, "Microsoft Excel", string.Empty, names));
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            Write("xl/tables/table1.xml", $"""<table xmlns="{main}" id="1" name="Table1" displayName="Table1" ref="C1:D2"><tableColumns count="2"><tableColumn id="1" name="Amount"/><tableColumn id="2" name="Rate"/></tableColumns></table>""");
+            Write("xl/worksheets/_rels/sheet1.xml.rels", $"""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{office}/table" Target="../tables/table1.xml"/></Relationships>""");
+            Change("xl/worksheets/sheet1.xml", "</worksheet>", $"""<tableParts count="1"><tablePart xmlns:r="{office}" r:id="rId1"/></tableParts></worksheet>""");
+            Change("[Content_Types].xml", "</Types>", """<Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>""");
+
+            void Write(string name, string content) {
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+                writer.Write(content);
+            }
+
+            void Change(string name, string end, string replacement) {
+                string content;
+                using (var reader = new StreamReader(archive.GetEntry(name)!.Open())) content = reader.ReadToEnd();
+                archive.GetEntry(name)!.Delete();
+                Write(name, content.Replace(end, replacement));
+            }
+        }
+        const string clock = ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction;
+        string?[] reasons = Reasons(stream.ToArray(), formula => formula.Column == 1);
+        Require(reasons is [clock, null, clock], "a table in a name was not followed to the cells it reads: " + Describe(reasons));
     }
 
     // Without calculation settings the workbook also has no external link: neither can be saved as XLS.

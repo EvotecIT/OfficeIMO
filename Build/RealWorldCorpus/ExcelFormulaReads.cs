@@ -31,12 +31,15 @@ internal sealed partial class ExcelFormulaReader {
     // The value of an empty cell: no text, or zero.
     private static readonly object Blank = new();
 
+    // Table names belong to the workbook, so any of its sheets finds them.
+    private readonly ExcelSheet? _anySheet;
     private readonly Dictionary<string, ExcelSheet> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<(string? Sheet, string Name), ExcelNamedRangeInfo> _names = new();
     private readonly Dictionary<ExcelNamedRangeInfo, Inspection> _definitions = new();
     private readonly Dictionary<ExcelNamedRangeInfo, ExcelFormulaReads> _followed = new();
 
     internal ExcelFormulaReader(ExcelDocument document) {
+        _anySheet = document.Sheets.FirstOrDefault();
         foreach (ExcelSheet sheet in document.Sheets) _sheets.TryAdd(ExcelFormulaAnalysis.SheetKey(sheet.Name), sheet);
         foreach (ExcelNamedRangeInfo name in document.GetNamedRanges()) _names.TryAdd((Scope(name), name.Name.ToUpperInvariant()), name);
     }
@@ -113,6 +116,15 @@ internal sealed partial class ExcelFormulaReader {
                     }
                     found.Names.Add(named);
                     if (IsRangeEnd(text, start, position)) found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
+                    break;
+                // The inspection gives the table columns a cell's formula reads, but not those inside a definition.
+                case ExcelFormulaStructuredReferenceSyntax when !place.IsCell:
+                case ExcelFormulaNameSyntax table when !place.IsCell && !IsBound(table.Name):
+                    if (_anySheet != null && _anySheet.TryResolveTableReferenceRange(node.Text, null, out ExcelSheet owner, out int top, out int left, out int bottom, out int right)) {
+                        found.Reads.Areas.Add((ExcelFormulaAnalysis.SheetKey(owner.Name), new ExcelCellArea(top, left, bottom, right)));
+                    } else if (node is ExcelFormulaStructuredReferenceSyntax) {
+                        found.Reads.Unresolved.Add(ExcelFormulaReads.AnySheet);
+                    }
                     break;
                 case ExcelFormulaFunctionSyntax call when !IsBound(call.Name):
                     string function = ExcelFormulaFunctions.Normalize(call.Name);
