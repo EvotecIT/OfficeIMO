@@ -253,7 +253,7 @@ public sealed partial class PdfLoadOptions {
             additionalFormFields: growth.AdditionalFormFields,
             additionalAnnotationsPerPage: growth.AdditionalAnnotationsPerPage,
             minimumRawStreamBytes: Math.Max(growth.MinimumRawStreamBytes, outputMarkers.MaximumRawStreamBytes),
-            minimumDecodedStreamBytes: growth.MinimumDecodedStreamBytes,
+            minimumDecodedStreamBytes: Math.Max(growth.MinimumDecodedStreamBytes, outputMarkers.ObjectStreamMembers > 0 ? PdfObjectStreamPack.DecodedBytesAllowance : 0),
             additionalTotalDecodedStreamBytes: growth.AdditionalTotalDecodedStreamBytes,
             additionalPageContentBytes: growth.AdditionalPageContentBytes,
             additionalRetainedContentBytes: growth.AdditionalRetainedContentBytes,
@@ -276,7 +276,7 @@ public sealed partial class PdfLoadOptions {
             PageSelector = source.PageSelector,
             LayoutOptions = CloneLayoutOptions(source.LayoutOptions),
             Pipeline = ClonePipelineOptions(source.Pipeline),
-            Limits = source.Limits.WithGeneratedOutput(outputPdf.LongLength, Math.Max(outputHeaders, reservedObjects), effectiveGrowth),
+            Limits = source.Limits.WithGeneratedOutput(outputPdf.LongLength, Math.Max((int)Math.Min(int.MaxValue, (long)outputHeaders + outputMarkers.ObjectStreamMembers), reservedObjects), effectiveGrowth),
             Password = source.Password,
             AesCryptographyProvider = source.AesCryptographyProvider,
             PublicKeyDecryption = source.PublicKeyDecryption,
@@ -293,7 +293,8 @@ public sealed partial class PdfLoadOptions {
         PdfLoadOptions? primaryOptions,
         IEnumerable<PdfLoadOptions> sourceOptions,
         long minimumInputBytes,
-        int minimumIndirectObjects) {
+        int minimumIndirectObjects,
+        PdfFileForm form) {
         Guard.NotNull(sourceOptions, nameof(sourceOptions));
         PdfLoadOptions primary = Resolve(primaryOptions);
         PdfLoadOptions[] sources = sourceOptions.Select(Resolve).ToArray();
@@ -313,7 +314,8 @@ public sealed partial class PdfLoadOptions {
             Limits = PdfReadLimits.ForComposedOutput(
                 sources.Select(static source => source.Limits).ToArray(),
                 minimumInputBytes,
-                minimumIndirectObjects),
+                minimumIndirectObjects,
+                form),
             PermissionPolicy = primary.PermissionPolicy,
             PreferToUnicode = primary.PreferToUnicode,
             UseWinAnsiFallback = primary.UseWinAnsiFallback,

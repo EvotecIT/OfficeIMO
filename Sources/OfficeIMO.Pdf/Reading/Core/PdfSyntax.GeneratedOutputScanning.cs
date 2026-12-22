@@ -1,17 +1,20 @@
 namespace OfficeIMO.Pdf;
 
 internal readonly struct PdfStructuralMarkerCounts {
-    internal PdfStructuralMarkerCounts(int indirectObjectHeaders, int startXrefMarkers, int maximumObjectCharacters, int maximumRawStreamBytes) {
+    internal PdfStructuralMarkerCounts(int indirectObjectHeaders, int startXrefMarkers, int maximumObjectCharacters, int maximumRawStreamBytes, int objectStreamMembers) {
         IndirectObjectHeaders = indirectObjectHeaders;
         StartXrefMarkers = startXrefMarkers;
         MaximumObjectCharacters = maximumObjectCharacters;
         MaximumRawStreamBytes = maximumRawStreamBytes;
+        ObjectStreamMembers = objectStreamMembers;
     }
 
     internal int IndirectObjectHeaders { get; }
     internal int StartXrefMarkers { get; }
     internal int MaximumObjectCharacters { get; }
     internal int MaximumRawStreamBytes { get; }
+    /// <summary>The objects that object streams declare. They have no header of their own.</summary>
+    internal int ObjectStreamMembers { get; }
 }
 
 internal static partial class PdfSyntax {
@@ -36,6 +39,7 @@ internal static partial class PdfSyntax {
         int count = 0;
         int maximumObjectCharacters = 0;
         int maximumRawStreamBytes = 0;
+        int objectStreamMembers = 0;
         int cursor = 0;
         while (TryFindIndirectObjectHeader(
             text,
@@ -69,6 +73,7 @@ internal static partial class PdfSyntax {
                     : objectEnd;
             maximumObjectCharacters = Math.Max(maximumObjectCharacters, Math.Max(0, bodyEnd - bodyStart));
             maximumRawStreamBytes = Math.Max(maximumRawStreamBytes, rawStreamBytes);
+            if (rawStreamBytes > 0) objectStreamMembers = (int)Math.Min(int.MaxValue, (long)objectStreamMembers + ReadObjectStreamMemberCount(text, bodyStart, bodyEnd - rawStreamBytes));
             objectCursor = objectEnd;
         }
 
@@ -79,7 +84,22 @@ internal static partial class PdfSyntax {
         }
 
         ThrowIfParsingTimeExceeded(parseTimer, limits);
-        return new PdfStructuralMarkerCounts(count, startXrefMarkers, maximumObjectCharacters, maximumRawStreamBytes);
+        return new PdfStructuralMarkerCounts(count, startXrefMarkers, maximumObjectCharacters, maximumRawStreamBytes, objectStreamMembers);
+    }
+
+    // Reads /N from the dictionary of an object stream, and returns zero for any other stream.
+    private static int ReadObjectStreamMemberCount(PdfByteContentText text, int start, int end) {
+        bool isObjectStream = false;
+        long members = 0L;
+        for (int index = start; index < end - 3; index++) {
+            if (text[index] != '/') continue;
+            if (index < end - 6 && MatchesAt(text, index, "/ObjStm")) isObjectStream = true;
+            else if (text[index + 1] == 'N' && text[index + 2] is (' ' or '\r' or '\n' or '\t')) {
+                members = 0L;
+                for (int digit = index + 3; digit < end && text[digit] is >= '0' and <= '9' && members < int.MaxValue; digit++) members = members * 10L + (text[digit] - '0');
+            }
+        }
+        return isObjectStream ? (int)Math.Min(int.MaxValue, members) : 0;
     }
 
 }

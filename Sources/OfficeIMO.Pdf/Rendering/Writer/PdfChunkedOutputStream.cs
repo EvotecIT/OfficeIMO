@@ -51,15 +51,18 @@ internal sealed class PdfChunkedOutputStream : Stream {
     }
 
     /// <summary>Copies the written bytes into one array.</summary>
-    public byte[] ToArray() {
+    public byte[] ToArray(CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         var result = new byte[checked((int)_length)];
         int position = 0;
         for (int index = 0; index < _chunks.Count; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
             byte[] chunk = _chunks[index];
             int count = index == _chunks.Count - 1 ? _currentLength : chunk.Length;
             Buffer.BlockCopy(chunk, 0, result, position, count);
             position += count;
         }
+        cancellationToken.ThrowIfCancellationRequested();
         return result;
     }
 }

@@ -32,7 +32,7 @@ public class PdfReadLimitTests {
         PdfReadLimits combined = PdfReadLimits.ForComposedOutput([
             new PdfReadLimits { MaxPrintProductionContexts = 3, MaxPrintProductionOperations = 20 },
             new PdfReadLimits { MaxPrintProductionContexts = 4, MaxPrintProductionOperations = 30 }
-        ], minimumInputBytes: 1, minimumIndirectObjects: 1);
+        ], minimumInputBytes: 1, minimumIndirectObjects: 1, PdfFileForm.ClassicTable);
 
         Assert.Equal(7, combined.MaxPrintProductionContexts);
         Assert.Equal(50, combined.MaxPrintProductionOperations);

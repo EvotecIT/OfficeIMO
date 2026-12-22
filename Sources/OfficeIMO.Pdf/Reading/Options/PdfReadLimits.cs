@@ -265,17 +265,22 @@ public sealed partial class PdfReadLimits {
     internal static PdfReadLimits ForComposedOutput(
         IReadOnlyList<PdfReadLimits> sources,
         long minimumInputBytes,
-        int minimumIndirectObjects) {
+        int minimumIndirectObjects,
+        PdfFileForm form) {
         Guard.NotNull(sources, nameof(sources));
         if (sources.Count == 0) throw new ArgumentException("At least one source limit set is required for composed output.", nameof(sources));
         if (minimumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(minimumInputBytes), "Minimum input bytes must be positive.");
         if (minimumIndirectObjects <= 0) throw new ArgumentOutOfRangeException(nameof(minimumIndirectObjects), "Minimum indirect objects must be positive.");
 
+        // The writer adds object streams, at most one for each object, and a cross-reference stream.
+        bool packed = form == PdfFileForm.ObjectStreams;
+        if (form != PdfFileForm.ClassicTable) minimumIndirectObjects = (int)Math.Min(int.MaxValue, (packed ? 2L : 1L) * minimumIndirectObjects + 1L);
+
         return new PdfReadLimits {
             MaxInputBytes = Math.Max(minimumInputBytes, sources.Max(static limits => limits.MaxInputBytes)),
             MaxIndirectObjects = Math.Max(minimumIndirectObjects, SaturatingSum(sources, static limits => limits.MaxIndirectObjects)),
             MaxRawStreamBytes = sources.Max(static limits => limits.MaxRawStreamBytes),
-            MaxDecodedStreamBytes = sources.Max(static limits => limits.MaxDecodedStreamBytes),
+            MaxDecodedStreamBytes = Math.Max(packed ? PdfObjectStreamPack.DecodedBytesAllowance : 0, sources.Max(static limits => limits.MaxDecodedStreamBytes)),
             MaxTotalDecodedStreamBytes = SaturatingSum(sources, static limits => limits.MaxTotalDecodedStreamBytes),
             MaxPageContentBytes = sources.Max(static limits => limits.MaxPageContentBytes),
             MaxRetainedContentBytes = SaturatingSum(sources, static limits => limits.MaxRetainedContentBytes),

@@ -133,7 +133,7 @@ public class PdfBoundedObjectBufferTests {
     [Fact]
     public void BufferedAssembly_ForwardsCancellationIntoEncryption() {
         using var cancellation = new CancellationTokenSource();
-        var objects = new CancelOnReadObjectList(cancellation, cancelOnRead: 5,
+        var objects = new CancelOnReadObjectList(cancellation, cancelOnRead: 7,
             Encoding.ASCII.GetBytes("1 0 obj\n<< /Type /Catalog >>\nendobj\n"),
             Encoding.ASCII.GetBytes("2 0 obj\n<< >>\nendobj\n"));
         var encryption = new PdfStandardEncryptionOptions("open") {
@@ -141,7 +141,7 @@ public class PdfBoundedObjectBufferTests {
             Algorithm = PdfStandardEncryptionAlgorithm.Aes128
         };
 
-        Assert.ThrowsAny<OperationCanceledException>(() => PdfFileAssembler.AssembleWithEvidence(
+        OperationCanceledException cancelled = Assert.ThrowsAny<OperationCanceledException>(() => PdfFileAssembler.AssembleWithEvidence(
             objects,
             catalogId: 1,
             infoId: 0,
@@ -151,7 +151,7 @@ public class PdfBoundedObjectBufferTests {
             PdfObjectStore.DefaultMemoryLimitBytes,
             cancellation.Token,
             out _));
-        Assert.True(cancellation.IsCancellationRequested);
+        Assert.Contains(nameof(PdfStandardSecurityWriter), cancelled.StackTrace, StringComparison.Ordinal);
     }
 
     [Fact]

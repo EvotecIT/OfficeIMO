@@ -46,10 +46,11 @@ internal sealed class PdfSourceEncryptionContext {
         PdfStructuralMarkerCounts generated = PdfSyntax.InspectStructuralMarkers(plaintext, _readOptions.Limits);
         var growth = new PdfGeneratedOutputGrowth(
             minimumRawStreamBytes: generated.MaximumRawStreamBytes,
+            minimumDecodedStreamBytes: generated.ObjectStreamMembers > 0 ? PdfObjectStreamPack.DecodedBytesAllowance : 0,
             minimumObjectCharacters: generated.MaximumObjectCharacters,
             minimumTokensPerObject: generated.MaximumObjectCharacters);
         return Protect(plaintext, maximumOutputBytes,
-            generatedReadOptions: PdfLoadOptions.WithGeneratedOutputGrowth(_readOptions, generated.IndirectObjectHeaders, growth),
+            generatedReadOptions: PdfLoadOptions.WithGeneratedOutputGrowth(_readOptions, (int)Math.Min(int.MaxValue, (long)generated.IndirectObjectHeaders + generated.ObjectStreamMembers), growth),
             cancellationToken: cancellationToken);
     }
 

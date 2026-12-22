@@ -97,6 +97,35 @@ public sealed class PdfRewriteFileFormTests {
         }
     }
 
+    [Fact]
+    public void EditsAllowForTheObjectStreamsTheyWriteUnderTightReadLimits() {
+        byte[] source = HtmlConversionDocument.Parse("<h1>Plan</h1><p>Closing</p>")
+            .ToPdf(new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.None } })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        int decoded = FindSmallestLimit(limit => new PdfReadLimits { MaxDecodedStreamBytes = limit });
+        int objects = FindSmallestLimit(limit => new PdfReadLimits { MaxIndirectObjects = limit });
+        PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = decoded, MaxIndirectObjects = objects } });
+
+        byte[] merged = document.Edited(copy => copy.Append([document, document, document])).ToBytes();
+        AssertForm(merged, "1.7", PdfFileForm.ObjectStreams);
+        Assert.Throws<OfficeLimitExceededException>(() => Open(merged, new PdfReadLimits { MaxDecodedStreamBytes = decoded }));
+
+        PdfDocument annotated = document;
+        for (int note = 0; note < 8; note++) annotated = annotated.Annotations.Add(new PdfAnnotationCreateOptions { Contents = new string('n', decoded / 4) }).ToDocument();
+        Assert.Throws<OfficeLimitExceededException>(() => Open(annotated.ToBytes(), new PdfReadLimits { MaxDecodedStreamBytes = decoded }));
+
+        static void Open(byte[] pdf, PdfReadLimits limits) => PdfDocument.Load(pdf, new PdfLoadOptions { Limits = limits }).Inspect();
+
+        int FindSmallestLimit(Func<int, PdfReadLimits> create) {
+            int low = 1, high = 1 << 20;
+            while (low < high) {
+                int middle = (low + high) / 2;
+                try { Open(source, create(middle)); high = middle; } catch (OfficeLimitExceededException) { low = middle + 1; }
+            }
+            return low;
+        }
+    }
+
     private static byte[] CreateSource(PdfFileVersion version, Action<PdfCreateOptions>? configure = null) {
         string rows = string.Concat(Enumerable.Range(1, 60).Select(row => $"<tr><td>Row {row}</td><td><a href='https://example.com/terms#{row}'>Terms</a></td></tr>"));
         var options = new PdfCreateOptions { FileVersion = version, TaggedStructureMode = PdfTaggedStructureMode.None };

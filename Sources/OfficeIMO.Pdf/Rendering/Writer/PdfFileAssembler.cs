@@ -15,7 +15,7 @@ internal static class PdfFileAssembler {
         if (form != PdfFileForm.ClassicTable) {
             using var chunks = new PdfChunkedOutputStream();
             AssembleCore(chunks, objects, catalogId, infoId, fileVersion, trailerIdEntry, form, hashAssembledBuffer: false, cancellationToken);
-            return chunks.ToArray();
+            return chunks.ToArray(cancellationToken);
         }
 
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, trailerIdEntry, cancellationToken);
@@ -128,7 +128,7 @@ internal static class PdfFileAssembler {
         if (form != PdfFileForm.ClassicTable) {
             using var chunks = new PdfChunkedOutputStream();
             Assemble(chunks, objects, catalogId, infoId, fileVersion, encryption, objectMemoryLimitBytes, trailerIdEntry, form, cancellationToken);
-            return chunks.ToArray();
+            return chunks.ToArray(cancellationToken);
         }
 
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry, permanentFileId: null, cancellationToken);
@@ -175,7 +175,7 @@ internal static class PdfFileAssembler {
             using var chunks = new PdfChunkedOutputStream();
             AssemblePreservingPermanentId(
                 chunks, objects, catalogId, infoId, fileVersion, encryption, permanentFileId, objectMemoryLimitBytes, form, cancellationToken);
-            return chunks.ToArray();
+            return chunks.ToArray(cancellationToken);
         }
 
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry: null, permanentFileId, cancellationToken);
@@ -225,7 +225,7 @@ internal static class PdfFileAssembler {
             // Object streams have no length until they are compressed, so the output cannot be sized up front.
             using var chunks = new PdfChunkedOutputStream();
             AssembleWithEvidence(chunks, objects, catalogId, infoId, fileVersion, encryption, form, objectMemoryLimitBytes, trailerIdEntry: null, cancellationToken, out bufferEvidence);
-            return chunks.ToArray();
+            return chunks.ToArray(cancellationToken);
         }
 
         using var stream = CreateOutputMemoryStream(objects, catalogId, infoId, fileVersion, encryption, trailerIdEntry: null, permanentFileId: null, cancellationToken);
@@ -300,12 +300,6 @@ internal static class PdfFileAssembler {
             ? sourcePeakRetainedBytes
             : AddWithoutOverflow(sourceRetainedBytes, GetPeakRetainedMemoryBytes(objects, cancellationToken));
         bool assemblySpilled = sourceSpilled || objects is PdfObjectStore assemblyStore && assemblyStore.IsSpilled;
-        bufferEvidence = new PdfFileAssemblyBufferEvidence(
-            assemblyPeakRetainedBytes,
-            assemblySpilled,
-            isForwardOnlyObjectSerialization: false,
-            largestSerializedObjectBytes: largestObjectBytes);
-
         byte[] header = PdfEncoding.Latin1GetBytes("%PDF-" + GetHeaderVersion(fileVersion) + "\n%\u00e2\u00e3\u00cf\u00d3\n");
         using HashAlgorithm? fileIdHash = encryptionAssembly == null ? SHA256.Create() : null;
         fileIdHash?.TransformBlock(header, 0, header.Length, header, 0);
@@ -316,10 +310,18 @@ internal static class PdfFileAssembler {
         for (int i = 0; i < objects.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             offsets.Add(written);
-            written += objects == packed
+            long copied = objects == packed
                 ? packed.CopyTo(i, destination, fileIdHash, cancellationToken)
                 : CopyObject(objects, i, destination, fileIdHash, cancellationToken);
+            // An object stream has no length until it is written.
+            largestObjectBytes = Math.Max(largestObjectBytes, copied);
+            written += copied;
         }
+        bufferEvidence = new PdfFileAssemblyBufferEvidence(
+            assemblyPeakRetainedBytes,
+            assemblySpilled,
+            isForwardOnlyObjectSerialization: false,
+            largestSerializedObjectBytes: largestObjectBytes);
 
         byte[] fileId = encryptionAssembly?.FileId ?? FinalizeFileId(fileIdHash!);
 

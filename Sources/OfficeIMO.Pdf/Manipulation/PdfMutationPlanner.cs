@@ -308,7 +308,7 @@ internal static class PdfMutationPlanner {
             mode = fullRewriteAvailable ? PdfMutationExecutionMode.FullRewrite : PdfMutationExecutionMode.Blocked;
         } else if (executionPreference == PdfMutationExecutionPreference.RequireAppendOnly || RequiresAppendOnlyByDefinition(operation)) {
             mode = appendOnlyAvailable ? PdfMutationExecutionMode.AppendOnly : PdfMutationExecutionMode.Blocked;
-        } else if (security.HasEncryption && appendOnlyAvailable) {
+        } else if (appendOnlyAvailable && (security.HasEncryption || AppendsBesideCompactObjects(security, operation))) {
             mode = PdfMutationExecutionMode.AppendOnly;
         } else if (fullRewriteAvailable) {
             mode = PdfMutationExecutionMode.FullRewrite;
@@ -814,6 +814,14 @@ internal static class PdfMutationPlanner {
         return blockers.AsReadOnly();
     }
 
+    /// <summary>
+    /// A page-attribute update leaves nothing outdated behind, so files with cross-reference or object streams keep
+    /// their original bytes. Other edits rewrite such files, which also removes the replaced content.
+    /// </summary>
+    private static bool AppendsBesideCompactObjects(PdfDocumentSecurityInfo security, PdfMutationOperation operation) =>
+        operation is PdfMutationOperation.ModifyPageAttributes or PdfMutationOperation.RotatePages &&
+        (security.HasXrefStreams || security.HasObjectStreams);
+
     private static bool HasExistingSignedRevision(PdfDocumentSecurityInfo security) =>
         security.SignatureValueCount > 0 ||
         security.HasByteRange ||
@@ -883,6 +891,8 @@ internal static class PdfMutationPlanner {
             } else {
                 string reason = RequiresAppendOnlyForOperation(security, operation)
                     ? "the input requires prior bytes and revisions to be preserved"
+                    : AppendsBesideCompactObjects(security, operation)
+                        ? "the input cross-reference or object streams can stay unchanged"
                     : fullRewriteCapability
                         ? "append-only mutation is the safer available path"
                         : "full rewrite is blocked for this document structure";

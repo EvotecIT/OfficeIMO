@@ -58,7 +58,7 @@ internal static partial class PdfRedactionApplier {
             NormalizeUndefinedRedactionReferences(normalized, effectiveOptions.CancellationToken);
             PdfObjectGraphPruner.PruneUnreachableObjects(normalized, catalog, effectiveOptions.CancellationToken);
             byte[] rewritten = RewriteAllObjects(normalized, catalog, unchanged.UncheckedMetadata, pdf, PdfRewriteFileForm.Read(unchanged), mutationPlan, GetSearchCriteria(plan), effectiveOptions.CancellationToken);
-            RequireNormalizedRedactionOutput(rewritten, readOptions, mutationPlan, effectiveOptions.CancellationToken);
+            RequireNormalizedRedactionOutput(rewritten, PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, rewritten), mutationPlan, effectiveOptions.CancellationToken);
             return rewritten;
         }
         string[] fieldNames = plan.Areas.Select(static area => area.OriginalLabel).Where(static label => label?.StartsWith("field:", StringComparison.Ordinal) == true).Select(static label => label!.Substring("field:".Length)).Distinct(StringComparer.Ordinal).ToArray();
@@ -354,7 +354,7 @@ internal static partial class PdfRedactionApplier {
         PdfDocumentProperties metadata = (effectiveOptions.CleanupScope & PdfRedactionCleanupScope.Metadata) != 0 || searchedMetadata.Info ? new PdfDocumentProperties() : document.UncheckedMetadata;
         byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, metadata, pdf, PdfRewriteFileForm.Read(document), mutationPlan, textSearch, effectiveOptions.CancellationToken);
         if (mutationOperation == PdfMutationOperation.Redact && !document.Security.HasEncryption && PdfSyntax.RequiresRedactionNormalization(document))
-            RequireNormalizedRedactionOutput(rewritten, readOptions, mutationPlan!, effectiveOptions.CancellationToken);
+            RequireNormalizedRedactionOutput(rewritten, PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, rewritten, generatedGrowth), mutationPlan!, effectiveOptions.CancellationToken);
         return sourceEncryption?.Protect(rewritten,
             generatedReadOptions: PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, rewritten, generatedGrowth),
             cancellationToken: effectiveOptions.CancellationToken) ?? rewritten;

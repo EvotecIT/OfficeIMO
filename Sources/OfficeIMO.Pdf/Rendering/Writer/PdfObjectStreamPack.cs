@@ -9,6 +9,12 @@ namespace OfficeIMO.Pdf;
 internal sealed class PdfObjectStreamPack {
     private const int MaximumMembers = 100;
     private const long MaximumMemberBytes = 1024L * 1024L;
+
+    /// <summary>
+    /// The decoded size that a reader has to allow for a stream written here: members up to the limit, one more member
+    /// and the header. Only a single dictionary or array above one megabyte can exceed it.
+    /// </summary>
+    internal const int DecodedBytesAllowance = (int)(2L * MaximumMemberBytes) + 4096;
     private const byte Separator = (byte)'\n';
 
     private readonly List<(int ObjectNumber, byte[] Serialized)> _members = new();
