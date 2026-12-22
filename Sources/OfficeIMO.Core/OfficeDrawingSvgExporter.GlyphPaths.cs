@@ -180,10 +180,10 @@ internal static partial class OfficeDrawingSvgExporter {
 
     // Text is appended straight to the document; only a fragment that has a text or tspan
     // element is copied out and parsed.
-    private static void CollectSvgTextFontFamilies(StringBuilder output, int start, ISet<string> families, CancellationToken token) {
+    private static void CollectSvgTextFonts(StringBuilder output, int start, SvgFontUsage fonts, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (output.Length == start || !MayContainSvgTextElement(output, start)) return;
-        CollectSvgTextFontFamilies(output.ToString(start, output.Length - start), families, token);
+        CollectSvgTextFonts(output.ToString(start, output.Length - start), fonts, token);
     }
 
     private static bool MayContainSvgTextElement(StringBuilder output, int start) {
@@ -206,15 +206,13 @@ internal static partial class OfficeDrawingSvgExporter {
 #endif
     }
 
-    private static void CollectSvgTextFontFamilies(string fragment, ISet<string> families, CancellationToken token) {
+    private static void CollectSvgTextFonts(string fragment, SvgFontUsage fonts, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (fragment.Length == 0) return;
         var root = XElement.Parse("<g>" + fragment + "</g>", LoadOptions.PreserveWhitespace);
         foreach (XElement element in root.Descendants().Where(e => e.Name.LocalName is "text" or "tspan")) {
             token.ThrowIfCancellationRequested();
-            string? value = element.Attribute("font-family")?.Value;
-            if (value == null) continue;
-            foreach (string family in OfficeFontFamilyParser.Parse(value)) families.Add(family);
+            fonts.Observe(element);
         }
     }
 }
