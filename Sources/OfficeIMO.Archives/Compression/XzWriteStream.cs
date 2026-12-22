@@ -30,7 +30,7 @@ internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
     private bool _disposed;
 
     internal XzWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken token = default,
-        ArchivePartEncoding parts = default) {
+        ArchivePartEncoding parts = default, long expectedBytes = long.MaxValue) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
@@ -42,7 +42,7 @@ internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
             _parts = new ArchivePartPipeline<PartEncoder>(parts.PartSize, parts.MaxDegreeOfParallelism,
                 () => new PartEncoder(_level), EncodePart, EmitPart, token);
         } else {
-            _encoder = new LzmaArchiveEncoder(level);
+            _encoder = new LzmaArchiveEncoder(level, expectedBytes: expectedBytes);
             _input = new byte[_encoder.ChunkBytes];
             _blockHeader = CreateBlockHeader(_encoder.DictionaryProperty, null, null);
         }

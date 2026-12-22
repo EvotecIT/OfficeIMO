@@ -6,8 +6,8 @@ namespace OfficeIMO.Archives {
 
     public sealed partial class ArchiveReader {
         /// <summary>Copies one complete verified member to a writable caller-owned stream at its current position.
-        /// Members spool to a private temporary file and are fully verified before the destination receives bytes.
-        /// MaxTemporaryBytes covers that file and any BCJ2 intermediate files. CAB, MSI and 7z verify the complete
+        /// Members spool to private storage, a temporary file above 8 MiB, and are fully verified before the destination receives bytes.
+        /// MaxTemporaryBytes covers that storage and any BCJ2 intermediate files. CAB, MSI and 7z verify the complete
         /// containing folder. Integrity failures leave the destination untouched.
         /// Cancellation or I/O failure during the final copy can leave a verified prefix; the caller owns output rollback.
         /// The destination is left open. This operation does not make input snapshots lazy or bound process peak memory.</summary>
@@ -33,7 +33,7 @@ namespace OfficeIMO.Archives {
         }
 
         /// <summary>Copies one complete verified member to a caller-owned stream, writing it asynchronously. The member is
-        /// decoded and verified into a private temporary file on the calling thread first, exactly as
+        /// decoded and verified into private storage on the calling thread first, exactly as
         /// <see cref="CopyTo(int, Stream, CancellationToken)"/> does; only the final copy to the destination is asynchronous.</summary>
         /// <inheritdoc cref="CopyTo(int, Stream, CancellationToken)"/>
         public async Task CopyToAsync(int ordinal, Stream destination, CancellationToken cancellationToken = default) {
@@ -60,14 +60,18 @@ namespace OfficeIMO.Archives {
         private long SpoolFolderTemporaryBytes(ArchiveEntry entry) =>
             entry.FolderOrdinal is int folder ? _sevenZip?.Folder(folder).TemporaryBytes ?? 0 : 0;
 
-        /// <summary>Decodes and verifies one member into a private temporary file charged to MaxTemporaryBytes and returns
-        /// it positioned at the start. The caller disposes it, which deletes the file.</summary>
+        /// <summary>Decodes and verifies one member into private storage charged to MaxTemporaryBytes and returns
+        /// it positioned at the start. The caller disposes it, which deletes a temporary file.</summary>
         private Stream SpoolMember(ArchiveEntry entry, CancellationToken token, bool reserved = false) {
             if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
             long temporaryBytes = entry.Length;
             ArchiveLimits.Add(ref temporaryBytes, SpoolFolderTemporaryBytes(entry), _limits.TemporaryBytes,
                 nameof(ArchiveReaderOptions.MaxTemporaryBytes));
-            Stream spool = ArchiveTemporaryFile.Create();
+            if (_sevenZip != null && KeptSevenZipContent(entry, token) is { } kept) {
+                _limits.Operation.Select(entry.Length);
+                return new MemoryStream(kept, writable: false);
+            }
+            Stream spool = entry.Length <= ArchiveSpillStream.DefaultMemoryLimit ? new ArchivePagedMemory() : ArchiveTemporaryFile.Create();
             try {
                 CopyMemberToPrivateSink(entry, entry.Length, spool, token, reserved);
                 if (spool.Length != entry.Length) throw ArchiveCorruption.Create("Member length differs from its declared complete size.");
@@ -98,7 +102,8 @@ namespace OfficeIMO.Archives {
         }
 
         private static void Copy(Stream source, Stream destination, CancellationToken token) {
-            var buffer = new byte[65536];
+            if (source is ArchivePagedMemory memory) { memory.WriteTo(destination, token); return; }
+            var buffer = new byte[source.CanSeek ? (int)Math.Max(1, Math.Min(65536, source.Length - source.Position)) : 65536];
             while (true) {
                 token.ThrowIfCancellationRequested();
                 int read = source.Read(buffer, 0, buffer.Length);

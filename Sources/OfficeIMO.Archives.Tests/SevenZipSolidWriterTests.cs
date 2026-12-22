@@ -84,6 +84,34 @@ public sealed class SevenZipSolidWriterTests {
         Assert.Equal(second, ReadAll(Assert.Single(batch.Members).Content));
     }
 
+    [Theory]
+    [InlineData(ArchiveCompression.Lzma, null)]
+    [InlineData(ArchiveCompression.Lzma2, null)]
+    [InlineData(ArchiveCompression.Lzma2, "secret")]
+    public void FilesShareBoundedFoldersAndEachReadsOnItsOwn(ArchiveCompression method, string? password) {
+        var random = new Random(91);
+        byte[][] contents = new[] { 400, 500, 0, 200, 5000, 1, 999 }.Select(size => {
+            var content = new byte[size];
+            random.NextBytes(content);
+            return content;
+        }).ToArray();
+        using var stream = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.SevenZip, stream, contents.Select((content, index) => ArchiveWriteEntry.File(index + ".bin", content)).ToArray(),
+            new SevenZipArchiveWriterOptions { Compression = method, SolidBlockSize = 1000, Password = password });
+
+        using ArchiveReader reader = ArchiveReader.Open(stream, new ArchiveReaderOptions { Password = password });
+        // A file is never split: the one larger than a block has a folder to itself.
+        Assert.Equal(new int?[] { 0, 0, null, 1, 2, 3, 3 }, reader.Entries.Select(entry => entry.FolderOrdinal));
+        Assert.Equal(contents, reader.ReadFiles().Select(file => file.Bytes.ToArray()));
+        // Out of order and more than once, across folders.
+        foreach (int index in new[] { 6, 1, 0, 1, 4, 5, 6, 2, 3 }) {
+            Assert.Equal(contents[index], ReadAll(reader.OpenRead(index)));
+            using var copy = new MemoryStream();
+            reader.CopyTo(index, copy);
+            Assert.Equal(contents[index], copy.ToArray());
+        }
+    }
+
     [Fact]
     public void SolidLzma2EmitsNoPackedStreamForAnAllEmptyArchive() {
         ArchiveWriteEntry[] entries = {
@@ -92,7 +120,9 @@ public sealed class SevenZipSolidWriterTests {
             ArchiveWriteEntry.File("empty-b.bin", Array.Empty<byte>())
         };
         using var stream = new MemoryStream();
-        TestArchives.Write(ArchiveFormat.SevenZip, stream, entries, new SevenZipArchiveWriterOptions { Solid = true, Compression = ArchiveCompression.Lzma2 });
+        TestArchives.Write(ArchiveFormat.SevenZip, stream, entries, new SevenZipArchiveWriterOptions {
+            Solid = true, Compression = ArchiveCompression.Lzma2, CompressHeader = false
+        });
         Assert.Equal(0UL, BitConverter.ToUInt64(stream.ToArray(), 12));
         using var inspection = ArchiveReader.Open(stream);
         Assert.Equal(new[] { ArchiveEntryKind.File, ArchiveEntryKind.Directory, ArchiveEntryKind.File },
@@ -120,7 +150,9 @@ public sealed class SevenZipSolidWriterTests {
         using var archive = new MemoryStream();
         TestArchives.Write(ArchiveFormat.SevenZip, archive, new[] {
             ArchiveWriteEntry.File("large.bin", () => new ZeroStream(Large)), ArchiveWriteEntry.File("tail.bin", tail)
-        }, new SevenZipArchiveWriterOptions { Solid = true, Compression = ArchiveCompression.Lzma2, CompressionLevel = ArchiveCompressionLevel.Fastest });
+        }, new SevenZipArchiveWriterOptions {
+            SolidBlockSize = long.MaxValue, Compression = ArchiveCompression.Lzma2, CompressionLevel = ArchiveCompressionLevel.Fastest
+        });
 
         // The default member limit still refuses the declared size before anything is decoded.
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),

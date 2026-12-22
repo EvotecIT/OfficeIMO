@@ -102,6 +102,11 @@ public sealed partial class ArchiveReader {
             for (int index = 0; index < files.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ArchiveReadMember member = batch.Members[index];
+                if (member.Content is ArchiveMemberContent { Length: var held } owned && held == member.Entry.Length) {
+                    // The batch is dropped here, so its arrays become the caller's.
+                    files[index] = new ArchiveEntryData(member.Entry, owned.Bytes);
+                    continue;
+                }
                 var bytes = new byte[checked((int)member.Entry.Length)];
                 int offset = 0;
                 while (offset < bytes.Length) {

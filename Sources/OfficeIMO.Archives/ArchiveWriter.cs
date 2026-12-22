@@ -419,7 +419,8 @@ internal sealed class ArchiveWriteBuffer {
     private readonly bool _leaveOpen;
     private readonly Action<Stream, IReadOnlyList<ArchiveWriteEntry>> _write;
     private readonly Action<long, long>? _checkSizes;
-    private long _copiedBytes;
+    private long _copiedBytes, _largestFile;
+    private byte[] _copyBuffer = Array.Empty<byte>();
     private bool _finished, _faulted, _disposed;
 
     /// <param name="destination">The archive destination.</param>
@@ -442,6 +443,10 @@ internal sealed class ArchiveWriteBuffer {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.Kind != ArchiveEntryKind.File) {
             Stage(token, () => entry);
+            return;
+        }
+        if (entry.Content is { } bytes) {
+            Stage(token, () => entry.WithContent(Copy(bytes, token)));
             return;
         }
         Stage(token, () => {
@@ -467,6 +472,22 @@ internal sealed class ArchiveWriteBuffer {
         }
     }
 
+    /// <summary>The most content that groups of up to <paramref name="limit"/> bytes can hold; a larger file is a group of its own.</summary>
+    internal long LargestGroup(long limit) => Math.Min(_copiedBytes, Math.Max(limit, _largestFile));
+
+    private const int CopyBytes = 81920;
+
+    private Func<Stream> Copy(byte[] content, CancellationToken token) {
+        _checkSizes?.Invoke(content.LongLength, checked(_copiedBytes + content.LongLength));
+        long start = _store.Seek(0, SeekOrigin.End);
+        for (int offset = 0; offset < content.Length; offset += CopyBytes) {
+            token.ThrowIfCancellationRequested();
+            _store.Write(content, offset, Math.Min(CopyBytes, content.Length - offset));
+        }
+        _copiedBytes += content.LongLength;
+        return Staged(start, content.LongLength);
+    }
+
     /// <summary>Copies content into the private store and returns a factory that reads it back.</summary>
     private Func<Stream> Copy(string path, Stream content, CancellationToken token) {
         if (_checkSizes != null && content.CanSeek) {
@@ -475,7 +496,8 @@ internal sealed class ArchiveWriteBuffer {
             _checkSizes(remaining, checked(_copiedBytes + remaining));
         }
         long start = _store.Seek(0, SeekOrigin.End);
-        var buffer = new byte[81920];
+        if (_copyBuffer.Length == 0) _copyBuffer = new byte[CopyBytes];
+        byte[] buffer = _copyBuffer;
         int read;
         long length = 0;
         while ((read = content.Read(buffer, 0, buffer.Length)) > 0) {
@@ -486,6 +508,11 @@ internal sealed class ArchiveWriteBuffer {
             _store.Write(buffer, 0, read);
         }
         token.ThrowIfCancellationRequested();
+        return Staged(start, length);
+    }
+
+    private Func<Stream> Staged(long start, long length) {
+        _largestFile = Math.Max(_largestFile, length);
         return () => new StagedReadStream(_store, start, length);
     }
 

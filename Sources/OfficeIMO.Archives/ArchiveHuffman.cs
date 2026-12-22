@@ -13,7 +13,11 @@ internal static class ArchiveHuffman {
         for (int symbol = 0; used < 2 && symbol < count; symbol++) if (frequencies[symbol] == 0) { frequencies[symbol] = 1; used++; }
 
         // Each key holds a frequency above the symbol, so sorting the keys orders by frequency and then by symbol.
+#if NET8_0_OR_GREATER
+        Span<long> keys = used <= 512 ? stackalloc long[used] : new long[used];
+#else
         long[] keys = new long[used];
+#endif
         Span<long> weights = used <= 512 ? stackalloc long[2 * used] : new long[2 * used];
         Span<int> parents = used <= 512 ? stackalloc int[2 * used] : new int[2 * used];
         Span<int> depths = used <= 512 ? stackalloc int[2 * used] : new int[2 * used];
@@ -22,7 +26,11 @@ internal static class ArchiveHuffman {
             int leaves = 0;
             for (int symbol = 0; symbol < count; symbol++)
                 if (frequencies[symbol] > 0) keys[leaves++] = ((long)frequencies[symbol] << 20) | (uint)symbol;
+#if NET8_0_OR_GREATER
+            keys.Slice(0, leaves).Sort();
+#else
             Array.Sort(keys, 0, leaves);
+#endif
             for (int index = 0; index < leaves; index++) weights[index] = keys[index] >> 20;
             int nextLeaf = 0, nextNode = leaves, created = leaves;
             while (created < 2 * leaves - 1) {
