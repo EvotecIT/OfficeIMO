@@ -1,0 +1,11 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Adf",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.AngleSharp",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Html"
+  ],
+  "description": "Loading ADF, converting HTML to Markdown and reading long Markdown paragraphs and tables take less processor time and memory."
+}
