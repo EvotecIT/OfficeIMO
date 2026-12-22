@@ -89,11 +89,12 @@ public sealed class PdfRewriteFileFormTests {
             PdfDocumentInfo info = PdfDocument.Load(edited, password).Inspect();
             Assert.True(info.Security.HasEncryption, edit);
             Assert.True(info.Security.HasObjectStreams, edit);
-            // The links are in object streams, so finding one in the bytes would mean an unencrypted object.
-            Assert.DoesNotContain("https://example.com/terms", Encoding.GetEncoding(28591).GetString(edited), StringComparison.Ordinal);
             using PigDocument independent = PigDocument.Open(edited, new UglyToad.PdfPig.ParsingOptions { Password = "open" });
             Assert.Equal(info.PageCount, independent.NumberOfPages);
             Assert.Contains("Closing", ReadWords(independent), StringComparison.Ordinal);
+            // The link is in an object stream, which a reader decrypts first: one written unencrypted would not give it back.
+            Assert.Contains(independent.GetPages().SelectMany(page => page.GetAnnotations()),
+                annotation => annotation.Action is UglyToad.PdfPig.Actions.UriAction { Uri: "https://example.com/terms#1" });
         }
     }
 
