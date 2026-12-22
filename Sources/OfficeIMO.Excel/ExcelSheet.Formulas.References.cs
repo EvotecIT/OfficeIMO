@@ -358,7 +358,7 @@ namespace OfficeIMO.Excel {
             return TryResolveDefinedNameRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2);
         }
 
-        private bool TryResolveTableReferenceRange(
+        internal bool TryResolveTableReferenceRange(
             string token,
             int? currentRow,
             out ExcelSheet sheet,

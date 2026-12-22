@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "apache-poi",
+      "name": "Apache POI spreadsheet test data",
+      "repository": "https://github.com/apache/poi.git",
+      "commit": "87ae84df267d7cac62b1d87c44f7f90cae855df9",
+      "paths": [
+        "test-data/spreadsheet"
+      ],
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".xlsm",
+        ".xlsb",
+        ".xltx",
+        ".xltm"
+      ],
+      "license": "Apache-2.0",
+      "licenseUrl": "https://github.com/apache/poi/blob/87ae84df267d7cac62b1d87c44f7f90cae855df9/legal/LICENSE",
+      "fileCount": 797,
+      "contentSha256": "8b9284c99290c49f9c2ec20a1cc3e608b98d78c00216919adfd88db4ca8c3830"
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice Calc import and export test documents",
+      "repository": "https://github.com/LibreOffice/core.git",
+      "commit": "e62eb1554a68716e14a17f7c9979903373b8454a",
+      "paths": [
+        "sc/qa/unit/data"
+      ],
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".xlsm",
+        ".xlsb",
+        ".xltx",
+        ".xltm"
+      ],
+      "license": "MPL-2.0",
+      "licenseUrl": "https://github.com/LibreOffice/core/blob/e62eb1554a68716e14a17f7c9979903373b8454a/COPYING.MPL",
+      "fileCount": 683,
+      "contentSha256": "dad6da62f14e5e6352034de1d9fefd44ea3f240c320f37134799eae0eea756ce"
+    },
+    {
+      "id": "closedxml",
+      "name": "ClosedXML test resources",
+      "repository": "https://github.com/ClosedXML/ClosedXML.git",
+      "commit": "057f5976c788d97e8eac86d1a528bd5411d9386e",
+      "paths": [
+        "ClosedXML.Tests/Resource"
+      ],
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".xlsm",
+        ".xlsb",
+        ".xltx",
+        ".xltm"
+      ],
+      "license": "MIT",
+      "licenseUrl": "https://github.com/ClosedXML/ClosedXML/blob/057f5976c788d97e8eac86d1a528bd5411d9386e/LICENSE",
+      "fileCount": 384,
+      "contentSha256": "3eba08fd37d5062a8687040e39e4dccca61b33dcb41f9728b7245957306af397"
+    },
+    {
+      "id": "exceldatareader",
+      "name": "ExcelDataReader test data",
+      "repository": "https://github.com/ExcelDataReader/ExcelDataReader.git",
+      "commit": "700813d4d3b4a8f107b0be4c0dff80bdba652f2a",
+      "paths": [
+        "src/TestData"
+      ],
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".xlsm",
+        ".xlsb",
+        ".xltx",
+        ".xltm"
+      ],
+      "license": "MIT",
+      "licenseUrl": "https://github.com/ExcelDataReader/ExcelDataReader/blob/700813d4d3b4a8f107b0be4c0dff80bdba652f2a/LICENSE",
+      "fileCount": 402,
+      "contentSha256": "e06c3ae9d5f8de6f9fa19752bafcad99d1fe7c9a68d04a1a62857f2f32d36f85"
+    },
+    {
+      "id": "calamine",
+      "name": "calamine test workbooks",
+      "repository": "https://github.com/tafia/calamine.git",
+      "commit": "93e2e6b32b87a7b1e80bd036ea63bbe6f1ca90a6",
+      "paths": [
+        "tests"
+      ],
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".xlsm",
+        ".xlsb",
+        ".xltx",
+        ".xltm"
+      ],
+      "license": "MIT",
+      "licenseUrl": "https://github.com/tafia/calamine/blob/93e2e6b32b87a7b1e80bd036ea63bbe6f1ca90a6/LICENSE-MIT.md",
+      "fileCount": 144,
+      "contentSha256": "49ca95619839d92fcb243cf155ff0fe8aa454fa152318d60f9e5cd027a63711d"
+    },
+    {
+      "id": "openxml-sdk",
+      "name": "Open XML SDK test assets",
+      "repository": "https://github.com/dotnet/Open-XML-SDK.git",
+      "commit": "431ab05cf160248cc3885a4a766026d4f8243792",
+      "paths": [
+        "test/DocumentFormat.OpenXml.Tests.Assets/assets"
+      ],
+      "extensions": [
+        ".xls",
+        ".xlsx",
+        ".xlsm",
+        ".xlsb",
+        ".xltx",
+        ".xltm"
+      ],
+      "license": "MIT",
+      "licenseUrl": "https://github.com/dotnet/Open-XML-SDK/blob/431ab05cf160248cc3885a4a766026d4f8243792/LICENSE",
+      "fileCount": 155,
+      "contentSha256": "c36e16ae2da9cc279dd1a7f7c8039bb46f158898f185d84647c0bb777cb841e0"
+    }
+  ]
+}

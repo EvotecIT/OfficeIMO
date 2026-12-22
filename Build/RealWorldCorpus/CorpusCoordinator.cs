@@ -37,7 +37,7 @@ internal static class CorpusCoordinator {
                     file.Outcome = CorpusOutcomes.SkippedDeadline;
                     return;
                 }
-                await ProbeAsync(file, options, token).ConfigureAwait(false);
+                await ProbeAsync(file, options, deadline.Token, token).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
         return BuildReport(options, files, started, DateTimeOffset.UtcNow);
@@ -179,7 +179,7 @@ internal static class CorpusCoordinator {
         } while (madeProgress);
     }
 
-    private static async Task ProbeAsync(CorpusFileRecord file, CorpusRunOptions options, CancellationToken cancellationToken) {
+    private static async Task ProbeAsync(CorpusFileRecord file, CorpusRunOptions options, CancellationToken deadline, CancellationToken cancellationToken) {
         CorpusProcessResult process = await CorpusProcess.RunAsync(
             "probe-file",
             CorpusOutcomes.Probe,
@@ -194,6 +194,7 @@ internal static class CorpusCoordinator {
         if (process.IsTimedOut) {
             file.Outcome = CorpusOutcomes.TimedOut;
             file.FailureStage = process.TimedOutStage == null ? CorpusOutcomes.Probe : CorpusOutcomes.Probe + ":" + process.TimedOutStage;
+            await CountUnmeasuredFormulasAsync(file, options, process.TimedOutStage ?? CorpusOutcomes.Probe, CorpusOutcomes.TimedOut, deadline, cancellationToken).ConfigureAwait(false);
             return;
         }
         CorpusWorkerResult? worker = process.Worker;
@@ -204,6 +205,16 @@ internal static class CorpusCoordinator {
                 : CorpusOutcomes.Failed;
             file.FailureStage = CorpusOutcomes.Probe;
             file.ExceptionType = exceptionType ?? process.FailureCode;
+            await CountUnmeasuredFormulasAsync(file, options, CorpusOutcomes.Probe, file.ExceptionType ?? "unknown", deadline, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+        if (worker.ExcelFormulaEvidence is { } formulas) {
+            file.ExcelFormulaEvidence = formulas;
+            file.FailureStage = formulas.FailureStage == null ? null : CorpusOutcomes.Probe + ":" + formulas.FailureStage;
+            file.ExceptionType = formulas.ExceptionType;
+            file.Outcome = formulas.FailureStage == null ? CorpusOutcomes.Completed
+                : IsPolicyRejection(formulas.ExceptionType) ? CorpusOutcomes.Rejected
+                : CorpusOutcomes.Failed;
             return;
         }
         file.ChunkCount = worker.ChunkCount;
@@ -223,11 +234,29 @@ internal static class CorpusCoordinator {
                 : CorpusOutcomes.Completed;
     }
 
+    // A workbook whose measurement timed out or crashed still counts against the engine, so its saved results are counted
+    // by a second worker that runs no engine. That is new work, so it does not start once the run's deadline has passed:
+    // the report then lists the workbook as not read, with its outcome.
+    internal static async Task CountUnmeasuredFormulasAsync(CorpusFileRecord file, CorpusRunOptions options, string stage, string exceptionType, CancellationToken deadline, CancellationToken cancellationToken) {
+        if (options.Operation != CorpusOperations.ExcelFormulas || deadline.IsCancellationRequested) return;
+        CorpusProcessResult process = await CorpusProcess.RunAsync("probe-file", CorpusOutcomes.Probe, file.FullPath, options.MaxFileBytes, file.Sha256,
+            TimeSpan.FromSeconds(options.TimeoutSeconds), cancellationToken,
+            new[] { "--operation", options.Operation, "--formula-inventory-only" }, options.WorkerHeapLimitMegabytes).ConfigureAwait(false);
+        // Without readable results, the outcome that stopped the measurement says more than why they could not be read.
+        if (process.Worker?.ExcelFormulaEvidence is not { UnreadReason: null } inventory) return;
+        if (inventory.WithSavedValue > 0) {
+            inventory.FailureStage = stage;
+            inventory.ExceptionType = exceptionType;
+        }
+        file.ExcelFormulaEvidence = inventory;
+    }
+
     private static IReadOnlyList<string>? ProbeArguments(CorpusRunOptions options) {
         if (options.Operation == CorpusOperations.ReaderRead) return null;
         var arguments = new List<string> { "--operation", options.Operation };
         if (options.IncludeDifferenceText) arguments.Add("--include-difference-text");
         if (options.SaveRoundTrip) arguments.Add("--save-round-trip");
+        if (options.Operation == CorpusOperations.ExcelFormulas) arguments.AddRange(new[] { "--formula-engine", options.FormulaEngine });
         return arguments;
     }
 
@@ -299,9 +328,11 @@ internal static class CorpusCoordinator {
                 SourceNamesIncluded = options.IncludeSourceNames,
                 ReaderPolicy = CorpusReaderPolicy.Describe(),
                 PackagePolicy = CorpusPackagePolicy.Describe(options.MaxFileBytes),
-                Operation = options.Operation == CorpusOperations.OpenXmlDifferential
-                    ? "openxml-differential-sdk-reference"
-                    : "officeimo-reader-normalized-read"
+                Operation = options.Operation switch {
+                    CorpusOperations.OpenXmlDifferential => "openxml-differential-sdk-reference",
+                    CorpusOperations.ExcelFormulas => "excel-formulas-saved-result-reference",
+                    _ => "officeimo-reader-normalized-read"
+                }
             },
             Environment = new CorpusEnvironment {
                 Framework = RuntimeInformation.FrameworkDescription,
@@ -311,7 +342,8 @@ internal static class CorpusCoordinator {
             Totals = totals,
             Strata = strata,
             Files = files.OrderBy(file => file.InventoryIndex).ToArray(),
-            OpenXmlLanes = options.Operation == CorpusOperations.OpenXmlDifferential ? SummarizeOpenXmlLanes(files) : null
+            OpenXmlLanes = options.Operation == CorpusOperations.OpenXmlDifferential ? SummarizeOpenXmlLanes(files) : null,
+            ExcelFormulas = options.Operation == CorpusOperations.ExcelFormulas ? ExcelFormulaLane.Summarize(files, options.FormulaEngine) : null
         };
     }
 
