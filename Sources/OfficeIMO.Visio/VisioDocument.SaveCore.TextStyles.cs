@@ -7,7 +7,7 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Visio {
     public partial class VisioDocument {
 
-        private void WriteTextBlockCells(XmlWriter writer, string ns, VisioTextStyle? textStyle, bool includeTextTransform = true) {
+        private void WriteTextBlockCells(XmlWriter writer, string ns, VisioTextStyle? textStyle, bool includeTextTransform = true, IReadOnlyDictionary<string, XElement>? nativeCells = null) {
             if (textStyle == null) {
                 return;
             }
@@ -40,31 +40,31 @@ namespace OfficeIMO.Visio {
             }
 
             if (textStyle.TextPinXInches.HasValue) {
-                WriteCell(writer, ns, "TxtPinX", textStyle.TextPinXInches.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtPinX", textStyle.TextPinXInches.Value);
             }
 
             if (textStyle.TextPinYInches.HasValue) {
-                WriteCell(writer, ns, "TxtPinY", textStyle.TextPinYInches.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtPinY", textStyle.TextPinYInches.Value);
             }
 
             if (textStyle.TextWidthInches.HasValue) {
-                WriteCell(writer, ns, "TxtWidth", textStyle.TextWidthInches.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtWidth", textStyle.TextWidthInches.Value);
             }
 
             if (textStyle.TextHeightInches.HasValue) {
-                WriteCell(writer, ns, "TxtHeight", textStyle.TextHeightInches.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtHeight", textStyle.TextHeightInches.Value);
             }
 
             if (textStyle.TextLocPinXInches.HasValue) {
-                WriteCell(writer, ns, "TxtLocPinX", textStyle.TextLocPinXInches.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtLocPinX", textStyle.TextLocPinXInches.Value);
             }
 
             if (textStyle.TextLocPinYInches.HasValue) {
-                WriteCell(writer, ns, "TxtLocPinY", textStyle.TextLocPinYInches.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtLocPinY", textStyle.TextLocPinYInches.Value);
             }
 
             if (textStyle.TextAngle.HasValue) {
-                WriteCell(writer, ns, "TxtAngle", textStyle.TextAngle.Value);
+                WriteFrameCell(writer, ns, nativeCells, "TxtAngle", textStyle.TextAngle.Value);
             }
         }
 

@@ -67,14 +67,15 @@ internal static partial class DocumentReaderEngine {
     }
 
     /// <summary>
-    /// Creates the document envelope for a streamed text-projection read whose caller enriches it with its own blocks,
-    /// tables and pages. It skips the chunk-derived Markdown, blocks, tables and pages that enrichment replaces and
-    /// the text reduction discards; chunks, source, capabilities and chunk diagnostics match
+    /// Creates the document envelope for a reader that then supplies its own blocks, tables and pages through
+    /// <see cref="EnrichDocumentResult"/>. It skips the chunk-derived blocks, tables, pages, OCR candidates and summary
+    /// metadata that enrichment replaces; everything else matches
     /// <see cref="CreateDocumentResult(IEnumerable{ReaderChunk}, ReaderInputKind, OfficeDocumentSource?, IEnumerable{string}?, IReadOnlyList{OfficeDocumentAsset}?)"/>.
     /// </summary>
-    internal static OfficeDocumentReadResult CreateStreamedTextResult(IReadOnlyList<ReaderChunk> chunks, ReaderInputKind kind,
-        IEnumerable<string> capabilities) {
+    internal static OfficeDocumentReadResult CreateResultToEnrich(IReadOnlyList<ReaderChunk> chunks, ReaderInputKind kind,
+        IEnumerable<string> capabilities, IReadOnlyList<OfficeDocumentAsset>? assets = null) {
         ReaderChunk? first = chunks.Count == 0 ? null : chunks[0];
+        bool lean = IsTextAndMetadataProjection;
         return new OfficeDocumentReadResult {
             Kind = kind,
             Source = new OfficeDocumentSource {
@@ -87,9 +88,11 @@ internal static partial class DocumentReaderEngine {
             CapabilitiesUsed = BuildChunkDocumentCapabilities(kind).Concat(capabilities)
                 .Where(static capability => !string.IsNullOrWhiteSpace(capability))
                 .Distinct(StringComparer.Ordinal).ToArray(),
+            Markdown = lean ? null : BuildChunkDocumentMarkdown(chunks),
             Chunks = chunks,
+            Visuals = lean ? Array.Empty<ReaderVisual>() : ExtractVisuals(chunks).ToArray(),
             Diagnostics = BuildChunkDocumentDiagnostics(chunks, Array.Empty<OfficeDocumentOcrCandidate>(), null),
-            Assets = Array.Empty<OfficeDocumentAsset>(),
+            Assets = assets == null || assets.Count == 0 ? Array.Empty<OfficeDocumentAsset>() : assets.ToArray(),
             Links = Array.Empty<OfficeDocumentLink>(),
             Forms = Array.Empty<OfficeDocumentFormField>()
         };

@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Word {
     internal static partial class WordDocumentTraversal {
         private const int MaximumListNestingDepth = 128;
@@ -9,7 +11,7 @@ namespace OfficeIMO.Word {
             BuildResolvedListMarkers(document, EnumerateListStories(document), cancellationToken);
 
         private static Dictionary<WordParagraph, ResolvedListMarker> BuildResolvedListMarkers(WordDocument document,
-            IEnumerable<IEnumerable<WordParagraph>> stories, CancellationToken cancellationToken) {
+            IEnumerable<IEnumerable<OfficeXmlNode>> stories, CancellationToken cancellationToken) {
             Dictionary<WordParagraph, ResolvedListMarker> result = new(ParagraphReferenceComparer.Instance);
             VisitListMarkers(document, stories, cancellationToken, (paragraph, marker) => result[paragraph] = marker);
             return result;
@@ -21,7 +23,7 @@ namespace OfficeIMO.Word {
             VisitListMarkers(document, EnumerateListStories(document), default, collect: null,
                 omit: paragraph => paragraph.SetListNumbering(0, 0));
 
-        private static int VisitListMarkers(WordDocument document, IEnumerable<IEnumerable<WordParagraph>> stories,
+        private static int VisitListMarkers(WordDocument document, IEnumerable<IEnumerable<OfficeXmlNode>> stories,
             CancellationToken cancellationToken, Action<WordParagraph, ResolvedListMarker>? collect,
             Action<WordParagraph>? omit = null) {
             int totalMarkerCharacters = 0, omitted = 0;
@@ -62,17 +64,19 @@ namespace OfficeIMO.Word {
 
         private static void VisitListCounters(WordDocument document, CancellationToken cancellationToken,
             Action<WordParagraph, ListInfo, int, Dictionary<int, long>, Dictionary<int, WordNumberFormat?>> visit,
-            IEnumerable<IEnumerable<WordParagraph>>? stories = null) {
+            IEnumerable<IEnumerable<OfficeXmlNode>>? stories = null) {
             WordListNumberingResolver.StyleCatalog catalog = GetActiveListNumberingCatalog(document)
                 ?? WordListNumberingResolver.CreateStyleCatalog(document);
-            foreach (IEnumerable<WordParagraph> story in stories ?? EnumerateListStories(document)) {
+            foreach (IEnumerable<OfficeXmlNode> story in stories ?? EnumerateListStories(document)) {
                 // A numbering instance selects formatting and optional restarts. Instances
                 // sharing an abstract definition otherwise advance one story-local sequence.
                 var states = new Dictionary<(bool IsDefinition, int Id), ListCounterState>();
-                foreach (WordParagraph paragraph in story) {
+                foreach (OfficeXmlNode node in story) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (!WordListNumberingResolver.TryResolve(paragraph, out WordListNumberingResolver.ResolvedNumbering numbering,
+                    if (!WordListNumberingResolver.TryResolve(node, document, out WordListNumberingResolver.ResolvedNumbering numbering,
                             catalog, cancellationToken)) continue;
+                    // Most paragraphs are not in a list, so only list paragraphs get a paragraph object.
+                    WordParagraph paragraph = WordParagraph.Wrap(document, node);
                     ListInfo? resolved = GetListInfo(paragraph, numbering, catalog.ListDefinitions);
                     if (!resolved.HasValue) continue;
                     ListInfo info = resolved.Value;
@@ -82,7 +86,8 @@ namespace OfficeIMO.Word {
                     catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition);
                     var key = definition?.AbstractNumberId is int id ? (true, id) : (false, numbering.NumberId);
                     if (!states.TryGetValue(key, out ListCounterState? state)) states.Add(key, state = new ListCounterState());
-                    foreach (int deeper in state.Indices.Keys.Where(item => item > level).ToArray()) {
+                    foreach (int deeper in state.Indices.Keys.ToArray()) {
+                        if (deeper <= level) continue;
                         int? restart = definition != null && definition.Levels.TryGetValue(deeper, out ListLevelDefinition deeperDefinition)
                             ? deeperDefinition.RestartLevel : null;
                         int trigger = restart > 0 && restart <= deeper ? restart.Value - 1 : deeper - 1;

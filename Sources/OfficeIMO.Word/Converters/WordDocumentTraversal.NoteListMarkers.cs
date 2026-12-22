@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
@@ -12,8 +13,8 @@ internal static partial class WordDocumentTraversal {
         // Style-only numbering in note stories is not part of the qualified native
         // profile. In particular, a numbered paragraph style alone does not activate
         // the isolated note sequence observed in Word.
-        IEnumerable<WordParagraph> numbered = paragraphs.Where(paragraph =>
-            paragraph.ParagraphNode.WChild("pPr").WChild("numPr").Exists);
+        IEnumerable<OfficeXmlNode> numbered = paragraphs.Select(paragraph => paragraph.ParagraphNode)
+            .Where(paragraph => paragraph.WChild("pPr").WChild("numPr").Exists);
         Dictionary<WordParagraph, ResolvedListMarker> resolved = BuildResolvedListMarkers(document,
             new[] { numbered }, cancellationToken);
         var markers = new Dictionary<WordParagraph, (int Level, string Marker)>(resolved.Comparer);

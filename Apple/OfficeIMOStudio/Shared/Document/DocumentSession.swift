@@ -75,7 +75,9 @@ final class DocumentSession {
     /// A short message over the pages that goes away by itself.
     var transientNotice: String?
 
-    var task = StudioTask.read
+    var task = StudioTask.read { didSet { taskChoices += 1 } }
+    /// Counts task choices, so slow work can tell that another task was chosen meanwhile, even one chosen back.
+    private(set) var taskChoices = 0
     /// The page at the middle of the page view, numbered from 1.
     var currentPage = 1
     /// Pages selected in the Pages task.

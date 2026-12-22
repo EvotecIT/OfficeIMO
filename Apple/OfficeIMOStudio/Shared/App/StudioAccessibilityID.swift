@@ -14,6 +14,7 @@ enum StudioAccessibilityID {
     static let inspectorFileSize = "studio.inspector.fileSize"
     static let markupDone = "studio.toolbar.markupDone"
     static let viewerPages = "studio.viewer.pages"
+    static let convertStart = "studio.convert.start"
 
     static func tool(_ tool: StudioTool) -> String { "studio.tool.\(tool.rawValue)" }
 }

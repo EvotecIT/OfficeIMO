@@ -64,7 +64,7 @@ struct StartWindow: View {
 
     private func start(_ tool: StudioTool) {
         switch tool {
-        case .convertToPDF: ConversionSources.newDocumentFromFile(newDocument)
+        case .convert: ConversionSources.convert(newDocument)
         case .combine: ConversionSources.newDocumentFromFiles(newDocument)
         case .images: ScanSources.newDocumentFromImageFiles(newDocument)
         case .blank: newDocument { StudioDocument() }

@@ -118,8 +118,7 @@ public static partial class HtmlComputedStyleEngine {
                 int marker = css.IndexOf(Marker, search, closure.Value - search, StringComparison.OrdinalIgnoreCase);
                 if (marker < 0) break;
                 int start = marker + Marker.Length;
-                int end = start;
-                while (end < closure.Value && IsBase64Character(css[end])) end++;
+                int end = Math.Min(closure.Value, HtmlInlinePayload.Base64End(css, start));
                 // Only a payload that ends the URL is replaced; a following '*' could otherwise
                 // join its last '/' into a comment opener that the shorter text no longer has.
                 if (end - start >= ElidedFontFacePayloadMinimumLength && end < closure.Value
@@ -142,10 +141,6 @@ public static partial class HtmlComputedStyleEngine {
         builder.Append(css, cursor, css.Length - cursor);
         return builder.ToString();
     }
-
-    private static bool IsBase64Character(char value) =>
-        value >= 'A' && value <= 'Z' || value >= 'a' && value <= 'z' || value >= '0' && value <= '9'
-        || value == '+' || value == '/' || value == '=';
 
     private static bool IsEffectivelyHidden(HtmlComputedStyle style) {
         return string.Equals(style.GetValue("display"), "none", StringComparison.OrdinalIgnoreCase)

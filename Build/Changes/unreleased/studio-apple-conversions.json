@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Convert in Studio for Mac, iPad and iPhone offers every format the engine converts a document to, such as Word, Excel, PowerPoint, HTML, Markdown and EPUB as well as PDF, and takes Pages, Numbers and Keynote files, e-books and email. It shows each step, can be cancelled, asks for the password of a protected document and, for files other than PDF, lists what the result shows differently.",
+  "pr": 4611
+}

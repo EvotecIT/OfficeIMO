@@ -143,10 +143,9 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
             .Select((chunk, index) => ToReaderChunk(chunk, index, sourceName, index == 0 ? legacyWarnings : null))
             .ToArray();
 
-        OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
+        OfficeDocumentReadResult result = DocumentReaderEngine.CreateResultToEnrich(
             chunks,
             ReaderInputKind.PowerPoint,
-            source: null,
             capabilities: new[] { OfficeDocumentReaderBuilderPowerPointExtensions.HandlerId },
             assets: assets);
         result = PowerPointRichMapping.Apply(presentation, readerOptions, options, result, cancellationToken);

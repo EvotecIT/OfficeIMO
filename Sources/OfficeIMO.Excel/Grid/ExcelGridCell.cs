@@ -23,7 +23,11 @@ namespace OfficeIMO.Excel {
 
         internal string? Reference {
             get => Markup.Attribute("r");
-            set => Markup.SetAttribute("r", value);
+            set {
+                Markup.SetAttribute("r", value);
+                // The row searches its cells by column while they stay in column order.
+                Row?.MarkupCellsChanged();
+            }
         }
 
         internal uint? StyleIndex {
