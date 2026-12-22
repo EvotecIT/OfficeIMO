@@ -93,9 +93,16 @@ internal static partial class OfficeDocumentModelTraversal {
         }
 
         public int GetHashCode(OfficeDocumentBlock block) {
-            if (!string.IsNullOrWhiteSpace(block.Id)) return StringComparer.Ordinal.GetHashCode(block.Id);
-            string? anchor = _locationSelector(block)?.BlockAnchor;
-            return anchor == null ? 0 : StringComparer.Ordinal.GetHashCode(anchor);
+            ReaderLocation? location = _locationSelector(block);
+            string? name = !string.IsNullOrWhiteSpace(block.Id) ? block.Id : location?.BlockAnchor;
+            // Sources that number their blocks per page, slide, sheet or file repeat the same names in each.
+            int hash = Hash(name);
+            hash = unchecked((hash * 397) ^ (location?.PageNumber ?? 0));
+            hash = unchecked((hash * 397) ^ (location?.Slide ?? 0));
+            hash = unchecked((hash * 397) ^ Hash(location?.Sheet));
+            return unchecked((hash * 397) ^ Hash(location?.Path));
+
+            static int Hash(string? text) => text == null ? 0 : StringComparer.Ordinal.GetHashCode(text);
         }
     }
 
