@@ -27,14 +27,23 @@ namespace OfficeIMO.Excel {
                 if (values.Length > MaximumRememberedCells - _rememberedCells) return false;
                 _rememberedCells += values.Length;
                 Ranges[key] = (values, depth);
+                _searches[values] = new FormulaValueIndex(values);
                 return true;
             }
 
             /// <summary>Forgets the kept ranges after an iteration changed the values they were read from.</summary>
             internal void ForgetRanges() {
                 Ranges.Clear();
+                _searches.Clear();
                 _rememberedCells = 0;
             }
+
+            // Arrays compare by identity, so only a kept range is found here.
+            private readonly Dictionary<FormulaArgumentValue[], FormulaValueIndex> _searches = new();
+
+            /// <summary>The index of a kept range, whose values are final for the pass and hold no unresolved formula.</summary>
+            internal bool TryGetValueIndex(FormulaArgumentValue[] values, out FormulaValueIndex index) =>
+                _searches.TryGetValue(values, out index!);
 
             private SharedStringCache? _sharedStrings;
             private long _sharedStringMutationVersion;
