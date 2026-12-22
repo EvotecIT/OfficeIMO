@@ -7,7 +7,7 @@ public partial class MarkdownDocument {
     /// <summary>Converts Markdown to HTML text using the requested fragment or document options.</summary>
     public string ToHtml(MarkdownHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateForText(options);
+        MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
         // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
         return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
             ? RenderReportedHtml(effective)

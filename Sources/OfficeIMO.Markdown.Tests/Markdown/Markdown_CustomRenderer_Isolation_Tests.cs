@@ -5,7 +5,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-public sealed class MarkdownCustomRendererIsolationTests {
+public sealed class Markdown_CustomRenderer_Isolation_Tests {
     [Fact]
     public void CustomBlocksAndInlinesCannotChangeTheCallersHtmlOptions() {
         MarkdownDocument document = MarkdownDocument.Create();

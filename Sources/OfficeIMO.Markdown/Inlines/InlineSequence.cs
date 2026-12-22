@@ -455,8 +455,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         }
 
         if (options != null && node is IContextualHtmlMarkdownInline contextualInline) {
-            MarkdownHtmlExportOptions visible = node is FootnoteRefInline ? options : options.ForCustomRenderer();
-            sb.Append(MarkdownInlineAttributeRenderer.RenderHtml(node, contextualInline.RenderHtml(visible), options));
+            sb.Append(MarkdownInlineAttributeRenderer.RenderHtml(node, contextualInline.RenderHtml(options), options));
             return;
         }
 
