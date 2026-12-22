@@ -63,7 +63,7 @@ internal static partial class PdfMerger {
 
     private static byte[] EditMergedAttachments(byte[] merged, IReadOnlyList<ImportedSource> sources, int primarySourceIndex,
         PdfLoadOptions readOptions, int[]? outputSourceIndexes, Action<PdfAttachmentEditSession, IReadOnlyList<int>> edit, CancellationToken cancellationToken) {
-        PdfReadDocument read = PdfReadDocument.Open(merged, readOptions, cancellationToken);
+        PdfReadDocument read = PdfReadDocument.OpenOwned(merged, readOptions, cancellationToken);
         int[] pageOwners = outputSourceIndexes ?? sources
             .SelectMany((source, index) => Enumerable.Repeat(index, source.PageObjectNumbers.Length))
             .ToArray();

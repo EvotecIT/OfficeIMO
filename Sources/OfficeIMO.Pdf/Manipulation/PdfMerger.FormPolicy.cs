@@ -204,14 +204,14 @@ internal static partial class PdfMerger {
         ref int dropped,
         out IReadOnlyList<string> expectedNames,
         PdfLoadOptions readOptions, CancellationToken cancellationToken) {
-        PdfReadDocument document = PdfReadDocument.Open(merged, readOptions, cancellationToken);
+        PdfReadDocument document = PdfReadDocument.OpenOwned(merged, readOptions, cancellationToken);
         var names = new List<string>();
         int localDropped = dropped;
-        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(merged, readOptions, null, (objects, security) => {
+        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(merged, document, readOptions, null, (objects, security) => {
             var formSources = sources.Select(source => new FormCompositionSource(source.Document, source.Objects, source.FormFieldRootObjectNumbers, source.OutputNumberMap!)).ToArray();
             ComposeFormGraph(objects, RequireCatalog(objects, security), document, formSources, primarySourceIndex, mode, collisionMode, renamed, names, ref localDropped, cancellationToken);
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
-        }, cancellationToken: cancellationToken);
+        }, forkSource: true, cancellationToken: cancellationToken);
         dropped = localDropped;
         expectedNames = names.OrderBy(static name => name, StringComparer.Ordinal).ToArray();
         return output;
@@ -482,7 +482,7 @@ internal static partial class PdfMerger {
     }
 
     private static void ValidateFormReadback(byte[] output, IReadOnlyList<string> expectedNames, PdfLoadOptions readOptions, CancellationToken cancellationToken) {
-        string[] actual = PdfReadDocument.Open(output, readOptions, cancellationToken).FormFields.Select(static field => field.Name ?? string.Empty).OrderBy(static name => name, StringComparer.Ordinal).ToArray();
+        string[] actual = PdfReadDocument.OpenOwned(output, readOptions, cancellationToken).FormFields.Select(static field => field.Name ?? string.Empty).OrderBy(static name => name, StringComparer.Ordinal).ToArray();
         if (!actual.SequenceEqual(expectedNames, StringComparer.Ordinal)) throw new InvalidOperationException("PDF AcroForm merge validation failed; the artifact was not returned.");
     }
 
