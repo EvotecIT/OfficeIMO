@@ -34,18 +34,30 @@ namespace OfficeIMO.Word.Pdf {
             double Space(string side) => borders.WChild(side).WUInt32("space") ?? 0U;
         }
 
-        private static PdfCore.PdfCellBorderSide? CreateNativePageBorderSide(OfficeXmlNode border) =>
+        private static PdfCore.PdfCellBorderSide? CreateNativePageBorderSide(OfficeXmlNode border) {
             // An art border stores its size in points, not eighths, and is drawn as a thin line in its place.
-            IsNativeArtBorder(border.WVal())
-                ? CreateNativeCellBorderSide("single", border.WAttr("color"), 8U)
-                : CreateNativeCellBorderSide(border);
+            if (IsNativeArtBorder(border.WVal())) return CreateNativeCellBorderSide("single", border.WAttr("color"), 8U);
+            PdfCore.PdfCellBorderSide? side = CreateNativeCellBorderSide(border);
+            if (side != null) side.DashPattern = GetNativePageBorderDashes(border.WVal());
+            return side;
+        }
+
+        /// <summary>The dashes and gaps Word prints for a border line, as multiples of its width.</summary>
+        private static double[]? GetNativePageBorderDashes(string? style) => style switch {
+            "dotted" => new[] { 1D, 1D },
+            "dashed" => new[] { 4D, 4D },
+            "dashSmallGap" => new[] { 4D, 1D },
+            "dotDash" => new[] { 7D, 3D, 3D, 3D },
+            "dotDotDash" => new[] { 6D, 2D, 2D, 2D, 2D, 2D },
+            _ => null
+        };
 
         private static bool HasNativePageBorders(OfficeXmlNode borders) =>
             NativePageBorderSides.Any(side => HasNativeBorder(borders.WChild(side).WVal()));
 
         private static bool IsNativePageBorderApproximated(OfficeXmlNode borders) =>
             NativePageBorderSides.Select(side => borders.WChild(side)).Any(border => HasNativeBorder(border.WVal()) &&
-                (border.WVal() is not ("single" or "thick" or "double" or "dotted" or "dashed" or "dashSmallGap" or "dotDash") ||
+                (border.WVal() is not ("single" or "thick" or "double" or "dotted" or "dashed" or "dashSmallGap" or "dotDash" or "dotDotDash") ||
                  WordXml.ParseOnOff(border.WAttr("shadow")) == true || WordXml.ParseOnOff(border.WAttr("frame")) == true));
 
         private static bool IsNativeArtBorder(string? style) => HasNativeBorder(style) && style is not (

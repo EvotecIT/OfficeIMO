@@ -916,11 +916,11 @@ internal static partial class PdfWriter {
 
         DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x1 - GetCellBorderPairOutset(leftSide), x2 + GetCellBorderPairOutset(rightSide),
-            y - doubleLineDirection * GetCellBorderPairOutset(border), artifact);
+            y - doubleLineDirection * GetCellBorderPairOutset(border), artifact, border.DashPattern);
         if (border.LineStyle == PdfCellBorderLineStyle.TwoLine) {
             DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
                 x1 + GetCellBorderPairInset(leftSide), x2 - GetCellBorderPairInset(rightSide),
-                y + doubleLineDirection * GetCellBorderPairInset(border), artifact);
+                y + doubleLineDirection * GetCellBorderPairInset(border), artifact, border.DashPattern);
         }
     }
 
@@ -931,11 +931,11 @@ internal static partial class PdfWriter {
 
         DrawStyledVLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x - doubleLineDirection * GetCellBorderPairOutset(border),
-            yTop + GetCellBorderPairOutset(topSide), yBottom - GetCellBorderPairOutset(bottomSide), artifact);
+            yTop + GetCellBorderPairOutset(topSide), yBottom - GetCellBorderPairOutset(bottomSide), artifact, border.DashPattern);
         if (border.LineStyle == PdfCellBorderLineStyle.TwoLine) {
             DrawStyledVLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
                 x + doubleLineDirection * GetCellBorderPairInset(border),
-                yTop - GetCellBorderPairInset(topSide), yBottom + GetCellBorderPairInset(bottomSide), artifact);
+                yTop - GetCellBorderPairInset(topSide), yBottom + GetCellBorderPairInset(bottomSide), artifact, border.DashPattern);
         }
     }
 
@@ -961,13 +961,14 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void DrawStyledHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x1, double x2, double y, bool artifact = false) {
+    private static void DrawStyledHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x1, double x2, double y, bool artifact = false, double[]? dashPattern = null) {
         AppendArtifactBegin(sb, artifact);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
             .LineWidth(widthStroke);
-        ApplyStrokeDashStyle(content, dashStyle, widthStroke, hasExplicitLineCap: false);
+        if (dashPattern == null) ApplyStrokeDashStyle(content, dashStyle, widthStroke, hasExplicitLineCap: false);
+        else content.StrokeDash(dashPattern.Select(length => length * widthStroke).ToArray(), 0D);
         content
             .MoveTo(x1, y)
             .LineTo(x2, y)
@@ -993,13 +994,14 @@ internal static partial class PdfWriter {
 
     private static double GetDoubleBorderGap(double widthStroke) => PdfCellBorderSide.DoubleTrackGap(widthStroke);
 
-    private static void DrawStyledVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x, double yTop, double yBottom, bool artifact = false) {
+    private static void DrawStyledVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x, double yTop, double yBottom, bool artifact = false, double[]? dashPattern = null) {
         AppendArtifactBegin(sb, artifact);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
             .LineWidth(widthStroke);
-        ApplyStrokeDashStyle(content, dashStyle, widthStroke, hasExplicitLineCap: false);
+        if (dashPattern == null) ApplyStrokeDashStyle(content, dashStyle, widthStroke, hasExplicitLineCap: false);
+        else content.StrokeDash(dashPattern.Select(length => length * widthStroke).ToArray(), 0D);
         content
             .MoveTo(x, yTop)
             .LineTo(x, yBottom)
