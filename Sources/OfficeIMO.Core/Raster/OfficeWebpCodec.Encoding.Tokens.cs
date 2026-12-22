@@ -110,12 +110,12 @@ internal static partial class OfficeWebpCodec {
             if (position >= end) return;
             uint[] pixels = _pixels;
             int[] heads = _heads, previous = _previous;
-            int hash = Hash(position), head = heads[hash];
+            int hash = Hash(position), head = heads[hash], shift = _hashShift;
             uint following = pixels[position];
             for (; position < end; position++) {
                 uint color = following;
                 following = pixels[position + 1];
-                int next = Hash(color, following);
+                int next = Hash(color, following, shift);
                 if (next != hash) {
                     heads[hash] = head;
                     hash = next;
@@ -179,12 +179,12 @@ internal static partial class OfficeWebpCodec {
 #endif
         }
 
-        private int Hash(int position) => Hash(_pixels[position], _pixels[position + 1]);
+        private int Hash(int position) => Hash(_pixels[position], _pixels[position + 1], _hashShift);
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        private int Hash(uint color, uint following) {
+        private static int Hash(uint color, uint following, int shift) {
             uint hash = unchecked(color * 0x1E35A7BDU ^ following * 0x9E3779B9U);
-            return (int)(unchecked(hash * 0x85EBCA6BU) >> _hashShift);
+            return (int)(unchecked(hash * 0x85EBCA6BU) >> shift);
         }
     }
 

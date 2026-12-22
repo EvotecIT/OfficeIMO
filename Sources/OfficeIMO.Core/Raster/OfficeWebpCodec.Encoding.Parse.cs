@@ -111,20 +111,25 @@ internal static partial class OfficeWebpCodec {
         for (int index = 0; index < count; index++) costs[index] = double.MaxValue;
         uint[] cache = cacheBits == 0 ? Array.Empty<uint>() : new uint[1 << cacheBits];
         int shift = 32 - cacheBits;
-        int pricedDistance = 0;
+        float[] lengthCosts = model.LengthCosts;
+        int previousLength = 0, previousDistance = 0;
+        uint previousColor = 0;
         double distanceCost = 0, cost = 0, literal = 0;
         for (int position = 0; position < count; position++) {
             if ((position & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             uint color = pixels[position];
-            if (position > 0 && color == pixels[position - 1]) {
-                // The cache holds the color since the last pixel at the latest.
-                if (cacheBits != 0) literal = model.CacheCost((int)((0x1E35A7BDU * color) >> shift));
-            } else if (cacheBits != 0) {
-                int slot = (int)((0x1E35A7BDU * color) >> shift);
-                literal = cache[slot] == color ? model.CacheCost(slot) : model.LiteralCost(color);
-                cache[slot] = color;
-            } else {
-                literal = model.LiteralCost(color);
+            if (color != previousColor || position < 2) {
+                previousColor = color;
+                if (cacheBits != 0) {
+                    int slot = (int)((0x1E35A7BDU * color) >> shift);
+                    literal = cache[slot] == color ? model.CacheCost(slot) : model.LiteralCost(color);
+                    cache[slot] = color;
+                } else {
+                    literal = model.LiteralCost(color);
+                }
+            } else if (cacheBits != 0 && color != pixels[position - 2]) {
+                // The second pixel of a run is the first that finds its color in the cache; the rest cost the same.
+                literal = model.CacheCost((int)((0x1E35A7BDU * color) >> shift));
             }
             // The cheapest way past this pixel becomes final here, and stays in a register for the next one.
             double next = costs[position];
@@ -133,37 +138,42 @@ internal static partial class OfficeWebpCodec {
                 steps[position] = 0;
             }
             int length = lengths[position];
-            if (length == 0) {
-                costs[position] = cost = next;
-                continue;
-            }
-            // Neighbouring pixels mostly match at the same distance.
-            if (distances[position] != pricedDistance) {
-                pricedDistance = distances[position];
-                distanceCost = model.DistanceCost(matcher.DistanceCode(pricedDistance));
-            }
-            double copy = cost + distanceCost;
-            int shortest = Math.Min(length, Vp8lParseShortLengths);
-            // Inside a long match carried over from the previous pixel, shorter copies were tried already.
-            if (position > 0 && length >= Vp8lReuseMatchLength && lengths[position - 1] == length + 1 &&
-                distances[position - 1] == distances[position]) shortest = 0;
-            if (shortest > 0 || length == 1) {
-                double single = copy + model.LengthCost(1);
-                if (single < next) {
-                    next = single;
-                    steps[position] = 1;
+            if (length != 0) {
+                // Neighbouring pixels mostly match at the same distance.
+                int distance = distances[position];
+                // Inside a long match carried over from the previous pixel, shorter copies were tried already.
+                bool carried = length >= Vp8lReuseMatchLength && previousLength == length + 1 && previousDistance == distance;
+                if (distance != previousDistance) {
+                    previousDistance = distance;
+                    distanceCost = model.DistanceCost(matcher.DistanceCode(distance));
+                }
+                double copy = cost + distanceCost;
+                if (!carried) {
+                    double single = copy + lengthCosts[1];
+                    if (single < next) {
+                        next = single;
+                        steps[position] = 1;
+                    }
+                    int shortest = Math.Min(length - 1, Vp8lParseShortLengths);
+                    for (int candidate = 2; candidate <= shortest; candidate++) {
+                        double total = copy + lengthCosts[candidate];
+                        int end = position + candidate - 1;
+                        if (total < costs[end]) {
+                            costs[end] = total;
+                            steps[end] = (ushort)candidate;
+                        }
+                    }
+                }
+                if (length > 1) {
+                    double total = copy + lengthCosts[length];
+                    int end = position + length - 1;
+                    if (total < costs[end]) {
+                        costs[end] = total;
+                        steps[end] = (ushort)length;
+                    }
                 }
             }
-            // After the short lengths, one step at the full length.
-            for (int candidate = 2; candidate <= length; candidate++) {
-                if (candidate > shortest) candidate = length;
-                double total = copy + model.LengthCost(candidate);
-                int end = position + candidate - 1;
-                if (total < costs[end]) {
-                    costs[end] = total;
-                    steps[end] = (ushort)candidate;
-                }
-            }
+            previousLength = length;
             costs[position] = cost = next;
         }
 
@@ -213,7 +223,8 @@ internal static partial class OfficeWebpCodec {
 
         internal double CacheCost(int slot) => _green[256 + Vp8lLengthPrefixCount + slot];
 
-        internal double LengthCost(int length) => _length[length];
+        /// <summary>Gets the bits of each copy length, its extra bits included.</summary>
+        internal float[] LengthCosts => _length;
 
         internal double DistanceCost(int distanceCode) {
             GetVp8lPrefix(distanceCode, Vp8lDistancePrefixCount, out int prefix, out int extra, out _);
